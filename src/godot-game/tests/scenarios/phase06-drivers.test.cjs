@@ -916,12 +916,39 @@ test('WindowSlot_RenderedPeers_TileWithoutOverlap', async t => {
       assert(!overlap, 'slots ' + a + ' and ' + b + ' overlap');
     }
   });
-  await t.test('a launch takes the lowest free slot and a fifth peer shares one', () => {
+  await t.test('a launch takes the lowest free slot and a fifth peer must name the slot it covers (R2b-6)', () => {
     assert.equal(network.windowSlot(new Set()), 0);
     assert.equal(network.windowSlot(new Set([0, 1])), 2);
     assert.equal(network.windowSlot(new Set([1, 3])), 0);
-    assert.equal(network.windowSlot(new Set([0, 1, 2, 3])), 0);
+    assert.equal(network.windowSlot(new Set([0, 1]), 4, 3), 2, 'a free slot wins over a named cover');
+    assert.throws(() => network.windowSlot(new Set([0, 1, 2, 3])), {message: 'WINDOW_SLOT_EXHAUSTED occupied=0,1,2,3'});
+    assert.equal(network.windowSlot(new Set([0, 1, 2, 3]), 4, 2), 2);
+    for (const cover of [4, -1, 1.5, '1']) {
+      assert.throws(() => network.windowSlot(new Set([0, 1, 2, 3]), 4, cover), {message: 'WINDOW_SLOT_COVER ' + cover});
+    }
     assert.throws(() => network.windowPosition(4), /WINDOW_SLOT 4/);
+  });
+  await t.test('a covered slot is never covered twice and releases free it again', () => {
+    const claims = [0, 1, 2, 3].map(() => network.claimWindowSlot());
+    const extra = [];
+    try {
+      assert.deepEqual(claims.map(claim => claim.slot), [0, 1, 2, 3]);
+      assert.throws(() => network.claimWindowSlot(), {message: /^WINDOW_SLOT_EXHAUSTED /});
+      extra.push(network.claimWindowSlot(0));
+      assert.equal(extra[0].slot, 0);
+      assert.throws(() => network.claimWindowSlot(0), {message: 'WINDOW_SLOT_COVERED_TWICE 0'});
+      extra.push(network.claimWindowSlot(1));
+      assert.equal(extra[1].slot, 1);
+      extra[0].release();
+      extra.push(network.claimWindowSlot(0));
+      assert.equal(extra[2].slot, 0, 'a retired challenger frees the slot it covered');
+      claims[2].release();
+      const replacement = network.claimWindowSlot(0);
+      extra.push(replacement);
+      assert.equal(replacement.slot, 2, 'a freed slot is taken before any cover');
+    } finally {
+      for (const claim of [...claims, ...extra]) claim.release();
+    }
   });
   await t.test('a released claim frees its slot for the next launch', () => {
     const first = network.claimWindowSlot(), second = network.claimWindowSlot();
@@ -965,6 +992,82 @@ test('WindowSlot_RenderedPeers_TileWithoutOverlap', async t => {
     const launch = fs.readFileSync(path.join(tools, 'network.cjs'), 'utf8');
     assert.match(launch, /const peer=\{[^}]*windowSlot:window\?\.slot\?\?null,/);
   });
+});
+
+test('LanScenarios_RepairRound4_KeepDrivenPeersUncoveredAndFocused', async t => {
+  const tools = path.resolve(__dirname, '../../tools/lan-checks');
+  const scenarios = fs.readFileSync(path.join(tools, 'scenarios.cjs'), 'utf8');
+  const branch = id => scenarios.slice(scenarios.indexOf("item.id==='" + id + "'"),
+    scenarios.indexOf('\n  }\n', scenarios.indexOf("item.id==='" + id + "'")));
+
+  await t.test('admission challengers cover undriven participants and quit before later cases (R2b-6)', () => {
+    const admission = branch('rendered.admission');
+    const covers = [...admission.matchAll(/await extra\(state,'([\w-]+)',[^;]*,null,'(\w+)'\);?/g)]
+      .map(match => match[1] + '>' + match[2]);
+    assert.deepEqual(covers, ['capacity-challenger>host', 'race-challenger>guest1', 'duplicate-identity>guest2']);
+    assert.match(admission, /for\(const value of \[duplicate,sixth,fifth\]\)await retire\(value\);\s*return \{peers,/);
+    assert.match(scenarios, /index===4\?'browser-host2':null\);/, 'the fourth discovery host covers an undriven host');
+    assert.match(scenarios, /\[\.\.\.new Set\(\[\.\.\.\[\.\.\.state\.extra\]\.reverse\(\),\.\.\.state\.peers\]\)\]/,
+      'cleanup quits the latest additional peers first');
+  });
+  await t.test('the moving host keeps the foreground while each guest joins by window message (R2b-3)', () => {
+    const moving = branch('rendered.moving-join');
+    const order = ["click(state.input,peer,'Browser/Address')", 'await focus(state.input,state.host)',
+      'await synthetic(state,state.host,68,true)', "'focused host holds movement'",
+      "r.nativeKey(state.outer,state.input,peer,13,true,'window-message')", "'moving admission'",
+      "'EXISTING_ACTOR_STALLED '"];
+    const at = order.map(text => moving.indexOf(text));
+    assert(at.every(index => index >= 0), JSON.stringify(at));
+    assert.deepEqual([...at].sort((a, b) => a - b), at);
+    assert(!moving.includes("click(state.input,peer,'Browser/JoinAddress')"), 'a join click would take the foreground');
+    assert.match(moving, /joinDelivery:\{method:'window-message',physicalInputCredit:false,joins\}/);
+  });
+  await t.test('walkers names every peer outside the walking rate (R2b-4)', () => {
+    assert.match(scenarios, /'FOUR_WALK_SPEED '\+JSON\.stringify\(\{method:/);
+    assert.match(scenarios, /slow\.push\(\{role:peer\?\.role\?\?null,actor:row\.Actor\.ActorId,elapsed,delta,/);
+    assert.match(scenarios, /'BACKGROUND_MESSAGE_HOLD '\+\s*JSON\.stringify\(state\.peers\.map/);
+  });
+  await t.test('a timing row records when the observer received each revision (R2b-5)', () => {
+    const lan = require('../../tools/lan-checks/rendered.cjs');
+    const peer = fakePeer(scratch(t), 'guest1', 4200);
+    for (const [revision, now] of [[92, 10777], [92, 10793], [125, 10827], [125, 10844], [139, 11060], [140, 11078]]) {
+      peer.frame += 1;
+      fs.appendFileSync(path.join(peer.directory, 'draws.ndjson'), JSON.stringify({drawFrame: peer.frame,
+        snapshot: {Revision: revision}, input: {nowMilliseconds: now}}) + '\n');
+    }
+    assert.deepEqual(lan.arrival(peer, 2, 5), [[2, 10793, 92], [3, 10827, 125], [5, 11060, 139]]);
+    assert.deepEqual(lan.arrival(peer, 7, 9), []);
+    const source = fs.readFileSync(path.join(tools, 'rendered.cjs'), 'utf8');
+    assert.match(source, /observerArrival:arrival\(observer,baselines\.get\(observer\.role\)\.drawFrame,picture\.state\.drawFrame\)/);
+    assert.match(source, /try\{e\.timing\(sample\);\}catch\(error\)\{error\.message\+=[^}]*observerArrival\);throw error;\}/);
+  });
+});
+
+test('GameplayFocusSink_HiddenStart_ConsumesFirstShowWindowBeforeShow', () => {
+  const script = fs.readFileSync(path.resolve(__dirname, '../../tools/gameplay-checks/windows-input.ps1'), 'utf8');
+  const cycle = script.slice(script.indexOf("'focus-cycle'"));
+  const hide = cycle.indexOf('[void][FoundationDesktop]::ShowWindow($sink.Handle, 0)');
+  assert(cycle.indexOf('[void]$sink.Handle') >= 0 && cycle.indexOf('[void]$sink.Handle') < hide, 'handle before hide');
+  assert(hide > 0 && hide < cycle.indexOf('$sink.Show()'), 'the first ShowWindow call hides before the sink is shown');
+  assert.match(script, /public static extern bool ShowWindow\(IntPtr window, int command\);/);
+  assert.match(cycle, /SINK_POINT_NOT_OWNED sink=\$\(\$sink\.Handle\) visible=\$\(\[FoundationDesktop\]::IsWindowVisible/);
+});
+
+test('SoloInventory_AmmunitionDrag_ClosesPouchAndWaitsForPreview', () => {
+  const source = fs.readFileSync(soloFile, 'utf8');
+  const step = source.slice(source.indexOf("named('CloseBag_' + pouch.Id)"), source.indexOf("'inventory-rotated'"));
+  assert(step.length > 0 && step.indexOf("'physically closed pouch window'") < step.indexOf('run.drag('),
+    'the pouch window closes before the ammunition press');
+  assert.match(step, /return !!shown && \(wide \? shown\.width > shown\.height : shown\.height > shown\.width\);/);
+  assert.match(step, /await run\.explainPress\(peer, mark, run\.drag\(/);
+  const scenarios = path.resolve(__dirname);
+  const tools = path.resolve(__dirname, '../../tools');
+  const files = [scenarios, ...['game-tests', 'lan-checks', 'gameplay-checks'].map(name => path.join(tools, name))]
+    .flatMap(directory => fs.readdirSync(directory).filter(name => name.endsWith('.cjs') && !name.endsWith('.test.cjs'))
+      .map(name => path.join(directory, name)));
+  const unsafe = /(\b\w+\([^()]*\))\?\.\w+ *(?:>=?|<=?|===|!==|[-+*\/]) *\1\.\w/;
+  assert.deepEqual(files.filter(file => unsafe.test(fs.readFileSync(file, 'utf8'))).map(file => path.basename(file)), [],
+    'a guarded left operand must not leave the same lookup unguarded on the right');
 });
 
 test('RevealPage_PageOfViewHeight_ConvergesWithoutOscillation', async t => {
