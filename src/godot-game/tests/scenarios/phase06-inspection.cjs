@@ -134,17 +134,16 @@ function columnFaults({surface, controls, art, libraryRect = null}) {
   return faults;
 }
 
-// A Control below the preview's Node2D pages reports no global_position, so its origin is the surface origin plus
-// every local position on the path down from the surface, as the click driver's controlBounds falls back to.
+// The live inspector reports no global_position, so a node's origin is the sum of the local positions on its path
+// below /root, as the click driver's controlBounds measures it.
 async function requireColumn(owner, withLibrary = false) {
-  const surface = preview + '/Surface';
-  const nodes = columnControls.map(name => resource + '/Controls/' + name)
+  const nodes = [preview + '/Surface', ...columnControls.map(name => resource + '/Controls/' + name)]
     .concat(withLibrary ? [resource + '/Art/LibraryScroll'] : []);
-  const chain = node => node.slice(surface.length + 1).split('/')
-    .map((_, index, parts) => surface + '/' + parts.slice(0, index + 1).join('/'));
+  const chain = node => node.split('/').slice(2).map((_, index, parts) =>
+    '/root/' + parts.slice(0, index + 1).join('/'));
   const segments = [...new Set([...nodes, resource + '/Art'].flatMap(chain))];
-  const reads = [{node: surface, property: 'global_position'}, {node: surface, property: 'size'},
-    ...nodes.map(node => ({node, property: 'size'})), ...segments.map(node => ({node, property: 'position'}))];
+  const reads = [...nodes.map(node => ({node, property: 'size'})),
+    ...segments.map(node => ({node, property: 'position'}))];
   const {values} = await owner.inspect(reads);
   const vector = index => {
     const value = values[index]?.value;
@@ -152,17 +151,16 @@ async function requireColumn(owner, withLibrary = false) {
       'INSPECTION_COLUMN_GEOMETRY ' + reads[index].node + ' ' + reads[index].property);
     return value.values;
   };
-  const [x, y] = vector(0), [width, height] = vector(1);
-  const local = new Map(segments.map((node, index) => [node, vector(2 + nodes.length + index)]));
+  const local = new Map(segments.map((node, index) => [node, vector(nodes.length + index)]));
   const origin = node => chain(node).reduce(([left, top], segment) =>
-    [left + local.get(segment)[0], top + local.get(segment)[1]], [x, y]);
-  const rect = (node, index) => {
-    const [[left, top], [extentX, extentY]] = [origin(node), vector(2 + index)];
-    return {x: left, y: top, width: extentX, height: extentY};
+    [left + local.get(segment)[0], top + local.get(segment)[1]], [0, 0]);
+  const rect = index => {
+    const [[x, y], [width, height]] = [origin(nodes[index]), vector(index)];
+    return {x, y, width, height};
   };
-  const controls = Object.fromEntries(columnControls.map((name, index) => [name, rect(nodes[index], index)]));
-  const faults = columnFaults({surface: {x, y, width, height}, controls, art: origin(resource + '/Art')[0],
-    libraryRect: withLibrary ? rect(nodes.at(-1), nodes.length - 1) : null});
+  const controls = Object.fromEntries(columnControls.map((name, index) => [name, rect(index + 1)]));
+  const faults = columnFaults({surface: rect(0), controls, art: origin(resource + '/Art')[0],
+    libraryRect: withLibrary ? rect(nodes.length - 1) : null});
   assert.equal(faults.length, 0, 'INSPECTION_COLUMN_LAYOUT ' + faults.join('; '));
 }
 
