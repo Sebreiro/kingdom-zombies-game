@@ -86,8 +86,9 @@ function after(peer, predicate, label, before = 0) {
 // still show an earlier press; only a higher `Sequence` proves a new one.
 const itemPress = draw => draw?.input?.phase06?.ItemPress ?? null;
 
-// The highest item press `Sequence` among the peer's retained draws, 0 before any press. Read it before an item
-// click while the inventory is open: a closed inventory hides the record, and the draw stream keeps only recent draws.
+// The highest item press `Sequence` among the peer's retained draws, 0 before any press. Read it just before an item
+// click, so the awaited press lies above it. Every run draw carries the last press, with the inventory open or closed
+// (FoundationDiagnostics.ReadPhase06), but the draw stream keeps only recent draws.
 const pressMark = peer => Math.max(0, ...render.draws(peer).map(draw => itemPress(draw)?.Sequence ?? 0));
 
 // The newest item press whose `Sequence` is above mark, from any of the peer's draws, or 'none-since-click' when no
