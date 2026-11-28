@@ -967,3 +967,68 @@ test('RevealPage_PageOfViewHeight_ConvergesWithoutOscillation', async t => {
     assert(y >= view.origin[1] && y < view.origin[1] + view.height);
   });
 });
+
+test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t => {
+  const kit = fs.readFileSync(path.join(gameRoot, 'inspection/IdentityKit.cs'), 'utf8');
+  const constant = name => Number(new RegExp('private const float ' + name + ' = (\\d+);').exec(kit)?.[1]);
+  const gutter = constant('Gutter'), column = constant('ColumnWidth');
+  const names = ['Identity', 'State', 'Time', 'Play', 'Step'];
+  // The 1280x720 preview surface measured by the diagnostic runs 65c84b6a and b8b51394 (cause E).
+  const surface = {x: 559, y: 294, width: 697, height: 290};
+  const stack = (left, heights) => {
+    let y = surface.y + gutter;
+    return Object.fromEntries(names.map((name, index) => {
+      const rect = {x: left, y, width: column, height: heights[index]};
+      y += heights[index] + 4;
+      return [name, rect];
+    }));
+  };
+  const heights = [69, 48, 32, 31, 31];
+  const art = surface.x + gutter + column + gutter;
+  const libraryRect = {x: art, y: surface.y + gutter, width: surface.x + surface.width - art,
+    height: surface.height - gutter};
+
+  await t.test('the column of the source constants fits the surface left of the art and library', () => {
+    assert.equal(gutter, 8);
+    assert.equal(column, 264);
+    assert.match(kit, /Name = "Controls", Position = new Vector2\(x: Gutter, y: Gutter\),/);
+    assert.match(kit, /Art\.Position = new Vector2\(x: ArtLeft, y: Gutter\);/);
+    assert.deepEqual(inspection.columnFaults({surface, controls: stack(surface.x + gutter, heights), art,
+      libraryRect}), []);
+    const tallest = [surface.height - 2 * gutter - 4 * 4 - 48 - 32 - 31 - 31, 48, 32, 31, 31];
+    assert.deepEqual(inspection.columnFaults({surface, controls: stack(surface.x + gutter, tallest), art}), []);
+  });
+  await t.test('the clipped cause E layout and an overlapping library are rejected', () => {
+    const old = stack(surface.x + 8, heights);
+    for (const rect of Object.values(old)) rect.y += 300 - gutter;
+    const faults = inspection.columnFaults({surface, controls: old, art: surface.x + 280,
+      libraryRect: {x: surface.x + 8, y: surface.y + 8, width: 700, height: 280}});
+    for (const name of names) assert(faults.includes(name + ' outside surface'), name);
+    assert(faults.includes('library outside surface'));
+    const crowded = inspection.columnFaults({surface, controls: stack(surface.x + gutter, heights),
+      art: surface.x + 200, libraryRect: {x: surface.x + 200, y: surface.y + 8, width: 400, height: 200}});
+    assert(crowded.includes('State reaches the art at x=' + (surface.x + 200)));
+    assert(crowded.includes('State overlaps the library'));
+  });
+  await t.test('the rendered check reads the surface, the five controls, the library and the art', async () => {
+    const vector = (x, y) => ({value: {type: 5, values: [x, y]}});
+    const read = [];
+    const owner = shift => ({async inspect(checks) {
+      read.push(checks);
+      const rects = [[surface.x, surface.y, surface.width, surface.height],
+        ...Object.values(stack(surface.x + gutter, heights)).map(rect =>
+          [rect.x, rect.y + shift, rect.width, rect.height]),
+        [libraryRect.x, libraryRect.y, libraryRect.width, libraryRect.height]];
+      return {values: rects.flatMap(([x, y, width, height]) => [vector(x, y), vector(width, height)])
+        .concat(vector(art, libraryRect.y))};
+    }});
+    await inspection.requireColumn(owner(0), true);
+    const short = check => check.node.replace(/^.*\/Surface\/Current\/ResourcePreview/, 'R')
+      .replace(/^.*\/Preview\/Surface$/, 'S') + ' ' + check.property;
+    assert.deepEqual(read[0].map(short), ['S global_position', 'S size',
+      ...names.flatMap(name => ['R/Controls/' + name + ' global_position', 'R/Controls/' + name + ' size']),
+      'R/Art/LibraryScroll global_position', 'R/Art/LibraryScroll size', 'R/Art global_position']);
+    await assert.rejects(inspection.requireColumn(owner(292), true),
+      error => /^INSPECTION_COLUMN_LAYOUT Identity outside surface/.test(error.message));
+  });
+});

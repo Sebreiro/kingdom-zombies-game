@@ -113,6 +113,55 @@ const option = (id, node, label, checks = [], scroll) => ({
   },
 });
 
+// ResourceView control column (repair round 3 cause E, creator decision "Control column"): every control lies
+// inside the clipped preview surface and ends left of the art; a UI library starts right of it and stays inside.
+const columnControls = ['Identity', 'State', 'Time', 'Play', 'Step'];
+
+function columnFaults({surface, controls, art, libraryRect = null}) {
+  const slack = 0.5;
+  const inside = (rect, outer) => rect.x >= outer.x - slack && rect.y >= outer.y - slack
+    && rect.x + rect.width <= outer.x + outer.width + slack
+    && rect.y + rect.height <= outer.y + outer.height + slack;
+  const overlaps = (one, other) => one.x < other.x + other.width && other.x < one.x + one.width
+    && one.y < other.y + other.height && other.y < one.y + one.height;
+  const faults = [];
+  for (const [name, rect] of Object.entries(controls)) {
+    if (!(rect.width > 0 && rect.height > 0) || !inside(rect, surface)) faults.push(name + ' outside surface');
+    if (rect.x + rect.width > art + slack) faults.push(name + ' reaches the art at x=' + art);
+    if (libraryRect && overlaps(rect, libraryRect)) faults.push(name + ' overlaps the library');
+  }
+  if (libraryRect && !inside(libraryRect, surface)) faults.push('library outside surface');
+  return faults;
+}
+
+async function requireColumn(owner, withLibrary = false) {
+  const nodes = [preview + '/Surface', ...columnControls.map(name => resource + '/Controls/' + name)]
+    .concat(withLibrary ? [resource + '/Art/LibraryScroll'] : []);
+  const {values} = await owner.inspect(nodes.flatMap(node => [{node, property: 'global_position'},
+    {node, property: 'size'}]).concat({node: resource + '/Art', property: 'global_position'}));
+  const vector = (index, node) => {
+    const value = values[index]?.value;
+    assert(value?.type === 5 && value.values.length === 2, 'INSPECTION_COLUMN_GEOMETRY ' + node);
+    return value.values;
+  };
+  const rect = index => {
+    const [[x, y], [width, height]] = [vector(index * 2, nodes[index]), vector(index * 2 + 1, nodes[index])];
+    return {x, y, width, height};
+  };
+  const controls = Object.fromEntries(columnControls.map((name, index) => [name, rect(index + 1)]));
+  const faults = columnFaults({surface: rect(0), controls, art: vector(nodes.length * 2, resource + '/Art')[0],
+    libraryRect: withLibrary ? rect(nodes.length - 1) : null});
+  assert.equal(faults.length, 0, 'INSPECTION_COLUMN_LAYOUT ' + faults.join('; '));
+}
+
+const columnOption = (id, label, checks, withLibrary = false) => {
+  const step = option(id, choices, label, checks);
+  return {...step, async drive(driver) {
+    await requireColumn(this.owner, withLibrary);
+    await step.drive.call(this, driver);
+  }};
+};
+
 async function choose(driver, owner, node, label, scroll) {
   const items = await owner.inspect(Array.from({length: 128}, (_, index) =>
     ({node, property: 'popup/item_' + index + '/text'})));
@@ -286,7 +335,7 @@ recipes.set('heldout.H17', simple('Current transport reset and silent persistent
     sample('actionSeconds', 0), absent(character + '/Art/Contact')]),
   resourceStep('persistent-corpse', 'Characters', 'CH-13', [appearance('eventCount', 0),
     appearance('currentLoops', 0), appearance('transientVisible', false), oneBody]),
-  option('explicit-death', choices, 'current death', [view('state', 'current death'), appearance('eventCount', 1)]),
+  columnOption('explicit-death', 'current death', [view('state', 'current death'), appearance('eventCount', 1)]),
   option('restore-silent-corpse', choices, 'persistent corpse', [view('state', 'persistent corpse'),
     appearance('eventCount', 0), appearance('currentLoops', 0), appearance('transientVisible', false), oneBody]),
   click('step-restored-corpse', resource + '/Controls/Step', [view('time', 0.125),
@@ -389,7 +438,7 @@ function collectionStep(state, suffix) {
     text(contents + '/Scope', 'Layout example — gameplay actions are not active.')];
   if (suffix === 'partial') checks.push(text(contents + '/Quick/Quick4', 'Food reference 4 · Unbound'));
   if (suffix === 'long-text') checks.push(check(collection + '/Warning', 'autowrap_mode', 3));
-  return option('show-' + suffix, choices, id, checks);
+  return columnOption('show-' + suffix, id, checks, true);
 }
 
 const openCollection = () => resourceStep('source-inventory-fixture', 'UI', 'UI-12',
@@ -445,6 +494,6 @@ async function reset(state) {
   state.currentItem = null;
 }
 
-module.exports = {open, close, reset, recipes, fixture,
+module.exports = {open, close, reset, recipes, fixture, columnFaults, requireColumn,
   cases:Object.fromEntries(handoff.map(id => ['asset-pipeline.' + id, state => perform(state, id)]))};
 

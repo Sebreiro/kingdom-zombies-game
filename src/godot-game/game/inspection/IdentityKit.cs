@@ -521,6 +521,18 @@ internal sealed class IdentityKit
             _root.SetMeta(name: "closed", value: true);
         }
 
+        /// <summary>Margin around the control column inside the clipped preview surface.</summary>
+        private const float Gutter = 8;
+        /// <summary>Fixed control column width; the 1280×720 preview surface is about 697×290 pixels.</summary>
+        private const float ColumnWidth = 264;
+        /// <summary>Left edge of the art and library area, right of the control column.</summary>
+        private const float ArtLeft = Gutter + ColumnWidth + Gutter;
+        /// <summary>Distance of a corpse view's companion character or loot pile from the corpse.</summary>
+        private const float CompanionOffset = 120;
+        /// <summary>Space an authored body draws left of its origin.</summary>
+        private const float BodyInset = 24;
+        /// <summary>Horizontal origin of the first wildlife subject in a crowd preview.</summary>
+        private const float WildlifeX = 850;
         private readonly Node2D _root;
         private readonly MainThreadGateway _gateway;
         private readonly Func<string, byte[]?> _read;
@@ -582,16 +594,20 @@ internal sealed class IdentityKit
         {
             _gateway.RequireThread();
             RequireActive();
-            _art = new Node2D { Name = "Art", Position = new Vector2(x: 280, y: 150) };
+            _art = new Node2D { Name = "Art", Position = new Vector2(x: ArtLeft, y: 150) };
             _root.AddChild(node: _art);
-            var controls = new VBoxContainer { Name = "Controls", Position = new Vector2(x: 8, y: 300) };
+            var controls = new VBoxContainer { Name = "Controls", Position = new Vector2(x: Gutter, y: Gutter),
+                CustomMinimumSize = new Vector2(x: ColumnWidth, y: 0) };
             _root.AddChild(node: controls);
-            var identity = new Label { Name = "Identity", Text = _id + " · Source-bound existing presentation" };
+            var identity = new Label { Name = "Identity", Text = _id + " · Source-bound existing presentation",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart };
             controls.AddChild(node: identity);
-            _choices = new OptionButton { Name = "State", CustomMinimumSize = new Vector2(x: 280, y: 48) };
+            _choices = new OptionButton { Name = "State", ClipText = true,
+                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                CustomMinimumSize = new Vector2(x: ColumnWidth, y: 48) };
             controls.AddChild(node: _choices);
             _time = new HSlider { Name = "Time", MinValue = 0, MaxValue = 60, Step = 0.125,
-                CustomMinimumSize = new Vector2(x: 280, y: 32) };
+                CustomMinimumSize = new Vector2(x: ColumnWidth, y: 32) };
             controls.AddChild(node: _time);
             _play = new CheckButton { Name = "Play", Text = "Play explicit preview" };
             controls.AddChild(node: _play);
@@ -651,8 +667,8 @@ internal sealed class IdentityKit
             _uiDefinition = _uiSource is "content/packs/ui-kit.json"
                     ? DataTextPreview.UiKitDocument(bytes: UiBytes(path: _uiSource)) : Read(path: _uiSource);
             _ = UiBytes(path: "assets/ui/InspectionTheme.tres");
-            Art.Position = new Vector2(x: 8, y: 8);
-            var scroll = new ScrollContainer { Name = "LibraryScroll", Size = new Vector2(x: 700, y: 280) };
+            Art.Position = new Vector2(x: ArtLeft, y: Gutter);
+            var scroll = new ScrollContainer { Name = "LibraryScroll", Size = new Vector2(x: 400, y: 280) };
             Art.AddChild(node: scroll);
             _surface = new Control { Name = "Surface", CustomMinimumSize = new Vector2(x: 1280, y: 720),
                 Theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres") };
@@ -1016,6 +1032,7 @@ internal sealed class IdentityKit
         {
             _gateway.RequireThread();
             _fixture = Read(path: "content/fixtures/crowds.json");
+            Art.Position = new Vector2(x: ArtLeft + CompanionOffset + BodyInset, y: 150);
             var owner = new Node2D { Name = "Corpse" };
             Art.AddChild(node: owner);
             _corpse = CorpsePreview.Open(root: owner, gateway: _gateway, read: _read);
@@ -1026,7 +1043,7 @@ internal sealed class IdentityKit
 
             if (_id is "AN-09")
             {
-                var character = new Node2D { Name = "Character", Position = new Vector2(x: -120, y: 0) };
+                var character = new Node2D { Name = "Character", Position = new Vector2(x: -CompanionOffset, y: 0) };
                 Art.AddChild(node: character);
                 _character = CharacterPreview.Open(root: character, gateway: _gateway, read: _read, body: "CH-01");
                 _character.Attach();
@@ -1034,7 +1051,7 @@ internal sealed class IdentityKit
             }
             else
             {
-                var pile = new Node2D { Name = "Pile", Position = new Vector2(x: 120, y: 0) };
+                var pile = new Node2D { Name = "Pile", Position = new Vector2(x: CompanionOffset, y: 0) };
                 Art.AddChild(node: pile);
                 _pile = CorpsePreview.Open(root: pile, gateway: _gateway, read: _read);
                 JsonElement row = Actor(kind: "pile");
@@ -1073,7 +1090,7 @@ internal sealed class IdentityKit
                 }
             }
 
-            Art.Position = new Vector2(x: _id is "CH-12" ? 24 : -580, y: 100);
+            Art.Position = new Vector2(x: ArtLeft + BodyInset - (_id is "CH-12" ? 0 : WildlifeX), y: 100);
             FilterCrowd();
         }
 
