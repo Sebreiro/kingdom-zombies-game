@@ -207,17 +207,22 @@ async function walkers(state,item){
   try{
     for(const peer of state.peers)await r.nativeKey(state.outer,state.input,peer,68,true,'window-message');
     await delay(100);
-    e.requireTrue(state.peers.every(peer=>latest(peer).input.direction===1&&latest(peer).input.polledRight===true),'BACKGROUND_MESSAGE_HOLD');
+    e.requireTrue(state.peers.every(peer=>latest(peer).input.direction===1&&latest(peer).input.polledRight===true),'BACKGROUND_MESSAGE_HOLD '+
+      JSON.stringify(state.peers.map(peer=>({role:peer.role,focused:latest(peer).focused,direction:latest(peer).input.direction,polledRight:latest(peer).input.polledRight}))));
   }catch(error){messages=false;provenance.push({method:'window-message',status:'unsupported',reason:error.message});}
   for(const peer of state.peers)await state.input.send(peer,{action:'key',method:'window-message',key:68,pressed:false});
   if(!messages)for(const peer of state.peers)await synthetic(state,peer,68,true);
   else for(const peer of state.peers)await r.nativeKey(state.outer,state.input,peer,68,true,'window-message');
   const start=latest(state.host).snapshot;
   await r.until(state.peers,()=>latest(state.host).snapshot.Participants.every(row=>row.Actor.ElapsedMilliseconds-start.Participants.find(old=>old.Actor.ActorId===row.Actor.ActorId).Actor.ElapsedMilliseconds>=1000),'one second simultaneous movement');
-  const end=latest(state.host).snapshot;
+  const end=latest(state.host).snapshot,slow=[];
   for(const row of end.Participants){const before=start.Participants.find(old=>old.Actor.ActorId===row.Actor.ActorId).Actor;
     const elapsed=row.Actor.ElapsedMilliseconds-before.ElapsedMilliseconds,delta=row.Actor.PositionSubunits-before.PositionSubunits;
-    e.requireTrue(delta>=elapsed*2.85&&delta<=elapsed*3.15,'FOUR_WALK_SPEED');}
+    if(!(delta>=elapsed*2.85&&delta<=elapsed*3.15)){const peer=state.peers.find(value=>value.profile===row.Actor.PlayerId),shown=peer&&latest(peer);
+      slow.push({role:peer?.role??null,actor:row.Actor.ActorId,elapsed,delta,rate:elapsed?delta/elapsed:null,
+        focused:shown?.focused??null,direction:shown?.input.direction??null,polledRight:shown?.input.polledRight??null});}}
+  e.requireTrue(!slow.length,'FOUR_WALK_SPEED '+JSON.stringify({method:messages?'window-message':'synthetic-native-ParseInputEvent',slow,
+    background:provenance.find(row=>row.status==='unsupported')?.reason??null}));
   const observations=await take(state,item);
   for(const peer of state.peers){if(!messages)await synthetic(state,peer,68,false);else await state.input.send(peer,{action:'key',method:'window-message',key:68,pressed:false});}
   provenance.push({method:messages?'window-message':'synthetic-native-ParseInputEvent',status:'executed',physicalInputCredit:false});
@@ -257,15 +262,29 @@ async function raceJoins(context,values){
 }
 async function g3(state,item){
   if(item.id==='rendered.moving-join'){
-    await host(state.input,state.host);
+    // Only the focused window applies world movement (FoundationInput.WorldAllowed, 06-10), so the host keeps the
+    // foreground while it moves. Each guest first focuses its Join address control, then receives Enter as a targeted
+    // window message, which joins it without taking the foreground (Run 2b R2b-3).
+    await host(state.input,state.host);const joins=[];
     for(const peer of state.peers.slice(1)){
       await browse(state.input,peer);await text(state.input,peer,'Browser/Address','127.0.0.1:'+state.port);
+      await click(state.input,peer,'Browser/Address');await tap(state.input,peer,9);
+      const prepared=await r.until([peer],()=>latest(peer)?.controls.some(control=>control.path==='Browser/JoinAddress'&&control.focused)?latest(peer):null,'ordinary focused Join control');
+      await focus(state.input,state.host);
       await synthetic(state,state.host,68,false);await synthetic(state,state.host,68,true);
+      await r.until([state.host],()=>latest(state.host)?.focused&&latest(state.host).input.direction===1,'focused host holds movement');
       const before=participant(state.host).Actor.PositionSubunits;
-      await click(state.input,peer,'Browser/JoinAddress');await r.until([peer],()=>latest(peer).input.ready,'moving admission');
-      e.requireTrue(participant(state.host).Actor.PositionSubunits>before,'EXISTING_ACTOR_STALLED');
+      const ack=await r.nativeKey(state.outer,state.input,peer,13,true,'window-message');
+      await r.nativeKey(state.outer,state.input,peer,13,false,'window-message');
+      joins.push({role:peer.role,preparedControl:'Browser/JoinAddress',preparedControlDrawFrame:prepared.drawFrame,acknowledgment:ack});
+      await r.until([peer],()=>latest(peer).input.ready,'moving admission');
+      const after=participant(state.host).Actor.PositionSubunits,shown=latest(state.host);
+      e.requireTrue(after>before,'EXISTING_ACTOR_STALLED '+JSON.stringify({guest:peer.role,before,after,
+        hostFocused:shown.focused,direction:shown.input.direction,focusLosses:shown.input.focusLosses}));
     }
-    await synthetic(state,state.host,68,false);await roster(state.peers,4);return {peers:await take(state,item),movingJoinDriver:'synthetic-native-ParseInputEvent; separate physical timing remains required'};
+    await synthetic(state,state.host,68,false);await roster(state.peers,4);
+    return {peers:await take(state,item),movingJoinDriver:'synthetic-native-ParseInputEvent; separate physical timing remains required',
+      joinDelivery:{method:'window-message',physicalInputCredit:false,joins}};
   }
   if(!state.peers.every(peer=>latest(peer)?.input.ready))await resetFour(state);
   if(item.id==='rendered.walkers')return walkers(state,item);

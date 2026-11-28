@@ -98,6 +98,15 @@ async function nativeReversal(input,peer){
     return row?.input.inputEvents>=previous+2&&event?.key===65&&event.pressed===true?row:null;},'native reversal pair '+peer.role);
   Object.assign(ack,{nativeInputEvents:native.input.inputEvents,nativeDrawFrame:native.drawFrame,nativeAcknowledgedAfter:String(now())});return ack;
 }
+// The observer snapshot revisions from its baseline draw to its witnessed draw, as [drawFrame, nowMilliseconds, revision]
+// at each change. A late arrival at the observer shows as a long gap with a large revision jump; a late draw or capture
+// shows as a short one (Run 2b R2b-5).
+function arrival(peer,fromFrame,toFrame){
+  const rows=[];let previous;
+  for(const draw of draws(peer)){if(draw.drawFrame<fromFrame||draw.drawFrame>toFrame)continue;const revision=draw.snapshot?.Revision??null;
+    if(revision!==previous){rows.push([draw.drawFrame,draw.input?.nowMilliseconds??null,revision]);previous=revision;}}
+  return rows;
+}
 async function transition(context,input,peers,origin,key,pressed,action){
   const initial=draws(origin).at(-1),own=initial.snapshot.Participants.find(row=>row.BindingId===initial.bindingId).Actor;
   const host=peers.find(peer=>peer.role==='host'),acceptedBefore=draws(host).at(-1).input.acceptedIntents;
@@ -138,10 +147,12 @@ async function transition(context,input,peers,origin,key,pressed,action){
       imageBound:true,provenance:ack.method,eventAcknowledged:true,transformChanged:action==='reversal'
         ?current?.facing===-1&&current?.x<=witness.afterX:action==='stop'||action==='focus-stop'?true:current?.x!==baseline.x,
       image:picture.image,inputAcknowledgment:ack,acceptedIntent:accepted.input.lastAcceptedIntent,
-      acceptedRevision:accepted.input.lastAcceptedRevision,authorityDrawFrame:accepted.drawFrame};
+      acceptedRevision:accepted.input.lastAcceptedRevision,authorityDrawFrame:accepted.drawFrame,
+      observerArrival:arrival(observer,baselines.get(observer.role).drawFrame,picture.state.drawFrame)};
     fs.writeFileSync(path.join(context.directory,'timing-'+origin.role+'-'+observer.role+'-'+action+'-'+sample.drawFrame+'.json'),
       JSON.stringify(sample,null,2),{flag:'wx'});
-    e.timing(sample);return sample;
+    try{e.timing(sample);}catch(error){error.message+=' '+origin.role+'/'+observer.role+'/'+action+' arrival='+JSON.stringify(sample.observerArrival);throw error;}
+    return sample;
   }));return {timings:results,ack,actor:{...own,minimumRevision:accepted.input.lastAcceptedRevision+1,
     authorityDrawFrame:accepted.drawFrame}};
 }
@@ -175,4 +186,4 @@ async function timingControl(context,item){
   return {id:item.id,status:'pass',nonce:context.nonce,input:context.input,tool:context.tool,platform:context.platform,revision:context.revision,osFingerprint:context.osFingerprint,
     artifacts:[output,control].map(file=>({path:file,sha256:e.hash(fs.readFileSync(path.join(context.directory,file)))}))};
 }
-module.exports={now,lines,draws,actor,until,driver,capture,nativeKey,transition,stopAgreement,timingControl};
+module.exports={now,lines,draws,actor,until,driver,capture,nativeKey,transition,stopAgreement,timingControl,arrival};
