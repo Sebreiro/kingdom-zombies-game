@@ -4,6 +4,8 @@ Creator-approved on 2026-11-15 (Europe/Paris), including the Phase 5 discussion.
 
 **Amendment, creator-approved on 2026-11-23:** Five rules change to cut repeated testing cost while Phases 6–10 are built. Critical becomes a fixed smoke set with a time budget. A Phase 1 rule-suite group runs at phase end only when its inputs changed. Specification edge cases are unit tests carrying their IDs, not catalog scenarios. No plan reruns the whole selection. Evidence is the tested commit with its run report and artifacts. The amended passages are step 1, the Critical definition, the rule-suite paragraph, the edge-case and shared-runner paragraphs, the evidence paragraphs and the Phase 11 section. Phase 11 restores full certification under TEST-12. Where it differs from the 2026-11-15 text, this amendment governs.
 
+**Amendment, creator-approved on 2026-11-28 ([06-CONTEXT D-49](../../.planning/phases/06-survivors-inventory-and-combat/06-CONTEXT.md)):** Rendered on-screen LAN cases on the development PC run a host and one guest. A case whose intent survives with two players keeps its ID and is reduced in place; its four-player form is a planned Phase 11 variant, `<id>.four-player`. A case that needs three or more participants, such as `lan-checks.rendered.admission`, is planned for Phase 11 unchanged. Four-player rendered runs, including the four-player `timing` proof under the unchanged 250 ms limit, belong to Phase 11. Headless (no-window) LAN cases keep their four peers. The `walkers` case walks the peers in turns, because only the focused window applies world movement. Where step 4 or the Critical definition below names more participants, this amendment governs.
+
 ## Phase workflow
 
 1. Implement the whole phase before opening a real game window. Builds, analyzers, pure tests, repository checks and other checks without a real game window may run during implementation: each task runs its own pure tests and each plan runs the headless groups it touched. Do not add rendered gates between small fixes, tasks or plans, and do not rerun the whole selection at the end of each plan.
@@ -30,7 +32,7 @@ The Phase 1 rule suite is an affected regression only when the phase branch chan
 
 | Importance | Meaning | Routine selection |
 | --- | --- | --- |
-| Critical | A member of the fixed, listed smoke set: launch, menu, start, movement and host with three guests now, and later the flows whose failure stops play or corrupts, loses or duplicates possessions, saves or authority. The set has a rendered time budget, proposed at ten minutes and set from measurement. | Always, once the feature is active. |
+| Critical | A member of the fixed, listed smoke set: launch, menu, start, movement and host with one guest walking in turns now (D-49), and later the flows whose failure stops play or corrupts, loses or duplicates possessions, saves or authority. The set has a rendered time budget, proposed at ten minutes and set from measurement. | Always, once the feature is active. |
 | High | A major supported player flow or important gameplay behavior fails. | Whenever new, changed or affected. |
 | Normal | Standard behavior, boundaries and recoverable failure paths. | Whenever new, changed or affected. |
 | Low | Lower-impact presentation or rare, nonblocking details. | Whenever new, changed or affected. |
@@ -75,6 +77,6 @@ The supported Windows/Linux product, required display support, actual mixed-comp
 
 ## Phase 11: nightly full regression testing
 
-Phase 11 introduces scheduled full-suite execution across all active importance levels, with the complete catalog, existing run groups and inspectable results/artifacts. Planned future cases receive no pass credit. Nightly full runs complement the reduced phase-end selection above, which starts now. Preserve manual full execution and distinct release procedures. The schedule, execution environment and runner availability are Phase 11 planning decisions; no nightly automation is created by this policy discussion.
+Phase 11 introduces scheduled full-suite execution across all active importance levels, with the complete catalog, existing run groups and inspectable results/artifacts. Planned future cases receive no pass credit. Nightly full runs complement the reduced phase-end selection above, which starts now. Preserve manual full execution and distinct release procedures. The schedule, execution environment and runner availability are Phase 11 planning decisions; no nightly automation is created by this policy discussion. Phase 11 also runs the four-player rendered LAN cases that D-49 moved there, with the four-player `timing` proof and its per-peer delivery diagnostics.
 
 Phase 11 also owns the certification deferred from Phase 5 under TEST-12: measured 90% line / 80% branch coverage with the eight transferred identities, full Windows/Linux runs of the complete scope, evidence reuse validation, exhaustive runner trials, the remaining Phase 4 rendered cases, the renewal of the Phase 4 review-bound gates and the Phase 1 follow-ups. None of it is recorded as passed before then.

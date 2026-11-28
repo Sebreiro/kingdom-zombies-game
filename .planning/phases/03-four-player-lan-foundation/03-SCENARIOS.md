@@ -8,6 +8,8 @@ Windows development OS, 1280×720 only; no VM. Complete implementation and indep
 
 ## Ordered run groups
 
+**Amendment, creator-approved on 2026-11-28 ([06-CONTEXT D-49](../06-survivors-inventory-and-combat/06-CONTEXT.md)):** On the development PC, G3 and G4 run a host and guest1 only, and `rendered.browser` discovers the one discovery host. `rendered.walkers` walks the peers in turns: each focused peer holds D by physical input for at least one second while the others stay still, then every peer shows it at the host's stopped position. `rendered.guest-lifecycle` loses and replaces guest1. The four-player forms below, the four equally named hosts of `rendered.browser` and `rendered.admission` are planned Phase 11 cases (`<id>.four-player` and `rendered.admission`). The headless G0 four-peer subjects are unchanged. Where the groups and cases below name more participants, this amendment governs.
+
 - **G0**, order 0: ; Independent pure fixtures or fresh owned headless subjects.  Exit/cleanup: Release only owned processes and locks.
 - **G1**, order 1: solo; Ordinary Escape/Start between the nine inherited rendered scenarios; Quit last.  Exit/cleanup: Normal menu Quit; bounded owned cleanup.
 - **G2**, order 2: browser, discovery-host; Back/Cancel/Escape through ordinary menu; retain host/browser where usable. One actual profile restart is required to demonstrate persisted identity with a distinct PID; additional equal-name hosts only for discovery identity/overflow. Exit/cleanup: Close browser and unused diagnostic hosts through ordinary Quit.

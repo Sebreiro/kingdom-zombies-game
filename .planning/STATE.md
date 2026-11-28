@@ -221,6 +221,7 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 06]: 06-23: The run-1 inspection reset failed because a settle deadline abandoned an in-flight scene-tree request whose late response answered the reset; nativeObserver discards responses of abandoned requests, and the driver reset runs RELEASE, FIXTURE, BASELINE and names a failed stage
 - [Phase 06]: 06-24: ac08-bindings --write now derives each caller's repository stages, overallMs and the ExemptionTests theory rows, because Phase 6 grows the ac-08 source stages from 15 to 19; the game-tests asset-pipeline group limit is 150 minutes (a passing content.native-permissions case takes about 65)
 - [Phase 06]: 06-24: The gap-repair review is clean on reviewed source c2d24563389c22628deb301dda4f4d2a8e791997 after a full deep review and five re-reviews by fresh gsd-code-reviewer agents; .local/temp/phase06-review.json is written after the final planning commit because check.cjs --review requires revision === HEAD
+- [Phase 06]: 06-25 D-49 (creator, 2026-11-28): rendered LAN on the development PC runs a host and one guest and `walkers` walks in turns under the unchanged focus gate; four-player rendered LAN tests, including the 250 ms four-player `timing` proof with per-peer delivery diagnostics, are planned Phase 11 cases (`rendered.admission` and the `.four-player` variants)
 
 ### Pending Todos
 

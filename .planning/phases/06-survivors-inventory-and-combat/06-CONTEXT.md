@@ -53,7 +53,7 @@ Two explicit creator amendments have already been reconciled with the specificat
 <decisions>
 ## Implementation Decisions
 
-The 48 decisions below reflect the creator’s selected answers, including custom responses. Offered alternatives and recommendations that were not selected are not approvals.
+The 48 decisions below reflect the creator’s selected answers, including custom responses. Offered alternatives and recommendations that were not selected are not approvals. D-49 was added by a later creator decision on 2026-11-28, during the 06-25 repair cycle.
 
 ### Inventory layout and nested bags
 
@@ -123,6 +123,14 @@ The 48 decisions below reflect the creator’s selected answers, including custo
 - **D-46:** Show carried weight, Normal/Heavy/Overloaded state, current movement-speed modifier and current stamina-cost modifier directly in the HUD. Exact load penalties are not restricted to a tooltip; the configured thresholds/curve remain unchanged.
 - **D-47:** Use the stamina bar alone to show spending and refilling. Do not add a separate recovery-delay or active-regeneration indicator.
 - **D-48:** For a sprint or jump blocked by load or insufficient stamina, show a short reason beside the vitals and emphasize the relevant stamina/load readout rather than using the action-bar notice area.
+
+### Rendered LAN testing on the development PC
+
+- **D-49:** Creator decision of 2026-11-28 (Europe/Paris), given in chat during 06-25 repair round 5. It is not reopened by later repair rounds. It has two parts:
+  1. **Walkers walk in turns.** The `lan-checks.rendered.walkers` case walks the peers one at a time. Each peer walks while the others observe it arrive. The Phase 6 focus gate (`FoundationInput.WorldAllowed`: only the focused window applies world movement) stays unchanged, and the game behavior contract does not change. A four-player form of the case also walks in turns.
+  2. **Rendered LAN tests on this PC use two players for now.** Every rendered on-screen LAN case on the development PC runs a host and one guest. Every four-player rendered test moves to Phase 11 (nightly full regression testing), including the `lan-checks.rendered.timing` case. The `timing` failure of repair round 4 is deferred, not fixed: one unfocused observer received host snapshots in bursts up to about 565 ms late, against the unchanged 250 ms limit of 03-SPEC AC-07. Its cause is unproven: either the host queues that peer's state (the `PublicParts` split path) or the reliable ENet channel stalls. Phase 11 owns the per-peer delivery diagnostics (queue depth, state size, ENet round-trip time, loss and throttle) and the four-player timing proof. Headless (no-window) LAN cases that use four peers stay as they are.
+
+  The reduced cases keep their IDs and check what their names say with a host and one guest. Each keeps its four-player form as a planned Phase 11 variant, `<id>.four-player`. `lan-checks.rendered.admission` needs four participants and further challengers, so it is planned for Phase 11 unchanged. The case inventory is in [06-RENDERED-EVIDENCE.md](06-RENDERED-EVIDENCE.md#repair-round-5).
 
 ### Agent's Discretion
 
