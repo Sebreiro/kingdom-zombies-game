@@ -1680,3 +1680,90 @@ The scratch scripts and fixtures were written to the session scratchpad, outside
 - This review does not replace the 06-15 fresh full selected-set run or the human qualitative components.
 
 _Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the repairs or any earlier review in this file)_
+
+## Repair round 3 re-review (2026-11-28)
+
+**Reviewed revision** `1cd8c2037018` (HEAD of `feature/06-survivors-inventory-and-combat`, clean tree)
+
+**Fix-delta range** `37379fa..1cd8c20` (base `37379fa2e65859d03304663c3db7411a668aefc8`, the commit that recorded "Repair round 3 review (2026-11-28)"; `997c5cb..37379fa` changes only this file). The delta repairs RR3-01 to RR3-03 and notes N2 and N3 of that review. The commits are:
+
+- 9443d17 (RR3-01): `choose` fails after the second missed walk, and H14 `broken-equipped-preview` checks the Condition selector.
+- eaf2ace (RR3-02): `requireColumn` takes `{library, bodies}` and measures a body view from `bodyInset` left of its leftmost body. H17 `explicit-death` passes the corpse.
+- b0ed757 (RR3-03): the LAN driver reports the virtual screen, `requireSlotsFit` checks every used slot in `start()`, and `local-testing.md` states the desktop requirement.
+- e8b1913 (N2), a9ed0f1 (N3), 1cd8c20 (rederivation of the `export-profile.cjs` module hash and the dependent `delivery.json`/`pack-index.json` hashes).
+
+`git diff --stat 37379fa..1cd8c20`: 11 files, 147 insertions, 32 deletions.
+
+**Depth** Deep.
+
+**Status** `issues_found`: 0 P0/P1, 0 P2, 1 P3 (RR3-04, open). RR3-01, RR3-02, RR3-03, N2 and N3 are resolved. The new desktop check measures the bounding rectangle of the virtual screen, so it passes some desktops on which a slot is not fully visible (RR3-04). Commit messages were read as narration only. Every claim was checked against the source.
+
+**Reviewer** gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow at deep depth). This reviewer did not author the repairs and did not perform any earlier review in this file. Severity mapping: Critical = P0/P1, Warning = P2, Info = P3.
+
+### Files reviewed (11)
+
+These are the files from `git diff --name-only 37379fa..1cd8c20`. Callers and dependencies were also read: `IdentityKit.cs` (`BuildCorpse`, layout constants), `CorpsePreview.cs` (`Project`, `Outline`), `CharacterPreview.cs` (the Condition selector), `FoundationDiagnostics.cs` (`Observe`, `ReadPhase06`), `FoundationRoot.cs` (the `Observe` call), and `lan-checks/scenarios.cjs` (every `driver(...).start()` caller).
+
+- `docs/workflow/local-testing.md`
+- `src/godot-game/game/content/pack-index.json`
+- `src/godot-game/game/content/packs/delivery.json`
+- `src/godot-game/tests/scenarios/phase06-drivers.test.cjs`
+- `src/godot-game/tests/scenarios/phase06-inspection.cjs`
+- `src/godot-game/tests/scenarios/phase06-rendered.cjs`
+- `src/godot-game/tools/asset-pipeline/cases/export-profile.cjs`
+- `src/godot-game/tools/asset-pipeline/required-cases.json`
+- `src/godot-game/tools/lan-checks/network.cjs`
+- `src/godot-game/tools/lan-checks/rendered.cjs`
+- `src/godot-game/tools/lan-checks/windows-input.ps1`
+
+### Status of the repair round 3 findings and notes
+
+- **RR3-01 (P2): resolved.**
+  - **Fail-closed retry.** `choose` keeps the last `selected` value. After the second walk it fails with `INSPECTION_MENU_SELECTION <node> expected=<index> <label> selected=<value>` (`phase06-inspection.cjs:208-217`). A missing value gives `selected=undefined` and still fails.
+  - **Every caller.** `choose` is the only path for `option`, `select`, `columnOption`, `resourceStep` and the reset step (`:132,235,307`), so no step can pass on a menu that missed twice.
+  - **H14.** The H14 step now also checks `Slots/Condition/Select.selected == 1` (`:360-361`). `CharacterPreview.cs:203,844-848` adds exactly `Usable` and `Broken` to one `OptionButton`, so index 1 is Broken.
+  - **Tests.** `run([2, 2, 0])` can fail: a third walk would read the 0 and return, so the rejection also proves that the retry stops after two walks. `run([1, null])` covers a null read (`phase06-drivers.test.cjs:1044-1057`).
+  - **Remaining gap.** The first wrong walk still applies its row before the retry, and the record does not show it. The scenario steps that this side effect could affect would fail on their own checks rather than pass falsely (H17 `restore-silent-corpse`, for example, checks `eventCount`). This is a diagnostic gap, not a fail-open.
+- **RR3-02 (P3): resolved.**
+  - **The new measurement.** With `bodies`, `requireColumn` reads the position chain of each body node. It takes the art edge as `min(origin(body).x) - bodyInset` (`phase06-inspection.cjs:163-190`).
+  - **H17.** H17 `explicit-death` passes `resource + '/Art/Corpse'` (`:385-386`). `IdentityKit.BuildCorpse` places `Corpse` at the `Art` origin and, for CH-13, the pile at `+CompanionOffset` (`IdentityKit.cs:1035-1060`), so the corpse is the leftmost body. Its selected outline starts at local x = -24 (`CorpsePreview.cs:422`), which agrees with `BodyInset`.
+  - **Regression control.** The JS `bodyInset` is bound to the C# `BodyInset`, and the `Art.Position` line is matched. The test replays the reverted placement (`Art` at `ArtLeft`), which is rejected with `Identity reaches the art at x=<surface.x + 256>`, and shows that the old Art-origin measurement passed it (`phase06-drivers.test.cjs:1143-1175`).
+  - **AN-09.** AN-09, whose companion sits at `-CompanionOffset`, has no column check, so `bodies: [corpse]` is complete for the only body view that is checked.
+- **RR3-03 (P3): resolved at the reported scenario.**
+  - **Probe.** The driver reads `GetSystemMetrics` 76 to 79 (`SM_XVIRTUALSCREEN` to `SM_CYVIRTUALSCREEN`) after `PhysicalCoordinates()` on the same script thread (`windows-input.ps1:61,193-194`).
+  - **Check.** `start()` passes every non-null `windowSlot` to `requireSlotsFit` before it returns (`rendered.cjs:56-60`). All four `start()` callers await it before the first input, and `create` closes the driver and peers when it throws (`lan-checks/scenarios.cjs:72-74`).
+  - **The reported desktops.** A 2560×1440 or 1920×1080 single monitor now fails with `WINDOW_SLOT_DESKTOP … slot=1` (or `slot=2`). An unread or zero desktop fails with `WINDOW_SLOT_DESKTOP_UNREAD`.
+  - **Documentation.** The requirement is stated in `local-testing.md:12`.
+  - **Limit.** The bounding-rectangle measurement leaves a fail-open edge (RR3-04).
+- **N2: resolved.** `PROFILE_ENGINE_VERSION` now names `executable`, which is the binary that `--version` runs (`export-profile.cjs:196-198`). The import and settings commands at `:217,230` run the same binary, so the new comment is true. The rederived `moduleSha256` `684c7d56…` equals the file's SHA-256. `required-cases.json` hashes to `b864b378…`, and `delivery.json` hashes to `605fdadd…` at 102615 bytes, which match the rederived references.
+- **N3: resolved.** `FoundationRoot.cs:186` passes `_inventory.LastPress` on every observed frame. `ReadPhase06` emits `ItemPress` whenever the owned phase has a run render, with the inventory open or closed (`FoundationDiagnostics.cs:110-146`). The new comment at `phase06-rendered.cjs:89-91` is therefore true.
+
+### Findings
+
+| ID | Severity | File:line | Problem | Failure scenario | Fix |
+| --- | --- | --- | --- | --- | --- |
+| RR3-04 | P3 (Info) | `src/godot-game/tools/lan-checks/windows-input.ps1:191-193`, `src/godot-game/tools/lan-checks/network.cjs:69-79`, `docs/workflow/local-testing.md:12` | `requireSlotsFit` checks each slot against `SM_*VIRTUALSCREEN`. That value is the bounding rectangle of all monitors, including the taskbar, not the area where a window is visible and can be clicked. `local-testing.md:12` says that a desktop of at least 2700×1780 "whatever the display scaling, holds all four slots" and that a slot that does not fit "fails with `WINDOW_SLOT_DESKTOP` rather than with a later `DRIVER_MOUSE_POINT_NOT_OWNED`". Neither statement holds when part of the bounding rectangle is not usable. | (1) The documented minimum: a single 2700×1780 monitor at 150 percent or more with the default bottom taskbar (about 60–110 physical pixels high). The check passes, but the taskbar, which is always on top, covers the bottom rows of slots 2 and 3, whose client areas end at y = 1720. A click there is owned by the shell, so the driver fails with `DRIVER_MOUSE_POINT_NOT_OWNED` (`windows-input.ps1:186,238`). That is the confusing symptom RR3-03 set out to replace. (2) Two monitors: 2560×1440 at (0,0) and a portrait 1440×2560 at (2560,0). The virtual screen is 4000×2560, so the check passes. Rows 1440–1720 of slot 2 lie on no monitor, so the cursor cannot reach them. Both scenarios are inferred from the Win32 definitions of the virtual screen and the work area, and neither was run. The development desktop (one 3840×2160 monitor) is not affected. | Report each monitor's work area (`EnumDisplayMonitors` + `GetMonitorInfo` `rcWork`) instead of the virtual screen. Require each slot's outer bounds to lie inside one work area, or at least each client rectangle inside their union. Add a rejection control for a bounding rectangle with a gap and one for a taskbar-reduced work area. Reword `local-testing.md:12` to describe the area that is actually checked. |
+
+### Notes and questions (not findings)
+
+- **N6** The RR3-03 fix states the requirement in `local-testing.md`, not in `setup.md` as RR3-03 suggested. That finding named both files as places where the requirement was missing, so either location satisfies it.
+- **N7** The H14 `selected == 1` check duplicates what `choose` now enforces. It is harmless, and it records the selection in the saved checkpoint.
+
+### Checks actually run
+
+| Command | Result |
+| --- | --- |
+| `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs src/godot-game/tools/game-tests/*.test.cjs` | 136 tests, 136 pass, 0 fail |
+| `node src/godot-game/tools/verification/asset-bindings.cjs --check` | `PASS asset-bindings modules=423 valid=180` |
+| `node src/godot-game/tools/verification/current-replay.cjs --check` | `PASS current-replay 57 historical, 23 changed, 22 added; sourceInputsSha256 73a560953fdccce57a55c9f97b8606a1c41c2ba7f5b4d53fb15d44d11dc5c375` |
+| `node src/godot-game/tools/verification/ac08-bindings.cjs --check` | `PASS ac08-bindings 1cd8c2037018 rows=612 checked=301 sourceStages=19 callers=6 repositorySha256=ba779f6156f65e0dc8bc831eb0aac7d89fb2008df6740d2215a890771dc94542` |
+| `sha256sum` and `wc -c` of `export-profile.cjs`, `asset-pipeline/required-cases.json` and `packs/delivery.json` | `684c7d56…`, `b864b378…` (691440 bytes) and `605fdadd…` (102615 bytes), each equal to its rederived reference |
+| `git status --short` before and after the runs | Clean |
+
+### Evidence limits
+
+- This review covers source, the Node unit tests and the three `--check` tools. No Godot launch, rendered, LAN or inspection case was run. In particular, neither H14 nor H17 nor a rendered LAN group was run against the new checks.
+- `GetSystemMetrics` returning physical pixels under the per-thread PMv2 context, and the taskbar and monitor-gap behaviour in RR3-04, come from knowledge of the Win32 platform. They were not observed on this machine. Whether the pinned engine moves a window whose `--position` lies partly outside every monitor was not checked in the engine source.
+- This review does not replace the 06-15 fresh full selected-set run or the human qualitative components.
+
+_Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the repairs or any earlier review in this file)_
