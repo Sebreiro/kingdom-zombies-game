@@ -6,6 +6,7 @@ const {randomUUID, createHash} = require('node:crypto');
 const workspace = require('../workspace-paths.cjs');
 const processes = require('../lan-checks/processes.cjs');
 const {exact, reconcile, relative, requiredFile, writeJson} = require('./report.cjs');
+const {groupLimit, loadDriver} = require('./scenario-group.cjs');
 
 const tools = 'src/godot-game/tools';
 const limits = {
@@ -172,7 +173,8 @@ async function scenarioGroup(context, rows) {
   const directory = path.join(context.directory, randomUUID());
   fs.mkdirSync(directory);
   const plan = writeJson(directory, 'plan.json', {context: {...context, directory}, rows});
-  const {record, log} = await command(context, process.execPath, [tools + '/game-tests/scenario-group.cjs', plan], 20 * 60_000);
+  const limit = groupLimit(loadDriver(context.root, rows), rows.map(row => row.id));
+  const {record, log} = await command(context, process.execPath, [tools + '/game-tests/scenario-group.cjs', plan], limit);
   const outcome = path.join(directory, 'results.json');
   if (!record.streamsClosed || record.timedOut || !fs.existsSync(outcome)) {
     return blocked(rows, new Error(record.timedOut ? 'Scenario group timed out' : 'Scenario group did not publish results'), [log]);

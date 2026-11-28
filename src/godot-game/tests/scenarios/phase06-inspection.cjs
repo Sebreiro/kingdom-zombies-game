@@ -15,7 +15,27 @@ const desktop = require('../../tools/gameplay-checks/rendered.cjs');
 const recipes = new Map();
 const recordName = 'inspection-cleanup.json';
 
-async function open(context) {
+// Each allowance is about 1.4 times the slowest measured full-step run of its case (06-RENDERED-EVIDENCE, repair
+// round 3d). The session allowance covers the launch, and each case adds one reset.
+const caseAllowanceMs = {'heldout.H14': 320_000, 'heldout.H16': 150_000, 'heldout.H17': 230_000,
+  'heldout.H18': 470_000, 'UIH.UI-COLLECTIONS.overflow': 140_000, 'UIH.UI-COLLECTIONS.zero-one-many': 120_000};
+const familyAllowanceMs = {'UIH.UI-COLLECTIONS.': 85_000, 'UIH.CHARACTER-PREVIEW.': 80_000};
+const sessionAllowanceMs = 60_000;
+const resetAllowanceMs = 10_000;
+
+function budgetMs(ids) {
+  assert(Array.isArray(ids) && ids.length > 0, 'INSPECTION_BUDGET_SELECTION');
+  return ids.reduce((total, id) => {
+    const legacyId = id.replace(/^asset-pipeline\./, '');
+    assert(handoff.includes(legacyId), 'INSPECTION_BUDGET_CASE ' + id);
+    const family = Object.keys(familyAllowanceMs).find(prefix => legacyId.startsWith(prefix));
+    const allowance = caseAllowanceMs[legacyId] ?? familyAllowanceMs[family];
+    assert(Number.isSafeInteger(allowance), 'INSPECTION_BUDGET_CASE ' + id);
+    return total + allowance + resetAllowanceMs;
+  }, sessionAllowanceMs);
+}
+
+async function open(context, ids) {
   assert.equal(process.platform + '-' + process.arch, 'win32-x64');
   assert.equal(evidence.git(context.root, ['rev-parse', 'HEAD']).trim(), context.revision);
   assert.equal(evidence.git(context.root, ['status', '--porcelain']).trim(), '');
@@ -25,7 +45,7 @@ async function open(context) {
   build.sourceManaged = scenarios.validateSourceProject(context.root, build,
     evidence.identifySource(context.root, context.revision), options);
   const controller = new AbortController();
-  const budget = processes.timeBudget(17 * 60_000, controller.signal);
+  const budget = processes.timeBudget(budgetMs(ids), controller.signal);
   const relative = path.relative(context.root, context.directory).replaceAll(path.sep, '/');
   const session = await scenarios.inspectionSession(context.root, relative + '/inspection', 'G1-hub', build,
     {physical: desktop.ownedInput, decodePng: desktop.decodePng, dpiAwareInput: true}, budget, controller.signal);
@@ -511,6 +531,6 @@ async function reset(state) {
   state.currentItem = null;
 }
 
-module.exports = {open, close, reset, recipes, fixture, columnFaults, requireColumn,
+module.exports = {open, close, reset, budgetMs, recipes, fixture, columnFaults, requireColumn,
   cases:Object.fromEntries(handoff.map(id => ['asset-pipeline.' + id, state => perform(state, id)]))};
 

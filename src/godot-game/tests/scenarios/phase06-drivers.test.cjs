@@ -1099,3 +1099,33 @@ test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t 
       .test(error.message));
   });
 });
+
+test('InspectionDriver_Budget_SumsSelectedCaseAllowances', async t => {
+  const {groupLimit, limitMarginMs, maximumBudgetMs} = require('../../tools/game-tests/scenario-group.cjs');
+  const ids = require('../../tools/asset-pipeline/handoff.json')['6'].map(id => 'asset-pipeline.' + id);
+  await t.test('every handoff case has an allowance and the whole group fits under the cap', () => {
+    assert.equal(ids.length, 18);
+    const whole = inspection.budgetMs(ids);
+    assert.equal(whole, 2_660_000);
+    // The slowest measured full-step runs of the 18 cases total about 1632 s (repair round 3d).
+    assert(whole >= 1.4 * 1_632_000);
+    assert(whole <= maximumBudgetMs);
+    assert.equal(groupLimit(inspection, ids), whole + limitMarginMs);
+  });
+  await t.test('a focused selection keeps a tight budget', () => {
+    assert.equal(inspection.budgetMs(['asset-pipeline.heldout.H18']), 60_000 + 470_000 + 10_000);
+    assert.equal(inspection.budgetMs(['asset-pipeline.UIH.UI-COLLECTIONS.empty',
+      'asset-pipeline.UIH.CHARACTER-PREVIEW.error']), 60_000 + 85_000 + 80_000 + 2 * 10_000);
+  });
+  await t.test('an unknown or empty selection is rejected', () => {
+    assert.throws(() => inspection.budgetMs(['asset-pipeline.heldout.H99']), /INSPECTION_BUDGET_CASE/);
+    assert.throws(() => inspection.budgetMs(['phase06.solo.world']), /INSPECTION_BUDGET_CASE/);
+    assert.throws(() => inspection.budgetMs([]), /INSPECTION_BUDGET_SELECTION/);
+  });
+  await t.test('the driver times its session from the selected cases', () => {
+    const source = stripped(fs.readFileSync(inspectionFile, 'utf8'));
+    assert.match(source, /async function open\(context, ids\)/);
+    assert.match(source, /processes\.timeBudget\(budgetMs\(ids\), controller\.signal\)/);
+    assert.doesNotMatch(source, /17 \* 60_000/);
+  });
+});

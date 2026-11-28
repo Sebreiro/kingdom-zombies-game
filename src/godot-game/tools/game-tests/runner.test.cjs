@@ -178,6 +178,55 @@ test('RunScenarios_MockDriver_RecordsDurationsAndLaunches', async t => {
   assert.equal(results[2].message, 'Scenario reset failed: mock reset');
 });
 
+test('GroupLimit_UndeclaredBudget_UsesDefault', () => {
+  const {groupLimit, defaultLimitMs} = require('./scenario-group.cjs');
+  assert.equal(defaultLimitMs, 20 * 60_000);
+  assert.equal(groupLimit({cases: {}}, ['mock.first']), defaultLimitMs);
+});
+
+test('GroupLimit_DeclaredBudget_AddsMarginForSelectedCases', () => {
+  const {groupLimit, limitMarginMs} = require('./scenario-group.cjs');
+  const seen = [];
+  const driver = {budgetMs(ids) { seen.push(ids); return ids.length * 90_000; }};
+  assert.equal(groupLimit(driver, ['mock.first']), 90_000 + limitMarginMs);
+  assert.equal(groupLimit(driver, ['mock.first', 'mock.second', 'mock.third']), 270_000 + limitMarginMs);
+  assert.deepEqual(seen, [['mock.first'], ['mock.first', 'mock.second', 'mock.third']]);
+  assert(groupLimit(driver, Array(30).fill('mock.case')) > 20 * 60_000, 'a long group exceeds the default');
+});
+
+test('GroupLimit_InvalidBudget_FailsClosed', () => {
+  const {groupLimit, maximumBudgetMs, limitMarginMs} = require('./scenario-group.cjs');
+  assert.equal(groupLimit({budgetMs: () => maximumBudgetMs}, ['mock']), maximumBudgetMs + limitMarginMs);
+  for (const budget of [0, -1, 1.5, NaN, Infinity, '600000', undefined, maximumBudgetMs + 1]) {
+    assert.throws(() => groupLimit({budgetMs: () => budget}, ['mock']), /^Error: Invalid scenario driver budget: /,
+      String(budget));
+  }
+  assert.throws(() => groupLimit({budgetMs: 600_000}, ['mock']), /Invalid scenario driver budget declaration/);
+  assert.throws(() => groupLimit({budgetMs() { throw new Error('unknown case'); }}, ['mock']), /unknown case/);
+});
+
+test('LoadDriver_SharedDriverPath_RequiresOneDriverInsideScenarios', () => {
+  const {loadDriver} = require('./scenario-group.cjs');
+  const root = path.resolve(__dirname, '../../../..');
+  const driver = 'src/godot-game/tests/scenarios/phase06-solo.cjs';
+  assert.equal(typeof loadDriver(root, [{driver}, {driver}]).open, 'function');
+  assert.throws(() => loadDriver(root, [{driver}, {driver: 'src/godot-game/tests/scenarios/phase06-lan.cjs'}]),
+    /Invalid scenario driver path/);
+  assert.throws(() => loadDriver(root, [{driver: 'src/godot-game/tools/game-tests/suites.cjs'}]),
+    /Invalid scenario driver path/);
+  assert.throws(() => loadDriver(root, []), /Invalid scenario driver path/);
+});
+
+test('RunScenarios_SelectedRows_OpenReceivesOrderedIds', async t => {
+  const {runScenarios} = require('./scenario-group.cjs');
+  const rows = [{id: 'mock.second', order: 2}, {id: 'mock.first', order: 1}];
+  let opened;
+  const driver = {open(context, ids) { opened = ids; return {}; }, reset() {}, close() {},
+    cases: {'mock.first': () => ['first.json'], 'mock.second': () => ['second.json']}};
+  await runScenarios({directory: scratch(t)}, rows, driver);
+  assert.deepEqual(opened, ['mock.first', 'mock.second']);
+});
+
 test('RunGroups_LegacyAdapters_ReportNumericTiming', async t => {
   const basic = require('./basic.cjs');
   const processes = require('../lan-checks/processes.cjs');
@@ -186,9 +235,15 @@ test('RunGroups_LegacyAdapters_ReportNumericTiming', async t => {
   const context = {root, directory: path.join(root, 'invocation'), revision: 'a'.repeat(40)};
   fs.mkdirSync(context.directory);
   const runs = adapter => workspace.locations(root).runs(adapter);
+  // The parent reads the driver's declared budget to bound the scenario subprocess.
+  const scenarios = path.join(root, 'src/godot-game/tests/scenarios');
+  fs.mkdirSync(scenarios, {recursive: true});
+  fs.writeFileSync(path.join(scenarios, 'mock.cjs'), 'module.exports = {budgetMs: ids => ids.length * 30000};\n');
+  const timeouts = {};
   t.mock.method(basic, 'executeBasic', async () => ({results: [], prepared: true}));
-  t.mock.method(processes, 'run', async (executable, args) => {
+  t.mock.method(processes, 'run', async (executable, args, options, timeout) => {
     const tool = args[0];
+    timeouts[tool.split('/').slice(-2).join('/')] = timeout;
     if (tool.endsWith('gameplay-checks/check.cjs')) {
       const directory = runs('gameplay-checks', 'recorded');
       fs.mkdirSync(directory, {recursive: true});
@@ -231,4 +286,7 @@ test('RunGroups_LegacyAdapters_ReportNumericTiming', async t => {
   assert.equal(byId['asset-pipeline.source.untimed'].timing, 'not-recorded');
   assert.equal(byId['asset-pipeline.source.untimed'].launchRecord, 'not-recorded');
   assert.equal(groups.find(group => group.id === 'mock.scenario').launchCount, 2);
+  const {limitMarginMs} = require('./scenario-group.cjs');
+  assert.equal(timeouts['game-tests/scenario-group.cjs'], 2 * 30_000 + limitMarginMs);
+  assert.equal(timeouts['gameplay-checks/check.cjs'], 70 * 60_000);
 });
