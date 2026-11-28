@@ -1087,6 +1087,17 @@ test('LanScenarios_RepairRound4_KeepDrivenPeersUncoveredAndFocused', async t => 
   });
 });
 
+test('TerminalValidate_GuestLifecycleLoss_AcceptsTheLostGuestOfEitherForm', () => {
+  const terminal = require('../../tools/lan-checks/terminal.cjs');
+  const record = (role, caseId = 'rendered.guest-lifecycle') => ({nonce: 'n', pid: 7, role, streamsClosed: true,
+    exit: {code: null, signal: 'SIGTERM', observedAt: '20'}, intentionalKill: true, cleanupKill: false,
+    expectedLoss: {caseId, reason: 'Deliberate guest loss before replacement', declaredBefore: '10', pid: 7, nonce: 'n'}});
+  for (const role of ['guest1', 'guest2']) assert.equal(terminal.validate(record(role), true).role, role);
+  for (const role of ['host', 'guest3']) assert.throws(() => terminal.validate(record(role), true), /TERMINAL_EXPECTED_LOSS/);
+  assert.equal(terminal.validate(record('host', 'rendered.host-loss'), true).role, 'host');
+  assert.throws(() => terminal.validate(record('guest1', 'rendered.host-loss'), true), /TERMINAL_EXPECTED_LOSS/);
+});
+
 test('GameplayFocusSink_HiddenStart_ConsumesFirstShowWindowBeforeShow', () => {
   const script = fs.readFileSync(path.resolve(__dirname, '../../tools/gameplay-checks/windows-input.ps1'), 'utf8');
   const cycle = script.slice(script.indexOf("'focus-cycle'"));
