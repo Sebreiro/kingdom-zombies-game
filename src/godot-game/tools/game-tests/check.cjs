@@ -71,6 +71,13 @@ function codeReview(root, file, tested) {
   return review;
 }
 
+// The failed and blocked cases of a previous report to rerun. A case that a later decision made planned, such as the
+// four-player rendered LAN cases (06-CONTEXT D-49), is left to its owning phase; an unknown id still fails selection.
+function repairFailures(previous, catalog) {
+  return previous.results.filter(row => (row.status === 'fail' || row.status === 'blocked') &&
+    !catalog.cases.some(item => item.id === row.id && item.status === 'planned'));
+}
+
 function repairOptions(root, filename, catalog) {
   const runs = workspace.locations(root).runs('game-tests');
   const file = fs.realpathSync(path.resolve(root, filename));
@@ -79,7 +86,7 @@ function repairOptions(root, filename, catalog) {
   if (previous.schemaVersion !== 1 || path.basename(path.dirname(file)) !== previous.invocation) {
     throw new Error('This report does not identify a shared test run.');
   }
-  const failures = previous.results.filter(row => row.status === 'fail' || row.status === 'blocked');
+  const failures = repairFailures(previous, catalog);
   const selection = select(catalog, {mode: 'case', value: failures.map(row => row.id).join(',')});
   for (const selected of selection.selected.filter(row => row.adapter === 'verification')) {
     const failed = failures.find(row => row.id === selected.id);
@@ -152,7 +159,7 @@ async function main(root, args) {
   if (status !== 'pass') process.exitCode = 1;
 }
 
-module.exports = {main, parse, changedPaths, codeReview};
+module.exports = {main, parse, changedPaths, codeReview, repairFailures};
 if (require.main === module) {
   main(workspace.checkoutRoot(), process.argv.slice(2)).catch(error => {
     console.error(error.message);

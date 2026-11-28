@@ -193,19 +193,24 @@ function gameplayRows(manifest) {
   });
 }
 
+// Rendered LAN on the development PC runs a host and one guest (06-CONTEXT D-49). A case that needs more participants is
+// planned for Phase 11 (deferredTo 11), and a reduced case keeps its four-player form as a planned Phase 11 variant.
 function lanRows(manifest) {
-  return manifest.cases.map((item, index) => {
+  return manifest.cases.flatMap((item, index) => {
     const rendered = item.needsGameWindow;
     const native = item.implementation === 'native-headless';
     const critical = criticalSmoke.has('lan-checks.' + item.id);
-    return legacy('lan-checks', 3, item, {
-      runGroup: native ? 'lan-checks.headless.' + item.id : 'lan-checks.' + item.runGroup,
+    const deferred = item.deferredTo === 11;
+    const row = legacy('lan-checks', deferred ? 11 : 3, item, {
+      status: deferred ? 'planned' : 'required',
+      runGroup: native ? 'lan-checks.headless.' + item.id : 'lan-checks.' + item.runGroup + (deferred ? '.four-player' : ''),
       order: native ? 1 : rendered ? item.order : index + 1,
-      acceptancePhase: rendered ? 5 : undefined,
+      acceptancePhase: rendered && !deferred ? 5 : undefined,
       tier: rendered ? 3 : native ? 2 : 1,
       needsGameWindow: rendered,
       importance: critical ? 'Critical' : rendered || native ? 'High' : 'Normal',
-      rationale: critical ? 'A host and three guests must be able to play and observe the same state.' : item.rationale,
+      rationale: critical ? 'A host and a guest must each walk while the other observes the same state.' :
+        deferred ? item.deferredReason : item.rationale,
       tags: rendered ? ['foundation', 'lan', 'lan-rendered'] : ['foundation', 'lan', 'lan-proof'],
       scenario: phase3Scenarios,
       setup: item.id === 'network.discovery-profile' ?
@@ -213,11 +218,30 @@ function lanRows(manifest) {
       evidence: native ? [...item.evidence, 'subject durationMilliseconds and per-role launch records'] : item.evidence,
       freshProcessReason: native ? item.freshProcessReason ?? lanHeadlessIsolation[item.id] :
         !rendered ? undefined : item.runGroup === 'G2' ?
-        'Discovery and browser errors use roles and state distinct from live four-player play.' :
-        item.runGroup === 'G4' ? 'Reuse live G3 peers if present. An isolated G4 replay needs four fresh processes.' :
-        'The full play group uses an owned host and three guest processes.'
+        'Discovery and browser errors use roles and state distinct from live multiplayer play.' :
+        deferred ? 'The four participants and their challengers need four owned processes and further challenger processes.' :
+        item.runGroup === 'G4' ? 'Reuse live G3 peers if present. An isolated G4 replay needs a fresh host and guest.' :
+        'The play group uses an owned host and one guest process.'
     });
+    return item.phase11Variant ? [row, fourPlayerRow(row, item)] : [row];
   });
+}
+
+// The four-player rendered form of a reduced LAN case, owned by Phase 11 and never selected before it (D-49).
+function fourPlayerRow(row, item) {
+  const variant = item.phase11Variant;
+  const hosts = variant.hosts ?? 1;
+  return {
+    ...row,
+    id: row.id + '.four-player', variant: 'four-player', variantOf: row.id, owner: 11, status: 'planned',
+    acceptancePhase: undefined, runGroup: row.runGroup + '.four-player', importance: 'High',
+    title: variant.title ?? row.title + (hosts > 1 ? ' (four discovered hosts)' : ' (four players)'),
+    roles: variant.roles ?? row.roles, hosts: variant.hosts,
+    rationale: hosts > 1 ? 'Four equally named hosts prove same-label session identity and scrolling overflow.' :
+      'The four-player rendered form proves the same behavior with a host and three guests.',
+    freshProcessReason: hosts > 1 ? 'Four real hosts and the browser need five owned processes.' :
+      'The four-player group uses an owned host and three guest processes.'
+  };
 }
 
 function assetRows(manifest, handoff) {

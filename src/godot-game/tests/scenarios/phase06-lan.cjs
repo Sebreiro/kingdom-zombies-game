@@ -6,7 +6,19 @@ const run = require('./phase06-rendered.cjs');
 const {helpers: native} = require('./phase06-headless.cjs');
 const {draws, lines} = require('../../tools/lan-checks/rendered.cjs');
 const {named, within, key, actor, own, nearby, item, external} = run;
-const roles = ['host', 'guest-1', 'guest-2', 'guest-3'];
+// Rendered LAN on the development PC runs a host and one guest; each case's four-player form is a planned Phase 11
+// variant with the same steps (06-CONTEXT D-49).
+const pair = ['host', 'guest-1'];
+const four = ['host', 'guest-1', 'guest-2', 'guest-3'];
+const variant = '.four-player';
+
+function rolesFor(selected) {
+  const wide = selected.filter(id => id.endsWith(variant));
+  assert(selected.length > 0 && (wide.length === 0 || wide.length === selected.length),
+    'one phase06.lan group runs either the host and guest cases or their four-player variants');
+  return wide.length ? four : pair;
+}
+
 const center = (row, id) => Math.max(-320, Math.min(320,
   (actor(row, id)?.X - row.phase06.World.OriginX) * 16 / 1000));
 const stableCamera = (frame, draw) => frame.input.spectator.Camera === draw.input.spectator.Camera
@@ -15,8 +27,8 @@ const follows = (row, draw, id) => row.spectator?.Followed?.Survivor === id
   && Math.abs(row.spectator.Camera - center(row, id)) < 0.02
   && Math.abs(draw.cameraX - row.spectator.Camera) < 0.02;
 
-function formed(row, session) {
-  return row.snapshot?.SessionId === session && row.snapshot.Participants.length === roles.length
+function formed(row, session, count) {
+  return row.snapshot?.SessionId === session && row.snapshot.Participants.length === count
     && row.snapshot.Participants.every(entry => entry.Ready) && row.phase06.World.Actors.length >= 8;
 }
 
@@ -26,7 +38,7 @@ async function startLan(state, mode) {
   const session = joined.snapshot.SessionId;
   for (const peer of guests) await run.join(state, peer, session);
   const roster = await Promise.all(state.peers.map(peer => run.committed(peer,
-    row => formed(row, session) && own(row)?.Rows.length >= 3, 'bound four-role recipient view')));
+    row => formed(row, session, state.peers.length) && own(row)?.Rows.length >= 3, 'bound recipient view of every role')));
   const rows = roster.map(draw => draw.input);
   run.privacy(rows, state.peers);
   const identities = rows.map(row => ({binding: row.bindingId, player: row.playerId, actor: row.phase06.control}));
@@ -44,9 +56,9 @@ async function allPictures(state, label, condition) {
 
 // The roster names every ready participant 'P{slot} · {label}' in slot order and marks only the receiver's own row
 // with ' (You)' after its number (FoundationHud.Project, UI-SPEC player identity markers). Names must be distinct.
-function rosterMatches(draw) {
+function rosterMatches(draw, count) {
   const ready = (draw?.snapshot?.Participants ?? []).filter(entry => entry.Ready).sort((a, b) => a.Slot - b.Slot);
-  if (ready.length !== roles.length || new Set(ready.map(entry => entry.Label)).size !== ready.length) return false;
+  if (ready.length !== count || new Set(ready.map(entry => entry.Label)).size !== ready.length) return false;
   const rows = (draw.controls ?? []).filter(entry => /^Roster\/Player\d$/.test(entry.path) && entry.visible);
   return rows.length === ready.length && ready.every((entry, index) => rows.find(row => row.path === 'Roster/Player'
     + (index + 1))?.text === 'P' + entry.Slot + (entry.BindingId === draw.bindingId ? ' (You)' : '') + ' · '
@@ -56,18 +68,18 @@ function rosterMatches(draw) {
 // Spec 3.1 defines u as about a standing survivor's body width; the world draws 1000 subunits (1 u) as 16 px.
 const bodyWidth = 16;
 
-// The four controlled bodies stand at pairwise different drawn X, at least one body width apart.
-function spread(draw) {
+// The `count` controlled bodies stand at pairwise different drawn X, at least one body width apart.
+function spread(draw, count) {
   const bodies = (draw?.actors ?? []).filter(entry => entry.visible).map(entry => entry.screenX);
-  return bodies.length === roles.length
+  return bodies.length === count
     && bodies.every((x, index) => bodies.slice(index + 1).every(other => Math.abs(x - other) >= bodyWidth));
 }
 
 // Guest n walks right by at least 1.5 n u of its own position units; the host stays.
 const separation = [0, 1500, 3000, 4500];
 
-async function population(state) {
-  const start = state.input.records.length;
+async function population(state, id) {
+  const start = state.input.records.length, count = state.peers.length;
   const {host, guests, session, roster, identities} = await startLan(state, null);
   assert(roster.every(draw => draw.input.phase06.World.Actors.length === 8
     && draw.input.phase06.World.Actors.every(entry => !entry.Hostile)));
@@ -80,15 +92,15 @@ async function population(state) {
     movement.push(await run.moveUntil(state, mover, key.right, row => actor(row)?.X >= target.x,
       mover.role + ' physically walks its survivor apart'));
   }
-  const pictures = await allPictures(state, 'population', (row, draw) => formed(row, session)
+  const pictures = await allPictures(state, 'population', (row, draw) => formed(row, session, count)
     && targets.every(target => actor(row, target.id)?.X >= target.x)
     && actor(row, targets[0].id)?.X === actor(roster[0].input).X
     && draw.appearance.filter(entry => entry.kind === 'Actors' && entry.visible).length === 8
-    && draw.appearance.filter(entry => entry.crown).length === 4
+    && draw.appearance.filter(entry => entry.crown).length === count
     && draw.actors.some(entry => entry.local && entry.insideCamera)
-    && spread(draw) && rosterMatches(draw) && profilesBound(draw, state.peers));
+    && spread(draw, count) && rosterMatches(draw, count) && profilesBound(draw, state.peers));
   assert.equal(host, state.peers[0]);
-  return run.finish(state, 'phase06.lan.population', state.peers, start, {identities, targets, movement}, pictures);
+  return run.finish(state, id, state.peers, start, {identities, targets, movement}, pictures);
 }
 
 // Every receiver shows each player's own profile name on that player's participant.
@@ -120,18 +132,21 @@ const quick = (frames, before) => native.receiptsAfter(frames, before)
   .filter(({entry}) => entry.kind === 'quick' && entry.replayed === false).map(({row, entry}) => ({frame: row.frame,
     ...entry}));
 
-async function conflicts(state) {
-  const start = state.input.records.length;
-  const {host, guests, session, identities} = await startLan(state, 'field');
-  const [first, second] = guests;
-  for (const peer of guests) {
+// With a host and one guest the host withdraws first and the guest loses; the four-player form contests two guests.
+async function conflicts(state, id) {
+  const start = state.input.records.length, count = state.peers.length;
+  const {host, guests, session} = await startLan(state, 'field');
+  const [first, second] = guests.length > 1 ? guests : [host, guests[0]];
+  const openers = guests.length > 1 ? guests : state.peers;
+  for (const peer of openers) {
     await run.focus(state, peer);
     await run.stash(state, peer);
   }
-  const originals = await allPictures(state, 'conflict-original', row => formed(row, session)
-    && !!own(row) && (row.bindingId === identities[0].binding || external(row)?.Header.Kind === 'Stash'));
-  const source = item(originals[1].draw.input, 'external', 'IT-01');
-  const secondItem = item(originals[2].draw.input, 'external', 'IT-01');
+  const originals = await allPictures(state, 'conflict-original', (row, _, peer) => formed(row, session, count)
+    && !!own(row) && (!openers.includes(peer) || external(row)?.Header.Kind === 'Stash'));
+  const at = peer => originals[state.peers.indexOf(peer)];
+  const source = item(at(first).draw.input, 'external', 'IT-01');
+  const secondItem = item(at(second).draw.input, 'external', 'IT-01');
   assert(source && secondItem && source.Id === secondItem.Id && source.Stamp === secondItem.Stamp);
   // Each role's committed carried total: its own original money plus what its own applied withdrawal moved.
   const committed = new Map(state.peers.map((peer, index) => [peer, money(originals[index].draw.input)]));
@@ -180,20 +195,24 @@ async function conflicts(state) {
     'ordinary guest movement leaves stash reach');
   const denied = await shot(state, second, 'conflict-revoked', row => !external(row)
     && !nearby(row).some(entry => entry.Kind === 'Stash'));
-  const final = await allPictures(state, 'conflict-current', (row, _, peer) => formed(row, session)
+  const final = await allPictures(state, 'conflict-current', (row, _, peer) => formed(row, session, count)
     && money(row) === committed.get(peer) && (external(row)?.Rows ?? []).every(entry => entry.Id !== source.Id));
-  assert.equal(committed.get(host), money(originals[0].draw.input));
-  return run.finish(state, 'phase06.lan.conflicts', state.peers, start,
+  assert(state.peers.filter(peer => peer !== first).every(peer => committed.get(peer) === money(at(peer).draw.input)),
+    'only the winner\'s committed total changes');
+  return run.finish(state, id, state.peers, start,
     {source, winnerReceipt, winnerPress, winner, before, resting, staleCell, denial, loserPress, corrected,
       observedStale, laterReceipts,
       committed: state.peers.map(peer => ({role: peer.role, money: committed.get(peer)}))},
     [...originals, ...final, denied]);
 }
 
-async function succession(state) {
-  const start = state.input.records.length;
+// With a host and one guest the host follows its only teammate, which leaves and rejoins; the lost-target hold is then
+// judged without another teammate. The four-player form chooses guest 2 from the list and watches guest 3 travel.
+async function succession(state, id) {
+  const start = state.input.records.length, count = state.peers.length;
   const {host, guests, session, identities} = await startLan(state, 'life');
   const previous = identities[0];
+  const picked = Math.min(2, count - 1), followed = guests[picked - 1];
   const frames = from => native.contiguous(() => lines(path.join(host.directory, 'frames.ndjson')), 'frame', from);
   // The host's committed draws after a known draw, so a hold is judged over every draw between it and a later one.
   const span = from => {
@@ -234,43 +253,51 @@ async function succession(state) {
   const previousFollow = await run.choose(state, host, named('PreviousTeammate'));
   const prior = await shot(state, host, 'succession-previous', (row, draw) =>
     follows(row, draw, order.at(-1).SurvivorId) && choicesMatch(row, draw), previousFollow);
-  assert.equal(order[1].SurvivorId, identities[2].actor);
-  await run.choose(state, host, named('Teammate_' + order[1].Slot));
+  const target = identities[picked].actor;
+  assert.equal(order[picked - 1].SurvivorId, target);
+  await run.choose(state, host, named('Teammate_' + order[picked - 1].Slot));
   const chosen = await shot(state, host, 'succession-chosen', (row, draw) =>
-    follows(row, draw, identities[2].actor) && row.spectator.CanRespawn && respawnButton(draw)?.disabled === false
+    follows(row, draw, target) && row.spectator.CanRespawn && respawnButton(draw)?.disabled === false
     && choicesMatch(row, draw));
-  const targetX = actor(chosen.draw.input, identities[2].actor).X;
-  await run.focus(state, guests[1]);
-  await run.moveUntil(state, guests[1], key.right, row => actor(row)?.X > targetX + 1150, 'followed teammate travels');
-  const tracking = await run.committed(host, (row, draw) => follows(row, draw, identities[2].actor)
+  const targetX = actor(chosen.draw.input, target).X;
+  await run.focus(state, followed);
+  await run.moveUntil(state, followed, key.right, row => actor(row)?.X > targetX + 1150, 'followed teammate travels');
+  const tracking = await run.committed(host, (row, draw) => follows(row, draw, target)
     && Math.abs(draw.cameraX - chosen.draw.cameraX) > 10
-    && actor(row, identities[2].actor).Movement === 'idle', 'actual camera tracks selected teammate',
+    && actor(row, target).Movement === 'idle', 'actual camera tracks selected teammate',
   chosen.draw.drawFrame);
 
-  await run.menu(state, guests[1]);
+  await run.menu(state, followed);
   const hold = await shot(state, host, 'succession-lost', (row, draw) => row.spectator?.Visible
     && !row.spectator.Followed && !!row.spectator.FollowNotice && stableCamera(tracking, draw)
-    && !eligible(row).some(entry => entry.SurvivorId === identities[2].actor), tracking.drawFrame);
-  const other = actor(hold.draw.input, identities[3].actor).X;
+    && !eligible(row).some(entry => entry.SurvivorId === target), tracking.drawFrame);
   const afterLoss = span(hold.draw);
-  await run.focus(state, guests[2]);
-  await run.moveUntil(state, guests[2], key.right, row => actor(row)?.X > other + 300, 'different teammate travels');
-  const lostHold = await run.committed(host, (row, draw) => row.spectator?.FollowNotice
-    && actor(row, identities[3].actor)?.X > other + 300
-    && cameraHold(afterLoss(draw), identities[3].actor, 300),
-  'lost target camera holds across committed draws', hold.draw.drawFrame);
+  let lostHold;
+  if (count > 2) {
+    const other = actor(hold.draw.input, identities[3].actor).X;
+    await run.focus(state, guests[2]);
+    await run.moveUntil(state, guests[2], key.right, row => actor(row)?.X > other + 300, 'different teammate travels');
+    lostHold = await run.committed(host, (row, draw) => row.spectator?.FollowNotice
+      && actor(row, identities[3].actor)?.X > other + 300
+      && cameraHold(afterLoss(draw), identities[3].actor, 300),
+    'lost target camera holds across committed draws', hold.draw.drawFrame);
+  } else {
+    lostHold = await run.committed(host, (row, draw) => row.spectator?.FollowNotice
+      && afterLoss(draw).length >= idleHoldDraws && cameraHold(afterLoss(draw), null, 0),
+    'lost target camera holds across committed draws with no other teammate', hold.draw.drawFrame);
+  }
 
-  await run.join(state, guests[1], session);
+  await run.join(state, followed, session);
   await run.focus(state, host);
   // The host's view once the rejoined guest is ready again: the survivors then bound to nobody are the candidates.
-  const respawnFrom = await run.committed(host, (row, draw) => formed(row, session) && row.spectator?.CanRespawn
-    && stableCamera(lostHold, draw), 'four ready players before Respawn', lostHold.drawFrame);
+  const respawnFrom = await run.committed(host, (row, draw) => formed(row, session, count) && row.spectator?.CanRespawn
+    && stableCamera(lostHold, draw), 'every player ready before Respawn', lostHold.drawFrame);
   const transferring = frames(respawnFrom.input.frame + 1);
   const unbound = respawnFrom.input.phase06.World.Actors.filter(entry => !entry.Hostile && !entry.BindingId)
     .map(entry => entry.Id);
   await run.choose(state, host, named('Respawn'));
   const transfer = await shot(state, host, 'succession-transfer', (row, draw) => transferring().length > 0
-    && formed(row, session) && row.phase06.epoch > 0 && row.phase06.control !== previous.actor
+    && formed(row, session, count) && row.phase06.epoch > 0 && row.phase06.control !== previous.actor
     && unbound.includes(row.phase06.control) && row.bindingId === previous.binding && row.playerId === previous.player
     && row.spectator?.TransferNotice === 'Control transferred · ' + row.phase06.control
     && draw.controls.some(entry => named('ControlTransferred')(entry) && entry.visible
@@ -281,11 +308,11 @@ async function succession(state) {
     center(transfer.draw.input, successor));
   assert(camera && camera.observed === camera.expected, 'transfer camera follows the quarter-span rule: '
     + JSON.stringify(camera));
-  const final = await allPictures(state, 'succession-current', (row, draw, peer) => formed(row, session)
+  const final = await allPictures(state, 'succession-current', (row, draw, peer) => formed(row, session, count)
     && actor(row, successor)?.BindingId === previous.binding
-    && (peer === host || row.phase06.control === identities[roles.indexOf(peer.role)].actor)
+    && (peer === host || row.phase06.control === identities[state.peers.indexOf(peer)].actor)
     && draw.appearance.some(entry => entry.id === successor && entry.crown && entry.visible));
-  return run.finish(state, 'phase06.lan.succession', state.peers, start,
+  return run.finish(state, id, state.peers, start,
     {identities, gate, order, successor, unbound, camera, deathHold, tracking, lostHold},
     [death, next, prior, chosen, hold, transfer, ...final]);
 }
@@ -308,13 +335,19 @@ function choicesMatch(row, draw) {
 
 // D-33/D-34: a held camera keeps one pose over at least two distinct committed draws while a teammate deliberately
 // moves at least `distance` subunits between the first and the last of them. A single draw or a moving camera fails.
+// A null teammate judges the pose alone, for a host whose only teammate has left (host and one guest, D-49).
 function cameraHold(span, teammate, distance) {
   const held = span.filter(draw => draw?.input?.spectator?.Visible && !draw.input.spectator.Followed);
   if (held.length !== span.length || new Set(held.map(draw => draw.drawFrame)).size < 2) return false;
   const [first] = held;
+  if (!held.every(draw => stableCamera(first, draw))) return false;
+  if (teammate === null) return true;
   const moved = actor(held.at(-1).input, teammate)?.X - actor(first.input, teammate)?.X;
-  return held.every(draw => stableCamera(first, draw)) && Math.abs(moved) >= distance;
+  return Math.abs(moved) >= distance;
 }
+
+// About half a second of committed draws, the hold a lost target must keep when no other teammate can travel.
+const idleHoldDraws = 30;
 
 // AC-02 over committed frames from death to the enabled button: every frame before the authoritative opening time is
 // disabled, the opening is one second after the recorded death, and some frame after it is enabled.
@@ -344,9 +377,10 @@ function handover(rows, held, target) {
   return {held, target, expected, observed};
 }
 
-module.exports = {open: context => run.open(context, roles), reset: run.reset, close: run.close, cases: native.tracked({
-  'phase06.lan.population': population,
-  'phase06.lan.conflicts': conflicts,
-  'phase06.lan.succession': succession,
-}), helpers: {rosterMatches, spread, cameraHold, respawnGate, handover, eligible, choicesMatch}};
+const bodies = {population, conflicts, succession};
+
+module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
+  close: run.close, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
+    .map(([name, body]) => ['phase06.lan.' + name + suffix, state => body(state, 'phase06.lan.' + name + suffix)])))),
+  helpers: {rosterMatches, spread, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor}};
 

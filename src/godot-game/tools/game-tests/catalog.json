@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "groups": ["basic.pr", "phase06.headless", "phase06.solo", "phase06.lan", "phase06.packaged", "phase11.certification", "release.environments"],
-  "runGroups": ["basic.pr", "phase06.headless", "phase06.solo", "phase06.lan", "phase06.packaged", "phase11.certification", "release.physical-lan", "release.reference-pc", "release.endurance"],
+  "runGroups": ["basic.pr", "phase06.headless", "phase06.solo", "phase06.lan", "phase06.lan.four-player", "phase06.packaged", "phase11.certification", "release.physical-lan", "release.reference-pc", "release.endurance"],
   "cases": [
     {
       "id": "phase06.solo.world",
@@ -281,7 +281,7 @@
       "owner": 6,
       "tier": 3,
       "needsGameWindow": true,
-      "title": "Observe a normal four-role production roster",
+      "title": "Observe a normal host and guest production roster",
       "requirements": [
         "CHAR-04",
         "CHAR-05"
@@ -291,24 +291,22 @@
         "A-05"
       ],
       "importance": "High",
-      "rationale": "Four real instruments are needed to verify shared presentation and separate private views.",
+      "rationale": "Two real instruments are needed to verify shared presentation and separate private views.",
       "tags": [
         "phase06",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
-      "setup": "Ordinary Host and three isolated guest profiles on an owned loopback port.",
+      "setup": "Ordinary Host and one isolated guest profile on an owned loopback port.",
       "actions": [
-        "Physically join each role then move one guest with D."
+        "Physically join the guest then move it with D."
       ],
-      "expected": "Four distinct bindings and crowns across a normal eight-survivor roster, with matching guest movement and disjoint scopes.",
+      "expected": "Two distinct bindings and crowns across a normal eight-survivor roster, with matching guest movement and disjoint scopes.",
       "reset": "Return the guests then host to normal menus, re-form the group on the same owned processes, then quit all roles.",
       "roles": [
         "host",
-        "guest-1",
-        "guest-2",
-        "guest-3"
+        "guest-1"
       ],
       "evidence": [
         "owned physical input receipts",
@@ -316,7 +314,7 @@
         "decoded 1280 by 720 frame captures",
         "ordinary process terminal records"
       ],
-      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port.",
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port.",
       "phaseEnd": true
     },
     {
@@ -346,17 +344,15 @@
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
-      "setup": "Field seed with host and three guests near the same stash.",
+      "setup": "Field seed with host and one guest near the same stash.",
       "actions": [
-        "Open nearby Stash, try the original cell from two guests, test movement capture and leave reach."
+        "Open nearby Stash on both roles, try the original cell from the host then the guest, test movement capture and leave reach."
       ],
       "expected": "One actual withdrawal, a corrected or denied losing action, preserved personal totals and revoked remote scope.",
       "reset": "Return the guests then host to normal menus, re-form the group on the same owned processes, then quit all roles.",
       "roles": [
         "host",
-        "guest-1",
-        "guest-2",
-        "guest-3"
+        "guest-1"
       ],
       "evidence": [
         "owned physical input receipts",
@@ -364,7 +360,7 @@
         "decoded 1280 by 720 frame captures",
         "ordinary process terminal records"
       ],
-      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port.",
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port.",
       "phaseEnd": true
     },
     {
@@ -396,6 +392,153 @@
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
+      "setup": "Life seed with host and one ordinary bound guest profile.",
+      "actions": [
+        "Trigger real melee, follow the only teammate by Next/Previous/list, leave and rejoin it, then click Respawn."
+      ],
+      "expected": "Fixed hold after loss, no automatic transfer, rejoined persistent teammate and one new same-binding crowned survivor.",
+      "reset": "Return the guests then host to normal menus, re-form the group on the same owned processes, then quit all roles.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port.",
+      "phaseEnd": true
+    },
+    {
+      "id": "phase06.lan.population.four-player",
+      "adapter": "scenario",
+      "group": "phase06.lan",
+      "runGroup": "phase06.lan.four-player",
+      "order": 1,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "phase06.lan.population",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Observe a normal four-role production roster",
+      "requirements": [
+        "CHAR-04",
+        "CHAR-05"
+      ],
+      "sourceIds": [
+        "A-01",
+        "A-05"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): observe a normal four-role production roster.",
+      "tags": [
+        "phase06",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
+      "setup": "Ordinary Host and three isolated guest profiles on an owned loopback port.",
+      "actions": [
+        "Physically join each role then move one guest with D."
+      ],
+      "expected": "Four distinct bindings and crowns across a normal eight-survivor roster, with matching guest movement and disjoint scopes.",
+      "reset": "Return the guests then host to normal menus, re-form the group on the same owned processes, then quit all roles.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
+      "id": "phase06.lan.conflicts.four-player",
+      "adapter": "scenario",
+      "group": "phase06.lan",
+      "runGroup": "phase06.lan.four-player",
+      "order": 2,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "phase06.lan.conflicts",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Observe contested stash and recipient correction",
+      "requirements": [
+        "INV-10",
+        "INV-11",
+        "INV-13"
+      ],
+      "sourceIds": [
+        "A-24",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): observe contested stash and recipient correction.",
+      "tags": [
+        "phase06",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
+      "setup": "Field seed with host and three guests near the same stash.",
+      "actions": [
+        "Open nearby Stash, try the original cell from two guests, test movement capture and leave reach."
+      ],
+      "expected": "One actual withdrawal, a corrected or denied losing action, preserved personal totals and revoked remote scope.",
+      "reset": "Return the guests then host to normal menus, re-form the group on the same owned processes, then quit all roles.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
+      "id": "phase06.lan.succession.four-player",
+      "adapter": "scenario",
+      "group": "phase06.lan",
+      "runGroup": "phase06.lan.four-player",
+      "order": 3,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "phase06.lan.succession",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Follow, lose a teammate and explicitly Respawn",
+      "requirements": [
+        "CHAR-04",
+        "RUN-02",
+        "RUN-03"
+      ],
+      "sourceIds": [
+        "A-04",
+        "A-05",
+        "A-06",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): follow, lose a teammate and explicitly Respawn.",
+      "tags": [
+        "phase06",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
       "setup": "Life seed with host and three ordinary bound guest profiles.",
       "actions": [
         "Trigger real melee, follow Next/Previous/list, leave and rejoin the selected guest, then click Respawn."
@@ -414,8 +557,7 @@
         "decoded 1280 by 720 frame captures",
         "ordinary process terminal records"
       ],
-      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port.",
-      "phaseEnd": true
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
     },
     {
       "id": "phase06.headless.world",

@@ -1010,6 +1010,9 @@
       "needsGameWindow": true,
       "imageScreens": {
         "manual-ready": "game"
+      },
+      "phase11Variant": {
+        "hosts": 4
       }
     },
     {
@@ -1158,9 +1161,7 @@
       "order": 1,
       "roles": [
         "host",
-        "guest1",
-        "guest2",
-        "guest3"
+        "guest1"
       ],
       "images": [
         "scene"
@@ -1181,11 +1182,19 @@
         "hash-bound appearance review"
       ],
       "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
-      "needsGameWindow": true
+      "needsGameWindow": true,
+      "phase11Variant": {
+        "roles": [
+          "host",
+          "guest1",
+          "guest2",
+          "guest3"
+        ]
+      }
     },
     {
       "id": "rendered.walkers",
-      "title": "Four independent simultaneous actors and local cameras",
+      "title": "Independent actors walking in turns and local cameras",
       "group": "rendered",
       "implementation": "native-rendered",
       "importance": "Critical",
@@ -1213,9 +1222,7 @@
       "order": 2,
       "roles": [
         "host",
-        "guest1",
-        "guest2",
-        "guest3"
+        "guest1"
       ],
       "images": [
         "scene"
@@ -1236,7 +1243,16 @@
         "hash-bound appearance review"
       ],
       "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
-      "needsGameWindow": true
+      "needsGameWindow": true,
+      "phase11Variant": {
+        "roles": [
+          "host",
+          "guest1",
+          "guest2",
+          "guest3"
+        ],
+        "title": "Four independent actors walking in turns and local cameras"
+      }
     },
     {
       "id": "rendered.timing",
@@ -1266,9 +1282,7 @@
       "order": 3,
       "roles": [
         "host",
-        "guest1",
-        "guest2",
-        "guest3"
+        "guest1"
       ],
       "images": [
         "scene"
@@ -1296,61 +1310,85 @@
           "timing-guest1-start",
           "timing-guest1-reversal",
           "timing-guest1-stop",
-          "timing-guest1-focus-stop",
-          "timing-guest2-start",
-          "timing-guest2-reversal",
-          "timing-guest2-stop",
-          "timing-guest2-focus-stop",
-          "timing-guest3-start",
-          "timing-guest3-reversal",
-          "timing-guest3-stop",
-          "timing-guest3-focus-stop"
+          "timing-guest1-focus-stop"
         ],
         "guest1": [
           "scene",
           "timing-host-start",
           "timing-host-reversal",
           "timing-host-stop",
-          "timing-host-focus-stop",
-          "timing-guest2-start",
-          "timing-guest2-reversal",
-          "timing-guest2-stop",
-          "timing-guest2-focus-stop",
-          "timing-guest3-start",
-          "timing-guest3-reversal",
-          "timing-guest3-stop",
-          "timing-guest3-focus-stop"
-        ],
-        "guest2": [
-          "scene",
-          "timing-host-start",
-          "timing-host-reversal",
-          "timing-host-stop",
-          "timing-host-focus-stop",
-          "timing-guest1-start",
-          "timing-guest1-reversal",
-          "timing-guest1-stop",
-          "timing-guest1-focus-stop",
-          "timing-guest3-start",
-          "timing-guest3-reversal",
-          "timing-guest3-stop",
-          "timing-guest3-focus-stop"
-        ],
-        "guest3": [
-          "scene",
-          "timing-host-start",
-          "timing-host-reversal",
-          "timing-host-stop",
-          "timing-host-focus-stop",
-          "timing-guest1-start",
-          "timing-guest1-reversal",
-          "timing-guest1-stop",
-          "timing-guest1-focus-stop",
-          "timing-guest2-start",
-          "timing-guest2-reversal",
-          "timing-guest2-stop",
-          "timing-guest2-focus-stop"
+          "timing-host-focus-stop"
         ]
+      },
+      "phase11Variant": {
+        "roles": [
+          "host",
+          "guest1",
+          "guest2",
+          "guest3"
+        ],
+        "imagesByRole": {
+          "host": [
+            "scene",
+            "timing-guest1-start",
+            "timing-guest1-reversal",
+            "timing-guest1-stop",
+            "timing-guest1-focus-stop",
+            "timing-guest2-start",
+            "timing-guest2-reversal",
+            "timing-guest2-stop",
+            "timing-guest2-focus-stop",
+            "timing-guest3-start",
+            "timing-guest3-reversal",
+            "timing-guest3-stop",
+            "timing-guest3-focus-stop"
+          ],
+          "guest1": [
+            "scene",
+            "timing-host-start",
+            "timing-host-reversal",
+            "timing-host-stop",
+            "timing-host-focus-stop",
+            "timing-guest2-start",
+            "timing-guest2-reversal",
+            "timing-guest2-stop",
+            "timing-guest2-focus-stop",
+            "timing-guest3-start",
+            "timing-guest3-reversal",
+            "timing-guest3-stop",
+            "timing-guest3-focus-stop"
+          ],
+          "guest2": [
+            "scene",
+            "timing-host-start",
+            "timing-host-reversal",
+            "timing-host-stop",
+            "timing-host-focus-stop",
+            "timing-guest1-start",
+            "timing-guest1-reversal",
+            "timing-guest1-stop",
+            "timing-guest1-focus-stop",
+            "timing-guest3-start",
+            "timing-guest3-reversal",
+            "timing-guest3-stop",
+            "timing-guest3-focus-stop"
+          ],
+          "guest3": [
+            "scene",
+            "timing-host-start",
+            "timing-host-reversal",
+            "timing-host-stop",
+            "timing-host-focus-stop",
+            "timing-guest1-start",
+            "timing-guest1-reversal",
+            "timing-guest1-stop",
+            "timing-guest1-focus-stop",
+            "timing-guest2-start",
+            "timing-guest2-reversal",
+            "timing-guest2-stop",
+            "timing-guest2-focus-stop"
+          ]
+        }
       }
     },
     {
@@ -1381,9 +1419,7 @@
       "order": 4,
       "roles": [
         "host",
-        "guest1",
-        "guest2",
-        "guest3"
+        "guest1"
       ],
       "images": [
         "scene"
@@ -1404,7 +1440,15 @@
         "hash-bound appearance review"
       ],
       "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
-      "needsGameWindow": true
+      "needsGameWindow": true,
+      "phase11Variant": {
+        "roles": [
+          "host",
+          "guest1",
+          "guest2",
+          "guest3"
+        ]
+      }
     },
     {
       "id": "rendered.admission",
@@ -1487,7 +1531,9 @@
           "game"
         ],
         "duplicate-identity": "browser"
-      }
+      },
+      "deferredTo": 11,
+      "deferredReason": "Exact capacity, the final-slot race and the duplicate identity refusal need four participants and further challenger processes; rendered LAN on the development PC uses a host and one guest (06-CONTEXT D-49)."
     },
     {
       "id": "rendered.guest-lifecycle",
@@ -1517,9 +1563,7 @@
       "order": 6,
       "roles": [
         "host",
-        "guest1",
-        "guest2",
-        "guest3"
+        "guest1"
       ],
       "images": [
         "scene"
@@ -1540,7 +1584,15 @@
         "hash-bound appearance review"
       ],
       "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
-      "needsGameWindow": true
+      "needsGameWindow": true,
+      "phase11Variant": {
+        "roles": [
+          "host",
+          "guest1",
+          "guest2",
+          "guest3"
+        ]
+      }
     },
     {
       "id": "rendered.host-end",
@@ -1570,9 +1622,7 @@
       "order": 7,
       "roles": [
         "host",
-        "guest1",
-        "guest2",
-        "guest3"
+        "guest1"
       ],
       "images": [
         "scene"
@@ -1593,7 +1643,15 @@
         "hash-bound appearance review"
       ],
       "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
-      "needsGameWindow": true
+      "needsGameWindow": true,
+      "phase11Variant": {
+        "roles": [
+          "host",
+          "guest1",
+          "guest2",
+          "guest3"
+        ]
+      }
     },
     {
       "id": "rendered.host-loss",
@@ -1624,9 +1682,7 @@
       "order": 1,
       "roles": [
         "host",
-        "guest1",
-        "guest2",
-        "guest3"
+        "guest1"
       ],
       "images": [
         "scene"
@@ -1650,9 +1706,21 @@
       "needsGameWindow": true,
       "screensByRole": {
         "host": "game",
-        "guest1": "menu",
-        "guest2": "menu",
-        "guest3": "menu"
+        "guest1": "menu"
+      },
+      "phase11Variant": {
+        "roles": [
+          "host",
+          "guest1",
+          "guest2",
+          "guest3"
+        ],
+        "screensByRole": {
+          "host": "game",
+          "guest1": "menu",
+          "guest2": "menu",
+          "guest3": "menu"
+        }
       }
     }
   ],

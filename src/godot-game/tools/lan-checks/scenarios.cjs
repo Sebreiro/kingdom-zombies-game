@@ -55,11 +55,12 @@ async function roster(peers,count){
   const state=latest(peers[0]).snapshot;
   e.requireTrue(new Set(state.Participants.map(row=>row.Actor.ActorId)).size===count&&new Set(state.Participants.map(row=>row.BindingId)).size===count,'ROSTER_DISTINCT');
 }
-async function resetFour(state){
+// Re-forms the whole participant set: a host and one guest on the development PC, four in the Phase 11 variants (D-49).
+async function reform(state){
   for(const peer of state.peers.filter(peer=>peer!==state.host&&!peer.exit))await menu(state.input,peer);
   await menu(state.input,state.host);await delay(300);await host(state.input,state.host);
   for(const peer of state.peers.filter(peer=>peer!==state.host&&!peer.exit))await join(state.input,peer,state.port);
-  await roster(state.peers,4);
+  await roster(state.peers,state.peers.length);
 }
 async function create(context,group,roles,launches,retained={}){
   const directory=path.join(context.directory,group);fs.mkdirSync(directory,{recursive:true});
@@ -121,22 +122,26 @@ async function g2(state,item){
     await menu(input,browser);await browse(input,browser);
     e.requireTrue(!latest(browser).snapshot&&latest(browser).input.nativeActors===0,'CANCEL_LEAK');
   }else if(item.id==='rendered.browser'){
+    // The development PC discovers the one discovery host (D-49). The Phase 11 variant adds three equally named hosts
+    // for same-label session identity and scrolling overflow (phase11Variant.hosts 4).
+    const hosts=item.hosts??1;
     await menu(input,state.host);await browse(input,browser);await click(input,browser,'Browser/Refresh');
     await r.until([browser],()=>latest(browser).input.discoveryRows.length===0,'empty real browser',6000);
     images.push(await checkpoint(state,browser,'empty','browser'));
     const longName='Étoile 雪 🌙 '+ 'Long camp name '.repeat(30);
     await text(input,state.host,'Menu/Name',longName);await tap(input,state.host,13);await host(input,state.host);
-    for(let index=2;index<=4;index++){
+    for(let index=2;index<=hosts;index++){
       const additional=await extra(state,'browser-host'+index,null,'Four real equally named hosts provide Unicode, same-label session identity and scrolling overflow',await net.allocatePort(),
         index===4?'browser-host2':null);
       await text(additional.input,additional.peer,'Menu/Name',longName);await tap(additional.input,additional.peer,13);await host(additional.input,additional.peer);
     }
     await browse(input,browser);
-    await r.until([browser],()=>latest(browser).input.discoveryRows.length>=4,'actual discovery and overflow');
+    await r.until([browser],()=>latest(browser).input.discoveryRows.length>=hosts,hosts>1?'actual discovery and overflow':'actual discovery');
     await click(input,browser,'Browser/Refresh');
     const rows=await r.until([browser],()=>latest(browser).input.discoveryRows.length?latest(browser).input.discoveryRows:null,'refreshed rows');
     e.requireTrue(new Set(rows.map(row=>row.SessionId)).size===rows.length,'DISCOVERY_DUPLICATE');
-    e.requireTrue(rows.length>=4&&new Set(rows.map(row=>row.SessionName)).size<rows.length&&rows.some(row=>row.SessionName.includes('雪')),'EQUAL_UNICODE_DISTINCT_SESSIONS');
+    if(hosts>1)e.requireTrue(rows.length>=hosts&&new Set(rows.map(row=>row.SessionName)).size<rows.length&&rows.some(row=>row.SessionName.includes('雪')),'EQUAL_UNICODE_DISTINCT_SESSIONS');
+    else e.requireTrue(rows.some(row=>row.SessionId===latest(state.host).snapshot.SessionId&&row.SessionName.includes('雪')),'UNICODE_DISCOVERED_SESSION');
     const index=rows.findIndex(row=>row.SessionId===latest(state.host).snapshot.SessionId);e.requireTrue(index>=0,'HOST_ROW');
     images.push(await checkpoint(state,browser,'populated','browser'));
     const selected=await focusSession(input,browser,rows[index].SessionId);
@@ -200,36 +205,51 @@ async function synthetic(state,peer,key,pressed){
   await net.key(peer,state.context,Date.now()+5000,key,pressed);
   await r.until([peer],()=>latest(peer)?.input.lastInput?.key===key&&latest(peer).input.lastInput.pressed===pressed,'SYNTHETIC_NATIVE_ACK');
 }
+// Only the focused window applies world movement (FoundationInput.WorldAllowed, 06-10), so the peers walk in turns
+// (06-CONTEXT D-49). The focused walker holds D by physical input for at least one second of its own movement while
+// every other actor stays still. Then the host stops it and every peer shows it at the host's stopped position.
 async function walkers(state,item){
-  const initial=state.peers.map(peer=>participant(peer).Actor),provenance=[];
-  await focus(state.input,state.peers.at(-1));
-  let messages=true;
-  try{
-    for(const peer of state.peers)await r.nativeKey(state.outer,state.input,peer,68,true,'window-message');
-    await delay(100);
-    e.requireTrue(state.peers.every(peer=>latest(peer).input.direction===1&&latest(peer).input.polledRight===true),'BACKGROUND_MESSAGE_HOLD '+
-      JSON.stringify(state.peers.map(peer=>({role:peer.role,focused:latest(peer).focused,direction:latest(peer).input.direction,polledRight:latest(peer).input.polledRight}))));
-  }catch(error){messages=false;provenance.push({method:'window-message',status:'unsupported',reason:error.message});}
-  for(const peer of state.peers)await state.input.send(peer,{action:'key',method:'window-message',key:68,pressed:false});
-  if(!messages)for(const peer of state.peers)await synthetic(state,peer,68,true);
-  else for(const peer of state.peers)await r.nativeKey(state.outer,state.input,peer,68,true,'window-message');
-  const start=latest(state.host).snapshot;
-  await r.until(state.peers,()=>latest(state.host).snapshot.Participants.every(row=>row.Actor.ElapsedMilliseconds-start.Participants.find(old=>old.Actor.ActorId===row.Actor.ActorId).Actor.ElapsedMilliseconds>=1000),'one second simultaneous movement');
-  const end=latest(state.host).snapshot,slow=[];
-  for(const row of end.Participants){const before=start.Participants.find(old=>old.Actor.ActorId===row.Actor.ActorId).Actor;
-    const elapsed=row.Actor.ElapsedMilliseconds-before.ElapsedMilliseconds,delta=row.Actor.PositionSubunits-before.PositionSubunits;
-    if(!(delta>=elapsed*2.85&&delta<=elapsed*3.15)){const peer=state.peers.find(value=>value.profile===row.Actor.PlayerId),shown=peer&&latest(peer);
-      slow.push({role:peer?.role??null,actor:row.Actor.ActorId,elapsed,delta,rate:elapsed?delta/elapsed:null,
-        focused:shown?.focused??null,direction:shown?.input.direction??null,polledRight:shown?.input.polledRight??null});}}
-  e.requireTrue(!slow.length,'FOUR_WALK_SPEED '+JSON.stringify({method:messages?'window-message':'synthetic-native-ParseInputEvent',slow,
-    background:provenance.find(row=>row.status==='unsupported')?.reason??null}));
-  const observations=await take(state,item);
-  for(const peer of state.peers){if(!messages)await synthetic(state,peer,68,false);else await state.input.send(peer,{action:'key',method:'window-message',key:68,pressed:false});}
-  provenance.push({method:messages?'window-message':'synthetic-native-ParseInputEvent',status:'executed',physicalInputCredit:false});
-  e.requireTrue(initial.length===4,'FOUR_ACTUAL_PEERS');return {peers:observations,provenance,simultaneousPhysicalInputCredit:false};
+  const initial=state.peers.map(peer=>participant(peer).Actor),turns=[];
+  e.requireTrue(initial.length===item.roles.length&&new Set(initial.map(row=>row.ActorId)).size===initial.length,'WALKER_ACTUAL_PEERS');
+  for(const walker of state.peers){
+    await focus(state.input,walker);
+    let held=true;
+    try{turns.push(await walkTurn(state,walker,initial,()=>{held=false;}));}
+    catch(error){if(held)try{await state.input.send(walker,{action:'key',method:'physical-SendInput',key:68,pressed:false});}catch{}throw error;}
+  }
+  return {peers:await take(state,item),turns,provenance:[{method:'physical-SendInput',status:'executed',walking:'turns',physicalInputCredit:true}],
+    simultaneousPhysicalInputCredit:false};
+}
+async function walkTurn(state,walker,initial,released){
+  const authority=id=>latest(state.host)?.snapshot?.Participants.find(row=>row.Actor.ActorId===id)?.Actor;
+  const id=participant(walker).Actor.ActorId,others=initial.filter(row=>row.ActorId!==id).map(row=>authority(row.ActorId));
+  const origin=authority(id).PositionSubunits,press=await r.nativeKey(state.outer,state.input,walker,68,true);
+  await r.until([walker],()=>latest(walker).focused&&latest(walker).input.direction===1,'focused walker holds movement '+walker.role);
+  const start=await r.until(state.peers,()=>{const row=authority(id);return row&&row.PositionSubunits>origin?row:null;},'host moves walker '+walker.role);
+  const end=await r.until(state.peers,()=>{const row=authority(id);return row&&row.ElapsedMilliseconds-start.ElapsedMilliseconds>=1000?row:null;},'one second walk '+walker.role);
+  const elapsed=end.ElapsedMilliseconds-start.ElapsedMilliseconds,delta=end.PositionSubunits-start.PositionSubunits,shown=latest(walker);
+  const moved=others.map(row=>({actor:row.ActorId,before:row.PositionSubunits,after:authority(row.ActorId).PositionSubunits})).filter(row=>row.after!==row.before);
+  const accepted=latest(state.host).input.acceptedIntents,release=await r.nativeKey(state.outer,state.input,walker,68,false);released();
+  const turn={role:walker.role,actor:id,elapsed,delta,rate:elapsed?delta/elapsed:null,focused:shown.focused,direction:shown.input.direction,
+    polledRight:shown.input.polledRight,press,release};
+  e.requireTrue(delta>=elapsed*2.85&&delta<=elapsed*3.15,'WALK_TURN_SPEED '+JSON.stringify(turn));
+  e.requireTrue(!moved.length,'WALK_TURN_OTHER_MOVED '+JSON.stringify({walker:walker.role,moved}));
+  await r.until([state.host],()=>{const input=latest(state.host).input;return input.acceptedIntents>accepted&&
+    input.lastAcceptedIntent?.ActorId===id&&input.lastAcceptedIntent.Direction===0;},'host accepted the stop of '+walker.role);
+  let rest=null;
+  turn.stopped=await r.until(state.peers,()=>{const row=authority(id),now=latest(state.host).input.nowMilliseconds;if(!row)return null;
+    if(rest?.row.PositionSubunits!==row.PositionSubunits){rest={row,now};return null;}
+    return now-rest.now>=100?row:null;},'host stopped '+walker.role);
+  turn.arrivals=await r.until(state.peers,()=>{
+    const rows=state.peers.map(peer=>{const draw=latest(peer),seen=draw?.snapshot?.Participants.find(row=>row.Actor.ActorId===id)?.Actor,shownActor=r.actor(draw,id);
+      return {observer:peer.role,positionSubunits:seen?.PositionSubunits,revision:draw?.snapshot?.Revision,drawFrame:draw?.drawFrame,
+        visible:shownActor?.visible,insideCamera:shownActor?.insideCamera};});
+    return rows.every(row=>row.positionSubunits===turn.stopped.PositionSubunits&&row.visible&&row.insideCamera)?rows:null;},
+  'every peer sees '+walker.role+' arrive');
+  return turn;
 }
 async function timed(state,item){
-  await resetFour(state);const timings=[],stopped=[];
+  await reform(state);const timings=[],stopped=[];
   for(const origin of state.peers){
     await focus(state.input,origin);
     for(const [action,key,pressed] of [['start',68,true],['reversal',65,true],['stop',65,false]]){
@@ -282,11 +302,11 @@ async function g3(state,item){
       e.requireTrue(after>before,'EXISTING_ACTOR_STALLED '+JSON.stringify({guest:peer.role,before,after,
         hostFocused:shown.focused,direction:shown.input.direction,focusLosses:shown.input.focusLosses}));
     }
-    await synthetic(state,state.host,68,false);await roster(state.peers,4);
+    await synthetic(state,state.host,68,false);await roster(state.peers,state.peers.length);
     return {peers:await take(state,item),movingJoinDriver:'synthetic-native-ParseInputEvent; separate physical timing remains required',
       joinDelivery:{method:'window-message',physicalInputCredit:false,joins}};
   }
-  if(!state.peers.every(peer=>latest(peer)?.input.ready))await resetFour(state);
+  if(!state.peers.every(peer=>latest(peer)?.input.ready))await reform(state);
   if(item.id==='rendered.walkers')return walkers(state,item);
   if(item.id==='rendered.timing')return timed(state,item);
   if(item.id==='rendered.focus'){
@@ -321,14 +341,16 @@ async function g3(state,item){
     return {peers,additionalPeers,raceDelivery};
   }
   if(item.id==='rendered.guest-lifecycle'){
-    const guest=state.peers[1],before=participant(guest).Actor.ActorId;
-    await menu(state.input,guest);await roster(state.peers.filter(peer=>peer!==guest),3);await join(state.input,guest,state.port);await roster(state.peers,4);
+    // With a host and one guest (D-49) that guest both leaves and is lost; the four-player variant loses guest2.
+    const count=state.peers.length,guest=state.peers[1],before=participant(guest).Actor.ActorId;
+    await menu(state.input,guest);await roster(state.peers.filter(peer=>peer!==guest),count-1);await join(state.input,guest,state.port);await roster(state.peers,count);
     e.requireTrue(participant(guest).Actor.ActorId!==before,'REPLACEMENT_ACTOR_REUSED');
-    const lost=state.peers[2];await require('./terminal.cjs').terminateExpected(lost,item.id,'Deliberate guest loss before replacement');state.extra.push(lost);
-    await r.until(state.peers.filter(peer=>peer!==lost),()=>latest(state.host).snapshot.Participants.length===3,'guest loss default',13000);
-    await state.input.close();const replacement=await extra(state,'guest2',null,'Deliberate guest process loss requires a fresh replacement process');
-    state.peers[2]=replacement.peer;
-    await join(replacement.input,replacement.peer,state.port);await roster(state.peers,4);
+    const index=Math.min(2,count-1),lost=state.peers[index];
+    await require('./terminal.cjs').terminateExpected(lost,item.id,'Deliberate guest loss before replacement');state.extra.push(lost);
+    await r.until(state.peers.filter(peer=>peer!==lost),()=>latest(state.host).snapshot.Participants.length===count-1,'guest loss default',13000);
+    await state.input.close();const replacement=await extra(state,lost.role,null,'Deliberate guest process loss requires a fresh replacement process');
+    state.peers[index]=replacement.peer;
+    await join(replacement.input,replacement.peer,state.port);await roster(state.peers,count);
     state.input=r.driver(state.context,state.peers);await state.input.start();
     state.allDrivers.push(state.input);
     for(const peer of state.peers)peer.driver=state.input;
@@ -337,10 +359,10 @@ async function g3(state,item){
   if(item.id==='rendered.host-end'){
     const previous=latest(state.host).snapshot.SessionId;await menu(state.input,state.host);
     for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error?.startsWith('The host ended'),'host-ended copy');
-    const pictures=await take(state,item);await resetFour(state);e.requireTrue(latest(state.host).snapshot.SessionId!==previous,'REHOST_SESSION_REUSED');return {peers:pictures};
+    const pictures=await take(state,item);await reform(state);e.requireTrue(latest(state.host).snapshot.SessionId!==previous,'REHOST_SESSION_REUSED');return {peers:pictures};
   }
   if(item.id==='rendered.host-loss'){
-    if(!state.peers.every(peer=>latest(peer)?.input.ready))await resetFour(state);
+    if(!state.peers.every(peer=>latest(peer)?.input.ready))await reform(state);
     const before=await take(state,{...item,screen:'game'});
     const host=state.host;await require('./terminal.cjs').terminateExpected(host,item.id,'Deliberate final host-loss scenario');
     for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error?.startsWith('Connection lost'),'unexpected host-loss menu',13000);
@@ -381,6 +403,18 @@ async function prepare(context){
   const {project,assemblies}=await require('../gameplay-checks/rendered.cjs').prepareRenderedProject(context);
   return {...context,project,preparedProject:{path:path.relative(context.directory,project).split(path.sep).join('/'),assemblies}};
 }
+async function shut(state){state.closed=true;await close(state);}
+// Batches a run group's cases by process roles. G2 always launches its discovery host and browser. G3 and G4 launch
+// the case's own participants: a host and one guest on the development PC, four in the Phase 11 variants (D-49).
+function batches(group,selected){
+  const sets=[];
+  for(const item of selected){
+    const roles=group==='G2'?['discovery-host','browser']:item.roles;
+    e.requireTrue(group==='G2'||Array.isArray(roles)&&roles.length>=2&&roles[0]==='host'&&new Set(roles).size===roles.length,'GROUP_ROLES '+item.id);
+    const key=roles.join(',');let set=sets.find(row=>row.key===key);
+    if(!set)sets.push(set={key,roles,label:sets.length?group+'-'+roles.length+'-peer':group,items:[]});set.items.push(item);
+  }return sets;
+}
 async function run(outer,items){
   const unlock=outer.ownsDesktopLock?()=>{}:acquireLock(outer.root,outer.nonce),results=[],launches=[],states=[];
   const identity={nonce:outer.nonce,input:outer.input,tool:outer.tool,platform:outer.platform,revision:outer.revision,osFingerprint:outer.osFingerprint};
@@ -390,18 +424,22 @@ async function run(outer,items){
     catch(error){for(const item of items)results.push({id:item.id,status:'blocked',...identity,message:'PROJECT_PREPARE '+error.message});return {results,launches};}
     for(const group of ['G2','G3','G4']){
       const selected=items.filter(row=>row.runGroup===group).sort((a,b)=>a.order-b.order);if(!selected.length)continue;
-      let state;
-      if(group==='G4')state=states.find(row=>row.group==='G3'&&row.peers.every(peer=>!peer.exit));
-      if(!state)try{state=await create(context,group,group==='G2'?['discovery-host','browser']:['host','guest1','guest2','guest3'],launches);states.push(state);}
-      catch(error){for(const item of selected)results.push({id:item.id,status:'blocked',...identity,message:'GROUP_START '+error.message});continue;}
-      for(const item of selected){console.log('Checking '+item.id);
-        try{const observed=group==='G2'?await g2(state,item):await g3(state,item);results.push({id:item.id,status:'pass',...identity,...observed,_state:state});}
-        catch(error){results.push({id:item.id,status:'fail',...identity,message:error.message,stack:error.stack});fs.writeFileSync(path.join(context.directory,item.id+'.failure.log'),error.stack,{flag:'wx'});}
+      for(const batch of batches(group,selected)){
+        let state;
+        if(group==='G4')state=states.find(row=>row.runGroup==='G3'&&row.key===batch.key&&!row.closed&&row.peers.every(peer=>!peer.exit));
+        // A process set with other roles first quits the live one, so no more peers live than the desktop has slots.
+        if(!state)for(const live of states.filter(row=>!row.closed))try{await shut(live);}catch(error){require('./terminal.cjs').invalidate(results,live,error);}
+        if(!state)try{state=await create(context,batch.label,batch.roles,launches);Object.assign(state,{runGroup:group,key:batch.key});states.push(state);}
+        catch(error){for(const item of batch.items)results.push({id:item.id,status:'blocked',...identity,message:'GROUP_START '+error.message});continue;}
+        for(const item of batch.items){console.log('Checking '+item.id);
+          try{const observed=group==='G2'?await g2(state,item):await g3(state,item);results.push({id:item.id,status:'pass',...identity,...observed,_state:state});}
+          catch(error){results.push({id:item.id,status:'fail',...identity,message:error.message,stack:error.stack});fs.writeFileSync(path.join(context.directory,item.id+'.failure.log'),error.stack,{flag:'wx'});}
+        }
+        if(group==='G2')try{await shut(state);}catch(error){require('./terminal.cjs').invalidate(results,state,error);}
       }
-      if(group==='G2')try{await close(state);}catch(error){require('./terminal.cjs').invalidate(results,state,error);}
     }
   }finally{
-    for(const state of states.filter(row=>row.group!=='G2'))try{await close(state);}catch(error){require('./terminal.cjs').invalidate(results,state,error);}
+    for(const state of states.filter(row=>!row.closed))try{await shut(state);}catch(error){require('./terminal.cjs').invalidate(results,state,error);}
     try{await require('./png-worker.cjs').close();}finally{unlock();}
   }
   const artifact=file=>({path:path.relative(context.directory,file),sha256:e.hash(fs.readFileSync(file))});
@@ -410,4 +448,4 @@ async function run(outer,items){
   for(const result of results)for(const peer of [...result.peers??[],...result.additionalPeers??[]]){peer.launch=artifact(path.join(peer._peer.directory,'launch.json'));peer.log=artifact(path.join(peer._peer.directory,'console.log'));peer.draws=artifact(path.join(peer._peer.directory,'draws.ndjson'));peer.terminal=artifact(path.join(peer._peer.directory,'terminal.json'));delete peer._peer;}
   return {results,launches};
 }
-module.exports={run,prepare,click,text,menu,host,browse,join,roster,resetFour,create,close,raceJoins};
+module.exports={run,prepare,click,text,menu,host,browse,join,roster,reform,create,close,raceJoins};

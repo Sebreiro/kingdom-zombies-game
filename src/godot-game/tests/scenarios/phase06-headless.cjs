@@ -428,15 +428,18 @@ async function lifecycle(state) {
   return evidence(state, 'phase06.headless.lifecycle', [peer], {first, dead, ready, successor, cleanup});
 }
 
+// Every role's own view: four headless roles, or a rendered host and guest on the development PC (06-CONTEXT D-49).
 function privacy(agreement, peers) {
-  assert.equal(new Set(peers.map(peer => peer.pid)).size, 4);
-  assert.equal(new Set(agreement.map(row => row.bindingId)).size, 4);
-  assert.equal(new Set(agreement.map(row => row.phase06.control)).size, 4);
+  const count = peers.length;
+  assert(count >= 2 && agreement.length === count, 'one agreement row per role');
+  assert.equal(new Set(peers.map(peer => peer.pid)).size, count);
+  assert.equal(new Set(agreement.map(row => row.bindingId)).size, count);
+  assert.equal(new Set(agreement.map(row => row.phase06.control)).size, count);
   assert.equal(new Set(agreement.map(row => row.snapshot.SessionId)).size, 1);
   assert.equal(agreement[0].phase06.World.Actors.filter(entry => !entry.Hostile).length, 8);
   const personal = [];
   for (const row of agreement) {
-    assert.equal(row.snapshot.Participants.length, 4);
+    assert.equal(row.snapshot.Participants.length, count);
     assert(row.snapshot.Participants.every(entry => entry.Ready));
     assert.deepEqual(peers.map(peer => row.snapshot.Participants.find(entry => entry.Actor.PlayerId === peer.profile)
       ?.Label), peers.map(peer => profileNames[peer.role]), 'each player publishes its own distinct profile name');
