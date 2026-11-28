@@ -1095,7 +1095,7 @@ test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t 
       return {values: read.at(-1).map(key => ({value: {type: 5,
         values: scene(top)[key] ?? (key.endsWith(' position') ? [0, 0] : null)}}))};
     }});
-    await inspection.requireColumn(owner(gutter), true);
+    await inspection.requireColumn(owner(gutter), {library: true});
     assert.deepEqual(read[0].slice(0, names.length + 2), ['S size', ...names.map(name => 'R/Controls/' + name
       + ' size'), 'R/Art/LibraryScroll size']);
     const positions = read[0].slice(names.length + 2);
@@ -1105,11 +1105,44 @@ test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t 
       ...names.map(name => 'R/Controls/' + name), 'R/Art', 'R/Art/LibraryScroll']) {
       assert(positions.includes(key + ' position'), key);
     }
-    await assert.rejects(inspection.requireColumn(owner(300), true),
+    await assert.rejects(inspection.requireColumn(owner(300), {library: true}),
       error => /^INSPECTION_COLUMN_LAYOUT Identity outside surface/.test(error.message));
     await assert.rejects(inspection.requireColumn({inspect: async checks => ({values: checks.map(() =>
       ({value: null}))})}), error => /^INSPECTION_COLUMN_GEOMETRY \/root\/Inspection position$/
       .test(error.message));
+  });
+  await t.test('the H17 corpse view is measured from where the corpse draws, not from Art (RR3-02)', async () => {
+    const inset = constant('BodyInset'), companion = constant('CompanionOffset');
+    assert.equal(inspection.bodyInset, inset);
+    assert.equal(companion, 120);
+    assert.match(kit, /Art\.Position = new Vector2\(x: ArtLeft \+ CompanionOffset \+ BodyInset, y: 150\);/);
+    const artLeft = gutter + column + gutter;
+    const column0 = stack(gutter, heights);
+    const items = ['persistent corpse', 'current death', 'loot pile'];
+    // Art sits at artX inside the resource view; the corpse is the Art/Corpse child at its origin.
+    const owner = artX => ({async inspect(checks) {
+      if (checks[0].property === 'selected') return {values: [{value: 1}]};
+      if (checks[0].property.startsWith('popup/')) return {values: checks.map((_, index) => ({value: items[index]}))};
+      const key = check => check.node.replace(/^.*\/Surface\/Current\/ResourcePreview/, 'R')
+        .replace(/^.*\/Preview\/Surface$/, 'S') + ' ' + check.property;
+      const scene = {'S position': [surface.x, surface.y], 'S size': [surface.width, surface.height],
+        'R/Controls position': [gutter, gutter], 'R/Art position': [artX, 150],
+        ...Object.fromEntries(names.flatMap(name => [['R/Controls/' + name + ' position',
+          [0, column0[name].y - surface.y - gutter]], ['R/Controls/' + name + ' size',
+          [column0[name].width, column0[name].height]]]))};
+      return {values: checks.map(check => ({value: {type: 5,
+        values: scene[key(check)] ?? (check.property === 'position' ? [0, 0] : null)}}))};
+    }});
+    const {steps} = await inspection.recipes.get('heldout.H17')({root: path.resolve(gameRoot, '../../..')});
+    const death = steps.find(step => step.id === 'explicit-death');
+    const driver = {click: async () => {}, tap: async () => {}};
+    const drive = artX => death.drive.call({...death, owner: owner(artX)}, driver);
+    await drive(artLeft + companion + inset);
+    // The regressed placement before 8f0b9d1: Art at ArtLeft, so the corpse draws from 256 over a column ending at 272.
+    await assert.rejects(drive(artLeft), error => error.message.startsWith('INSPECTION_COLUMN_LAYOUT ')
+      && error.message.includes('Identity reaches the art at x=' + (surface.x + artLeft - inset)));
+    // Measured from the Art origin alone, as before RR3-02, the regressed placement passed.
+    await inspection.requireColumn(owner(artLeft));
   });
 });
 

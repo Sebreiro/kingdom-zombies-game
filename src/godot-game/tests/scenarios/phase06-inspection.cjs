@@ -134,8 +134,11 @@ const option = (id, node, label, checks = [], scroll) => ({
 });
 
 // ResourceView control column (repair round 3 cause E, creator decision "Control column"): every control lies
-// inside the clipped preview surface and ends left of the art; a UI library starts right of it and stays inside.
+// inside the clipped preview surface and ends left of where the art draws; a UI library starts right of it and
+// stays inside.
 const columnControls = ['Identity', 'State', 'Time', 'Play', 'Step'];
+// IdentityKit.BodyInset: an authored body draws this far left of its origin, so a body view is measured from there.
+const bodyInset = 24;
 
 function columnFaults({surface, controls, art, libraryRect = null}) {
   const slack = 0.5;
@@ -155,13 +158,14 @@ function columnFaults({surface, controls, art, libraryRect = null}) {
 }
 
 // The live inspector reports no global_position, so a node's origin is the sum of the local positions on its path
-// below /root, as the click driver's controlBounds measures it.
-async function requireColumn(owner, withLibrary = false) {
+// below /root, as the click driver's controlBounds measures it. The art starts at the Art origin for a UI library and
+// bodyInset left of the leftmost body for a view of bodies (RR3-02: a corpse draws left of its Art origin).
+async function requireColumn(owner, {library: withLibrary = false, bodies = []} = {}) {
   const nodes = [preview + '/Surface', ...columnControls.map(name => resource + '/Controls/' + name)]
     .concat(withLibrary ? [resource + '/Art/LibraryScroll'] : []);
   const chain = node => node.split('/').slice(2).map((_, index, parts) =>
     '/root/' + parts.slice(0, index + 1).join('/'));
-  const segments = [...new Set([...nodes, resource + '/Art'].flatMap(chain))];
+  const segments = [...new Set([...nodes, resource + '/Art', ...bodies].flatMap(chain))];
   const reads = [...nodes.map(node => ({node, property: 'size'})),
     ...segments.map(node => ({node, property: 'position'}))];
   const {values} = await owner.inspect(reads);
@@ -179,15 +183,17 @@ async function requireColumn(owner, withLibrary = false) {
     return {x, y, width, height};
   };
   const controls = Object.fromEntries(columnControls.map((name, index) => [name, rect(index + 1)]));
-  const faults = columnFaults({surface: rect(0), controls, art: origin(resource + '/Art')[0],
+  const art = bodies.length ? Math.min(...bodies.map(node => origin(node)[0])) - bodyInset
+    : origin(resource + '/Art')[0];
+  const faults = columnFaults({surface: rect(0), controls, art,
     libraryRect: withLibrary ? rect(nodes.length - 1) : null});
   assert.equal(faults.length, 0, 'INSPECTION_COLUMN_LAYOUT ' + faults.join('; '));
 }
 
-const columnOption = (id, label, checks, withLibrary = false) => {
+const columnOption = (id, label, checks, art) => {
   const step = option(id, choices, label, checks);
   return {...step, async drive(driver) {
-    await requireColumn(this.owner, withLibrary);
+    await requireColumn(this.owner, art);
     await step.drive.call(this, driver);
   }};
 };
@@ -376,7 +382,8 @@ recipes.set('heldout.H17', simple('Current transport reset and silent persistent
     sample('actionSeconds', 0), absent(character + '/Art/Contact')]),
   resourceStep('persistent-corpse', 'Characters', 'CH-13', [appearance('eventCount', 0),
     appearance('currentLoops', 0), appearance('transientVisible', false), oneBody]),
-  columnOption('explicit-death', 'current death', [view('state', 'current death'), appearance('eventCount', 1)]),
+  columnOption('explicit-death', 'current death', [view('state', 'current death'), appearance('eventCount', 1)],
+    {bodies: [corpse]}),
   // A silent restore neither replays nor forgets the one explicit death: AppearanceState.Restore keeps eventCount
   // (AppearanceStateTests.Restore_ReplacementGear_AppliesSilentlyAndDetachesInputs); only Reset clears it.
   option('restore-silent-corpse', choices, 'persistent corpse', [view('state', 'persistent corpse'),
@@ -481,7 +488,7 @@ function collectionStep(state, suffix) {
     text(contents + '/Scope', 'Layout example — gameplay actions are not active.')];
   if (suffix === 'partial') checks.push(text(contents + '/Quick/Quick4', 'Food reference 4 · Unbound'));
   if (suffix === 'long-text') checks.push(check(collection + '/Warning', 'autowrap_mode', 3));
-  return columnOption('show-' + suffix, id, checks, true);
+  return columnOption('show-' + suffix, id, checks, {library: true});
 }
 
 const openCollection = () => resourceStep('source-inventory-fixture', 'UI', 'UI-12',
@@ -537,6 +544,6 @@ async function reset(state) {
   state.currentItem = null;
 }
 
-module.exports = {open, close, reset, budgetMs, recipes, fixture, columnFaults, requireColumn,
+module.exports = {open, close, reset, budgetMs, recipes, fixture, columnFaults, requireColumn, bodyInset,
   cases:Object.fromEntries(handoff.map(id => ['asset-pipeline.' + id, state => perform(state, id)]))};
 
