@@ -198,13 +198,17 @@ async function choose(driver, owner, node, label, scroll) {
   const index = items.values.findIndex(entry => entry.value === label);
   assert(index >= 0, node + ' does not offer ' + label);
   // Diagnostic run 905d4778: all 12 Down taps for UI-COLLECTIONS.loading were acknowledged, yet the menu chose the
-  // row 7 taps down. A menu that missed taps is opened and walked once more; the step checks still decide.
+  // row 7 taps down. A menu that missed taps is opened and walked once more; a second miss fails the step.
+  let selected;
   for (let attempt = 1; attempt <= 2; attempt++) {
     await driver.click(node, {scroll});
     for (let row = 0; row <= index; row++) await driver.tap(40);
     await driver.tap(13);
-    if ((await owner.inspect([{node, property: 'selected'}])).values[0]?.value === index) return;
+    selected = (await owner.inspect([{node, property: 'selected'}])).values[0]?.value;
+    if (selected === index) return;
   }
+  assert.fail('INSPECTION_MENU_SELECTION ' + node + ' expected=' + index + ' ' + label + ' selected='
+    + JSON.stringify(selected));
 }
 
 async function typeSearch(driver, value) {
@@ -346,7 +350,9 @@ recipes.set('heldout.H14', async state => {
     select('actual-empty-ammo', 'Ammunition', '0', [sample('nocked', false)]),
     select('empty-left', 'left', 'Empty', [sample('leftItem', 'Empty'), absent(character + '/Art/left_held')]),
     select('empty-right', 'right', 'Empty', [sample('rightItem', 'Empty'), absent(character + '/Art/right_held')]),
-    select('broken-equipped-preview', 'Condition', 'Broken', [sample('nocked', false)]),
+    // Empty hands keep nocked false either way, so the selector itself proves that Condition became Broken.
+    select('broken-equipped-preview', 'Condition', 'Broken', [check(slots + '/Condition/Select', 'selected', 1),
+      sample('nocked', false)]),
     select('intrinsic-guard', 'BowSubject', 'Structural guard', [sample('nocked', true),
       exists(character + '/Art/GuardBow'), exists(character + '/Art/GuardArrow'),
       check(character + '/Art/StructuralGuard', 'metadata/loot', false),

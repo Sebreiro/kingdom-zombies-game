@@ -1011,7 +1011,20 @@ test('Choose_MissedMenuTaps_WalksTheMenuOnceMore', async t => {
   });
   await t.test('a menu that missed taps is walked once more and no further', async () => {
     assert.deepEqual(await run([1, 0]), {actions: ['click State', 40, 13, 'click State', 40, 13], reads: 2});
-    assert.deepEqual((await run([2, 2])).reads, 2);
+  });
+  await t.test('a menu that misses on both walks fails with the observed selection (RR3-01)', async () => {
+    // A third walk would read the 0 and pass, so the rejection also proves that the retry stops after two walks.
+    await assert.rejects(run([2, 2, 0]), error => error.message === 'INSPECTION_MENU_SELECTION '
+      + restoreStep.control + ' expected=0 persistent corpse selected=2');
+    await assert.rejects(run([1, null]), error => /^INSPECTION_MENU_SELECTION .* selected=null$/.test(error.message));
+  });
+  await t.test('the H14 broken preview proves the Condition selector chose Broken (RR3-01)', async inner => {
+    const preview = fs.readFileSync(path.join(gameRoot, 'inspection/CharacterPreview.cs'), 'utf8');
+    assert.match(preview, /id: "Condition", label: "Equipment condition", values: \["Usable", "Broken"\]\);/);
+    const h14 = await inspection.recipes.get('heldout.H14')(preparedProject(inner, ['content/fixtures/crowds.json']));
+    const broken = h14.steps.find(step => step.id === 'broken-equipped-preview');
+    assert(broken.control.endsWith('/Slots/Condition/Select'));
+    assert.deepEqual(broken.checks[0], {node: broken.control, property: 'selected', value: 1, match: 'equal'});
   });
   await t.test('the silent restore keeps the one explicit death in eventCount (run 905d4778)', () => {
     const counts = name => steps.find(step => step.id === name).checks
