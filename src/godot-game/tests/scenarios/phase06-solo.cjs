@@ -137,18 +137,27 @@ async function inventory(state) {
       && stack.some(entry => entry.Id === berries.Id);
   }, 'exact integral split preserves source identity');
 
+  // The pouch window opens above the backpack and its MoveBag grip covers the ammunition (Run 2b R2b-1: the press
+  // moved the pouch window and reached no item), so close the pouch before the ammunition drag.
+  await run.choose(state, peer, named('CloseBag_' + pouch.Id));
+  await run.committed(peer, (_, draw) => !draw.controls.some(entry => entry.visible
+    && entry.path.includes('/Bag_' + pouch.Id + '/')), 'physically closed pouch window');
   const ammo = contents(divided.input, bag.Id).find(entry => entry.DefinitionId === 'IT-02');
   const from = await run.control(peer, inBag('Item_' + ammo.Id));
   const bagBoard = await run.control(peer, inBag('ItemCells'));
   const destination = {x: bagBoard.x - bagBoard.width / 2 + 16, y: bagBoard.y - bagBoard.height / 2 + 80};
   const preview = draw => draw.controls.find(entry => named('PlacementPreview')(entry) && entry.visible);
-  await run.drag(state, peer, from, destination, async before => {
-    const upright = await run.after(peer, draw => preview(draw)?.height > preview(draw).width,
-      'upright ammunition placement preview', before);
+  // A draw without a preview keeps the wait going; it never reads the size of a missing preview.
+  const shaped = wide => draw => {
+    const shown = preview(draw);
+    return !!shown && (wide ? shown.width > shown.height : shown.height > shown.width);
+  };
+  const mark = run.pressMark(peer);
+  await run.explainPress(peer, mark, run.drag(state, peer, from, destination, async before => {
+    const upright = await run.after(peer, shaped(false), 'upright ammunition placement preview', before);
     await run.tap(state, peer, key.rotate);
-    return run.after(peer, draw => preview(draw)?.width > preview(draw).height, 'rotated placement preview',
-      upright.drawFrame);
-  });
+    return run.after(peer, shaped(true), 'rotated placement preview', upright.drawFrame);
+  }));
   const rotated = await shot(state, peer, 'inventory-rotated', row => {
     const moved = contents(row, bag.Id).find(entry => entry.Id === ammo.Id);
     return moved?.Location.Rotated === true && moved.Location.X === 0 && moved.Location.Y === 2;
