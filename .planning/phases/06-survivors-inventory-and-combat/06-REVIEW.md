@@ -1767,3 +1767,11 @@ These are the files from `git diff --name-only 37379fa..1cd8c20`. Callers and de
 - This review does not replace the 06-15 fresh full selected-set run or the human qualitative components.
 
 _Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the repairs or any earlier review in this file)_
+
+## Orchestrator acceptance of the repair round 3 re-review (2026-11-28)
+
+- **RR3-04 (P3): accepted, with a doc correction.** Local testing runs only on the development Windows desktop, a single 3840×2160 monitor, where every slot lies inside the work area. The false claims in `docs/workflow/local-testing.md` step 4 are corrected: they now state that the check uses the virtual screen and cannot see the taskbar or monitor gaps. A work-area check (`EnumDisplayMonitors`/`rcWork`) stays open for the first non-development desktop (Phase 10 Linux/other-machine rendering).
+- RR3-01, RR3-02, RR3-03, N2 and N3 are resolved per the re-review. N1 (Foundation presenter entries outside compiled proof) and N4 (inferred library-bottom scrollbar click) stay open items for 06-25-SUMMARY and 06-15.
+- Status: clean.
+
+_Accepted by the orchestrator of `/gsd-autonomous --only 6`, not an independent reviewer._
