@@ -27,6 +27,7 @@ public static class FoundationDesktop {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern int GetWindowText(IntPtr window, System.Text.StringBuilder text, int count);
     [DllImport("user32.dll")] public static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
 }
 '@
 # Names the root window at a screen point, so a point-ownership failure identifies what covers the owned window.
@@ -116,6 +117,11 @@ switch ($Action) {
         $sink.Text = 'Owned foundation focus check'
         $sink.TopMost = $true
         try {
+            # The harness starts this script hidden (Node windowsHide), and Windows applies that SW_HIDE to the
+            # process's first ShowWindow call, so a first Show() left the sink invisible and not hit-testable
+            # (Run 2b R2b-2). An explicit first hide consumes that substitution before the sink is shown.
+            [void]$sink.Handle
+            [void][FoundationDesktop]::ShowWindow($sink.Handle, 0)
             $sink.Show()
             $sink.Activate()
             [System.Windows.Forms.Application]::DoEvents()
@@ -126,7 +132,8 @@ switch ($Action) {
                 $sinkPoint.X = $sinkRect.L + 50
                 $sinkPoint.Y = $sinkRect.T + 10
                 if ([FoundationDesktop]::GetAncestor([FoundationDesktop]::WindowFromPoint($sinkPoint), 2) -ne $sink.Handle) {
-                    throw "SINK_POINT_NOT_OWNED sink=$($sink.Handle) $(Describe-PointWindow $sinkPoint)"
+                    throw "SINK_POINT_NOT_OWNED sink=$($sink.Handle) visible=$([FoundationDesktop]::IsWindowVisible($sink.Handle)) " +
+                        "$(Describe-PointWindow $sinkPoint)"
                 }
                 [void][FoundationDesktop]::SetCursorPos($sinkPoint.X, $sinkPoint.Y)
                 [FoundationDesktop]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
