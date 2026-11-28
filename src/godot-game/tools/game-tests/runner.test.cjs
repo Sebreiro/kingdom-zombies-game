@@ -139,17 +139,45 @@ test('PreparedProject_RenderedLanSuite_UsesOneCopy', async t => {
   t.mock.method(native, 'until', async () => true);
   t.mock.method(native, 'driver', () => ({start: async () => {}, close: async () => {},
     send: async () => { throw new Error('RECORDED_DRIVER_ONLY'); }}));
-  const {results, launches} = await scenarios.run(suite, [{id: 'rendered.recorded-launch', runGroup: 'G3', order: 1}]);
+  const {results, launches} = await scenarios.run(suite, [{id: 'rendered.recorded-launch', runGroup: 'G3', order: 1,
+    roles: ['host', 'guest1']}]);
   const project = path.join(suite.directory, 'imported-game');
   assertCleanImport(suite, project);
-  assert.deepEqual(launched.map(row => row.role), ['host', 'guest1', 'guest2', 'guest3']);
+  assert.deepEqual(launched.map(row => row.role), ['host', 'guest1']);
   assert(launched.every(row => row.project === project && row.rendered === true), 'every role launches the prepared copy');
-  assert.deepEqual(launches.map(row => row.role), ['host', 'guest1', 'guest2', 'guest3']);
+  assert.deepEqual(launches.map(row => row.role), ['host', 'guest1']);
   assert.equal(results.length, 1);
   assert.equal(results[0].status, 'fail');
   assert.match(results[0].message, /RECORDED_DRIVER_ONLY/);
   assert.equal(results[0].preparedProject.path, 'imported-game');
   assert.deepEqual(results[0].preparedProject.assemblies.map(row => row.name), ['KingdomZombies.dll', 'KingdomZombies.Core.dll']);
+});
+
+test('RenderedLanRun_TwoRoleSetsInOneGroup_QuitsTheFirstSetBeforeLaunchingTheSecond', async t => {
+  const network = require('../lan-checks/network.cjs');
+  const native = require('../lan-checks/rendered.cjs');
+  const scenarios = require('../lan-checks/scenarios.cjs');
+  const suite = {...nativeScratch(t), ownsDesktopLock: true};
+  t.mock.method(require('../gameplay-checks/rendered.cjs'), 'prepareRenderedProject',
+    async context => ({project: path.join(context.directory, 'imported-game'), assemblies: []}));
+  const events = [];
+  t.mock.method(network, 'launch', (context, role) => {
+    const directory = path.join(context.directory, role);
+    fs.mkdirSync(directory, {recursive: true});
+    events.push('launch ' + path.basename(context.directory) + '/' + role);
+    return {role, directory, pid: 41_000 + events.length, profile: 'profile-' + events.length, exit: {code: 0}};
+  });
+  t.mock.method(network, 'cleanup', async peer => { events.push('cleanup ' + peer.role); });
+  t.mock.method(native, 'until', async () => true);
+  t.mock.method(native, 'driver', () => ({start: async () => {}, close: async () => {},
+    send: async () => { throw new Error('RECORDED_DRIVER_ONLY'); }}));
+  const four = ['host', 'guest1', 'guest2', 'guest3'];
+  const {results} = await scenarios.run(suite, [{id: 'rendered.four', runGroup: 'G3', order: 2, roles: four},
+    {id: 'rendered.pair', runGroup: 'G3', order: 1, roles: ['host', 'guest1']}]);
+  assert.deepEqual(events, ['launch G3/host', 'launch G3/guest1', 'cleanup host', 'cleanup guest1',
+    ...four.map(role => 'launch G3-4-peer/' + role), ...four.map(role => 'cleanup ' + role)]);
+  assert.deepEqual(results.map(row => row.id), ['rendered.pair', 'rendered.four']);
+  await assert.rejects(scenarios.run(suite, [{id: 'rendered.unnamed', runGroup: 'G3', order: 1}]), /GROUP_ROLES rendered\.unnamed/);
 });
 
 test('RunScenarios_MockDriver_RecordsDurationsAndLaunches', async t => {

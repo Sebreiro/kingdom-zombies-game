@@ -551,39 +551,68 @@ function rosterDraw(binding, texts = null) {
 
 test('Roster_DistinctNames_MatchSnapshotSlots', async t => {
   await t.test('every receiver accepts its own correct roster', () => {
-    for (const [binding] of people) assert.equal(lan.rosterMatches(rosterDraw(binding)), true, binding);
+    for (const [binding] of people) assert.equal(lan.rosterMatches(rosterDraw(binding), 4), true, binding);
   });
   await t.test('swapped names are rejected', () => {
     assert.equal(lan.rosterMatches(rosterDraw('b1', ['P1 · Guest 1', 'P2 (You) · Host', 'P3 · Guest 2',
-      'P4 · Guest 3'])), false);
+      'P4 · Guest 3']), 4), false);
   });
   await t.test('a duplicated (You) marker is rejected', () => {
     assert.equal(lan.rosterMatches(rosterDraw('b1', ['P1 (You) · Host', 'P2 (You) · Guest 1', 'P3 · Guest 2',
-      'P4 · Guest 3'])), false);
+      'P4 · Guest 3']), 4), false);
   });
   await t.test('the marker on another player\'s row is rejected', () => {
     assert.equal(lan.rosterMatches(rosterDraw('b2', ['P1 · Host', 'P2 (You) · Guest 1', 'P3 · Guest 2',
-      'P4 · Guest 3'])), false);
+      'P4 · Guest 3']), 4), false);
   });
   await t.test('equal names cannot prove distinct identities', () => {
     const draw = rosterDraw('b1', ['P1 · Player 1', 'P2 (You) · Player 1', 'P3 · Player 1', 'P4 · Player 1']);
     for (const entry of draw.snapshot.Participants) entry.Label = 'Player 1';
-    assert.equal(lan.rosterMatches(draw), false);
+    assert.equal(lan.rosterMatches(draw, 4), false);
   });
   await t.test('a hidden or missing row is rejected', () => {
     const hidden = rosterDraw('local');
     hidden.controls[4].visible = false;
-    assert.equal(lan.rosterMatches(hidden), false);
+    assert.equal(lan.rosterMatches(hidden, 4), false);
     const missing = rosterDraw('local');
     missing.controls.pop();
-    assert.equal(lan.rosterMatches(missing), false);
+    assert.equal(lan.rosterMatches(missing, 4), false);
   });
   await t.test('the four controlled bodies must stand one body width apart', () => {
     const bodies = xs => ({actors: xs.map(screenX => ({screenX, visible: true}))});
-    assert.equal(lan.spread(bodies([611.5, 635.5, 659.5, 683.5])), true);
-    assert.equal(lan.spread(bodies([611.5, 621.1, 659.5, 683.5])), false, 'run-1 bodies 9.6 px apart');
-    assert.equal(lan.spread(bodies([611.5, 611.5, 659.5, 683.5])), false);
-    assert.equal(lan.spread(bodies([611.5, 635.5, 659.5])), false);
+    assert.equal(lan.spread(bodies([611.5, 635.5, 659.5, 683.5]), 4), true);
+    assert.equal(lan.spread(bodies([611.5, 621.1, 659.5, 683.5]), 4), false, 'run-1 bodies 9.6 px apart');
+    assert.equal(lan.spread(bodies([611.5, 611.5, 659.5, 683.5]), 4), false);
+    assert.equal(lan.spread(bodies([611.5, 635.5, 659.5]), 4), false);
+  });
+});
+
+test('LanRoles_DevelopmentPcAndPhase11Variants_SelectHostAndGuestOrFourRoles', async t => {
+  await t.test('the saved cases run a host and one guest', () => {
+    assert.deepEqual(lan.rolesFor(['phase06.lan.population', 'phase06.lan.succession']), ['host', 'guest-1']);
+  });
+  await t.test('the Phase 11 variants run the four roles', () => {
+    assert.deepEqual(lan.rolesFor(['phase06.lan.conflicts.four-player']), ['host', 'guest-1', 'guest-2', 'guest-3']);
+  });
+  await t.test('one group never mixes both forms or runs without a case', () => {
+    assert.throws(() => lan.rolesFor(['phase06.lan.population', 'phase06.lan.population.four-player']));
+    assert.throws(() => lan.rolesFor([]));
+  });
+  await t.test('a host and guest roster and two bodies are judged at their own count', () => {
+    const two = rosterDraw('b1');
+    two.snapshot.Participants.splice(2);
+    two.controls.splice(3);
+    assert.equal(lan.rosterMatches(two, 2), true);
+    assert.equal(lan.rosterMatches(two, 4), false);
+    assert.equal(lan.rosterMatches(rosterDraw('b1'), 2), false);
+    const bodies = xs => ({actors: xs.map(screenX => ({screenX, visible: true}))});
+    assert.equal(lan.spread(bodies([611.5, 635.5]), 2), true);
+    assert.equal(lan.spread(bodies([611.5, 621.1]), 2), false);
+  });
+  await t.test('every saved case and variant has a driver entry', () => {
+    const {cases} = require('./phase06-lan.cjs');
+    assert.deepEqual(Object.keys(cases), ['population', 'conflicts', 'succession', 'population.four-player',
+      'conflicts.four-player', 'succession.four-player'].map(name => 'phase06.lan.' + name));
   });
 });
 
@@ -618,6 +647,13 @@ test('Succession_CameraHold_RequiresDistinctDraws', async t => {
       {Followed: {Survivor: 'survivor-02'}})], 'survivor-02', 1150), false);
     assert.equal(lan.cameraHold([heldDraw(10, -128, -8000), heldDraw(20, -128, -6850, {Visible: false})],
       'survivor-02', 1150), false);
+  });
+  await t.test('with no other teammate the pose alone is judged over distinct draws', () => {
+    assert.equal(lan.cameraHold([heldDraw(10, -128, -8000), heldDraw(40, -128, -8000)], null, 0), true);
+    assert.equal(lan.cameraHold([heldDraw(10, -128, -8000)], null, 0), false);
+    assert.equal(lan.cameraHold([heldDraw(10, -128, -8000), heldDraw(40, -118.4, -8000)], null, 0), false);
+    assert.equal(lan.cameraHold([heldDraw(10, -128, -8000), heldDraw(40, -128, -8000,
+      {Followed: {Survivor: 'survivor-02'}})], null, 0), false);
   });
 });
 
@@ -1022,10 +1058,18 @@ test('LanScenarios_RepairRound4_KeepDrivenPeersUncoveredAndFocused', async t => 
     assert(!moving.includes("click(state.input,peer,'Browser/JoinAddress')"), 'a join click would take the foreground');
     assert.match(moving, /joinDelivery:\{method:'window-message',physicalInputCredit:false,joins\}/);
   });
-  await t.test('walkers names every peer outside the walking rate (R2b-4)', () => {
-    assert.match(scenarios, /'FOUR_WALK_SPEED '\+JSON\.stringify\(\{method:/);
-    assert.match(scenarios, /slow\.push\(\{role:peer\?\.role\?\?null,actor:row\.Actor\.ActorId,elapsed,delta,/);
-    assert.match(scenarios, /'BACKGROUND_MESSAGE_HOLD '\+\s*JSON\.stringify\(state\.peers\.map/);
+  await t.test('walkers walk in turns by focused physical input while the others observe (R2b-4, D-49)', () => {
+    const walk = scenarios.slice(scenarios.indexOf('async function walkers('), scenarios.indexOf('async function timed('));
+    const order = ['for(const walker of state.peers)', 'await focus(state.input,walker)',
+      'r.nativeKey(state.outer,state.input,walker,68,true)', "'focused walker holds movement '",
+      "'one second walk '", 'r.nativeKey(state.outer,state.input,walker,68,false)', "'WALK_TURN_SPEED '",
+      "'WALK_TURN_OTHER_MOVED '", "'host accepted the stop of '", "'every peer sees '"];
+    const at = order.map(text => walk.indexOf(text));
+    assert(at.every(index => index >= 0), JSON.stringify(at));
+    assert.deepEqual([...at].sort((a, b) => a - b), at);
+    assert(!/window-message|synthetic\(/.test(walk), 'turns use physical input on the focused walker only');
+    assert.match(walk, /walking:'turns',physicalInputCredit:true\}\],\s*simultaneousPhysicalInputCredit:false/);
+    assert.match(walk, /catch\(error\)\{if\(held\)try\{await state\.input\.send\(walker,\{action:'key',method:'physical-SendInput',key:68,pressed:false\}\);\}catch\{\}throw error;\}/);
   });
   await t.test('a timing row records when the observer received each revision (R2b-5)', () => {
     const lan = require('../../tools/lan-checks/rendered.cjs');

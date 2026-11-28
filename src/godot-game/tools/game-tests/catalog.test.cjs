@@ -14,7 +14,7 @@ test('the independent source and legacy definitions account for the exact requir
   const source = catalog.cases.filter(row => /^A-\d\d$/.test(row.id));
   assert.deepEqual(ids(source), Array.from({length: 47}, (_, index) => 'A-' + String(index + 1).padStart(2, '0')));
   assert.equal(rendered(catalog).filter(row => row.adapter === 'gameplay-checks').length, 9);
-  assert.equal(rendered(catalog).filter(row => row.adapter === 'lan-checks').length, 12);
+  assert.equal(rendered(catalog).filter(row => row.adapter === 'lan-checks').length, 11);
   assert.deepEqual(ids(rendered(catalog).filter(row => row.adapter === 'asset-pipeline')),
     ['asset-pipeline.rendered.hub-navigation']);
   assert.equal(catalog.cases.filter(row => row.adapter === 'asset-pipeline' && row.tier === 3 &&
@@ -50,14 +50,15 @@ test('Phase 6 rendered cases select only the saved roles and preserve aggregate 
   const catalog = loadCatalog(root);
   const groups = [
     ['solo', ['world', 'movement', 'inventory', 'stash', 'combat', 'life'], ['solo']],
-    ['lan', ['population', 'conflicts', 'succession'], ['host', 'guest-1', 'guest-2', 'guest-3']]
+    ['lan', ['population', 'conflicts', 'succession'], ['host', 'guest-1']]
   ];
   for (const [name, suffixes, roles] of groups) {
     const group = 'phase06.' + name;
     const {selected} = select(catalog, {mode: 'group', value: group});
     assert.deepEqual(ids(selected), suffixes.map(suffix => group + '.' + suffix));
     const driver = require('../../tests/scenarios/phase06-' + name + '.cjs');
-    assert.deepEqual(Object.keys(driver.cases), ids(selected));
+    const planned = catalog.cases.filter(row => row.group === group && row.status === 'planned');
+    assert.deepEqual(Object.keys(driver.cases), [...ids(selected), ...ids(planned)]);
     assert(['open', 'reset', 'close'].every(method => typeof driver[method] === 'function'));
     for (const row of selected) {
       assert(row.tier === 3 && row.owner === 6 && row.needsGameWindow && row.status === 'required');
@@ -74,6 +75,45 @@ test('Phase 6 rendered cases select only the saved roles and preserve aggregate 
     assert.equal(matches[0].owner, owner, id);
     assert.equal(matches[0].status, 'planned', id);
   }
+});
+
+test('RenderedLan_DevelopmentPc_RunsHostAndOneGuestAndLeavesFourPlayerFormsToPhase11', () => {
+  const catalog = loadCatalog(root);
+  const lan = catalog.cases.filter(row => row.tier === 3 && (row.adapter === 'lan-checks' || row.group === 'phase06.lan'));
+  const participants = row => row.roles.filter(role => role === 'host' || role.startsWith('guest'));
+  for (const row of lan.filter(item => item.status === 'required')) {
+    assert(participants(row).length <= 2, row.id + ' runs at most a host and one guest');
+    assert(!row.runGroup.endsWith('.four-player') && !row.variant, row.id);
+  }
+  const four = lan.filter(row => participants(row).length === 4);
+  assert.deepEqual(ids(four).sort(), ['lan-checks.rendered.admission',
+    ...['moving-join', 'walkers', 'timing', 'focus', 'guest-lifecycle', 'host-end', 'host-loss']
+      .map(name => 'lan-checks.rendered.' + name + '.four-player'),
+    ...['population', 'conflicts', 'succession'].map(name => 'phase06.lan.' + name + '.four-player')].sort());
+  for (const row of [...four, catalog.cases.find(item => item.id === 'lan-checks.rendered.browser.four-player')]) {
+    assert(row.status === 'planned' && row.owner === 11 && row.runGroup.endsWith('.four-player'), row.id);
+    assert(!select(catalog, {mode: 'full'}).selected.some(item => item.id === row.id), row.id);
+    assert.throws(() => select(catalog, {mode: 'case', value: row.id}), /SELECTION_PLANNED/);
+  }
+  for (const row of four.filter(item => item.id.endsWith('.four-player'))) {
+    const base = catalog.cases.find(item => item.id === row.id.replace(/\.four-player$/, ''));
+    assert(base.status === 'required' && base.roles.length === 2 && base.legacyId === row.legacyId, row.id);
+  }
+  const walkers = catalog.cases.find(row => row.id === 'lan-checks.rendered.walkers');
+  assert(walkers.status === 'required' && walkers.importance === 'Critical' && /walk/.test(walkers.rationale));
+  const phase06 = select(catalog, {mode: 'phase-end', value: 6, changes: []}).selected;
+  assert(!phase06.some(row => row.status !== 'required' || row.owner === 11 && row.tier === 3));
+});
+
+test('RepairFailures_PlannedCaseInPreviousReport_IsLeftToItsOwningPhase', () => {
+  const {repairFailures} = require('./check.cjs');
+  const catalog = loadCatalog(root);
+  const previous = {results: [{id: 'lan-checks.rendered.admission', status: 'fail'},
+    {id: 'lan-checks.rendered.walkers', status: 'fail'}, {id: 'lan-checks.rendered.entry', status: 'pass'},
+    {id: 'phase06.lan.succession', status: 'blocked'}, {id: 'no.such.case', status: 'fail'}]};
+  assert.deepEqual(ids(repairFailures(previous, catalog)),
+    ['lan-checks.rendered.walkers', 'phase06.lan.succession', 'no.such.case']);
+  assert.throws(() => select(catalog, {mode: 'case', value: 'no.such.case'}), /SELECTION_CASE/);
 });
 
 test('Phase 10 tracks distinct planned release procedures without replacing A-47', () => {
