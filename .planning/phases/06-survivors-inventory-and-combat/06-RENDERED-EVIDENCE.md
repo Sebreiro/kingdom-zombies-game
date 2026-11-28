@@ -10,6 +10,8 @@ The focused rerun (Run 2, below) did not pass: 28 passed, 13 failed and 16 block
 
 The focused attempt after repair rounds 1 and 2 (Run 2a, below) did not pass either: 27 passed, 28 failed and 2 blocked of the 57 run-1 cases. The one newly affected case passed again, with P1–P4 pending.
 
+The focused attempt after repair round 3 (Run 2b, below) did not pass: 51 passed, 6 failed and 0 blocked of the 57 run-1 cases. All 18 `phase06.inspection` cases passed. The one newly affected case passed, with P1–P4 pending.
+
 ## Run 1: initial phase-end selection (failed)
 
 | Field | Value |
@@ -431,3 +433,92 @@ These decisions were taken by the orchestrator for repair round 3 and are record
 - `asset-pipeline.rendered` (`rendered.hub-navigation`) peaked at 141 s against the same 150-minute limit.
 
 No binding changed: the asset-bindings, current-replay and ac-08 `--check` modes pass on `d0355b9`. The selector against `8bf1b43` adds no no-window case beyond the phase baseline. Game-tests `b859ccea-3ecd-4d9f-a1d0-df01587b7f4b` on `d0355b9` passed 10 of 10 checks: `basic.strict-build`, `basic.repository`, `basic.pure`, the six `phase06.headless` cases and `phase06.packaged`. The game-tests and phase06 driver Node tests pass 131 of 131.
+
+## Run 2b: focused attempt after repair round 3
+
+These focused results are diagnostic. They are not the phase's final pass, and no case below receives Phase 6 credit from them. The P1–P4 judgments, the solo and four-role image judgments and the 18 handoff judgments stay pending for 06-15. Run 1, Run 2 and Run 2a above are unchanged. The `.local/runs` artifacts are kept; 06-15 owns their cleanup after its final record.
+
+| Field | Value |
+| --- | --- |
+| Invocation | `2ce08000-7afc-4a4a-9b4d-0c3d3e4e4317` |
+| Newly affected invocation | `4004851c-0dfc-493d-bc23-5a8eedf443c4` |
+| Tested revision | `87fa6cb4b6b77e061f244da743424fb566a1d9b4` (clean worktree, `sourceChanged` false in both reports) |
+| Review record | `.local/temp/phase06-review.json`: revision `87fa6cb4b6b77e061f244da743424fb566a1d9b4`, reviewed source `1cd8c203701873421dee05e8928c018ff5243db2`, reviewer "gsd-code-reviewer (fresh and independent; repair round 3 review 37379fa and re-review 49b54c3); RR3-04 accepted by the orchestrator with a doc correction in 87fa6cb", status `clean`, reviewed range `a9ac95f..1cd8c203701873421dee05e8928c018ff5243db2`. Between the reviewed source and the tested revision, `06-REVIEW.md` (the re-review and the orchestrator acceptance) and `docs/workflow/local-testing.md` (the RR3-04 documentation correction the orchestrator accepted) changed. No source, test or tool file changed |
+| Repaired range | `a9ac95f88a3f1b4cfe5b733ba707d6b038dad06d..1cd8c203701873421dee05e8928c018ff5243db2` (repair rounds 1 to 3, with the round 3 re-review fixes) |
+| Commands | `node src/godot-game/tools/game-tests/check.cjs --failed .local/runs/game-tests/ee17949e-45ed-4486-9915-dc0b7029cdf1/summary.json --review .local/temp/phase06-review.json`, then `node src/godot-game/tools/game-tests/check.cjs --case asset-pipeline.rendered.hub-navigation --review .local/temp/phase06-review.json` |
+| Environment | Windows 10 Enterprise LTSC 2021 x64 (10.0.19044), Node 24.22.1, Godot 4.7.2 Mono, the development desktop (one 3840×2160 physical monitor); each game client measured 1280×720 physical pixels; PowerShell 7 (`pwsh`) on PATH for the run only. A read-only watcher logged every foreground change during both invocations. No user window was closed and no process was killed |
+| Window minimize | Immediately before each invocation every `claude.exe` main window was minimized with user32 `ShowWindow(h, 6)` and checked with `IsIconic`. Before `--failed`: `2026-11-28T18:56:24.498Z claude.exe pid=32484 hwnd=58984652 IsIconic before=False after=True`, foreground then `explorer` `Shell_TrayWnd`. Before `--case`: `2026-11-28T21:50:14.015Z claude.exe pid=32484 hwnd=58984652 IsIconic before=True after=True`, foreground `explorer` |
+| Foreground during the runs | Outside owned Godot clients, the drivers' focus windows, the Windows desktop (`Progman`, `Shell_TrayWnd`) and Idle, the foreground went three times to another process, each time while only headless groups were running (`gameplay-checks.headless` ran from about 18:58 to 19:15): the Claude window from 18:59:39 to 19:01:03, the Windows Settings window (`ApplicationFrameHost`) from 19:01:10 to 19:01:18, and the Claude window again from 21:12:18 to 21:12:23. No other process took the foreground while a rendered group ran (solo 18:56:52–18:57:06, LAN 18:57:26–18:57:43, `gameplay-checks.rendered` 19:15:26–19:19:05, `lan-checks.rendered` 19:23:45–19:25:57, inspection 20:34:59–21:04:28, hub 21:51:01–21:52:49) |
+| Timing | `--failed`: started `2026-11-28T18:56:25.370Z`, finished `2026-11-28T21:49:46.498Z` (10401.128 s). `--case`: started `2026-11-28T21:50:14.856Z`, finished `2026-11-28T21:52:59.768Z` (164.912 s) |
+| Status | `--failed`: `fail`, 51 passed, 6 failed, 0 blocked of 57. `--case`: `needs_review`, 1 passed, 0 failed, 0 blocked of 1, with P1–P4 pending review |
+| Selection | `--failed` selected all 57 run-1 failed and blocked cases (`repairOf` `ee17949e-45ed-4486-9915-dc0b7029cdf1`); the three verification groups were narrowed to their failed members. `--case` selected the newly affected case below |
+| Disk | D: had 14 GB free before `--failed`, 9 GB after it and 9 GB after `--case`. `.local/temp/build-*` was deleted after each invocation |
+
+### Newly affected selection
+
+The selection used the read-only catalog `select()` in phase-end mode for phase 6 (`.local/temp/06-25-rr-select.cjs`), first with base `7eba9ade2305068f4fa3eb94bc9512f0b62ef4a4` (the commit that recorded Run 2a, base of the repair round 3 delta; 34 changed paths up to the tested revision), then, as a cross-check, with base `a9ac95f88a3f1b4cfe5b733ba707d6b038dad06d` (115 changed paths). Both select 162 cases, 49 of them tier 3 (the only tier with `needsGameWindow`). 48 of the 49 are run-1 failed or blocked ids. Tier-3 rows whose reason is "declared input changed" or "affected by …" were kept, and the 57 run-1 ids were removed. One case remains:
+
+- `asset-pipeline.rendered.hub-navigation`: affected by inspection, asset-rendered (it passed in run 1, Run 2 and Run 2a).
+
+Exclusions, by name:
+
+- **Planned cases that cannot be selected (`SELECTION_PLANNED`).** `select()` omits planned cases before the impact test. Treating them as required shows 95 planned tier-3 cases that the changes would otherwise affect: `asset-pipeline.heldout.H01` to `H13`, `H15`, `H19` to `H34`; the planned `asset-pipeline.UIH` cases of `HUB-NAV` (`loading`, `error`, `overflow`, `long-text`), `HUB-REGISTER` (8), `CHARACTER-PREVIEW.populated`, `WORLD-ITEM-PREVIEW` (6), `UI-FORMS-CONTROLS` (6), `UI-TEXT-STATUS` (8), `DATA-TEXT-INSPECTOR` (8), `AUDIO-AUDITION` (8) and `UI-FIXTURE-PREVIEW` (7); `asset-pipeline.rendered.audio-audition`, `asset-pipeline.rendered.packaged-relaunch`; and the planned acceptance procedures `A-01`, `A-05`, `A-22`, `A-23`, `A-27`, `A-38` and `A-47`. The four planned tier-2 cases `asset-pipeline.runner.prelaunch`, `runner.selection`, `acceptance.judgments` and `acceptance.artifacts` are also omitted.
+- **Expected-blocked and deferred items.** `asset-pipeline.runner.prelaunch-source` (expected-blocked under D-46, scope decision 1) and the eight deferred Phase 4 recipe cases of scope decision 2 are tier 2, so they have no game window and are outside a rendered `--case` selection. None was run here.
+
+Newly affected rendered cases: `asset-pipeline.rendered.hub-navigation`
+
+### Groups
+
+| Invocation | Group | Pass | Fail | Blocked | Reported launches | Wall time |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `2ce08000` | phase06.solo | 5 | 1 | 0 | 1 | 28.743 s |
+| `2ce08000` | phase06.lan | 3 | 0 | 0 | 4 | 37.346 s |
+| `2ce08000` | phase06.headless | 1 | 0 | 0 | 4 | 26.649 s |
+| `2ce08000` | gameplay-checks.headless | 1 | 0 | 0 | 0 | 1020.495 s |
+| `2ce08000` | gameplay-checks.rendered | 8 | 1 | 0 | 1 | 231.372 s |
+| `2ce08000` | lan-checks.headless | 1 | 0 | 0 | 0 | 267.164 s |
+| `2ce08000` | lan-checks.rendered | 8 | 4 | 0 | 14 | 142.453 s |
+| `2ce08000` | asset-pipeline.headless | 3 | 0 | 0 | 0 | 4111.844 s |
+| `2ce08000` | phase06.inspection | 18 | 0 | 0 | 1 | 1806.750 s |
+| `2ce08000` | verification.rules | 1 (21 of 21 nested) | 0 | 0 | 0 | 1897.456 s |
+| `2ce08000` | verification.engine | 1 (2 of 2 nested) | 0 | 0 | 0 | 783.384 s |
+| `2ce08000` | verification.state | 1 (1 of 1 nested) | 0 | 0 | 0 | 26.993 s |
+| `4004851c` | asset-pipeline.rendered | 1 | 0 | 0 | 1 | 145.658 s |
+
+The 18-case `phase06.inspection` group ran 1806.750 s within its 2660 s driver budget and 49 min 20 s subprocess limit (repair round 3d). Cases run by an inherited suite still report `durationMs` 0; their time is in the group wall time.
+
+### Case outcomes
+
+Passed in `2ce08000` (51): `phase06.solo.world` (1.270 s), `phase06.solo.movement` (2.399 s), `phase06.solo.stash` (2.107 s), `phase06.solo.combat` (1.671 s), `phase06.solo.life` (3.154 s), `phase06.lan.population` (6.687 s), `phase06.lan.conflicts` (4.111 s), `phase06.lan.succession` (5.389 s), `phase06.headless.lan-privacy` (14.663 s), `gameplay-checks.core.permissions`, `gameplay-checks.rendered.tracer` (Critical, 5.147 s), `gameplay-checks.rendered.menu` (21.430 s), `gameplay-checks.rendered.directions` (29.954 s), `gameplay-checks.rendered.distance` (29.921 s), `gameplay-checks.rendered.world` (97.487 s), `gameplay-checks.rendered.lifecycle` (16.259 s), `gameplay-checks.rendered.quit` (7.771 s), `gameplay-checks.rendered.resources` (5.193 s), `lan-checks.core.permissions`, `lan-checks.rendered.entry`, `lan-checks.rendered.browser`, `lan-checks.rendered.join-errors`, `lan-checks.rendered.profiles`, `lan-checks.rendered.focus`, `lan-checks.rendered.admission`, `lan-checks.rendered.guest-lifecycle`, `lan-checks.rendered.host-loss`, `asset-pipeline.content.native-permissions` (3962.643 s), `asset-pipeline.export.hub-consumer` (47.045 s), `asset-pipeline.export.portability` (101.805 s), `asset-pipeline.heldout.H14` (227.601 s), `asset-pipeline.heldout.H16` (204.465 s), `asset-pipeline.heldout.H17` (162.948 s), `asset-pipeline.heldout.H18` (334.899 s), `asset-pipeline.UIH.CHARACTER-PREVIEW.empty` (53.854 s), `.loading` (43.628 s), `.error` (64.173 s), `.partial` (64.236 s), `.overflow` (44.783 s), `.long-text` (44.943 s), `asset-pipeline.UIH.UI-COLLECTIONS.empty` (52.797 s), `.loading` (58.015 s), `.error` (58.887 s), `.populated` (50.502 s), `.partial` (59.901 s), `.overflow` (98.592 s), `.zero-one-many` (82.940 s), `.long-text` (62.136 s), `verification.rules`, `verification.engine`, `verification.state`.
+
+Compared with Run 2a, 24 more cases pass. They are the solo world, movement, stash, combat and life cases (R2a-1 to R2a-4), `phase06.lan.population` (R2a-5) and all 18 inspection cases (R2a-9 to R2a-13). `phase06.solo.inventory` now passes the split that failed in R2a-1 and fails at a later step.
+
+Passed in `4004851c` (1): `asset-pipeline.rendered.hub-navigation`, with P1–P4 pending review.
+
+Failed in `2ce08000`. Evidence paths are relative to `.local/runs/game-tests/2ce08000-7afc-4a4a-9b4d-0c3d3e4e4317/`. Where a cause is inferred rather than proven, the entry says so.
+
+| # | Case | Outcome | Original message | Evidence | Observed cause |
+| --- | --- | --- | --- | --- | --- |
+| R2b-1 | `phase06.solo.inventory` | fail (1.038 s) | `Cannot read properties of undefined (reading 'width')` | `child-3f4d36fc-f3f1-4750-b5ef-6c9c638e930a.json`; `277330cf-da56-4be9-91b6-90be5f787871/results.json`; `…/native-input-12616.json` records 52–55; `…/solo/draws.ndjson` | Proven scenario defect. The split now commits: the draws show the two IT-08 stacks of 3 from draw 235, and the Move quantity release no longer throws (f8c09f8 holds). The next step drags the ammunition (`phase06-solo.cjs:141-151`). The press, threshold move, move and release (records 52–55) were all acknowledged. Its `held` predicate `preview(draw)?.height > preview(draw).width` (`:146`) reads `.width` of `undefined` on a draw that has no visible `PlacementPreview`: optional chaining guards only the left operand, so the predicate throws a `TypeError` out of `render.until` instead of waiting for a later draw. No draw in the group's stream contains a `PlacementPreview` control. Not proven: whether the game would have drawn the preview on a later draw. The group reset after the failure succeeded, and the four later solo cases passed |
+| R2b-2 | `gameplay-checks.rendered.focus` | fail (2.911 s) | `INPUT_EXIT 1: SINK_POINT_NOT_OWNED sink=1967516 point=206,166 covering window=65870 pid=8508 process=explorer title='Program Manager' rect=0,0,1280,720 topmost=False` (`gameplay-checks/windows-input.ps1:129`) | `child-fbd5513c-4924-4b37-83b3-2c0b0817477b.json` | Proven symptom: the topmost focus sink was not foreground after `Activate`, and `WindowFromPoint` at its caption point returned the desktop `Progman` window, which is not topmost. So at that point no window, not even the sink, could be hit-tested. This refutes the Run 2a candidates (the taskbar or the AMD overlay) and any external window: the foreground log shows only the owned Godot client between 19:15:26 and 19:19:05. The reported `Progman` rectangle 0,0,1280,720 on the 3840×2160 desktop shows that this driver runs DPI-virtualized (coordinates scaled by 1/3). Not proven: either the sink form was not yet shown and hit-testable when the point was read, or the DPI-virtualized rectangle and point do not match the sink's physical caption |
+| R2b-3 | `lan-checks.rendered.moving-join` | fail | `EXISTING_ACTOR_STALLED` | `a79d55a9-092f-4661-bb1d-bfbb6995f6bb/rendered.moving-join.failure.log`, `summary.json` | Proven symptom: the host actor's `PositionSubunits` did not increase across a guest's join (`lan-checks/scenarios.cjs:253`). The host's D hold goes through `synthetic` ParseInputEvent while the guest window takes the foreground for its `Browser/JoinAddress` click. Window coverage is gone (Run 2a R2a-7 failed earlier, at a click). Not proven: whether the host's movement latch is cleared when its window loses focus (the D-14 focus behavior that `rendered.focus` asserts), or whether the host actor is held for another reason |
+| R2b-4 | `lan-checks.rendered.walkers` (Critical) | fail | `FOUR_WALK_SPEED` | `a79d55a9-092f-4661-bb1d-bfbb6995f6bb/rendered.walkers.failure.log`, `summary.json` | Proven symptom: over at least one second of simultaneous movement, at least one participant's `PositionSubunits` delta lay outside 2.85–3.15 subunits per elapsed millisecond (`scenarios.cjs:205-207`). The report does not record which participant or the measured values. Not diagnosed. Whether it shares a cause with R2b-3 is not proven |
+| R2b-5 | `lan-checks.rendered.timing` | fail | `TIMING_OVER_LIMIT` | `a79d55a9-092f-4661-bb1d-bfbb6995f6bb/rendered.timing.failure.log`, `timing-host-guest1-start-538.json`, `timing-host-guest2-start-527.json`, `timing-host-guest3-start-530.json` | Proven symptom: for the host's physical `start` (D press), guest1's bracket was 273.488 ms (delivery to first observation 199.832 ms) against the 250 ms limit (`lan-checks/evidence.cjs:38`). For the same input, guest2 measured 120.925 ms and guest3 156.129 ms. The bracket includes polling, driver, draw, capture and scheduler delays. Not proven: why only guest1 observed the start about 155 ms later than the others |
+| R2b-6 | `lan-checks.rendered.host-end` | fail | `DRIVER_ACK {"nonce":"a79d55a9-092f-4661-bb1d-bfbb6995f6bb","ok":false,"error":"DRIVER_FOCUS_POINT_NOT_OWNED target=22155120 point=202,77 covering window=16844730 pid=27604 process=Godot_v4.7.2-stable_mono_win64 owned=False title='KingdomZombies (DEBUG)' rect=14,35,1330,858 topmost=False","sequence":1,…}` | `a79d55a9-092f-4661-bb1d-bfbb6995f6bb/rendered.host-end.failure.log`; `G3/native-input-36608.json` (the driver owning pid 27604) | Proven: the covering window belongs to an additional lan-checks peer, Godot pid 27604. It first took the foreground at 19:25:26 and is one of the single-peer challenger processes started by `extra()` (`scenarios.cjs:76-83`) for the earlier G3 cases. Its window lies in slot 0 (outer rectangle 14,35–1330,858, client origin 32,120), the host's slot. By design a fifth or later live peer shares a slot (`network.cjs:52-58`, `windowSlot` returns `occupied.size % count`). The challenger stayed live, so it covered the host caption point (202, 77) when the `host-end` menu step focused the host |
+
+Shared root causes: R2b-1 is a predicate defect in the solo scenario. R2b-6 is the documented slot sharing of extra peers, which leaves a live challenger window over the host. R2b-2 is the focus sink's hit test, now located at the desktop. R2b-3 to R2b-5 are LAN movement and timing assertions that the removal of window coverage made reachable. Their causes are not proven.
+
+### Image identities from run 2b
+
+All images are decoded 1280×720 PNG files. They are diagnostic history, not acceptance evidence. The `--failed` report holds 178 captures: 22 solo (`277330cf-…/solo/`), 23 phase06 LAN (`207f5c33-…/`), 88 inspection (`31099007-…/inspection/`) and 45 inherited lan-checks (`a79d55a9-…/G2/`, `G3/`). Each case's record lists them with their hashes. Paths below are relative to `.local/runs/game-tests/2ce08000-7afc-4a4a-9b4d-0c3d3e4e4317/`.
+
+| Image | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `277330cf-da56-4be9-91b6-90be5f787871/solo/draw-inventory-nested-5.png` | 94700 | `97acd1534e94ebeb153d4441bcc65cb1594a5b4ab06430896bf30c2e62dfdb05` |
+| `277330cf-da56-4be9-91b6-90be5f787871/solo/draw-inventory-split-6.png` | 107898 | `bb3c6949bf72e7de2928b1970e7832f797cf8072d34224a00c08616f067acd17` |
+
+The P1–P4 hub captures of `4004851c` are in asset-pipeline run `da595bfe-78d7-4fc1-8972-61ba23a7da68/hub/`. Among them, `rendered.hub-smoke-source-details.png` is 145332 bytes with SHA-256 `2d4c8b8b5022318e5e28919fe058822c2e0106d71fdf5c599e0d2e25fbaa76d9`, and `rendered.hub-smoke-death-step.png` is 79510 bytes with SHA-256 `4d0ed3067a7de1477a379e7604542940b2248a806e6255730bec0737cf152351`. They stay pending review.
+
+### Run 2b outcome
+
+Run 2b did not pass: 6 failed and 0 blocked in `2ce08000`, and the newly affected case passed in `4004851c`. No repair is made in this record and no case was rerun. The next repair round owns R2b-1 to R2b-6. As before, each repair round goes to a fresh executor and a fresh independent reviewer and is appended here as Run 2c and so on. The fresh full selected-set run stays with 06-15.
