@@ -936,6 +936,35 @@ test('WindowSlot_RenderedPeers_TileWithoutOverlap', async t => {
       second.release();
     }
   });
+  await t.test('a desktop too small for a used slot fails by name before input (RR3-03)', () => {
+    assert.deepEqual(network.WINDOW_DESKTOP, [2700, 1780]);
+    for (const slot of [0, 1, 2, 3]) assert.deepEqual(network.slotBounds(slot), outer(slot));
+    network.requireSlotsFit([0, 0, 3840, 2160], [0, 1, 2, 3]);
+    network.requireSlotsFit([0, 0, ...network.WINDOW_DESKTOP], [0, 1, 2, 3]);
+    network.requireSlotsFit([0, 0, 1920, 1080], [0, 0]);
+    network.requireSlotsFit([-1920, 0, 4620, 1780], [0, 1, 2, 3]);
+    assert.throws(() => network.requireSlotsFit([0, 0, 2560, 1440], [0, 1]), error => error.message
+      === 'WINDOW_SLOT_DESKTOP required=2700x1780 actual=2560x1440 origin=0,0 slot=1 needs=1352,0,2680,864');
+    assert.throws(() => network.requireSlotsFit([0, 0, 1920, 1080], [0, 2]),
+      {message: /^WINDOW_SLOT_DESKTOP required=2700x1780 actual=1920x1080 origin=0,0 slot=2 needs=8,880,1336,1744$/});
+    assert.throws(() => network.requireSlotsFit([0, 60, 3840, 2160], [0]),
+      {message: /^WINDOW_SLOT_DESKTOP .* slot=0 /});
+    for (const desktop of [undefined, [0, 0, 0, 0], [0, 0, 3840], [0, 0, '3840', 2160]]) {
+      assert.throws(() => network.requireSlotsFit(desktop, []), {message: /^WINDOW_SLOT_DESKTOP_UNREAD /});
+    }
+  });
+  await t.test('the driver reports its physical desktop and the harness checks every peer slot against it', () => {
+    const tools = path.resolve(__dirname, '../../tools/lan-checks');
+    const script = fs.readFileSync(path.join(tools, 'windows-input.ps1'), 'utf8');
+    assert.match(script, /public static extern int GetSystemMetrics\(int index\);/);
+    assert.match(script, /\$desktop=@\(76,77,78,79 \| ForEach-Object \{ \[LanDesktop\]::GetSystemMetrics\(\$_\) \}\)/);
+    assert.match(script, /\[LanDesktop\]::PhysicalCoordinates\(\)\r?\n\$allowed = @\{\}/);
+    assert.match(script, /@\{ready=\$true;[^}]*desktop=\$desktop;/);
+    const rendered = fs.readFileSync(path.join(tools, 'rendered.cjs'), 'utf8');
+    assert.match(rendered, /requireSlotsFit\(row\.desktop,peers\.map\(peer=>peer\.windowSlot\)/);
+    const launch = fs.readFileSync(path.join(tools, 'network.cjs'), 'utf8');
+    assert.match(launch, /const peer=\{[^}]*windowSlot:window\?\.slot\?\?null,/);
+  });
 });
 
 test('RevealPage_PageOfViewHeight_ConvergesWithoutOscillation', async t => {

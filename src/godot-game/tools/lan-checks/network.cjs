@@ -49,7 +49,8 @@ async function prepareProject(context){
 // Rendered peers tile a 2x2 grid of 1280x720 client areas, in physical desktop pixels, so no owned peer window
 // covers another (Run 2a R2a-5 to R2a-8). Each origin leaves room above for a caption scaled up to 300 percent and
 // beside for the frame, so the grid needs a desktop of at least 2700x1780 physical pixels (the development desktop
-// is 3840x2160). A fifth or later live peer shares a slot; the driver names any window that covers its point.
+// is 3840x2160; requireSlotsFit checks each used slot before the first input). A fifth or later live peer shares a
+// slot; the driver names any window that covers its point.
 const WINDOW_SLOTS=Object.freeze([[32,120],[1376,120],[32,1000],[1376,1000]].map(slot=>Object.freeze(slot)));
 const liveSlots=new Map();
 function windowSlot(occupied,count=WINDOW_SLOTS.length){
@@ -58,6 +59,23 @@ function windowSlot(occupied,count=WINDOW_SLOTS.length){
 }
 function windowPosition(slot){
   const origin=WINDOW_SLOTS[slot];requireTrue(origin,'WINDOW_SLOT '+slot);return origin[0]+','+origin[1];
+}
+// The outer window bounds a slot needs: the frame beside and below the client area, a 300 percent caption above.
+const WINDOW_FRAME=24,WINDOW_CAPTION=120,WINDOW_DESKTOP=Object.freeze([2700,1780]);
+function slotBounds(slot){
+  const [x,y]=windowPosition(slot).split(',').map(Number);
+  return {left:x-WINDOW_FRAME,top:y-WINDOW_CAPTION,right:x+1280+WINDOW_FRAME,bottom:y+720+WINDOW_FRAME};
+}
+// desktop is the driver's virtual screen [left, top, width, height] in physical pixels. A slot that does not fit
+// would start its peer partly off-screen, and its clicks would fail later as DRIVER_MOUSE_POINT_NOT_OWNED.
+function requireSlotsFit(desktop,slots){
+  requireTrue(Array.isArray(desktop)&&desktop.length===4&&desktop.every(Number.isSafeInteger)&&desktop[2]>0&&desktop[3]>0,
+    'WINDOW_SLOT_DESKTOP_UNREAD '+JSON.stringify(desktop));
+  const [left,top,width,height]=desktop;
+  for(const slot of slots){const bounds=slotBounds(slot);
+    requireTrue(bounds.left>=left&&bounds.top>=top&&bounds.right<=left+width&&bounds.bottom<=top+height,
+      'WINDOW_SLOT_DESKTOP required='+WINDOW_DESKTOP.join('x')+' actual='+width+'x'+height+' origin='+left+','+top+
+      ' slot='+slot+' needs='+bounds.left+','+bounds.top+','+bounds.right+','+bounds.bottom);}
 }
 function claimWindowSlot(){
   const claim={slot:windowSlot(new Set(liveSlots.values()))};liveSlots.set(claim,claim.slot);
@@ -86,7 +104,7 @@ function launch(context,role,port,retainedRoot=null){
   }catch(error){window?.release();throw error;}
   if(window){child.once('exit',window.release);child.once('error',window.release);}
   context.watchChild?.(child,attestation);
-  const peer={role,directory,profile,profileRoot,child,pid:child.pid,sequence:0,output:'',exit:null,error:null,budget:context.budget};
+  const peer={role,directory,profile,profileRoot,child,pid:child.pid,windowSlot:window?.slot??null,sequence:0,output:'',exit:null,error:null,budget:context.budget};
   child.stdout.on('data',bytes=>peer.output+=bytes);child.stderr.on('data',bytes=>peer.output+=bytes);
   child.once('error',error=>peer.error=error);require('./terminal.cjs').track(peer,context);
   fs.writeFileSync(path.join(directory,'launch.json'),JSON.stringify({role,profile,pid:child.pid,port,headless:!context.rendered,
@@ -413,5 +431,5 @@ async function observed(context,item){
     launch:ref(path.join(directory,peer.role,'launch.json')),log:ref(path.join(directory,peer.role,'console.log')),
     frames:ref(path.join(directory,peer.role,'frames.ndjson'))}))};
 }
-module.exports={WINDOW_SLOTS,windowSlot,windowPosition,claimWindowSlot,tracer,observed,frames,coherent,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,stop,
+module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,stop,
   matchingRoster,prepareProject};

@@ -39,6 +39,7 @@ public static class LanDesktop {
     [DllImport("user32.dll",SetLastError=true)] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] public static extern IntPtr GetThreadDpiAwarenessContext();
     [DllImport("user32.dll")] public static extern bool AreDpiAwarenessContextsEqual(IntPtr first,IntPtr second);
+    [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
     public static void PhysicalCoordinates() {
         var context=new IntPtr(-4);
         if(SetThreadDpiAwarenessContext(context)==IntPtr.Zero ||
@@ -187,7 +188,10 @@ function Move-OwnedPointer([int]$SubjectId,[IntPtr]$Target,[int]$X,[int]$Y) {
     if (-not [LanDesktop]::SetCursorPos($point.X,$point.Y)) { throw 'DRIVER_MOUSE_POINT' }
 }
 try {
-    [Console]::Out.WriteLine((@{ready=$true;nonce=$Nonce;pid=$PID;owned=@($allowed.Keys);methods=@('physical-SendInput','window-message')} | ConvertTo-Json -Compress))
+    # The virtual screen in physical pixels (SM_XVIRTUALSCREEN to SM_CYVIRTUALSCREEN), so the caller can reject a
+    # desktop too small for the rendered peer window slots before the first input.
+    $desktop=@(76,77,78,79 | ForEach-Object { [LanDesktop]::GetSystemMetrics($_) })
+    [Console]::Out.WriteLine((@{ready=$true;nonce=$Nonce;pid=$PID;owned=@($allowed.Keys);desktop=$desktop;methods=@('physical-SendInput','window-message')} | ConvertTo-Json -Compress))
     while ($null -ne ($line=[Console]::In.ReadLine())) {
         try {
             $request=$line | ConvertFrom-Json

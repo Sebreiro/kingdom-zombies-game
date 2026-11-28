@@ -54,7 +54,10 @@ function driver(context,peers){
     return request.method==='physical-SendInput'?require('./foreground.cjs').run(()=>deliver(peer,request)):deliver(peer,request);
   }
   async function start(){const row=await Promise.race([ready,delay(context.budget?.(10000)??10000).then(()=>{throw new Error('DRIVER_START_TIMEOUT '+stderr);})]);
-    e.requireTrue(row.nonce===context.nonce&&row.pid===child.pid,'DRIVER_READY');e.exact(peers.map(row=>row.pid),row.owned,'driver owned PIDs');return row;}
+    e.requireTrue(row.nonce===context.nonce&&row.pid===child.pid,'DRIVER_READY');e.exact(peers.map(row=>row.pid),row.owned,'driver owned PIDs');
+    // Before the first input: a window slot that does not fit the physical desktop fails here, by name (RR3-03).
+    require('./network.cjs').requireSlotsFit(row.desktop,peers.map(peer=>peer.windowSlot).filter(slot=>slot!==null&&slot!==undefined));
+    return row;}
   async function close(){
     if(closed)return;closed=true;
     if(!ended){child.stdin.end(JSON.stringify({nonce:context.nonce,sequence:++sequence,action:'close'})+'\n');
