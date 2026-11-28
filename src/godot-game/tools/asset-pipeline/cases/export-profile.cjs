@@ -194,7 +194,8 @@ async function observe(root,context,name='profile',expected={qualified:INSPECTIO
   need(/^[a-f0-9]{64}$/.test(authentication.stdout.trim())&&engineSha256===authentication.stdout.trim(),
     'PROFILE_NATIVE_ENGINE_HASH',nativeName);
   const version=await runner.command(context,name+'-version',executable,['--headless','--version']);
-  need(version.stdout.trim()===pins.engineFullVersion,'PROFILE_ENGINE_VERSION',console);
+  // The version is read from the native executable that every later profile command runs, so a failure names it.
+  need(version.stdout.trim()===pins.engineFullVersion,'PROFILE_ENGINE_VERSION',executable);
   const project=runner.inside(context.directory,name+'-project');fs.mkdirSync(project);
   const profile=runner.document(root,PROFILE),inputs={},sources=productionSources();
   const closure=sceneClosure(root,profile.resources),expectations='src/godot-game/content/expected-obligations.json';
