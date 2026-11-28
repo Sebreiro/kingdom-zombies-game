@@ -49,13 +49,17 @@ async function prepareProject(context){
 // Rendered peers tile a 2x2 grid of 1280x720 client areas, in physical desktop pixels, so no owned peer window
 // covers another (Run 2a R2a-5 to R2a-8). Each origin leaves room above for a caption scaled up to 300 percent and
 // beside for the frame, so the grid needs a desktop of at least 2700x1780 physical pixels (the development desktop
-// is 3840x2160; requireSlotsFit checks each used slot before the first input). A fifth or later live peer shares a
-// slot; the driver names any window that covers its point.
+// is 3840x2160; requireSlotsFit checks each used slot before the first input). The desktop has room for no fifth
+// slot, so a fifth or later live peer must name the slot it covers (context.coverSlot): the slot of a peer that the
+// case does not drive while the new peer lives. An unnamed fifth launch fails with WINDOW_SLOT_EXHAUSTED and no slot
+// is covered twice, because a silent share let a live challenger cover the driven host (Run 2b R2b-6).
 const WINDOW_SLOTS=Object.freeze([[32,120],[1376,120],[32,1000],[1376,1000]].map(slot=>Object.freeze(slot)));
 const liveSlots=new Map();
-function windowSlot(occupied,count=WINDOW_SLOTS.length){
+function windowSlot(occupied,count=WINDOW_SLOTS.length,cover=null){
   for(let slot=0;slot<count;slot++)if(!occupied.has(slot))return slot;
-  return occupied.size%count;
+  requireTrue(cover!==null,'WINDOW_SLOT_EXHAUSTED occupied='+[...occupied].sort((a,b)=>a-b).join(','));
+  requireTrue(Number.isInteger(cover)&&cover>=0&&cover<count,'WINDOW_SLOT_COVER '+cover);
+  return cover;
 }
 function windowPosition(slot){
   const origin=WINDOW_SLOTS[slot];requireTrue(origin,'WINDOW_SLOT '+slot);return origin[0]+','+origin[1];
@@ -77,8 +81,10 @@ function requireSlotsFit(desktop,slots){
       'WINDOW_SLOT_DESKTOP required='+WINDOW_DESKTOP.join('x')+' actual='+width+'x'+height+' origin='+left+','+top+
       ' slot='+slot+' needs='+bounds.left+','+bounds.top+','+bounds.right+','+bounds.bottom);}
 }
-function claimWindowSlot(){
-  const claim={slot:windowSlot(new Set(liveSlots.values()))};liveSlots.set(claim,claim.slot);
+function claimWindowSlot(cover=null){
+  const held=[...liveSlots.values()],slot=windowSlot(new Set(held),WINDOW_SLOTS.length,cover);
+  requireTrue(held.filter(value=>value===slot).length<=1,'WINDOW_SLOT_COVERED_TWICE '+slot);
+  const claim={slot};liveSlots.set(claim,claim.slot);
   claim.release=()=>liveSlots.delete(claim);
   return claim;
 }
@@ -89,7 +95,7 @@ function launch(context,role,port,retainedRoot=null){
   const profileFile=path.join(profileRoot,"profiles.json");
   if(!fs.existsSync(profileFile)){const id=crypto.randomUUID().replaceAll("-","");fs.writeFileSync(profileFile,JSON.stringify({schema:1,selected:id,profiles:[{id,name:"Player 1",ordinal:1}]}));}
   const profile=JSON.parse(fs.readFileSync(profileFile)).selected;
-  const window=context.rendered?claimWindowSlot():null;
+  const window=context.rendered?claimWindowSlot(context.coverSlot??null):null;
   const args=context.rendered?['--path',context.project??path.join(context.root,'src/godot-game/game'),'--rendering-method','gl_compatibility','--resolution','1280x720',
     '--position',windowPosition(window.slot)]
     :['--headless','--path',context.project??path.join(context.root,'src/godot-game/game')];

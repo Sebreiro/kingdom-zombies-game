@@ -73,13 +73,25 @@ async function create(context,group,roles,launches,retained={}){
     return {context:local,outer:context,group,port,peers,host:peers[0],browser:peers.at(-1),input,extra:[],drivers:[],allDrivers:[input],launches};
   }catch(error){if(input)try{await input.close();}catch{}for(const peer of peers)try{await net.cleanup(peer);}catch{}throw error;}
 }
-async function extra(state,role,profileRoot=null,reason='specified challenger',ownedPort=null){
+// cover names the role whose window slot this peer may share when all four slots are in use: a peer that the case
+// does not drive while this one lives (net.claimWindowSlot). Retire the challenger before that role is driven again.
+async function extra(state,role,profileRoot=null,reason='specified challenger',ownedPort=null,cover=null){
   let context=state.context;
   if(fs.existsSync(path.join(context.directory,role))){const directory=path.join(context.directory,'additional-'+state.extra.length);fs.mkdirSync(directory);context={...context,directory};}
+  if(cover!==null){const covered=[...state.peers,...state.extra].find(peer=>peer.role===cover&&!peer.exit);
+    e.requireTrue(Number.isInteger(covered?.windowSlot),'WINDOW_COVER_ROLE '+cover);context={...context,coverSlot:covered.windowSlot};}
   const port=ownedPort??state.port,peer=net.launch(context,role,port,profileRoot);state.extra.push(peer);
   state.launches.push({group:state.group,role,pid:peer.pid,profile:peer.profile,port,reason,directory:path.relative(state.outer.directory,peer.directory)});
   await r.until([peer],()=>latest(peer)?.controls.length,'additional completed draw');
   const input=r.driver(state.context,[peer]);peer.driver=input;state.drivers.push(input);state.allDrivers.push(input);await input.start();return {peer,input};
+}
+// Quits a finished challenger through its own menu, so its window no longer covers the peer whose slot it shared.
+async function retire(value){
+  if(value.peer.exit)return;
+  await menu(value.input,value.peer);
+  const exited=new Promise(resolve=>value.peer.child.once('exit',resolve));
+  await click(value.input,value.peer,'Menu/Quit');await Promise.race([exited,delay(5000)]);
+  e.requireTrue(value.peer.exit?.code===0,'CHALLENGER_EXIT '+value.peer.role+' '+JSON.stringify(value.peer.exit));
 }
 async function take(state,item,peers=state.peers){
   const observations=[];
@@ -115,7 +127,8 @@ async function g2(state,item){
     const longName='Étoile 雪 🌙 '+ 'Long camp name '.repeat(30);
     await text(input,state.host,'Menu/Name',longName);await tap(input,state.host,13);await host(input,state.host);
     for(let index=2;index<=4;index++){
-      const additional=await extra(state,'browser-host'+index,null,'Four real equally named hosts provide Unicode, same-label session identity and scrolling overflow',await net.allocatePort());
+      const additional=await extra(state,'browser-host'+index,null,'Four real equally named hosts provide Unicode, same-label session identity and scrolling overflow',await net.allocatePort(),
+        index===4?'browser-host2':null);
       await text(additional.input,additional.peer,'Menu/Name',longName);await tap(additional.input,additional.peer,13);await host(additional.input,additional.peer);
     }
     await browse(input,browser);
@@ -266,12 +279,12 @@ async function g3(state,item){
     return {peers:await take(state,item)};
   }
   if(item.id==='rendered.admission'){
-    const fifth=await extra(state,'capacity-challenger',null,'Fifth capacity refusal requires a separate process beyond the four participants');
+    const fifth=await extra(state,'capacity-challenger',null,'Fifth capacity refusal requires a separate process beyond the four participants',null,'host');
     await browse(fifth.input,fifth.peer);await text(fifth.input,fifth.peer,'Browser/Address','127.0.0.1:'+state.port);await click(fifth.input,fifth.peer,'Browser/JoinAddress');
     await r.until([fifth.peer],()=>latest(fifth.peer).input.error?.startsWith('Full'),'visible Full refusal');await roster(state.peers,4);
     const full=await checkpoint(state,fifth.peer,'full','browser');
     const leaving=state.peers.at(-1);await menu(state.input,leaving);await roster(state.peers.slice(0,3),3);
-    const sixth=await extra(state,'race-challenger',null,'Two actual final-slot contenders prove serialized capacity');
+    const sixth=await extra(state,'race-challenger',null,'Two actual final-slot contenders prove serialized capacity',null,'guest1');
     for(const value of [fifth,sixth]){await browse(value.input,value.peer);await text(value.input,value.peer,'Browser/Address','127.0.0.1:'+state.port);}
     const raceDelivery=await raceJoins(state.outer,[fifth,sixth]);
     await r.until([fifth.peer,sixth.peer],()=>[fifth.peer,sixth.peer].filter(peer=>latest(peer).input.ready).length===1&&[fifth.peer,sixth.peer].some(peer=>latest(peer).input.error?.startsWith('Full')),'last-slot race');
@@ -279,13 +292,14 @@ async function g3(state,item){
     for(const value of [fifth,sixth])racePictures.push(await checkpoint(state,value.peer,'race-result',latest(value.peer).snapshot?'game':'browser'));
     const winner=[fifth,sixth].find(value=>latest(value.peer).input.ready);await menu(winner.input,winner.peer);await join(state.input,leaving,state.port);
     await menu(state.input,leaving);await roster(state.peers.slice(0,3),3);
-    const duplicate=await extra(state,'duplicate-identity',state.peers[1].profileRoot,'Actual duplicate stable-identity refusal requires one challenger sharing that owned profile root');
+    const duplicate=await extra(state,'duplicate-identity',state.peers[1].profileRoot,'Actual duplicate stable-identity refusal requires one challenger sharing that owned profile root',null,'guest2');
     await browse(duplicate.input,duplicate.peer);await text(duplicate.input,duplicate.peer,'Browser/Address','127.0.0.1:'+state.port);await click(duplicate.input,duplicate.peer,'Browser/JoinAddress');
     await r.until([duplicate.peer],()=>latest(duplicate.peer).input.error?.startsWith('Duplicate profile')&&!latest(duplicate.peer).input.ready,'duplicate identity refusal');
     const duplicatePicture=await checkpoint(state,duplicate.peer,'duplicate','browser');await join(state.input,leaving,state.port);await roster(state.peers,4);
     const additionalPeers=[fifth,sixth,duplicate].map((value,index)=>({role:value.peer.role,pid:value.peer.pid,profile:value.peer.profile,
       session:null,actor:null,binding:null,minimumRevision:0,images:index===0?[full,racePictures[0]]:index===1?[racePictures[1]]:[duplicatePicture],_peer:value.peer}));
-    return {peers:await take(state,item),additionalPeers,raceDelivery};
+    const peers=await take(state,item);for(const value of [duplicate,sixth,fifth])await retire(value);
+    return {peers,additionalPeers,raceDelivery};
   }
   if(item.id==='rendered.guest-lifecycle'){
     const guest=state.peers[1],before=participant(guest).Actor.ActorId;
@@ -333,7 +347,8 @@ async function quitRestart(input,peer){
 }
 async function close(state){
   const errors=[];
-  for(const peer of [...new Set([...state.peers,...state.extra])].filter(peer=>!peer.exit))try{
+  // The latest additional peers quit first, so a peer that covers another's slot is gone before that peer is driven.
+  for(const peer of [...new Set([...[...state.extra].reverse(),...state.peers])].filter(peer=>!peer.exit))try{
     await menu(peer.driver,peer);
     if(peer.role==='browser-restart')await quitRestart(peer.driver,peer);
     else await click(peer.driver,peer,'Menu/Quit');
