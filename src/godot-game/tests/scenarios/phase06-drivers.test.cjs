@@ -960,11 +960,64 @@ test('RevealPage_PageOfViewHeight_ConvergesWithoutOscillation', async t => {
       }
     }
   });
+  await t.test('a bar beside a wide library view is paged right into view, then its bottom band down', () => {
+    const {revealColumn, visibleColumns, edgeBand} = require('../../tools/asset-pipeline/scenarios.cjs');
+    // Diagnostic run 905d4778: UI-COLLECTIONS.overflow clicked the inventory bar about 1440 px right of the client.
+    const library = {origin: [839, 302], width: 405, height: 270};
+    const bar = scrolled => ({origin: [839 + 1156 - scrolled, 382], width: 12, height: 600});
+    const decide = scrolled => revealColumn(bar(scrolled), library, visibleColumns(bar(scrolled), [library]));
+    let scrolled = 0, pages = 0;
+    for (let page = decide(scrolled); page !== 0; page = decide(scrolled)) {
+      scrolled = Math.min(1280 - 405, scrolled + page * 405);
+      assert(++pages <= 4);
+    }
+    assert.deepEqual([scrolled, pages], [810, 2]);
+    const columns = visibleColumns(bar(scrolled), [library]);
+    assert(columns.right - columns.left >= 6 && columns.left >= library.origin[0]);
+    assert.equal(decide(0), 1);
+    assert.equal(revealColumn({origin: [600, 0], width: 12}, library, {left: 600, right: 600}), -1);
+    assert.deepEqual(edgeBand(bar(0), 1), {...bar(0), origin: [bar(0).origin[0], 382 + 600 - 32], height: 32});
+    assert.deepEqual(edgeBand(bar(0), -1), {...bar(0), height: 32});
+    assert.deepEqual(edgeBand(bar(0), 0), bar(0));
+    assert.deepEqual(edgeBand(at(10, 24), 1), at(10, 24));
+  });
   await t.test('a click point stays inside the visible part of a partly clipped control', () => {
     const span = visibleSpan(at(287), [view]);
     assert.deepEqual(span, {top: 557, bottom: 584});
     const y = Math.floor((span.top + span.bottom) / 2);
     assert(y >= view.origin[1] && y < view.origin[1] + view.height);
+  });
+});
+
+test('Choose_MissedMenuTaps_WalksTheMenuOnceMore', async t => {
+  const {steps} = await inspection.recipes.get('heldout.H17')({root: path.resolve(gameRoot, '../../..')});
+  const restoreStep = steps.find(step => step.id === 'restore-silent-corpse');
+  const items = ['persistent corpse', 'current death', 'loot pile'];
+  const run = async outcomes => {
+    const actions = [];
+    let reads = 0;
+    const owner = {async inspect(checks) {
+      if (checks[0].property === 'selected') return {values: [{value: outcomes[reads++]}]};
+      return {values: checks.map((_, index) => ({value: items[index] ?? null}))};
+    }};
+    const driver = {click: async node => actions.push('click ' + node.split('/').pop()),
+      tap: async key => actions.push(key)};
+    await restoreStep.drive.call({...restoreStep, owner}, driver);
+    return {actions, reads};
+  };
+
+  await t.test('a menu that chose the target row is walked once', async () => {
+    assert.deepEqual(await run([0]), {actions: ['click State', 40, 13], reads: 1});
+  });
+  await t.test('a menu that missed taps is walked once more and no further', async () => {
+    assert.deepEqual(await run([1, 0]), {actions: ['click State', 40, 13, 'click State', 40, 13], reads: 2});
+    assert.deepEqual((await run([2, 2])).reads, 2);
+  });
+  await t.test('the silent restore keeps the one explicit death in eventCount (run 905d4778)', () => {
+    const counts = name => steps.find(step => step.id === name).checks
+      .filter(check => check.key === 'eventCount').map(check => check.value);
+    assert.deepEqual(['persistent-corpse', 'explicit-death', 'restore-silent-corpse', 'step-restored-corpse']
+      .map(counts), [[0], [1], [1], [1]]);
   });
 });
 

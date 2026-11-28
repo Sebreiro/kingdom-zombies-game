@@ -1265,14 +1265,22 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
   // Resolve controls from the owned live scene, including controls inside an authored scroll container.
   async function clickControl(node, {firstRow=false,scrollPage=0}={}) {
     const bounds=await controlBounds(node), {origin,width,height}=bounds;
-    // Click the inspector vertical scrollbar track above or below its handle.
-    if (scrollPage) e.need(width>0 && height>=32, 'HUB_SMOKE_SCROLL_TRACK',node);
-    const xOffset = firstRow ? Math.min(width/2,24) : width/2;
-    const yOffset = scrollPage ? (scrollPage>0 ? height-18 : 12) : firstRow ? Math.min(height/2,12) : height/2;
-    // A whole-control click lands in the middle of the part its clipping ancestors leave visible.
-    const span = scrollPage || firstRow ? null : visibleSpan(bounds,await clippingRects(node));
-    const x = Math.floor(origin[0] + xOffset);
-    const y = Math.floor(span && span.bottom>span.top ? (span.top+span.bottom)/2 : origin[1] + yOffset);
+    // Click a scrollbar track past its handle: below or above a vertical bar, right or left of a horizontal one.
+    const across = Boolean(scrollPage) && node.endsWith('/_h_scroll');
+    if (scrollPage) e.need(across ? height>0 && width>=32 : width>0 && height>=32, 'HUB_SMOKE_SCROLL_TRACK',node);
+    const xOffset = across ? (scrollPage>0 ? width-18 : 12) : firstRow ? Math.min(width/2,24) : width/2;
+    const yOffset = across ? height/2 : scrollPage ? (scrollPage>0 ? height-18 : 12)
+      : firstRow ? Math.min(height/2,12) : height/2;
+    // A click lands in the middle of the part its clipping ancestors leave visible.
+    const clips = firstRow || across ? [] : await clippingRects(node);
+    const span = scrollPage || firstRow ? null : visibleSpan(bounds,clips);
+    const columns = firstRow || across ? null : visibleColumns(bounds,clips);
+    // A vertical track click stays inside the visible part of a bar that a scroll view shows only in part.
+    const track = scrollPage && !across ? visibleSpan(bounds,clips) : null;
+    const x = Math.floor(columns && columns.right>columns.left ? (columns.left+columns.right)/2 : origin[0] + xOffset);
+    const y = Math.floor(span && span.bottom>span.top ? (span.top+span.bottom)/2
+      : track ? (scrollPage>0 ? Math.min(origin[1]+yOffset,track.bottom-8) : Math.max(origin[1]+yOffset,track.top+8))
+        : origin[1] + yOffset);
     e.need(width>0 && height>0 && x>=0 && x<1280 && y>=0 && y<720, 'HUB_SMOKE_CONTROL_OUTSIDE_CLIENT',node);
     await requireUnclipped(node,x,y);
     return {x,y};
@@ -1298,13 +1306,28 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
         node+' point='+x+','+y+' clip='+clip.ancestor+' rect='+[left,top,clip.width,clip.height].map(Math.round).join(','));
     }
   }
-  async function reveal(node,scroll,act) {
+  // A track click needs the end it clicks in view, so a scrollbar paged by edge 1 (-1) reveals its bottom (top) band.
+  async function reveal(node,scroll,act,edge=0) {
     e.need(node.startsWith(scroll+'/'),'INSPECTION_SCROLL_TARGET',node);
     const trace=[];
-    let height=0;
+    let height=0, width=0;
+    const bounds=async () => edgeBand(await controlBounds(node),edge);
+    // A target right or left of a wide scroll view is first paged into view with the horizontal track.
+    for(let attempt=0;;attempt++){
+      budget();
+      const target=await bounds(), clip=await controlBounds(scroll);
+      width=clip.width;
+      const page=revealColumn(target,clip,visibleColumns(target,await clippingRects(node)));
+      if(page===0)break;
+      if(attempt===20)throw new Error('INSPECTION_SCROLL_REQUIRED '+node+' clipWidth='+Math.round(width)+
+        ' centerFromClipLeft='+trace.join(','));
+      trace.push(Math.round(target.origin[0]+target.width/2-clip.origin[0])+(page<0?'left':'right'));
+      const point=await clickControl(scroll+'/_h_scroll',{scrollPage:page});
+      await act('click',point.x,point.y,0);
+    }
     for(let attempt=0;attempt<20;attempt++){
       budget();
-      const target=await controlBounds(node), clip=await controlBounds(scroll);
+      const target=await bounds(), clip=await controlBounds(scroll);
       height=clip.height;
       const page=revealPage(target,clip,visibleSpan(target,await clippingRects(node)));
       if(page===0)return;
@@ -1364,7 +1387,7 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
       };
       await step.drive({
         async click(node, options) {
-          if (options?.scroll) await reveal(node,options.scroll,act);
+          if (options?.scroll) await reveal(node,options.scroll,act,options.scrollPage ?? 0);
           const {x,y}=await clickControl(node,options);
           await act('click',x,y,0);
         },
@@ -1457,6 +1480,24 @@ function visibleSpan(bounds,clips) {
 function revealPage(target,clip,span) {
   if (span.bottom-span.top>=Math.min(target.height/2,16)) return 0;
   return target.origin[1]+target.height/2<clip.origin[1]+clip.height/2 ? -1 : 1;
+}
+// The horizontal counterparts, for a target beside a scroll view wider than its viewport (a UI library surface).
+function visibleColumns(bounds,clips) {
+  let left=bounds.origin[0], right=left+bounds.width;
+  for (const clip of clips) {
+    left=Math.max(left,clip.origin[0]);
+    right=Math.min(right,clip.origin[0]+clip.width);
+  }
+  return {left,right};
+}
+function revealColumn(target,clip,columns) {
+  if (columns.right-columns.left>=Math.min(target.width/2,16)) return 0;
+  return target.origin[0]+target.width/2<clip.origin[0]+clip.width/2 ? -1 : 1;
+}
+// The 32-pixel end of a control that a track click past the handle needs: the bottom for 1, the top for -1.
+function edgeBand(bounds,edge) {
+  if (!edge || bounds.height<=32) return bounds;
+  return {...bounds,origin:[bounds.origin[0],edge>0 ? bounds.origin[1]+bounds.height-32 : bounds.origin[1]],height:32};
 }
 function resetSequence(steps,lifetime) {
   const reset=steps.at(-1);
@@ -1888,7 +1929,7 @@ async function verifyCompletion(root, relative, registered) {
   return {status:'pass',invocation:final.invocation,executed:receipts.size,scope:'Current Windows resource delivery'};
 }
 
-module.exports = {visibleSpan, revealPage, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
+module.exports = {visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
   selectCases, inheritedCases, selectionRows, impactClosure, validateSelection, currentReviewAdapter, prelaunch, currentIdentity, runId,
   finalRendered, latestPhase4Sources, sourceReceipts, inheritedBinding, completionSourceReceipts, recordInterruption, preWindowCases, verifyFixProof, coverageExpectation, validateDriver, reviewedDrivers,
   treePaths, savedNativeSnapshot, relaunchCase, packagedSubject, prepareSource, validateBuild, validateSourceProject,

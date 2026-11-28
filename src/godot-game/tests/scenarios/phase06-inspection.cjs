@@ -177,9 +177,14 @@ async function choose(driver, owner, node, label, scroll) {
     ({node, property: 'popup/item_' + index + '/text'})));
   const index = items.values.findIndex(entry => entry.value === label);
   assert(index >= 0, node + ' does not offer ' + label);
-  await driver.click(node, {scroll});
-  for (let row = 0; row <= index; row++) await driver.tap(40);
-  await driver.tap(13);
+  // Diagnostic run 905d4778: all 12 Down taps for UI-COLLECTIONS.loading were acknowledged, yet the menu chose the
+  // row 7 taps down. A menu that missed taps is opened and walked once more; the step checks still decide.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    await driver.click(node, {scroll});
+    for (let row = 0; row <= index; row++) await driver.tap(40);
+    await driver.tap(13);
+    if ((await owner.inspect([{node, property: 'selected'}])).values[0]?.value === index) return;
+  }
 }
 
 async function typeSearch(driver, value) {
@@ -346,10 +351,12 @@ recipes.set('heldout.H17', simple('Current transport reset and silent persistent
   resourceStep('persistent-corpse', 'Characters', 'CH-13', [appearance('eventCount', 0),
     appearance('currentLoops', 0), appearance('transientVisible', false), oneBody]),
   columnOption('explicit-death', 'current death', [view('state', 'current death'), appearance('eventCount', 1)]),
+  // A silent restore neither replays nor forgets the one explicit death: AppearanceState.Restore keeps eventCount
+  // (AppearanceStateTests.Restore_ReplacementGear_AppliesSilentlyAndDetachesInputs); only Reset clears it.
   option('restore-silent-corpse', choices, 'persistent corpse', [view('state', 'persistent corpse'),
-    appearance('eventCount', 0), appearance('currentLoops', 0), appearance('transientVisible', false), oneBody]),
+    appearance('eventCount', 1), appearance('currentLoops', 0), appearance('transientVisible', false), oneBody]),
   click('step-restored-corpse', resource + '/Controls/Step', [view('time', 0.125),
-    appearance('eventCount', 0), appearance('currentLoops', 0), appearance('transientVisible', false), oneBody]),
+    appearance('eventCount', 1), appearance('currentLoops', 0), appearance('transientVisible', false), oneBody]),
 ]));
 
 recipes.set('heldout.H18', simple('Replace a body and its actual gear during combined locomotion and a strike', [
