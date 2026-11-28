@@ -1516,3 +1516,167 @@ Two older known failures are deferred to the same repair round. Neither is cause
 This acceptance authorizes only the focused attempt. It gives no Phase 6 credit, and the fresh full selected-set run and all judgments stay with 06-15.
 
 _Orchestrator acceptance recorded by the 06-25 executor at the orchestrator's instruction._
+
+## Repair round 3 review (2026-11-28)
+
+**Reviewed revision** `997c5cb85c30f32a2240641ed7225dd886f37d1d` (clean tree)
+
+**Fix-delta range** `7eba9ad..997c5cb` (base `7eba9ade2305068f4fa3eb94bc9512f0b62ef4a4`). The delta is repair round 3 of plan 06-25. It repairs the orchestrator-accepted RR-06 to RR-08, the two older failures from "Orchestrator acceptance (2026-11-28)", and the Run 2a causes recorded in `06-RENDERED-EVIDENCE.md` ("Repair round 3 scope decisions", cause E, and "Scenario group time limits (repair round 3d)"). The repair commits are:
+
+- f8c09f8, e12fd65 (RR-06), 7765da8 (RR-07), 95dae64 (RR-08): `Command.CarriesExternalToken`, `pressMark`/`pressSince`, the `ItemPressBranch` enum and its exhaustive dispatch, and the reworded resource-isolation texts.
+- 58d8216, 8b604cf: the pre-move runtime prefixes of `impactClosure`, and the guarded-host extent derived from the presenter policy.
+- 3530b6d, 190b169, a2f800e, 317f9e8, 06830fd, a8588ef: peer window slots and covering-window diagnostics, the clip check and scroll trace, the reveal rule, H18 held gear, the library controller check, and the profile version check.
+- 8f0b9d1, f068b49, 328d28e, f403644 (cause E): the control column, the column check, the horizontal reveal and edge band, the menu retry in `choose`, and the H17 `eventCount` expectation.
+- bc44e03, d0355b9: scenario group limits from driver budgets, and `selectedCases` in the open context.
+- 6fcacdb, 8ef9e2f, 1cf4c04, 1f6edf8, c4d4528, f535d98, 222775a, b13013b, 90ca850: rederivations, plus the CR-01 fix-proof path change and its revert.
+
+`git diff --stat 7eba9ad..997c5cb`: 31 files, 1046 insertions, 187 deletions.
+
+**Depth** Deep.
+
+**Status** Issues found: 0 P0/P1, 1 P2 (RR3-01) and 2 P3 (RR3-02, RR3-03), all open. RR-06, RR-07 and RR-08 are resolved. Both older failures are resolved at their reported cause. The budget-based group limit, the derived guarded-host extent, the selection impact closure and the reveal loops all fail closed. The weak point is the menu retry: it detects a wrong selection and then discards it (RR3-01). Commit messages were read as narration only, and every claim was checked against the source.
+
+**Reviewer** gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow at deep depth). This reviewer did not author the repairs and did not perform any earlier review in this file. Severity mapping: Critical = P0/P1, Warning = P2, Info = P3.
+
+### Files reviewed (30)
+
+These are the files from `git diff --name-only 7eba9ad..997c5cb`, without `.planning/`. The "Repair round 3 scope decisions" subsection and the cause E and round 3d paragraphs of `06-RENDERED-EVIDENCE.md` were read for their claims about the code.
+
+- `docs/code/engine-generated-spans.json`
+- `docs/workflow/foundation-checks.md`
+- `docs/workflow/shared-game-tests.md`
+- `src/godot-game/game/content/pack-index.json`
+- `src/godot-game/game/content/packs/delivery.json`
+- `src/godot-game/game/foundation/FoundationDiagnostics.cs`
+- `src/godot-game/game/foundation/FoundationInventoryInteraction.cs`
+- `src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs`
+- `src/godot-game/game/inspection/IdentityKit.cs`
+- `src/godot-game/game/inspection/InspectionShell.cs`
+- `src/godot-game/tests/scenarios/phase06-drivers.test.cjs`
+- `src/godot-game/tests/scenarios/phase06-inspection.cjs`
+- `src/godot-game/tests/scenarios/phase06-lan.cjs`
+- `src/godot-game/tests/scenarios/phase06-rendered.cjs`
+- `src/godot-game/tests/scenarios/phase06-solo.cjs`
+- `src/godot-game/tests/verification/Phase06InventoryInteractionTests.cs`
+- `src/godot-game/tools/asset-pipeline/cases/export-profile.cjs`
+- `src/godot-game/tools/asset-pipeline/cases/runner.cjs`
+- `src/godot-game/tools/asset-pipeline/evidence.cjs`
+- `src/godot-game/tools/asset-pipeline/required-cases.json`
+- `src/godot-game/tools/asset-pipeline/scenarios.cjs`
+- `src/godot-game/tools/game-tests/runner.test.cjs`
+- `src/godot-game/tools/game-tests/scenario-group.cjs`
+- `src/godot-game/tools/game-tests/suites.cjs`
+- `src/godot-game/tools/gameplay-checks/required-cases.json`
+- `src/godot-game/tools/gameplay-checks/runner-fixture.cjs`
+- `src/godot-game/tools/gameplay-checks/windows-input.ps1`
+- `src/godot-game/tools/lan-checks/network.cjs`
+- `src/godot-game/tools/lan-checks/windows-input.ps1`
+- `src/godot-game/tools/verification/required-cases.json`
+
+### Per-area verification
+
+**Selection impact closure (58d8216).** Before the 18e77bc consolidation, `src/` held exactly `core`, `godot-game` (the game project) and `multiplayer-abstractions` (`git ls-tree 18e77bc^:src`), and the closure read `starts('src','tools/code-rules','tests/phase1')`. The new prefixes `src/godot-game/{core,game,multiplayer-abstractions}`, `tools/code-rules` and `tests/verification` (`scenarios.cjs:187-188`) map those prefixes one to one. The `shared` list matches its pre-move counterpart. `src/godot-game/core/RunProjections.cs` and `game/foundation/FoundationRoot.cs` exist, so the two new rejection controls (`cases/runner.cjs:850-853`) select real runtime files. `network.cjs` no longer counts as runtime, which matches the unchanged `validateSelection` equality at `:847-848`. The phase-1 groups still use the broad `'src'` prefix, which errs toward selecting more cases. Scope decision 1 (the case stays expected-blocked at `EVIDENCE_GIT`) was not checked by a run.
+
+**Guarded-host extent (8b604cf).**
+
+- **Checked facts.** At the phase base `b9aaa2b` the policy had 251 inspection presenters and 0 Foundation presenters. HEAD has 372 entries: 252 inspection and 120 Foundation. `guardedHostTuples` now requires that the count of lines starting with `"src/` equals the number of parsed tuples, that the tuples are unique, and that every tuple is under `inspection/` or `foundation/` (`evidence.cjs:783-790`). It compares only the inspection tuples with the compiled `InlineData`, as a set. Under the old ordered `exact`, the policy order had to match; the comparison is equally strict as a set.
+- **Replay.** A scratch replay of the three new controls (`cases/runner.cjs:1110-1130`) against fixture roots gave `EVIDENCE_NATIVE_HOST_EXTENT` for the outside path, `EVIDENCE_NATIVE_HOST_EXTENT` for the duplicate (the first entry is a two-line `+` literal, and it still counts once), and `EVIDENCE_SET` for the uncompiled inspection entry. The anchor occurs exactly once, and the file has LF line endings.
+- **Limit.** A made-up Foundation entry passes. That is the declared design (see N1).
+
+**Scenario group limits (bc44e03, d0355b9).**
+
+- **Rejected budgets.** `groupLimit` rejects a non-function declaration and any budget that is not a positive safe integer or exceeds 60 minutes. A throwing `budgetMs` propagates (`scenario-group.cjs:22-30`). `scenarioGroup` computes the limit before launch (`suites.cjs:176`), and a throw there lands in `runGroups`' catch as `blocked` (`:262-263`). A timeout blocks every row (`:179-180`).
+- **Child and parent agree.** The child runs the same `budgetMs` on the same id set (`phase06-inspection.cjs:48`). The allowances sum to 2 660 000 ms for the 18 handoff cases and 540 000 ms for H18, and each is about 1.4 times its measured duration, as `06-RENDERED-EVIDENCE.md` and `shared-game-tests.md` state.
+- **Selection in the context.** `selectedCases` travels in a copy of the context, so the headless driver's `rendered` parameter stays at its default (`runner.test.cjs` `RunScenarios_SelectedRows_OpenContextCarriesOrderedIdsOnly`). Loading the driver in the parent runs only constant top-level code.
+
+**Reveal and clip logic (190b169, a2f800e, f403644).**
+
+- **Bounded loops.** Both reveal loops are bounded (20 pages each) and call `budget()`. They throw `INSPECTION_SCROLL_REQUIRED` with a trace.
+- **Clip check.** `requireUnclipped` now checks every click point against every ancestor that has `clip_contents`. A fully clipped target falls back to its unclipped origin point and is then rejected. `visibleSpan`/`visibleColumns` place a normal click in the middle of the visible part.
+- **Reveal rule.** `revealPage`'s accepted band of target centres is `H - 2m + h >= H` for `m = min(h/2, 16)`, so a page of at most `H` cannot step over it. This holds while the intersected clips are no smaller than the paged view, which is true of `characterScroll` and `Art/LibraryScroll` (both sized to the surface by `InspectionShell.Layout`).
+- **Edge band.** `edgeBand` applies only vertically. The only caller with an edge (`phase06-inspection.cjs:490-491`) clicks a vertical bar.
+
+**Menu retry in `choose` (f403644).** Two walks, each followed by a read of `selected`. A second miss returns silently. See RR3-01.
+
+**Control column and its check (8f0b9d1, f068b49, 328d28e).** `requireColumn` sums local positions over the same ancestor chain that `controlBounds` falls back to (`scenarios.cjs:1254-1262`), and it fails with `INSPECTION_COLUMN_GEOMETRY` when a position is not a two-component vector. `InspectionShell.Layout` runs every `Tick` and now also sizes ScrollContainers under `Art`, subtracting `Art.Position`. The library check is sound. The corpse check measures against the wrong edge. See RR3-02.
+
+**H17, H18 and the library controller (f403644, 317f9e8, 06830fd).**
+
+- **H17.** `AppearanceState.Restore` keeps `eventCount`, and `AppearanceStateTests` asserts it, so the expectation of 1 after the silent restore is correct.
+- **H18.** Held sprites are named `slot + "_" + component`, and `metadata/item` is the item id (`CharacterPreview.cs:1993,2004`), so `Art/left_held`/`right_held` with `IT-05`/`IT-06` is a real check.
+- **Library controller.** `IdentityKit.cs:872-880` writes `controller = "InventoryLayouts"` into the library `Surface`'s `ui_library` metadata.
+
+**Peer window slots (3530b6d).**
+
+- **Slot handling.** Each claim is released on `exit` or `error`, or when the spawn throws. Headless peers get no `--position`. `launch.json` gains `windowSlot`/`windowPosition`, and `lan-checks/evidence.cjs:85-87` reads named fields only, so the new keys do not break it.
+- **Diagnostics.** The two `Describe-PointWindow` helpers use only declared interop: `GetWindowLongPtr` and `GetWindowText` resolve through the A/W suffix probe.
+- **Desktop size.** See RR3-03.
+
+**RR-06 (e12fd65).** `pressMark` takes the highest `Sequence` among the 256 retained draws (`lan-checks/rendered.cjs:22`). `pressSince` returns the newest press above the mark, or `none-since-click`. Solo reads the mark before the Ctrl press (`phase06-solo.cjs:180`), and LAN reads it before each `withdraw` (`phase06-lan.cjs:144,157`). Every saved press and every `explainPress` message now uses the mark, and no caller of the old two-argument `explainPress` remains.
+
+**RR-07 (7765da8).**
+
+- **Dispatch.** `PressBranch` returns `ItemPressBranch`. `ItemInput` dispatches it in one `switch` whose `default` throws (`Input.cs:59-78`). The `Quick` case throws if `target` is null. That cannot happen, because `ExternalKind` is non-null only when `target` is.
+- **Diagnostics names.** `FoundationDiagnostics` maps every member to the former kebab-case names, with a throwing default (`:119-131`).
+- **Derived properties.** `Split` and `Branch` are get-only and derived from the fields.
+- **Bound by tests.** `ItemInput_EveryPressBranch_HasDispatchCase` and `ItemPress_CopiedWithChangedFields_DerivesMatchingBranch` bind the dispatch and the derived properties.
+
+**RR-08 (95dae64).** Both texts now limit the claim to static `res://` literals and name the runtime `"res://" + path` loads as outside the check (`foundation-checks.md:22`, `runner-fixture.cjs:56-58`).
+
+**f8c09f8.** `PointerRelease` used to call `GetInt64()` on the JSON-null `Token` of an own-inventory drop when `_externalDestination` was false, and that threw out of the GUI handler. `CarriesExternalToken` accepts only a positive integer number. Both the behaviour test and the source-binding test cover it.
+
+**Rederivations.** All three `--check` tools pass. The non-hash JSON changes are `contentBase64` values, the `delivery.json` byte count (102611 → 102615) and one added current-replay snapshot for `IdentityKit.cs`. The only pre-delta hash of a changed file still referenced at HEAD outside `.planning/` is `IdentityKit.cs` `cead6739…`, in historical rows under the legacy label `src/godot-game/inspection/IdentityKit.cs`. It equals the phase-base content.
+
+### RR-06 to RR-08 and older-failure status
+
+- **RR-06 (P3): resolved.** A press older than the click's mark is never reported as the awaited press.
+- **RR-07 (P3): resolved.** Every point of its fix is implemented and bound by tests.
+- **RR-08 (P3): resolved.** Both texts are now true.
+- **`SELECTION_IMPACT_MISMATCH` in `prelaunch-source`: resolved at its cause.** The case stays expected-blocked under scope decision 1; this review did not run it.
+- **`EVIDENCE_NATIVE_HOST_EXTENT` in `acceptance.artifacts-source`: resolved at its cause.** The scratch replay confirms the new extent and its three controls; the case itself was not run.
+
+### Findings
+
+| ID | Severity | File:line | Problem | Fix |
+| --- | --- | --- | --- | --- |
+| RR3-01 | P2 (Warning) | `src/godot-game/tests/scenarios/phase06-inspection.cjs:200-207`; pinned by `src/godot-game/tests/scenarios/phase06-drivers.test.cjs:1014`; exposed step `phase06-inspection.cjs:349` | The menu retry fails open. `choose` reads `selected` after each walk. When the second walk also misses, it leaves the loop and returns as if the row were chosen. Its comment says "the step checks still decide", but not every step pins its choice. H14 `broken-equipped-preview` chooses Condition `Broken` and checks only `sample('nocked', false)`, which already holds after `actual-empty-ammo` and the two empty-hand steps. If both walks land on another row (the 905d4778 symptom), the step passes, and its checkpoint is saved as the broken equipped preview although the condition never became Broken. A missed walk also applies the wrong row (`item_selected` fires) before the retry, and the step record does not show it. The driver test asserts this fail-open path: `run([2, 2])` expects two reads and no rejection. | After the loop, fail with the observed value, for example `assert.fail('INSPECTION_MENU_SELECTION ' + node + ' expected=' + index + ' ' + label + ' selected=' + value)`. Change the `[2, 2]` test case to expect that rejection. Optionally add `check(node, 'selected', index)` to the checks built by `option`. |
+| RR3-02 | P3 (Info) | `src/godot-game/tests/scenarios/phase06-inspection.cjs:150,182`; `src/godot-game/game/inspection/IdentityKit.cs:533,1035` | The column check's "ends left of the art" compares against the `Art` node's origin, not against where the art draws. Bodies draw `BodyInset` (24 px) left of their origin, and the AN-09 companion sits a further `CompanionOffset` (120 px) left. The H17 check (`explicit-death` on the CH-13 corpse view) therefore cannot detect the overlap that 8f0b9d1's corpse shift (`IdentityKit.cs:1035`) removes. If that line regressed, `Art` would fall back to x = 280 (`ArtLeft`) and the corpse would draw from 256, over a column that ends at 272. `INSPECTION_COLUMN_LAYOUT` would still pass (272 ≤ 280). `ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt` passes a synthetic `art` value and models no corpse layout. The UI-library check is unaffected, because the library starts at the `Art` origin. | Compare the column's right edge with the art's drawn left edge: for example, the leftmost `Art` visual child position minus `BodyInset`, or `origin(Art).x - BodyInset - (AN-09 ? CompanionOffset : 0)`. Add a rejection control for the reverted corpse position. |
+| RR3-03 | P3 (Info) | `src/godot-game/tools/lan-checks/network.cjs:49-53,74-76` | The rendered peer slots need a desktop of at least 2700×1780 physical pixels. Nothing checks this, and the requirement appears only in this comment, not in `setup.md` or `local-testing.md`. On a smaller desktop, such as 2560×1440 or 1920×1080, the second to fourth peers start partly off-screen: slot 1 spans x 1376–2656, and slots 2 and 3 span y 1000–1720. Clicks at their client points then fail with `DRIVER_MOUSE_POINT_NOT_OWNED` (`lan-checks/windows-input.ps1:186,238`), which reads as a covering window rather than a wrong desktop. Every multi-peer rendered LAN case fails on such a machine, before any game behaviour is tested. | Before the first rendered launch, read the virtual screen size (`GetSystemMetrics` `SM_CXVIRTUALSCREEN`/`SM_CYVIRTUALSCREEN` in the driver probe) and fail with a named error, for example `WINDOW_SLOT_DESKTOP required=2700x1780 actual=…`, when the slots do not fit. State the requirement in `docs/workflow/setup.md`. |
+
+### Notes and questions (not findings)
+
+- **N1** The extent check accepts any `src/godot-game/game/foundation/` tuple without a compiled per-host case. A scratch fixture with a made-up Foundation entry passed. The policy analyzer still requires a `RequireThread` guard for production presenters (`EngineAccessPolicy.cs:905-923`). However, `inventoryExpectation` (`evidence.cjs:830-833`) now leaves the 120 Foundation permits out of the expected native permission tuples. Confirm this scope before Phase 11 re-enables the completion path.
+- **N2** `PROFILE_ENGINE_VERSION` names the console executable (`export-profile.cjs:197`), but `--version` runs the native `executable` (`:193,196`). A failure would point to the wrong binary.
+- **N3** `phase06-rendered.cjs:89-90` says "a closed inventory hides the record". `ReadPhase06` (`FoundationDiagnostics.cs:110-147`) emits `LastPress` whenever the phase06 sample exists, whatever the inventory state. The statement is false but harmless, because the mark only becomes more conservative.
+- **N4** `visibleSpan`/`requireUnclipped` treat the band under a scroll view's own visible horizontal bar as visible. A click accepted in the bottom few pixels of `Art/LibraryScroll` could therefore hit that bar. This is inferred from code paths. The overflow step's `scroll_vertical` check would fail rather than pass falsely.
+- **N5** Project rules on the changed C# lines are met:
+  - no line over 120 characters;
+  - no comments inside member bodies;
+  - named arguments on every new call;
+  - test names follow Method_State_Expected;
+  - `ReadPhase06` and `ItemInput` stay under the 60-line body limit.
+
+### Checks actually run
+
+| Command | Result |
+| --- | --- |
+| `node --test src/godot-game/tools/game-tests/*.test.cjs src/godot-game/tests/scenarios/phase06-drivers.test.cjs` | 131 tests, 131 pass, 0 fail |
+| `node src/godot-game/tools/verification/ac08-bindings.cjs --check` | `PASS ac08-bindings 997c5cb85c30 rows=612 checked=301 sourceStages=19 callers=6 repositorySha256=ba779f6156f65e0dc8bc831eb0aac7d89fb2008df6740d2215a890771dc94542` |
+| `node src/godot-game/tools/verification/current-replay.cjs --check` | `PASS current-replay 57 historical, 23 changed, 22 added; sourceInputsSha256 73a560953fdccce57a55c9f97b8606a1c41c2ba7f5b4d53fb15d44d11dc5c375` |
+| `node src/godot-game/tools/verification/asset-bindings.cjs --check` | `PASS asset-bindings modules=423 valid=180` |
+| Scratch script: `evidence.guardedHostTuples` at HEAD, and the three `nativeHostExtentControls` fixtures plus one extra Foundation entry | 252 inspection tuples of 372 entries; outside → `EVIDENCE_NATIVE_HOST_EXTENT`, duplicate → `EVIDENCE_NATIVE_HOST_EXTENT`, uncompiled → `EVIDENCE_SET`, extra Foundation entry → passes |
+| `git show b9aaa2b:…/EngineAccessPolicy.cs` presenter line counts | 251 inspection, 0 Foundation |
+| Scratch script: pre-delta SHA-256 of the 31 changed files against every tracked text file outside `.planning/` | Only `IdentityKit.cs` `cead6739…`, in historical legacy-label rows, equal to the phase-base content |
+| Read `.local/runs/game-tests/b859ccea-3ecd-4d9f-a1d0-df01587b7f4b/summary.json` and `basic.pure/tests.json` | Revision `d0355b9…`; 11 pass rows; `basic.pure` 213 of 213 passed, including the four new `Phase06InventoryInteractionTests`. `git diff --stat d0355b9 997c5cb` changes only `06-RENDERED-EVIDENCE.md`, so the C# under test equals HEAD. |
+| awk line-length check on the six changed C# files | No line over 120 characters |
+| `git status --short` after the runs | Clean |
+
+The scratch scripts and fixtures were written to the session scratchpad, outside the repository.
+
+### Evidence limits
+
+- This review covers source, the Node unit tests, the three `--check` tools and scratch replays. No Godot launch, rendered, LAN, inspection or asset-pipeline case was run, including `acceptance.artifacts-source` and `runner.prelaunch-source`. The xUnit result comes from the existing `b859ccea` report, not from a run by this reviewer.
+- The `--position` and off-screen behaviour in RR3-03 and the scrollbar occlusion in N4 come from knowledge of the engine and platform, not from the pinned 4.7.2 engine source.
+- This review does not replace the 06-15 fresh full selected-set run or the human qualitative components.
+
+_Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the repairs or any earlier review in this file)_
