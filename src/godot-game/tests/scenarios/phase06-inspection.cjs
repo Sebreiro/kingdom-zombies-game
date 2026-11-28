@@ -35,7 +35,7 @@ function budgetMs(ids) {
   }, sessionAllowanceMs);
 }
 
-async function open(context, ids) {
+async function open(context) {
   assert.equal(process.platform + '-' + process.arch, 'win32-x64');
   assert.equal(evidence.git(context.root, ['rev-parse', 'HEAD']).trim(), context.revision);
   assert.equal(evidence.git(context.root, ['status', '--porcelain']).trim(), '');
@@ -45,7 +45,7 @@ async function open(context, ids) {
   build.sourceManaged = scenarios.validateSourceProject(context.root, build,
     evidence.identifySource(context.root, context.revision), options);
   const controller = new AbortController();
-  const budget = processes.timeBudget(budgetMs(ids), controller.signal);
+  const budget = processes.timeBudget(budgetMs(context.selectedCases), controller.signal);
   const relative = path.relative(context.root, context.directory).replaceAll(path.sep, '/');
   const session = await scenarios.inspectionSession(context.root, relative + '/inspection', 'G1-hub', build,
     {physical: desktop.ownedInput, decodePng: desktop.decodePng, dpiAwareInput: true}, budget, controller.signal);

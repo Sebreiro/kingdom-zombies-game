@@ -41,7 +41,8 @@ async function runScenarios(context, rows, driver) {
   exact(rows.map(row => row.id), Object.keys(driver.cases ?? {}).filter(id => rows.some(row => row.id === id)));
   const ordered = [...rows].sort((a, b) => a.order - b.order);
   const results = [];
-  const state = await driver.open(context, ordered.map(row => row.id));
+  // Drivers use open's later parameters for their own options, so the selection travels in the context.
+  const state = await driver.open({...context, selectedCases: ordered.map(row => row.id)});
   let blocked;
   try {
     for (const row of ordered) {

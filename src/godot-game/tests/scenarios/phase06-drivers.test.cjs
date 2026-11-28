@@ -1124,8 +1124,8 @@ test('InspectionDriver_Budget_SumsSelectedCaseAllowances', async t => {
   });
   await t.test('the driver times its session from the selected cases', () => {
     const source = stripped(fs.readFileSync(inspectionFile, 'utf8'));
-    assert.match(source, /async function open\(context, ids\)/);
-    assert.match(source, /processes\.timeBudget\(budgetMs\(ids\), controller\.signal\)/);
+    assert.match(source, /async function open\(context\)/);
+    assert.match(source, /processes\.timeBudget\(budgetMs\(context\.selectedCases\), controller\.signal\)/);
     assert.doesNotMatch(source, /17 \* 60_000/);
   });
 });

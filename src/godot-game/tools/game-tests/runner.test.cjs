@@ -217,14 +217,18 @@ test('LoadDriver_SharedDriverPath_RequiresOneDriverInsideScenarios', () => {
   assert.throws(() => loadDriver(root, []), /Invalid scenario driver path/);
 });
 
-test('RunScenarios_SelectedRows_OpenReceivesOrderedIds', async t => {
+test('RunScenarios_SelectedRows_OpenContextCarriesOrderedIdsOnly', async t => {
   const {runScenarios} = require('./scenario-group.cjs');
   const rows = [{id: 'mock.second', order: 2}, {id: 'mock.first', order: 1}];
+  const context = {directory: scratch(t)};
   let opened;
-  const driver = {open(context, ids) { opened = ids; return {}; }, reset() {}, close() {},
+  const driver = {open(...args) { opened = args; return {}; }, reset() {}, close() {},
     cases: {'mock.first': () => ['first.json'], 'mock.second': () => ['second.json']}};
-  await runScenarios({directory: scratch(t)}, rows, driver);
-  assert.deepEqual(opened, ['mock.first', 'mock.second']);
+  await runScenarios(context, rows, driver);
+  // A driver's own open options, such as the headless driver's rendered flag, stay at their defaults.
+  assert.equal(opened.length, 1);
+  assert.deepEqual(opened[0], {...context, selectedCases: ['mock.first', 'mock.second']});
+  assert.equal(context.selectedCases, undefined);
 });
 
 test('RunGroups_LegacyAdapters_ReportNumericTiming', async t => {
