@@ -1011,24 +1011,33 @@ test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t 
     assert(crowded.includes('State overlaps the library'));
   });
   await t.test('the rendered check reads the surface, the five controls, the library and the art', async () => {
-    const vector = (x, y) => ({value: {type: 5, values: [x, y]}});
+    const short = node => node.replace(/^.*\/Surface\/Current\/ResourcePreview/, 'R')
+      .replace(/^.*\/Preview\/Surface/, 'S');
+    const column = stack(gutter, heights);
+    const scene = top => ({
+      'S global_position': [surface.x, surface.y], 'S size': [surface.width, surface.height],
+      'S/Current position': [0, 0], 'R position': [0, 0], 'R/Controls position': [gutter, top],
+      'R/Art position': [art - surface.x, gutter], 'R/Art/LibraryScroll position': [0, 0],
+      'R/Art/LibraryScroll size': [libraryRect.width, libraryRect.height],
+      ...Object.fromEntries(names.flatMap(name => [['R/Controls/' + name + ' position',
+        [0, column[name].y - surface.y - gutter]], ['R/Controls/' + name + ' size',
+        [column[name].width, column[name].height]]])),
+    });
     const read = [];
-    const owner = shift => ({async inspect(checks) {
-      read.push(checks);
-      const rects = [[surface.x, surface.y, surface.width, surface.height],
-        ...Object.values(stack(surface.x + gutter, heights)).map(rect =>
-          [rect.x, rect.y + shift, rect.width, rect.height]),
-        [libraryRect.x, libraryRect.y, libraryRect.width, libraryRect.height]];
-      return {values: rects.flatMap(([x, y, width, height]) => [vector(x, y), vector(width, height)])
-        .concat(vector(art, libraryRect.y))};
+    const owner = top => ({async inspect(checks) {
+      read.push(checks.map(check => short(check.node) + ' ' + check.property));
+      return {values: read.at(-1).map(key => ({value: {type: 5, values: scene(top)[key]}}))};
     }});
-    await inspection.requireColumn(owner(0), true);
-    const short = check => check.node.replace(/^.*\/Surface\/Current\/ResourcePreview/, 'R')
-      .replace(/^.*\/Preview\/Surface$/, 'S') + ' ' + check.property;
-    assert.deepEqual(read[0].map(short), ['S global_position', 'S size',
-      ...names.flatMap(name => ['R/Controls/' + name + ' global_position', 'R/Controls/' + name + ' size']),
-      'R/Art/LibraryScroll global_position', 'R/Art/LibraryScroll size', 'R/Art global_position']);
-    await assert.rejects(inspection.requireColumn(owner(292), true),
+    await inspection.requireColumn(owner(gutter), true);
+    assert.deepEqual(read[0].slice(0, 2 + names.length + 1), ['S global_position', 'S size',
+      ...names.map(name => 'R/Controls/' + name + ' size'), 'R/Art/LibraryScroll size']);
+    assert.deepEqual(new Set(read[0].slice(2 + names.length + 1)), new Set(['S/Current position', 'R position',
+      'R/Controls position', ...names.map(name => 'R/Controls/' + name + ' position'), 'R/Art position',
+      'R/Art/LibraryScroll position']));
+    await assert.rejects(inspection.requireColumn(owner(300), true),
       error => /^INSPECTION_COLUMN_LAYOUT Identity outside surface/.test(error.message));
+    await assert.rejects(inspection.requireColumn({inspect: async checks => ({values: checks.map(() =>
+      ({value: null}))})}), error => /^INSPECTION_COLUMN_GEOMETRY .*\/Preview\/Surface global_position$/
+      .test(error.message));
   });
 });
