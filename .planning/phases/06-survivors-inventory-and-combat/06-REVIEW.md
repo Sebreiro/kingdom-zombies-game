@@ -1998,3 +1998,11 @@ The files reviewed:
 - This review does not replace the 06-25 focused attempt, the 06-15 fresh full selected-set run or the human qualitative components.
 
 _Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the repairs or any earlier review in this file)_
+
+## Orchestrator acceptance of the repair rounds 4–5 re-review (2026-11-29)
+
+- **RR4-05 (P3): resolved in 74c1a3f.** The `lan-checks/check.cjs` comment and `docs/workflow/lan-foundation-checks.md` now say that `--all` and `--group` report only `deferredTo` rows (today `rendered.admission`) as deferred; the four-player forms are not catalog rows and are never selected there. Comment and doc only, no behaviour change. The three binding `--check` tools and `lan-checks/*.test.cjs` (20/20) pass on 74c1a3f.
+- RR4-01 to RR4-04 are resolved per the re-review. Note N1 (the exclusion follows any catalog row that is planned with an owner after 6 and a D-49 rationale) matches the amendment as written; the verify scripts print every excluded id.
+- Status: clean.
+
+_Accepted by the orchestrator of `/gsd-autonomous --only 6`, not an independent reviewer._
