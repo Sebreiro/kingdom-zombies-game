@@ -148,7 +148,8 @@ async function renderedLan(context, rows) {
   fs.writeFileSync(path.join(directory, 'observation.owner'), nonce, {flag: 'wx'});
   const {createIdentity, environment, select} = require('../lan-checks/check.cjs');
   const catalog = require('../lan-checks/required-cases.json');
-  const {selected} = select(catalog, ['--case', rows.map(row => row.legacyId).join(',')]);
+  // The shared catalog owns the required/planned lifecycle, so its rows may name a planned Phase 11 case.
+  const {selected} = select(catalog, ['--case', rows.map(row => row.legacyId).join(',')], {planned: true});
   const suite = {root: context.root, directory, nonce, ...createIdentity(context.root), buildRevision: context.revision,
     env: environment(context.root)};
   const {results, launches} = await require('../lan-checks/scenarios.cjs').run(suite, selected);

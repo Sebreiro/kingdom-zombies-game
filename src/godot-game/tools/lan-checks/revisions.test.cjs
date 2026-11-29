@@ -79,8 +79,10 @@ function fixture(t,build=false){
   });
   const finalRun=runs.phase3+'/control/final';write(finalRun+'/a.log','CONTROL');write(finalRun+'/b.log','CONTROL');
   const artifacts=['a.log','b.log'].map(file=>({path:file,sha256:ref(finalRun+'/'+file).sha256}));
-  const final={schemaVersion:2,...identity,revision:tested,nonce:'final',status:'pass',startedAt:1,finishedAt:30,selected:selection.selected.phase3,
-    results:cases.map(row=>({...identity,revision:tested,nonce:'final',id:row.id,status:'pass',artifacts})),prelaunchReview:gate.review,selectionSha256:gate.selection.sha256,inherited};
+  // A final --all run leaves the cases planned for Phase 11 (06-CONTEXT D-49) deferred.
+  const {required}=catalog.runnable(selection.selected.phase3,cases);
+  const final={schemaVersion:2,...identity,revision:tested,nonce:'final',status:'pass',startedAt:1,finishedAt:30,selected:required,
+    results:cases.filter(row=>required.includes(row.id)).map(row=>({...identity,revision:tested,nonce:'final',id:row.id,status:'pass',artifacts})),prelaunchReview:gate.review,selectionSha256:gate.selection.sha256,inherited};
   write(finalRun+'/summary.json',final);
   write('.planning/phases/03-four-player-lan-foundation/03-VISUAL-REVIEW.md','CONTROL: no rendered credit');
   const index={schemaVersion:1,scope:'Windows 1280x720 local; no VM',selection:gate.selection,finalReport:ref(finalRun+'/summary.json'),history:[],reviews:[],visualReview:ref('.planning/phases/03-four-player-lan-foundation/03-VISUAL-REVIEW.md')};
@@ -120,7 +122,8 @@ function pinnedIdentity(root,stamp){
 test('committed metadata closure validates original review and completion without rewriting bytes',t=>{
   const f=fixture(t),original=fs.readFileSync(path.join(f.root,f.index.finalReport.path)),review=fs.readFileSync(path.join(f.root,f.gate.review.report.path));
   const current={...f.identity,revision:f.closure};
-  assert.equal(e.verifyCompletion(f.root,f.index,f.cases,current).testedRevision,f.tested);
+  const completed=e.verifyCompletion(f.root,f.index,f.cases,current);
+  assert.equal(completed.testedRevision,f.tested);assert.deepEqual(completed.deferred,['rendered.admission']);
   assert.equal(r.relation(f.root,f.reviewed,f.closure,f.identity.input).execution,'original');
   assert.deepEqual(fs.readFileSync(path.join(f.root,f.index.finalReport.path)),original);
   assert.deepEqual(fs.readFileSync(path.join(f.root,f.gate.review.report.path)),review);

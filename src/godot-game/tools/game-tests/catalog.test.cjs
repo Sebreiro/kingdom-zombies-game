@@ -114,7 +114,7 @@ test('FourPlayerVariant_LanChecksSelection_RunsItsOwnRolesHostsImagesAndScreens'
   assert.equal(variants.length, 8);
   for (const row of variants) {
     const base = manifest.cases.find(item => item.id === row.legacyId.replace(/\.four-player$/, ''));
-    const [item] = lanSelect(manifest, ['--case', row.legacyId]).selected;
+    const [item] = lanSelect(manifest, ['--case', row.legacyId], {planned: true}).selected;
     assert.equal(item.id, row.legacyId, row.id);
     assert.equal(item.variantOf, base.id, row.id);
     assert.equal(item.phase11Variant, undefined, row.id);
@@ -125,7 +125,7 @@ test('FourPlayerVariant_LanChecksSelection_RunsItsOwnRolesHostsImagesAndScreens'
       if (base.phase11Variant[key]) assert.deepEqual(item[key], base.phase11Variant[key], row.id + '/' + key);
     }
   }
-  const pick = id => lanSelect(manifest, ['--case', id]).selected[0];
+  const pick = id => lanSelect(manifest, ['--case', id], {planned: true}).selected[0];
   assert.deepEqual(pick('rendered.walkers.four-player').roles, ['host', 'guest1', 'guest2', 'guest3']);
   assert.deepEqual(pick('rendered.walkers').roles, ['host', 'guest1']);
   assert.equal(pick('rendered.browser.four-player').hosts, 4);

@@ -199,7 +199,8 @@ test('RenderedLanRun_FourPlayerVariantSelected_LaunchesItsFourRolesUnderItsOwnId
   t.mock.method(native, 'driver', () => ({start: async () => {}, close: async () => {},
     send: async () => { throw new Error('RECORDED_DRIVER_ONLY'); }}));
   const manifest = require('../lan-checks/required-cases.json');
-  const {selected} = require('../lan-checks/check.cjs').select(manifest, ['--case', 'rendered.focus,rendered.focus.four-player']);
+  const {selected} = require('../lan-checks/check.cjs').select(manifest, ['--case', 'rendered.focus,rendered.focus.four-player'],
+    {planned: true});
   const {results} = await scenarios.run(suite, selected);
   assert.deepEqual(launched, ['G3/host', 'G3/guest1',
     ...['host', 'guest1', 'guest2', 'guest3'].map(role => 'G3-4-peer/' + role)]);
