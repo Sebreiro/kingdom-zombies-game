@@ -14,6 +14,10 @@ The focused attempt after repair round 3 (Run 2b, below) did not pass: 51 passed
 
 The focused attempt after repair rounds 4 and 5 (Run 2c, below) did not pass: 55 passed, 1 failed and 0 blocked of the 56 run-1 cases that are not planned under D-49. The failure is `lan-checks.rendered.timing` (`TIMING_OVER_LIMIT`). The one newly affected case passed, with P1–P4 pending.
 
+The focused attempt after repair round 6 (Run 2d, below) passed: 55 of 55 run-1 cases and the one newly affected case, with P1–P4 pending.
+
+**Run 3, the fresh full selected-set run of 06-15 (below), is the phase's final rendered run.** On the reviewed revision `aa5682b` it passed 155 of 164 selected checks, with 0 blocked. Both Critical smoke cases, all six solo, all three LAN (host and one guest under D-49), all six headless, the Release package and all 18 handoff inspections passed. The 9 failures are exactly the rows the orchestrator scoped out before this run: `asset-pipeline.runner.prelaunch-source`, which is expected-blocked under D-46, and the eight deferred Phase 4 recipe cases (repair round 3 scope decisions 1 and 2). They are recorded as specifically blocked rows, not as passes. The runner reports `fail` because of them. No source was repaired after the run. P1–P4 and the creator's image judgments stay pending.
+
 ## Run 1: initial phase-end selection (failed)
 
 | Field | Value |
@@ -797,3 +801,221 @@ They stay pending review.
 Run 2d passed: 0 failed and 0 blocked in `7f2e0db8` (55 of 55) and in `fc33997b` (1 of 1), on one revision. Pending human judgments stay pending and receive no credit. The fresh full selected-set run, P1–P4, the solo and four-role image judgments and the 18 handoff judgments stay with 06-15.
 
 Focused repair checks passed on `336c8549b1beb8a26e67c6e2e487a010b5a054bd`: invocations `7f2e0db8-69de-47f9-b071-c8a0ec43aac9`, `fc33997b-9fec-4eae-b2cf-b7464ffee63e`
+
+## Run 3: fresh full selected-set run (06-15)
+
+This is the final selected-set run that local testing step 7 requires after the repairs. It ran once on the reviewed revision. The selected required cases passed except the nine rows scoped out before the run, so no second launch was made. Run 1 to Run 2d above are unchanged.
+
+| Field | Value |
+| --- | --- |
+| Invocation | `31e62718-777d-47ea-a8c5-8facc7a2fa6a` |
+| Tested revision | `aa5682ba2f5da8c4738ec1ca3c05d9b82d5cbf04` (`clean` true, `sourceChanged` false) |
+| Review record | `.local/temp/phase06-review.json`: revision `aa5682ba2f5da8c4738ec1ca3c05d9b82d5cbf04`, reviewed source `c7f85ba8c0d4650f95ade1c76356f2080cbd675b`, reviewer "gsd-code-reviewer (fresh and independent; repair round 6 review f3646c5); RR6-01 resolved by the orchestrator in 336c854; commits after c7f85ba are planning evidence only (336c854, aa5682b)", status `clean`, reviewed range `a9ac95f..c7f85ba8c0d4650f95ade1c76356f2080cbd675b`. Between the reviewed source and the tested revision only planning records changed |
+| Comparison base | `origin/dev` at `b9aaa2b951e6f5dc128a17c7d58e0d17ffe10cb6` (fetched before the run, unchanged since Run 1), with 246 changed paths |
+| Command | `node src/godot-game/tools/game-tests/check.cjs --phase-end --phase 6 --review .local/temp/phase06-review.json` |
+| Environment | Windows 10 Enterprise LTSC 2021 x64 (10.0.19044), Node 24.22.1, Godot 4.7.2 Mono, the development desktop (one 3840×2160 physical monitor), each game client at 1280×720. PowerShell 7 (`pwsh`) was on PATH for the run only. A read-only watcher logged every foreground change. No user window was closed and no process was killed |
+| Window minimize | Immediately before the invocation every `claude.exe` main window was minimized with user32 `ShowWindow(h, 6)` and checked with `IsIconic`: `2026-11-29T07:19:28.294Z claude.exe pid=32484 hwnd=58984652 IsIconic before=True after=True`, foreground then `explorer` `Progman` |
+| Foreground during rendered work | Only owned Godot clients, the drivers' owned focus windows ("Owned LAN focus observation", "Owned foundation focus check"), the desktop (`Progman`) and Idle held the foreground while a game window was open: solo and phase06 LAN 07:20:52–07:21:34, `gameplay-checks.rendered` 07:40:50–07:44:36, `lan-checks.rendered` 07:51:43–07:53:12, inspection 09:44:02–10:13:33, hub 10:14:11–10:15:58. At 10:30:17–10:30:46 the Claude window, Explorer ("This PC") and the taskbar took the foreground while only no-window verification groups were running |
+| Timing | Started `2026-11-29T07:19:29.469Z`, finished `2026-11-29T12:02:38.229Z` (16988.760 s) |
+| Runner status | `fail`, exit 1: 155 passed, 9 failed, 0 blocked of 164, with P1–P4 pending review |
+| Disposition | 155 passed. The 9 failures are the specifically blocked rows of repair round 3 scope decisions 1 and 2 (below). No other row failed or was blocked |
+| Selection | 164 required checks: Critical smoke 2, phase baseline 38, declared input changed 45, affected regressions 79. 158 omitted without credit (below) |
+| Disk | D: had 15353 MiB free at the start and 2283 MiB at the lowest point. A background sweeper deleted idle `.local/temp/build-*` folders (303 deletions; the idle threshold was lowered from 20 to 6 minutes at 10:24Z when free space fell to 2.9 GiB). Below 6 GiB it ran `06-prune-runs.cjs` (dry run, then `--apply`); this deleted only two unnamed reports older than 12 hours, one `asset-pipeline` (68 MB) and one `verification`, because every other report is named by the evidence or referenced by a named report. 3061 MiB was free after the run and the last build folders were deleted |
+
+### Selection and omissions
+
+The runner wrote its selection before work started. The 164 selected checks run in 20 groups (below). The omissions, by owner, receive no credit:
+
+| Reason | Count |
+| --- | ---: |
+| Phase 11 owns the pending procedure | 37 |
+| Phase 10, 9, 8 and 7 own the pending procedure | 5, 44, 25, 18 |
+| Phase 5 owns the pending procedure | 25 |
+| Phase 6 owns the pending procedure (`A-05`, `A-22`, `A-23`, `A-27`) | 4 |
+
+The 37 Phase 11 rows include every D-49 case: `lan-checks.rendered.admission`, the two-player `lan-checks.rendered.timing` (D-49 addendum of 2026-11-29) and the eleven `.four-player` variants (`phase06.lan.population`, `conflicts`, `succession` and `lan-checks.rendered.browser`, `moving-join`, `walkers`, `timing`, `focus`, `guest-lifecycle`, `host-end`, `host-loss`). They were not run and get no Phase 6 credit. The others are `TEST-11`, `TEST-12`, `verification.platform`, the planned `asset-pipeline.runner.prelaunch`, `runner.selection`, `acceptance.judgments`, `acceptance.artifacts`, heldout `H01`, `H12`, `H13`, `H15`, `H21`, `H27`, `H28`, `H31`, the planned UIH rows `HUB-NAV.error`, `HUB-REGISTER.partial`, `CHARACTER-PREVIEW.populated`, `WORLD-ITEM-PREVIEW.populated`, `UI-TEXT-STATUS.long-text`, `AUDIO-AUDITION.populated`, `UI-FIXTURE-PREVIEW.populated`, and `asset-pipeline.rendered.audio-audition` and `rendered.packaged-relaunch`. **No case in this run measures the 250 ms limit of 03-SPEC AC-07.**
+
+### Groups
+
+| Group | Pass | Fail | Blocked | Reported launches | Wall time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| basic | 4 | 0 | 0 | 1 | 75.559 s |
+| phase06.solo | 6 | 0 | 0 | 1 | 29.006 s |
+| phase06.lan | 3 | 0 | 0 | 2 | 27.888 s |
+| phase06.headless | 6 | 0 | 0 | 5 | 31.375 s |
+| phase06.packaged | 1 | 0 | 0 | 6 | 77.138 s |
+| gameplay-checks.headless | 7 | 0 | 0 | 0 | 1032.707 s |
+| gameplay-checks.rendered | 9 | 0 | 0 | 1 | 238.547 s |
+| lan-checks.headless | 20 | 0 | 0 | 17 | 414.026 s |
+| lan-checks.rendered | 10 | 0 | 0 | 6 | 98.546 s |
+| asset-pipeline.headless | 62 | 9 | 0 | 10 | 6620.579 s |
+| phase06.inspection | 18 | 0 | 0 | 1 | 1808.782 s |
+| asset-pipeline.rendered | 1 | 0 | 0 | 1 | 144.745 s |
+| verification.rules | 1 (451 of 451 nested) | 0 | 0 | 0 | 4153.077 s |
+| verification.graph | 1 (27 of 27 nested) | 0 | 0 | 0 | 872.100 s |
+| verification.engine | 1 (22 of 22 nested) | 0 | 0 | 0 | 937.119 s |
+| verification.runner, pins, register, docs, state | 5 | 0 | 0 | 0 | 70.425 / 102.371 / 80.110 / 65.858 / 108.395 s |
+
+`phase06.lan` launched a host and one guest (D-49). `phase06.inspection` ran 1808.782 s within its 2660 s driver budget. The asset-pipeline headless group ran 6620.579 s against its 150-minute limit (1.36×). Cases run by an inherited suite report `durationMs` 0; their time is in the group wall time.
+
+### Case outcomes
+
+Passed (155):
+
+- **basic (4):** `basic.strict-build`, `basic.repository` (36.164 s), `basic.pure` (7.580 s; 213 of 213 Tier 1 tests, including the P01 and P02 clean and violation controls and E129–E133), `basic.headless` (11.675 s).
+- **phase06.solo (6):** `world` (1.150 s), `movement` (2.426 s), `inventory` (1.486 s), `stash` (2.027 s), `combat` (1.694 s), `life` (3.166 s).
+- **phase06.lan (3), host and one guest:** `population` (2.508 s), `conflicts` (2.639 s), `succession` (4.769 s).
+- **phase06.headless (6):** `world` (1.726 s), `start` (1.602 s), `inventory` (0.806 s), `combat` (1.480 s), `lifecycle` (1.298 s), `lan-privacy` (11.976 s, host and three guests).
+- **phase06.packaged (1):** 72.558 s.
+- **gameplay-checks (16):** `core.authority`, `core.input`, `core.lifecycle`, `core.permissions`, `runner.integrity`, `runner.processes`, `runner.repeatability`; rendered `tracer` (Critical, 5.187 s), `menu` (21.643 s), `directions` (30.097 s), `distance` (30.735 s), `world` (96.824 s), `lifecycle` (16.471 s), `focus` (10.591 s), `quit` (7.807 s), `resources` (5.175 s).
+- **lan-checks (30):** the 20 core, network, adapter and runner cases (including `core.permissions` and `network.four-peer`), and rendered `entry`, `browser`, `join-errors`, `profiles`, `moving-join`, `walkers` (Critical, walking in turns), `focus`, `guest-lifecycle`, `host-end`, `host-loss`.
+- **asset-pipeline headless (62):** every selected case except the nine below, including `content.native-permissions` (3962.505 s), `content.census` (271.703 s), `hub.source` (499.983 s), `hub.lifecycle` (488.075 s), `export.hub-consumer` (47.792 s), `export.portability` (102.500 s), `export.profile-boundaries` (47.623 s) and `export.feasibility` (55.862 s).
+- **phase06.inspection (18):** `heldout.H14` (227.726 s), `H16` (204.616 s), `H17` (163.309 s), `H18` (335.286 s); `UIH.CHARACTER-PREVIEW.empty` (54.064 s), `.loading` (43.612 s), `.error` (64.264 s), `.partial` (64.400 s), `.overflow` (44.887 s), `.long-text` (44.838 s); `UIH.UI-COLLECTIONS.empty` (52.814 s), `.loading` (58.427 s), `.error` (58.951 s), `.populated` (50.525 s), `.partial` (60.054 s), `.overflow` (98.499 s), `.zero-one-many` (82.832 s), `.long-text` (62.188 s).
+- **asset-pipeline.rendered (1):** `rendered.hub-navigation`, with P1–P4 pending review.
+- **verification (8):** `rules`, `graph`, `engine`, `runner`, `pins`, `register`, `docs`, `state`.
+
+Specifically blocked rows (9), recorded with their original results and not credited:
+
+| Case | Original result | Owner and reason |
+| --- | --- | --- |
+| `asset-pipeline.runner.prelaunch-source` | `unrelated-passing-case` | Expected-blocked under Phase 5 D-46; the fix-proof control needs CR-01 commit `ef9e58c`, which exists only on `feature/04-asset-production` (scope decision 1). Phase 11 (TEST-12) |
+| `asset-pipeline.audio.feasibility` | `CAPTURED_ROOT_REQUIRED … extract-audio.py accepts outputs only below the checkout folder .phase4` | Deferred Phase 4 recipe case (scope decision 2), D-43/D-46 relocated-tree provenance work |
+| `asset-pipeline.media.conversion` | `CAPTURED_ROOT_REQUIRED … extract-media.py accepts outputs only below the checkout folder .phase4` | Same |
+| `asset-pipeline.media.scale` | `CHILD_FAILED common.bow portable-scale {"code":1}` (missing `tools/phase4/extract-media.py`) | Same |
+| `asset-pipeline.bodies.b-wide` | `CHILD_FAILED common.bow body-source-b {"code":1}` (missing `production/phase4/bodies-b.zip`) | Same |
+| `asset-pipeline.bodies.complete-fit` | `CHILD_FAILED common.bow body-source-b {"code":1}` | Same |
+| `asset-pipeline.buildings.defense-state` | `CHILD_FAILED common.bow defenses-guard-source {"code":1}` (missing `production/phase4/main-buildings.zip`) | Same |
+| `asset-pipeline.export.profile` | `RESOURCE_MISSING … checkpoints/04-02-entry-93386745/manifest.json` | Same |
+| `asset-pipeline.export.layout` | `EXPORT_SOURCE_CASE …/src/core/obj/ExportDebug/net10.0/.NETCoreApp,Version=v10.0.AssemblyAttributes.cs` | Same |
+
+Each of the nine failed in 1–2 s with the cause named in the scope decisions; none ran its recipe. Replay one with `node src/godot-game/tools/game-tests/check.cjs --case <id> --review .local/temp/phase06-review.json`.
+
+### Image identities from run 3
+
+All 173 captures, 158 in the invocation and 15 in the hub run, are decoded 1280×720 PNG files (checked from each IHDR). The invocation's sub-run folders are `52d77d2c-611e-4b50-8c97-01953928d76e` (solo, 23), `1ba3d2be-c464-4be0-98d5-69af39fb2980` (phase06 LAN: `host/` 10, `guest-1/` 5), `dc445216-7a23-4215-bf31-8c1a99f5ec95` (inspection, 88) and `471f751f-a28a-4041-9e18-573afbbfa6f4` (inherited lan-checks: `G2/` 19, `G3/` 13). The phase06 headless group is `46524436-897e-47e4-8d1b-3ca0375879c6` and the package group `30d96b22-d4a3-4612-857e-64dda5833c59`. Each case's record lists its captures with hashes.
+
+Solo and LAN captures:
+
+| Image (relative to the invocation directory) | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `52d77d2c-…/solo/draw-world-walked-1.png` | 51331 | `b33bd432277636079eea3d83720458af3aa9ddaf64e9577cc715cf53bea6a59c` |
+| `52d77d2c-…/solo/draw-movement-sprint-2.png` | 52504 | `59149c7580e92e391f9094bd5088775f3f494630ac7c60d1e14864c83404c46d` |
+| `52d77d2c-…/solo/draw-movement-air-3.png` | 52574 | `3a393a31cd5c5357cd2185dff1624d445c33abdff978ec0de5f60a7a9cc1e6fd` |
+| `52d77d2c-…/solo/draw-inventory-equipped-4.png` | 78891 | `7844779a9c8d34a972502d87ffbce8ca57e57206229d4a4d2899c263f3b16d38` |
+| `52d77d2c-…/solo/draw-inventory-nested-5.png` | 94700 | `97acd1534e94ebeb153d4441bcc65cb1594a5b4ab06430896bf30c2e62dfdb05` |
+| `52d77d2c-…/solo/draw-inventory-split-6.png` | 107898 | `bb3c6949bf72e7de2928b1970e7832f797cf8072d34224a00c08616f067acd17` |
+| `52d77d2c-…/solo/draw-inventory-rotated-7.png` | 90576 | `4818a00e72374145809ac341dc14d208d31dccb146b29804d7d6cfa4c97946cc` |
+| `52d77d2c-…/solo/draw-nearby-outline-0-8.png` | 106494 | `23e7902b95d1eb858084e71bae5dc493aa15fc85f3c26a59a4fd2e5565fd47b2` |
+| `52d77d2c-…/solo/draw-nearby-outline-1-9.png` | 108696 | `83a7238b5fa3f1c24aef78b4d56a6d48942fb74afe9bbdea8d188d9a9f744d10` |
+| `52d77d2c-…/solo/draw-stash-first-10.png` | 106038 | `aa7392ab62ce9766cd806f534f79e68c2873e10f38f439e60b4020ad3637dfeb` |
+| `52d77d2c-…/solo/draw-stash-next-11.png` | 94534 | `30638429b7dda35871b55c55d071570e9b46ac76783cb56bf19c20e77a9e80c5` |
+| `52d77d2c-…/solo/draw-stash-withdrawal-12.png` | 107714 | `22d076d4c6b03fe651d360b515188473fd9b564a62fdf32a74fa84e7b49c6e14` |
+| `52d77d2c-…/solo/draw-stash-out-of-range-13.png` | 52542 | `9db5664fcf79b49215a45959ccf55ab57ee94239957a69eab9c4a334b08b34ed` |
+| `52d77d2c-…/solo/draw-combat-ready-14.png` | 48017 | `3ab2faf49f252e73ff1d9938d4816b78616f80dab207f4538e86c87f36c646a2` |
+| `52d77d2c-…/solo/draw-combat-fired-15.png` | 47623 | `b71af3d1435e0f330b213f2a6e4881f55d39448fa16702f1f33cbcb654ae766b` |
+| `52d77d2c-…/solo/draw-combat-empty-16.png` | 50645 | `5067d376b70e65a6f59a4be47395223753156a70745d8a8cab4c08f2dd2fc9bf` |
+| `52d77d2c-…/solo/draw-combat-broken-defense-17.png` | 51306 | `4bc3f936c2a17f345d0cceef0cdf43e1a9a321efbef2193a991b4fdc15d40efe` |
+| `52d77d2c-…/solo/draw-life-death-18.png` | 31167 | `a3fa48a804a1d174dbd104d8358368ec6425dcd6e5e8a5b91cff9eab0fe40d9f` |
+| `52d77d2c-…/solo/draw-life-ready-19.png` | 27262 | `dd4aa8d5c029cda3015cb6d2929d962d8148dc7df65bae24e0db25b8b8be0fd9` |
+| `52d77d2c-…/solo/draw-life-transfer-20.png` | 54661 | `83cffb0b4f077e081557a496839c851562477e1c9b5b7d3365ffc56873da3c5e` |
+| `52d77d2c-…/solo/draw-life-cleanup-21.png` | 54661 | `83cffb0b4f077e081557a496839c851562477e1c9b5b7d3365ffc56873da3c5e` |
+| `52d77d2c-…/solo/draw-life-distant-death-22.png` | 27552 | `14c9a0bdbd82c07aa15ceb3bea10355d174f8af2bc95e5c6101dfa5086ec52d1` |
+| `52d77d2c-…/solo/draw-life-distant-cut-23.png` | 54640 | `74d2a6190d63c4029d1d71f7cf29c36498030149c87731304d277cad2fd90708` |
+| `1ba3d2be-…/host/draw-population-host-1.png` | 59762 | `109e6233bfa6ea2d592c33bae62af420277c01c42ebe9d30ac8f6c11dbc59db9` |
+| `1ba3d2be-…/guest-1/draw-population-guest-1-1.png` | 54260 | `3022ae49e5f48221a847ed8af9cf917ea8c20c35f06a1e4df8489a50d54e62ba` |
+| `1ba3d2be-…/host/draw-conflict-original-host-2.png` | 116491 | `8a91f9344ee2cc95ef18fc1629dc54a76afdb755f6221ae725b5dd9ac7781027` |
+| `1ba3d2be-…/guest-1/draw-conflict-original-guest-1-2.png` | 112581 | `478797f766266142163cdce1505dd330da4358f16cdd8c7f74752c2d34e721fc` |
+| `1ba3d2be-…/host/draw-conflict-current-host-3.png` | 119013 | `d598632dc263cbe27f962386cd2925a251664bbbc55d04d0600c7d2e7e1710d2` |
+| `1ba3d2be-…/guest-1/draw-conflict-revoked-3.png` | 55658 | `0ed1425c8c715ca86b7b7e83369eec4678dc89a0918c87474591a81dc0f82c01` |
+| `1ba3d2be-…/guest-1/draw-conflict-current-guest-1-4.png` | 55687 | `98824cfcd28f3365c610dc22c95b6e373f16747d482f5fe4263c7f56a9b9f481` |
+| `1ba3d2be-…/host/draw-succession-death-4.png` | 45036 | `8eb12e1535478da0e7e3213f5c891982f9d0655d50e837a81a6c68a23d233aa8` |
+| `1ba3d2be-…/host/draw-succession-next-5.png` | 43283 | `b5ef5a4ff035ff140b0a50021502b9a0c95e80eb48bc16e05d3489e008b4f918` |
+| `1ba3d2be-…/guest-1/draw-succession-current-guest-1-5.png` | 56096 | `f5aef874de3805ef773c515ec5181a755e48ec53c6e7ad06ec6f37c61400b60f` |
+| `1ba3d2be-…/host/draw-succession-lost-6.png` | 50142 | `5ac61720b604bd9105102b12670ce19ddd4bba307cc732cfc154be8fda3d9b4c` |
+| `1ba3d2be-…/host/draw-succession-previous-7.png` | 43524 | `b153d3ed63a04cc808cc5c81e1801f23780f8edb77799683cd1c198d2c9cf7d0` |
+| `1ba3d2be-…/host/draw-succession-chosen-8.png` | 42282 | `e4ded32138d92a934964ecc2d1d61ceb90730cff5b4d722cd8eec4cc0bce9bba` |
+| `1ba3d2be-…/host/draw-succession-transfer-9.png` | 69627 | `2a5a3c3ce8dc6ef86353a3c61325085efd1189a50e7f77942aae38788cdcc8db` |
+| `1ba3d2be-…/host/draw-succession-current-host-10.png` | 69648 | `7a2b2648a77b96e614dc0c3ce58d6e3ac24a4dae4aa5a7477583725330bf728c` |
+
+Inspection captures reviewed below (one or more per handoff case; the other 69 are in the case records):
+
+| Image (relative to the invocation directory) | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `dc445216-…/inspection/heldout.H14-empty-corpse.png` | 100561 | `74b331019272ba0af747b9a545ab6376ab3afe6211306510f1538e35c56ab692` |
+| `dc445216-…/inspection/heldout.H14-nonempty-corpse.png` | 101143 | `b7f3e8526651266d2f216a320fb92c67762081cccd923ae89ff6f2057cd88a17` |
+| `dc445216-…/inspection/heldout.H16-step-nonuniform-jump.png` | 97633 | `3db265281f56f380ba21cb038e79f9493737f31664657d95937d6501468cbf0a` |
+| `dc445216-…/inspection/heldout.H17-restore-silent-corpse.png` | 96746 | `1864f3c62dcd736b8b92ca319611f1bfaec645c2495959c52f38d57338e22981` |
+| `dc445216-…/inspection/heldout.H18-replace-body.png` | 94344 | `92e98ba2d71695e0bbd7a3eb7490af738d7f1a582de811922c50a306cb40526c` |
+| `dc445216-…/inspection/UIH.CHARACTER-PREVIEW.empty-unavailable-character.png` | 64964 | `07c52f3db68d37b148fe86d9408806da728e5b2f579a48173a325cc0930b6999` |
+| `dc445216-…/inspection/UIH.CHARACTER-PREVIEW.loading-current-character-loading.png` | 72695 | `0b239ff32d1955a28a078d9320961d6d7dbfb80606ac38180aad9014a97ac9c6` |
+| `dc445216-…/inspection/UIH.CHARACTER-PREVIEW.error-failed-character.png` | 76986 | `4cff57d1392bd86d522a6a9cc7285fbeb00ec76bda511d9e193228dbb4c0c37d` |
+| `dc445216-…/inspection/UIH.CHARACTER-PREVIEW.partial-restored-character.png` | 91248 | `b0d718f6fd269d9e1c29863606061d056f4aa81139e39ca90c3b0e6d8a21a177` |
+| `dc445216-…/inspection/UIH.CHARACTER-PREVIEW.overflow-reach-overflowed-transport.png` | 88386 | `225e111eabe90fa7cfa836381d3edeaac9e89c7e261e19ed281b4ca2511ae8ca` |
+| `dc445216-…/inspection/UIH.CHARACTER-PREVIEW.long-text-long-character-provenance.png` | 109702 | `9a8bcebb334cd1cb45ee6416dae16bf06ec3052cc5b6591f1272efce62f1b44d` |
+| `dc445216-…/inspection/UIH.UI-COLLECTIONS.empty-show-empty.png` | 112856 | `6f5d4a77e62eb0e954b2c83dbb808e45aef21ce7e09d0ced87ebe8dd99a6adf6` |
+| `dc445216-…/inspection/UIH.UI-COLLECTIONS.loading-show-loading.png` | 112873 | `f26ba2ff64ade510b5a26a36900f6a57c9a909ec03b3219e62bc3961763b2f11` |
+| `dc445216-…/inspection/UIH.UI-COLLECTIONS.error-show-error.png` | 111322 | `993b08884c1891604abefe75fde8f28f1ef682d66f83dc2d0a37d44590e5ef9c` |
+| `dc445216-…/inspection/UIH.UI-COLLECTIONS.populated-show-normal.png` | 112675 | `da2e51cdd24c4e0fb93cd334df978ea97cad6f4d40d36d950b893f6d27929f80` |
+| `dc445216-…/inspection/UIH.UI-COLLECTIONS.partial-show-partial.png` | 112415 | `e52b9401c907005f941b82e9ee3a7d6471d5a4305eae0c90cbe8f4b6a5acf3fa` |
+| `dc445216-…/inspection/UIH.UI-COLLECTIONS.overflow-scroll-overflowed-inventory.png` | 106564 | `92b58601e671ecdc68f1a3d1b32cf7faa38a1dcb29b26d13b18bacbf9ba0bf03` |
+| `dc445216-…/inspection/UIH.UI-COLLECTIONS.zero-one-many-show-one.png` | 111847 | `98515767b384f42846b2b4c9c3e4de37f7fe9ac564d51f7322d0927d401f1d07` |
+| `dc445216-…/inspection/UIH.UI-COLLECTIONS.long-text-show-long-text.png` | 117789 | `6b7038b43e9d034f26b4effd83d35ddb99b50547313012eab6220318f71c740a` |
+
+The P1–P4 hub captures are in asset-pipeline run `93cef13e-702c-4ceb-8227-1fa48159d5f8/hub/`:
+
+| Judgment | Image | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| P1 | `rendered.hub-smoke-source-details.png` | 145512 | `ed80941480719966eb955a77e4f49bae013807cbd0055c97b579aa00d96b304e` |
+| P1 | `rendered.hub-smoke-category-6.png` | 130459 | `c32505ab02064baf1b435c03982e164fdc79615ba372c73e75e6c45c5fe06c2e` |
+| P1 | `rendered.hub-smoke-category-7.png` | 131083 | `41ec8965e641797565b9668a59980c6dd0fadf763a5d2c5a37c3bc1954d56908` |
+| P2 | `rendered.hub-smoke-category-0.png` | 130464 | `ac58efb82d19c02195ba5bd74887c19f3d72f49bb221b88d0dd978c7e8095a59` |
+| P2, P3 | `rendered.hub-smoke-category-3.png` | 136378 | `b4a2e0c17acb1484b3deaa1102c054b0d4cb3212307e2cc8ff6f11172c13681e` |
+| P3 | `rendered.hub-smoke-category-1.png` | 129503 | `6864432fe55aee4f6b08e0fc0f0f6a2430520414704d4456bfa868dd2ca15776` |
+| P3 | `rendered.hub-smoke-category-2.png` | 142276 | `3feb98619b8fd51a566c171230d76ce83bced74b7ee4cd704bed3c621a3032bd` |
+| P3 | `rendered.hub-smoke-category-4.png` | 141783 | `f776f051f8270a64333c9f9ee838ed7a27ec970c2c797da738981c91a714cef4` |
+| P4 | `rendered.hub-smoke-death-step.png` | 79804 | `bec70acb72e66fdcd8ad73d13ae307d63bfcaae24b8e57784825e32ccc3c096e` |
+| P4 | `rendered.hub-smoke-death-retired.png` | 79722 | `dc3e9aa58beb83e0dc546f4c231286047de5df96b3b3f97072510ebac9cc3e5d` |
+
+### Agent image inspection (findings, not judgments)
+
+The 06-15 executor (an AI agent) opened 14 of the 23 solo captures (world, all four inventory, three stash, three combat and three life captures), five of the 15 phase06 LAN captures, the 19 inspection captures listed above (at least one for each of the 18 handoff cases) and two hub captures (P1 `source-details`, P4 `death-step`), at their native 1280×720 size, and compared them with the case contracts in [06-SCENARIOS](06-SCENARIOS.md), [06-UI-SPEC](06-UI-SPEC.md) and the [04-SCENARIOS](../04-asset-production/04-SCENARIOS.md) handoff intents. These are observations. They do not pass or fail a case, and they are not the creator's qualitative judgments.
+
+Solo (`52d77d2c`):
+
+- **Fixed since run 1.** `draw-inventory-equipped-4` shows all eleven equipment slots with their labels above the icons (Headwear, Face, Torso clothing, Legs, Body armor, Gloves, Boots, Backpack, Belt, Left hand, Right hand). The top-right help text fits ("Shared stash in reach. Rest is unsafe with an enemy nearby."), and the hotbar shows "Slot 1 / empty" without truncation. No "Opening inventory…" row remains.
+- `draw-inventory-split-6` shows the split dialog with "Moving 3 · Remaining 3" and the food reference "Slot 1 · 6" in the hotbar; `draw-inventory-rotated-7` shows "Slot 1 · 3" and the 9-arrow stack laid horizontally. In the nested and rotated views the open bag windows cover the carried storage behind them, and the bag's "Carried / Small backpack · Depth 1" caption wraps under the first item.
+- `draw-stash-first-10` and `-withdrawal-12`: "Nearby inventories · Stash · foundation.stash", page "1 of 2"; Money changes from 0 to 100 and Load from 8.02 kg to 8.12 kg, and the coin stack moves to the shirt. The page field overlaps the "Previous" button and "Next" overlaps "Go to page". The "100" quantity labels on the coin icons are cut at the left. `-out-of-range-13` reads "Shared stash out of reach."
+- `draw-combat-ready-14`, `-fired-15` and `-empty-16` (bow seed): the controlled survivor is drawn as a plain yellow rectangle with a small marker, not a body sprite, while the HUD shows the bow and arrows. In `-broken-defense-17` the survivor sprite is drawn again; the captures do not show a living-versus-destroyed difference that the agent could identify at this scale.
+- `draw-life-ready-19`: the spectator panel clips "Previous teammate" to "Previous teamm" and the panel uses a different typeface from the HUD. `draw-life-transfer-20` shows "Control transferred · survivor-08", naming the survivor by its identifier. **`draw-life-transfer-20` and `draw-life-cleanup-21` are byte-identical (same SHA-256)**, so the expired empty pile is not distinguishable in the cleanup capture; the case passed on its recorded state, not on this image.
+
+LAN, host and one guest (`1ba3d2be`):
+
+- **Fixed since run 1.** The roster reads "Hosting · 2/4 players", "P1 (You) · Host", "P2 · Guest 1" on the host and "Connected · 2/4 players", "P2 (You) · Guest 1" on the guest; names are distinct, and the P1/P2 labels sit above different bodies.
+- `draw-population-*-1`: only two survivor bodies can be told apart near the camp at this scale, so the eight bodies of the scenario contract cannot be counted from the image.
+- `draw-succession-next-5`: "Following P2 · Guest 1" with the P2 row highlighted; the "Previous teamm" clipping repeats.
+
+Handoffs (`dc445216`), all 18 cases:
+
+- Every inspection capture contains a third-party performance overlay in the top-right corner (GPU, MEM, CPU, RAM, "D3D12 60 FPS"), drawn into the game window by a monitoring tool on the development PC. The solo and LAN captures do not show it. It covers part of the title area in every handoff and hub image.
+- The title renders as "KingdomZombies ù Resource inspection": the pixel title font draws the "·" separator as "ù".
+- H14 (`empty-corpse`, `nonempty-corpse`): the empty and nonempty corpses differ (the nonempty one carries items), but the corpse is about 35 pixels wide in a 690-pixel preview. A list tooltip covers the selected row in both captures.
+- H16 (`step-nonuniform-jump`): the CH-01 walk frame is large, clean and pixel-registered against the control column.
+- H17 (`restore-silent-corpse`): one corpse, matching the earlier capture; no replayed effect is visible.
+- H18 (`replace-body`) and CHARACTER-PREVIEW `partial`/`overflow`: at 8× zoom the body runs past the bottom of the preview surface and is cut at the feet.
+- CHARACTER-PREVIEW: `empty` shows "0 results — No resources match. Clear the filter or choose another category." and an empty preview; `loading` shows "Loading content/fixtures/audio-states.json…" and "Pack incomplete — Loading" with an empty preview; `error` shows "Error — CH-06; choose Recheck resources" in the header and an empty preview with no message inside it; in `partial` the header still reads "Error — CH-06" while the preview shows the restored body; `long-text` shows the full JSON details in a scrolled box that overlaps the obligation line below and shrinks the preview, which cuts the body.
+- UI-COLLECTIONS: each state is a text layout example ("Inventory — empty · inventory.empty", "… loading", "… error", "… partial", "Own inventory and HUD · inventory.normal", "Inventory — one"). The state message line ("Partial data: food reference 4 is unbound…", "Loading inventory sample — waiting for c…", "! inventory.example: content/ui/inventory.j…") and the HUD line ("… Day 3 · 18:00 · Nigh…") are cut at the right edge of the library viewport. `overflow` shows the horizontally scrolled view with the row starts hidden.
+- Hub P1 (`source-details`): with details shown the preview shrinks and the CH-01 body is cut at the waist. P4 (`death-step`): the FX-08 death effect is a few pixels in an empty preview.
+
+### Pending judgments
+
+These stay pending and receive no credit until the creator records them, citing this invocation, checkpoint and image:
+
+- P1–P4 for `asset-pipeline.rendered.hub-navigation` (images above; the runner reports `needs_review`).
+- The qualitative judgment of the solo and host-plus-guest captures against the approved UI (06-UI-SPEC), including the findings above.
+- The qualitative judgment of each of the 18 handoff checkpoints against its approved contract.
+
+### Run 3 outcome
+
+Run 3 is the phase's fresh full selected-set run on the reviewed revision `aa5682b`. 155 of 164 checks passed, 0 were blocked, and the 9 failures are the specifically blocked rows of scope decisions 1 and 2 named before the run. No repair followed. The four-player rendered LAN cases, lobby admission and both timing proofs belong to Phase 11 under D-49 and were not run. P1–P4 and the creator's image judgments stay pending.
+
+Fresh phase-end run recorded on `aa5682ba2f5da8c4738ec1ca3c05d9b82d5cbf04`: invocation `31e62718-777d-47ea-a8c5-8facc7a2fa6a`, 155 passed, 9 specifically blocked, 0 other failures.
