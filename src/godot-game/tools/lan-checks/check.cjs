@@ -8,7 +8,8 @@ const {observed}=require('./network.cjs');
 const workspace=require('../workspace-paths.cjs');
 const {hash,requireTrue}=e;
 // A planned case (06-CONTEXT D-49: deferredTo or a four-player form) never runs from --all, --group or --failed before
-// its owning phase; those report it as deferred. --case rejects it unless the shared runner, whose catalog owns the
+// its owning phase. --all and --group report only deferredTo rows as deferred; the four-player forms are not catalog
+// rows, so they are simply never selected there. --case rejects it unless the shared runner, whose catalog owns the
 // planned lifecycle, asks for it. Unknown IDs fail closed in every mode.
 function select(catalog,args,{planned:allowPlanned=false}={}){
   requireTrue(args.length===1&&['--list','--all'].includes(args[0])||args.length===2&&['--case','--group','--failed'].includes(args[0]),'USAGE: --list | --all | --case ID[,ID] | --group GROUP | --failed REPORT');
