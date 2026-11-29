@@ -7,7 +7,7 @@ const {helpers: native} = require('./phase06-headless.cjs');
 const {draws, lines} = require('../../tools/lan-checks/rendered.cjs');
 const {named, within, key, actor, own, nearby, item, external} = run;
 // Rendered LAN on the development PC runs a host and one guest; each case's four-player form is a planned Phase 11
-// variant with the same steps (06-CONTEXT D-49).
+// variant (06-CONTEXT D-49). The forms share their steps, except where `succession` says otherwise.
 const pair = ['host', 'guest-1'];
 const four = ['host', 'guest-1', 'guest-2', 'guest-3'];
 const variant = '.four-player';
@@ -210,8 +210,20 @@ async function conflicts(state, id) {
     [...originals, ...final, denied]);
 }
 
-// With a host and one guest the host follows its only teammate, which leaves and rejoins; the lost-target hold is then
-// judged without another teammate. The four-player form chooses guest 2 from the list and watches guest 3 travel.
+// A follow control is clicked only from a draw that does not follow the click's target, so a click that does nothing
+// cannot satisfy the picture after it.
+const awaitsFollow = (draw, survivor) => draw?.input?.spectator?.Visible === true
+  && draw.input.spectator.Followed?.Survivor !== survivor;
+
+async function chooseFollow(state, host, control, survivor) {
+  assert(awaitsFollow(run.last(host), survivor), control + ' clicked while the host already follows ' + survivor);
+  return run.choose(state, host, named(control));
+}
+
+// With a host and one guest the host follows its only teammate by Next, which leaves and rejoins; the lost-target hold
+// is judged without another teammate. Previous then follows the rejoined teammate, which leaves and rejoins once more
+// before the list follows it. The four-player form clicks Next, Previous and the list in turn, choosing guest 2, and
+// watches guest 3 travel during the lost-target hold.
 async function succession(state, id) {
   const start = state.input.records.length, count = state.peers.length;
   const {host, guests, session, identities} = await startLan(state, 'life');
@@ -250,26 +262,37 @@ async function succession(state, id) {
   const order = eligible(deathHold.input);
   assert.deepEqual(order.map(entry => entry.SurvivorId), identities.slice(1).map(entry => entry.actor),
     'only living teammates, in slot order');
-  const firstFollow = await run.choose(state, host, named('NextTeammate'));
+  const firstFollow = await chooseFollow(state, host, 'NextTeammate', order[0].SurvivorId);
   const next = await shot(state, host, 'succession-next', (row, draw) =>
     follows(row, draw, order[0].SurvivorId) && Math.abs(draw.cameraX - deathHold.cameraX) > 10
     && choicesMatch(row, draw), firstFollow);
-  const previousFollow = await run.choose(state, host, named('PreviousTeammate'));
-  const prior = await shot(state, host, 'succession-previous', (row, draw) =>
-    follows(row, draw, order.at(-1).SurvivorId) && choicesMatch(row, draw), previousFollow);
   const target = identities[picked].actor;
   assert.equal(order[picked - 1].SurvivorId, target);
-  await run.choose(state, host, named('Teammate_' + order[picked - 1].Slot));
-  const chosen = await shot(state, host, 'succession-chosen', (row, draw) =>
-    follows(row, draw, target) && row.spectator.CanRespawn && respawnButton(draw)?.disabled === false
-    && choicesMatch(row, draw));
-  const targetX = actor(chosen.draw.input, target).X;
+  async function previousTo(survivor) {
+    const clicked = await chooseFollow(state, host, 'PreviousTeammate', survivor);
+    return await shot(state, host, 'succession-previous', (row, draw) => follows(row, draw, survivor)
+      && !row.spectator.FollowNotice && choicesMatch(row, draw), clicked);
+  }
+  async function chosenFrom(slot) {
+    const clicked = await chooseFollow(state, host, 'Teammate_' + slot, target);
+    return await shot(state, host, 'succession-chosen', (row, draw) => follows(row, draw, target)
+      && row.spectator.CanRespawn && respawnButton(draw)?.disabled === false && choicesMatch(row, draw), clicked);
+  }
+  // After Next a lone teammate is already followed, so Previous and the list act only once it is lost and rejoins
+  // (below). With three teammates each click here changes the followed teammate.
+  let prior = null, chosen = null;
+  if (count > 2) {
+    prior = await previousTo(order.at(-1).SurvivorId);
+    chosen = await chosenFrom(order[picked - 1].Slot);
+  }
+  const tracked = chosen ?? next;
+  const targetX = actor(tracked.draw.input, target).X;
   await run.focus(state, followed);
   await run.moveUntil(state, followed, key.right, row => actor(row)?.X > targetX + 1150, 'followed teammate travels');
   const tracking = await run.committed(host, (row, draw) => follows(row, draw, target)
-    && Math.abs(draw.cameraX - chosen.draw.cameraX) > 10
+    && Math.abs(draw.cameraX - tracked.draw.cameraX) > 10
     && actor(row, target).Movement === 'idle', 'actual camera tracks selected teammate',
-  chosen.draw.drawFrame);
+  tracked.draw.drawFrame);
 
   await run.menu(state, followed);
   const hold = await shot(state, host, 'succession-lost', (row, draw) => row.spectator?.Visible
@@ -294,8 +317,28 @@ async function succession(state, id) {
   await run.join(state, followed, session);
   await run.focus(state, host);
   // The host's view once the rejoined guest is ready again: the survivors then bound to nobody are the candidates.
-  const respawnFrom = await run.committed(host, (row, draw) => formed(row, session, count) && row.spectator?.CanRespawn
-    && stableCamera(lostHold, draw), 'every player ready before Respawn', lostHold.drawFrame);
+  let respawnFrom;
+  if (count > 2) {
+    respawnFrom = await run.committed(host, (row, draw) => formed(row, session, count) && row.spectator?.CanRespawn
+      && stableCamera(lostHold, draw), 'every player ready before Respawn', lostHold.drawFrame);
+  } else {
+    // A rejoined teammate stays unfollowed until a control acts: Previous follows it, it is lost once more, and the
+    // list follows it after it rejoins again. Respawn is then selected while it is followed.
+    await run.committed(host, (row, draw) => formed(row, session, count) && awaitsFollow(draw, target)
+      && stableCamera(lostHold, draw), 'rejoined teammate not yet followed', lostHold.drawFrame);
+    prior = await previousTo(target);
+    await run.menu(state, followed);
+    const dropped = await run.committed(host, row => row.spectator?.Visible && !row.spectator.Followed
+      && !!row.spectator.FollowNotice && !eligible(row).some(entry => entry.SurvivorId === target),
+    'followed teammate lost again', prior.draw.drawFrame);
+    await run.join(state, followed, session);
+    await run.focus(state, host);
+    const back = await run.committed(host, (row, draw) => formed(row, session, count) && awaitsFollow(draw, target)
+      && eligible(row).some(entry => entry.SurvivorId === target), 'teammate rejoined again', dropped.drawFrame);
+    chosen = await chosenFrom(eligible(back.input).find(entry => entry.SurvivorId === target).Slot);
+    respawnFrom = await run.committed(host, (row, draw) => formed(row, session, count) && row.spectator?.CanRespawn
+      && follows(row, draw, target), 'every player ready before Respawn', chosen.draw.drawFrame);
+  }
   const transferring = frames(respawnFrom.input.frame + 1);
   const unbound = respawnFrom.input.phase06.World.Actors.filter(entry => !entry.Hostile && !entry.BindingId)
     .map(entry => entry.Id);
@@ -386,5 +429,6 @@ const bodies = {population, conflicts, succession};
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
   close: run.close, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
     .map(([name, body]) => ['phase06.lan.' + name + suffix, state => body(state, 'phase06.lan.' + name + suffix)])))),
-  helpers: {rosterMatches, spread, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor, othersUnchanged}};
+  helpers: {rosterMatches, spread, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor, othersUnchanged,
+    awaitsFollow}};
 

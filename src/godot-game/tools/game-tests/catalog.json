@@ -394,7 +394,7 @@
       "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
       "setup": "Life seed with host and one ordinary bound guest profile.",
       "actions": [
-        "Trigger real melee, follow the only teammate by Next/Previous/list, leave and rejoin it, then click Respawn."
+        "Trigger real melee, follow the only teammate by Next, leave and rejoin it, follow it by Previous, leave and rejoin it again, follow it from the list, then click Respawn."
       ],
       "expected": "Fixed hold after loss, no automatic transfer, rejoined persistent teammate and one new same-binding crowned survivor.",
       "reset": "Return the guests then host to normal menus, re-form the group on the same owned processes, then quit all roles.",

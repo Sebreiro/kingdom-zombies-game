@@ -672,6 +672,35 @@ test('Succession_CameraHold_RequiresDistinctDraws', async t => {
   });
 });
 
+test('SuccessionFollowControls_TargetAlreadyFollowed_CannotBeClicked', async t => {
+  const spectating = Followed => ({input: {spectator: {Visible: true, Followed}}});
+  await t.test('only a draw that does not follow the target lets a follow click act', () => {
+    assert.equal(lan.awaitsFollow(spectating(null), 'survivor-02'), true);
+    assert.equal(lan.awaitsFollow(spectating({Survivor: 'survivor-03'}), 'survivor-02'), true);
+    assert.equal(lan.awaitsFollow(spectating({Survivor: 'survivor-02'}), 'survivor-02'), false);
+    assert.equal(lan.awaitsFollow({input: {spectator: {Visible: false, Followed: null}}}, 'survivor-02'), false);
+    assert.equal(lan.awaitsFollow(undefined, 'survivor-02'), false);
+  });
+  await t.test('every follow click is guarded and its picture waits for a draw after the click', () => {
+    const source = fs.readFileSync(lanFile, 'utf8');
+    assert.doesNotMatch(source, /run\.choose\(state, host, named\('(?:Next|Previous)Teammate'\)\)/);
+    assert.doesNotMatch(source, /run\.choose\(state, host, named\('Teammate_'/);
+    assert.match(source, /assert\(awaitsFollow\(run\.last\(host\), survivor\)[^;]*;\s*return run\.choose\(state, host, named\(control\)\);/);
+    for (const control of ['NextTeammate', 'PreviousTeammate', 'Teammate_']) {
+      assert.match(source, new RegExp("chooseFollow\\(state, host, '" + control), control);
+    }
+    for (const label of ['succession-previous', 'succession-chosen']) {
+      assert.match(source, new RegExp("await shot\\(state, host, '" + label + "', [^;]*, clicked\\);"), label);
+    }
+  });
+  await t.test('with one teammate Previous and the list each start after it rejoins unfollowed', () => {
+    const source = fs.readFileSync(lanFile, 'utf8');
+    assert.match(source, /awaitsFollow\(draw, target\)[^;]*'rejoined teammate not yet followed'[^;]*;\s*prior = await previousTo\(target\);/);
+    assert.match(source, /prior = await previousTo\(target\);\s*await run\.menu\(state, followed\);[^]*?'followed teammate lost again'/);
+    assert.match(source, /awaitsFollow\(draw, target\)[^;]*'teammate rejoined again'[^;]*;\s*chosen = await chosenFrom\(/);
+  });
+});
+
 // Committed frames of a dead host: its status view times and the corpse recording the death.
 function deadFrame(frame, rootTime, canRespawn, opensAt = 1115, deathAt = 115) {
   return {frame, spectator: {Visible: true, CanRespawn: canRespawn}, phase06: {Views: {status: {Header:

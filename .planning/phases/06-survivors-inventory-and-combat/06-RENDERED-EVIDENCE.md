@@ -562,6 +562,8 @@ Repair round 5 applies two creator decisions, given in chat on 2026-11-28 and re
 
 Case inventory. A reduced case keeps its ID and still checks what its name says with a host and one guest. Its four-player form is the same steps with four roles, kept as a planned Phase 11 variant `<id>.four-player` that the selector never picks before Phase 11 (`SELECTION_PLANNED`). Headless (no-window) LAN cases keep their four peers. No `gameplay-checks` rendered case launches more than one process.
 
+**Correction (2026-11-29, fixes RR4-01 and RR4-03 of the rounds 4–5 review).** "The same steps with four roles" was not true when written. The eight lan-checks variants shared their base IDs, so the runner would have run the two-role steps for them. Each now runs under its own `<id>.four-player` ID with its own roles, hosts, images and screens. `phase06.lan.succession` also no longer shares all its steps with its four-player form. With one teammate, the host clicks Previous and the list only after that teammate has left and rejoined unfollowed, so each click must change what the host follows.
+
 | Case | Old peers | New peers | Phase 11 case | Note |
 | --- | --- | --- | --- | --- |
 | `lan-checks.rendered.entry`, `join-errors`, `profiles` | discovery host + browser (profiles: + restart) | unchanged | none | Already two processes |
