@@ -2110,3 +2110,84 @@ _Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-re
 - Status: clean.
 
 _Accepted by the orchestrator of `/gsd-autonomous --only 6`, not an independent reviewer._
+
+## Hosted CI clock fix review (2026-11-29)
+
+**Reviewed revision** `065bf930d63846832b68cf9e878065b898527d72` (HEAD of `feature/06-survivors-inventory-and-combat`, clean tree)
+
+**Delta range** `863bec7..065bf93`. The delta fixes the intermittent hosted CI failure of `RunGroups_LegacyAdapters_ReportNumericTiming`. The commits are:
+
+- ae099a9: `legacy()` in `suites.cjs` takes `started` from `fileClock(context.directory)`, the mtime of an empty probe file it creates with `wx` and removes at once. Before, it used `Date.now()`. `readLegacy` and its `mtimeMs < started` guard are unchanged. `runner.test.cjs` adds the `outcomes` helper, the `legacyRun` fixture and two tests, and makes the numeric-timing assertion print each non-pass reason.
+- 065bf93: the debug record `.planning/debug/runner-legacy-report-clock.md`.
+
+`git diff --stat 863bec7..065bf93`: 3 files, 140 insertions, 2 deletions.
+
+**Depth** Deep.
+
+**Status** `clean`: 0 P0/P1, 0 P2, 0 P3. Commit messages and the debug record were read as narration only. Every claim was checked against the source, a command or a mutation run.
+
+**Reviewer** gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow at deep depth). This reviewer did not author the fix and did not perform any earlier review in this file. Severity mapping: Critical = P0/P1, Warning = P2, Info = P3.
+
+### Files reviewed (3)
+
+These are the files from `git diff --name-only 863bec7..065bf93`. The review also read their callers and consumers:
+
+- `game-tests/suites.cjs` (`readLegacy`, `assetResults`, `command`, `runGroups`)
+- `game-tests/check.cjs` (where the invocation directory is created)
+- `game-tests/report.cjs` (`reconcile`, `requiredFile`)
+- `game-tests/basic.cjs` (`artifacts`, which lists files)
+- `workspace-paths.cjs` (`runs`)
+- `verification/required-cases.json` (the `suites.cjs` binding has no hash)
+
+The files reviewed:
+
+- `.planning/debug/runner-legacy-report-clock.md`
+- `src/godot-game/tools/game-tests/runner.test.cjs`
+- `src/godot-game/tools/game-tests/suites.cjs`
+
+### Does the fix hold?
+
+| Question | Answer | Basis |
+| --- | --- | --- |
+| Does the stale-report check still fail closed? | Yes | **Guard.** `readLegacy` still throws `Legacy report predates shared run` when the report's `mtimeMs < started`. All three `readLegacy` callers (the gameplay, lan and verification summary, the tier-3 asset smoke report and each tier-1 asset `result.json`) get the same `started`. <br>**Errors.** If `fileClock` throws, `legacy()` rejects before the child starts. The `runGroups` catch then turns the group into `blocked` rows with no artifacts. A probe failure can block a group. It cannot make a group pass. |
+| Can an old report now pass? | Only within one filesystem tick before the start | **Same clock.** `check.cjs:120` creates the invocation directory with `runs('game-tests', invocation)`. Each adapter report lives under `runs(adapter)`. Both are under the same `.local/runs` of one checkout, so the probe and the report get their times from the same filesystem clock. <br>**Window.** Under that clock, a report written in an earlier tick has an mtime below the probe's and is blocked. A report written earlier in the probe's own tick has an equal mtime and passes (see N1). Under the old code a fresh report from that tick was blocked as well. That was the defect. <br>**Mutant.** With `started = 0`, the stale test fails, so the guard is pinned. |
+| Is the probe removed on error paths? | Yes, where it exists | **Create fails.** If `writeFileSync(..., {flag: 'wx'})` throws (missing directory, permissions, full disk), the call is outside `try` and leaves no file. <br>**Stat fails.** If `statSync` throws, `finally` removes the probe. <br>**Remove fails.** If `rmSync` throws, the error replaces the return value, so the group is blocked (N2). <br>**Leftover.** A probe left behind by a killed process is not read later. No code lists the invocation directory. `basic.cjs` `artifacts` lists only its own case folder, and `reconcile` checks only the named artifacts. <br>**Mutant.** With the `rmSync` removed, the wall-clock test fails on its empty-directory assertion. |
+| Can concurrent invocations interfere? | No | Each invocation has its own `runs('game-tests', <uuid>)` directory. Inside it, each probe is named `clock-<randomUUID>` and created with `wx`. `runGroups` runs batches one after another (`for … await`), so one invocation holds at most one probe at a time. Two invocations that share one adapter run root could still read each other's reports, but that predates this delta and `fileClock` does not change it. |
+| What if the probe cannot be created? | The group is blocked | The thrown `fs` error (for example `ENOENT`) becomes the message of every row in the group. No child is launched. Before the fix, a missing invocation directory would have failed later, in `command`'s `writeJson`. |
+| Do the new tests fail on the old code? | The wall-clock test does. The stale test is a guard test, as the debug record says | **Method.** A preload hook in the scratchpad swapped text in `suites.cjs` in memory and served it from `require.cache`. The source files were not changed. <br>**`started = Date.now()` (old code).** `RunGroups_WallClockAheadOfFileClock_AcceptsReportWrittenAfterStart` fails with `blocked: Legacy report predates shared run: …\.local\runs\gameplay-checks\summary.json`, the hosted failure. The other two tests pass. <br>**`started = 0`.** Only `RunGroups_LegacyReportWrittenBeforeStart_BlocksAsStale` fails. <br>**`rmSync` removed.** Only the wall-clock test fails. <br>**`<` changed to `<=`.** All three tests pass on this Windows workstation (N3). |
+| Do the tests prove what their names claim? | Yes | **Wall-clock test.** It moves `Date` 60 s ahead with `t.mock.timers`. That is the "wall clock ahead of file clock" condition, made large enough to happen every time. The mocked child writes its report after the start, and the row must pass. <br>**Stale test.** It backdates the report's mtime by one hour with `utimesSync`. It asserts `blocked` and the exact `Legacy report predates shared run` message, so the row cannot be blocked for some other reason. <br>**Numeric-timing test.** `outcomes` keeps the assertion as strict as before and only adds the reason. <br>**Stability.** Ten repeats of the `RunGroups_` tests gave 0 failures. |
+| Are the comments and the debug record true? | Yes | **`fileClock` comment.** It holds for one filesystem clock, which is the case here. <br>**Test comments.** They describe the fixture and the 60 s lead correctly. <br>**Debug record.** a094216 (2026-11-25) added the numeric-timing test (`git log -S`). The two mutation claims were reproduced exactly. The 185/185 regression claim matches this review's run. Run `e2da2690` exists, is on `ae099a9` and passed. Its `clean` is `false`; the record does not claim a clean tree. `readLegacy` is unchanged, as the record says. The 13 hosted run vectors and the Windows lag figures were not checked again (evidence limits). |
+
+### Findings
+
+None.
+
+### Notes (not findings)
+
+- **N1** Taking the start from the probe moves the acceptance edge back to the start of the probe's filesystem tick. That is at most one tick: about 1–4 ms on Linux and up to about 15.6 ms on Windows. A stale report passes only if it was written in that tick and the new child also publishes its path. A previous child has to exit and the parent has to parse and reconcile it before the next probe, so no current path can produce this. On a filesystem with 1–2 s mtime granularity (FAT, ext3), the window would be that wide. The project's checkouts are on NTFS and ext4.
+- **N2** `fs.rmSync(probe)` has no `maxRetries`. If Windows antivirus or an indexer briefly holds a new file, `EBUSY` or `EPERM` would block a whole legacy group even though the run is sound. That failure blocks; it never passes. The project retries directory removal elsewhere (`workspace-cleanup.cjs:281`), but nothing has been seen to hold a fresh empty file.
+- **N3** No test pins the equal-mtime boundary. On Linux the probe and the report usually share a tick and so have equal mtimes. If the guard became `<=`, Linux CI would catch it most of the time, but Windows (100 ns file times) would not. This is a coverage limit, not a defect in the shipped code.
+
+### Checks actually run
+
+| Command | Result |
+| --- | --- |
+| `node --test src/godot-game/tools/game-tests/runner.test.cjs` | 18 tests, 18 pass |
+| `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs src/godot-game/tools/game-tests/*.test.cjs src/godot-game/tools/lan-checks/*.test.cjs` | 185 tests, 185 pass, 0 fail |
+| `node --require <scratch preload> --test --test-name-pattern=RunGroups_ runner.test.cjs`, with four in-memory mutants of `suites.cjs` (`Date.now()`, `started = 0`, no `rmSync`, `<=`) | The results are in the table above. Each mutant except `<=` is killed by exactly one test |
+| `node --test --test-name-pattern=RunGroups_ runner.test.cjs`, 10 repeats | 0 failures |
+| `node src/godot-game/tools/verification/ac08-bindings.cjs --check` | `PASS ac08-bindings 065bf930d638 rows=612 checked=301 sourceStages=19 callers=6` |
+| `node src/godot-game/tools/verification/current-replay.cjs --check` | `PASS current-replay 57 historical, 23 changed, 22 added` |
+| `node src/godot-game/tools/verification/asset-bindings.cjs --check` | `PASS asset-bindings modules=423 valid=180` |
+| `git log -S"RunGroups_LegacyAdapters_ReportNumericTiming"` and a read of `.local/runs/game-tests/e2da2690-…/summary.json` | a094216 on 2026-11-25. Run on `ae099a9`, `status` `pass`, `clean` `false` |
+| `git status --short` before and after | Clean |
+
+### Evidence limits
+
+- The fix has not yet run on hosted CI. Nothing here observes a Linux filesystem clock. Linux behavior is inferred from the kernel's coarse inode timestamps and from the hosted failure vectors that the debug record quotes. Neither was checked again in this review.
+- The wall-clock test makes the lag happen by mocking `Date`. It does not reproduce a real coarse filesystem clock.
+- This review covers only the Node runner. No Godot launch, rendered, LAN or inspection case was run, and none is affected by the delta.
+
+**Status line:** `clean`.
+
+_Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the fix or any earlier review in this file)_
