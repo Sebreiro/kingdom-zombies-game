@@ -2006,3 +2006,99 @@ _Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-re
 - Status: clean.
 
 _Accepted by the orchestrator of `/gsd-autonomous --only 6`, not an independent reviewer._
+
+## Repair round 6 review (2026-11-29)
+
+**Reviewed revision** `c7f85ba8c0d4650f95ade1c76356f2080cbd675b` (HEAD of `feature/06-survivors-inventory-and-combat`, clean tree)
+
+**Delta range** `a4e4349..c7f85ba` (base `a4e43499d065f3519f90abfbe09dd9ee1e2c8a3f`, the commit that recorded the Run 2c focused attempt). The delta applies the D-49 addendum of 2026-11-29 and moves the two-player `lan-checks.rendered.timing` case to Phase 11. The commits are:
+
+- f68effe (R2c-1): `rendered.timing` gets `deferredTo: 11` and a `deferredReason`. `lanRows` keeps a deferred reduced case in its two-player run group (`fourParticipants`). The tests are updated.
+- 2b7809e: the D-49 addendum in 06-CONTEXT, ROADMAP Phase 11 criterion 9, REQUIREMENTS, STATE, 03-SCENARIOS, `local-testing.md` and `lan-foundation-checks.md`.
+- c7f85ba: the "Repair round 6" record in 06-RENDERED-EVIDENCE.
+
+`git diff --stat a4e4349..c7f85ba`: 13 files, 64 insertions, 21 deletions.
+
+**Depth** Deep.
+
+**Status** `issues_found`: 0 P0/P1, 0 P2, 1 P3 (RR6-01, open). D-49 and its addendum were not reopened. Commit messages were read as narration only. Every claim was checked against the source, the run reports or a command.
+
+**Reviewer** gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow at deep depth). This reviewer did not author the repair and did not perform any earlier review in this file. Severity mapping: Critical = P0/P1, Warning = P2, Info = P3.
+
+### Files reviewed (13)
+
+These are the files from `git diff --name-only a4e4349..c7f85ba`. The review also read their callers and consumers:
+
+- `game-tests/catalog.cjs` (`select`, `validateCatalog`, `fourPlayerRow`)
+- `game-tests/check.cjs` (`repairFailures`, `repairOptions`)
+- `game-tests/suites.cjs` (`renderedLan`)
+- `lan-checks/catalog.cjs` (`expand`, `variant`, `planned`, `runnable`)
+- `lan-checks/check.cjs` (`select`, `repairIds`)
+- `lan-checks/scenarios.cjs` (`g3`, `timed`, `batches`, `run`)
+- `lan-checks/evidence.cjs` (`verifyCompletion`)
+- the 06-25-PLAN `<verify>` scripts
+
+The files reviewed:
+
+- `.planning/REQUIREMENTS.md`
+- `.planning/ROADMAP.md`
+- `.planning/STATE.md`
+- `.planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md`
+- `.planning/phases/06-survivors-inventory-and-combat/06-CONTEXT.md`
+- `.planning/phases/06-survivors-inventory-and-combat/06-RENDERED-EVIDENCE.md`
+- `docs/workflow/lan-foundation-checks.md`
+- `docs/workflow/local-testing.md`
+- `src/godot-game/tools/game-tests/catalog.cjs`
+- `src/godot-game/tools/game-tests/catalog.test.cjs`
+- `src/godot-game/tools/lan-checks/required-cases.json`
+- `src/godot-game/tools/lan-checks/revisions.test.cjs`
+- `src/godot-game/tools/lan-checks/selection.test.cjs`
+
+### Does the code apply the D-49 addendum faithfully?
+
+| Question | Answer | Basis |
+| --- | --- | --- |
+| Are any other cases dropped or re-grouped? | No | **Method.** The full derived catalog was dumped at base and at HEAD, and every field of all 322 rows was compared. A preload hook in the scratchpad served the base `catalog.cjs` and `required-cases.json` from `git show a4e4349:…`. <br>**Result.** Exactly four fields differ, all on `lan-checks.rendered.timing`: `status` changes from required to planned, `owner` from 3 to 11, `acceptancePhase` from 5 to undefined, and `rationale` becomes the `deferredReason`. No other row, run group or role set changes. <br>**What `fourParticipants` does.** It changes only rows that have both `deferredTo: 11` and a `phase11Variant`. Today `rendered.timing` is the only such row. `rendered.admission` has no variant and keeps `lan-checks.G3.four-player` with the challenger reason. A non-deferred reduced case was never affected by the `.four-player` suffix. |
+| Does `--failed ee17949e` select exactly 55? | Yes | **Run 1.** It holds 57 non-pass ids (39 fail, 18 blocked), and every one is a catalog id. <br>**Selection.** `repairFailures` followed by `select(mode case)` selects 55 ids. It leaves out exactly `lan-checks.rendered.timing` and `lan-checks.rendered.admission`. <br>**LAN members.** The selected lan-checks ids are `core.permissions` and the ten required rendered rows: `entry`, `browser`, `join-errors`, `profiles`, `moving-join`, `walkers`, `focus`, `guest-lifecycle`, `host-end` and `host-loss`. <br>**Verify script.** The 06-25 Task 1 script prints `required 55 planned under D-49 lan-checks.rendered.timing,lan-checks.rendered.admission newly affected 1`, as the record states. |
+| Are the groups right? | Yes | **Admission.** `lan-checks.rendered.admission` is in `lan-checks.G3.four-player`, order 5, with the four-participant challenger reason. <br>**Two-player timing.** `lan-checks.rendered.timing` is in `lan-checks.G3`, order 3. Its roles are `host` and `guest1`, and its reason is the play-group reason. <br>**Four-player timing.** `lan-checks.rendered.timing.four-player` is in `lan-checks.G3.four-player`, order 3. Its `legacyId` is `rendered.timing.four-player`. <br>**Collisions and selection.** No `runGroup/order` position collides. `--group lan-checks.G3` selects five rows and no timing row. `phase-end 6` and `full` do not select timing. <br>**At Phase 11.** `owner === 11` makes `phase-end 11` pick the case up. `renderedLan` passes `{planned: true}`, so the two-player and four-player timing rows can both run there. |
+| Does the standalone runner agree? | Yes | **Selection.** `--all` and `--group rendered` report `deferred: ['rendered.timing', 'rendered.admission']`. `--case` rejects `rendered.timing` with `SELECTION_PLANNED`. `repairIds` defers it. <br>**Completion.** `verifyCompletion` uses `runnable`, so it no longer requires timing. <br>**Manifest validation.** `validate` still sees `status: 'required'` in the manifest row, as it does for admission. <br>**Inherited fields.** The four-player variant inherits the base `deferredReason` through `variant()`. Only `lanRows` reads `deferredReason`, and `fourPlayerRow` overrides `rationale`, so the inherited value is never shown. <br>**No dependency on timing.** `g3` reforms the peers before every non-moving-join case when they are not ready. `focus`, `guest-lifecycle`, `host-end` and `host-loss` therefore do not depend on `timed` having run. |
+| Do the tests fail on the old code? | Yes | **Old `catalog.cjs`, new manifest.** `RenderedLan_DevelopmentPc_…` fails (`actual 'lan-checks.G3.four-player', expected 'lan-checks.G3'`), so the `lanRows` fix is pinned. <br>**Old manifest.** These fail: the exact-count test (`11` against `10`), `RenderedLan_…`, `RepairFailures_PlannedCaseInPreviousReport_…` and `Select_DeferredAdmissionAndTimingBeforePhase11_…`, together with the revisions fixture's `completed.deferred`. <br>**Fixture rename.** The revisions fixture renames `rendered.timing` to `runner.control-timing`. That row now carries `deferredTo` too, so its final `--all` leaves it out. The expectation `['runner.control-timing', 'rendered.admission']` is correct, and the remaining control rows still exercise completion. |
+| Do the doc claims hold? | All but RR6-01 | **Run figures.** Run 2c `dfc8ed01` shows a 645.3 ms bracket and guest1 holding revision 94 from 8294 ms to 8828 ms, which is 534 ms. Diagnostic `b4063a15` passed at 116.9–148.3 ms. Run 2b `2ce08000` shows gaps up to 533 ms, and `ef271886` a 565 ms bracket. Each figure matches 06-RENDERED-EVIDENCE. <br>**Old-code claim.** The "would have moved into … `lan-checks.G3.four-player.four-player`" claim was reproduced with the base `lanRows`. <br>**No-window run.** Report `36b44096` is on `2b7809e` with `sourceChanged` false, 23 of 23 passed, from 03:52:42Z to 04:00:36Z, and its ids are the ones listed. <br>**Bindings.** The three binding `--check` modes pass (see below). <br>**Docs.** `lan-foundation-checks.md:34` now matches `split` for `--all` and `--group`. |
+
+### Findings
+
+| ID | Severity | File:line | Problem | Failure scenario | Fix |
+| --- | --- | --- | --- | --- | --- |
+| RR6-01 | P3 (Info) | `.planning/phases/06-survivors-inventory-and-combat/06-25-PLAN.md:47` | The plan's own D-49 amendment still says that `--failed` against `ee17949e` "now leaves it [`rendered.admission`] to Phase 11, so a complete focused attempt reruns 56 of the 57". After f68effe a complete attempt reruns 55, because `rendered.timing` is excluded too. The repair round 6 record lists the docs it changed and says why 06-SCENARIOS and the `check.cjs` comment did not need to change. It does not mention 06-25-PLAN, the plan that governs Run 2d. The plan's must-haves (lines 20, 107, 134, 148) and both verify scripts state the exclusion generically, so they are still correct. | The Run 2d executor reads the 06-25 objective and expects 56 run-1 ids. `--failed` selects 55, and the Run 2d record reports 55 of 55. A reader who checks the record against the plan sees a one-case shortfall. To close it, they could force `lan-checks.rendered.timing` back in (`--case` rejects it with `SELECTION_PLANNED`), or ask whether a case was silently dropped. The verify script would still pass, because it prints both excluded ids. So no gate passes wrongly. The plan and the record disagree. | Reword line 47 to say that D-49 and its addendum plan `lan-checks.rendered.admission` and `lan-checks.rendered.timing`, so a complete focused attempt reruns 55 of the 57. Alternatively, drop the count and keep the generic catalog-bound rule. |
+
+### Notes (not findings)
+
+- **N1** The D-49 exclusion in both verify scripts still follows any catalog row that is planned, has an owner after 6 and has a D-49 rationale (re-review N1 of rounds 4–5). The addendum relies on this. Timing qualifies because its `deferredReason` cites "06-CONTEXT D-49", and the script prints both excluded ids.
+- **N2** The two-player `rendered.timing` is now the only reduced case that is itself planned. A future reduced case that gains `deferredTo` would also stay in its two-player group. No test covers a deferred reduced case in G2 or G4, and today none exists.
+- **N3** No required Phase 6 rendered case now measures the 250 ms limit of 03-SPEC AC-07. This is the content of the creator decision. It is recorded here only so that 06-15 and Phase 11 do not read a Phase 6 pass as covering AC-07.
+
+### Checks actually run
+
+| Command | Result |
+| --- | --- |
+| `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs src/godot-game/tools/game-tests/*.test.cjs src/godot-game/tools/lan-checks/*.test.cjs` | 183 tests, 183 pass, 0 fail |
+| The same `catalog.test.cjs`, `selection.test.cjs` and `revisions.test.cjs` under a preload hook (scratchpad only) that serves the base `catalog.cjs`, the base `required-cases.json` or both | Old `catalog.cjs`: 1 fail (the run-group assertion). Old manifest: 7 fail, including the four tests named above. Some revisions-fixture failures under this hook come from the hook serving old bytes to hash checks. With both old files: 7 fail |
+| The two 06-25-PLAN `<automated>` scripts, extracted verbatim and run from the worktree root | Script 1: exit 0, `run 2 recorded a0e0ad44-… fail required 55 planned under D-49 lan-checks.rendered.timing,lan-checks.rendered.admission newly affected 1`. Script 2: exit 1, `FAIL no passing line` (expected; no focused pass is recorded yet) |
+| Scratch script: `repairFailures` and `select(mode case)` against run `ee17949e`, the lan-checks row table, the run groups, and the `phase-end 6` and `group lan-checks.G3` selections | 57 non-pass ids, 55 selected, timing and admission left out. Groups as in the table above |
+| Full derived-catalog field diff, base against HEAD and old `lanRows` against HEAD | Base against HEAD: 4 field differences, all on `lan-checks.rendered.timing`. Old `lanRows` against HEAD: timing's group and reason, and the `G3.four-player.four-player` group |
+| `node src/godot-game/tools/verification/ac08-bindings.cjs --check` | `PASS ac08-bindings c7f85ba8c0d4 rows=612 checked=301 sourceStages=19 callers=6` |
+| `node src/godot-game/tools/verification/current-replay.cjs --check` | `PASS current-replay 57 historical, 23 changed, 22 added` |
+| `node src/godot-game/tools/verification/asset-bindings.cjs --check` | `PASS asset-bindings modules=423 valid=180` |
+| Node read of `.local/runs/game-tests/36b44096-…/summary.json` | Revision `2b7809e`, `pass`, `sourceChanged` false, mode `case`, 23 of 23 passed |
+| `git status --short` before and after | Clean |
+
+### Evidence limits
+
+- This review covers source, the planning claims, the Node unit tests, the verify scripts and the binding checks. No Godot launch, rendered, LAN or inspection case was run.
+- No run has yet executed the 55-id `--failed` selection (Run 2d) or the standalone `--group rendered` without timing. The grouping and deferral are confirmed by code reading, derived-catalog diffs and unit tests, not by observed runs.
+- The creator's 2026-11-28 chat statement quoted in the addendum was not independently available. It is taken as the recorded creator decision, as instructed.
+- This review does not replace the 06-25 focused attempt, the 06-15 fresh full selected-set run or the human qualitative components.
+
+**Status line:** `issues_found` (RR6-01, P3, open).
+
+_Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the repair or any earlier review in this file)_
