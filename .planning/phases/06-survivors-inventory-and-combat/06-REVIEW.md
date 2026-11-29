@@ -1775,3 +1775,124 @@ _Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-re
 - Status: clean.
 
 _Accepted by the orchestrator of `/gsd-autonomous --only 6`, not an independent reviewer._
+
+## Repair rounds 4–5 review (2026-11-29)
+
+**Reviewed revision** `238cad15923f39e138e19fcb4c5146c96c21bb03` (clean tree)
+
+**Fix-delta range** `89f2c4f..238cad1` (base `89f2c4ff4494e621ce85ae2c53f1b816609fc687`). The delta covers repair rounds 4 and 5 of plan 06-25:
+
+- Round 4: 5fc5ebb (R2b-1, solo pouch close and preview predicates), febc674 (R2b-2, focus sink first hide), 56b0c88 (R2b-6, named window-slot covers and challenger retirement), d061130 (R2b-3 moving host focus and window-message join, R2b-4/R2b-5 diagnostics), a417d73 (tests), c0e796b (record).
+- Round 5 (creator decision D-49): 6b9b8c3 (host and one guest in the manifest, catalog and `phase06.lan`, walkers in turns, `rendered.admission` deferred, `.four-player` variants, role batches, `--failed` planned filter), 21eb98a (tests), 7697876 (D-49 docs), fa48ddf (guest1 as the lost guest), 238cad1 (record).
+
+`git diff --stat 89f2c4f..238cad1`: 24 files, 978 insertions, 274 deletions.
+
+**Depth** Deep.
+
+**Status** `issues_found`: 0 P0/P1, 1 P2 (RR4-01) and 3 P3 (RR4-02 to RR4-04), all open.
+
+- **D-49.** Every case that runs on the development PC implements it as decided. Walkers walk one at a time by focused physical input, the two-role manifest rows and catalog rows agree, and the admission case is planned.
+- **Fail-closed paths.** The repair filter, slot covers, role batches, terminal validation, sink hide and pouch close all fail closed where this review could trace them.
+- **Where the defects are.** The defects concern the planned Phase 11 forms and two reduced checks that can no longer fail.
+- **Method.** Commit messages were read as narration only. Every claim was checked against the source.
+
+**Reviewer** gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow at deep depth). This reviewer did not author the repairs and did not perform any earlier review in this file. Severity mapping: Critical = P0/P1, Warning = P2, Info = P3.
+
+### Files reviewed (17)
+
+These are the files from `git diff --name-only 89f2c4f..238cad1`, without `.planning/`. The review also read their callers and consumers:
+
+- `game-tests/suites.cjs` (`renderedLan`)
+- `game-tests/scenario-group.cjs` (`selectedCases`)
+- `lan-checks/check.cjs` (`select`, `--failed`, `main`)
+- `lan-checks/catalog.cjs` (`validate`)
+- `lan-checks/evidence.cjs` (`reconcile`)
+- `tests/scenarios/phase06-rendered.cjs` (`after`, `committed`, `choose`, `drag`, `explainPress`)
+
+It also read the planning changes for what they claim about the code: REQUIREMENTS, ROADMAP, STATE, 03-SCENARIOS, 06-CONTEXT D-49, 06-SCENARIOS, and the "Run 2b", "Repair round 4" and "Repair round 5" sections of 06-RENDERED-EVIDENCE.
+
+- `docs/workflow/lan-foundation-checks.md`
+- `docs/workflow/local-testing.md`
+- `src/godot-game/tests/scenarios/phase06-drivers.test.cjs`
+- `src/godot-game/tests/scenarios/phase06-headless.cjs`
+- `src/godot-game/tests/scenarios/phase06-lan.cjs`
+- `src/godot-game/tests/scenarios/phase06-solo.cjs`
+- `src/godot-game/tools/game-tests/catalog.cjs`
+- `src/godot-game/tools/game-tests/catalog.json`
+- `src/godot-game/tools/game-tests/catalog.test.cjs`
+- `src/godot-game/tools/game-tests/check.cjs`
+- `src/godot-game/tools/game-tests/runner.test.cjs`
+- `src/godot-game/tools/gameplay-checks/windows-input.ps1`
+- `src/godot-game/tools/lan-checks/network.cjs`
+- `src/godot-game/tools/lan-checks/rendered.cjs`
+- `src/godot-game/tools/lan-checks/required-cases.json`
+- `src/godot-game/tools/lan-checks/scenarios.cjs`
+- `src/godot-game/tools/lan-checks/terminal.cjs`
+
+### Per-area verification
+
+- **`--failed` and the planned filter.**
+  - **What is dropped.** `repairFailures` (`check.cjs:76-79`) drops a failed or blocked row only when the current catalog holds the same ID with `status: 'planned'`.
+  - **What is kept.** A required case is always kept. An unknown ID is kept and then fails `select` with `SELECTION_CASE`. If every failure is planned, `select` receives an empty value and fails. No required case can be dropped silently.
+  - **How the drop is recorded.** The dropped planned IDs appear in `omitted` with the generic planned reason. They are not marked as previous failures (note N1).
+- **Selector and owners.** Deferred and variant rows get `owner: 11` and `status: 'planned'`, with no `acceptancePhase` (`catalog.cjs:203-209,231-245`). `select` excludes them in every mode, and case mode rejects them with `SELECTION_PLANNED`. The run orders in `lan-checks.G3.four-player` are unique (1–7), so `CATALOG_RUN_ORDER` holds.
+- **Window-slot covers.**
+  - **Slot choice.** `windowSlot` takes a free slot first. It then needs an integer cover in range, or it fails with `WINDOW_SLOT_EXHAUSTED` or `WINDOW_SLOT_COVER` (`network.cjs:58-63`).
+  - **Cover rules.** `claimWindowSlot` refuses a third window in a slot (`:84-90`). `extra()` resolves the cover from a live peer's own `windowSlot` (`scenarios.cjs:82-83`).
+  - **Retirement.** `retire()` waits for exit code 0. `close()` quits the newest extras first.
+  - **Development PC.** No reachable path launches a fifth live peer. G2 has at most three peers, and G3/G4 have the host, guest1 and one replacement.
+- **Role sets and set switching.**
+  - **Batches.** `batches()` requires `host` first, at least two roles and distinct roles.
+  - **Reuse.** A G4 batch reuses only an unclosed G3 state with the same role key whose peers are all alive. Any other new set first shuts every live set (`scenarios.cjs:408-439`).
+  - **Closing.** `shut` marks a state closed before closing it, so `finally` does not close it twice. A close failure invalidates that set's results.
+- **Terminal loss.** Production validation accepts only `rendered.host-loss` with `host`, or `rendered.guest-lifecycle` with `guest1` or `guest2`. It also checks the PID, nonce, declaration time and intentional kill (`terminal.cjs:17-27`). The two-role case loses `state.peers[min(2,count-1)]`, which is guest1. The replacement keeps the role `guest1` and has no expected loss.
+- **Walkers in turns.**
+  - **Input.** Each turn focuses the walker and holds D by physical `SendInput`. That is the default of `r.nativeKey`, which goes through `foreground.cjs`. The turn waits until the focused walker reports direction 1.
+  - **Speed.** Over at least 1000 ms of actor time from its first authoritative advance, the turn requires a displacement of 2.85–3.15 subunits per ms.
+  - **Other actors.** No other actor may move between the turn start and the end of the measured window.
+  - **Stop and arrival.** The host must accept the walker's `Direction 0` intent, and the authoritative position must rest for 100 ms. Every peer must then show that exact position, visible and inside its camera (`scenarios.cjs:211-249`).
+  - **Provenance.** `physicalInputCredit: true` is true for this path, and `simultaneousPhysicalInputCredit: false` is kept. A failed turn releases D.
+- **Moving join.**
+  - **Order.** The guest prepares a keyboard-focused `Browser/JoinAddress`, and the host takes the foreground. The host must be focused with direction 1 before `before` is read.
+  - **Join.** The join is a window-message Enter, so the host keeps the foreground. `after > before` is read after the guest is ready (`scenarios.cjs:284-307`).
+  - **Credit.** The result records `joinDelivery` with `physicalInputCredit: false`, and the movement keeps its synthetic provenance. Neither `reconcile` nor the catalog gives either one physical credit.
+  - **Failure.** A lost GUI focus or an unhandled Enter times out at `moving admission`, so the case fails closed.
+- **Focus sink.** The script creates the handle and calls `ShowWindow(handle, SW_HIDE)` before `Show()`. `SINK_POINT_NOT_OWNED` now reports visibility (`gameplay-checks/windows-input.ps1:120-136`). A repeated focus cycle in the same driver makes only a redundant hide. The Win32 first-`ShowWindow` substitution rests on the round-4 reproduction and was not observed again here.
+- **Solo pouch close.**
+  - **Close step.** `choose` clicks the single visible, enabled `CloseBag_<pouch>`. The wait reads only the latest draw, so a draw from before the click, with the pouch still open, cannot satisfy it. A missed click times out.
+  - **Preview.** The new `shaped` predicate never reads the size of a missing preview, and `explainPress` reports the press on failure (`phase06-solo.cjs:140-160`).
+- **Two-role reductions.**
+  - **Cases checked.** The `phase06.lan` cases `population`, `conflicts` and `succession` check their reduced forms as the case inventory says. So do the lan-checks cases `browser`, `moving-join`, `walkers`, `timing` (8 rows and a 4-row stopped matrix in `reconcile`), `focus`, `guest-lifecycle`, `host-end` and `host-loss`. RR4-03 and RR4-04 are the exceptions.
+  - **Headless case.** `phase06.headless.lan-privacy` still requires four participants (`phase06-headless.cjs:463`), so the relaxed `privacy` count does not weaken the headless case.
+
+### Findings
+
+| ID | Severity | File:line | Problem | Failure scenario | Fix |
+| --- | --- | --- | --- | --- | --- |
+| RR4-01 | P2 (Warning) | `src/godot-game/tools/game-tests/catalog.cjs:231-245`, `src/godot-game/tools/game-tests/suites.cjs:151,167`, `src/godot-game/tools/lan-checks/scenarios.cjs:127,143`, `src/godot-game/tools/lan-checks/required-cases.json` (`phase11Variant` blocks), `src/godot-game/tools/game-tests/catalog.test.cjs:100` | The lan-checks `.four-player` catalog rows declare four roles (or four hosts) but cannot run them. `fourPlayerRow` keeps the base row's `legacyId`, and the test at `catalog.test.cjs:100` requires that. `renderedLan` selects manifest rows by `legacyId` and maps results back by `legacyId`. No code reads `phase11Variant` outside the catalog. The lan-checks runner never sees `phase11Variant.roles`, `hosts`, `imagesByRole` or `screensByRole`. `item.hosts` is never set on a manifest row, so the `hosts>1` branch of `rendered.browser` cannot run. `phase06.lan` handles this correctly through `rolesFor`, but the lan-checks variants do not. The claim in 06-RENDERED-EVIDENCE "Repair round 5" and D-49, that each variant is "the same steps with four roles", is false for the nine lan-checks variants. | ROADMAP Phase 11 criterion 9 names these IDs as the four-player proof. When Phase 11 makes `lan-checks.rendered.timing.four-player` required, the runner dispatches `rendered.timing` with `host, guest1`. `evidence.reconcile` checks it against the two-role manifest row, which needs 8 timing rows, not 48. The `.four-player` ID then records a pass without four players. `rendered.browser.four-player` likewise passes after discovering one host, and `walkers.four-player` passes after two walkers. Nothing fails. This was inferred from the dispatch code. No Phase 11 run exists. | Give each variant its own dispatch identity, for example `legacyId: item.id + '.four-player'`. Make the lan-checks `select`/`run` path materialize `{...item, ...item.phase11Variant}` for that ID, as `phase06-lan.cjs` does with `rolesFor`. Replace the `legacyId` equality test with one that runs the variant through `select` and checks four roles, `hosts: 4` for `browser`, and the four-role `imagesByRole` for `timing`. Until then, correct the "same steps with four roles" claim. |
+| RR4-02 | P3 (Info) | `src/godot-game/tools/lan-checks/required-cases.json:1478,1535`, `src/godot-game/tools/lan-checks/catalog.cjs:12`, `src/godot-game/tools/lan-checks/check.cjs:15,64`, `docs/workflow/lan-foundation-checks.md:34` | `rendered.admission` gets `deferredTo: 11` but keeps `status: "required"`. Only the game-tests catalog derivation reads `deferredTo`. The standalone Phase 3 runner still requires the case (`validate` requires `status==='required'` for every row) and selects it in `--all`, `--group rendered` and `--failed`. `--verify-completion` still requires it. `lan-foundation-checks.md:34` says that `rendered.admission` is a planned Phase 11 case. The same paragraph documents `--group rendered` as a usage. | `node src/godot-game/tools/lan-checks/check.cjs --group rendered` on the development PC runs admission. `batches()` gives it its own `G3-4-peer` set: host, guest1, guest2, guest3, then the capacity, race and duplicate challengers. That is up to seven windows, against D-49 part 2 ("every rendered on-screen LAN case on the development PC runs a host and one guest"). Its failure then fails the standalone report, and a `--failed` repair reruns it. This case fails closed. It does not pass falsely. It does contradict the decision and the documentation. | In the lan-checks `select`, exclude rows with `deferredTo` from `--all`, `--group` and `--failed`, and reject them in `--case` (or keep `status` and `deferredTo` consistent and accept `planned` in `validate`). Exclude them from `verifyCompletion`'s required set, with a stated omission. Alternatively, state in `lan-foundation-checks.md` that the standalone runner still runs admission. |
+| RR4-03 | P3 (Info) | `src/godot-game/tests/scenarios/phase06-lan.cjs:253-261`, `.planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md:38` | In the two-role `phase06.lan.succession`, the Previous and teammate-list steps cannot fail. After Next, the host already follows `order[0]`, the only teammate. `prior` waits only for a draw after the pre-click frame on which the host follows `order.at(-1)`, which is the same teammate. `chosen` passes no minimum frame, and its predicate (following `target`, Respawn enabled, `choicesMatch`) is already true before the list click is handled. The saved scenario still says "follow the only teammate via Next/Previous/list". The case inventory does not say that these two steps no longer prove anything. | A regression that makes `PreviousTeammate` or the `Teammate_<slot>` buttons do nothing in the spectator card passes `phase06.lan.succession` on the development PC. The record still holds `succession-previous` and `succession-chosen` images as if each control had acted. Only the planned Phase 11 variant, which has three teammates, can catch the regression. | Assert that each click was handled, for example by a press receipt or a follow-selection sequence that increases after the click's frame. Pass the click's frame as `chosen`'s minimum frame. Otherwise, mark both images as non-distinguishing in the two-role form and say so in 06-SCENARIOS and the case inventory. |
+| RR4-04 | P3 (Info) | `src/godot-game/tests/scenarios/phase06-lan.cjs:200-201` | The new assertion "only the winner's committed total changes" cannot fail. `committed` starts each peer at `money(originals[index].draw.input)`, and only `first` is ever updated. `at(peer)` is `originals[state.peers.indexOf(peer)]`, so for every other peer the two sides are the same value from the same draw. The real check is the `final` predicate `money(row) === committed.get(peer)`. The replaced `assert.equal(committed.get(host), …)` had the same flaw. | If the guest's withdrawal also applied, `committed` would still hold its original total, so this assertion passes. Only the `final` pictures would time out. The assertion's message names a property that it does not check. A reader of the record or the test could believe the property is checked twice. | Remove the assertion, or compare each non-winner's `money` in its `final` draw with its original draw: `final[state.peers.indexOf(peer)].draw.input`. |
+
+### Notes and questions (not findings)
+
+- **N1** The plan's `omitted` list includes a `--failed` run's dropped planned IDs, but they are not identified as previous failures. A reader of `selection.json` cannot tell from it that `lan-checks.rendered.admission` failed in `ee17949e`. The open item in "Repair round 5" already covers the effect on the 06-25 Task 2 count of 57. A `repairDeferred` list in the plan would make it explicit.
+- **N2** `lostGuests` accepts guest1 and guest2 for either form. A four-player variant that wrongly killed guest1 would still validate. Only the harness declares expected losses, so the effect is limited.
+- **N3** In `walkTurn`, the other actors are checked for stillness only at the two ends of the measured walk window. They are not checked during the stop and the arrival waits. If an actor moved during those waits and returned to the same position, the check would miss it. No such movement is plausible while their windows are unfocused.
+- **N4** The two-role `conflicts` gives the authority host the winning withdrawal, so the loser's stale cell is likely corrected before its click (`staleCell` false, no denial receipt). The case still requires no duplicate and a corrected cell, as its saved row allows. The exact race stays with the headless companion.
+
+### Checks actually run
+
+| Command | Result |
+| --- | --- |
+| `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs src/godot-game/tools/game-tests/*.test.cjs src/godot-game/tools/lan-checks/*.test.cjs` | 174 tests, 174 pass, 0 fail |
+| Node read of `game-tests/catalog.json` for the `phase06.lan` and `.four-player` rows | Two-role rows required with owner 6, four-role variants planned with owner 11 |
+| `git status --short` before and after | Clean |
+
+### Evidence limits
+
+- This review covers source, the planning claims and the Node unit tests. No Godot launch, rendered, LAN or inspection case was run. In particular, this reviewer observed no walkers, moving-join, focus-sink or solo inventory run. The round 4–5 diagnostic runs in 06-RENDERED-EVIDENCE used a diagnostic review record and are not phase evidence.
+- RR4-01 and RR4-02 are inferred from the dispatch and selection code. Neither was executed. The first-`ShowWindow` behaviour behind the sink fix rests on the round-4 reproduction.
+- This review does not replace the 06-15 fresh full selected-set run or the human qualitative components.
+
+_Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the repairs or any earlier review in this file)_
