@@ -123,7 +123,7 @@ test('committed metadata closure validates original review and completion withou
   const f=fixture(t),original=fs.readFileSync(path.join(f.root,f.index.finalReport.path)),review=fs.readFileSync(path.join(f.root,f.gate.review.report.path));
   const current={...f.identity,revision:f.closure};
   const completed=e.verifyCompletion(f.root,f.index,f.cases,current);
-  assert.equal(completed.testedRevision,f.tested);assert.deepEqual(completed.deferred,['rendered.admission']);
+  assert.equal(completed.testedRevision,f.tested);assert.deepEqual(completed.deferred,['runner.control-timing','rendered.admission']);
   assert.equal(r.relation(f.root,f.reviewed,f.closure,f.identity.input).execution,'original');
   assert.deepEqual(fs.readFileSync(path.join(f.root,f.index.finalReport.path)),original);
   assert.deepEqual(fs.readFileSync(path.join(f.root,f.gate.review.report.path)),review);

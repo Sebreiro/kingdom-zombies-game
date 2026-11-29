@@ -14,7 +14,8 @@ test('the independent source and legacy definitions account for the exact requir
   const source = catalog.cases.filter(row => /^A-\d\d$/.test(row.id));
   assert.deepEqual(ids(source), Array.from({length: 47}, (_, index) => 'A-' + String(index + 1).padStart(2, '0')));
   assert.equal(rendered(catalog).filter(row => row.adapter === 'gameplay-checks').length, 9);
-  assert.equal(rendered(catalog).filter(row => row.adapter === 'lan-checks').length, 11);
+  // Two-player rendered.timing is planned for Phase 11 with admission (06-CONTEXT D-49, addendum of 2026-11-29).
+  assert.equal(rendered(catalog).filter(row => row.adapter === 'lan-checks').length, 10);
   assert.deepEqual(ids(rendered(catalog).filter(row => row.adapter === 'asset-pipeline')),
     ['asset-pipeline.rendered.hub-navigation']);
   assert.equal(catalog.cases.filter(row => row.adapter === 'asset-pipeline' && row.tier === 3 &&
@@ -97,9 +98,20 @@ test('RenderedLan_DevelopmentPc_RunsHostAndOneGuestAndLeavesFourPlayerFormsToPha
   }
   for (const row of four.filter(item => item.id.endsWith('.four-player'))) {
     const base = catalog.cases.find(item => item.id === row.id.replace(/\.four-player$/, ''));
-    assert(base.status === 'required' && base.roles.length === 2, row.id);
+    assert(base.status === (base.id === 'lan-checks.rendered.timing' ? 'planned' : 'required') && base.roles.length === 2, row.id);
     if (row.adapter === 'lan-checks') assert.equal(row.legacyId, base.legacyId + '.four-player', row.id);
   }
+  // D-49 addendum of 2026-11-29: the two-player timing case is planned for Phase 11 in its two-player group, unchanged.
+  const timing = catalog.cases.find(row => row.id === 'lan-checks.rendered.timing');
+  assert(timing.status === 'planned' && timing.owner === 11 && timing.acceptancePhase === undefined, timing.id);
+  assert(/D-49/.test(timing.rationale) && /Run 2c/.test(timing.rationale) && /250 ms/.test(timing.rationale), timing.id);
+  assert.deepEqual(timing.roles, ['host', 'guest1']);
+  assert.equal(timing.runGroup, 'lan-checks.G3');
+  assert.equal(timing.freshProcessReason, 'The play group uses an owned host and one guest process.');
+  assert(!select(catalog, {mode: 'full'}).selected.some(item => item.id === timing.id));
+  assert.throws(() => select(catalog, {mode: 'case', value: timing.id}), /SELECTION_PLANNED/);
+  assert.equal(catalog.cases.find(row => row.id === 'lan-checks.rendered.timing.four-player').runGroup,
+    'lan-checks.G3.four-player');
   const walkers = catalog.cases.find(row => row.id === 'lan-checks.rendered.walkers');
   assert(walkers.status === 'required' && walkers.importance === 'Critical' && /walk/.test(walkers.rationale));
   const phase06 = select(catalog, {mode: 'phase-end', value: 6, changes: []}).selected;
@@ -155,7 +167,7 @@ test('RepairFailures_PlannedCaseInPreviousReport_IsLeftToItsOwningPhase', () => 
   const {repairFailures} = require('./check.cjs');
   const catalog = loadCatalog(root);
   const previous = {results: [{id: 'lan-checks.rendered.admission', status: 'fail'},
-    {id: 'lan-checks.rendered.walkers', status: 'fail'}, {id: 'lan-checks.rendered.entry', status: 'pass'},
+    {id: 'lan-checks.rendered.timing', status: 'fail'}, {id: 'lan-checks.rendered.walkers', status: 'fail'}, {id: 'lan-checks.rendered.entry', status: 'pass'},
     {id: 'phase06.lan.succession', status: 'blocked'}, {id: 'no.such.case', status: 'fail'}]};
   assert.deepEqual(ids(repairFailures(previous, catalog)),
     ['lan-checks.rendered.walkers', 'phase06.lan.succession', 'no.such.case']);

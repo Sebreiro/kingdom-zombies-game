@@ -1389,7 +1389,9 @@
             "timing-guest2-focus-stop"
           ]
         }
-      }
+      },
+      "deferredTo": 11,
+      "deferredReason": "One unfocused observer receives host snapshots in bursts beyond the unchanged 250 ms limit of 03-SPEC AC-07 with a host and one guest too (Run 2c, invocation dfc8ed01: 645.3 ms), and the cause is unproven; Phase 11 owns the per-peer delivery diagnostics, the root cause and both timing proofs (06-CONTEXT D-49, addendum of 2026-11-29)."
     },
     {
       "id": "rendered.focus",

@@ -194,16 +194,18 @@ function gameplayRows(manifest) {
 }
 
 // Rendered LAN on the development PC runs a host and one guest (06-CONTEXT D-49). A case that needs more participants is
-// planned for Phase 11 (deferredTo 11), and a reduced case keeps its four-player form as a planned Phase 11 variant.
+// planned for Phase 11 (deferredTo 11), and a reduced case keeps its four-player form as a planned Phase 11 variant. A
+// reduced case can itself be deferred (two-player timing, D-49 addendum of 2026-11-29); it keeps its two-player group.
 function lanRows(manifest) {
   return manifest.cases.flatMap((item, index) => {
     const rendered = item.needsGameWindow;
     const native = item.implementation === 'native-headless';
     const critical = criticalSmoke.has('lan-checks.' + item.id);
     const deferred = item.deferredTo === 11;
+    const fourParticipants = deferred && !item.phase11Variant;
     const row = legacy('lan-checks', deferred ? 11 : 3, item, {
       status: deferred ? 'planned' : 'required',
-      runGroup: native ? 'lan-checks.headless.' + item.id : 'lan-checks.' + item.runGroup + (deferred ? '.four-player' : ''),
+      runGroup: native ? 'lan-checks.headless.' + item.id : 'lan-checks.' + item.runGroup + (fourParticipants ? '.four-player' : ''),
       order: native ? 1 : rendered ? item.order : index + 1,
       acceptancePhase: rendered && !deferred ? 5 : undefined,
       tier: rendered ? 3 : native ? 2 : 1,
@@ -219,7 +221,7 @@ function lanRows(manifest) {
       freshProcessReason: native ? item.freshProcessReason ?? lanHeadlessIsolation[item.id] :
         !rendered ? undefined : item.runGroup === 'G2' ?
         'Discovery and browser errors use roles and state distinct from live multiplayer play.' :
-        deferred ? 'The four participants and their challengers need four owned processes and further challenger processes.' :
+        fourParticipants ? 'The four participants and their challengers need four owned processes and further challenger processes.' :
         item.runGroup === 'G4' ? 'Reuse live G3 peers if present. An isolated G4 replay needs a fresh host and guest.' :
         'The play group uses an owned host and one guest process.'
     });
