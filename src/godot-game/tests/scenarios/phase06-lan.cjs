@@ -128,6 +128,11 @@ async function withdraw(state, peer, point, frames) {
 }
 
 const money = row => row.phase06.Views.status.Header.Hud.Money;
+
+// Every role but the winner shows in its final picture the carried total of its picture from before the conflict.
+// Both lists hold one picture per peer, in peer order.
+const othersUnchanged = (peers, winner, before, after) => peers.every((peer, index) => peer === winner
+  || money(after[index].draw.input) === money(before[index].draw.input));
 const quick = (frames, before) => native.receiptsAfter(frames, before)
   .filter(({entry}) => entry.kind === 'quick' && entry.replayed === false).map(({row, entry}) => ({frame: row.frame,
     ...entry}));
@@ -197,8 +202,7 @@ async function conflicts(state, id) {
     && !nearby(row).some(entry => entry.Kind === 'Stash'));
   const final = await allPictures(state, 'conflict-current', (row, _, peer) => formed(row, session, count)
     && money(row) === committed.get(peer) && (external(row)?.Rows ?? []).every(entry => entry.Id !== source.Id));
-  assert(state.peers.filter(peer => peer !== first).every(peer => committed.get(peer) === money(at(peer).draw.input)),
-    'only the winner\'s committed total changes');
+  assert(othersUnchanged(state.peers, first, originals, final), 'only the winner\'s committed total changes');
   return run.finish(state, id, state.peers, start,
     {source, winnerReceipt, winnerPress, winner, before, resting, staleCell, denial, loserPress, corrected,
       observedStale, laterReceipts,
@@ -382,5 +386,5 @@ const bodies = {population, conflicts, succession};
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
   close: run.close, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
     .map(([name, body]) => ['phase06.lan.' + name + suffix, state => body(state, 'phase06.lan.' + name + suffix)])))),
-  helpers: {rosterMatches, spread, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor}};
+  helpers: {rosterMatches, spread, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor, othersUnchanged}};
 

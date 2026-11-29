@@ -476,6 +476,21 @@ test('Conflicts_StaleCell_DecidedFromTheRestingDraw', () => {
   assert.doesNotMatch(source, /staleCell = before\./, 'a draw sampled before the pointer moved cannot decide it');
 });
 
+test('OthersUnchanged_LoserTotalChangedAfterConflict_IsRejected', () => {
+  const {othersUnchanged} = require('./phase06-lan.cjs').helpers;
+  const picture = Money => ({draw: {input: {phase06: {Views: {status: {Header: {Hud: {Money}}}}}}}});
+  const [host, guest] = [{role: 'host'}, {role: 'guest-1'}];
+  const before = [picture(10), picture(4)];
+  assert.equal(othersUnchanged([host, guest], host, before, [picture(13), picture(4)]), true,
+    'the winner alone gains the withdrawn quantity');
+  assert.equal(othersUnchanged([host, guest], host, before, [picture(13), picture(7)]), false,
+    'a loser whose withdrawal also applied is caught against its own total before the conflict');
+  assert.equal(othersUnchanged([host, guest], guest, before, [picture(10), picture(7)]), true);
+  const source = fs.readFileSync(lanFile, 'utf8');
+  assert.match(source, /assert\(othersUnchanged\(state\.peers, first, originals, final\),/);
+  assert.doesNotMatch(source, /committed\.get\(peer\) === money\(at\(peer\)/, 'the old check compared a total with itself');
+});
+
 test('SoloHandover_Spans_ReadWithoutGaps', () => {
   const source = fs.readFileSync(soloFile, 'utf8');
   assert.match(source, new RegExp(String.raw`function since\(peer, previousDraw\) \{\s*const span = `
