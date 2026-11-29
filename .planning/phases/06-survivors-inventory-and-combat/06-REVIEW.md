@@ -2102,3 +2102,11 @@ The files reviewed:
 **Status line:** `issues_found` (RR6-01, P3, open).
 
 _Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the repair or any earlier review in this file)_
+
+## Orchestrator acceptance of the repair round 6 review (2026-11-29)
+
+- **RR6-01 (P3): resolved.** 06-25-PLAN.md's D-49 amendment paragraph now names the 2026-11-29 addendum, both excluded ids (`lan-checks.rendered.admission` and the two-player `lan-checks.rendered.timing`) and the 55-of-57 count. Planning text only; the must-haves and both verify scripts were already general and unchanged.
+- The review's notes (exclusion follows any D-49-planned row; no test for a deferred four-player-variant case in G2/G4; no required Phase 6 rendered case measures the 250 ms AC-07 limit, per D-49) go to 06-25-SUMMARY open items.
+- Status: clean.
+
+_Accepted by the orchestrator of `/gsd-autonomous --only 6`, not an independent reviewer._
