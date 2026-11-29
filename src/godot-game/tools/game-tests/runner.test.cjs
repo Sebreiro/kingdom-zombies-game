@@ -286,6 +286,51 @@ test('RunScenarios_SelectedRows_OpenContextCarriesOrderedIdsOnly', async t => {
   assert.equal(context.selectedCases, undefined);
 });
 
+// A row that does not pass shows its reason, so a failed status assertion explains itself.
+const outcomes = results => results.map(row => row.status === 'pass' ? 'pass' : row.status + ': ' + row.message);
+
+// One mocked gameplay-checks child that publishes a passing report. ageMs moves the report's file time back.
+function legacyRun(t, ageMs = 0) {
+  const processes = require('../lan-checks/processes.cjs');
+  const root = scratch(t);
+  const context = {root, directory: path.join(root, 'invocation'), revision: 'b'.repeat(40)};
+  fs.mkdirSync(context.directory);
+  t.mock.method(require('./basic.cjs'), 'executeBasic', async () => ({results: [], prepared: true}));
+  t.mock.method(processes, 'run', async () => {
+    const directory = workspace.locations(root).runs('gameplay-checks');
+    fs.mkdirSync(directory, {recursive: true});
+    const file = path.join(directory, 'summary.json');
+    fs.writeFileSync(file, JSON.stringify({revision: context.revision, status: 'pass', selected: ['core.fresh'],
+      results: [{id: 'core.fresh', status: 'pass', durationMilliseconds: 5}]}));
+    if (ageMs) {
+      const written = new Date(fs.statSync(file).mtimeMs - ageMs);
+      fs.utimesSync(file, written, written);
+    }
+    return {streamsClosed: true, code: 0, stdout: 'PASS 1/1 selected obligations; ' + path.relative(root, file) + '\n'};
+  });
+  const row = {id: 'gameplay-checks.core.fresh', adapter: 'gameplay-checks', tier: 1, legacyId: 'core.fresh'};
+  return {context, rows: [row]};
+}
+
+test('RunGroups_WallClockAheadOfFileClock_AcceptsReportWrittenAfterStart', async t => {
+  const {runGroups} = require('./suites.cjs');
+  const {context, rows} = legacyRun(t);
+  // Linux stamps files from a coarse clock that can trail Date.now(). Here the wall clock leads by a minute.
+  t.mock.timers.enable({apis: ['Date'], now: Date.now() + 60_000});
+  const {results} = await runGroups(context, rows);
+  assert.deepEqual(outcomes(results), ['pass']);
+  // The start-time probe leaves nothing in the invocation directory.
+  assert.deepEqual(fs.readdirSync(context.directory).filter(name => !name.startsWith('child-')), []);
+});
+
+test('RunGroups_LegacyReportWrittenBeforeStart_BlocksAsStale', async t => {
+  const {runGroups} = require('./suites.cjs');
+  const {context, rows} = legacyRun(t, 60 * 60_000);
+  const {results} = await runGroups(context, rows);
+  assert.equal(results[0].status, 'blocked');
+  assert.match(results[0].message, /^Legacy report predates shared run: /);
+});
+
 test('RunGroups_LegacyAdapters_ReportNumericTiming', async t => {
   const basic = require('./basic.cjs');
   const processes = require('../lan-checks/processes.cjs');
@@ -333,7 +378,7 @@ test('RunGroups_LegacyAdapters_ReportNumericTiming', async t => {
       driver: 'src/godot-game/tests/scenarios/mock.cjs'}
   ];
   const {results, groups} = await runGroups(context, selected);
-  assert.deepEqual(results.map(row => row.status), ['pass', 'pass', 'pass', 'pass']);
+  assert.deepEqual(outcomes(results), ['pass', 'pass', 'pass', 'pass']);
   for (const result of results) {
     assert(Number.isSafeInteger(result.durationMs) && result.durationMs >= 0, result.id + ' durationMs');
     assert(Number.isSafeInteger(result.launchCount) && result.launchCount >= 0, result.id + ' launchCount');

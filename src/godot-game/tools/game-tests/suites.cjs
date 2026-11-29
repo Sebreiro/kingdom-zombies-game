@@ -50,6 +50,18 @@ async function command(context, executable, args, timeout) {
   return {record, log: relative(context.directory, log)};
 }
 
+// A file time comes from the filesystem clock, which can trail Date.now() by a clock tick. A run reads its start from
+// that clock, so a report written after the start is never dated before it.
+function fileClock(directory) {
+  const probe = path.join(directory, 'clock-' + randomUUID());
+  fs.writeFileSync(probe, '', {flag: 'wx'});
+  try {
+    return fs.statSync(probe).mtimeMs;
+  } finally {
+    fs.rmSync(probe);
+  }
+}
+
 function readLegacy(context, adapter, file, started) {
   const checkout = workspace.locations(context.root).runs(adapter);
   const owned = requiredFile(checkout, path.resolve(context.root, file));
@@ -66,7 +78,7 @@ function blocked(rows, error, artifacts = []) {
 async function legacy(context, adapter, rows) {
   const args = childArgs(adapter, rows);
   if (adapter === 'asset-pipeline' && Number(rows[0].tier) === 3) args.splice(1, 2, '--phase5-hub-smoke');
-  const started = Date.now();
+  const started = fileClock(context.directory);
   const {record, log} = await command(context, process.execPath, args, limits[adapter]);
   if (!record.streamsClosed || record.timedOut || record.spawnError || record.signal) {
     return blocked(rows, new Error(record.timedOut ? 'Child process timed out' : record.spawnError ?? 'Child did not complete'), [log]);
