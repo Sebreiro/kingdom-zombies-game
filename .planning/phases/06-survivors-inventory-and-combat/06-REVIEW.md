@@ -1896,3 +1896,105 @@ It also read the planning changes for what they claim about the code: REQUIREMEN
 - This review does not replace the 06-15 fresh full selected-set run or the human qualitative components.
 
 _Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the repairs or any earlier review in this file)_
+
+## Repair rounds 4–5 re-review (2026-11-29)
+
+**Reviewed revision** `0410988324482ee3a8107f69b7e2f28a72a4c6ed` (HEAD of `feature/06-survivors-inventory-and-combat`, clean tree)
+
+**Fix-delta range** `508f0aa..0410988` (base `508f0aa5ec51eb3b459dd817c97b7222d81de03c`, the commit that recorded "Repair rounds 4–5 review (2026-11-29)"). The delta repairs RR4-01 to RR4-04 and amends 06-25-PLAN under D-49. The commits are:
+
+- b7cca29 (RR4-01): each lan-checks `.four-player` form gets its own `legacyId` and runs with its own `phase11Variant` fields.
+- 0f243cc (RR4-02): the standalone lan-checks runner leaves planned cases to Phase 11 in `--all`, `--group`, `--failed` and `--verify-completion`, and rejects them in `--case`.
+- 526ccda (RR4-04): `othersUnchanged` compares each loser's final total with its total before the conflict.
+- a499c44 (RR4-03): `chooseFollow` and the two-player succession order of Next, rejoin, Previous, rejoin and list.
+- 0410988 (D-49 amendment of 06-25-PLAN): the two `<verify>` scripts exclude the planned D-49 run-1 ids.
+
+`git diff --stat 508f0aa..0410988`: 17 files, 295 insertions, 58 deletions.
+
+**Depth** Deep.
+
+**Status** `issues_found`: 0 P0/P1, 0 P2, 1 P3 (RR4-05, open). RR4-01, RR4-02, RR4-03 and RR4-04 are resolved. D-49 was not reopened. Commit messages were read as narration only. Every claim was checked against the source.
+
+**Reviewer** gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow at deep depth). This reviewer did not author the repairs and did not perform any earlier review in this file. Severity mapping: Critical = P0/P1, Warning = P2, Info = P3.
+
+### Files reviewed (17)
+
+These are the files from `git diff --name-only 508f0aa..0410988`. The review also read their callers and consumers:
+
+- `lan-checks/scenarios.cjs` (`run`, `batches`, `take`, `g3` guest-lifecycle and host-loss)
+- `lan-checks/evidence.cjs` (`reconcile`, `loadReport`)
+- `lan-checks/terminal.cjs` (the allowed case IDs)
+- `game-tests/check.cjs` (`repairFailures`)
+- `game-tests/catalog.cjs` (`lanRows`)
+- `tests/scenarios/phase06-rendered.cjs` (`last`, `control`, `click`, `choose`, `picture`)
+- `game/foundation/FoundationSpectator.cs` (`Cycle`, `Follow`, `UpdateFollow`, `ReadTeammates`)
+- `game/foundation/FoundationSpectatorPanel.cs` (the Previous and Next disabled state)
+
+The files reviewed:
+
+- `.planning/phases/06-survivors-inventory-and-combat/06-25-PLAN.md`
+- `.planning/phases/06-survivors-inventory-and-combat/06-RENDERED-EVIDENCE.md`
+- `.planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md`
+- `docs/workflow/lan-foundation-checks.md`
+- `src/godot-game/tests/scenarios/phase06-drivers.test.cjs`
+- `src/godot-game/tests/scenarios/phase06-lan.cjs`
+- `src/godot-game/tools/game-tests/catalog.cjs`
+- `src/godot-game/tools/game-tests/catalog.json`
+- `src/godot-game/tools/game-tests/catalog.test.cjs`
+- `src/godot-game/tools/game-tests/runner.test.cjs`
+- `src/godot-game/tools/game-tests/suites.cjs`
+- `src/godot-game/tools/lan-checks/catalog.cjs`
+- `src/godot-game/tools/lan-checks/check.cjs`
+- `src/godot-game/tools/lan-checks/evidence.cjs`
+- `src/godot-game/tools/lan-checks/revisions.test.cjs`
+- `src/godot-game/tools/lan-checks/scenarios.cjs`
+- `src/godot-game/tools/lan-checks/selection.test.cjs`
+
+### Status of the rounds 4–5 findings
+
+| ID | Status | Reason |
+| --- | --- | --- |
+| RR4-01 (P2) | Resolved | **Dispatch identity.** `fourPlayerRow` sets `legacyId: row.legacyId + '.four-player'` (`game-tests/catalog.cjs:237`). `renderedLan` selects with `{planned: true}`, and `lanOutcomes` maps each result back by its own `legacyId` (`suites.cjs:152,171-176`). <br>**Fields applied.** The lan-checks `select` resolves the ID through `expand`. `variant()` spreads `phase11Variant` over the base row, so `roles`, `hosts`, `imagesByRole`, `screensByRole` and `title` are applied (`lan-checks/catalog.cjs:32-33`). <br>**Dispatch.** `g2`/`g3` dispatch on `caseOf` (`scenarios.cjs:115-117,285-286`). So `browser.four-player` launches three extra hosts (`hosts` 4), and `batches` launches the four roles in `G3-4-peer`. <br>**Checks.** `take` captures every variant role. `terminateExpected` gets the base ID, which `terminal.cjs:23-24` accepts. `reconcile` keys the timing matrix on `caseOf` and checks `peers` against the variant's `imagesByRole`/`screensByRole`. No other `item.id` comparison exists in `reconcile`. <br>**Correction.** The "Correction (2026-11-29)" in 06-RENDERED-EVIDENCE now holds. The manifest has eight variants, not the nine RR4-01 stated. The new tests run the variants through `select` and `scenarios.run`. |
+| RR4-02 (P3) | Resolved | **Selection.** `select` drops rows with `deferredTo` from `--all` and `--group`, and `--group rendered` therefore never selects `rendered.admission`. `--case` rejects them with `SELECTION_PLANNED` unless the caller passes `{planned: true}`, and only `renderedLan` does. <br>**Repair.** `repairIds` drops a deferred failure from `--failed`. It keeps an unknown ID, which then fails `select`. It fails with `NO_FAILED_CASES_BEFORE_PHASE_11` when only planned IDs failed. <br>**Completion.** `verifyCompletion` requires `runnable(...).required`, which is the saved Phase 3 selection without the planned IDs of the current manifest (`evidence.cjs:199-200`). <br>**Record.** The summary records `deferred`, and the console prints it. `lan-foundation-checks.md:34` no longer contradicts the runner for `rendered.admission`. See RR4-05 for the four-player forms. |
+| RR4-03 (P3) | Resolved | **Guard.** `chooseFollow` asserts on the latest host draw that the host is spectating and does not follow the click's target. `control()` then waits for an enabled control (`phase06-rendered.cjs:117-127`). Previous and Next are disabled while `Teammates` is empty (`FoundationSpectatorPanel.cs:128-129`), so a click is never sent to a control that cannot act. Every picture after a click now waits for a draw after the click's frame. <br>**Two-player order.** `Cycle` with `Followed` null picks the first or last teammate, and `Follow` clears `FollowNotice` (`FoundationSpectator.cs:110-133`). After Next, Previous is clicked only once the rejoined teammate is ready and unfollowed. The list is clicked only after a second leave and rejoin, with the target eligible and unfollowed. So a control that does nothing leaves `follows(target)` false, and its picture times out. <br>**Preserved check.** The "rejoined teammate not yet followed" wait keeps the old property of no automatic follow after rejoin. <br>**Four-player form.** Next, Previous and the list each change the followed teammate (`order[0]`, `order[2]`, `order[1]`). <br>**Docs.** 06-SCENARIOS row 3 and the `catalog.json` action describe this order. |
+| RR4-04 (P3) | Resolved | **What it compares.** `othersUnchanged` compares each non-winner's money in its own `final` picture with its own `originals` picture, which are two distinct draws in peer order. The unit test shows that the helper rejects a loser whose total changed. <br>**Redundancy.** The `final` predicate `money(row) === committed.get(peer)` already implies this assertion, so it cannot fail independently on a live run. That redundancy is the fix RR4-04 proposed, and the message now names the property that is actually enforced. No regression can pass because of it. |
+
+### Amended `<verify>` scripts (06-25-PLAN Tasks 1 and 2)
+
+- **Exclusion bound.** Both scripts exclude a run-1 id only when the current `loadCatalog` row exists and has `status === 'planned'`, `owner > 6` and a rationale matching `/D-49/`. A missing row, a required row, an owner of 6 or a rationale without D-49 keeps the id required.
+- **Exact 57.** Both scripts check `run1.length !== 57` on the unfiltered run-1 failed or blocked list, before any exclusion. Both print the excluded ids on success.
+- **Script 1, current state.** It passes with `required 56 planned under D-49 lan-checks.rendered.admission newly affected 1`.
+- **Script 1, mutations.** It was run under a preload hook that removes `lan-checks.rendered.admission` from the Run 2 report. It then fails with `FAIL missing lan-checks.rendered.admission` in each of four cases: the catalog row made `required`, its owner set to 6, its rationale without D-49, or the row removed.
+- **Script 2.** It fails closed (`FAIL no passing line`) because no focused pass exists yet. Its exclusion code is the same as script 1's.
+- **Consistency with `--failed`.** `repairFailures` drops any planned id, and the scripts exclude only planned D-49 ids with an owner after 6. A planned id without a D-49 rationale would therefore fail the verify rather than pass silently.
+- **Not pinned to one id.** The exclusion is bound to the current catalog, as the amendment states, not to the single id D-49 names. Under the same hook, a catalog edit that plans the run-1 failure `phase06.lan.succession` with a D-49 rationale passes script 1 with `required 55`. The only signal is the printed excluded list. This matches the amendment text, so it is recorded as note N1, not as a finding.
+
+### Findings
+
+| ID | Severity | File:line | Problem | Failure scenario | Fix |
+| --- | --- | --- | --- | --- | --- |
+| RR4-05 | P3 (Info) | `src/godot-game/tools/lan-checks/check.cjs:10-11,18,22-23`, `docs/workflow/lan-foundation-checks.md:34` | The comment and the doc say that `--all`, `--group` and `--failed` leave the planned cases out "and print them as deferred". The doc's planned cases are the four-player forms, the overflow hosts and `rendered.admission`; the comment covers four-player forms explicitly. But `split` runs only over `catalog.cases`, which holds no `.four-player` rows, since only `expand` creates them. `--all` and `--group rendered` therefore report `deferred: ['rendered.admission']`, as `selection.test.cjs` asserts, and never name the eight four-player forms. Only `--failed` against a report that holds a variant ID could print one. | A standalone `--all` run on the development PC writes `summary.json` with `deferred: ["rendered.admission"]` and prints "Deferred to Phase 11 (06-CONTEXT D-49), not run: rendered.admission". The doc says this list holds the planned cases. A reader who uses it to see what the standalone runner left to Phase 11 concludes that only admission is owed. The record omits the eight `.four-player` forms, including `rendered.timing.four-player`, which carries D-49's deferred timing proof. Nothing fails or passes wrongly. The record and the doc disagree. | Either have `--all`/`--group` split `expand(rows)`, so the variants appear in `deferred`, or reword the comment and doc: `deferred` names `deferredTo` cases only, and four-player forms are never selected and are listed in the shared catalog as planned owner-11 rows. |
+
+### Notes and questions (not findings)
+
+- **N1** The D-49 exclusion in both verify scripts reads the catalog at verify time. Any later run-1 id that a repair marks planned with an owner after 6 and a D-49-citing rationale is excluded, and is visible only in the success output. A tighter gate would also require `deferred` to equal `['lan-checks.rendered.admission']` (`required 56`). The amendment as written does not ask for that.
+- **N2** In the two-player succession, the respawn now starts from a camera that follows the rejoined teammate, not from the held lost-target pose. The teammate does not move after it rejoins, so the start pose equals the old held pose, and `handover`'s expected outcome is unchanged. This rests on the persistent survivor keeping its position across rejoin, which no run has yet shown.
+- **N3** RR4-04's live assertion is redundant with the `final` predicate (see the status table). The drivers test proves the helper, not an independent live check.
+
+### Checks actually run
+
+| Command | Result |
+| --- | --- |
+| `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs src/godot-game/tools/game-tests/*.test.cjs src/godot-game/tools/lan-checks/*.test.cjs` | 183 tests, 183 pass, 0 fail |
+| The two 06-25-PLAN `<automated>` scripts, extracted verbatim and run from the worktree root | Script 1: exit 0, `required 56 planned under D-49 lan-checks.rendered.admission newly affected 1`. Script 2: exit 1, `FAIL no passing line` (expected; no focused pass recorded) |
+| Script 1 under a preload hook (scratchpad only): admission dropped from Run 2, with its catalog row made required, given owner 6, stripped of its D-49 rationale or removed | Exit 1 with `FAIL missing lan-checks.rendered.admission` in all four cases. Planning `phase06.lan.succession` with a D-49 rationale: exit 0, `required 55` (N1) |
+| Node reads of `required-cases.json`, `loadCatalog` and run `ee17949e` | Eight `phase11Variant` rows and one `deferredTo` row (`rendered.admission`). Run 1 holds 57 non-pass ids (39 fail, 18 blocked), and admission is the only one that is not required |
+| `git status --short` before and after | Clean |
+
+### Evidence limits
+
+- This review covers source, the planning claims, the Node unit tests and the verify scripts. No Godot launch, rendered, LAN or inspection case was run.
+- No run has executed the two-player succession order, the variant dispatch or the standalone deferral. RR4-01 and RR4-03 are resolved on code reading and unit tests, not on observed runs.
+- This review does not replace the 06-25 focused attempt, the 06-15 fresh full selected-set run or the human qualitative components.
+
+_Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the repairs or any earlier review in this file)_
