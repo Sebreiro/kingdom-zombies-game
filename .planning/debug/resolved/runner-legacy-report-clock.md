@@ -1,5 +1,5 @@
 ---
-status: awaiting_human_verify
+status: resolved
 trigger: "Hosted CI Basic game checks fails in basic.repository: RunGroups_LegacyAdapters_ReportNumericTiming gets ['blocked','blocked','pass','pass'] where four pass are expected (ubuntu-24.04 on 863bec7, aa5682b, 27d46e9; windows on 336c854)."
 created: 2026-11-29
 updated: 2026-11-29
@@ -79,3 +79,5 @@ verification:
   environment: "Linux not run locally. Needs a hosted Basic game checks run on both platforms."
   guardrail_verdict: accepted
 files_changed: [src/godot-game/tools/game-tests/suites.cjs, src/godot-game/tools/game-tests/runner.test.cjs]
+
+- Resolved 2026-11-29: hosted Basic game checks run 46262547809 on 065bf93 passed on ubuntu-24.04 and windows-2025; review clean (06-REVIEW "Hosted CI clock fix review", f1b9ca8).
