@@ -26,6 +26,12 @@ function validate(root,catalog,savedSelection=null){
   for(const row of catalog.cases)e.requireTrue(scenarios.includes('`'+row.id+'`'),'SAVED_SCENARIO_MISSING '+row.id);
   return selection;
 }
+// 06-CONTEXT D-49: a case with deferredTo and the four-player form (phase11Variant) of a reduced rendered case are
+// planned for Phase 11. The form runs its own roles, hosts, images and screens under its own ID; dispatch keeps the base.
+const fourPlayer='.four-player';
+function variant(row){const {phase11Variant,...base}=row;return {...base,...phase11Variant,id:row.id+fourPlayer,variantOf:row.id,deferredTo:11};}
+function expand(cases){return cases.flatMap(row=>row.phase11Variant?[row,variant(row)]:[row]);}
+const caseOf=item=>item.variantOf??item.id;
 function prelaunch(root,context){
   e.requireTrue(process.platform==='win32','DEVELOPMENT_WINDOWS_REQUIRED');
   const catalog=e.read(path.join(root,'src/godot-game/tools/lan-checks/required-cases.json')),savedSelection=validate(root,catalog);
@@ -43,4 +49,4 @@ function prelaunch(root,context){
   immutable.report=copy(review.report.path,'prelaunch-review.md');
   return {review:immutable,selection:reference(selectionPath),savedSelection};
 }
-module.exports={validate,prelaunch,selectionPath,reviewPath};
+module.exports={validate,prelaunch,selectionPath,reviewPath,expand,caseOf};

@@ -149,7 +149,7 @@ function reconcile(selected,results,context){
           records.filter(record=>record.driverPid===ack.driverPid&&record.sequence===ack.sequence&&JSON.stringify(record)===JSON.stringify(ack)).length===1,'RACE_NATIVE_HANDLER_ACK');
       }
     }
-    if(item.id==='rendered.timing'){
+    if(require('./catalog.cjs').caseOf(item)==='rendered.timing'){
       const expected=[];for(const origin of item.roles)for(const observer of item.roles.filter(role=>role!==origin))for(const action of ['start','reversal','stop','focus-stop'])expected.push(origin+'/'+observer+'/'+action);
       exact(expected,result.timings?.map(row=>row.origin+'/'+row.observer+'/'+row.action),'timing matrix');
       for(const row of result.timings){

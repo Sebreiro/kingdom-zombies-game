@@ -163,9 +163,15 @@ async function renderedLan(context, rows) {
     }
   }
   const report = relative(context.directory, writeJson(directory, 'summary.json', {nonce, revision: context.revision, results, launches}));
+  return lanOutcomes(rows, results, report, launches.length);
+}
+
+// Each shared row takes the result of its own lan-checks ID; a four-player form has an ID distinct from its base (D-49).
+function lanOutcomes(rows, results, report, launchCount) {
+  exact(rows.map(row => row.legacyId), results.map(row => row.id));
   return rows.map(row => {
     const result = results.find(result => result.id === row.legacyId);
-    return {id: row.id, status: result.status, message: result.message, artifacts: [report], launchCount: launches.length, observations: result};
+    return {id: row.id, status: result.status, message: result.message, artifacts: [report], launchCount, observations: result};
   });
 }
 
@@ -270,4 +276,4 @@ async function runGroups(context, selected) {
   return {results, groups, preparation, runtimeRefreshes};
 }
 
-module.exports = {runGroups, tasks, measured};
+module.exports = {runGroups, tasks, measured, lanOutcomes};

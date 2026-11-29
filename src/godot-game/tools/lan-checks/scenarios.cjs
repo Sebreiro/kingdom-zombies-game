@@ -111,8 +111,10 @@ async function checkpoint(state,peer,name,screen){
   if(own)picture.image.subject={session:picture.state.snapshot.SessionId,actor:own.Actor.ActorId,binding:own.BindingId,minimumRevision:picture.state.snapshot.Revision};
   return picture.image;
 }
-async function g2(state,item){
-  const browser=state.browser,input=state.input;
+// A Phase 11 four-player form runs its base case's steps with its own roles, hosts, images and screens (D-49).
+const dispatched=item=>({...item,id:require('./catalog.cjs').caseOf(item)});
+async function g2(state,catalogItem){
+  const item=dispatched(catalogItem),browser=state.browser,input=state.input;
   const images=[];
   if(item.id!=='rendered.browser'&&!latest(state.host)?.snapshot)await host(input,state.host);
   if(item.id==='rendered.entry'){
@@ -280,7 +282,8 @@ async function raceJoins(context,values){
   await Promise.all(prepared.map(({value})=>r.nativeKey(context,value.input,value.peer,13,false,'window-message')));
   return {method:'window-message',physicalInputCredit:false,acknowledgments};
 }
-async function g3(state,item){
+async function g3(state,catalogItem){
+  const item=dispatched(catalogItem);
   if(item.id==='rendered.moving-join'){
     // Only the focused window applies world movement (FoundationInput.WorldAllowed, 06-10), so the host keeps the
     // foreground while it moves. Each guest first focuses its Join address control, then receives Enter as a targeted

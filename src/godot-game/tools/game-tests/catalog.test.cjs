@@ -97,12 +97,58 @@ test('RenderedLan_DevelopmentPc_RunsHostAndOneGuestAndLeavesFourPlayerFormsToPha
   }
   for (const row of four.filter(item => item.id.endsWith('.four-player'))) {
     const base = catalog.cases.find(item => item.id === row.id.replace(/\.four-player$/, ''));
-    assert(base.status === 'required' && base.roles.length === 2 && base.legacyId === row.legacyId, row.id);
+    assert(base.status === 'required' && base.roles.length === 2, row.id);
+    if (row.adapter === 'lan-checks') assert.equal(row.legacyId, base.legacyId + '.four-player', row.id);
   }
   const walkers = catalog.cases.find(row => row.id === 'lan-checks.rendered.walkers');
   assert(walkers.status === 'required' && walkers.importance === 'Critical' && /walk/.test(walkers.rationale));
   const phase06 = select(catalog, {mode: 'phase-end', value: 6, changes: []}).selected;
   assert(!phase06.some(row => row.status !== 'required' || row.owner === 11 && row.tier === 3));
+});
+
+test('FourPlayerVariant_LanChecksSelection_RunsItsOwnRolesHostsImagesAndScreens', () => {
+  const catalog = loadCatalog(root);
+  const manifest = require('../lan-checks/required-cases.json');
+  const lanSelect = require('../lan-checks/check.cjs').select;
+  const variants = catalog.cases.filter(row => row.adapter === 'lan-checks' && row.variant === 'four-player');
+  assert.equal(variants.length, 8);
+  for (const row of variants) {
+    const base = manifest.cases.find(item => item.id === row.legacyId.replace(/\.four-player$/, ''));
+    const [item] = lanSelect(manifest, ['--case', row.legacyId]).selected;
+    assert.equal(item.id, row.legacyId, row.id);
+    assert.equal(item.variantOf, base.id, row.id);
+    assert.equal(item.phase11Variant, undefined, row.id);
+    assert.deepEqual(item.roles, base.phase11Variant.roles ?? base.roles, row.id);
+    assert.deepEqual(item.roles, row.roles, row.id);
+    assert.equal(item.hosts, base.phase11Variant.hosts, row.id);
+    for (const key of ['imagesByRole', 'screensByRole']) {
+      if (base.phase11Variant[key]) assert.deepEqual(item[key], base.phase11Variant[key], row.id + '/' + key);
+    }
+  }
+  const pick = id => lanSelect(manifest, ['--case', id]).selected[0];
+  assert.deepEqual(pick('rendered.walkers.four-player').roles, ['host', 'guest1', 'guest2', 'guest3']);
+  assert.deepEqual(pick('rendered.walkers').roles, ['host', 'guest1']);
+  assert.equal(pick('rendered.browser.four-player').hosts, 4);
+  assert.equal(pick('rendered.browser').hosts, undefined);
+  const timing = pick('rendered.timing.four-player');
+  assert.deepEqual(Object.keys(timing.imagesByRole), ['host', 'guest1', 'guest2', 'guest3']);
+  assert(timing.imagesByRole.host.includes('timing-guest3-start'));
+  assert.deepEqual(pick('rendered.host-loss.four-player').screensByRole,
+    {host: 'game', guest1: 'menu', guest2: 'menu', guest3: 'menu'});
+});
+
+test('LanOutcomes_BaseAndFourPlayerRows_MapEachResultToItsOwnRow', () => {
+  const {lanOutcomes} = require('./suites.cjs');
+  const rows = [{id: 'lan-checks.rendered.timing', legacyId: 'rendered.timing'},
+    {id: 'lan-checks.rendered.timing.four-player', legacyId: 'rendered.timing.four-player'}];
+  const results = [{id: 'rendered.timing.four-player', status: 'fail', message: 'four'},
+    {id: 'rendered.timing', status: 'pass'}];
+  assert.deepEqual(lanOutcomes(rows, results, 'summary.json', 3).map(row => [row.id, row.status, row.message]), [
+    ['lan-checks.rendered.timing', 'pass', undefined],
+    ['lan-checks.rendered.timing.four-player', 'fail', 'four']]);
+  assert.throws(() => lanOutcomes(rows, results.slice(0, 1), 'summary.json', 1), /Result membership mismatch/);
+  const shared = rows.map(row => ({...row, legacyId: 'rendered.timing'}));
+  assert.throws(() => lanOutcomes(shared, results, 'summary.json', 3), /Result membership mismatch/);
 });
 
 test('RepairFailures_PlannedCaseInPreviousReport_IsLeftToItsOwningPhase', () => {

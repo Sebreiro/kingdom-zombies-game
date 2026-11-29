@@ -233,7 +233,9 @@ function fourPlayerRow(row, item) {
   const hosts = variant.hosts ?? 1;
   return {
     ...row,
-    id: row.id + '.four-player', variant: 'four-player', variantOf: row.id, owner: 11, status: 'planned',
+    // Its own lan-checks ID, so the runner applies phase11Variant and maps the form's result to this row (RR4-01).
+    id: row.id + '.four-player', legacyId: row.legacyId + '.four-player', variant: 'four-player', variantOf: row.id,
+    owner: 11, status: 'planned',
     acceptancePhase: undefined, runGroup: row.runGroup + '.four-player', importance: 'High',
     title: variant.title ?? row.title + (hosts > 1 ? ' (four discovered hosts)' : ' (four players)'),
     roles: variant.roles ?? row.roles, hosts: variant.hosts,

@@ -180,6 +180,32 @@ test('RenderedLanRun_TwoRoleSetsInOneGroup_QuitsTheFirstSetBeforeLaunchingTheSec
   await assert.rejects(scenarios.run(suite, [{id: 'rendered.unnamed', runGroup: 'G3', order: 1}]), /GROUP_ROLES rendered\.unnamed/);
 });
 
+test('RenderedLanRun_FourPlayerVariantSelected_LaunchesItsFourRolesUnderItsOwnId', async t => {
+  const network = require('../lan-checks/network.cjs');
+  const native = require('../lan-checks/rendered.cjs');
+  const scenarios = require('../lan-checks/scenarios.cjs');
+  const suite = {...nativeScratch(t), ownsDesktopLock: true};
+  t.mock.method(require('../gameplay-checks/rendered.cjs'), 'prepareRenderedProject',
+    async context => ({project: path.join(context.directory, 'imported-game'), assemblies: []}));
+  const launched = [];
+  t.mock.method(network, 'launch', (context, role) => {
+    const directory = path.join(context.directory, role);
+    fs.mkdirSync(directory, {recursive: true});
+    launched.push(path.basename(context.directory) + '/' + role);
+    return {role, directory, pid: 42_000 + launched.length, profile: 'profile-' + launched.length, exit: {code: 0}};
+  });
+  t.mock.method(network, 'cleanup', async () => {});
+  t.mock.method(native, 'until', async () => true);
+  t.mock.method(native, 'driver', () => ({start: async () => {}, close: async () => {},
+    send: async () => { throw new Error('RECORDED_DRIVER_ONLY'); }}));
+  const manifest = require('../lan-checks/required-cases.json');
+  const {selected} = require('../lan-checks/check.cjs').select(manifest, ['--case', 'rendered.focus,rendered.focus.four-player']);
+  const {results} = await scenarios.run(suite, selected);
+  assert.deepEqual(launched, ['G3/host', 'G3/guest1',
+    ...['host', 'guest1', 'guest2', 'guest3'].map(role => 'G3-4-peer/' + role)]);
+  assert.deepEqual(results.map(row => row.id), ['rendered.focus', 'rendered.focus.four-player']);
+});
+
 test('RunScenarios_MockDriver_RecordsDurationsAndLaunches', async t => {
   const {runScenarios} = require('./scenario-group.cjs');
   const context = {directory: scratch(t)};

@@ -10,7 +10,8 @@ const {hash,requireTrue}=e;
 function select(catalog,args){
   requireTrue(args.length===1&&['--list','--all'].includes(args[0])||args.length===2&&['--case','--group','--failed'].includes(args[0]),'USAGE: --list | --all | --case ID[,ID] | --group GROUP | --failed REPORT');
   requireTrue(Array.isArray(catalog.cases)&&catalog.cases.length>0,'CATALOG_EMPTY');
-  const known=new Map(catalog.cases.map(row=>[row.id,row]));requireTrue(known.size===catalog.cases.length,'CATALOG_DUPLICATE');
+  requireTrue(new Set(catalog.cases.map(row=>row.id)).size===catalog.cases.length,'CATALOG_DUPLICATE');
+  const runs=require('./catalog.cjs').expand(catalog.cases),known=new Map(runs.map(row=>[row.id,row]));requireTrue(known.size===runs.length,'CATALOG_DUPLICATE');
   if(args[0]==='--list')return {list:true,selected:catalog.cases};
   if(args[0]==='--all')return {all:true,selected:catalog.cases};
   if(args[0]==='--failed')return {repair:args[1]};
