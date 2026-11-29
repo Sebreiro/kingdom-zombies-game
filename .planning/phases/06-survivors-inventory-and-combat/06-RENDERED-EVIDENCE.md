@@ -691,3 +691,24 @@ The P1–P4 hub captures of `a4e5650e` are in asset-pipeline run `e77fe65c-a12e-
 ### Run 2c outcome
 
 Run 2c did not pass: 1 failed and 0 blocked in `dfc8ed01`, and the newly affected case passed in `a4e5650e`. No repair is made in this record and no case was rerun. R2c-1 needs an orchestrator decision: the two-player `rendered.timing` case stays in Phase 6 under D-49, but its failure cause is the burst delivery that D-49 left unproven and assigned to Phase 11's per-peer diagnostics. The fresh full selected-set run stays with 06-15.
+
+### Repair round 6
+
+Repair round 6 answers R2c-1 by applying a creator decision, not by a repair. The base is `a4e43499d065f3519f90abfbe09dd9ee1e2c8a3f`. On 2026-11-28 the creator decided that the burst delivery is recorded for a later phase, not fixed in Phase 6 ("Record it for the Phase 11 or 12 or 13"), and Phase 11 was chosen. Run 2c then showed the same intermittent burst delivery with only a host and one guest (R2c-1: 645.3 ms bracket against the 250 ms limit, guest1 holding revision 94 for 534 ms), while diagnostic run `b4063a15` passed the same case. Applying D-49 consistently, the two-player `lan-checks.rendered.timing` case is now planned for Phase 11 with its four-player form. This is recorded as a dated addendum of 2026-11-29 to [06-CONTEXT D-49](06-CONTEXT.md), not as a new decision. The 250 ms limit of 03-SPEC AC-07 and the case code are unchanged. Phase 11 owns the per-peer delivery diagnostics (the host's queued state depth and encoded state size for each guest, and each peer's ENet round-trip time, loss and throttle), the root cause and both timing proofs ([ROADMAP](../../ROADMAP.md) Phase 11 criterion 9).
+
+| Commit | Change |
+| --- | --- |
+| `f68effe` | `lan-checks/required-cases.json`: `rendered.timing` gets `deferredTo: 11` and a `deferredReason` citing D-49 and Run 2c, the fields `rendered.admission` uses. The shared catalog therefore derives `lan-checks.rendered.timing` as status `planned`, owner 11, no acceptance phase, with that reason as its rationale. The derivation now keeps a deferred reduced case (one with a `phase11Variant`) in its two-player group, so the row stays in `lan-checks.G3` with the play-group process reason, and `lan-checks.rendered.timing.four-player` stays in `lan-checks.G3.four-player`. Without this the base would have moved into the four-player group with the challenger reason, and its variant into a `lan-checks.G3.four-player.four-player` group. Tests: 10 required lan-checks rendered rows; the planned two-player timing row (owner 11, D-49 and Run 2c rationale, two roles, not in `--full`, `SELECTION_PLANNED` for `--case`); `--all` and `--group rendered` defer `rendered.timing` and `rendered.admission`; `--failed` leaves both to Phase 11 |
+| `2b7809e` | The D-49 addendum in 06-CONTEXT, ROADMAP Phase 11 criterion 9 (two-player and four-player timing, the unproven cause, Run 2b `2ce08000`, diagnostic `ef271886`, Run 2c `dfc8ed01` and diagnostic `b4063a15`), the REQUIREMENTS amended note, `local-testing.md`, `lan-foundation-checks.md` (`--all` and `--group` print both `deferredTo` rows as deferred), the 03-SCENARIOS amendment and the STATE decision. 06-SCENARIOS lists only the `phase06.lan` cases and the `lan-checks/check.cjs` comment names `deferredTo` rows generically, so neither changed |
+
+`--failed` against run `ee17949e` now selects 55 of the 57 run-1 failed or blocked ids and leaves `lan-checks.rendered.timing` and `lan-checks.rendered.admission` to Phase 11. The 06-25 Task 1 verify script exits 0 and prints `run 2 recorded a0e0ad44-adde-4344-b584-75e7f99bc5e3 fail required 55 planned under D-49 lan-checks.rendered.timing,lan-checks.rendered.admission newly affected 1`. The Task 2 verify script still fails with `FAIL no passing line`, because no complete focused attempt has passed yet.
+
+No binding changed. On `2b7809e` the asset-bindings (`modules=423 valid=180`), current-replay (`57 historical, 23 changed, 22 added`) and ac-08 (`rows=612 checked=301`) `--check` modes pass, so no rederivation commit was needed.
+
+No-window checks, not phase evidence and with no on-screen run:
+
+- Game-tests `36b44096-c449-4c38-9ce8-66ed5174a6e1` on `2b7809e`, `sourceChanged` false, from 03:52:42Z to 04:00:36Z: 23 of 23 passed. It ran `basic.strict-build`, `basic.pure`, `basic.repository` and the twenty `lan-checks` core, network, adapter and runner cases that the selector (`.local/temp/06-25-rr-select.cjs`) names against base `a4e4349` (lan-checks `da6d280c-4806-4cd2-afbb-4fb1d492e63d`, 20 of 20). The selector named no `prelaunch-source` or deferred Phase 4 recipe case.
+
+Node tests: `phase06-drivers.test.cjs`, `game-tests/*.test.cjs` and `lan-checks/*.test.cjs` pass 183 of 183.
+
+The next complete focused attempt (Run 2d) reruns the 55 run-1 ids that are not planned under D-49, plus the newly affected cases. The fresh full selected-set run stays with 06-15.
