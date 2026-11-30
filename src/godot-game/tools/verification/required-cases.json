@@ -3332,7 +3332,7 @@
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "3d2ff8604190ad69abcebe1a38a0e0e3e570cb95b40dff1859f56ff73e77cbbe"
+            "sha256": "95e62147d5d45dd2d36e3c95b8868ab5714b9f4aaedf8f764e27d4963cabe22e"
           },
           {
             "path": "src/godot-game/game/foundation/FoundationDrawRequest.cs",
@@ -4450,7 +4450,7 @@
             "owners": [
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
-            "sha256": "a376e38dee3bc931d99ce4f1977c222d8c0d4f07a85ef2add50c6a29be19d6f7"
+            "sha256": "195453205eb03cbbcf6da473bb1e3b639448d2572c2e29b3a08c9f068c9bfe1f"
           },
           {
             "path": "src/godot-game/tests/verification/EngineBoundaryTests.cs",
@@ -6205,7 +6205,7 @@
             "sha256": null
           }
         ],
-        "sourceSetSha256": "6ce44c919ddd83a456ef0ae8a52d162e71ae527377a4b6baa22ee1e08b4d5719",
+        "sourceSetSha256": "ef9bda0453304b277cb95119d85251f8ac6dc67e55271e5bd45c0e04de771967",
         "bindings": [
           {
             "path": "docs/code/generated-callsite-adaptations.json",
@@ -6213,7 +6213,7 @@
           },
           {
             "path": "docs/code/engine-generated-spans.json",
-            "sha256": "3a218718626608b3a88ab92ed7404b80aa467cea5c9a30edf820ba339c2f8604"
+            "sha256": "257455b9f242ae346ef680cb611355c0abfc327890224b4b856e98de274e89f8"
           },
           {
             "path": "docs/code/generated-layout-adaptations.json",
@@ -9695,7 +9695,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "EXEMPTIONS_EXACT",
-        "repositorySha256": "e10649cb0b7db6fd59097d98781c9659a6c9e8502c53d0e196b38e1a6425e0b0",
+        "repositorySha256": "9c86588c025279af67fbfa6dc0272693f43da4564fe1bc667f3b486027f588a4",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 1236000,
@@ -12960,7 +12960,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_CALLSITE_BOUNDARY_REJECTED",
-        "repositorySha256": "e10649cb0b7db6fd59097d98781c9659a6c9e8502c53d0e196b38e1a6425e0b0",
+        "repositorySha256": "9c86588c025279af67fbfa6dc0272693f43da4564fe1bc667f3b486027f588a4",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 612000,
@@ -17376,7 +17376,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_COMPANION_COMPILED",
-        "repositorySha256": "e10649cb0b7db6fd59097d98781c9659a6c9e8502c53d0e196b38e1a6425e0b0",
+        "repositorySha256": "9c86588c025279af67fbfa6dc0272693f43da4564fe1bc667f3b486027f588a4",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 516000,
@@ -17494,7 +17494,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_HANDWRITTEN_SCR0001",
-        "repositorySha256": "e10649cb0b7db6fd59097d98781c9659a6c9e8502c53d0e196b38e1a6425e0b0",
+        "repositorySha256": "9c86588c025279af67fbfa6dc0272693f43da4564fe1bc667f3b486027f588a4",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 516000,
@@ -17647,7 +17647,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "UNREGISTERED_REAL_BUILD_SUPPRESSION",
-        "repositorySha256": "e10649cb0b7db6fd59097d98781c9659a6c9e8502c53d0e196b38e1a6425e0b0",
+        "repositorySha256": "9c86588c025279af67fbfa6dc0272693f43da4564fe1bc667f3b486027f588a4",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 1236000,
