@@ -306,8 +306,8 @@ human_verification:
     expected: "Each of H14, H16, H17, H18, six CHARACTER-PREVIEW and eight UI-COLLECTIONS states accepted or rejected. Agent findings in 06-RENDERED-EVIDENCE: performance overlay in every capture, title separator drawn as 'ù', H18 and CHARACTER-PREVIEW partial/overflow body cut at the feet, UI-COLLECTIONS lines cut at the right edge"
     why_human: "Creator-owned handoff checkpoint judgments"
   - test: "Decide how the four Phase 6-owned release-acceptance procedures A-05, A-22, A-23 and A-27 (catalog group release.acceptance, status planned, owner 6) are discharged"
-    expected: "Either run them as manual procedures now, or record that their Phase 6 portions are met by the passing phase06 cases and the aggregate procedure stays with release acceptance"
-    why_human: "They were omitted from the phase-end run without credit; the catalog rationale says they need the completed feature set and release environment, which conflicts with owner 6"
+    expected: "Decided 2026-11-30 (06-CONTEXT D-50): A-05, A-22, A-23 and A-27 are carried by Phase 10 release acceptance (ROADMAP Phase 10 criterion 3, A-01–A-47) and receive no Phase 6 credit. The catalog owner stays 6 by the derived-owner convention of acceptanceRows, so no catalog change was made"
+    why_human: "Resolved by the creator's D-50 decision; recorded here so the omission without credit is explicit"
 ---
 
 # Phase 6: Survivors, inventory, and combat. Verification report
@@ -362,7 +362,7 @@ The 9 Phase 4 failures are the rows scoped out before the run, each with an owne
 - `asset-pipeline.runner.prelaunch-source` failed with `unrelated-passing-case`. It is expected-blocked under Phase 5 D-46; Phase 11 owns it under TEST-12.
 - `audio.feasibility`, `media.conversion`, `media.scale`, `bodies.b-wide`, `bodies.complete-fit`, `buildings.defense-state`, `export.profile` and `export.layout` failed on pre-move paths or missing Phase 4 inputs (`CAPTURED_ROOT_REQUIRED`, `CHILD_FAILED`, `RESOURCE_MISSING`, `EXPORT_SOURCE_CASE`). Their owner is the D-43/D-46 relocated-tree provenance work and Phase 11 TEST-12.
 
-158 rows were omitted without credit: Phases 5 and 7–11 own 154 pending procedures, and Phase 6 owns 4 (A-05, A-22, A-23, A-27; see Human Verification). **Result: every selected prior-phase check passed or is specifically blocked with an owner.**
+158 rows were omitted without credit: Phases 5 and 7–11 own 154 pending procedures, and Phase 6 owns 4 (A-05, A-22, A-23, A-27), which Phase 10 release acceptance carries under 06-CONTEXT D-50 with no Phase 6 credit. **Result: every selected prior-phase check passed or is specifically blocked with an owner.**
 
 ### Post-run change analysis
 
