@@ -4,14 +4,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {randomUUID, createHash} = require('node:crypto');
 const workspace = require('../workspace-paths.cjs');
-const {run} = require('../lan-checks/processes.cjs');
+const processes = require('../lan-checks/processes.cjs');
 const {exact, reconcile, relative, requiredFile, writeJson} = require('./report.cjs');
+const {groupLimit, loadDriver} = require('./scenario-group.cjs');
 
 const tools = 'src/godot-game/tools';
 const limits = {
   'gameplay-checks': 70 * 60_000,
   'lan-checks': 35 * 60_000,
-  'asset-pipeline': 90 * 60_000,
+  // A passing content.native-permissions case alone takes about 65 minutes.
+  'asset-pipeline': 150 * 60_000,
   verification: 2 * 60 * 60_000
 };
 
@@ -40,12 +42,24 @@ async function command(context, executable, args, timeout) {
   const file = 'child-' + randomUUID() + '.json';
   let record;
   try {
-    record = await run(executable, args, {cwd: context.root, env: process.env, onOutput: text => process.stdout.write(text)}, timeout);
+    record = await processes.run(executable, args, {cwd: context.root, env: process.env, onOutput: text => process.stdout.write(text)}, timeout);
   } catch (error) {
     record = error.record ?? {executable, args, error: error.message};
   }
   const log = writeJson(context.directory, file, record);
   return {record, log: relative(context.directory, log)};
+}
+
+// A file time comes from the filesystem clock, which can trail Date.now() by a clock tick. A run reads its start from
+// that clock, so a report written after the start is never dated before it.
+function fileClock(directory) {
+  const probe = path.join(directory, 'clock-' + randomUUID());
+  fs.writeFileSync(probe, '', {flag: 'wx'});
+  try {
+    return fs.statSync(probe).mtimeMs;
+  } finally {
+    fs.rmSync(probe);
+  }
 }
 
 function readLegacy(context, adapter, file, started) {
@@ -64,7 +78,7 @@ function blocked(rows, error, artifacts = []) {
 async function legacy(context, adapter, rows) {
   const args = childArgs(adapter, rows);
   if (adapter === 'asset-pipeline' && Number(rows[0].tier) === 3) args.splice(1, 2, '--phase5-hub-smoke');
-  const started = Date.now();
+  const started = fileClock(context.directory);
   const {record, log} = await command(context, process.execPath, args, limits[adapter]);
   if (!record.streamsClosed || record.timedOut || record.spawnError || record.signal) {
     return blocked(rows, new Error(record.timedOut ? 'Child process timed out' : record.spawnError ?? 'Child did not complete'), [log]);
@@ -146,7 +160,8 @@ async function renderedLan(context, rows) {
   fs.writeFileSync(path.join(directory, 'observation.owner'), nonce, {flag: 'wx'});
   const {createIdentity, environment, select} = require('../lan-checks/check.cjs');
   const catalog = require('../lan-checks/required-cases.json');
-  const {selected} = select(catalog, ['--case', rows.map(row => row.legacyId).join(',')]);
+  // The shared catalog owns the required/planned lifecycle, so its rows may name a planned Phase 11 case.
+  const {selected} = select(catalog, ['--case', rows.map(row => row.legacyId).join(',')], {planned: true});
   const suite = {root: context.root, directory, nonce, ...createIdentity(context.root), buildRevision: context.revision,
     env: environment(context.root)};
   const {results, launches} = await require('../lan-checks/scenarios.cjs').run(suite, selected);
@@ -161,9 +176,15 @@ async function renderedLan(context, rows) {
     }
   }
   const report = relative(context.directory, writeJson(directory, 'summary.json', {nonce, revision: context.revision, results, launches}));
+  return lanOutcomes(rows, results, report, launches.length);
+}
+
+// Each shared row takes the result of its own lan-checks ID; a four-player form has an ID distinct from its base (D-49).
+function lanOutcomes(rows, results, report, launchCount) {
+  exact(rows.map(row => row.legacyId), results.map(row => row.id));
   return rows.map(row => {
     const result = results.find(result => result.id === row.legacyId);
-    return {id: row.id, status: result.status, message: result.message, artifacts: [report], launchCount: launches.length, observations: result};
+    return {id: row.id, status: result.status, message: result.message, artifacts: [report], launchCount, observations: result};
   });
 }
 
@@ -171,7 +192,8 @@ async function scenarioGroup(context, rows) {
   const directory = path.join(context.directory, randomUUID());
   fs.mkdirSync(directory);
   const plan = writeJson(directory, 'plan.json', {context: {...context, directory}, rows});
-  const {record, log} = await command(context, process.execPath, [tools + '/game-tests/scenario-group.cjs', plan], 20 * 60_000);
+  const limit = groupLimit(loadDriver(context.root, rows), rows.map(row => row.id));
+  const {record, log} = await command(context, process.execPath, [tools + '/game-tests/scenario-group.cjs', plan], limit);
   const outcome = path.join(directory, 'results.json');
   if (!record.streamsClosed || record.timedOut || !fs.existsSync(outcome)) {
     return blocked(rows, new Error(record.timedOut ? 'Scenario group timed out' : 'Scenario group did not publish results'), [log]);
@@ -202,6 +224,21 @@ async function refreshRuntime(context, group) {
   const prefix = relative(context.directory, directory);
   const result = results[0];
   return {group, prepared, result: {...result, artifacts: result.artifacts.map(file => prefix + '/' + file)}};
+}
+
+// Reports carry numeric timing and launch facts. A value an adapter did not record is 0 and says so.
+function measured(row) {
+  const duration = [row.durationMs, row.durationMilliseconds].find(value => Number.isFinite(value) && value >= 0);
+  const launches = Number.isSafeInteger(row.launchCount) && row.launchCount >= 0 ? row.launchCount : undefined;
+  return {...row, durationMs: duration === undefined ? 0 : Math.round(duration), launchCount: launches ?? 0,
+    ...(duration === undefined ? {timing: 'not-recorded'} : {}), ...(launches === undefined ? {launchRecord: 'not-recorded'} : {})};
+}
+
+// Shared-session groups put the whole group's process count on every case, so their count is not summed.
+function groupLaunches(id, rows, results) {
+  return id.endsWith('.rendered') || rows[0].adapter === 'scenario'
+    ? Math.max(0, ...results.map(row => row.launchCount))
+    : results.reduce((total, row) => total + row.launchCount, 0);
 }
 
 async function runGroups(context, selected) {
@@ -244,12 +281,12 @@ async function runGroups(context, selected) {
     } catch (error) {
       groupResults = blocked(rows, error);
     }
+    groupResults = groupResults.map(measured);
     results.push(...groupResults);
     groups.push({id, ids: rows.map(row => row.id), durationMilliseconds: Date.now() - started,
-      launchCount: id.endsWith('.rendered') ? Math.max(0, ...groupResults.map(row => row.launchCount ?? 0))
-        : groupResults.reduce((total, row) => total + (row.launchCount ?? 0), 0)});
+      launchCount: groupLaunches(id, rows, groupResults)});
   }
   return {results, groups, preparation, runtimeRefreshes};
 }
 
-module.exports = {runGroups, tasks};
+module.exports = {runGroups, tasks, measured, lanOutcomes};

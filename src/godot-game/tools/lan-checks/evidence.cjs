@@ -149,7 +149,7 @@ function reconcile(selected,results,context){
           records.filter(record=>record.driverPid===ack.driverPid&&record.sequence===ack.sequence&&JSON.stringify(record)===JSON.stringify(ack)).length===1,'RACE_NATIVE_HANDLER_ACK');
       }
     }
-    if(item.id==='rendered.timing'){
+    if(require('./catalog.cjs').caseOf(item)==='rendered.timing'){
       const expected=[];for(const origin of item.roles)for(const observer of item.roles.filter(role=>role!==origin))for(const action of ['start','reversal','stop','focus-stop'])expected.push(origin+'/'+observer+'/'+action);
       exact(expected,result.timings?.map(row=>row.origin+'/'+row.observer+'/'+row.action),'timing matrix');
       for(const row of result.timings){
@@ -196,7 +196,9 @@ function verifyCompletion(root,index,cases,current){
   const final=loadReport(root,index.finalReport,cases);
   for(const key of ['input','tool','platform','osFingerprint','buildRevision'])requireTrue(final[key]===current[key],'COMPLETION_CURRENT '+key);
   const revisionValidation=require('./revisions.cjs').relation(root,final.revision,current.revision,final.input);
-  exact(selection.selected.phase3,final.selected,'final selection');
+  // A final run holds every saved case except those planned for Phase 11 (06-CONTEXT D-49), which it reports deferred.
+  const {required,deferred}=require('./catalog.cjs').runnable(selection.selected.phase3,cases);
+  exact(required,final.selected,'final selection');
   requireTrue(final.selectionSha256===index.selection.sha256&&final.prelaunchReview?.sha256,'PRELAUNCH_BINDING');
   const runDirectory=path.dirname(index.finalReport.path).replaceAll('\\','/');
   requireTrue(final.prelaunchReview.path===runDirectory+'/prelaunch-review.json'&&
@@ -217,7 +219,7 @@ function verifyCompletion(root,index,cases,current){
     requireTrue(visualReport.includes(picture.sha256),'VISUAL_REPORT_IMAGE_BINDING');
   }
   verifyInherited(root,final,selection,index.reviews??[]);
-  return {status:'pass',selected:final.selected,report:final.path,...revisionValidation};
+  return {status:'pass',selected:final.selected,deferred,report:final.path,...revisionValidation};
 }
 function verifyInherited(root,final,selection,reviews){
   requireTrue(final.inherited?.status==='pass'&&final.inherited.nativeAllowed===true,'INHERITED_AGGREGATE_FAILED');

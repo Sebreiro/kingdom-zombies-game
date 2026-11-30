@@ -14,12 +14,14 @@ function expect(peer,caseId,reason){
   e.requireTrue(!peer.exit&&peer.child.exitCode===null&&peer.child.signalCode===null&&!peer.expectedLoss&&typeof caseId==='string'&&reason?.trim(),'EXPECTED_TERMINATION_BEFORE_EXIT');
   peer.expectedLoss={caseId,reason,declaredBefore:now(),pid:peer.pid,nonce:peer.nonce};peer.expectedTermination=true;
 }
+// guest-lifecycle loses guest1 with a host and one guest on the development PC and guest2 in its four-player form (D-49).
+const lostGuests=['guest1','guest2'];
 function validate(record,production=false){
   e.requireTrue(record.exit&&/^\d+$/.test(record.exit.observedAt)&&record.streamsClosed===true&&!record.error,'TERMINAL_RECORD');
   if(record.expectedLoss){
     const expected=record.expectedLoss;
     const allowed=production?['rendered.host-loss','rendered.guest-lifecycle']:['rendered.host-loss','rendered.guest-lifecycle','network.lifecycle','control.expected-loss'];
-    e.requireTrue(allowed.includes(expected.caseId)&&(!production||expected.caseId==='rendered.host-loss'&&record.role==='host'||expected.caseId==='rendered.guest-lifecycle'&&record.role==='guest2')&&
+    e.requireTrue(allowed.includes(expected.caseId)&&(!production||expected.caseId==='rendered.host-loss'&&record.role==='host'||expected.caseId==='rendered.guest-lifecycle'&&lostGuests.includes(record.role))&&
       expected.pid===record.pid&&expected.nonce===record.nonce&&expected.reason?.trim()&&BigInt(expected.declaredBefore)<=BigInt(record.exit.observedAt)&&
       record.intentionalKill===true&&!record.cleanupKill,'TERMINAL_EXPECTED_LOSS');
   }else{

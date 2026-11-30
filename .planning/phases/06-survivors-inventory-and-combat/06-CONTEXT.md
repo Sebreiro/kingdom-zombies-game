@@ -53,7 +53,7 @@ Two explicit creator amendments have already been reconciled with the specificat
 <decisions>
 ## Implementation Decisions
 
-The 48 decisions below reflect the creator’s selected answers, including custom responses. Offered alternatives and recommendations that were not selected are not approvals.
+The 48 decisions below reflect the creator’s selected answers, including custom responses. Offered alternatives and recommendations that were not selected are not approvals. D-49 was added by a later creator decision on 2026-11-28, during the 06-25 repair cycle, and D-50 by one on 2026-11-30, after the 06-15 verification.
 
 ### Inventory layout and nested bags
 
@@ -123,6 +123,20 @@ The 48 decisions below reflect the creator’s selected answers, including custo
 - **D-46:** Show carried weight, Normal/Heavy/Overloaded state, current movement-speed modifier and current stamina-cost modifier directly in the HUD. Exact load penalties are not restricted to a tooltip; the configured thresholds/curve remain unchanged.
 - **D-47:** Use the stamina bar alone to show spending and refilling. Do not add a separate recovery-delay or active-regeneration indicator.
 - **D-48:** For a sprint or jump blocked by load or insufficient stamina, show a short reason beside the vitals and emphasize the relevant stamina/load readout rather than using the action-bar notice area.
+
+### Rendered LAN testing on the development PC
+
+- **D-49:** Creator decision of 2026-11-28 (Europe/Paris), given in chat during 06-25 repair round 5. It is not reopened by later repair rounds. It has two parts:
+  1. **Walkers walk in turns.** The `lan-checks.rendered.walkers` case walks the peers one at a time. Each peer walks while the others observe it arrive. The Phase 6 focus gate (`FoundationInput.WorldAllowed`: only the focused window applies world movement) stays unchanged, and the game behavior contract does not change. A four-player form of the case also walks in turns.
+  2. **Rendered LAN tests on this PC use two players for now.** Every rendered on-screen LAN case on the development PC runs a host and one guest. Every four-player rendered test moves to Phase 11 (nightly full regression testing), including the `lan-checks.rendered.timing` case. The `timing` failure of repair round 4 is deferred, not fixed: one unfocused observer received host snapshots in bursts up to about 565 ms late, against the unchanged 250 ms limit of 03-SPEC AC-07. Its cause is unproven: either the host queues that peer's state (the `PublicParts` split path) or the reliable ENet channel stalls. Phase 11 owns the per-peer delivery diagnostics (queue depth, state size, ENet round-trip time, loss and throttle) and the four-player timing proof. Headless (no-window) LAN cases that use four peers stay as they are.
+
+  The reduced cases keep their IDs and check what their names say with a host and one guest. Each keeps its four-player form as a planned Phase 11 variant, `<id>.four-player`. `lan-checks.rendered.admission` needs four participants and further challengers, so it is planned for Phase 11 unchanged. The case inventory is in [06-RENDERED-EVIDENCE.md](06-RENDERED-EVIDENCE.md#repair-round-5).
+
+  **Addendum of 2026-11-29 (06-25 repair round 6).** The creator decided on 2026-11-28 that the burst delivery is recorded for a later phase, not fixed in Phase 6 ("Record it for the Phase 11 or 12 or 13"); Phase 11 was chosen. Run 2c (invocation `dfc8ed01`) then showed the same intermittent burst delivery with only a host and one guest: `lan-checks.rendered.timing` failed with `TIMING_OVER_LIMIT host/guest1/focus-stop`, a 645.3 ms bracket against the 250 ms limit, while guest1 held revision 94 for 534 ms. The same case passed in the diagnostic run `b4063a15`. Applying this decision consistently, the two-player `lan-checks.rendered.timing` case is also planned for Phase 11, beside its four-player form. It carries `deferredTo: 11` like `rendered.admission`, so `--all`, `--group` and `--failed` leave it to Phase 11. The 250 ms limit of 03-SPEC AC-07 and the case code are unchanged. Phase 11 owns the per-peer delivery diagnostics (the host's queued state depth and encoded state size for each guest, and each peer's ENet round-trip time, loss and throttle), the root cause, and both timing proofs, two-player and four-player. This addendum is part of D-49, not a new decision.
+
+### Release-acceptance procedures owned by Phase 6
+
+- **D-50:** Creator decision of 2026-11-30 (Europe/Paris), given in chat after the 06-15 verification. The four release-acceptance procedures whose catalog rows name Phase 6 as owner, [A-05, A-22, A-23 and A-27](../../../specs/0.1/initial-spec.md#143-observable-acceptance-scenarios) (group `release.acceptance`, status `planned`), are carried by Phase 10 release acceptance: [ROADMAP](../../ROADMAP.md) Phase 10 success criterion 3 requires A-01–A-47 to be current and passing. They were not run in Phase 6 and receive no Phase 6 credit; the passing `phase06.*` cases do not stand in for them. The catalog owner stays 6 because `acceptanceRows` in `src/godot-game/tools/game-tests/catalog.cjs` derives every acceptance row's owner from the highest owning phase of its requirements, and every `release.acceptance` row follows that rule; the convention does not require a change. A Phase 6 phase-end selection therefore keeps listing the four rows as Phase 6-owned pending procedures, omitted without credit.
 
 ### Agent's Discretion
 

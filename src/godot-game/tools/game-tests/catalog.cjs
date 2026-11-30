@@ -12,10 +12,21 @@ const catalogPath = tools + 'game-tests/catalog.json';
 const verificationPath = tools + 'verification/required-cases.json';
 const assetContentPath = tools + 'asset-pipeline/content.cjs';
 const gameContent = 'src/godot-game/game/content/';
+const characterInputs = ['src/godot-game/core/CharacterPresentation.cs',
+  'src/godot-game/game/inspection/CharacterPreview.cs', gameContent + 'animation/locomotion-melee.json',
+  gameContent + 'config/combat.json', gameContent + 'config/items.json',
+  ...['a', 'b', 'c'].flatMap(family => [gameContent + 'packs/bodies-' + family + '.json',
+    gameContent + 'animation/fits-' + family + '.json'])];
+const caseModule = name => tools + 'asset-pipeline/cases/' + name + '.cjs';
 const liveAssetInputs = {
+  'animation.cjs': [...characterInputs, 'src/godot-game/game/inspection/InspectionRoot.cs'],
+  'bow-work.cjs': [...characterInputs, caseModule('animation'), gameContent + 'animation/bow.json'],
   'ui-camp.cjs': [gameContent + 'packs/ui-camp.json', gameContent + 'packs/ui-map-warnings.json'],
   'ui-inventory.cjs': [gameContent + 'packs/ui-inventory.json', gameContent + 'packs/ui-legacy-stash.json'],
-  'corpses.cjs': [gameContent + 'packs/player-identities.json', gameContent + 'fixtures/crowds.json'],
+  'corpses.cjs': [...characterInputs, caseModule('animation'), 'src/godot-game/core/AppearanceState.cs',
+    'src/godot-game/game/inspection/CorpsePreview.cs', 'src/godot-game/game/inspection/CrowdPreview.cs',
+    gameContent + 'packs/corpses-wildlife.json', gameContent + 'packs/player-identities.json',
+    gameContent + 'fixtures/crowds.json'],
   'text-data.cjs': [gameContent + 'packs/text-data.json', gameContent + 'packs/compatibility.json',
     gameContent + 'packs/delivery.json', 'docs/content/fields.md']
 };
@@ -182,19 +193,26 @@ function gameplayRows(manifest) {
   });
 }
 
+// Rendered LAN on the development PC runs a host and one guest (06-CONTEXT D-49). A case that needs more participants is
+// planned for Phase 11 (deferredTo 11), and a reduced case keeps its four-player form as a planned Phase 11 variant. A
+// reduced case can itself be deferred (two-player timing, D-49 addendum of 2026-11-29); it keeps its two-player group.
 function lanRows(manifest) {
-  return manifest.cases.map((item, index) => {
+  return manifest.cases.flatMap((item, index) => {
     const rendered = item.needsGameWindow;
     const native = item.implementation === 'native-headless';
     const critical = criticalSmoke.has('lan-checks.' + item.id);
-    return legacy('lan-checks', 3, item, {
-      runGroup: native ? 'lan-checks.headless.' + item.id : 'lan-checks.' + item.runGroup,
+    const deferred = item.deferredTo === 11;
+    const fourParticipants = deferred && !item.phase11Variant;
+    const row = legacy('lan-checks', deferred ? 11 : 3, item, {
+      status: deferred ? 'planned' : 'required',
+      runGroup: native ? 'lan-checks.headless.' + item.id : 'lan-checks.' + item.runGroup + (fourParticipants ? '.four-player' : ''),
       order: native ? 1 : rendered ? item.order : index + 1,
-      acceptancePhase: rendered ? 5 : undefined,
+      acceptancePhase: rendered && !deferred ? 5 : undefined,
       tier: rendered ? 3 : native ? 2 : 1,
       needsGameWindow: rendered,
       importance: critical ? 'Critical' : rendered || native ? 'High' : 'Normal',
-      rationale: critical ? 'A host and three guests must be able to play and observe the same state.' : item.rationale,
+      rationale: critical ? 'A host and a guest must each walk while the other observes the same state.' :
+        deferred ? item.deferredReason : item.rationale,
       tags: rendered ? ['foundation', 'lan', 'lan-rendered'] : ['foundation', 'lan', 'lan-proof'],
       scenario: phase3Scenarios,
       setup: item.id === 'network.discovery-profile' ?
@@ -202,11 +220,32 @@ function lanRows(manifest) {
       evidence: native ? [...item.evidence, 'subject durationMilliseconds and per-role launch records'] : item.evidence,
       freshProcessReason: native ? item.freshProcessReason ?? lanHeadlessIsolation[item.id] :
         !rendered ? undefined : item.runGroup === 'G2' ?
-        'Discovery and browser errors use roles and state distinct from live four-player play.' :
-        item.runGroup === 'G4' ? 'Reuse live G3 peers if present. An isolated G4 replay needs four fresh processes.' :
-        'The full play group uses an owned host and three guest processes.'
+        'Discovery and browser errors use roles and state distinct from live multiplayer play.' :
+        fourParticipants ? 'The four participants and their challengers need four owned processes and further challenger processes.' :
+        item.runGroup === 'G4' ? 'Reuse live G3 peers if present. An isolated G4 replay needs a fresh host and guest.' :
+        'The play group uses an owned host and one guest process.'
     });
+    return item.phase11Variant ? [row, fourPlayerRow(row, item)] : [row];
   });
+}
+
+// The four-player rendered form of a reduced LAN case, owned by Phase 11 and never selected before it (D-49).
+function fourPlayerRow(row, item) {
+  const variant = item.phase11Variant;
+  const hosts = variant.hosts ?? 1;
+  return {
+    ...row,
+    // Its own lan-checks ID, so the runner applies phase11Variant and maps the form's result to this row (RR4-01).
+    id: row.id + '.four-player', legacyId: row.legacyId + '.four-player', variant: 'four-player', variantOf: row.id,
+    owner: 11, status: 'planned',
+    acceptancePhase: undefined, runGroup: row.runGroup + '.four-player', importance: 'High',
+    title: variant.title ?? row.title + (hosts > 1 ? ' (four discovered hosts)' : ' (four players)'),
+    roles: variant.roles ?? row.roles, hosts: variant.hosts,
+    rationale: hosts > 1 ? 'Four equally named hosts prove same-label session identity and scrolling overflow.' :
+      'The four-player rendered form proves the same behavior with a host and three guests.',
+    freshProcessReason: hosts > 1 ? 'Four real hosts and the browser need five owned processes.' :
+      'The four-player group uses an owned host and three guest processes.'
+  };
 }
 
 function assetRows(manifest, handoff) {
@@ -216,9 +255,10 @@ function assetRows(manifest, handoff) {
     const originalOwner = handoffPhases.get(item.id);
     requireValue(originalOwner, 'CATALOG_MISSING_ASSET_HANDOFF ' + item.id);
     const smoke = item.id === 'rendered.hub-navigation';
+    const phase06 = originalOwner === 6;
     const owner = smoke ? 5 : originalOwner === 4 ? 11 : originalOwner;
     return legacy('asset-pipeline', owner, item, {
-      status: smoke ? 'required' : 'planned',
+      status: smoke || phase06 ? 'required' : 'planned',
       acceptancePhase: smoke ? 5 : undefined,
       tier: 3, needsGameWindow: true, order: item.order,
       importance: smoke ? 'High' : item.importance === 'Critical' ? 'High' : item.importance,
@@ -228,7 +268,12 @@ function assetRows(manifest, handoff) {
       setup: smoke ? 'Launch the current reviewed, imported source inspection hub in a 1280×720 owned window.' : item.setup,
       actions: smoke ? ['Visit all eight categories using real input.', 'Read resource and category state and capture each category.'] : item.actions,
       expected: smoke ? 'Every category is reachable, has current observed state and supplies a decoded screenshot for P1–P4 review.' : item.expected,
-      freshProcessReason: 'The inspection hub or packaged subject needs its own scene, profile and process.'
+      freshProcessReason: 'The inspection hub or packaged subject needs its own scene, profile and process.',
+      ...(phase06 ? {
+        adapter: 'scenario', group: 'phase06.inspection', runGroup: 'phase06.inspection',
+        driver: 'src/godot-game/tests/scenarios/phase06-inspection.cjs', phaseEnd: true,
+        tags: ['phase06', 'inspection', 'asset-rendered']
+      } : {})
     });
   });
   const source = manifest.cases.map(item => {
@@ -426,9 +471,11 @@ function covers(pattern, file) {
 }
 
 function supportStampOnly(before, after) {
-  const stamp = /(\[base\+'foundation\/FoundationRoot\.cs',)\d+,'[a-f0-9]{64}'\]/g;
+  const stamp = /(\[base\+'foundation\/(FoundationRoot|FoundationInput)\.cs',)\d+,'[a-f0-9]{64}'\]/g;
   const baseline = [...before.matchAll(stamp)], current = [...after.matchAll(stamp)];
-  return baseline.length === 1 && current.length === 1 && baseline[0][0] !== current[0][0]
+  return baseline.length > 0 && baseline.length === current.length
+    && new Set(baseline.map(row => row[2])).size === baseline.length
+    && baseline.some((row, index) => row[0] !== current[index][0])
     && before.replace(stamp, '$1<version>]') === after.replace(stamp, '$1<version>]');
 }
 

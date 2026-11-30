@@ -77,9 +77,12 @@ internal sealed class InspectionShell
         _root.GetNode<Sprite2D>(path: "Bow").Position = surface.GetGlobalRect().GetCenter();
         foreach (Node page in surface.GetNode(path: "Current").GetChildren())
         {
-            foreach (ScrollContainer scroll in page.GetChildren().OfType<ScrollContainer>())
+            Node2D? art = page.GetNodeOrNull<Node2D>(path: "Art");
+            foreach (ScrollContainer scroll in page.GetChildren().OfType<ScrollContainer>()
+                    .Concat(second: art?.GetChildren().OfType<ScrollContainer>() ?? []))
             {
-                Vector2 available = surface.Size - scroll.Position;
+                Vector2 available = surface.Size - scroll.Position
+                        - (art is not null && scroll.GetParent() == art ? art.Position : Vector2.Zero);
                 scroll.CustomMinimumSize = Vector2.Zero;
                 scroll.Size = new Vector2(x: Math.Max(val1: 1, val2: available.X),
                         y: Math.Max(val1: 1, val2: available.Y));

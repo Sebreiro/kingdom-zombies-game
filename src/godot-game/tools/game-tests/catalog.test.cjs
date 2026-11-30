@@ -14,7 +14,8 @@ test('the independent source and legacy definitions account for the exact requir
   const source = catalog.cases.filter(row => /^A-\d\d$/.test(row.id));
   assert.deepEqual(ids(source), Array.from({length: 47}, (_, index) => 'A-' + String(index + 1).padStart(2, '0')));
   assert.equal(rendered(catalog).filter(row => row.adapter === 'gameplay-checks').length, 9);
-  assert.equal(rendered(catalog).filter(row => row.adapter === 'lan-checks').length, 12);
+  // Two-player rendered.timing is planned for Phase 11 with admission (06-CONTEXT D-49, addendum of 2026-11-29).
+  assert.equal(rendered(catalog).filter(row => row.adapter === 'lan-checks').length, 10);
   assert.deepEqual(ids(rendered(catalog).filter(row => row.adapter === 'asset-pipeline')),
     ['asset-pipeline.rendered.hub-navigation']);
   assert.equal(catalog.cases.filter(row => row.adapter === 'asset-pipeline' && row.tier === 3 &&
@@ -29,6 +30,148 @@ test('PR scope has exactly four checks and tier 1 runs the one pure test command
   assert.deepEqual(ids(select(catalog, {mode: 'pr'}).selected),
     ['basic.strict-build', 'basic.repository', 'basic.pure', 'basic.headless']);
   assert.deepEqual(ids(select(catalog, {mode: 'tier', value: '1'}).selected), ['basic.pure']);
+});
+
+test('Phase 6 headless rows select six active ordered cases with exact roles', () => {
+  const catalog = loadCatalog(root);
+  const group = 'phase06.headless';
+  const suffixes = ['world', 'start', 'inventory', 'combat', 'lifecycle', 'lan-privacy'];
+  const {selected} = select(catalog, {mode: 'group', value: group});
+  assert.deepEqual(ids(selected), suffixes.map(suffix => group + '.' + suffix));
+  const driver = require('../../tests/scenarios/phase06-headless.cjs');
+  assert.deepEqual(Object.keys(driver.cases), ids(selected));
+  assert(selected.every(row => row.owner === 6 && row.tier === 2 && row.status === 'required'));
+  assert(selected.slice(0, 5).every(row => row.roles.length === 1 && row.roles[0] === 'solo'));
+  assert.deepEqual(selected.at(-1).roles, ['host', 'guest-1', 'guest-2', 'guest-3']);
+  assert(select(catalog, {mode: 'phase-end', value: 6, changes: ['src/godot-game/core/RunCombat.cs']})
+    .selected.some(row => row.id === group + '.combat'));
+});
+
+test('Phase 6 rendered cases select only the saved roles and preserve aggregate ownership', () => {
+  const catalog = loadCatalog(root);
+  const groups = [
+    ['solo', ['world', 'movement', 'inventory', 'stash', 'combat', 'life'], ['solo']],
+    ['lan', ['population', 'conflicts', 'succession'], ['host', 'guest-1']]
+  ];
+  for (const [name, suffixes, roles] of groups) {
+    const group = 'phase06.' + name;
+    const {selected} = select(catalog, {mode: 'group', value: group});
+    assert.deepEqual(ids(selected), suffixes.map(suffix => group + '.' + suffix));
+    const driver = require('../../tests/scenarios/phase06-' + name + '.cjs');
+    const planned = catalog.cases.filter(row => row.group === group && row.status === 'planned');
+    assert.deepEqual(Object.keys(driver.cases), [...ids(selected), ...ids(planned)]);
+    assert(['open', 'reset', 'close'].every(method => typeof driver[method] === 'function'));
+    for (const row of selected) {
+      assert(row.tier === 3 && row.owner === 6 && row.needsGameWindow && row.status === 'required');
+      assert.deepEqual(row.roles, roles);
+    }
+    const impact = select(catalog, {mode: 'phase-end', value: 6, changes: ['src/godot-game/game/content/config/run.json']});
+    assert(selected.every(row => impact.selected.some(changed => changed.id === row.id)));
+  }
+  const stable = {'A-01': 8, 'A-04': 9, 'A-05': 6, 'A-06': 7, 'A-14': 8, 'A-22': 6, 'A-23': 6,
+    'A-24': 9, 'A-25': 7, 'A-26': 8, 'A-27': 6, 'A-28': 9, 'A-31': 8, 'A-43': 9};
+  for (const [id, owner] of Object.entries(stable)) {
+    const matches = catalog.cases.filter(row => row.id === id);
+    assert.equal(matches.length, 1, id);
+    assert.equal(matches[0].owner, owner, id);
+    assert.equal(matches[0].status, 'planned', id);
+  }
+});
+
+test('RenderedLan_DevelopmentPc_RunsHostAndOneGuestAndLeavesFourPlayerFormsToPhase11', () => {
+  const catalog = loadCatalog(root);
+  const lan = catalog.cases.filter(row => row.tier === 3 && (row.adapter === 'lan-checks' || row.group === 'phase06.lan'));
+  const participants = row => row.roles.filter(role => role === 'host' || role.startsWith('guest'));
+  for (const row of lan.filter(item => item.status === 'required')) {
+    assert(participants(row).length <= 2, row.id + ' runs at most a host and one guest');
+    assert(!row.runGroup.endsWith('.four-player') && !row.variant, row.id);
+  }
+  const four = lan.filter(row => participants(row).length === 4);
+  assert.deepEqual(ids(four).sort(), ['lan-checks.rendered.admission',
+    ...['moving-join', 'walkers', 'timing', 'focus', 'guest-lifecycle', 'host-end', 'host-loss']
+      .map(name => 'lan-checks.rendered.' + name + '.four-player'),
+    ...['population', 'conflicts', 'succession'].map(name => 'phase06.lan.' + name + '.four-player')].sort());
+  for (const row of [...four, catalog.cases.find(item => item.id === 'lan-checks.rendered.browser.four-player')]) {
+    assert(row.status === 'planned' && row.owner === 11 && row.runGroup.endsWith('.four-player'), row.id);
+    assert(!select(catalog, {mode: 'full'}).selected.some(item => item.id === row.id), row.id);
+    assert.throws(() => select(catalog, {mode: 'case', value: row.id}), /SELECTION_PLANNED/);
+  }
+  for (const row of four.filter(item => item.id.endsWith('.four-player'))) {
+    const base = catalog.cases.find(item => item.id === row.id.replace(/\.four-player$/, ''));
+    assert(base.status === (base.id === 'lan-checks.rendered.timing' ? 'planned' : 'required') && base.roles.length === 2, row.id);
+    if (row.adapter === 'lan-checks') assert.equal(row.legacyId, base.legacyId + '.four-player', row.id);
+  }
+  // D-49 addendum of 2026-11-29: the two-player timing case is planned for Phase 11 in its two-player group, unchanged.
+  const timing = catalog.cases.find(row => row.id === 'lan-checks.rendered.timing');
+  assert(timing.status === 'planned' && timing.owner === 11 && timing.acceptancePhase === undefined, timing.id);
+  assert(/D-49/.test(timing.rationale) && /Run 2c/.test(timing.rationale) && /250 ms/.test(timing.rationale), timing.id);
+  assert.deepEqual(timing.roles, ['host', 'guest1']);
+  assert.equal(timing.runGroup, 'lan-checks.G3');
+  assert.equal(timing.freshProcessReason, 'The play group uses an owned host and one guest process.');
+  assert(!select(catalog, {mode: 'full'}).selected.some(item => item.id === timing.id));
+  assert.throws(() => select(catalog, {mode: 'case', value: timing.id}), /SELECTION_PLANNED/);
+  assert.equal(catalog.cases.find(row => row.id === 'lan-checks.rendered.timing.four-player').runGroup,
+    'lan-checks.G3.four-player');
+  const walkers = catalog.cases.find(row => row.id === 'lan-checks.rendered.walkers');
+  assert(walkers.status === 'required' && walkers.importance === 'Critical' && /walk/.test(walkers.rationale));
+  const phase06 = select(catalog, {mode: 'phase-end', value: 6, changes: []}).selected;
+  assert(!phase06.some(row => row.status !== 'required' || row.owner === 11 && row.tier === 3));
+});
+
+test('FourPlayerVariant_LanChecksSelection_RunsItsOwnRolesHostsImagesAndScreens', () => {
+  const catalog = loadCatalog(root);
+  const manifest = require('../lan-checks/required-cases.json');
+  const lanSelect = require('../lan-checks/check.cjs').select;
+  const variants = catalog.cases.filter(row => row.adapter === 'lan-checks' && row.variant === 'four-player');
+  assert.equal(variants.length, 8);
+  for (const row of variants) {
+    const base = manifest.cases.find(item => item.id === row.legacyId.replace(/\.four-player$/, ''));
+    const [item] = lanSelect(manifest, ['--case', row.legacyId], {planned: true}).selected;
+    assert.equal(item.id, row.legacyId, row.id);
+    assert.equal(item.variantOf, base.id, row.id);
+    assert.equal(item.phase11Variant, undefined, row.id);
+    assert.deepEqual(item.roles, base.phase11Variant.roles ?? base.roles, row.id);
+    assert.deepEqual(item.roles, row.roles, row.id);
+    assert.equal(item.hosts, base.phase11Variant.hosts, row.id);
+    for (const key of ['imagesByRole', 'screensByRole']) {
+      if (base.phase11Variant[key]) assert.deepEqual(item[key], base.phase11Variant[key], row.id + '/' + key);
+    }
+  }
+  const pick = id => lanSelect(manifest, ['--case', id], {planned: true}).selected[0];
+  assert.deepEqual(pick('rendered.walkers.four-player').roles, ['host', 'guest1', 'guest2', 'guest3']);
+  assert.deepEqual(pick('rendered.walkers').roles, ['host', 'guest1']);
+  assert.equal(pick('rendered.browser.four-player').hosts, 4);
+  assert.equal(pick('rendered.browser').hosts, undefined);
+  const timing = pick('rendered.timing.four-player');
+  assert.deepEqual(Object.keys(timing.imagesByRole), ['host', 'guest1', 'guest2', 'guest3']);
+  assert(timing.imagesByRole.host.includes('timing-guest3-start'));
+  assert.deepEqual(pick('rendered.host-loss.four-player').screensByRole,
+    {host: 'game', guest1: 'menu', guest2: 'menu', guest3: 'menu'});
+});
+
+test('LanOutcomes_BaseAndFourPlayerRows_MapEachResultToItsOwnRow', () => {
+  const {lanOutcomes} = require('./suites.cjs');
+  const rows = [{id: 'lan-checks.rendered.timing', legacyId: 'rendered.timing'},
+    {id: 'lan-checks.rendered.timing.four-player', legacyId: 'rendered.timing.four-player'}];
+  const results = [{id: 'rendered.timing.four-player', status: 'fail', message: 'four'},
+    {id: 'rendered.timing', status: 'pass'}];
+  assert.deepEqual(lanOutcomes(rows, results, 'summary.json', 3).map(row => [row.id, row.status, row.message]), [
+    ['lan-checks.rendered.timing', 'pass', undefined],
+    ['lan-checks.rendered.timing.four-player', 'fail', 'four']]);
+  assert.throws(() => lanOutcomes(rows, results.slice(0, 1), 'summary.json', 1), /Result membership mismatch/);
+  const shared = rows.map(row => ({...row, legacyId: 'rendered.timing'}));
+  assert.throws(() => lanOutcomes(shared, results, 'summary.json', 3), /Result membership mismatch/);
+});
+
+test('RepairFailures_PlannedCaseInPreviousReport_IsLeftToItsOwningPhase', () => {
+  const {repairFailures} = require('./check.cjs');
+  const catalog = loadCatalog(root);
+  const previous = {results: [{id: 'lan-checks.rendered.admission', status: 'fail'},
+    {id: 'lan-checks.rendered.timing', status: 'fail'}, {id: 'lan-checks.rendered.walkers', status: 'fail'}, {id: 'lan-checks.rendered.entry', status: 'pass'},
+    {id: 'phase06.lan.succession', status: 'blocked'}, {id: 'no.such.case', status: 'fail'}]};
+  assert.deepEqual(ids(repairFailures(previous, catalog)),
+    ['lan-checks.rendered.walkers', 'phase06.lan.succession', 'no.such.case']);
+  assert.throws(() => select(catalog, {mode: 'case', value: 'no.such.case'}), /SELECTION_CASE/);
 });
 
 test('Phase 10 tracks distinct planned release procedures without replacing A-47', () => {
@@ -91,6 +234,21 @@ test('direct changed Low and transitive affected consumer both enter phase-end s
     changes: [low.inputs[0], 'src/godot-game/core/Movement.cs']});
   assert(selected.some(row => row.id === low.id && row.reason === 'declared input changed'));
   assert(selected.some(row => row.id === 'lan-checks.rendered.profiles' && row.reason.startsWith('affected by')));
+});
+
+test('changed native character sources select only their real active appearance consumers without moving owners', () => {
+  const catalog = loadCatalog(root);
+  const from = file => select(catalog, {mode: 'phase-end', value: 6, changes: [file]}).selected
+    .filter(row => row.reason === 'declared input changed' && row.adapter === 'asset-pipeline');
+  const animation = from('src/godot-game/core/CharacterPresentation.cs');
+  assert.deepEqual(ids(animation).sort(), ['animation.bow', 'animation.melee', 'animation.replacement',
+    'animation.work-special', 'appearance.corpses', 'appearance.crowds'].map(id => 'asset-pipeline.' + id).sort());
+  assert(animation.every(row => row.owner === 4 && row.status === 'required' && !row.needsGameWindow));
+  assert.deepEqual(ids(from('src/godot-game/game/inspection/CorpsePreview.cs')).sort(),
+    ['asset-pipeline.appearance.corpses', 'asset-pipeline.appearance.crowds']);
+  assert.deepEqual(ids(from('src/godot-game/game/content/animation/bow.json')).sort(),
+    ['asset-pipeline.animation.bow', 'asset-pipeline.animation.work-special']);
+  assert.equal(select(catalog, {mode: 'group', value: 'phase06.inspection'}).selected.length, 18);
 });
 
 test('a rule input triggers its legacy group and gameplay-only change triggers none', () => {
@@ -167,4 +325,8 @@ test('a source support rebind is distinct from a content helper behavior change'
   assert.equal(supportStampOnly(before, after), true);
   assert.equal(supportStampOnly(before, before), false);
   assert.equal(supportStampOnly(before, after.replace('reference(file)', 'reference(other)')), false);
+  assert.equal(supportStampOnly(before.replace('FoundationRoot', 'FoundationInput'),
+    after.replace('FoundationRoot', 'FoundationInput')), true);
+  assert.equal(supportStampOnly(before.replace('FoundationRoot', 'FoundationWorldInput'),
+    after.replace('FoundationRoot', 'FoundationWorldInput')), false);
 });
