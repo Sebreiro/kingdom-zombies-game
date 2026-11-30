@@ -8,6 +8,40 @@ Clean up at task end: when a phase plan, quick task or other requested piece of 
 
 When pausing an unfinished task for another session, keep the outputs the continuation needs and name them in the continuation record. The agent that finishes the task cleans up. Never delete outputs while a game run, test runner or build from the same checkout is still running.
 
+While a task is in progress, the [during a task](#during-a-task) rules apply as well; task-end cleanup still follows.
+
+## During a task
+
+Test outputs filled the disk and stopped work during Phases 1–6: one rendered run adds up to 5 GB, and one Phase 4 checkout reached about 74 GB. Clean up while the task runs, not only at its end.
+
+Check free space before every heavy step: rendered or LAN game-run groups, asset-pipeline runs and exports, VM or Linux checks, `--phase-end` or `--full` runs and the rebind gates. Run the cleanup dry run `node src/godot-game/tools/workspace-cleanup.cjs`. The line after its header reports free space on the checkout drive and on the user profile drive, and its list shows what can go.
+
+| Drive | Minimum free space before a heavy step |
+| --- | --- |
+| Checkout drive | 20 GiB |
+| User profile drive (C: on the development PC) | 10 GiB |
+
+Below either minimum, delete superseded outputs as the table below describes before starting. If that cannot reach the minimum, stop heavy work and report both numbers to the creator. Data outside the checkout's `.local/`, `.planning/tmp/` and the task's own scratch is the creator's call.
+
+After each plan, wave or repair iteration, first record its evidence as [record evidence before deleting it](#record-evidence-before-deleting-it) requires. Then delete that iteration's superseded outputs:
+
+| Location | Action |
+| --- | --- |
+| Superseded run folders under `.local/runs/<tool>/` | Delete |
+| Build-output subfolders of kept runs older than 12 hours: `export`, `publish`, `portable`, `templates`, `proof-build`, `*-package`, `imported-game` and source copies | Delete; keep the run's logs, observations, images and summaries (creator instruction of 2026-11-29) |
+| `.local/temp/build-*` | Delete |
+| Leaked `.local/temp/lan-checks/revision-control-*`, `stopped-control-*` and `controls` copies, each with its own CLI home | Delete |
+| Asset-pipeline scratch under `.local/temp`: audio, lifecycle, compiled-proof and tdd folders | Delete |
+| Per-run `home` and per-copy `cli-home` folders inside runs and copies | Delete |
+| Probes and `.planning/tmp/` | Delete |
+| The checkout's own `.local/temp/cli-home` | Keep until task end |
+
+Keep only the latest run per check, plus every run a record cites. Keep a failed run's `game-tests` report file until its `--failed` rerun and the final selected-set pass are recorded, because `--failed REPORT` reads that file; its build outputs may go earlier. This keeps the [phase-end procedure](shared-game-tests.md#phase-end-procedure) rule to keep the original report.
+
+Never delete while a runner, build or game from the same checkout runs: a file in `.local/locks/` or a live process. Never delete outside the checkout's `.local/`, `.planning/tmp/` and the task's own scratch. Delete with Node `fs.rmSync` (recursive, with retries), because Windows long paths defeat other tools. Delete per folder during a task: `--apply` deletes all of `.local/runs` and `.local/temp`, including the latest runs.
+
+After heavy steps, check that no persistent environment change appeared, as [processes and environment](#processes-and-environment) describes.
+
 ## Record evidence before deleting it
 
 Ignored outputs are deleted at task end, including reports that a record cites. Before cleanup:
@@ -55,7 +89,7 @@ The repository [ignore rules](../../.gitignore) cover `.local/` and, until the m
 
 ## Processes and environment
 
-Before finishing, stop the game instances, servers, build servers and helper processes the task started. The owned Linux VM follows [its setup rules](setup.md#local-vm-hardware-acceleration). Do not leave persistent user or machine environment changes, such as `PATH` entries that point at task folders.
+Before finishing, stop the game instances, servers, build servers and helper processes the task started. The owned Linux VM follows [its setup rules](setup.md#local-vm-hardware-acceleration). Do not leave persistent user or machine environment changes, such as `PATH` entries that point at task folders. The .NET SDK first run adds `<DOTNET_CLI_HOME>\.dotnet\tools` to the user `PATH` once for every new CLI home and creates a development certificate; quick task 261130-nzg removed 87 such entries. `isolationEnv`, `--print-env` and the asset pipeline set `DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=0` and `DOTNET_GENERATE_ASPNET_CERTIFICATE=false` to prevent this. Any new code that starts `dotnet` with its own `DOTNET_CLI_HOME` must set them too, and direct `dotnet` commands run only after `--print-env` (see [setup](setup.md)). On Windows, check the user `PATH` with `[Environment]::GetEnvironmentVariable('Path','User')`: it must hold no entry under a task folder. If one appears, remove it and report it.
 
 ## Cleanup command
 
@@ -66,7 +100,7 @@ node src/godot-game/tools/workspace-cleanup.cjs
 node src/godot-game/tools/workspace-cleanup.cjs --apply
 ```
 
-The first command is a dry run that lists each output as `delete` or `keep` with a reason, and each linked worktree as `removable`, `prune` or `keep`, and each unrecorded folder in the task worktree folder as `orphan`. Inspect it before applying.
+Every run first prints free space on the checkout drive and the user profile drive. The first command is a dry run that lists each output as `delete` or `keep` with a reason, and each linked worktree as `removable`, `prune` or `keep`, and each unrecorded folder in the task worktree folder as `orphan`. Inspect it before applying.
 
 | Option | Effect |
 | --- | --- |
