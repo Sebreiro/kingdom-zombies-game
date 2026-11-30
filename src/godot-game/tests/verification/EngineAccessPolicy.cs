@@ -98,7 +98,7 @@ internal static class EngineAccessPolicy
         ["FoundationAutomation"] = ["Deliver"],
         ["FoundationNativeRegression"] = ["Browser", "Projection"],
         ["FoundationDrawObserver"] = ["Start", "Stop", "Draw", "ObserveActor", "ObserveControl", "ObserveControls",
-            "Obstructed", "Capture", "Write"],
+            "Capture", "Write"],
         ["FoundationMenu"] = ["Attach", "Detach", "CommitName", "Browse", "Tick", "Attempt", "Recover", "Activate",
             "PopupOpen", "Escape", "Profiles", "Feedback", "Refresh", "Back", "Lock", "Rows", "AddRow", "Detail",
             "RowLabel", "HideDetail"],
@@ -128,6 +128,8 @@ internal static class EngineAccessPolicy
     {
         "src/godot-game/game/foundation/FoundationDrawObserver.cs|KingdomZombies.Foundation."
                 + "FoundationDrawObserver|ObserveAppearance()",
+        "src/godot-game/game/foundation/FoundationDrawObserver.cs|KingdomZombies.Foundation."
+                + "FoundationDrawObserver|Obstructed(Control,Rect2)",
         "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
                 + "FoundationSpectatorPanel|Dispose()",
         "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
