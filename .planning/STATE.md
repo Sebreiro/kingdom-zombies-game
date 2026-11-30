@@ -270,7 +270,7 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 | 261122-ub4 | Prepare PR 7 for merge: merge dev, fix cleanup data-loss paths, align docs; delete Phase 1-4 artifacts | 2026-11-22 | 6421770 | — | [261122-ub4-prepare-for-merge-pr-7](./quick/261122-ub4-prepare-for-merge-pr-7/261122-ub4-SUMMARY.md) |
 | 261123-fsu | Resolve PR #6 conflicts: merge dev (Phase 4 and PR #7) into the relocated layout and rebind what the move breaks | 2026-11-23 | e7ec53d | Verified | [261123-fsu-resolve-conflict-https-github-com-sebrei](./quick/261123-fsu-resolve-conflict-https-github-com-sebrei/261123-fsu-SUMMARY.md) |
 | 261123-ltj | Replace the ignored `.phaseN` folders with one `.local/` folder, share Node 24 and NuGet per repository, and fix the PR #11 contradictions | 2026-11-23 | cfbbb5f | Verified | [261123-ltj-replace-phasen-folders-with-one-ignored-](./quick/261123-ltj-replace-phasen-folders-with-one-ignored-/261123-ltj-SUMMARY.md) |
-| 261130-nzg | Clean repository artefacts, worktrees and agent temp data; add a during-implementation disk cleanup rule | 2026-11-30 | f1fc73f | Verified 7/8; truth 7 wording superseded by review fix WR-01 (accepted) | [261130-nzg-clean-repository-artefacts-worktrees-and](./quick/261130-nzg-clean-repository-artefacts-worktrees-and/) |
+| 261130-nzg | Clean repository artefacts, worktrees and agent temp data; add a during-implementation disk cleanup rule | 2026-11-30 | f1fc73f | Verified 7/8; truth 7 wording superseded by review fix WR-01 (accepted) | [261130-nzg-clean-repository-artefacts-worktrees-and](./quick/261130-nzg-clean-repository-artefacts-worktrees-and/261130-nzg-SUMMARY.md) |
 
 ## Deferred Items
 
