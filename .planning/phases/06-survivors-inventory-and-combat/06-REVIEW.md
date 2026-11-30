@@ -2191,3 +2191,126 @@ None.
 **Status line:** `clean`.
 
 _Reviewer: gsd-code-reviewer (fresh and independent; spawned by the /gsd-code-review workflow; did not author the fix or any earlier review in this file)_
+
+## Gap closure 06-26 review (2026-11-30)
+
+**Reviewed revision** `441e6425467d39764e02f10bba8d9d33aca6bffb` (HEAD of `feature/06-survivors-inventory-and-combat`, clean tree)
+
+**Delta range** `d4d26c0..441e642`. The code commits are:
+
+- f357bcb: the settled-view gate. It covers the interactive flag, overlapping interactive siblings and the built appearance. It also adds `Obstructed` in `FoundationDrawObserver` and the driver tests.
+- aa7d9c9: `Flow`, `Compact`, `Caption` and the spectator `Arrange` layouts. It also makes bag windows at least 352 px wide.
+- 50310c5: pager captions are created unwrapped.
+- 7dd67b9 and 66d01ce: engine access presenter permits.
+
+The other commits are rederived bindings and planning records. `git diff --stat d4d26c0..441e642`: 18 files, 616 insertions, 64 deletions.
+
+**Depth** Deep.
+
+**Status** `issues_found`: 0 P0/P1, 1 P2 (GC-01) and 4 P3 (GC-02 to GC-05), all open.
+
+- **The three repaired defects.** The pager, the spectator follow row, Close inventory and the bag headers are repaired as the plan describes. The final diagnostic records confirm it: no two interactive siblings overlap and every observed control is unclipped. The bow captures now wait for the built authored layer.
+- **The remaining defect.** The new spectator `Arrange` sizes the teammate list for 30 px rows, but each row draws 42 px high. With three teammates, the list leaves the card and the screen (GC-01). Neither half of the new gate can see it.
+- **Test quality.** The new driver tests fail against the old gate for the stated reasons. Two parts of the gate have no test that fails: the visible check on authored nodes in JS, and every true result of the C# `Obstructed` rule (GC-02, GC-03).
+- **Method.** Commit messages and the "Gap closure 06-26" evidence section were read as narration only. Every claim was checked against the source, the recorded draws of Run 3 and of the three diagnostic runs, or a mutation run.
+
+**Reviewer** gsd-code-reviewer (fresh and independent; spawned for the 06-26 gap closure at deep depth). This reviewer did not author the gap closure and did not perform any earlier review in this file. Severity mapping: Critical = P0/P1, Warning = P2, Info = P3.
+
+### Files reviewed (12 source and binding files)
+
+These are the files from `git diff --name-only d4d26c0..441e642`, without `.planning/`:
+
+- `docs/code/engine-generated-spans.json`
+- `src/godot-game/game/foundation/FoundationDrawObserver.cs`
+- `src/godot-game/game/foundation/FoundationInventoryInteraction.cs`
+- `src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs`
+- `src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs`
+- `src/godot-game/game/foundation/FoundationInventoryWorkspace.cs`
+- `src/godot-game/game/foundation/FoundationSpectatorPanel.cs`
+- `src/godot-game/tests/scenarios/phase06-drivers.test.cjs`
+- `src/godot-game/tests/scenarios/phase06-rendered.cjs`
+- `src/godot-game/tests/verification/EngineAccessPolicy.cs`
+- `src/godot-game/tools/gameplay-checks/required-cases.json`
+- `src/godot-game/tools/verification/required-cases.json`
+
+The review also read the callers and consumers of the changed code:
+
+- `FoundationAppearance.Project` and `FoundationView.ProjectRoster`, for the hide and show order of the authored layer. `FoundationRoot.cs:403-406` projects the appearance before the roster, so placeholder and authored bodies switch in the same frame.
+- `FoundationNativeRegression.Observe`, the only non-rendered caller of `InspectControls`.
+- `EngineAccessPolicy.Allowed`, `Presenter` and `CapturedGuard`.
+- `phase06-solo.cjs` and `phase06-lan.cjs`, for the `shot` wrapper and the pouch close step.
+- The `clipped` consumers across `src/godot-game`. Only `phase06-rendered.cjs` reads the observer's `clipped`, so the wider clip rule changes no Phase 3 or asset-pipeline gate.
+
+It also read 06-26-PLAN and the "Gap closure 06-26" section of 06-RENDERED-EVIDENCE.
+
+### Per-area verification
+
+- **Layout math.**
+  - **When sizes are measured.** `Flow` reads `GetCombinedMinimumSize()` after `AddChild`, and `Compact` overrides the button styleboxes before the stash `next` width is measured.
+  - **Recorded rects.** The rects in `44c26c6b` match the evidence:
+    - Pager: Previous 824–918, field 926–988, "of 2" 996–1023, Go to page 1031–1146, Next 1180–1238.
+    - Close inventory: 1078–1248.
+    - Nearby target: 158–198.
+    - Bag_58 header: grip 344–549, Close bag 557–680.
+    - Spectator follow row: Previous teammate 38–273, Next teammate 281–471.
+  - **Gaps below the header.** The nearby target (y 46–86) ends above the non-stash rows (y 87). The pager (y 90–130) ends above the stash rows (y 132).
+- **Overlap rule.**
+  - **C# rule.** `Obstructed` shrinks the control's rect by 0.5 px and uses strict `Rect2.Intersects` against later siblings. A control is therefore clipped only when it overlaps a later sibling by more than 0.5 px on both axes.
+  - **JS rule.** `overlapping` uses the same `> 0.5` rule, so the two halves agree.
+  - **Panel rule.** The panel check uses `Encloses` on the same shrunken rect. It applies only when the direct parent is a `Panel` (see GC-01).
+- **Thread guard and permits.**
+  - **Guard.** `Obstructed`, `Flow`, `Compact`, `Caption` and `Arrange` each begin with `_gateway.RequireThread()`. `CapturedGuard` requires this as the first statement.
+  - **Permits.** Each is permitted by exact path, type and signature. `Interactive` is static and contains only type patterns, which the policy does not count as engine operations.
+  - **Breadth.** Moving `Obstructed` from the pinned production list into the presenter set does not widen any permit. `ObserveAppearance` already sits there as precedent.
+- **Appearance rule.** `builtAppearance` asks for an authored node with `visible === true` for every `World.Actors` and `World.Corpses` id. When it cannot be met, a picture times out; it never passes.
+  - **Run 3 records.** `combat-ready-14`, `combat-fired-15`, `inventory-equipped-4` and `nearby-outline-0-8` are rejected with 11 actors unbuilt.
+  - **Final run.** All 38 `44c26c6b` captures pass `settledView`.
+- **Do the new tests fail against the old code for the right reason?** Mostly yes. Seven in-memory mutants of `settledView` were run against the test file:
+  - **Previous gate.** Six of the nine subtests fail: the Run 3 pager, each Run 3 pair, the Run 3 spectator row, the missing flag, the bow build-up and the corpse case.
+  - **Overlap rule removed.** Exactly the three overlap subtests fail.
+  - **Appearance rule removed.** The two appearance subtests fail.
+  - **Flag rule, parent rule and corpse rule removed.** Each is caught by its own subtest.
+  - **`art.visible === true` removed.** No subtest fails (GC-03).
+  - **Pair isolation.** Each Run 3 pair inserted into the repaired layout overlaps only its partner.
+
+### Findings
+
+| ID | Severity | File:line | Problem | Failure scenario | Fix |
+| --- | --- | --- | --- | --- | --- |
+| GC-01 | P2 (Warning) | `src/godot-game/game/foundation/FoundationSpectatorPanel.cs:113-114,122,131,138,207` | **Assumed row height.** `Arrange` sizes the teammate list for "up to three teammates (30 px rows, 4 px apart)" (`ChoicesHeight = 98`). `CustomMinimumSize.Y = 30` is only a lower bound. Each `Teammate_<slot>` button draws at its themed minimum height, as the follow buttons do. The recorded `44c26c6b` LAN draw `succession-next-5` shows `SpectatorCard/Teammates/Teammate_2` at y 590–632, which is 42 px. <br>**Overflow.** The card is 378–696 and the list starts at 590. Three rows need 3 × 42 + 2 × 4 = 134 px, so the list ends at 724. The card is a plain `Panel`, so the `VBoxContainer` grows to its minimum size past the card. <br>**Gate blind spot.** The rows' parent is the `VBoxContainer`, not a `Panel`, so `Obstructed` never checks them against the card. `settledView` has no panel or viewport rule. <br>**History.** The old layout overflowed the same way (597 + 134 = 731). This plan rewrote the code and documented the wrong row height. | **Who sees it.** A 0.1 LAN session with four players where one spectates and three teammates live. 06-UI-SPEC "zero-one-many … teammates" requires that case. <br>**What they see.** The third teammate row covers the card's 4 px bottom border (692–696) and runs 4 px past the bottom of the 720 px screen. The card's own bottom margin is lost. <br>**Why nothing fails.** No current case catches it. The two-role `phase06.lan.succession` shows one teammate. The three-teammate form is the planned Phase 11 variant, whose gate would also pass it, as shown above. This result is inferred from the recorded row height and the layout code. No four-player run was made. | **Layout.** Size the list from the real row height. One way is to measure a row (`row` already holds the follow buttons' minimum height, 42): `ChoicesHeight = 3 * rowHeight + 2 * separation`, giving a card of about 354 px. Another way is to give the rows a compact stylebox so that 30 px is true. Correct the comment either way. <br>**Gate.** In `Obstructed`, use the nearest `Panel` ancestor rather than only the direct parent, or reject a visible interactive control outside the 1280×720 viewport. Add a driver or native test with three teammate rows. |
+| GC-02 | P3 (Info) | `src/godot-game/game/foundation/FoundationDrawObserver.cs:225,241-263`; `src/godot-game/tests/scenarios/phase06-drivers.test.cjs:288-372` | **No test or run proves the C# rule.** The plan's must-have says `ObserveControl` "reports a button covered by a later sibling or crossing its panel as clipped". No test executes that rule. The driver tests feed hand-made `clipped`/`interactive` records to the JS gate. `FoundationNativeRegression.Observe`, the only non-rendered `InspectControls` caller, observes Menu controls without `phase06`. <br>**Runs.** All three diagnostic runs are after the repair, so no executed run saw the rule fire. A scan of every `draws.ndjson` frame in `cb25e265`, `f98b9107` and `44c26c6b` (5,907 frames) found no visible interactive run-layer control with `clipped: true`. <br>**Panel rule.** The panel-exit half exists only in C#. The JS overlap rule caught the Run 3 Close inventory only because it also overlapped the target button. | **Example.** A regression that breaks `Obstructed`, for example by checking earlier siblings or by inverting `Encloses`, would pass every no-window check. The same holds for a regression that makes it return `false` early. A button that leaves its panel without touching a sibling would then pass the settled-view gate unseen. The JS half still covers same-parent overlaps. | **Native regression.** In `FoundationNativeRegression`, build a `phase06`-sampled `InventoryWorkspace/InventoryPanels` `Panel` with three buttons. Give it two overlapping siblings and one button past the panel edge. Require `clipped` true on the earlier sibling and on the escaping button, and false on the later sibling. |
+| GC-03 | P3 (Info) | `src/godot-game/tests/scenarios/phase06-rendered.cjs:55`; `src/godot-game/tests/scenarios/phase06-drivers.test.cjs:362-372` | **Untested `visible` clause.** No test pins the `art.visible === true` clause of `builtAppearance`. With the clause removed (in-memory mutant), all 18 `SettledView_` tests still pass. <br>**What the fixtures cover.** `bowDraw(3,false)` and `bowDraw(7,false)` are rejected because subjects are missing. `bowDraw(10,true)` is rejected for the same reason. No fixture has every subject built while the layer is hidden. | **Example.** The gate could be loosened to accept authored nodes that exist but are hidden, and no test would fail. `FoundationAppearance` can build every subject while `_root` is still hidden: `_root.Visible` is set only after the counts match, and `ProjectActors` skips `RetiredLocal`. Such a picture would show the placeholder. | **Test.** Add `assert.equal(run.settledView(bowDraw(11, false)), false)`. |
+| GC-04 | P3 (Info) | `src/godot-game/game/foundation/FoundationInventoryWorkspace.cs:212-213,464-469` | **Width mismatch.** The right-aligned controls are positioned from their minimum width: `left = edge - 8 - GetCombinedMinimumSize().X`. `Flow` keeps `max(Size.X, minimum.X)`. `ButtonAt` first gives Close inventory 156 px and Close bag 82 px. Whenever the minimum is below that initial width, the right edge passes the 8 px margin by the difference. <br>**Inconsistency.** `DrawListPages` (`.External.cs:241`) handles the same case correctly with `Math.Max(95, …)`. <br>**Unused return.** Every call discards `Flow`'s return value (`_ =`). | **When it happens.** Not with the current theme: Close inventory measures 170 px and Close bag 123 px. A smaller font or narrower padding would make Close inventory 1–20 px too far right. The C# panel rule would then reject the picture, so it fails closed. | **Fix.** Create both buttons with width 0, as the stash pager does. Alternatively, compute `left` from `Math.Max(close.Size.X, minimum.X)`. Return nothing from `Flow`, or use its result. |
+| GC-05 | P3 (Info) | `.planning/phases/06-survivors-inventory-and-combat/06-RENDERED-EVIDENCE.md:1040` | **Wrong count.** The evidence says "Seven of its subtests fail against the previous `settledView`". Against the previous gate, six of the nine subtests fail. The seventh failure in the runner output is the parent test `SettledView_OverlappingOrPlaceholder_Rejected`. | **Effect.** A reader overstates the test's discrimination by one subtest. The "repaired rows accepted" and "different parents may overlap" subtests pass against the old gate as well. That is expected for acceptance cases. | **Fix.** Change the sentence to "Six of its nine subtests (and so the parent test) fail against the previous `settledView`". |
+
+### Notes (not findings)
+
+- **N1 Tall label rects.** Labels created through `TextLine` and `LabelAt` still enter the tree word-wrapped. In the settled `44c26c6b` captures they keep very tall rects: the "Nearby inventories" heading spans 116–543, and the Bag_58 caption spans 266–957. They are top-aligned, so nothing is visibly wrong, and the clip measure cannot see it. `Caption` fixes only the pager captions. Its comment says the wrapped size lasts "for the frame", but these rects persist in settled pictures.
+- **N2 Covering across parents.** By design, the gate does not detect one control covering another under a different parent. In `inventory-nested-5`, as in Run 3, the focused item details panel (402–690 × 296–376) covers the pouch window's `MoveBag` grip and most of its Close bag. The solo pouch close step still closed the pouch in `44c26c6b`.
+- **N3 Long page numbers.** The stash page field is two characters wide (`minimum_character_width` 2), and the spec allows unlimited pages. A page number of three or more digits scrolls inside the field, and the observer does not clip-check `LineEdit` text (`_ => false`). The "of N" caption would push Go to page into Next only from about 1,000 pages.
+- **N4 Draw order.** `Obstructed` treats a later sibling as drawn on top. That holds here because no sibling pair in these rows sets `ZIndex`.
+
+### Checks actually run
+
+| Command | Result |
+| --- | --- |
+| `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs src/godot-game/tools/game-tests/*.test.cjs src/godot-game/tools/lan-checks/*.test.cjs` | 194 tests, 194 pass, 0 fail |
+| `node --require <scratch preload> --test --test-name-pattern=SettledView_ phase06-drivers.test.cjs` with seven in-memory mutants of `phase06-rendered.cjs` (previous gate, no overlap, no appearance, no flag, no parent rule, no `visible`, no corpses) | See "Per-area verification". Every mutant except no `visible` is killed (GC-03). The source files were not changed |
+| `node src/godot-game/tools/game-tests/check.cjs --case basic.strict-build` | PASS 1/1 (`427fb9c4-5dd9-497f-a143-dec7ea4f9038`) |
+| `node src/godot-game/tools/verification/ac08-bindings.cjs --check` | `PASS ac08-bindings 441e6425467d rows=612 checked=301 sourceStages=19 callers=6`, repositorySha256 `0b89be99…dba0bba8` |
+| `node src/godot-game/tools/verification/current-replay.cjs --check` | `PASS current-replay 57 historical, 23 changed, 22 added` |
+| `node src/godot-game/tools/verification/asset-bindings.cjs --check` | `PASS asset-bindings modules=423 valid=180` |
+| `node src/godot-game/tools/game-tests/edge-check.cjs 6` | `expected` 132 |
+| Current `settledView` applied to every recorded `draw-*.json` of `44c26c6b` and of Run 3 `31e62718` (Run 3 `interactive` inferred from node names) | `44c26c6b`: 38 of 38 pass. Run 3: the pager, spectator, bag-header and bow captures named in the evidence fail |
+| Scan of every `draws.ndjson` frame in `cb25e265`, `f98b9107` and `44c26c6b` for a visible interactive run-layer control with `clipped: true` | None (GC-02) |
+| Read of the recorded rects and images `44c26c6b` `succession-next-5`, `inventory-nested-5` and `stash-first-10`, and Run 3 `inventory-nested-5` | As stated in GC-01, N1 and N2 |
+| `git status --short` before and after | Clean, apart from this file |
+
+### Evidence limits
+
+- No Godot launch, rendered, LAN or inspection case was run for this review. The images and draws read here are the executor's diagnostic runs. They used a diagnostic review record and give no Phase 6 credit.
+- GC-01 is inferred from the recorded 42 px row height and the layout code. No four-player or three-teammate session was observed.
+- `basic.pure`, `basic.repository`, `verification.rules` and `verification.engine` were not rerun here. The evidence records them passing on `8406518`, and the code has not changed since.
+- This review does not replace the focused rerun, the creator's image judgments or the human qualitative components.
+
+_Reviewer: gsd-code-reviewer (fresh and independent; did not author the gap closure or any earlier review in this file)_
