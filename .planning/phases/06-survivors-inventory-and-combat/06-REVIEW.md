@@ -2325,3 +2325,122 @@ Applied by gsd-code-fixer on 2026-11-30 (not a review). No rendered or on-screen
 - **GC-04** `4999623`. Right-aligned buttons are placed from `Math.Max(Size.X, minimum.X)`, and `Flow` returns nothing. Test `WorkspaceLayout_RightAligned_UsesFlowWidth`.
 - **GC-05** `08d59f4`. The 06-RENDERED-EVIDENCE count now reads six of nine subtests.
 - **Rederivations** `ffc7ab2` (current producer replay and the two producer spans rows) and `c385446` (ac-08 bindings). `asset-bindings --check` passed without a write.
+
+## Gap closure 06-26 re-review (2026-11-30)
+
+**Reviewed revision** `dafef1bc1234ed027545191c9c4336d1e3c9d0e4` (HEAD of `feature/06-survivors-inventory-and-combat`, clean tree)
+
+**Delta range** `cbff84c..dafef1b`. The commits are:
+
+- 07dc186 (GC-01): `FoundationSpectatorPanel.Arrange` sizes the teammate list from the follow row height and the list's `separation`. `FoundationDrawObserver.Enclosure` records `bounds` for each interactive control. `Obstructed` checks the control against those bounds. `settledView` gains `boundsReported` and `escaping`.
+- 2aadb3c (GC-02), 6ded45b (GC-03): driver tests.
+- 4999623 (GC-04): right-aligned buttons are placed from `Math.Max(Size.X, minimum.X)`, and `Flow` returns `void`.
+- 08d59f4 (GC-05): the evidence count.
+- ffc7ab2 and c385446: rederived pins. dafef1b: the "Fixes applied" note.
+
+`git diff --stat cbff84c..dafef1b`: 13 files, 299 insertions, 75 deletions.
+
+**Depth** Deep.
+
+**Status** `issues_found`: 0 P0/P1/P2, 1 P3 (GR-01, open). GC-01, GC-03, GC-04 and GC-05 are resolved. GC-02 is partly resolved (see GR-01).
+
+**Reviewer** gsd-code-reviewer (fresh and independent; spawned for the 06-26 gap-closure re-review at deep depth). This reviewer did not write the fixes or any earlier review in this file. Severity mapping: Critical = P0/P1, Warning = P2, Info = P3.
+
+**Method** Commit messages, the "Fixes applied" note and code comments were read only as claims. Each claim was checked against the source, the recorded `44c26c6b` draws, or an in-memory mutation run.
+
+### Files reviewed (11 source and binding files)
+
+These are the files from `git diff --name-only cbff84c..dafef1b`, without `.planning/`:
+
+- `docs/code/engine-generated-spans.json`
+- `src/godot-game/game/foundation/FoundationDrawObserver.cs`
+- `src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs`
+- `src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs`
+- `src/godot-game/game/foundation/FoundationInventoryWorkspace.cs`
+- `src/godot-game/game/foundation/FoundationSpectatorPanel.cs`
+- `src/godot-game/tests/scenarios/phase06-drivers.test.cjs`
+- `src/godot-game/tests/scenarios/phase06-rendered.cjs`
+- `src/godot-game/tests/verification/EngineAccessPolicy.cs`
+- `src/godot-game/tools/gameplay-checks/required-cases.json`
+- `src/godot-game/tools/verification/required-cases.json`
+
+It also read these planning files:
+
+- The 06-RENDERED-EVIDENCE change (GC-05).
+- The "Gap closure 06-26 review" section of this file.
+
+The review also read the callers and consumers of the changed code:
+
+- `FoundationNativeRegression.Observe`, which is the only non-rendered caller of `InspectControls`.
+- The `Panel` and `ScrollContainer` ancestry of every observed run-layer control:
+  - `Surface`, `ScrollFlow` and `Popup` in `FoundationInventoryWorkspace.Layout.cs`.
+  - The bag windows.
+  - `FocusedItemDetails`, which has no interactive child.
+- `EngineAccessPolicy.Presenter` and `CapturedGuard`.
+- Every reader of the observer's `clipped`. Only `phase06-rendered.cjs` reads it, so adding the screen check for Menu and Browser controls changes no other gate.
+
+### Per-finding verification
+
+| Finding | Verdict | Basis |
+| --- | --- | --- |
+| GC-01 | Resolved | **Height math.** `row = max(36, Previous.Y, Next.Y)` gives 42 with the packaged theme. `choicesHeight = 3 × 42 + 2 × separation`. `GetThemeConstant("separation")` resolves the `VBoxContainer` box constant because `_choices` is in the tree when `Arrange` runs. The card is `154 + 58 + 134 + 8 = 354` px, so it spans 342–696. The list spans 554–688, inside the card's 4 px border at 692 and the 720 px screen. The 06-26 card spanned 378–696, which matches `44c26c6b` `succession-next-5`: Heading at 386, Teammate_2 at 590–632. <br>**Rows.** Each row is created with `CustomMinimumSize.Y = _choiceHeight`. `_choiceHeight` is set in `Arrange`. `Build` always calls `Arrange` before `Draw` → `DrawChoices` creates a row, because `Draw` returns early while `_card` is null. So rows are created at the real height. <br>**Gate.** `Enclosure` walks every ancestor to the nearest `Panel`. For a teammate row that walk is `Teammates` (a `VBoxContainer`) and then `SpectatorCard`. The card rect is intersected with 1280×720 and recorded as `bounds`. `Obstructed` and `escaping` both reject an interactive control whose rect, shrunk by 0.5 px, is not enclosed by those bounds. `escaping` also checks the draw's screen on its own. The C# and JS rules agree: Godot `Encloses` is inclusive, so the control is clipped when `rect.left + 0.5 < region.left`, which is the JS `rect.left < region.left - 0.5`. <br>**Fail-closed edges.** A panel entirely off screen gives an empty `Intersection` and is rejected. A record without `bounds` fails `boundsReported`, so a stale observer cannot pass. The JSON property names (`left`, `top`, `right`, `bottom`) match on both sides. |
+| GC-02 | Partly resolved | `SettledView_OutsidePanel_Rejected` now makes the outside-panel rule fire on its own: the Run 3 Close inventory alone is rejected, and the same control with screen bounds is accepted. Removing the bounds half of `escaping` kills it. The C# rule is still covered only by regexes over `FoundationDrawObserver.cs`. No test runs it. The fix note says so. Two C# mutants survive (GR-01). |
+| GC-03 | Resolved | **New subtest.** It rejects `bowDraw(11, false)` and a hidden corpse node. <br>**Mutant.** Replacing `art.visible === true` with `true` fails exactly that subtest and its parent. |
+| GC-04 | Resolved | **Right edge.** `left = edge − 8 − max(Size.X, min.X)`. `Flow` then sets `Size.X = max(Size.X, min.X)`, which is the same value, so the right edge lands exactly on the margin. <br>**Call sites.** All four right-aligned call sites use the expression. `DrawListPages` (created at 95 px) keeps its old result. `Flow` returns `void`, and no `_ = Flow(` remains. <br>**Current theme.** The change does not move anything. In `44c26c6b`, Close inventory (1078–1248) and the stash Next (1180–1238) already ended exactly at their margins, so `Size.X` equalled the minimum. |
+| GC-05 | Resolved | The evidence line now reads "Six of its nine subtests (and so the parent test) fail against the previous `settledView`". The row describes `f357bcb`. The tenth subtest that 6ded45b adds came later, so "nine" is correct for that row. |
+
+### Other probes
+
+- **Engine access permits.** `Obstructed(Control,Rect2,Rect2?)` and `Enclosure(Control)` are exact presenter signatures. `MinimallyQualifiedFormat` renders `Nullable<Rect2>` as `Rect2?`, as the existing `Aim(Vector2?)` permit shows. Both methods begin with `_gateway.RequireThread()`. `Interactive` is static and uses only type patterns. No other permit changed. `verification.engine` passed on this revision (see the checks below).
+- **Do the new tests fail against the old code for the right reason?** Yes, on the JS side. The mutants were in-memory and changed no file:
+  - **Previous gate (`cbff84c` `phase06-rendered.cjs`).** Six new subtests fail. Each fails because the old gate accepts the escaping or unreported control: the three-teammate card, the teammate row inside a container, the screen edge, the Run 3 Close inventory alone, the 0.5 px boundary and the missing or malformed bounds.
+  - **Narrower mutants.** Each of these is killed by its own subtest: `escaping` removed, the screen half removed, the bounds half removed, `boundsReported` removed, the tolerance changed to 0 px and the tolerance changed to 2 px.
+  - **Previous sources.** The `cbff84c` `FoundationSpectatorPanel.cs` fails the spectator source pin. The `cbff84c` `FoundationDrawObserver.cs` fails the observer pin. A direct-parent-only enclosure check also fails the observer pin.
+- **Recorded draws against the new rule.** The `44c26c6b` records predate `bounds`, so they now fail `boundsReported` and cannot be replayed directly. The bounds were therefore reconstructed for the panels that can be derived from the records:
+  - **Reconstructed panels.** The screen, `InventoryPanels` (24–1256 × 112–640) and `ItemMenu`.
+  - **Result.** None of the 518 visible interactive run-layer controls in the 38 captures escapes.
+  - **Not reconstructed.** The `Bag_*` and `RunHud` ancestry cannot be rebuilt from the records (N2).
+
+### Findings
+
+| ID | Severity | File:line | Problem | Failure scenario | Fix |
+| --- | --- | --- | --- | --- | --- |
+| GR-01 | P3 (Info) | `src/godot-game/tests/scenarios/phase06-rendered.cjs:51-52,62`; `src/godot-game/game/foundation/FoundationDrawObserver.cs:246-269,277-289`; `src/godot-game/tests/scenarios/phase06-drivers.test.cjs:479-505` | **Unchecked null bounds.** `bounds: null` exempts an interactive control from both the panel check and the screen check, in C# and in JS. The JS gate accepts `null` on any path. Only the C# `Enclosure` decides when `null` is legitimate, which is under a `ScrollContainer`. <br>**No executed check.** No test runs `Enclosure` or `Obstructed`. The observer subtest pins only selected source lines by regex, so this remains the gap GC-02 described, now for both methods. <br>**Mutants.** Two mutants of the source text the tests read pass all 32 `SettledView_` and `WorkspaceLayout_` tests: (a) Enclosure's `if (!Interactive(...)) return null;` inverted, so every interactive control reports `null`; (b) `return false;` inserted after the guard in `Obstructed`. | **Example.** A later edit to `Enclosure` that returns `null` too often, for instance an inverted interactivity check or a broadened container test, silently turns off the C# panel rule and both halves of `escaping`. <br>**Consequence.** The original GC-01 card, with its third teammate row at 682–724, would then pass `settledView`. Every no-window check would also pass. <br>**Current code.** Nothing is wrong today. The risk is to the gate's ability to catch a regression. | **JS.** In `phase06-rendered.cjs`, accept `bounds === null` only on a path under one of the four scroll lists: `/(?:CarriedStorage|NearbyChoices|NearbyStorage|BagStorage)/Rows/`. Reject it elsewhere. Add a subtest in which a `SpectatorCard/Teammates/Teammate_*` row with `bounds: null` is rejected. <br>**C#.** Optionally, add the native regression GC-02 proposed. It would assert non-null card bounds for a button in a `VBoxContainer` under a `Panel` and `null` under a `ScrollContainer`. |
+
+### Notes (not findings)
+
+- **N1 Scroll exemption breadth.** The `ScrollContainer` exemption skips both the screen check and the panel check. No check looks at the scroll container itself.
+  - **Current frames.** All four frames sit inside their panels: `CarriedStorage` at y 50–450 and `NearbyChoices` at y 85–455 in `InventoryPanels`, `NearbyStorage` ending at y 458, and `BagStorage` at 12, 76 inside its bag.
+  - **Why the exemption is needed.** It is required for rows scrolled out of view. The test row at 629–669 lies below the `NearbyChoices` viewport, which ends at y 567, so it is hidden.
+  - **Not covered.** A row wider than its scroll viewport, which would show a horizontal scrollbar, is still not seen. That predates the delta.
+- **N2 First proof of the new rule.** The focused rerun will be the first proof that the new rule rejects no correct picture. The bounds of the `Bag_*` and `RunHud` ancestors were not reconstructed here. A wrong rejection would show as a picture timeout. It would never let a picture pass.
+- **N3 Unused initializer.** The `_choiceHeight = 36` initializer is never read. `Arrange` always sets the field before any row exists.
+- **N4 Viewport and screen size.** `project.godot` uses `canvas_items` stretch with `expand` aspect. A window that is not 16:9 would give a viewport taller or wider than 1280×720. The spectator card follows the viewport, but `Enclosure` and `Serialize` use a fixed 1280×720 screen. The 1280×720 size check in `Capture` already blocks such runs, so the rule is consistent within the rendered gate.
+
+### Checks actually run
+
+| Command | Result |
+| --- | --- |
+| `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs src/godot-game/tools/game-tests/*.test.cjs src/godot-game/tools/lan-checks/*.test.cjs` | 208 tests, 208 pass, 0 fail |
+| `node --require <scratch preload> --test --test-name-pattern='SettledView_\|WorkspaceLayout_' phase06-drivers.test.cjs`, with 16 in-memory mutants of `phase06-rendered.cjs` and of the C# text that the tests read | See "Per-finding verification" and "Other probes". Three mutants survive: (a) and (b) in GR-01, and a `null` bounds that still gets the screen check, which is a design choice. The source files were not changed |
+| `node src/godot-game/tools/game-tests/check.cjs --case basic.strict-build` | PASS 1/1 (`48c808db-9f24-41a5-ac97-3e24f42ca8ef`) |
+| `node src/godot-game/tools/game-tests/check.cjs --case verification.engine` | PASS 1/1 (`8d2ae802-e3c5-4d6d-91e3-1286fe8a7439`), nested `PASS 22/22 selected obligations` (`ae064fee-ce49-43a3-a22f-c68fe8ee2f1a`) |
+| `node src/godot-game/tools/verification/ac08-bindings.cjs --check` | `PASS ac08-bindings dafef1bc1234 rows=612 checked=301 sourceStages=19 callers=6`, repositorySha256 `4db3e177…dfb76` |
+| `node src/godot-game/tools/verification/current-replay.cjs --check` | `PASS current-replay 57 historical, 23 changed, 22 added`, sourceInputsSha256 `7df4e2f0…f6fec6` |
+| `node src/godot-game/tools/verification/asset-bindings.cjs --check` | `PASS asset-bindings modules=423 valid=180` |
+| Reconstructed screen, `InventoryPanels` and `ItemMenu` bounds applied to every `draw-*.json` of `44c26c6b` | 38 captures, 518 visible interactive run-layer controls, 0 escapes |
+| `git status --short` before and after | Clean, apart from this file |
+
+### Evidence limits
+
+- No Godot launch, rendered, LAN or inspection case was run.
+- The GC-01 layout result (card 342–696, list ending at 688) is computed from these inputs:
+  - the recorded 42 px row height;
+  - the default `VBoxContainer` separation of 4 px. The theme of the root `Foundation.tscn` sets no `VBoxContainer` separation, and the card does not sit under the `InspectionTheme` (8 px) that the HUD and workspace use;
+  - the code.
+- No three-teammate or four-player session was observed. The `bounds` field has never been recorded by a real draw.
+- The rendered evidence for the repaired layout and the new gate is the job of the focused rerun. This review does not replace that rerun, the creator's image judgments or the human qualitative components.
+
+**Status line:** `issues_found` (GR-01, P3, open). No finding is P2 or above.
+
+_Reviewer: gsd-code-reviewer (fresh and independent; did not author the fixes or any earlier review in this file)_
