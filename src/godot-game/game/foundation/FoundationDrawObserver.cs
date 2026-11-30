@@ -238,8 +238,9 @@ internal sealed class FoundationDrawObserver
     /// sibling or past its panel while its own rect still fits its text. An interactive control is therefore clipped
     /// when a later visible interactive sibling, which draws over it, intersects it, or when it leaves a panel parent.
     /// </summary>
-    private static bool Obstructed(Control control, Rect2 rect)
+    private bool Obstructed(Control control, Rect2 rect)
     {
+        _gateway.RequireThread();
         if (!Interactive(node: control) || control.GetParent() is not Control parent)
         {
             return false;
