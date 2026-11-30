@@ -374,6 +374,13 @@ test('SettledView_OverlappingOrPlaceholder_Rejected', async t => {
     assert.equal(run.settledView(bowDraw(10, true)), false);
   });
 
+  await t.test('every subject built while the authored layer is still hidden is rejected', () => {
+    assert.equal(run.settledView(bowDraw(11, false)), false);
+    const corpse = bowDraw(11, true, ['corpse-1']);
+    corpse.appearance.push({id: 'corpse-1', kind: 'Corpses', visible: false});
+    assert.equal(run.settledView(corpse), false);
+  });
+
   await t.test('a fully built and visible appearance is accepted; a missing corpse is rejected', () => {
     assert.equal(run.settledView(bowDraw(11, true)), true);
     assert.equal(run.settledView(bowDraw(11, true, ['corpse-1'])), false);
