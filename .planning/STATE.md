@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v0.1
 milestone_name: Complete playable LAN campaign
-current_phase: 06
-current_phase_name: Survivors, inventory, and combat
-current_plan: 26
-status: executing
-stopped_at: Completed 06-26-PLAN.md
-last_updated: "2026-11-30T15:30:00.000Z"
+current_phase: 07
+current_phase_name: Camp economy and development
+current_plan: 0
+status: ready_to_discuss
+stopped_at: Phase 6 complete and verified
+last_updated: "2026-11-30T16:00:00.000Z"
 last_activity: 2026-11-30
-last_activity_desc: 06-26 gap closure complete; phase-end run 85473c2c on the reviewed 71fe736 passed 155 of 164 (the 9 others are the D-46 and deferred Phase 4 rows scoped out before Run 3); the creator accepted all 31 judgment items; next action is the phase 6 verification re-run
-state_head: e1ecdcc263af98647db7a6f92ed56f53d1d56fe6
+last_activity_desc: Phase 6 verified (passed, 5/5 criteria, 29/29 requirements) and marked complete; next action is discussing Phase 7
+state_head: 2952ba98d84a560dad60bb32eb6155e44a80a3b0
 progress:
   total_phases: 12
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 116
   completed_plans: 90
-  percent: 42
+  percent: 50
 ---
 
 # Project State
@@ -33,15 +33,15 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 
 ## Current Position
 
-Phase: 06 (Survivors, inventory, and combat) — PLANS COMPLETE, PHASE VERIFICATION RE-RUN NEXT
-Current Plan: 26 (complete; 26 of 26)
-Total Plans in Phase: 26
-Status: All Phase 6 plans executed, including the 06-26 gap closure; next action: phase 6 verification re-run
-Last activity: 2026-11-30 — 06-26 repaired the stash pager, the spectator follow row, Close inventory and the bag window headers. It made the bow captures wait for the built authored layer, and the settled-view gate now rejects covered, escaping and placeholder views. The fresh review found GC-01 to GC-05, and all were fixed. The re-review left only GR-01 (P3), accepted as gate hardening in `71fe736`. Phase-end run `85473c2c` on `71fe736` passed 155 of 164 (the 9 others are the D-46 and deferred Phase 4 rows scoped out before Run 3). D-50 moves A-05, A-22, A-23 and A-27 to Phase 10 release acceptance. The creator accepted all 31 judgment items (22 in round 1, 9 in round 2). Next: phase 6 verification re-run
+Phase: 07 (Camp economy and development) — NOT STARTED, DISCUSSION NEXT
+Current Plan: 0 (not planned)
+Total Plans in Phase: TBD
+Status: Phase 6 complete and verified; next action: discuss Phase 7
+Last activity: 2026-11-30 — Phase 6 re-verification passed: 5 of 5 roadmap criteria, 8 of 8 gap-closure truths and 29 of 29 requirements, with no gaps ([06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md), `2952ba9`). The creator accepted all 31 judgment items. Decided deferrals: D-49 (four-player LAN variants and timing) to Phase 11, D-50 (A-05, A-22, A-23, A-27) to Phase 10. GR-01 gate hardening is carried forward. The creator decided to keep the inspection hub after release.
 
-Progress: [████░░░░░░] 42%
+Progress: [█████░░░░░] 50%
 
-Milestone progress: 5 of 12 phases, 90 of 116 planned plans complete with two Phase 4 plans waived, and 29 of 136 requirements complete.
+Milestone progress: 6 of 12 phases, 90 of 116 planned plans complete with two Phase 4 plans waived, and 58 of 136 requirements complete.
 
 ## Performance Metrics
 
@@ -287,7 +287,7 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 ## Session Continuity
 
 Last session: 2026-11-30T15:30:00.000Z
-Stopped at: Completed 06-26-PLAN.md
+Stopped at: Phase 6 complete and verified; next: discuss Phase 7
 Resume file: None
 
 Phase 4 closed on the reviewed source `5c637da` (bound in `1e0fe27`, gates passing). The [closure exception](phases/04-asset-production/04-CLOSURE-EXCEPTION.md) records what was not performed and its new owners.
