@@ -18633,7 +18633,7 @@
         "registries": {
           "spans": {
             "path": "docs/code/engine-generated-spans.json",
-            "sha256": "1040c651aaaadc2ce01ff3e49e8b2a486e174a809cfb180630f82f6bd4fbf3d8",
+            "sha256": "3a218718626608b3a88ab92ed7404b80aa467cea5c9a30edf820ba339c2f8604",
             "cohorts": [
               {
                 "id": "phase1-baseline",
@@ -19694,7 +19694,7 @@
         "registries": {
           "spans": {
             "path": "docs/code/engine-generated-spans.json",
-            "sha256": "1040c651aaaadc2ce01ff3e49e8b2a486e174a809cfb180630f82f6bd4fbf3d8",
+            "sha256": "3a218718626608b3a88ab92ed7404b80aa467cea5c9a30edf820ba339c2f8604",
             "cohorts": [
               {
                 "id": "phase1-baseline",
