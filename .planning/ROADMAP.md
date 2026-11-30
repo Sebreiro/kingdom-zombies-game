@@ -416,7 +416,7 @@ Include the rendered case IDs assigned to Phase 6 in the [asset handoff](phases/
 4. Players can fight with fists, one or two one-handed weapons, or a mouse-aimed bow consuming real opposite-hand arrows with manual refill. Costs/timing, armor, retained broken gear, no friendly damage, friendly arrow passthrough, and blocking-defense hits match the specification.
 5. Death leaves exactly the character's remaining belongings; nonempty corpses/piles persist and only empty ones expire. Respawn enables one second after death and requires an explicit request before assignment or waiting. Random succession preserves the eligible survivor's state/location/gear, concurrent requests never share a successor, and queued requests automatically receive newly available survivors in request order without gaining loot from crowns. Spectating follows living teammates through Previous/Next and a teammate list. Camera handover is smooth nearby and cuts when distant.
 
-**Plans:** 25/25 plans executed (06-16–06-25 close the gaps in [06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md))
+**Plans:** 25/26 plans executed (06-16–06-25 and 06-26 close the gaps in [06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md))
 **Wave 1**
 - [x] 06-01 — [Authoritative world time, camp safety and access](phases/06-survivors-inventory-and-combat/06-01-PLAN.md)
 
@@ -489,6 +489,9 @@ Include the rendered case IDs assigned to Phase 6 in the [asset handoff](phases/
 
 **Wave 24** *(blocked on Wave 23 completion)*
 - [x] 06-15 — [Grouped gameplay verification and phase closeout](phases/06-survivors-inventory-and-combat/06-15-PLAN.md)
+
+**Wave 25** *(blocked on Wave 24 completion; gap closure)*
+- [ ] 06-26 — [Rendered layout, appearance capture and settled-view gate repairs](phases/06-survivors-inventory-and-combat/06-26-PLAN.md)
 
 **UI hint:** yes
 
@@ -722,7 +725,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 3. Four-player LAN foundation | 4/4 | Complete    | 2026-11-16 |
 | 4. Asset production | 35/37, 2 waived | Complete under closure exception | 2026-11-22 |
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
-| 6. Survivors, inventory, and combat | 25/25 | In Progress | - |
+| 6. Survivors, inventory, and combat | 25/26 | In Progress | - |
 | 7. Camp economy and development | 0/TBD | Not started | - |
 | 8. Zombie campaign and outcomes | 0/TBD | Not started | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
