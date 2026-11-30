@@ -36,7 +36,7 @@ After each plan, wave or repair iteration, first record its evidence as [record 
 
 | Entry | Written by | Delete |
 | --- | --- | --- |
-| `export`, `publish`, `portable`, `source`, `templates`, `proof-build` and `*-package` folders inside case folders under `.local/runs/asset-pipeline/` | [export.cjs](../../src/godot-game/tools/asset-pipeline/export.cjs) | In superseded runs; in the latest run once it is older than 12 hours (creator instruction of 2026-11-29) |
+| `export`, `publish`, `portable`, `source`, `templates`, `proof-build` and `*-package` folders inside case folders under `.local/runs/asset-pipeline/` | [export.cjs](../../src/godot-game/tools/asset-pipeline/export.cjs) and [export-portability.cjs](../../src/godot-game/tools/asset-pipeline/cases/export-portability.cjs) | In superseded runs; in the latest run once it is older than 12 hours (creator instruction of 2026-11-29) |
 | `imported-game` folders under `.local/runs/lan-checks/` and `.local/runs/game-tests/` | [network.cjs](../../src/godot-game/tools/lan-checks/network.cjs) and the game-tests suites | As above |
 | `home`, `temp`, `cache`, `packages` and `http-cache` folders inside case folders under `.local/runs/asset-pipeline/` | The per-case environment of [check.cjs](../../src/godot-game/tools/asset-pipeline/check.cjs) | Once the case finished |
 | `.local/temp/lan-checks/revision-control-*`, `.local/temp/lan-checks/stopped-control-*`, `.local/temp/lan-checks/controls/*` and `.local/temp/gameplay-checks/controls/*` | Tools tests and runner controls; each copy has its own CLI home, and a killed test leaves it behind | When no tools test or runner control runs |
