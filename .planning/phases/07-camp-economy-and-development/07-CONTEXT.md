@@ -75,6 +75,12 @@ Research and planning can choose exact panel dimensions, responsive layout and s
 </decisions>
 
 <canonical_refs>
+### Creator decisions after the predecessor delivery (2026-11-30)
+
+- **D-19:** The 2026-11-18 Phase 7 plans are superseded. Phase 7 is replanned against the delivered Phase 5 runner and catalog and the delivered Phase 6 code, with the 56 findings in [07-REVIEWS.md](07-REVIEWS.md) as binding input. D-01 to D-18 and the 07-SPEC.md requirements, acceptance checks and edges stay locked. The research and pattern map are refreshed first; where this file's code insights below disagree with the delivered code, the delivered code and the refreshed research govern.
+- **D-20:** The 12 release-acceptance rows that the shared catalog assigns to Phase 7 are carried by Phase 10 release acceptance with no Phase 7 credit; their catalog owner stays 7. This follows the Phase 6 precedent D-50.
+- **D-21:** The UI contract [07-UI-SPEC.md](07-UI-SPEC.md) records creator decisions UA-1 to UA-13. UA-1 is rejected: the HUD action row stays visible and usable while the camp window or a site panel is open, so the camp window uses the delivered Phase 6 workspace frame. UA-2 to UA-13 are accepted as written.
+
 ## Canonical References
 
 Read the applicable references before planning or implementing. These are complete repository-relative paths.
