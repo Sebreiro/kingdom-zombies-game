@@ -85,53 +85,53 @@ Under the 2026-11-23 amendment Phase 11 owns the [Phase 1 certification handoff]
 
 Source: Spec §§2, 4; A-01, A-23.
 
-- [ ] **CHAR-01**: Players start with eight total recruited survivors and one configured starting kit, independent of the number of connected players.
-- [ ] **CHAR-02**: Players can walk, sprint, jump, and control airborne movement under configured movement and stamina rules.
-- [ ] **CHAR-03**: Players can observe action stamina costs and natural recovery, with insufficient stamina preventing the relevant action.
-- [ ] **CHAR-04**: Players can recover health naturally only under configured safe-camp conditions.
-- [ ] **CHAR-05**: Players can consume carried food for bounded health/stamina recovery under its cooldown.
-- [ ] **CHAR-06**: Players experience carried-load penalties based on all equipped and nested items counted once; severe load blocks sprint/jump while walking remains possible.
+- [x] **CHAR-01**: Players start with eight total recruited survivors and one configured starting kit, independent of the number of connected players.
+- [x] **CHAR-02**: Players can walk, sprint, jump, and control airborne movement under configured movement and stamina rules.
+- [x] **CHAR-03**: Players can observe action stamina costs and natural recovery, with insufficient stamina preventing the relevant action.
+- [x] **CHAR-04**: Players can recover health naturally only under configured safe-camp conditions.
+- [x] **CHAR-05**: Players can consume carried food for bounded health/stamina recovery under its cooldown.
+- [x] **CHAR-06**: Players experience carried-load penalties based on all equipped and nested items counted once; severe load blocks sprint/jump while walking remains possible.
 
 ### Inventory, equipment, and belongings
 
 Source: Spec §5; A-22–A-29.
 
-- [ ] **INV-01**: Players can use all 24 configured item definitions with persistent instance identity and exactly one current location per item.
-- [ ] **INV-02**: Players can equip the eleven specified slots and store items only in actual item-provided pockets and containers.
-- [ ] **INV-03**: Players can rotate fitting items and receive a safe rejection for an invalid placement.
-- [ ] **INV-04**: Players can split and combine compatible stacks while preserving exact quantities and item state.
-- [ ] **INV-05**: Players can nest containers within configured limits while cycles and excessive nesting are rejected.
-- [ ] **INV-06**: Players can move, unequip, or drop filled containers and clothing without losing their nested contents.
-- [ ] **INV-07**: Players can assign four quick slots to actual carried food stacks, with references invalidated when those stacks leave or are exhausted.
-- [ ] **INV-08**: Players can immediately inspect and transfer permitted nearby NPC, corpse, and loot contents; other controlled-player inventories remain private.
-- [ ] **INV-09**: Players can cancel dragging, close a panel, or lose access without discarding or duplicating the item being previewed.
-- [ ] **INV-10**: Players and NPCs can deposit any valid cargo into an unlimited paged shared stash, with local access, page navigation, deliberate placement, quick transfer and valid automatic placement. Filtering is separately owned by INV-14 in Phase 12.
-- [ ] **INV-11**: Concurrent transfers and ownership changes commit only valid successful actions, with losing actors receiving corrected state and clear failure feedback.
-- [ ] **INV-12**: Players can recover exactly a dead ordinary character's remaining belongings; death creates no fresh loot or replacement ammunition.
-- [ ] **INV-13**: Players can recover nonempty corpses and piles indefinitely; only empty containers expire, and adding an item cancels cleanup.
+- [x] **INV-01**: Players can use all 24 configured item definitions with persistent instance identity and exactly one current location per item.
+- [x] **INV-02**: Players can equip the eleven specified slots and store items only in actual item-provided pockets and containers.
+- [x] **INV-03**: Players can rotate fitting items and receive a safe rejection for an invalid placement.
+- [x] **INV-04**: Players can split and combine compatible stacks while preserving exact quantities and item state.
+- [x] **INV-05**: Players can nest containers within configured limits while cycles and excessive nesting are rejected.
+- [x] **INV-06**: Players can move, unequip, or drop filled containers and clothing without losing their nested contents.
+- [x] **INV-07**: Players can assign four quick slots to actual carried food stacks, with references invalidated when those stacks leave or are exhausted.
+- [x] **INV-08**: Players can immediately inspect and transfer permitted nearby NPC, corpse, and loot contents; other controlled-player inventories remain private.
+- [x] **INV-09**: Players can cancel dragging, close a panel, or lose access without discarding or duplicating the item being previewed.
+- [x] **INV-10**: Players and NPCs can deposit any valid cargo into an unlimited paged shared stash, with local access, page navigation, deliberate placement, quick transfer and valid automatic placement. Filtering is separately owned by INV-14 in Phase 12.
+- [x] **INV-11**: Concurrent transfers and ownership changes commit only valid successful actions, with losing actors receiving corrected state and clear failure feedback.
+- [x] **INV-12**: Players can recover exactly a dead ordinary character's remaining belongings; death creates no fresh loot or replacement ammunition.
+- [x] **INV-13**: Players can recover nonempty corpses and piles indefinitely; only empty containers expire, and adding an item cancels cleanup.
 - [ ] **INV-14**: Players can filter stash and inventory contents by name/type without moving items or changing ownership, retaining access permissions and usable empty-result feedback. Filtering is deferred to Phase 12 by the creator's 2026-11-16 instruction; no stash/inventory filtering is required in Phases 6–11. Phase 12 resolves its detailed interface and verifies normalized case-insensitive matching across Windows/Linux.
 
 ### Combat and equipment condition
 
 Source: Spec §§4.2–4.3, 7.2, 9.1; A-14, A-23, A-26, A-31, A-32.
 
-- [ ] **COMBAT-01**: Players can attack in their facing direction with fists or a usable one-handed melee weapon.
-- [ ] **COMBAT-02**: Players can swing two one-handed melee weapons together with the specified combined stamina and attack timing.
-- [ ] **COMBAT-03**: Players can aim a bow with the mouse and fire only with real arrows in the opposite hand, manually refilling that hand.
+- [x] **COMBAT-01**: Players can attack in their facing direction with fists or a usable one-handed melee weapon.
+- [x] **COMBAT-02**: Players can swing two one-handed melee weapons together with the specified combined stamina and attack timing.
+- [x] **COMBAT-03**: Players can aim a bow with the mouse and fire only with real arrows in the opposite hand, manually refilling that hand.
 - [ ] **COMBAT-04**: NPCs and zombies consume actual arrows, refill from real carried reserves, and fall back to usable carried gear or fists when necessary.
-- [ ] **COMBAT-05**: Characters receive the configured armor reduction and equipment wear; broken weapons/armor remain items but provide no usable attack/protection.
-- [ ] **COMBAT-06**: Attacks obey faction and obstruction rules, including no friendly damage, friendly arrow passthrough, and enemy arrows hitting blocking defenses.
+- [x] **COMBAT-05**: Characters receive the configured armor reduction and equipment wear; broken weapons/armor remain items but provide no usable attack/protection.
+- [x] **COMBAT-06**: Attacks obey faction and obstruction rules, including no friendly damage, friendly arrow passthrough, and enemy arrows hitting blocking defenses.
 - [ ] **COMBAT-07**: Spit stops at its first eligible hit, and bloater acid remains entirely cosmetic.
-- [ ] **COMBAT-08**: Required equipped items and their changes are visible on living characters and lootable corpses.
+- [x] **COMBAT-08**: Required equipped items and their changes are visible on living characters and lootable corpses.
 
 ### Control, succession, and outcomes
 
 Source: Spec §2; A-04–A-09.
 
-- [ ] **RUN-01**: Each participant controls one unique ordinary survivor identified by a cosmetic crown that occupies no slot and creates no loot.
-- [ ] **RUN-02**: After death, Respawn enables after the configured one-second baseline. Only an explicit request transfers control to a random eligible survivor, preserving health, stamina, gear, location and belongings; time passing alone does not transfer control.
-- [ ] **RUN-03**: Simultaneous deaths and availability changes cannot assign one survivor to multiple participants.
-- [ ] **RUN-04**: A valid Respawn request with no available successor enters the waiting queue; requested players automatically regain control in request order when an eligible survivor becomes available. Spectating follows other living players with Previous/Next and a teammate list, rather than a free camera. Equal request times retain player-slot tie order.
+- [x] **RUN-01**: Each participant controls one unique ordinary survivor identified by a cosmetic crown that occupies no slot and creates no loot.
+- [x] **RUN-02**: After death, Respawn enables after the configured one-second baseline. Only an explicit request transfers control to a random eligible survivor, preserving health, stamina, gear, location and belongings; time passing alone does not transfer control.
+- [x] **RUN-03**: Simultaneous deaths and availability changes cannot assign one survivor to multiple participants.
+- [x] **RUN-04**: A valid Respawn request with no available successor enters the waiting queue; requested players automatically regain control in request order when an eligible survivor becomes available. Spectating follows other living players with Previous/Next and a teammate list, rather than a free camera. Equal request times retain player-slot tie order.
 - [ ] **RUN-05**: Main-building destruction and loss of every living controlled/eligible survivor each independently end the camp in defeat.
 - [ ] **RUN-06**: Destroying the final portal immediately awards victory and allows continued play with surviving zombies and possessions intact.
 - [ ] **RUN-07**: Simultaneous new victory/defeat follows defeat precedence, while a previously awarded victory remains recorded after a continuation defeat.
@@ -402,38 +402,38 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | TEST-08 | Phase 5 | Complete |
 | TEST-09 | Phase 5 | Complete |
 | TEST-10 | Phase 5 | Complete |
-| CHAR-01 | Phase 6 | Pending |
-| CHAR-02 | Phase 6 | Pending |
-| CHAR-03 | Phase 6 | Pending |
-| CHAR-04 | Phase 6 | Pending |
-| CHAR-05 | Phase 6 | Pending |
-| CHAR-06 | Phase 6 | Pending |
-| INV-01 | Phase 6 | Pending |
-| INV-02 | Phase 6 | Pending |
-| INV-03 | Phase 6 | Pending |
-| INV-04 | Phase 6 | Pending |
-| INV-05 | Phase 6 | Pending |
-| INV-06 | Phase 6 | Pending |
-| INV-07 | Phase 6 | Pending |
-| INV-08 | Phase 6 | Pending |
-| INV-09 | Phase 6 | Pending |
-| INV-10 | Phase 6 | Pending |
-| INV-11 | Phase 6 | Pending |
-| INV-12 | Phase 6 | Pending |
-| INV-13 | Phase 6 | Pending |
+| CHAR-01 | Phase 6 | Complete |
+| CHAR-02 | Phase 6 | Complete |
+| CHAR-03 | Phase 6 | Complete |
+| CHAR-04 | Phase 6 | Complete |
+| CHAR-05 | Phase 6 | Complete |
+| CHAR-06 | Phase 6 | Complete |
+| INV-01 | Phase 6 | Complete |
+| INV-02 | Phase 6 | Complete |
+| INV-03 | Phase 6 | Complete |
+| INV-04 | Phase 6 | Complete |
+| INV-05 | Phase 6 | Complete |
+| INV-06 | Phase 6 | Complete |
+| INV-07 | Phase 6 | Complete |
+| INV-08 | Phase 6 | Complete |
+| INV-09 | Phase 6 | Complete |
+| INV-10 | Phase 6 | Complete |
+| INV-11 | Phase 6 | Complete |
+| INV-12 | Phase 6 | Complete |
+| INV-13 | Phase 6 | Complete |
 | INV-14 | Phase 12 | Pending |
-| COMBAT-01 | Phase 6 | Pending |
-| COMBAT-02 | Phase 6 | Pending |
-| COMBAT-03 | Phase 6 | Pending |
+| COMBAT-01 | Phase 6 | Complete |
+| COMBAT-02 | Phase 6 | Complete |
+| COMBAT-03 | Phase 6 | Complete |
 | COMBAT-04 | Phase 8 | Pending |
-| COMBAT-05 | Phase 6 | Pending |
-| COMBAT-06 | Phase 6 | Pending |
+| COMBAT-05 | Phase 6 | Complete |
+| COMBAT-06 | Phase 6 | Complete |
 | COMBAT-07 | Phase 8 | Pending |
-| COMBAT-08 | Phase 6 | Pending |
-| RUN-01 | Phase 6 | Pending |
-| RUN-02 | Phase 6 | Pending |
-| RUN-03 | Phase 6 | Pending |
-| RUN-04 | Phase 6 | Pending |
+| COMBAT-08 | Phase 6 | Complete |
+| RUN-01 | Phase 6 | Complete |
+| RUN-02 | Phase 6 | Complete |
+| RUN-03 | Phase 6 | Complete |
+| RUN-04 | Phase 6 | Complete |
 | RUN-05 | Phase 8 | Pending |
 | RUN-06 | Phase 8 | Pending |
 | RUN-07 | Phase 8 | Pending |
@@ -516,7 +516,7 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 - Unmapped: 0
 - Duplicate primary owners: 0
 - Unknown version 0.1 IDs in roadmap: 0
-- Implementation statuses: 117 Pending; 19 complete
+- Implementation statuses: 78 Pending; 58 complete (counted from the traceability table)
 - Source acceptance scenarios linked: 47 of 47
 - Future platform requirements: 2 (outside the current roadmap)
 
@@ -524,3 +524,4 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 *Requirements defined: 2026-11-13*
 *Last updated: 2026-11-16; Phase 3 remains verified complete, and creator-requested INV-14/Phase 12 filtering deferral is recorded.*
 *Amended 2026-11-23: the creator-approved test-scope amendment adds TEST-12, owned by Phase 11.*
+*Updated 2026-11-30: Phase 6 verification passed; its 29 requirements (CHAR-01–CHAR-06, INV-01–INV-13, COMBAT-01/02/03/05/06/08, RUN-01–RUN-04) are complete. INV-14 filtering stays with Phase 12.*

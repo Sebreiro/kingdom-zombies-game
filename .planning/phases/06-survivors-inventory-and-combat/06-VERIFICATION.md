@@ -1,8 +1,8 @@
 ---
 phase: 06-survivors-inventory-and-combat
-verified: 2026-11-29T12:45:00Z
-status: human_needed
-score: 5/5 roadmap success criteria verified; 29/29 requirements satisfied
+verified: 2026-11-30T15:36:42Z
+status: passed
+score: 5/5 roadmap success criteria verified; 8/8 06-26 gap-closure truths verified; 29/29 requirements satisfied
 covered_files:
   - ".github/workflows/basic-checks.yml"
   - ".planning/phases/06-survivors-inventory-and-combat/06-01-PLAN.md"
@@ -55,6 +55,8 @@ covered_files:
   - ".planning/phases/06-survivors-inventory-and-combat/06-24-SUMMARY.md"
   - ".planning/phases/06-survivors-inventory-and-combat/06-25-PLAN.md"
   - ".planning/phases/06-survivors-inventory-and-combat/06-25-SUMMARY.md"
+  - ".planning/phases/06-survivors-inventory-and-combat/06-26-PLAN.md"
+  - ".planning/phases/06-survivors-inventory-and-combat/06-26-SUMMARY.md"
   - "docs/code/engine-generated-spans.json"
   - "docs/code/generated-callsite-adaptations.json"
   - "docs/content/fields.md"
@@ -236,32 +238,39 @@ covered_files:
   - "src/godot-game/tools/verification/bindings.test.cjs"
   - "src/godot-game/tools/verification/current-replay.cjs"
   - "src/godot-game/tools/verification/required-cases.json"
-covered_digest: "v4:sha256:031277a611e079ad2f9a10955681e7020dbd4de8235b52fd04464dc16bb4d922"
+covered_digest: "v4:sha256:c634d32dc20ffc873910711c2e0c7c4c4439bb93e6ade02333df6cdbf3d8bff9"
 behavior_unverified: 0
 overrides_applied: 0
-revision: 09247359b8eafbdd66b06a8064a01f39b898f208
+revision: 9d29219fe8650824006c428348ff21ca6be1a061
 phase_end_run:
-  invocation: 31e62718-777d-47ea-a8c5-8facc7a2fa6a
-  revision: aa5682ba2f5da8c4738ec1ca3c05d9b82d5cbf04
-  result: "155 of 164 passed; 9 specifically blocked before the run; 0 other failures"
+  invocation: 85473c2c-f82a-4728-9f1b-12830b342827
+  revision: 71fe736dd4a25a00d464c5a69673648d7887777f
+  result: "155 of 164 passed; 9 failures are the rows specifically blocked before Run 3; 0 blocked; 0 other failures"
 hosted_ci:
-  - run: 46262547809
-    head: 065bf930d63846832b68cf9e878065b898527d72
+  - run: 46397123010
+    head: 71fe736dd4a25a00d464c5a69673648d7887777f
     windows-2025: success
     ubuntu-24.04: success
-  - run: 46263143947
-    head: 09247359b8eafbdd66b06a8064a01f39b898f208
+  - run: 46451476705
+    head: 9d29219fe8650824006c428348ff21ca6be1a061
     windows-2025: success
     ubuntu-24.04: success
 decision_coverage:
-  honored: 49
-  total: 49
+  honored: 50
+  total: 50
   not_honored: []
 re_verification:
-  previous_status: gaps_found
-  previous_score: "155/164 selected checks passed; hosted Linux basic failed on aa5682b"
+  previous_status: human_needed
+  previous_score: "5/5 roadmap success criteria verified; 29/29 requirements satisfied; 8 human items"
   gaps_closed:
-    - "Hosted basic jobs on the head: the intermittent RunGroups_LegacyAdapters_ReportNumericTiming failure is fixed (ae099a9, reviewed clean) and both OS jobs pass on 065bf93 (run 46262547809) and on HEAD 0924735 (run 46263143947)"
+    - "Human item 1 (P1-P4 hub judgments): accepted by the creator (round 1, hub run 93cef13e); hub inputs unchanged in 85473c2c"
+    - "Human item 2 (solo and host-plus-guest image judgment): accepted by the creator (round 2, 85473c2c solo a00789ac and LAN b233dc3e)"
+    - "Human item 3 (stash pager overlap): repaired by 06-26 (aa7d9c9, 50310c5, 4999623); recorded rects and images of 85473c2c show the row whole and apart; accepted in round 2 (R2-stash, R2-lan-conflict)"
+    - "Human item 4 ('Previous teamm' clipping): repaired by 06-26 (aa7d9c9, 07dc186); 85473c2c shows both teammate buttons whole inside the card; accepted in round 2 (R2-life, R2-lan-succession)"
+    - "Human item 5 (bow-seed placeholder): proven a capture-timing defect; settledView now waits for the built appearance (f357bcb); 85473c2c bow captures show the authored survivor and bowman; accepted in round 2 (R2-combat)"
+    - "Human item 6 (byte-identical life-transfer-20/life-cleanup-21): accepted by the creator in round 2"
+    - "Human item 7 (18 handoff checkpoints): accepted by the creator (round 1, inspection run dc445216); inspection inputs unchanged and 18 of 18 passed again in 85473c2c"
+    - "Human item 8 (A-05, A-22, A-23, A-27): decided by the creator as D-50, carried by Phase 10 release acceptance with no Phase 6 credit"
   gaps_remaining: []
   regressions: []
 deferred:
@@ -274,6 +283,9 @@ deferred:
   - truth: "Two-player lan-checks.rendered.timing, the 250 ms limit of 03-SPEC AC-07, the per-peer delivery diagnostics and the root cause of the burst delivery"
     addressed_in: "Phase 11"
     evidence: "ROADMAP Phase 11 criterion 9; 06-CONTEXT D-49 addendum of 2026-11-29"
+  - truth: "Release-acceptance procedures A-05, A-22, A-23 and A-27 (catalog group release.acceptance, owner 6 by the derived-owner convention)"
+    addressed_in: "Phase 10"
+    evidence: "ROADMAP Phase 10 criterion 3 (A-01-A-47 current and passing); 06-CONTEXT D-50 (creator decision 2026-11-30), no Phase 6 credit"
   - truth: "asset-pipeline.runner.prelaunch-source (expected-blocked under Phase 5 D-46; needs CR-01 commit ef9e58c from feature/04-asset-production)"
     addressed_in: "Phase 11"
     evidence: "TEST-12; 06-25 repair round 3 scope decision 1"
@@ -283,105 +295,77 @@ deferred:
   - truth: "Stash and inventory filtering (INV-14, edge E074)"
     addressed_in: "Phase 12"
     evidence: "ROADMAP filtering timing amendment of 2026-11-16; 06-CONTEXT D-18"
-human_verification:
-  - test: "Record P1-P4 for asset-pipeline.rendered.hub-navigation against the hub images of asset-pipeline run 93cef13e-702c-4ceb-8227-1fa48159d5f8 (Run 3)"
-    expected: "Each of P1-P4 judged pass or fail, citing invocation 31e62718, checkpoint and image hash"
-    why_human: "Creator-owned qualitative judgment; the runner reports needs_review"
-  - test: "Judge the solo captures (52d77d2c) and host-plus-guest captures (1ba3d2be) against 06-UI-SPEC"
-    expected: "Each capture accepted, or a defect recorded for repair"
-    why_human: "Creator-owned qualitative judgment of the approved UI"
-  - test: "Stash paging row in draw-stash-first-10 and draw-stash-withdrawal-12: the page-number field covers the Previous button and Next covers Go to page"
-    expected: "06-UI-SPEC section 'Stash' line 126 asks for a fixed row with previous/next, editable page number, page total and Go to page. Accept the overlap or order a layout repair"
-    why_human: "Visible layout defect confirmed by the verifier; whether it blocks the merge is a creator call. The native case passed on recorded state and clicks"
-  - test: "Spectator card in draw-life-ready-19 and LAN draw-succession-next-5: the button reads 'Previous teamm' instead of 'Previous teammate'"
-    expected: "06-UI-SPEC copy 'Previous teammate' is fully visible, or the clipping is accepted. The settled-view clip gate (FoundationDrawObserver.ObserveControl, phase06-rendered.cjs settledView) did not flag this button, so the gate also needs a look"
-    why_human: "Visible text clipping confirmed by the verifier; creator decides repair before merge"
-  - test: "Bow seed: start the combat fixture in an ordinary window, aim with the mouse, fire, fire again with no arrows, then let the hostile bowman shoot"
-    expected: "The controlled survivor is drawn as its authored body holding the bow, the arrow and the hostile bowman are visible. In Run 3 draw-combat-ready-14, -fired-15 and -empty-16 show only the Phase 2 placeholder rectangle with no arrow or hostile, because FoundationView.ProjectRoster shows the primitive body until FoundationAppearance.Project has built every subject (one per frame) and made RunAppearance visible"
-    why_human: "The case passed on recorded state; the images do not show the bow presentation. Whether this is a frame-stepping artifact of the driver or a real start-up delay needs a person watching a normal session"
-  - test: "Life cleanup: compare draw-life-transfer-20 and draw-life-cleanup-21"
-    expected: "The two images are byte-identical, so no image shows the expired empty pile. Accept the recorded-state evidence or ask for a distinguishing capture"
-    why_human: "Evidence-quality judgment"
-  - test: "Judge the 18 phase06.inspection handoff checkpoints (dc445216) against their 04-SCENARIOS contracts"
-    expected: "Each of H14, H16, H17, H18, six CHARACTER-PREVIEW and eight UI-COLLECTIONS states accepted or rejected. Agent findings in 06-RENDERED-EVIDENCE: performance overlay in every capture, title separator drawn as 'ù', H18 and CHARACTER-PREVIEW partial/overflow body cut at the feet, UI-COLLECTIONS lines cut at the right edge"
-    why_human: "Creator-owned handoff checkpoint judgments"
-  - test: "Decide how the four Phase 6-owned release-acceptance procedures A-05, A-22, A-23 and A-27 (catalog group release.acceptance, status planned, owner 6) are discharged"
-    expected: "Decided 2026-11-30 (06-CONTEXT D-50): A-05, A-22, A-23 and A-27 are carried by Phase 10 release acceptance (ROADMAP Phase 10 criterion 3, A-01–A-47) and receive no Phase 6 credit. The catalog owner stays 6 by the derived-owner convention of acceptanceRows, so no catalog change was made"
-    why_human: "Resolved by the creator's D-50 decision; recorded here so the omission without credit is explicit"
+human_verification_resolved:
+  - item: 1
+    test: "P1-P4 for asset-pipeline.rendered.hub-navigation"
+    resolution: "Accepted by the creator 2026-11-30 (round 1, hub run 93cef13e of Run 3). The hub run e98b4030 of 85473c2c draws the same state: its checkpoint input and draw records differ from 93cef13e only in invocation, pid, token, window and timestamps, and the image differences are the third-party performance overlay readings"
+  - item: 2
+    test: "Solo and host-plus-guest captures against 06-UI-SPEC"
+    resolution: "Accepted by the creator 2026-11-30 (round 2) against 85473c2c: R2-world, -inventory, -nearby, -stash, -combat, -life (23 solo captures) and R2-lan-population, -conflict, -succession (15 host and guest captures)"
+  - item: 3
+    test: "Stash pager overlap"
+    resolution: "Repaired (Flow from combined minimum sizes, compact padding, unwrapped caption). Verified at HEAD in FoundationInventoryWorkspace.External.cs and in the 85473c2c draw records: Previous 824-918, page field 926-988, Go to page 1031-1146, Next 1180-1238, none clipped, all inside bounds 24-1256 x 112-640. Accepted in round 2"
+  - item: 4
+    test: "'Previous teamm' clipping"
+    resolution: "Repaired (FoundationSpectatorPanel.Arrange). 85473c2c draw-life-ready-19: Previous teammate 38-273, Next teammate 281-471, card bounds 24-487 x 342-696, none clipped. Accepted in round 2"
+  - item: 5
+    test: "Bow-seed presentation"
+    resolution: "Cause proven as capture timing (one subject built per frame, layer shown after all eleven). settledView rejects any world actor or corpse without a visible authored node; 85473c2c draw-combat-ready-14 has 11 of 11 appearance entries visible and shows the authored survivor and the bowman. No arrow in flight, accepted as shown. Accepted in round 2"
+  - item: 6
+    test: "Byte-identical draw-life-transfer-20 and draw-life-cleanup-21"
+    resolution: "Accepted by the creator in round 2 on the recorded-state evidence (still byte-identical in 85473c2c, SHA-256 67ee85a0...)"
+  - item: 7
+    test: "18 phase06.inspection handoff checkpoints"
+    resolution: "Accepted by the creator 2026-11-30 (round 1, inspection run dc445216). No inspection source changed between Run 3 (aa5682b) and 71fe736, and all 18 passed again in 85473c2c (sub-run b03a9f07)"
+  - item: 8
+    test: "A-05, A-22, A-23, A-27"
+    resolution: "Decided deferral (06-CONTEXT D-50): carried by Phase 10 release acceptance with no Phase 6 credit; listed under deferred"
 ---
 
 # Phase 6: Survivors, inventory, and combat. Verification report
 
 **Phase goal:** As a solo or LAN player, I want to control an ordinary survivor, manage real belongings, fight with actual equipment, and continue after a player's death without losing or duplicating survivors or items.
-**Verified:** 2026-11-29T12:45:00Z, on HEAD `0924735`
-**Status:** human_needed
-**Re-verification:** Yes. The 06-15 report was `gaps_found` only because hosted Linux basic failed on `aa5682b`. That gap is closed.
+**Verified:** 2026-11-30T15:36:42Z, on HEAD `9d29219`
+**Status:** passed
+**Re-verification:** Yes. The previous report (`d4d26c0`, HEAD `0924735`) was `human_needed` with eight human items. All eight are now resolved: six were accepted by the creator, three of those after the 06-26 repairs, and two are decided deferrals (D-50 to Phase 10, and the D-49 items to Phase 11).
 
-The codebase delivers all five roadmap success criteria and all 29 requirements, with passing Tier 1 edge tests, native headless, solo and host-plus-guest cases, and a passing Release package. No real gap remains. The phase is held at `human_needed` for the creator's qualitative judgments. Four visible presentation defects that the verifier confirmed in the Run 3 images are part of those judgments (below). The D-49 four-player proofs, lobby admission and both timing proofs are accepted deferrals to Phase 11.
+The codebase delivers all five roadmap success criteria and all 29 requirements. The 06-26 gap closure repaired the three presentation defects confirmed in the Run 3 images. It also hardened the settled-view gate so it rejects their defect classes. The reviewed revision `71fe736` passed its phase-end run `85473c2c` with 155 of 164; the 9 failures are the rows scoped out before Run 3. The creator accepted all 31 judgment items. No gap and no human item remains.
+
+## What changed since the previous verification
+
+| Range | Content | Verified how |
+| --- | --- | --- |
+| `d4d26c0..441e642` | 06-26 execution: `f357bcb` (gate), `aa7d9c9` and `50310c5` (layouts), `7dd67b9` and `66d01ce` (engine access permits), rederivations, D-50, creator round 1 | Code read at HEAD; reviewed in "Gap closure 06-26 review" |
+| `441e642..dafef1b` | Review `cbff84c`; fixes GC-01 `07dc186`, GC-02 `2aadb3c`, GC-03 `6ded45b`, GC-04 `4999623`, GC-05 `08d59f4`; rederivations `ffc7ab2`, `c385446` | Re-reviewed in "Gap closure 06-26 re-review" (`2cf9959`): only GR-01 (P3) |
+| `dafef1b..9d29219` | `2cf9959`, `71fe736`, `432c18f`, `e1ecdcc`, `9d29219`: review records, run record, creator round 2, summary | `git diff --name-only dafef1b HEAD -- . ':!.planning'` is empty, so no source changed after the reviewed source |
 
 ## Gate 1: code review
 
-**Result: clean or accepted for every source change in the phase.** The cumulative reviews chain from the phase base `b9aaa2b` to HEAD. Between each reviewed revision and the next review's base, I diffed the non-planning files:
+**Result: clean or accepted for every source change in the phase.** The earlier chain from `b9aaa2b` to `0924735` is unchanged; see the table in the previous report, preserved in git at `d4d26c0`. `0924735..d4d26c0` changes no file outside `.planning/`. The 06-26 additions:
 
 | Reviewed range | Review | Result |
 | --- | --- | --- |
-| `b9aaa2b..17fb851` | Whole-phase deep review, 121 files | Clean (Final disposition) |
-| `17fb851..a9ac95f` | none needed | Planning files only |
-| `a9ac95f..0e8b859` | Gap-repair review | GR-01 to GR-09 |
-| `25470d0..860bb93`, `f177954..607ce09`, `a80595e..0ae513a`, `5f7ca93..ad960f3`, `ab9df14..c2d2456` | Gap-repair re-reviews 1 to 5 | Clean at `c2d2456`. The gaps between them are planning files only |
-| `784a0c5..ea3e2ad` | Run 2 repair review | RR-01 to RR-05 |
-| `62952c3..f0890ca` | RR repair review | RR-06 to RR-08, accepted by the orchestrator |
-| `7eba9ad..997c5cb`, `37379fa..1cd8c20` | Repair round 3 review and re-review | RR3-04 accepted |
-| `89f2c4f..238cad1`, `508f0aa..0410988` | Repair rounds 4–5 review and re-review | RR4-05 open, then accepted |
-| `a4e4349..c7f85ba` | Repair round 6 review | RR6-01 (P3) resolved in `336c854` |
-| `863bec7..065bf93` | Hosted CI clock fix review | Clean, 0 findings |
-| `065bf93..0924735` | none needed | Planning files only |
+| `d4d26c0..441e642` | Gap closure 06-26 review (deep, fresh) | GC-01 (P2), GC-02 to GC-05 (P3), all fixed |
+| `cbff84c..dafef1b` | Gap closure 06-26 re-review (deep, fresh) | GR-01 (P3) only; accepted by the orchestrator in `71fe736` and carried forward as gate hardening |
+| `dafef1b..9d29219` | none needed | Planning files only (checked) |
 
-Two ranges have no independent review. Both are documentation or comment only, and the orchestrator accepted them in 06-REVIEW:
-
-- `1cd8c20..89f2c4f`: `87fa6cb` rewrites one sentence of `docs/workflow/local-testing.md` step 4 (the RR3-04 doc correction).
-- `0410988..a4e4349`: `74c1a3f` changes the comment above `select` in `src/godot-game/tools/lan-checks/check.cjs` and one sentence in `docs/workflow/lan-foundation-checks.md` (RR4-05). No executable line changes.
-
-No uncovered executable source range exists.
+The review record `.local/temp/phase06-review.json` reads: revision `71fe736`, reviewed source `dafef1b`, reviewed range `d4d26c0..dafef1b`, status `clean`. The 85473c2c `summary.json` carries the same record.
 
 ## Gate 2: regression
 
-The phase-end run `31e62718` on `aa5682b` selected 164 required checks against `origin/dev` `b9aaa2b`. I read its `summary.json` directly:
+I read `.local/runs/game-tests/85473c2c-f82a-4728-9f1b-12830b342827/summary.json` directly:
 
-| Owner phase | Selected | Passed | Failed |
-| --- | ---: | ---: | ---: |
-| 1 | 8 | 8 | 0 |
-| 2 | 16 | 16 | 0 |
-| 3 | 30 | 30 | 0 |
-| 4 | 71 | 62 | 9 |
-| 5 | 5 | 5 | 0 |
-| 6 | 34 | 34 | 0 |
+- **Run.** `mode` phase-end, `phase` 6, base `b9aaa2b`, `revision` `71fe736`, `clean` true, `sourceChanged` false. Started 10:10:58Z, finished 14:52:50Z.
+- **Results.** 164 selected and 158 omitted. 155 passed and 9 failed, with no other status.
+- **The 9 failures.** They are exactly `asset-pipeline.runner.prelaunch-source`, `audio.feasibility`, `media.conversion`, `media.scale`, `bodies.b-wide`, `bodies.complete-fit`, `buildings.defense-state`, `export.profile` and `export.layout`, the rows scoped out before Run 3. The recorded causes are the same as in Run 3, for example `EXPORT_SOURCE_CASE` and `CAPTURED_ROOT_REQUIRED … (05-CONTEXT D-46)`.
+- **Pending review.** P1–P4 for hub run `e98b4030` (see human item 1 below).
 
-The 9 Phase 4 failures are the rows scoped out before the run, each with an owner:
+The 158 omitted rows receive no credit:
 
-- `asset-pipeline.runner.prelaunch-source` failed with `unrelated-passing-case`. It is expected-blocked under Phase 5 D-46; Phase 11 owns it under TEST-12.
-- `audio.feasibility`, `media.conversion`, `media.scale`, `bodies.b-wide`, `bodies.complete-fit`, `buildings.defense-state`, `export.profile` and `export.layout` failed on pre-move paths or missing Phase 4 inputs (`CAPTURED_ROOT_REQUIRED`, `CHILD_FAILED`, `RESOURCE_MISSING`, `EXPORT_SOURCE_CASE`). Their owner is the D-43/D-46 relocated-tree provenance work and Phase 11 TEST-12.
+- Phases 5 and 7–11 own 154 pending procedures.
+- Phase 6 owns 4: A-05, A-22, A-23 and A-27, which Phase 10 carries under D-50.
 
-158 rows were omitted without credit: Phases 5 and 7–11 own 154 pending procedures, and Phase 6 owns 4 (A-05, A-22, A-23, A-27), which Phase 10 release acceptance carries under 06-CONTEXT D-50 with no Phase 6 credit. **Result: every selected prior-phase check passed or is specifically blocked with an owner.**
-
-### Post-run change analysis
-
-Only `ae099a9` changed non-planning files after the run. `git diff aa5682b..HEAD` outside `.planning/` touches 2 files:
-
-- `src/godot-game/tools/game-tests/suites.cjs`: `legacy()` takes `started` from `fileClock()` instead of `Date.now()`;
-- `src/godot-game/tools/game-tests/runner.test.cjs`: tests for that change.
-
-No C#, content, scenario driver, catalog or binding file changed.
-
-**Decision: no rerun of the phase-end selection is required.**
-
-1. **Impact.** I recomputed `catalog.select` for phase-end 6 with base `aa5682b` and these two files. Both map only to the `repository` impact tag, whose sole consumer is `basic.repository`. No case's declared inputs changed and no verification group is affected.
-2. **The affected check passed on the fixed code:**
-   - local `e2da2690` on `ae099a9` (tree not clean) and `51fb797f` on `065bf93` (clean), each with `basic.strict-build`, `basic.repository` and `basic.pure`;
-   - hosted run 46262547809 on `065bf93` and run 46263143947 on HEAD `0924735`, both on windows-2025 and ubuntu-24.04;
-   - at HEAD I ran `node --test` on the drivers, game-tests and lan-checks tests (185 of 185 passed), and `ac08-bindings`, `current-replay` and `asset-bindings --check` all passed.
-3. **The change cannot alter any Run 3 verdict.** The new start is earlier than the old one by at most one filesystem tick, so the stale-report guard is only relaxed. Run 3 ran under the stricter old guard and had 0 blocked rows. Every legacy row that passed there passes under the new code. The fix can only turn a false `blocked` into a pass; it cannot change a recorded pass or failure of game behaviour.
-4. **Value.** A 4 h 45 min rerun would add no evidence about game behaviour.
+**Result: every selected prior-phase check passed or is specifically blocked with an owner.** No source changed after the tested revision, so no post-run impact analysis is needed. Hosted basic checks passed on both OS jobs at `71fe736` (run 46397123010) and at HEAD `9d29219` (run 46451476705).
 
 ## User Flow Coverage
 
@@ -389,28 +373,43 @@ User story: «As a solo or LAN player, I want to control an ordinary survivor, m
 
 | Step | Expected | Evidence | Status |
 | --- | --- | --- | --- |
-| Start a run | Eight survivors, one kit, a unique crowned survivor per player | `content/config/run.json` `startingSurvivors: 8`; E007, E008; `phase06.headless.start`; `phase06.lan.population` (host and guest, distinct crowns); `phase06.headless.lan-privacy` (host and three guests, four PIDs) | ✓ |
+| Start a run | Eight survivors, one kit, a unique crowned survivor per player | `content/config/run.json` `startingSurvivors: 8`; E007, E008; `phase06.headless.start`; `phase06.lan.population`; `phase06.headless.lan-privacy` (host and three guests) | ✓ |
 | Move | Walk, sprint, jump, airborne control, stamina, load | E014–E028; `phase06.solo.movement` | ✓ |
-| Manage belongings | 11 slots, 24 items, pockets, rotation, split, nesting, quick food, stash | `RunDefinitions.EquipmentSlots` (11); `items.json` (24); E029–E077; `phase06.solo.inventory`, `.stash` | ✓ |
-| Fight | Fists, dual melee, bow with real arrows, armour, faction rules | E080–E098; P01 controls; `phase06.solo.combat`, `phase06.headless.combat` | ✓ (bow presentation image: human item) |
-| Die and continue | Exact corpse belongings, explicit Respawn, exclusive succession, queue, spectating, camera | E104–E117, E126–E128; `SpectatorCamera_UnknownOrDistantView_Cuts`; `phase06.solo.life`, `phase06.lan.succession` | ✓ |
-| Outcome | No lost or duplicated survivors or items | E078, E082, E106, E115 (exactly-once commits, replay rejection); `phase06.lan.conflicts`; snapshot round trips E118–E124 | ✓ |
+| Manage belongings | 11 slots, 24 items, pockets, rotation, split, nesting, quick food, stash | `RunDefinitions.EquipmentSlots` (11); `items.json` (24); E029–E077; `phase06.solo.inventory`, `.stash`; the stash pager draws whole in 85473c2c | ✓ |
+| Fight | Fists, dual melee, bow with real arrows, armour, faction rules | E080–E098; P01 controls; `phase06.solo.combat`, `phase06.headless.combat`; the bow captures show the authored survivor and bowman | ✓ |
+| Die and continue | Exact corpse belongings, explicit Respawn, exclusive succession, queue, spectating, camera | E104–E117, E126–E128; `SpectatorCamera_UnknownOrDistantView_Cuts`; `phase06.solo.life`, `phase06.lan.succession`; spectator buttons whole in 85473c2c | ✓ |
+| Outcome | No lost or duplicated survivors or items | E078, E082, E106, E115; `phase06.lan.conflicts`; snapshot round trips E118–E124 | ✓ |
 
-**Format warning.** The goal has no ", so that …" clause, so `user-story.validate` returns `valid: false`. The outcome was taken from the "without losing or duplicating" clause. This is not blocking. To fix it, run `/gsd-mvp-phase 6` to reword the goal.
+**Format warning (unchanged, not blocking).** The goal has no ", so that …" clause, so `user-story.validate` returns `valid: false`. The outcome was taken from the "without losing or duplicating" clause. To fix it, run `/gsd-mvp-phase 6`.
 
 ## Goal achievement
 
-### Observable truths
+### Observable truths (ROADMAP success criteria)
 
-| # | Truth (ROADMAP success criterion) | Status | Evidence |
+| # | Truth | Status | Evidence |
 | --- | --- | --- | --- |
-| 1 | Eight survivors and one kit for any player count; unique crowned survivors; walk, sprint and jump with airborne control; stamina, safe-camp health recovery, food recovery and cooldown, nested-load penalties | ✓ VERIFIED | `run.json` (8 survivors, outfit IT-11/12/17, `stashPerRunNotPerPlayer`); `RunPopulation.cs:28`. Tests: E007 `FreshRunCreatesEightIndependentOutfits`, E008 `OneThroughFourControllersShareTheOneRunKit`, E014–E017, E018 `SafeRestRequiresAContinuousQualifyingInterval`, E019–E021, E022–E028 (load thresholds). Native: `phase06.solo.movement`, `phase06.headless.world`/`start`/`inventory`, and `phase06.lan.population` with distinct crowns on two receivers |
-| 2 | 24 items, 11 slots, real pockets and containers, rotation, exact split and merge, legal nesting, filled-container moves, 4 quick food references; invalid fits, cycles and depth fail safely; appearance follows gear | ✓ VERIFIED | `RunDefinitions.EquipmentSlots` (11 entries); `items.json` has 24 `IT-` ids; `QuickSlotCount`. Tests: E029–E063 (E040 rotation, E043–E049 split/merge, E050–E056 nesting/depth, E058 "ExactlyFourQuickSlots…"), E099–E103 appearance. Native: `phase06.solo.inventory` (3/3 split, rotated arrows, food use then cooldown denial), H14/H17/H18 handoffs |
-| 3 | Inspect permitted nearby NPC, corpse and loot contents; local unlimited paged shared stash with navigation; other inventories private; no filtering (Phase 12); drag cancel, panel close, lost access and competing transfers keep each item exactly once, with corrected state and feedback | ✓ VERIFIED | Tests: E064–E069 access, E070–E077 stash (E071 page creation on commit, E072 competing deposits), E078/E079 exactly-once, P02 privacy controls. Native: `phase06.solo.stash`, `phase06.headless.lan-privacy` (one withdrawal and one denial under contention, revoked remote stash), `phase06.lan.conflicts`. The pager layout overlap is a human item |
-| 4 | Fists, one or two one-handed weapons, mouse-aimed bow using real opposite-hand arrows with manual refill; costs and timing, armour, retained broken gear, no friendly damage, friendly arrow passthrough, blocking-defense hits | ✓ VERIFIED | Tests: E080–E086 melee (E080 dual hit, E082 concurrent swing), E087 `ArrowPassesAlliesAndStopsAtTheFirstOverlappingEnemy`, E088–E093, E094–E098 armour and wear, P01 ally/crown controls. Native: `phase06.solo.combat`, `phase06.headless.combat` (opposite-hand depletion, bow wear once, quiet empty attempt, hostile projectile into a defense). Bow rendering is a human item |
-| 5 | Death leaves exact belongings; nonempty corpses persist and empty ones expire; Respawn enables at 1 s and needs a request; random succession keeps state; concurrent requests never share a successor; the queue serves in request order; crowns give no loot; spectating via Previous/Next and a list; smooth nearby and cut distant camera | ✓ VERIFIED | `run.json` `succession.delaySeconds: 1`, `crownBecomesLoot: false`. Tests: E104–E110 death and cleanup, E111–E117 succession (E112 "OpensAtExactlyOneSecondAndRequiresInput", E113 same-time tie-break, E115 one queue entry and one lease, E116 earlier waiter first), E126–E128 spectator, `SpectatorCamera_UnknownOrDistantView_Cuts` (`Phase06UiStateTests.cs:219`). Native: `phase06.solo.life` (smooth near handover asserted by camera travel, `phase06-solo.cjs:270-287`), `phase06.lan.succession`, `phase06.headless.lifecycle` |
+| 1 | Eight survivors and one kit for any player count; unique crowned survivors; walk, sprint and jump with airborne control; stamina, safe-camp health recovery, food recovery and cooldown, nested-load penalties | ✓ VERIFIED | **Code:** `run.json`; `RunPopulation.cs`. **Tests:** E007, E008, E014–E028. **Native in 85473c2c:** `phase06.solo.movement`, `phase06.headless.world`, `start` and `inventory`, `phase06.lan.population` |
+| 2 | 24 items, 11 slots, real pockets and containers, rotation, exact split and merge, legal nesting, filled-container moves, 4 quick food references; invalid fits, cycles and depth fail safely; appearance follows gear | ✓ VERIFIED | **Tests:** E029–E063, E099–E103. **Native in 85473c2c:** `phase06.solo.inventory`. **Handoffs:** H14, H17 and H18 accepted by the creator. **Layout:** bag window headers are whole (Close bag 557–680 inside the 336–688 window) |
+| 3 | Inspect permitted nearby NPC, corpse and loot contents; local unlimited paged shared stash with navigation; other inventories private; no filtering (Phase 12); drag cancel, panel close, lost access and competing transfers keep each item exactly once, with corrected state and feedback | ✓ VERIFIED | **Tests:** E064–E079, P02. **Native in 85473c2c:** `phase06.solo.stash`, `phase06.headless.lan-privacy`, `phase06.lan.conflicts`. **Pager repaired:** the controls are placed by `Flow`, none is clipped and all sit inside the panel bounds |
+| 4 | Fists, one or two one-handed weapons, mouse-aimed bow using real opposite-hand arrows with manual refill; costs and timing, armour, retained broken gear, no friendly damage, friendly arrow passthrough, blocking-defense hits | ✓ VERIFIED | **Tests:** E080–E098, P01. **Native in 85473c2c:** `phase06.solo.combat`, `phase06.headless.combat`. **Bow captures:** the authored survivor and bowman are drawn (11 of 11 appearance entries visible). The creator accepted the captures with no arrow in flight |
+| 5 | Death leaves exact belongings; nonempty corpses persist and empty ones expire; Respawn enables at 1 s and needs a request; random succession keeps state; concurrent requests never share a successor; the queue serves in request order; crowns give no loot; spectating via Previous/Next and a list; smooth nearby and cut distant camera | ✓ VERIFIED | **Code:** `run.json` succession. **Tests:** E104–E117, E126–E128. **Native in 85473c2c:** `phase06.solo.life`, `phase06.lan.succession`, `phase06.headless.lifecycle`. **Spectator card:** both teammate buttons are whole inside the card |
 
-**Score: 5/5 truths verified, 0 present but behaviour-unverified.** Every behaviour-dependent truth has passing Tier 1 tests: Run 3 `basic.pure` passed 213 of 213, including all 132 `Phase06_E###` methods. The C# and content are unchanged since `aa5682b`, and `basic.pure` passed again in `51fb797f` on `065bf93`. Today at HEAD `edge-check.cjs 6` exits 0 with `"expected": 132`, 132 resolved methods and no E074.
+**Score: 5/5 truths verified, 0 present but behaviour-unverified.** Every behaviour-dependent truth has passing Tier 1 tests, and `basic.pure` passed in 85473c2c. At HEAD, `edge-check.cjs 6` exits 0 with `"expected": 132` and 132 resolved methods, and no E074.
+
+### 06-26 gap-closure truths
+
+| # | Truth (06-26-PLAN must_haves) | Status | Evidence at HEAD |
+| --- | --- | --- | --- |
+| 1 | Stash pager row whole, no overlap, inside the panel | ✓ VERIFIED | **Code:** `FoundationInventoryWorkspace.External.cs` places Previous, page field, "of N" and Go to page with `Flow`, and Next right-aligned from `Math.Max(Size.X, minimum.X)`. **Draw record** `85473c2c/a00789ac/solo/draw-stash-first-10.json`: Previous 824–918, field 926–988, Go to page 1031–1146, Next 1180–1238, `clipped` false, bounds 24–1256. **Image:** I opened `draw-stash-first-10.png` |
+| 2 | Spectator "Previous teammate" and "Next teammate" whole, side by side | ✓ VERIFIED | **Code:** `FoundationSpectatorPanel.Arrange` sizes from `GetCombinedMinimumSize`. **Draw record** `draw-life-ready-19.json`: 38–273 and 281–471, bounds 24–487 × 342–696, `clipped` false. **Image:** I opened `draw-life-ready-19.png` |
+| 3 | Close inventory, nearby target, bag grip and Close bag apart and inside their panels | ✓ VERIFIED | **Code:** `FoundationInventoryWorkspace.cs` Close inventory right-aligned at `bounds.Width - 8`; the bag header computes the grip width from `closeLeft`; `MinimumBagWidth = 352` in `FoundationInventoryInteraction.cs`. **Draw record:** Close inventory 1078–1248, inside bounds |
+| 4 | Bow-seed images show the authored survivor and the bowman; cause proven first | ✓ VERIFIED | Cause recorded in 06-RENDERED-EVIDENCE "Causes and proofs" item 3. **Draw record** `draw-combat-ready-14.json`: 11 of 11 appearance entries visible. **Image:** I opened `draw-combat-ready-14.png`: authored survivor, melee hostiles, bowman, no placeholder |
+| 5 | Gate rejects clipped text, overlapping interactive siblings, controls leaving their panel and the unbuilt appearance; `ObserveControl` reports covered or escaping buttons as clipped | ✓ VERIFIED | **C#:** `FoundationDrawObserver.cs` `Enclosure`, `Obstructed` and `Interactive`; the `clipped` flag ORs in `Obstructed`. **JS:** `phase06-rendered.cjs` `settledView` calls `overlapping`, `escaping`, `boundsReported` and `builtAppearance` |
+| 6 | Driver tests from the Run 3 rects and appearance records fail `settledView`; the repaired geometry passes | ✓ VERIFIED | **Tests in `phase06-drivers.test.cjs`:** `SettledView_OverlappingOrPlaceholder_Rejected`, `SettledView_EscapingControl_Rejected` and `SettledView_OutsidePanel_Rejected`. **Run:** 208 of 208 no-window tests pass at HEAD (below) |
+| 7 | D-50 recorded; human item 8 states it | ✓ VERIFIED | 06-CONTEXT line 139 records D-50, and `check.decision-coverage-verify` reports 50 of 50 honoured |
+| 8 | No-window gate passes with only the expected non-passes; edge-check 6 reports 132 | ✓ VERIFIED | **85473c2c:** `basic.*`, `verification.*` and all `gameplay-checks` and `lan-checks` cases passed. **At HEAD:** bindings and edge census pass (below) |
+
+The plan's process truth was "no self-review, no SUMMARY, no STATE change in the execution step; PR #16 stays a draft". It applied to the execution step, and later steps produced the review and the summary. PR #16 is still a draft at `9d29219`, and nothing was pushed by this verification.
 
 ### Deferred items (accepted, not gaps)
 
@@ -418,16 +417,17 @@ User story: «As a solo or LAN player, I want to control an ordinary survivor, m
 | --- | --- | --- | --- |
 | 1 | Four-player rendered variants: `phase06.lan.population`, `conflicts`, `succession`; `lan-checks.rendered.browser`, `moving-join`, `walkers`, `timing`, `focus`, `guest-lifecycle`, `host-end`, `host-loss` | Phase 11 | D-49; ROADMAP Phase 11 criterion 9 |
 | 2 | `lan-checks.rendered.admission` | Phase 11 | D-49 |
-| 3 | Two-player `lan-checks.rendered.timing` and the 250 ms limit of 03-SPEC AC-07 (no Phase 6 case measures it) | Phase 11 | D-49 addendum of 2026-11-29 |
-| 4 | `asset-pipeline.runner.prelaunch-source` | Phase 11 (TEST-12) | Phase 5 D-46 |
-| 5 | The eight deferred Phase 4 recipe cases | D-43/D-46 provenance work, Phase 11 | Repair round 3 scope decision 2 |
-| 6 | Filtering, INV-14, E074 | Phase 12 | D-18; ROADMAP amendment of 2026-11-16 |
+| 3 | Two-player `lan-checks.rendered.timing` and the 250 ms limit of 03-SPEC AC-07. No Phase 6 case measures it | Phase 11 | D-49 addendum of 2026-11-29 |
+| 4 | A-05, A-22, A-23, A-27 release-acceptance procedures | Phase 10 | D-50; ROADMAP Phase 10 criterion 3 |
+| 5 | `asset-pipeline.runner.prelaunch-source` | Phase 11 (TEST-12) | Phase 5 D-46 |
+| 6 | The eight deferred Phase 4 recipe cases | D-43/D-46 provenance work, Phase 11 | Repair round 3 scope decision 2 |
+| 7 | Filtering, INV-14, E074 | Phase 12 | D-18; ROADMAP amendment of 2026-11-16 |
 
-Four-player authority is not untested in Phase 6: `phase06.headless.lan-privacy` runs a host and three guests with real processes.
+Four-player authority is still exercised in Phase 6: `phase06.headless.lan-privacy` runs a host and three guests with real processes, and it passed in 85473c2c.
 
 ### Requirements coverage
 
-All 29 IDs in REQUIREMENTS.md map to Phase 6. None is orphaned.
+All 29 IDs that REQUIREMENTS.md maps to Phase 6 are satisfied, and none is orphaned. The 06-26 plan declares INV-03, INV-07, INV-08, COMBAT-05 and RUN-04. All five are within that set and still satisfied.
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
@@ -436,97 +436,94 @@ All 29 IDs in REQUIREMENTS.md map to Phase 6. None is orphaned.
 | CHAR-04, CHAR-05 | ✓ SATISFIED | E018–E021; `phase06.headless.inventory`, `phase06.solo.movement`, `phase06.solo.inventory` |
 | CHAR-06 | ✓ SATISFIED | E022–E028; `phase06.solo.movement` |
 | INV-01, INV-02 | ✓ SATISFIED | E029–E035; 24 items, 11 slots |
-| INV-03 | ✓ SATISFIED | E036–E042 |
+| INV-03 | ✓ SATISFIED | E036–E042; bag window headers repaired |
 | INV-04 | ✓ SATISFIED | E043–E049 |
 | INV-05, INV-06 | ✓ SATISFIED | E050–E056 |
 | INV-07 | ✓ SATISFIED | E057–E063 |
-| INV-08, INV-09 | ✓ SATISFIED | E064–E069; P02 |
-| INV-10 | ✓ SATISFIED | E070–E073, E075–E077; E074 deferred to Phase 12 |
+| INV-08, INV-09 | ✓ SATISFIED | E064–E069; P02; Close inventory and nearby target repaired |
+| INV-10 | ✓ SATISFIED | E070–E073, E075–E077; stash pager repaired; E074 deferred to Phase 12 |
 | INV-11 | ✓ SATISFIED | E078–E079; `phase06.lan.conflicts`, `lan-privacy` |
 | INV-12, INV-13 | ✓ SATISFIED | E104–E110; `phase06.solo.life`, `phase06.headless.lifecycle` |
 | COMBAT-01, COMBAT-02 | ✓ SATISFIED | E080–E086 |
-| COMBAT-03, COMBAT-06 | ✓ SATISFIED | E087–E093; P01. The bow image is a human item |
+| COMBAT-03, COMBAT-06 | ✓ SATISFIED | E087–E093; P01; bow captures show the authored bodies |
 | COMBAT-05 | ✓ SATISFIED | E094–E098 |
-| COMBAT-08 | ✓ SATISFIED | E099–E103; H14/H17/H18 |
-| RUN-01 to RUN-04 | ✓ SATISFIED | E111–E117; `phase06.solo.life`, `phase06.lan.succession` |
+| COMBAT-08 | ✓ SATISFIED | E099–E103; H14/H17/H18 accepted |
+| RUN-01 to RUN-04 | ✓ SATISFIED | E111–E117; `phase06.solo.life`, `phase06.lan.succession`; spectator row repaired |
 
 ### Decision coverage
 
-`check.decision-coverage-verify`: 49 of 49 trackable CONTEXT decisions are honoured by shipped artifacts (D-01 to D-48 and D-49).
+`check.decision-coverage-verify` with `06-CONTEXT.md` reports 50 of 50 trackable decisions honoured (D-01 to D-50).
 
-### Behavioural spot-checks (run by this verifier at HEAD `0924735`)
+### Behavioural spot-checks (run by this verifier at HEAD `9d29219`)
 
 | Behaviour | Command | Result | Status |
 | --- | --- | --- | --- |
-| Edge census | `node src/godot-game/tools/game-tests/edge-check.cjs 6` | exit 0, `"expected": 132`, 132 methods, no E074 | ✓ PASS |
-| Runner, driver and LAN tool tests | `node --test …phase06-drivers.test.cjs …game-tests/*.test.cjs …lan-checks/*.test.cjs` | 185 of 185 passed | ✓ PASS |
-| Bindings | `ac08-bindings`, `current-replay`, `asset-bindings` with `--check` | All PASS (`ac08` at `09247359b8ea`) | ✓ PASS |
-| Run 3 report | Read `summary.json` and `basic.pure/tests.json` | 155 pass and 9 fail as listed; 213 of 213 Tier 1, 132 of 132 edges, P01/P02 clean and violation controls passed | ✓ PASS |
-| Hosted CI | `gh run view 46262547809`, `46263143947` | Both OS jobs succeeded on `065bf93` and on HEAD | ✓ PASS |
-| Selection impact of `ae099a9` | `catalog.select` phase-end 6, base `aa5682b` | Only the `repository` tag, so `basic.repository` | ✓ PASS |
+| Runner, driver and LAN tool tests | `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs src/godot-game/tools/game-tests/*.test.cjs src/godot-game/tools/lan-checks/*.test.cjs` | 208 tests, 208 pass, 0 fail | ✓ PASS |
+| ac-08 bindings | `node src/godot-game/tools/verification/ac08-bindings.cjs --check` | exit 0, `PASS ac08-bindings 9d29219fe865 rows=612 checked=301`, repositorySha256 `4db3e177…dfb76` (the same as the re-review at `dafef1b`) | ✓ PASS |
+| Current producer replay | `node src/godot-game/tools/verification/current-replay.cjs --check` | exit 0, `PASS current-replay 57 historical, 23 changed, 22 added` | ✓ PASS |
+| Asset bindings | `node src/godot-game/tools/verification/asset-bindings.cjs --check` | exit 0, `PASS asset-bindings modules=423 valid=180` | ✓ PASS |
+| Edge census | `node src/godot-game/tools/game-tests/edge-check.cjs 6` | exit 0, expected 132, 132 methods, no E074 | ✓ PASS |
+| Phase-end run report | Read `85473c2c/summary.json` | 155 pass and 9 fail, as listed; revision `71fe736`, clean, `sourceChanged` false | ✓ PASS |
+| Repaired geometry and appearance | Read `draw-stash-first-10.json`, `draw-life-ready-19.json` and `draw-combat-ready-14.json` of solo sub-run `a00789ac`, and opened their PNGs | Rects as quoted above; no visible control clipped; appearance 12/12, 11/11 and 11/11 visible | ✓ PASS |
+| Hub judgment carry-over | Diffed the `category-0` draw and `source-details` input records of hub runs `93cef13e` and `e98b4030`, and opened both `source-details` PNGs | Only invocation, pid, token, window and timestamps differ. The images match apart from the overlay readings | ✓ PASS |
+| No source after review | `git diff --name-only dafef1b HEAD -- . ':!.planning'` | empty | ✓ PASS |
+| Hosted CI | `gh run view 46397123010`, `46451476705` | windows-2025 and ubuntu-24.04 succeeded on `71fe736` and on HEAD | ✓ PASS |
 
-No on-screen test was run.
+No rendered or on-screen run was launched by this verification.
 
 ### Anti-patterns and test quality
 
 | File | Finding | Severity |
 | --- | --- | --- |
-| All 182 non-planning files changed in the phase | No `TBD`, `FIXME` or `XXX`; no skipped Phase 6 test | none |
-| `game/foundation/FoundationDrawObserver.cs` `ObserveControl`, `tests/scenarios/phase06-rendered.cjs` `settledView` | The settled-view gate claims every observed run text is unclipped. In Run 3 the Spectator `PreviousTeammate` button visibly reads "Previous teamm" and the case still passed, so the clip measure misses this button. The gate also does not detect the stash pager overlap | ⚠️ Warning |
-| `game/foundation/FoundationAppearance.cs:55-63`, `FoundationView.cs:59-61` | The authored appearance layer stays hidden until every subject has been built, at one per frame. Until then the Phase 2 placeholder body is shown. The bow-seed captures show only the placeholder, with no arrow or hostile | ⚠️ Warning (human item) |
-| `tests/verification/BuildFixture.cs:27` | Leaks about 55 MB per `.local/temp/build-*` folder (deferred-items.md, 06-24). No owner is named yet | ⚠️ Warning (tooling) |
+| All 182 non-planning files changed in the phase | No `TBD`, `FIXME` or `XXX` in the files 06-26 touched, and no skipped Phase 6 test | none |
+| `phase06-rendered.cjs` `boundsReported`/`escaping`; `FoundationDrawObserver.cs` `Enclosure`/`Obstructed` | GR-01: `bounds: null` is accepted on any path, and no executed test runs `Enclosure` or `Obstructed`. The gate is correct today: 0 escapes in 518 controls of `44c26c6b`, and 85473c2c passed. A later C# regression could switch it off silently | ℹ️ Info (accepted P3, carried forward) |
+| `FoundationSpectatorPanel.cs` | `_choiceHeight = 36` initializer is never read (re-review N3) | ℹ️ Info |
+| `06-RENDERED-EVIDENCE.md` "Pending judgments" (post-review rerun) | Says P1–P4 and the 06-VERIFICATION judgments "stay pending". This is stale: round 1 had already been recorded in `441e642`, and round 2 followed in `e1ecdcc` | ℹ️ Info (record wording) |
+| `tests/verification/BuildFixture.cs:27` | Leaks about 55 MB per `.local/temp/build-*` folder (deferred-items.md, 06-24) | ⚠️ Warning (tooling, unchanged) |
 
-## Human verification required
+## Human verification
 
-Status is `human_needed`. Nothing below is a functional gap. Items 3 to 6 are defects or evidence weaknesses that the verifier confirmed by opening the images.
+**None remaining.** Each previous item and its resolution:
 
-1. **P1–P4.** Record the judgments for `asset-pipeline.rendered.hub-navigation` from hub run `93cef13e`.
-2. **Solo and host-plus-guest image judgment** against 06-UI-SPEC (`52d77d2c`, `1ba3d2be`).
-3. **Stash pager overlap** in `draw-stash-first-10` and `-withdrawal-12`. Accept it or order a layout repair. A repair would place the page field, "of N", Go to page and Next in one non-overlapping row, and extend the clip gate to catch overlap.
-4. **"Previous teamm" clipping** in `draw-life-ready-19` and `draw-succession-next-5`. Accept it or repair it: widen `PreviousTeammate` in `FoundationSpectatorPanel.cs:92` or use the HUD font size, and fix the button clip measure in `FoundationDrawObserver.ObserveControl`.
-5. **Bow-seed presentation.** In a normal session, confirm that the authored survivor with the bow, the arrow and the hostile appear. If they appear only after a visible delay, repair the start-up projection.
-6. **Life cleanup image.** `draw-life-transfer-20` and `draw-life-cleanup-21` are byte-identical. Accept the recorded-state evidence or ask for a distinguishing capture.
-7. **The 18 handoff checkpoints** (`dc445216`), with the agent findings in 06-RENDERED-EVIDENCE.
-8. **A-05, A-22, A-23, A-27.** These are Phase 6-owned `release.acceptance` procedures that were never executed. Run them, or record that their aggregate remains with release acceptance and that the Phase 6 portions are met by the passing cases.
+1. **P1–P4 (hub navigation):** accepted by the creator in round 1 against hub run `93cef13e`.
+   - The rerun's hub `e98b4030` draws the same state: its checkpoint records differ only in run identity, and its images differ only in the overlay readings.
+   - No inspection or hub source changed between `aa5682b` and `71fe736`. The judgment therefore carries to the current captures.
+2. **Solo and host-plus-guest captures:** accepted by the creator in round 2, against 85473c2c itself.
+3. **Stash pager overlap:** repaired and verified in code and in the recorded rects. Accepted in round 2 (R2-stash, R2-lan-conflict).
+4. **"Previous teamm" clipping:** repaired and verified. Accepted in round 2 (R2-life, R2-lan-succession).
+5. **Bow-seed presentation:** the cause was capture timing, and the gate now waits for the built appearance. Accepted in round 2 (R2-combat), including no arrow in flight.
+6. **Byte-identical life cleanup images:** accepted in round 2 on the recorded-state evidence.
+7. **18 handoff checkpoints:** accepted in round 1 against `dc445216`. The inspection inputs are unchanged, and all 18 passed again in 85473c2c.
+8. **A-05, A-22, A-23, A-27:** a decided deferral to Phase 10 under D-50, listed under deferred.
 
-### Creator decisions and judgments recorded 2026-11-30
-
-- **Items 1 and 7: accepted.** The creator judged 22 items on the judgment page (https://claude.ai/artifact/FxCsZwPaND7Pmoqrz19Kn3) and accepted all of them with no notes:
-  - P1–P4 from hub run `93cef13e`;
-  - held-out H14, H16, H17, H18;
-  - character preview states CP-empty, -loading, -error, -partial, -overflow, -long-text;
-  - inventory collection states UC-empty, -loading, -error, -populated, -partial, -overflow, -zero-one-many, -long-text (inspection run `dc445216`).
-- **Items 3, 4 and 5: repair ordered** ("Fix all three now"). Plan 06-26 delivered the repairs; its records are in 06-RENDERED-EVIDENCE "Gap closure 06-26".
-- **Item 8: decided** ("Leave to release acceptance"), recorded as D-50.
-- **Items 2 and 6: accepted.** Round 2 on the same page covered the post-review rerun `85473c2c` (HEAD `71fe736`; solo sub-run `a00789ac`, LAN sub-run `b233dc3e` with host plus one guest). The creator accepted all 9 items with no notes:
-  - R2-world, R2-inventory, R2-nearby, R2-stash, R2-combat and R2-life, 23 solo captures;
-  - R2-lan-population, R2-lan-conflict and R2-lan-succession, 15 host and guest captures.
-  The cards listed the known observations, and the creator accepted them as shown:
-  - the tooltip covering the nested pouch's Close bag;
-  - the coin labels on the icon edge;
-  - no arrow in flight;
-  - the byte-identical `life-transfer-20`/`life-cleanup-21` (item 6).
-- **Inspection hub:** the creator asked that the hub be kept after release because it helps build and test new features. This is recorded in PROJECT.md Key Decisions.
+The creator's records are on the [judgment page](https://claude.ai/artifact/FxCsZwPaND7Pmoqrz19Kn3). Round 1 had 22 items and round 2 had 9, all accepted with no notes. The creator also decided to keep the inspection hub after release (PROJECT.md Key Decisions).
 
 ## Open items carried forward (not blocking)
 
+- **GR-01 (P3, gate hardening; accepted in `71fe736`):**
+  - In `phase06-rendered.cjs`, accept `bounds: null` only on the four storage `/Rows/` paths (`CarriedStorage`, `NearbyChoices`, `NearbyStorage`, `BagStorage`).
+  - Add a subtest that rejects a `SpectatorCard/Teammates/Teammate_*` row with `bounds: null`.
+  - Add a native regression test for `Enclosure`/`Obstructed`.
+- **06-26 review notes:**
+  - The `ScrollContainer` exemption does not check the container itself.
+  - Wrapped label rects stay tall for `TextLine`/`LabelAt` labels.
+  - Covering across parents is not detected (for example, the tooltip over the nested pouch's Close bag, which the creator accepted as shown).
+  - Page numbers of three or more digits scroll inside the two-character field.
+  - No three-teammate or four-player session has been observed (Phase 11, D-49).
 - **06-25 review notes:**
-  - N1: the guarded-host extent check and the 120 Foundation permits, before Phase 11 re-enables the completion path;
+  - N1: the guarded-host extent check and the 120 Foundation permits;
   - N4: the scroll-bar band;
-  - RR3-04: a work-area slot check for the first non-development desktop;
-  - RR6 N2: no test covers a deferred four-player-variant case in G2 or G4.
-- **Hosted CI clock fix review notes:** N1 (a one-tick window), N2 (`rmSync` without retries) and N3 (no test pins the equal-mtime boundary).
-- **GR-01 (P3, gate hardening; 06-26 re-review, accepted in `71fe736`):**
-  - **Problem.** `bounds: null` exempts an interactive control from the panel and screen checks, and the JS gate accepts it on any path. No test runs `Enclosure` or `Obstructed`.
-  - **Hardening.** In `phase06-rendered.cjs`, accept `bounds: null` only on the four storage `/Rows/` paths (`CarriedStorage`, `NearbyChoices`, `NearbyStorage`, `BagStorage`), and add a subtest that rejects a `SpectatorCard/Teammates/Teammate_*` row with `bounds: null`. Add a native regression test for `Enclosure`/`Obstructed`.
+  - RR3-04: a work-area slot check;
+  - RR6 N2: no test of a deferred four-player variant in G2 or G4.
+- **Hosted CI clock fix notes:** N1 (one-tick window), N2 (`rmSync` without retries) and N3 (no test of the equal-mtime boundary).
 - **Rendered environment:** a third-party performance overlay draws into the inspection and hub captures on the development PC.
 - **Time and disk margins:** `asset-pipeline.headless` runs at about 1.36× of its limit, and a full run needs at least 15 GB free or the build-folder sweeper.
 
 ## Gaps summary
 
-None. The only gap in the previous report, hosted Linux basic on the head, is closed by `ae099a9`, which was reviewed clean. Both hosted OS jobs pass on `065bf93` and on HEAD. The phase goal is achieved in code and in executed checks. What remains is the creator's qualitative judgment, the disposition of four visible presentation defects that the verifier confirmed, and the A-05/A-22/A-23/A-27 procedure decision. The draft PR stays a draft; the orchestrator owns the ready transition and the creator owns the merge.
+None. The phase goal is achieved in code, in the executed checks of the reviewed revision `71fe736`, and in the creator's judgments of its captures. The three presentation defects of the previous report are repaired, and the gate now catches their classes. Every remaining open item is a decided deferral (D-49 to Phase 11, D-50 to Phase 10, D-18 to Phase 12, the scoped-out Phase 4 rows) or an accepted non-blocking note. The draft PR stays a draft. The orchestrator owns the ready transition and the ROADMAP/STATE completion updates, and the creator owns the merge.
 
 ---
 
-_Verified: 2026-11-29T12:45:00Z_
+_Verified: 2026-11-30T15:36:42Z_
 _Verifier: Claude (gsd-verifier)_
