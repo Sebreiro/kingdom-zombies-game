@@ -5,134 +5,212 @@ status: draft
 nyquist_compliant: false
 wave_0_complete: false
 created: "2026-11-18"
+revised: "2026-11-30"
 ---
 
-# Phase07 validation strategy
+# Phase 07 Validation Strategy
 
-Draft execution contract only. No Phase7 implementation,test,review,rendered or release evidence is asserted. The exact24-plan/49-task map below replaces the provisional family map. [07-COVERAGE.md](07-COVERAGE.md) enumerates all22 global requirements,25 local R,48 AC,168 individual edges and18 D decisions with concrete assertions/witnesses. Validation flags stay false until actual execution audit.
+Regenerated on 2026-11-30 from the [refreshed research](07-RESEARCH.md#validation-architecture) for the full replan (D-19). It replaces the 2026-11-18 strategy, which used a per-phase runner, per-edge catalog cases and four-player rendered LAN. Planning base is `dev` at `c012a6c` plus the Phase 7 planning commits. The baseline `node src/godot-game/tools/game-tests/check.cjs --pr` on the starting revision is still to be recorded (the research ran no build or test). No Phase 7 implementation, test, review, rendered or release evidence is asserted here. `nyquist_compliant` and `wave_0_complete` stay false until the plans are audited; Phase 7 has no separate Wave 0 scaffold, because every Tier-1 class is written by the plan that implements its behavior and the shared runner already exists.
 
-## Infrastructure and verified command provenance
+Plan numbers below refer to the recommended decomposition in [07-RESEARCH.md](07-RESEARCH.md#recommended-decomposition-suggestion-for-the-planner). The planner may renumber; it must then update the ownership tables here.
 
-| Property | Contract |
+## Test Infrastructure and Feedback
+
+| Property | Value |
 | --- | --- |
-| Test project | Existing tests/phase1/KingdomZombies.Phase1.Tests.csproj; xUnit/Shouldly; no sixth project or Godot project reference. |
-| Existing strict build | `dotnet build KingdomZombies.slnx --no-restore --disable-build-servers -p:UseSharedCompilation=false -nodeReuse:false -p:NuGetAudit=false -v:q` |
-| Existing authority regression | `node tools/phase3/check.cjs --case core.authority`; inherited movement authority only. |
-| Existing documentation | `node tools/phase1/check.cjs --group docs` |
-| New Phase7 CLI | tools/phase7/check.cjs,produced by07-01-T2 after actual delivered Phase5/6 read. No current unowned --phase7 flag. |
-| New flags | --list,--required,--case,--group,--headless,--rendered,--selection; exact dispatch/report contract in07-01. |
-| Real production driver | Actual Phase6 normal entry,bindings and codec captured in07-CONTRACTS by07-01-T1. FoundationSession movement/CampLayouts samples are patterns only. |
-| Independent enumeration | tools/phase7/required-cases.json is independent of discovered handlers and includes every concrete EID case,tracer/config/review/acceptance ID. |
-| No-pass contract | Unavailable prerequisite,zero cases/assertions,missing required handler/peer/result/image,timeout/crash,stale source/review or absent required observation cannot pass. |
-| Runtime | Unmeasured; Wave0 measures focused headless shards with bounded deadlines,target below60 seconds without dropping required checks. |
+| Tier-1 framework | xUnit v3 + Shouldly in `src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj`; classes `Phase07<Feature>Tests` with `[Trait("Tier", "1")]` |
+| Strict build | `node src/godot-game/tools/game-tests/check.cjs --case basic.strict-build` (or the documented `cd src/godot-game` form after `node src/godot-game/tools/workspace-paths.cjs --print-env …`) |
+| Per task | `dotnet src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll --filter-class *Phase07<Feature>Tests` after the strict build |
+| All pure tests | `node src/godot-game/tools/game-tests/check.cjs --tier 1` |
+| Per plan | `node src/godot-game/tools/game-tests/check.cjs --group <touched group>` or `--case <id>[,<id>]`; `node --test` for driver and catalog changes |
+| Edge census | `node src/godot-game/tools/game-tests/edge-check.cjs 7` (168 resolved edges; passes only when all exist) |
+| PR checks | `node src/godot-game/tools/game-tests/check.cjs --pr` locally; hosted `Basic game checks (windows-2025)` and `(ubuntu-24.04)` |
+| Phase end | `node src/godot-game/tools/game-tests/check.cjs --phase-end --phase 7 --review .local/temp/phase07-review.json` on a clean tree after `git fetch` of `origin/dev` |
+| Repair | `--failed .local/runs/game-tests/<invocation>/summary.json --review .local/temp/phase07-review.json` plus `--case` for newly affected rows, then the complete reduced selection once on the repaired reviewed commit (an initial clean run is final) |
+| Free space | `node src/godot-game/tools/workspace-cleanup.cjs` before every heavy step (checkout ≥ 20 GiB, profile ≥ 10 GiB); `--apply --path <entry>` for superseded payload after each plan, wave or repair iteration |
 
-## Exact per-task verification map
+The runner accepts only `--list|--pr|--full|--phase-end|--case|--group|--tier|--failed` with `--review`, `--base` and `--phase`. No plan creates a runner, manifest, bridge, prerequisite script or negative-control suite, and nothing under a phase-named tool folder (D-35, D-41). The review JSON is ignored local input (`revision` = full tested `HEAD`, `reviewer`, `status: clean`, optional `reviewedSource`); a tracked file can never satisfy the runner's revision check.
 
-Each command assumes repository root. Every runnable task command has an immediately following fails_when in its PLAN. Feature cases are new outputs; before07-01 they are not executable and provide no acceptance credit. Their explicit producer dependency replaces invented existing runner support.
+## Cadence (Nyquist sampling)
 
-| Plan/task | Wave | Source coverage | Required cases / exact command | Test/evidence | Threat refs | Producer/file state | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-|07-01-T1|0|All predecessor/shared production contracts|`node tools/phase7/prerequisites.cjs --assert-delivered`|Read-only authentic delivery/source/evidence audit|T-07-01|New audit/07-CONTRACTS produced here|Pending|
-|07-01-T2|0|Independent all-source cases and honest evidence|`node tools/phase7/check.cjs --group runner --headless`; `node tools/phase7/check.cjs --list --required`|Known-bad missing/zero/stale/no-peer controls plus real clean assertion control|T-07-02|New CLI/bridge/required-cases/runner-tests/manifest produced here|Pending|
-|07-02-T1|1|ECON-03, ECON-05;R01;E001, E002, E003, E004, E165, E166|`node tools/phase7/check.cjs --case camp.time.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-03,T-07-04|New CampTimeTests.cs and time.cjs; CLI producer07-01-T2|Pending|
-|07-02-T2|1|ECON-03, ECON-05;R01;E001, E002, E003, E004, E165, E166|`node tools/phase7/check.cjs --group camp.time --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved time.json scenarios|T-07-03,T-07-04|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-03-T1|2|WORLD-05, NPC-06;R02, R13;E005, E006, E007, E008, E009, E010, E011, E082, E083, E084, E085, E086, E087, E088|`node tools/phase7/check.cjs --case camp.territory.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-05,T-07-06|New CampTerritoryTests.cs and territory.cjs; CLI producer07-01-T2|Pending|
-|07-03-T2|2|WORLD-05, NPC-06;R02, R13;E005, E006, E007, E008, E009, E010, E011, E082, E083, E084, E085, E086, E087, E088|`node tools/phase7/check.cjs --group camp.territory --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved territory.json scenarios|T-07-05,T-07-06|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-04-T1|3|ECON-01, NPC-01, NPC-02;R03, R08, R09;E012, E013, E014, E015, E016, E017, E018, E047, E048, E049, E050, E051, E052, E053, E054, E055, E056, E057, E058, E059, E060;D-09,D-12|`node tools/phase7/check.cjs --case camp.recruits.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-07,T-07-08|New CampRecruitmentTests.cs and recruits.cjs; CLI producer07-01-T2|Pending|
-|07-04-T2|3|ECON-01, NPC-01, NPC-02;R03, R08, R09;E012, E013, E014, E015, E016, E017, E018, E047, E048, E049, E050, E051, E052, E053, E054, E055, E056, E057, E058, E059, E060;D-09,D-12|`node tools/phase7/check.cjs --group camp.recruits --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved recruits.json scenarios|T-07-07,T-07-08|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-05-T1|4|NPC-01, NPC-02, NPC-03, ECON-02, BUILD-02;R24;E153, E154, E155, E156, E168;D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09|`node tools/phase7/check.cjs --case camp.camp-window.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-09,T-07-10|New CampWindowTests.cs and camp-window.cjs; CLI producer07-01-T2|Pending|
-|07-05-T2|4|NPC-01, NPC-02, NPC-03, ECON-02, BUILD-02;R24;E153, E154, E155, E156, E168;D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09|`node tools/phase7/check.cjs --group camp.camp-window --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved camp-window.json scenarios|T-07-09,T-07-10|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-06-T1|5|NPC-03;R10;E061, E062, E063, E064, E065, E066, E067;D-06,D-07,D-08,D-09,D-12,D-17|`node tools/phase7/check.cjs --case camp.roles.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-11,T-07-12|New NpcRoleTests.cs and roles.cjs; CLI producer07-01-T2|Pending|
-|07-06-T2|5|NPC-03;R10;E061, E062, E063, E064, E065, E066, E067;D-06,D-07,D-08,D-09,D-12,D-17|`node tools/phase7/check.cjs --group camp.roles --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved roles.json scenarios|T-07-11,T-07-12|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-07-T1|6|NPC-04;R11;E068, E069, E070, E071, E072, E073, E074|`node tools/phase7/check.cjs --case camp.equipment.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-13,T-07-14|New NpcEquipmentTests.cs and equipment.cjs; CLI producer07-01-T2|Pending|
-|07-07-T2|6|NPC-04;R11;E068, E069, E070, E071, E072, E073, E074|`node tools/phase7/check.cjs --group camp.equipment --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved equipment.json scenarios|T-07-13,T-07-14|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-08-T1|7|NPC-05;R12;E075, E076, E077, E078, E079, E080, E081|`node tools/phase7/check.cjs --case camp.supplies.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-15,T-07-16|New NpcSupplyTests.cs and supplies.cjs; CLI producer07-01-T2|Pending|
-|07-08-T2|7|NPC-05;R12;E075, E076, E077, E078, E079, E080, E081|`node tools/phase7/check.cjs --group camp.supplies --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved supplies.json scenarios|T-07-15,T-07-16|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-09-T1|8|NPC-07, BUILD-01, BUILD-03, ECON-01;R14, R16;E089, E090, E091, E092, E093, E094, E095, E103, E104, E105, E106, E107, E108, E109;D-12,D-15,D-17,D-18|`node tools/phase7/check.cjs --case camp.clearing.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-17,T-07-18|New CampClearingTests.cs and clearing.cjs; CLI producer07-01-T2|Pending|
-|07-09-T2|8|NPC-07, BUILD-01, BUILD-03, ECON-01;R14, R16;E089, E090, E091, E092, E093, E094, E095, E103, E104, E105, E106, E107, E108, E109;D-12,D-15,D-17,D-18|`node tools/phase7/check.cjs --group camp.clearing --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved clearing.json scenarios|T-07-17,T-07-18|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-10-T1|9|BUILD-02, BUILD-03, BUILD-04, NPC-02;R17, R18;E110, E111, E112, E113, E114, E115, E116, E117, E118, E119, E120, E121, E122, E123;D-12,D-15,D-18|`node tools/phase7/check.cjs --case camp.tiers.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-19,T-07-20|New CampConstructionTests.cs and tiers.cjs; CLI producer07-01-T2|Pending|
-|07-10-T2|9|BUILD-02, BUILD-03, BUILD-04, NPC-02;R17, R18;E110, E111, E112, E113, E114, E115, E116, E117, E118, E119, E120, E121, E122, E123;D-12,D-15,D-18|`node tools/phase7/check.cjs --group camp.tiers --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved tiers.json scenarios|T-07-19,T-07-20|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-11-T1|10|BUILD-04, BUILD-02, BUILD-03;R19;E124, E125, E126, E127;D-12,D-15,D-18|`node tools/phase7/check.cjs --case camp.upgrades.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-21,T-07-22|New CampUpgradeTests.cs and upgrades.cjs; CLI producer07-01-T2|Pending|
-|07-11-T2|10|BUILD-04, BUILD-02, BUILD-03;R19;E124, E125, E126, E127;D-12,D-15,D-18|`node tools/phase7/check.cjs --group camp.upgrades --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved upgrades.json scenarios|T-07-21,T-07-22|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-12-T1|10|BUILD-05, NPC-07, ECON-01;R20;E128, E129, E130, E131, E167;D-12,D-15,D-16,D-18|`node tools/phase7/check.cjs --case camp.repair.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-23,T-07-24|New CampRepairTests.cs and repair.cjs; CLI producer07-01-T2|Pending|
-|07-12-T2|10|BUILD-05, NPC-07, ECON-01;R20;E128, E129, E130, E131, E167;D-12,D-15,D-16,D-18|`node tools/phase7/check.cjs --group camp.repair --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved repair.json scenarios|T-07-23,T-07-24|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-13-T1|11|BUILD-06, BUILD-03, BUILD-04, WORLD-05;R21;E132, E133, E134, E135, E136, E137, E138;D-12,D-15,D-18|`node tools/phase7/check.cjs --case camp.rebuild.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-25,T-07-26|New CampRebuildTests.cs and rebuild.cjs; CLI producer07-01-T2|Pending|
-|07-13-T2|11|BUILD-06, BUILD-03, BUILD-04, WORLD-05;R21;E132, E133, E134, E135, E136, E137, E138;D-12,D-15,D-18|`node tools/phase7/check.cjs --group camp.rebuild --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved rebuild.json scenarios|T-07-25,T-07-26|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-14-T1|8|ECON-03, NPC-06;R05;E026, E027, E028, E029, E030, E031, E032;D-17|`node tools/phase7/check.cjs --case camp.gathering.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-27,T-07-28|New CampGatheringTests.cs and gathering.cjs; CLI producer07-01-T2|Pending|
-|07-14-T2|8|ECON-03, NPC-06;R05;E026, E027, E028, E029, E030, E031, E032;D-17|`node tools/phase7/check.cjs --group camp.gathering --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved gathering.json scenarios|T-07-27,T-07-28|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-15-T1|3|ECON-05, ECON-04;R07;E040, E041, E042, E043, E044, E045, E046|`node tools/phase7/check.cjs --case camp.wildlife.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-29,T-07-30|New CampWildlifeTests.cs and wildlife.cjs; CLI producer07-01-T2|Pending|
-|07-15-T2|3|ECON-05, ECON-04;R07;E040, E041, E042, E043, E044, E045, E046|`node tools/phase7/check.cjs --group camp.wildlife --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved wildlife.json scenarios|T-07-29,T-07-30|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-16-T1|8|ECON-04, NPC-05, NPC-06;R06;E033, E034, E035, E036, E037, E038, E039;D-17|`node tools/phase7/check.cjs --case camp.hunting.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-31,T-07-32|New CampHuntingTests.cs and hunting.cjs; CLI producer07-01-T2|Pending|
-|07-16-T2|8|ECON-04, NPC-05, NPC-06;R06;E033, E034, E035, E036, E037, E038, E039;D-17|`node tools/phase7/check.cjs --group camp.hunting --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved hunting.json scenarios|T-07-31,T-07-32|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-17-T1|9|NPC-08, NPC-06;R15;E096, E097, E098, E099, E100, E101, E102;D-17|`node tools/phase7/check.cjs --case camp.hauling.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-33,T-07-34|New CampHaulingTests.cs and hauling.cjs; CLI producer07-01-T2|Pending|
-|07-17-T2|9|NPC-08, NPC-06;R15;E096, E097, E098, E099, E100, E101, E102;D-17|`node tools/phase7/check.cjs --group camp.hauling --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved hauling.json scenarios|T-07-33,T-07-34|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-18-T1|9|ECON-02, ECON-01;R04;E019, E020, E021, E022, E023, E024, E025;D-10,D-11,D-12,D-13,D-14|`node tools/phase7/check.cjs --case camp.sales.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-35,T-07-36|New CampSaleTests.cs and sales.cjs; CLI producer07-01-T2|Pending|
-|07-18-T2|9|ECON-02, ECON-01;R04;E019, E020, E021, E022, E023, E024, E025;D-10,D-11,D-12,D-13,D-14|`node tools/phase7/check.cjs --group camp.sales --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved sales.json scenarios|T-07-35,T-07-36|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-19-T1|12|BUILD-07, BUILD-02;R22;E139, E140, E141, E142, E143, E144, E145|`node tools/phase7/check.cjs --case camp.towers.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-37,T-07-38|New CampTowerTests.cs and towers.cjs; CLI producer07-01-T2|Pending|
-|07-19-T2|12|BUILD-07, BUILD-02;R22;E139, E140, E141, E142, E143, E144, E145|`node tools/phase7/check.cjs --group camp.towers --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved towers.json scenarios|T-07-37,T-07-38|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-20-T1|13|BUILD-08, BUILD-04;R23;E146, E147, E148, E149, E150, E151, E152|`node tools/phase7/check.cjs --case camp.attachments.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-39,T-07-40|New MainAttachmentTests.cs and attachments.cjs; CLI producer07-01-T2|Pending|
-|07-20-T2|13|BUILD-08, BUILD-04;R23;E146, E147, E148, E149, E150, E151, E152|`node tools/phase7/check.cjs --group camp.attachments --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved attachments.json scenarios|T-07-39,T-07-40|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-21-T1|14|WORLD-05, ECON-01, NPC-08, BUILD-03, BUILD-05;R25;E158, E159, E161, E163|`node tools/phase7/check.cjs --case camp.coherence.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-41,T-07-42|New CampSnapshotTests.cs and coherence.cjs; CLI producer07-01-T2|Pending|
-|07-21-T2|14|WORLD-05, ECON-01, NPC-08, BUILD-03, BUILD-05;R25;E158, E159, E161, E163|`node tools/phase7/check.cjs --group camp.coherence --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved coherence.json scenarios|T-07-41,T-07-42|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-22-T1|15|WORLD-05, ECON-01, ECON-03, ECON-05, NPC-03, NPC-04, NPC-05, BUILD-02, BUILD-05, BUILD-07, BUILD-08;AC-42/44/45/46;E157, E160, E162|`node tools/phase7/check.cjs --case camp.configuration.tracer --headless`|Actual production end-to-end solo/host/guest path,capture/install and fresh consequence observation|T-07-43,T-07-44|New CampConfigurationTests.cs and configuration.cjs; CLI producer07-01-T2|Pending|
-|07-22-T2|15|WORLD-05, ECON-01, ECON-03, ECON-05, NPC-03, NPC-04, NPC-05, BUILD-02, BUILD-05, BUILD-07, BUILD-08;AC-42/44/45/46;E157, E160, E162|`node tools/phase7/check.cjs --group camp.configuration --headless`|Every individual owned EID assertion; pure/shared operations plus actual headless integration; saved configuration.json scenarios|T-07-43,T-07-44|Feature tests/state/view/scenario produced here; handler fromT1|Pending|
-|07-24-T1|16|AC-42/46;D-01,D-10,D-11,D-12,D-13,D-14,D-16,D-17,D-18|`node tools/phase7/check.cjs --case camp.configuration.contracts.tracer --headless`|Actual packaged source/typed validator/English+expanded label through ordinary sale,host commit and solo/host/guest projection|T-07-47,T-07-48|Existing fields-economy/en/expanded; new CampContentContractTests.cs/content-contracts.cjs produced here; CLI producer07-01-T2|Pending|
-|07-24-T2|16|AC-42/44/46 field/text bindings; unchanged E157/E160/E162 regression owners|`node tools/phase7/check.cjs --case camp.configuration.contracts --headless`; `node tools/phase7/check.cjs --group camp.content-contracts --headless`; `node tools/phase7/check.cjs --group camp.configuration --headless`; `node tools/phase1/check.cjs --group docs`|Independent complete source-prefix/field/default/range/relationship/schema/docs/actual consumer/text/reference inventory; real observations and known-bad controls|T-07-47,T-07-48|07-24-T1 creates tracer/handler/test; T2 completes world/docs/contract group and reusable scenario|Pending|
-|07-23-T1|17|Complete phase correctness/STRIDE/C# and source coverage|`node tools/phase7/check.cjs --case review.prelaunch --headless`; exact strict build above|Independent whole-phase review/all actionable fixes/current source gate before windows|T-07-45,T-07-46|New review JSON/report and acceptance.cjs|Pending|
-|07-23-T2|17|All selected requirements/AC/D; E164|`node tools/phase7/check.cjs --case acceptance.selection --headless`; `node tools/phase7/check.cjs --group selected --rendered --selection .planning/phases/07-camp-economy-and-development/07-SELECTION.json`|Windows1280×720/noVM actual solo and host+3guests,input/screenshots/appearance/listening; all selected cases including camp.acceptance.E164|T-07-45,T-07-46|New selection/execution/acceptance scenarios; requireT1 reviewed build|Pending|
-|07-23-T3|17|All source rows and local acceptance evidence|`node tools/phase7/check.cjs --case acceptance.final --headless`|Immutable initial/focused/fresh-final lineage; current source/review and complete selected-set reconciliation|T-07-45,T-07-46|New acceptance report; updates validation only after actual audit|Pending|
-
-T-07-SC is reserved in every plan: no package installation is planned; an actual npm/pip/cargo addition requires legitimacy audit and blocking review for ASSUMED/SUS. ASVS L1 and high/critical blocking apply phasewide. Unique numbered threats are T-07-01 through T-07-48; no collisions. Case failure output/nonzero exit and missing fresh positive assertion/evidence are explicit non-pass signals.
-
-## Wave0 producers and blocked prerequisites
-
-- 07-01-T1 owns verifying actual delivered Phase5 catalog/selection/review/evidence and Phase6 ownership/inventory/combat/control/Respawn/safety/input/snapshot APIs plus focused authentic proofs. Implementation halts if absent; no substitute wallet,fixture authority or production acceptance from inspection.
-- 07-01-T1 records exact tracked existing paths/signatures and new candidate rebinding in07-CONTRACTS. Any newly discovered shared source edit must be added to exact task ownership and waves recomputed before coding.
-- 07-01-T2 owns every new CLI flag,case/group selector,report schema and independent required-case enumeration before downstream command use.
-- 07-01-T2 owns negative controls proving missing cases,zero assertions,blocked prerequisites,missing peers/review/evidence/crash/timeout cannot pass. A known clean positive observation must also pass.
-- Each featureT1 owns its actual production Core/state/view/codec integration,test and headless handler. Each featureT2 owns its complete EID assertions and reusable scenario. No unimplemented required case earns credit.
-- 07-21 owns realistic camp payload measurement,bounded detached parsing/transport controls and coherent root/ownership round trips.
-- 07-22 owns typed production data consumers/default/range/relationship rules; dependent07-24 owns transferred schemas/docs/English+expanded text and exact production agreement proof. Both preserve paid work and full-health goals without claiming full Phase9 UX;07-24 must pass before final review.
-- 07-24-T1/T2 independently verifies source-prefix/field/message/reference inventory, actual source-to-consumer-to-peer observations and deliberate mismatch/zero-evidence controls, with no rendered acceptance credit.
-- 07-23 owns independent final review/fixes and all rendered evidence; every earlier task remains no-window.
-
-## Individual edge commands and witnesses
-
-[07-COVERAGE.md](07-COVERAGE.md#all168-explicit-edge-assertions) contains one row per E001–E168 with exact plan/task,stable case ID,test assertion,source resolution and concrete witness. Each uses `node tools/phase7/check.cjs --case <id> --headless` after its producer. E164 alone uses reviewed final `camp.acceptance.E164 --rendered --selection .planning/phases/07-camp-economy-and-development/07-SELECTION.json` within G7-LAN and cannot block an earlier headless feature group.
-
-## Selection,groups and repair sequence
-
-1. Complete all implementation and required pure/headless feature checks.
-2. Independently review the whole phase and fix/re-review actionable findings before any rendered window.
-3. Declare every active Critical,new/changed and affected case regardless of importance,including transitive consumers/shared inputs. Resolve uncertain impact; retain omitted IDs/reasons. Preserve original A-ID/scenario identities and later-owned portions.
-4. Reuse ordered G7-SOLO and G7-LAN host+three-guests process groups with ordinary production resets,bounded waits and owned cleanup. Windows1280×720,noVM. Explain incompatible additional launches.
-5. Record initial failures and continue independent cases; crashes block dependent cases. Batch repairs instead of editing/relaunching after each assertion.
-6. Re-run failed/blocked/newly affected scenarios,then the entire selected set fresh on repaired reviewed build. Repeat if final fails. An initially clean entire selection is already the final pass.
-7. Preserve immutable tested source/build/input/invocation/report/image/log identity. Explicitly distinguish executed-now,reused,missing/invalidated,not-selected and planned/later-owned evidence. No earlier pass hides a later failure.
-
-Each saved scenario records stable global/local requirement,AC,E,D and original A-ID; importance/rationale/status/tags;seed/setup/preconditions;production actions;expected observations;environment/process roles;evidence/checkpoints;run group/order;ordinary reset/cleanup;bounded waits and any fresh-process justification. Four local processes do not establish physical mixedOS LAN; hosted Windows/Linux,supported displays,hardware/endurance and release balance keep distinct owners.
-
-## Actual appearance and listening checks
-
-| Observation | Owner | Required evidence |
+| Moment | Required checks | Not run |
 | --- | --- | --- |
-| Four-tab/Stash-only grids,grouped People/fixed header,disabled reasons,quantity editor/direct quote,site health/work/wait cues |07-23-T2/T3;D-01–D-18|Actual1280×720 production input and scenario screenshots with explicit readability/appearance verdict. |
-| Bag positions/closure,held-input cancellation,Escape priority,nonlethal damage/death/access loss,visible continuous warnings |07-23-T2/T3|Actual native transitions and before/after observations,not sample JSON/log-only UI claims. |
-| Work/payment/recruit/sale/shot sound and no replay on publication/restore |07-23-T2/T3|Actual playback/listening observation,reviewer/date/source/event; logs cannot substitute. |
-| Structural sockets/art versus separate collision/reachability |07-19/20;final07-23|Headless common combat assertions plus actual final produced appearance review. |
+| Each task | Strict build; that task's focused Tier-1 class | Rendered runs, Tier-2 groups, rule suites |
+| Each plan | Touched Tier-2 groups only: `phase06.headless` when the plan changes delivered Phase 6 behavior (protocol, bounds, E routing, stash opening); `phase07.headless` once its rows exist; `node --test` for any driver or catalog change; binding `--check` modes after hashed-source changes | Whole selection, rendered groups, `verification.*` rule suites |
+| End of implementation | `--tier 1`; `edge-check.cjs 7`; strict build | — |
+| Phase gate | Clean whole-phase review; one `--phase-end --phase 7`; repair cycle; tracked evidence record | — |
 
-UI-SPEC is absent; deterministic gate is nonblocking (frontend=true,hasFrontendEvidence=false,hasUiSpec=false,block=false,UI hint only). D-01–D-18,produced theme and Phase6 UI contract remain the design authority. No UI-SPEC validation is claimed.
+Every plan ends with: record results and reproduction steps, then delete superseded run payload with `workspace-cleanup.cjs --apply --path`, keeping reports until task end.
 
-## Audit and sign-off
+## Scope and Dependency Audit
 
-- [ ] Actual predecessors delivered and exact contracts bound.
-- [ ] New CLI controls pass known-bad and clean nonzero-assertion cases.
-- [ ] All49 task checks and168 exact edge assertions exist and have authentic results.
-- [ ] All22 global IDs,25 local R,48 AC and18 D remain covered.
-- [ ] Numbered threat mitigations have actual production controls; no unresolved high/critical issue.
-- [ ] Current whole-phase independent review/fixes precede rendered launch.
-- [ ] Exact selected/omitted accounting,actual solo/four-process evidence and actual appearance/listening reviews retained.
-- [ ] Repair cycle and final complete selected-set pass satisfy current policy.
-- [ ] Actual Nyquist audit authorizes compliant flags; until then status draft,nyquist_compliant=false,wave_0_complete=false.
+| Research item | Plan response |
+| --- | --- |
+| Single writer has no extension registry (B-01, B-02, C-01) | 07-01 adds one `RunCamp` aggregate with pre-declared section files; later plans edit sections only |
+| Closed protocol v2, guest-visible camp state (B-03, C-02) | 07-02 writes the full camp wire contract from 07-UI-SPEC, bumps to v3, adds a private `camp` scope |
+| Config loaded too late (B-06, C-08) | 07-01 extends `RunDefinitions` for DT-01 fields and DT-02/07/08/09/10/11 at once |
+| ±59 u clamp vs DT-09 (B-07, C-07) | 07-03 widens to the DT-09 edges, seeds the authored camp, fixes camera and pinned tests |
+| No NPC movement, routes or blocking (B-09, C-03) | 07-05 adds blocker collision, routes, NPC intents through `MovementControl`, activity record |
+| No production threats (B-08, C-05) | 07-05 adds DEBUG camp fixture modes and a structure-attack trigger; fixtures count for rule acceptance as in Phase 6 |
+| No wildlife model (C-04) | 07-09 adds a separate wildlife collection, meat location, wildlife arrow contacts, own random stream |
+| Frames undamageable, no main health (B-11) | 07-10 extends `RunWorld.Defense`, damages frames, gives the main building structure health |
+| Survivor-only arrow sources (C-06) | 07-13 adds an arrow source discriminator validated by the codec |
+| Order state split across types (B-16, C-14) | 07-10 owns one order slot type; 07-12 adds kinds |
+| Minting and NPC transfer helpers missing (C-09) | 07-06 adds stash and carried minting helpers |
+| View state in Core (B-12) | 07-07 keeps tabs, selection, quantity and bag positions in an engine-free Godot model |
+| Phase 6 drivers depend on Close inventory and E at the stash | 07-07 (headless) and 07-16 (rendered) update them as changed regressions |
+| Testing model, catalog, handoff, D-49, D-20 (A-01–A-16) | 07-16 writes rows, drivers, `07-SCENARIOS.md`; 07-17/07-18 run the delivered procedure |
 
-Approval remains pending actual execution/audit. This document provides a complete verification contract,not implementation or acceptance credit.
+## Requirement and Unit-Edge Ownership
+
+| Spec R | Project IDs | Behavior | Plans | Tier-1 edge identities |
+| --- | --- | --- | --- | --- |
+| R01 | — | Day/night and dawn events | 07-01, 07-04 | E001–E004, E165, E166 |
+| R02 | WORLD-05 | Borders and fallback | 07-03, 07-05 | E005–E011 |
+| R03 | ECON-01 | Physical payments | 07-06 | E012–E018 |
+| R04 | ECON-02 | Food sales | 07-06, 07-07 | E019–E025 |
+| R05 | ECON-03 | Finite gathering | 07-09 | E026–E032 |
+| R06 | ECON-04 | Hunting and meat | 07-09, 07-11 | E033–E039 |
+| R07 | ECON-05 | Daily wildlife | 07-09 | E040–E046 |
+| R08 | NPC-01 | Recruits | 07-06 | E047–E053 |
+| R09 | NPC-02 | Fireside and population limits | 07-06 | E054–E060 |
+| R10 | NPC-03 | Roles and basic guards | 07-06, 07-08 | E061–E067 |
+| R11 | NPC-04 | Equipment upgrades | 07-08 | E068–E074 |
+| R12 | NPC-05 | Food, ammunition, unusable gear | 07-08 | E075–E081 |
+| R13 | NPC-06 | Civilian safety and night | 07-05 | E082–E088 |
+| R14 | NPC-07 | Unassigned workers | 07-10 | E089–E095 |
+| R15 | NPC-08 | Hauling | 07-11 | E096–E102 |
+| R16 | BUILD-01 | Paid clearing | 07-10 | E103–E109 |
+| R17 | BUILD-02 | Three-tier development | 07-10 | E110–E116 |
+| R18 | BUILD-03 | Orders and frames | 07-10 | E117–E123 |
+| R19 | BUILD-04 | Upgrades and full-health completion | 07-12 | E124–E127 |
+| R20 | BUILD-05 | Flat-fee repair | 07-12 | E128–E131, E167 |
+| R21 | BUILD-06 | Last-tier rebuild | 07-12 | E132–E138 |
+| R22 | BUILD-07 | Tower archers | 07-13 | E139–E145 |
+| R23 | BUILD-08 | Main attachments | 07-13 | E146–E152 |
+| R24 | — | Interfaces and feedback | 07-07, 07-14 | E153–E156, E168 |
+| R25 | — | Authority, snapshots, config, proof | 07-15 | E157–E164 |
+
+All ranges are inclusive. Each E-ID has exactly one Tier-1 method named `Phase07_E###_<Description>` in a `[Trait("Tier", "1")]` class under `src/godot-game/tests/verification/`, written before the whole-phase review. No edge has a catalog row, case ID, command or evidence file. E164's multi-peer form may additionally appear in a headless four-peer row and a two-player rendered row. `edge-check.cjs 7` fails on any missing, duplicate or unexpected ID.
+
+## Per-Plan Verification Map
+
+The planner replaces this with per-task rows once tasks exist. Every row uses only delivered commands.
+
+| Plan | Wave | Requirement IDs | Automated verification | Touched Tier-2 |
+| --- | ---: | --- | --- | --- |
+| 07-01 | 1 | (seam) | Strict build; `--filter-class *Phase07CampSeamTests`; `*Phase06SnapshotTests` | `phase06.headless` |
+| 07-02 | 2 | (seam) | Strict build; `*Phase07WireTests`; `*Phase06PublicationTests`; `*FoundationLanProtocolTests` | `phase06.headless` (incl. `lan-privacy`) |
+| 07-03 | 3 | WORLD-05 | Strict build; `*Phase07WorldTests`; `*FoundationMovementTests`; `*Phase06SnapshotTests` | `phase06.headless` |
+| 07-04 | 3 | (R01) | Strict build; `*Phase07ClockTests`; HUD state tests | — |
+| 07-05 | 4 | NPC-06, WORLD-05 | Strict build; `*Phase07SafetyTests`; `*Phase06FixtureTests` | `phase06.headless` |
+| 07-06 | 4 | ECON-01, ECON-02, NPC-01, NPC-02, NPC-03 | Strict build; `*Phase07EconomyTests`; `*Phase06StashTests`; `*Phase06SuccessionTests` | — |
+| 07-07 | 5 | ECON-02, NPC-03 (UI), R24 | Strict build; `*Phase07CampInteractionTests`; `*Phase06InventoryInteractionTests`; `node --test` for the updated headless driver | `phase06.headless` |
+| 07-08 | 5 | NPC-03, NPC-04, NPC-05 | Strict build; `*Phase07RoleDutyTests` | — |
+| 07-09 | 5 | ECON-03, ECON-04, ECON-05 | Strict build; `*Phase07ResourceTests`; `*Phase06BowTests` | — |
+| 07-10 | 6 | NPC-07, BUILD-01, BUILD-02, BUILD-03 | Strict build; `*Phase07StructureTests`; `*Phase06BowTests`; `*Phase06WorldTests` | — |
+| 07-11 | 6 | ECON-04, NPC-08 | Strict build; `*Phase07HuntingHaulingTests`; `*Phase06DeathTests` | — |
+| 07-12 | 7 | BUILD-04, BUILD-05, BUILD-06 | Strict build; `*Phase07UpgradeRepairTests` | — |
+| 07-13 | 8 | BUILD-07, BUILD-08 | Strict build; `*Phase07GuardTests`; `*Phase06BowTests`; `*Phase06SnapshotTests` | — |
+| 07-14 | 8 | BUILD-01–06 (UI), R24 | Strict build; `*Phase07SitePanelTests` | — |
+| 07-15 | 9 | All 22 (coherence) | Strict build; `*Phase07CoherenceTests`; `--tier 1` | — |
+| 07-16 | 10 | All 22 (scenarios) | `check.cjs --list`; `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs src/godot-game/tools/game-tests/catalog.test.cjs`; binding `--check` modes | `phase07.headless`, `phase07.headless.lan` |
+| 07-17 | 11 | All 22 | `--tier 1`; `edge-check.cjs 7`; strict build | `phase07.headless`, `phase06.headless` |
+| 07-18 | 12 | All 22 | `--phase-end --phase 7 --review …`; `--failed …`; `--pr`; hosted checks | full reduced selection |
+
+## Locked Acceptance Crosswalk
+
+| AC | Tier-1 owner | Headless row | Rendered row |
+| --- | --- | --- | --- |
+| AC-01, AC-02 | 07-04 | clock/dawn | solo clock and night warning |
+| AC-03, AC-04 | 07-03, 07-05 | territory, danger/night | — |
+| AC-05, AC-06, AC-07 | 07-06 | purchases; four-peer races | solo purchase and sale; LAN guest sale race |
+| AC-08 | 07-09 | gathering | — |
+| AC-09, AC-10 | 07-09, 07-11 | wildlife, hunting | — |
+| AC-11–AC-15 | 07-06, 07-08 | recruit, limits, roles | solo People tab |
+| AC-16 | 07-08 | guards | — |
+| AC-17–AC-20 | 07-08 | equipment, reserves | — |
+| AC-21, AC-22 | 07-05 | danger/night retreat | solo interruption cue |
+| AC-23, AC-24 | 07-10 | work dispatch | solo world work bar |
+| AC-25, AC-26 | 07-11 | hauling, carrier death | — |
+| AC-27–AC-32 | 07-10, 07-12 | clearing/portal state, frames, upgrades | solo site panel |
+| AC-33–AC-36 | 07-12 | repair, rebuild | solo paid repair under damage |
+| AC-37–AC-39 | 07-13 | towers, main tier 3 | — |
+| AC-40, AC-41 | 07-07, 07-14, 07-04 | — | solo and LAN panels, six UIH rows |
+| AC-42–AC-46 | 07-01, 07-15 | config/snapshot | — |
+| AC-47 | 07-15 | four-peer convergence | LAN host + one guest |
+| AC-48 | 07-16–07-18 | all rows saved | phase-end selection |
+
+## Locked UI Decisions
+
+D-01–D-18 and 07-UI-SPEC (UA-1 rejected; UA-2–UA-13 accepted) bind 07-07 (camp window, Stash/People/Food sales), 07-04 (HUD clock, hint move) and 07-14 (Main building tab, site panel, world cues). View state (tab, selection, typed quantity, scroll, bag positions) stays in an engine-free Godot model linked into the test project and is tested at Tier 1. The HUD action row stays visible and uncovered under every panel; the settled-view check treats it as visible. Rendered proof uses production input at 1280×720 on the solo game and on rendered LAN with a host and one guest.
+
+## Scenario Groups and Active Row Contract
+
+| Run group | Tier | Roles | Cases (planned by 07-16) |
+| --- | --- | --- | --- |
+| `phase07.headless` | 2 | solo, normal start or DEBUG camp fixture | Clock/dawn, territory, economy, NPC duties, safety, resources, structures, guards |
+| `phase07.headless.lan` | 2 | host + three guests, headless | AC-07/AC-47 races, E164 convergence, spectator denial |
+| `phase07.solo` | 3 | solo, 1280×720 | Camp window tabs, People, Food sales, site panel, world cues, HUD clock, damage and night over panels |
+| `phase07.lan` | 3 | host + one guest (D-49) | Guest purchase and sale, convergence on both windows |
+| `phase07.lan.four-player` | 3, planned, owner 11 | host + three guests | `<id>.four-player` variants, no Phase 7 credit |
+| `phase07.forms` | 3 | solo | The six handoff rows below |
+
+Each row: `owner: 7`, `requirements`, `sourceIds` (A-IDs), importance and consequence rationale, `tags` including `phase07`, tier, run group and order, setup, production actions, expected results, reset, roles, evidence, `freshProcessReason` where needed, `procedure` = `.planning/phases/07-camp-economy-and-development/07-SCENARIOS.md`, `driver` = `src/godot-game/tests/scenarios/phase07-<group>.cjs` (one per run group, `budgetMs(ids)` ≤ 60 min when it times itself). A row is `required` only once its behavior and driver exist. `catalog.json` gains `impact.phase07`; every new path must be covered so `--phase-end` cannot throw `SELECTION_UNKNOWN_IMPACT`. A required Critical row must join the fixed smoke set within its two-minute budget or carry `smoke: true`; otherwise use High. Set `phaseEnd: true` deliberately and sparingly.
+
+### Source Acceptance Boundaries
+
+| Game-spec cases | Phase 7 executable proof | Continuing scope |
+| --- | --- | --- |
+| A-06, A-10, A-11 | Recruit, limits and Respawn rows | Release procedure: Phase 10 (D-20) |
+| A-12–A-16 | Roles, equipment, reserves, safety, guards | Assault, allocation, recall: Phase 8 |
+| A-17–A-21 | Clearing, tiers, full-health completion, repair, rebuild, guards | Release procedure: Phase 10 |
+| A-25, A-26 | Delivery, sale proceeds, loot, carrier death | Full zombie roster: Phase 8 |
+| A-28, A-29 | Player/NPC competition, carried payments, stash-only sales | Release procedure: Phase 10 |
+| A-30 | Finite food, once-only identities, snapshot round trips | Dawn save/load/late join: Phase 9 |
+| A-31 | Structural tower arrows | Campaign integration: Phase 8 |
+| A-41, A-42 | Paid order, cargo, role and resource snapshot commitments | Player-facing save/load/config: Phase 9 |
+
+## Exact Phase 4 Handoff Cases
+
+Membership from `src/godot-game/tools/asset-pipeline/handoff.json` key `"7"`; procedures in [04-SCENARIOS](../04-asset-production/04-SCENARIOS.md) (`### UIH.UI-FORMS-CONTROLS.*`). Activate exactly these shared IDs as required owner-7 rows (generalize `assetRows` in `src/godot-game/tools/game-tests/catalog.cjs` beyond `originalOwner === 6`, with `catalog.test.cjs` assertions), run them on the production camp forms and controls per 07-UI-SPEC, measure `budgetMs`, and record results and images. Do not duplicate or rename them.
+
+| Declared asset ID | Exact shared catalog ID | Original native group/order | Current shared group |
+| --- | --- | --- | --- |
+| `UIH.UI-FORMS-CONTROLS.empty` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.empty` | G1-hub / 1061 | `phase07.forms` |
+| `UIH.UI-FORMS-CONTROLS.loading` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.loading` | G1-hub / 1062 | `phase07.forms` |
+| `UIH.UI-FORMS-CONTROLS.error` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.error` | G1-hub / 1063 | `phase07.forms` |
+| `UIH.UI-FORMS-CONTROLS.partial` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.partial` | G1-hub / 1064 | `phase07.forms` |
+| `UIH.UI-FORMS-CONTROLS.overflow` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow` | G1-hub / 1065 | `phase07.forms` |
+| `UIH.UI-FORMS-CONTROLS.long-text` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.long-text` | G1-hub / 1066 | `phase07.forms` |
+
+## Release-Acceptance Rows (D-20)
+
+`A-06, A-10, A-11, A-12, A-13, A-15, A-18, A-19, A-20, A-21, A-25, A-29` stay `planned` with catalog owner 7 and are carried by Phase 10 release acceptance with no Phase 7 credit. The phase-end selection lists them as Phase 7-owned pending procedures, omitted without credit. Passing `phase07.*` rows do not stand in for them.
+
+## Known Pre-Existing Failures
+
+Declare before the first phase-end run. If the binding chain touches packaged content, these required owner-4 rows were failing on the relocated tree in Phase 6 and may be reselected: `asset-pipeline.runner.prelaunch-source` (expected-blocked, D-46) and `asset-pipeline.audio.feasibility`, `asset-pipeline.media.conversion`, `asset-pipeline.media.scale`, `asset-pipeline.bodies.b-wide`, `asset-pipeline.bodies.complete-fit`, `asset-pipeline.buildings.defense-state`, `asset-pipeline.export.profile`, `asset-pipeline.export.layout` (06-RENDERED-EVIDENCE.md, repair round 3 scope decisions). They receive no pass credit. The phase-end check fails on any other failed or blocked row. Any game C# change requires `current-replay.cjs --write`, which changes `docs/code/engine-generated-spans.json` and selects `verification.rules`, `verification.engine` and `verification.register`; budget for them.
+
+## Later Owners
+
+| Item | Owner |
+| --- | --- |
+| Named listening verdicts for Phase 7 sounds | Phase 9 (04-CLOSURE-EXCEPTION) |
+| Saves, load, late join, changed-configuration sessions | Phase 9 |
+| Zombie AI, waves, full map, warrior allocation/rally/recall, COMBAT-04 | Phase 8 |
+| Release-acceptance procedures (D-20) | Phase 10 |
+| Four-player rendered variants, full hosted runs, coverage, evidence reuse (TEST-11, TEST-12) | Phase 11 |
+| Stash filtering (INV-14) | Phase 12 |
+
+## Review and Validation Sign-off
+
+- [ ] Every task has an automated command from the delivered tooling, or a declared dependency on a plan that creates it.
+- [ ] No three consecutive tasks lack an automated check.
+- [ ] All 168 edges are allocated to exactly one plan and method name pattern.
+- [ ] No plan runs rendered tests before the whole-phase review.
+- [ ] Same-wave plans share no predecessor file, catalog file or driver.
+- [ ] Each plan carries the cleanup and evidence-recording paragraph.
+- [ ] `nyquist_compliant: true` set only after this audit passes.
+
+**Approval:** pending

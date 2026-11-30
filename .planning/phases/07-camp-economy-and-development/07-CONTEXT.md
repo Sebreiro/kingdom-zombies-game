@@ -81,6 +81,10 @@ Research and planning can choose exact panel dimensions, responsive layout and s
 - **D-20:** The 12 release-acceptance rows that the shared catalog assigns to Phase 7 are carried by Phase 10 release acceptance with no Phase 7 credit; their catalog owner stays 7. This follows the Phase 6 precedent D-50.
 - **D-21:** The UI contract [07-UI-SPEC.md](07-UI-SPEC.md) records creator decisions UA-1 to UA-13. UA-1 is rejected: the HUD action row stays visible and usable while the camp window or a site panel is open, so the camp window uses the delivered Phase 6 workspace frame. UA-2 to UA-13 are accepted as written.
 
+- **D-22:** Survivors are named `Survivor {ordinal}`, derived deterministically from the stable survivor ID, wherever Phase 7 shows a name (People roster, site and work feedback). Authored names may come later.
+- **D-23:** All Phase 7 player-facing copy goes through the TXT-01 text catalog in this phase, not hard-coded English. Phase 7 accepts the asset binding chain and the reselected asset test rows this brings.
+- **D-24:** The six Phase 4 handoff rows `UIH.UI-FORMS-CONTROLS.*` assigned to Phase 7 are verified in the developer inspection hub, as Phase 6 verified its handoff rows. The production camp screens are verified by Phase 7's own scenarios.
+
 ## Canonical References
 
 Read the applicable references before planning or implementing. These are complete repository-relative paths.
