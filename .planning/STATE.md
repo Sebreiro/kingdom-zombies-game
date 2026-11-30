@@ -7,10 +7,10 @@ current_phase_name: Camp economy and development
 current_plan: 0
 status: ready_to_discuss
 stopped_at: Phase 6 complete and verified
-last_updated: "2026-11-30T16:00:00.000Z"
+last_updated: "2026-11-30T17:16:30.955Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 6 verified (passed, 5/5 criteria, 29/29 requirements) and marked complete; next action is discussing Phase 7
-state_head: 2952ba98d84a560dad60bb32eb6155e44a80a3b0
+state_head: f1fc73fd24106fbd56dbc2d9cd10a9f9b4ce2802
 progress:
   total_phases: 12
   completed_phases: 6
@@ -37,7 +37,7 @@ Phase: 07 (Camp economy and development) — NOT STARTED, DISCUSSION NEXT
 Current Plan: 0 (not planned)
 Total Plans in Phase: TBD
 Status: Phase 6 complete and verified; next action: discuss Phase 7
-Last activity: 2026-11-30 — Phase 6 re-verification passed: 5 of 5 roadmap criteria, 8 of 8 gap-closure truths and 29 of 29 requirements, with no gaps ([06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md), `2952ba9`). The creator accepted all 31 judgment items. Decided deferrals: D-49 (four-player LAN variants and timing) to Phase 11, D-50 (A-05, A-22, A-23, A-27) to Phase 10. GR-01 gate hardening is carried forward. The creator decided to keep the inspection hub after release.
+Last activity: 2026-11-30 — Completed quick task 261130-nzg: cleaned the checkout, all worktrees, 17 merged/closed local branches, 87 stale user PATH entries and agent caches (D: +12.1 GiB, C: +5.3 GiB); added the during-task cleanup rule (docs/workflow/cleanup.md#during-a-task), workspace-cleanup --path and the dotnet first-run PATH guard.
 
 Progress: [█████░░░░░] 50%
 
@@ -270,6 +270,7 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 | 261122-ub4 | Prepare PR 7 for merge: merge dev, fix cleanup data-loss paths, align docs; delete Phase 1-4 artifacts | 2026-11-22 | 6421770 | — | [261122-ub4-prepare-for-merge-pr-7](./quick/261122-ub4-prepare-for-merge-pr-7/261122-ub4-SUMMARY.md) |
 | 261123-fsu | Resolve PR #6 conflicts: merge dev (Phase 4 and PR #7) into the relocated layout and rebind what the move breaks | 2026-11-23 | e7ec53d | Verified | [261123-fsu-resolve-conflict-https-github-com-sebrei](./quick/261123-fsu-resolve-conflict-https-github-com-sebrei/261123-fsu-SUMMARY.md) |
 | 261123-ltj | Replace the ignored `.phaseN` folders with one `.local/` folder, share Node 24 and NuGet per repository, and fix the PR #11 contradictions | 2026-11-23 | cfbbb5f | Verified | [261123-ltj-replace-phasen-folders-with-one-ignored-](./quick/261123-ltj-replace-phasen-folders-with-one-ignored-/261123-ltj-SUMMARY.md) |
+| 261130-nzg | Clean repository artefacts, worktrees and agent temp data; add a during-implementation disk cleanup rule | 2026-11-30 | f1fc73f | Verified 7/8; truth 7 wording superseded by review fix WR-01 (accepted) | [261130-nzg-clean-repository-artefacts-worktrees-and](./quick/261130-nzg-clean-repository-artefacts-worktrees-and/261130-nzg-SUMMARY.md) |
 
 ## Deferred Items
 

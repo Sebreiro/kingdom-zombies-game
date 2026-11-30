@@ -8,6 +8,53 @@ Clean up at task end: when a phase plan, quick task or other requested piece of 
 
 When pausing an unfinished task for another session, keep the outputs the continuation needs and name them in the continuation record. The agent that finishes the task cleans up. Never delete outputs while a game run, test runner or build from the same checkout is still running.
 
+While a task is in progress, the [during a task](#during-a-task) rules apply as well; task-end cleanup still follows.
+
+## During a task
+
+Test outputs filled the disk and stopped work during Phases 1–6: one rendered run adds up to 5 GB, and one Phase 4 checkout reached about 74 GB. Clean up while the task runs, not only at its end.
+
+Check free space before every heavy step: rendered or LAN game-run groups, asset-pipeline runs and exports, VM or Linux checks, `--phase-end` or `--full` runs and the rebind gates. Run the cleanup dry run `node src/godot-game/tools/workspace-cleanup.cjs`. The line after its header reports free space on the checkout drive and on the user profile drive; its list shows what task-end cleanup would delete, not what may go during the task.
+
+| Drive | Minimum free space before a heavy step |
+| --- | --- |
+| Checkout drive | 20 GiB |
+| User profile drive (C: on the development PC) | 10 GiB |
+
+Below either minimum, delete the payload the table below lists before starting. If that cannot reach the minimum, stop heavy work and report both numbers to the creator. During a task, everything outside the checkout's `.local/runs` and `.local/temp` is left to task-end cleanup or the creator.
+
+During a task, delete only bulky payload: copies, builds, package caches and homes. Keep every report, summary, log, observation, image and completion file until task end, including those of superseded runs, because later commands and records read them:
+
+- `gameplay-checks/check.cjs --complete` links the initial rendered report and every repair report in order and rejects missing repair baselines ([foundation checks](foundation-checks.md)).
+- The LAN checks preserve failed reports until task end ([LAN foundation checks](lan-foundation-checks.md)).
+- `game-tests/check.cjs --failed REPORT` reads the failed run's report, and the [phase-end procedure](shared-game-tests.md#phase-end-procedure) keeps the original report.
+- A summary, verification record or pull request may cite any report.
+
+The [task-end rules](#what-to-delete-and-keep) delete those reports after their results are recorded.
+
+After each plan, wave or repair iteration, first record its evidence as [record evidence before deleting it](#record-evidence-before-deleting-it) requires. Then delete these entries:
+
+| Entry | Written by | Delete |
+| --- | --- | --- |
+| `export`, `publish`, `portable`, `source`, `templates`, `proof-build` and `*-package` folders inside case folders under `.local/runs/asset-pipeline/` | [export.cjs](../../src/godot-game/tools/asset-pipeline/export.cjs) and [export-portability.cjs](../../src/godot-game/tools/asset-pipeline/cases/export-portability.cjs) | In superseded runs; in the latest run once it is older than 12 hours (creator instruction of 2026-11-29) |
+| `imported-game` folders under `.local/runs/lan-checks/` and `.local/runs/game-tests/` | [network.cjs](../../src/godot-game/tools/lan-checks/network.cjs) and the game-tests suites | As above |
+| `home`, `temp`, `cache`, `packages` and `http-cache` folders inside case folders under `.local/runs/asset-pipeline/` | The per-case environment of [check.cjs](../../src/godot-game/tools/asset-pipeline/check.cjs) | Once the case finished |
+| `.local/temp/lan-checks/revision-control-*`, `.local/temp/lan-checks/stopped-control-*`, `.local/temp/lan-checks/controls/*` and `.local/temp/gameplay-checks/controls/*` | Tools tests and runner controls; each copy has its own CLI home, and a killed test leaves it behind | When no tools test or runner control runs |
+| Folders under `.local/temp/asset-pipeline/`, such as `lifecycle-red`, `compiled-proof`, `tdd`, `audio-candidates`, `audio-approved`, `audio-publication` and `audio-technical-*` | Asset-pipeline cases | Once the case finished; keep `audio-interface` until `audio.cjs --publish-interface` has read its staged folder |
+
+Keep the checkout's own `.local/temp/cli-home` until task end.
+
+Delete each entry with the cleanup command, never by hand, so the same safety checks apply. Name every folder; the command does not expand patterns:
+
+```sh
+node src/godot-game/tools/workspace-cleanup.cjs --path .local/runs/asset-pipeline/RUN/CASE/export
+node src/godot-game/tools/workspace-cleanup.cjs --apply --path .local/runs/asset-pipeline/RUN/CASE/export
+```
+
+`--path` accepts only entries inside this checkout's `.local/runs` or `.local/temp`. Like the full run, it deletes nothing while a file exists in this checkout's `.local/locks/`, in the shared root's `locks/` folder or at a legacy `.phase1/check.lock` or `.phase2/desktop.lock`. It also refuses a link, a missing entry, an entry that Git does not ignore or that holds a tracked file, and a folder with a `.git` entry or a worktree at any depth; one refusal stops every deletion. Other processes from the same checkout, such as builds and games started by hand, take no lock; stop them first. Do not use `--apply` without `--path` during a task: it deletes all of `.local/runs` and `.local/temp`, including the reports above.
+
+After heavy steps, check that no persistent environment change appeared, as [processes and environment](#processes-and-environment) describes.
+
 ## Record evidence before deleting it
 
 Ignored outputs are deleted at task end, including reports that a record cites. Before cleanup:
@@ -55,7 +102,7 @@ The repository [ignore rules](../../.gitignore) cover `.local/` and, until the m
 
 ## Processes and environment
 
-Before finishing, stop the game instances, servers, build servers and helper processes the task started. The owned Linux VM follows [its setup rules](setup.md#local-vm-hardware-acceleration). Do not leave persistent user or machine environment changes, such as `PATH` entries that point at task folders.
+Before finishing, stop the game instances, servers, build servers and helper processes the task started. The owned Linux VM follows [its setup rules](setup.md#local-vm-hardware-acceleration). Do not leave persistent user or machine environment changes, such as `PATH` entries that point at task folders. The .NET SDK first run adds `<DOTNET_CLI_HOME>\.dotnet\tools` to the user `PATH` once for every new CLI home and creates a development certificate; quick task 261130-nzg removed 87 such entries. `isolationEnv`, `--print-env` and the asset pipeline set `DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=0` and `DOTNET_GENERATE_ASPNET_CERTIFICATE=false` to prevent this. Any new code that starts `dotnet` with its own `DOTNET_CLI_HOME` must set them too, and direct `dotnet` commands run only after `--print-env` (see [setup](setup.md)). On Windows, check the user `PATH` with `[Environment]::GetEnvironmentVariable('Path','User')`: it must hold no entry under a task folder. If one appears, remove it and report it.
 
 ## Cleanup command
 
@@ -66,7 +113,7 @@ node src/godot-game/tools/workspace-cleanup.cjs
 node src/godot-game/tools/workspace-cleanup.cjs --apply
 ```
 
-The first command is a dry run that lists each output as `delete` or `keep` with a reason, and each linked worktree as `removable`, `prune` or `keep`, and each unrecorded folder in the task worktree folder as `orphan`. Inspect it before applying.
+Every run prints free space on the checkout drive and the user profile drive after its header, once Git and the planning scans have run; `--apply` prints it again after deleting. The first command is a dry run that lists each output as `delete` or `keep` with a reason, and each linked worktree as `removable`, `prune` or `keep`, and each unrecorded folder in the task worktree folder as `orphan`. Inspect it before applying.
 
 | Option | Effect |
 | --- | --- |
@@ -75,7 +122,8 @@ The first command is a dry run that lists each output as `delete` or `keep` with
 | `--worktrees-only` | Skips this checkout's outputs; only lists, prunes and removes worktrees. |
 | `--remove-worktree <path>` | Removes that linked worktree if it is clean and pushed; repeatable. |
 | `--remove-orphan <path>` | Removes that orphaned task worktree folder if every remaining file is ignored or pushed; repeatable. |
+| `--path <path>` | Handles only that entry inside this checkout's `.local/runs` or `.local/temp`, for [deleting during a task](#during-a-task); repeatable, and not combinable with the options above except `--apply`. It never lists, prunes or removes worktrees. |
 
 Apart from removing a worktree named with `--remove-worktree` or an orphan named with `--remove-orphan`, the command never deletes outside the checkout, a tracked file, a root that contains tracked files, a root Git does not ignore, a folder with a worktree or repository (`.git` entry or bare layout) at any depth, or a folder it cannot scan. It unlinks junctions and symbolic links without following them. A worktree counts as clean only with no tracked changes, no untracked files (whatever the Git configuration hides; only the repository's own `.gitignore` files mark files as disposable, not `core.excludesFile` or `info/exclude`), no assume-unchanged or skip-worktree files and no rebase, merge, cherry-pick, revert or bisect in progress.
 
-`--apply` deletes nothing while a file exists in this checkout's `.local/locks/` (the check lock), in the shared root's `locks/` folder (the toolchain and desktop locks, shared by every checkout) or at a legacy `.phase1/check.lock` or `.phase2/desktop.lock`. It also deletes nothing when a requested worktree or orphan is refused, including for a lock in that worktree. Inspect a lock before removing it. Other processes take no lock; stop them first. The command exits with 1 when it refuses, when a deletion or removal fails or when Git fails, and with 2 for invalid arguments. In the completion report, state what was deleted and what was kept and why. The command's tests run with `node --test src/godot-game/tools/workspace-cleanup.test.cjs`. The repository-wide `tests` gate of [rebind-gates.cjs](../../src/godot-game/tools/verification/rebind-gates.cjs) runs them with every other tools test; quick task 261123-ltj records its pass count at its tested revision. They cover the `.local/` keep and delete rows, both lock scopes, the legacy rows, the build filter, a worktree held by a process (Windows only), a lock that appears after planning, a stuck move check and orphan removal, including an orphan with no ignored file left and a tracked file under an ignored pattern.
+`--apply` deletes nothing while a file exists in this checkout's `.local/locks/` (the check lock), in the shared root's `locks/` folder (the toolchain and desktop locks, shared by every checkout) or at a legacy `.phase1/check.lock` or `.phase2/desktop.lock`. It also deletes nothing when a requested worktree, orphan or `--path` entry is refused, including for a lock in that worktree. Inspect a lock before removing it. Other processes take no lock; stop them first. The command exits with 1 when it refuses, when a deletion or removal fails or when Git fails, and with 2 for invalid arguments. In the completion report, state what was deleted and what was kept and why. The command's tests run with `node --test src/godot-game/tools/workspace-cleanup.test.cjs`. The repository-wide `tests` gate of [rebind-gates.cjs](../../src/godot-game/tools/verification/rebind-gates.cjs) runs them with every other tools test; quick task 261123-ltj records its pass count at its tested revision. They cover the `.local/` keep and delete rows, both lock scopes, the legacy rows, the build filter, a worktree held by a process (Windows only), a lock that appears after planning, a stuck move check, `--path` deletion and refusals and orphan removal, including an orphan with no ignored file left and a tracked file under an ignored pattern.

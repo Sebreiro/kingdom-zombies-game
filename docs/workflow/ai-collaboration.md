@@ -17,6 +17,7 @@ The [GSD configuration](../../.planning/config.json) uses phase branching, `feat
 
 - At the end of every task, delete its ignored outputs and remove its worktree as described in [workspace cleanup](cleanup.md). Do not wait for phase completion or merge.
 - When a phase or quick task is finished and its changes are committed and pushed, remove its worktree before reporting completion.
+- While a phase or quick task is in progress, check free space before heavy steps and delete the bulky payload of superseded runs after each plan, wave or repair iteration with `workspace-cleanup.cjs --apply --path`, keeping their reports until task end, as [workspace cleanup](cleanup.md#during-a-task) describes.
 - First record the results the task relies on and the steps to reproduce them. Every PR description includes a **How to reproduce** section so the creator can rerun the checks.
 
 ## Task Worktrees
