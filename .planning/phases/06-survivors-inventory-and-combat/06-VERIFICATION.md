@@ -498,7 +498,14 @@ Status is `human_needed`. Nothing below is a functional gap. Items 3 to 6 are de
   - inventory collection states UC-empty, -loading, -error, -populated, -partial, -overflow, -zero-one-many, -long-text (inspection run `dc445216`).
 - **Items 3, 4 and 5: repair ordered** ("Fix all three now"). Plan 06-26 delivered the repairs; its records are in 06-RENDERED-EVIDENCE "Gap closure 06-26".
 - **Item 8: decided** ("Leave to release acceptance"), recorded as D-50.
-- **Item 2:** to be judged on the post-06-26 solo and host-plus-guest captures as a second round on the same page.
+- **Items 2 and 6: accepted.** Round 2 on the same page covered the post-review rerun `85473c2c` (HEAD `71fe736`; solo sub-run `a00789ac`, LAN sub-run `b233dc3e` with host plus one guest). The creator accepted all 9 items with no notes:
+  - R2-world, R2-inventory, R2-nearby, R2-stash, R2-combat and R2-life, 23 solo captures;
+  - R2-lan-population, R2-lan-conflict and R2-lan-succession, 15 host and guest captures.
+  The cards listed the known observations, and the creator accepted them as shown:
+  - the tooltip covering the nested pouch's Close bag;
+  - the coin labels on the icon edge;
+  - no arrow in flight;
+  - the byte-identical `life-transfer-20`/`life-cleanup-21` (item 6).
 - **Inspection hub:** the creator asked that the hub be kept after release because it helps build and test new features. This is recorded in PROJECT.md Key Decisions.
 
 ## Open items carried forward (not blocking)
