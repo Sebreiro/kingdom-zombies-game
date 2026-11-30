@@ -15,7 +15,7 @@ These programs prepare, inspect and test KingdomZombies. They are game-specific,
 | [repository-layout.test.cjs](repository-layout.test.cjs) | Check workspace/tool ownership, project placement and command root discovery |
 | [code-rules](code-rules/docs/README.md) | Twelve C# syntax/style analyzers plus this repository's exact Godot/KingdomZombies generated-code permissions |
 | [workspace-paths.cjs](workspace-paths.cjs) | The one resolver for the ignored `.local/` workspace root: shared and per-checkout locations, child-process isolation variables and the legacy `.phaseN` map |
-| [workspace-cleanup.cjs](workspace-cleanup.cjs) | Task-end deletion of ignored outputs and finished worktrees; see [workspace cleanup](../../../docs/workflow/cleanup.md) |
+| [workspace-cleanup.cjs](workspace-cleanup.cjs) | Task-end deletion of ignored outputs and finished worktrees, and `--path` deletion of named run payload during a task; see [workspace cleanup](../../../docs/workflow/cleanup.md) |
 | [workspace-migrate.cjs](workspace-migrate.cjs) | One-time, dry-run-first move of a main checkout's legacy `.phase1/` caches into `.local/`; see [setup](../../../docs/workflow/setup.md#moving-a-checkout-to-the-local-folder) |
 | [node-setup](node-setup/setup.sh) | Pinned Node download, verification and shared install, and the agent SessionStart PATH hooks; see [setup](../../../docs/workflow/setup.md#shared-node) |
 | [verification/ac08-bindings.cjs](verification/ac08-bindings.cjs), [verification/asset-bindings.cjs](verification/asset-bindings.cjs) | Regenerate and check the ac-08 repository stages, the caller hashes and repository stages and the matching theory rows, and the asset catalog, delivery and pack-index bindings |
