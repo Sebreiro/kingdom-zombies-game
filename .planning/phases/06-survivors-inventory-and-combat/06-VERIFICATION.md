@@ -489,6 +489,18 @@ Status is `human_needed`. Nothing below is a functional gap. Items 3 to 6 are de
 7. **The 18 handoff checkpoints** (`dc445216`), with the agent findings in 06-RENDERED-EVIDENCE.
 8. **A-05, A-22, A-23, A-27.** These are Phase 6-owned `release.acceptance` procedures that were never executed. Run them, or record that their aggregate remains with release acceptance and that the Phase 6 portions are met by the passing cases.
 
+### Creator decisions and judgments recorded 2026-11-30
+
+- **Items 1 and 7: accepted.** The creator judged 22 items on the judgment page (https://claude.ai/artifact/FxCsZwPaND7Pmoqrz19Kn3) and accepted all of them with no notes:
+  - P1–P4 from hub run `93cef13e`;
+  - held-out H14, H16, H17, H18;
+  - character preview states CP-empty, -loading, -error, -partial, -overflow, -long-text;
+  - inventory collection states UC-empty, -loading, -error, -populated, -partial, -overflow, -zero-one-many, -long-text (inspection run `dc445216`).
+- **Items 3, 4 and 5: repair ordered** ("Fix all three now"). Plan 06-26 delivered the repairs; its records are in 06-RENDERED-EVIDENCE "Gap closure 06-26".
+- **Item 8: decided** ("Leave to release acceptance"), recorded as D-50.
+- **Item 2:** to be judged on the post-06-26 solo and host-plus-guest captures as a second round on the same page.
+- **Inspection hub:** the creator asked that the hub be kept after release because it helps build and test new features. This is recorded in PROJECT.md Key Decisions.
+
 ## Open items carried forward (not blocking)
 
 - **06-25 review notes:**

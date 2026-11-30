@@ -176,6 +176,7 @@ Repeatable testing after changes is a primary development requirement, not an op
 | Use development-OS-only grouped local tests after implementation and review | The creator requires no VM, 1280×720, immediate Critical/new/changed/affected selection and a final selected-set pass after repairs. | Current policy from 2026-11-15; hosted and release evidence remains distinct |
 | Close Phase 1 after focused Linux checks without restarting Windows | Latest creator instruction permits the retained Windows baseline plus actual limited Linux assurance. | ✓ Phase 1 closed; full Linux, original graph timeout and fourteen individual reviews remain explicit follow-ups |
 | Preserve spec precedence over reference-game behavior | Unity assumptions, two-player behaviors, and excluded mechanics must not leak into this game. | — Pending reuse reviews |
+| Keep the inspection hub after release | The creator said on 2026-11-30 that the developer inspection hub helps build and test new features. It may be left out of player-facing menus but must stay buildable and usable. | Creator decision 2026-11-30; no phase may plan its removal |
 | Keep proposed balance explicitly unproven | The supplied numbers are a reproducible baseline; playthroughs must establish pacing and viability. | — Pending playtesting |
 
 ## Evolution
