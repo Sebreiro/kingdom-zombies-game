@@ -2314,3 +2314,14 @@ It also read 06-26-PLAN and the "Gap closure 06-26" section of 06-RENDERED-EVIDE
 - This review does not replace the focused rerun, the creator's image judgments or the human qualitative components.
 
 _Reviewer: gsd-code-reviewer (fresh and independent; did not author the gap closure or any earlier review in this file)_
+
+### Fixes applied
+
+Applied by gsd-code-fixer on 2026-11-30 (not a review). No rendered or on-screen run was made; the re-review and the focused rerun follow.
+
+- **GC-01** `07dc186`. The spectator list is sized for three rows of the follow row's real height plus the list separation; the three-teammate card is 342–696 with the list ending at 688. `FoundationDrawObserver.Enclosure` checks an interactive control against its nearest `Panel` ancestor through containers, within the 1280×720 screen (a `ScrollContainer` exempts its rows), and records it as `bounds`. `settledView` rejects a control outside its bounds or the screen. Test `SettledView_EscapingControl_Rejected`.
+- **GC-02** `2aadb3c`. Test `SettledView_OutsidePanel_Rejected` makes the outside-panel half fire on its own and pins the C# rule it mirrors. No native regression was added.
+- **GC-03** `6ded45b`. `bowDraw(11, false)` and a hidden corpse node are rejected.
+- **GC-04** `4999623`. Right-aligned buttons are placed from `Math.Max(Size.X, minimum.X)`, and `Flow` returns nothing. Test `WorkspaceLayout_RightAligned_UsesFlowWidth`.
+- **GC-05** `08d59f4`. The 06-RENDERED-EVIDENCE count now reads six of nine subtests.
+- **Rederivations** `ffc7ab2` (current producer replay and the two producer spans rows) and `c385446` (ac-08 bindings). `asset-bindings --check` passed without a write.
