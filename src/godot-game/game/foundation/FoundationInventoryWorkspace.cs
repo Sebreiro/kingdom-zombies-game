@@ -209,7 +209,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         Model.Rect bounds = Bounds();
         _content = Surface(parent: _layer, name: "InventoryPanels", frame: bounds, opacity: 0.88f);
         Button close = ButtonAt(parent: _content, name: "CloseInventory", text: "Close inventory",
-                at: new Model.Rect(x: bounds.Width - 166, y: 4, width: 156, height: 44), action: Close);
+                at: new Model.Rect(x: bounds.Width - 166, y: 4, width: 156, height: 40), action: Close);
+        _ = Flow(left: bounds.Width - 8 - close.GetCombinedMinimumSize().X, top: 4, height: 40, controls: [close]);
         _message = LabelAt(parent: _content, text: _feedback, at: new Model.Rect(x: 336, y: 464,
                 width: (_model.External ? NearbyLeft : bounds.Width) - 352, height: 46));
         Button? headwear = DrawEquipment();
@@ -458,13 +459,18 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         Put(control: grip, frame: new Model.Rect(x: 8, y: 4, width: frame.Width - 98, height: 38));
         panel.AddChild(node: grip);
         grip.GuiInput += input => Grip(window: window, input: input);
-        ButtonAt(parent: panel, name: "CloseBag_" + window.Item.Id.ToString(provider: CultureInfo.InvariantCulture),
-                text: "Close bag", at: new Model.Rect(x: frame.Width - 88, y: 4, width: 82, height: 38),
+        Button close = ButtonAt(parent: panel, name: "CloseBag_" + window.Item.Id.ToString(
+                provider: CultureInfo.InvariantCulture), text: "Close bag",
+                at: new Model.Rect(x: frame.Width - 88, y: 4, width: 82, height: 38),
                 action: () => CloseBag(id: window.Item.Id));
+        float closeLeft = frame.Width - 8 - close.GetCombinedMinimumSize().X;
+        grip.Size = new Vector2(x: closeLeft - RowGap - 8, y: grip.Size.Y);
+        _ = Flow(left: 8, top: 4, height: 40, controls: [grip]);
+        _ = Flow(left: closeLeft, top: 4, height: 40, controls: [close]);
         ImmutableArray<long> ancestors = Ancestors(window: window);
         LabelAt(parent: panel, text: (window.External ? "Nearby" : "Carried") + " / " + title + " · Depth "
                 + ancestors.Length.ToString(provider: CultureInfo.InvariantCulture),
-                at: new Model.Rect(x: 12, y: 43, width: frame.Width - 24, height: 28));
+                at: new Model.Rect(x: 12, y: 46, width: frame.Width - 24, height: 28));
         VBoxContainer content = ScrollFlow(parent: panel, name: "BagStorage",
                 at: new Model.Rect(x: 12, y: 76, width: frame.Width - 24, height: frame.Height - 88));
         if (WindowView(id: window.Item.Id, external: window.External) is { } view)

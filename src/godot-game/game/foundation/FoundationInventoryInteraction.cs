@@ -331,7 +331,7 @@ internal sealed partial class FoundationInventoryInteraction
             return null;
         }
 
-        int width = Math.Clamp(value: item.StorageWidth.Value * 32 + 28, min: 256, max: 390);
+        int width = Math.Clamp(value: item.StorageWidth.Value * 32 + 28, min: MinimumBagWidth, max: 390);
         int height = Math.Clamp(value: item.StorageHeight.Value * 32 + 92, min: 184, max: 392);
         int right = source.X + source.Width + 8;
         int x = right + width <= bounds.X + bounds.Width ? right : source.X - width - 8;
@@ -411,6 +411,11 @@ internal sealed partial class FoundationInventoryInteraction
                 rotatable: Flag(row: row, field: "Rotatable"), location: location);
     }
 
+    /// <summary>
+    /// A bag window is at least this wide so its header row fits the move grip with the longest container title
+    /// (Belt with pouches) and Close bag, each at its themed minimum size, inside the 8 px panel border.
+    /// </summary>
+    private const int MinimumBagWidth = 352;
     private readonly List<Window> _windows = [];
     private readonly Dictionary<long, Rect> _positions = [];
     private string? _projected;

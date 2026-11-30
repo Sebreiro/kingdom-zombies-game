@@ -103,6 +103,39 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _transfer.ZIndex = 53;
         _transfer.HorizontalAlignment = HorizontalAlignment.Center;
         _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: Backplate());
+        Arrange(card: _card, heading: heading, status: _status, previous: _previous, next: _next,
+                following: _following, choices: _choices);
+    }
+
+    /// <summary>
+    /// Godot draws a button at least at its themed minimum size, so the follow row is laid out from the buttons' real
+    /// widths and heights (Run 3: a 176 px Previous teammate grew to 235 px under Next teammate). The card widens to
+    /// fit both buttons side by side, and the follow text and the teammate list for up to three teammates (30 px
+    /// rows, 4 px apart) start under the row; the card keeps its 24 px bottom margin.
+    /// </summary>
+    private void Arrange(Panel card, Label heading, Label status, Button previous, Button next, Label following,
+            VBoxContainer choices)
+    {
+        _gateway.RequireThread();
+        const float Top = 108;
+        const float FollowHeight = 58;
+        const float ChoicesHeight = 98;
+        Vector2 back = previous.GetCombinedMinimumSize();
+        Vector2 forward = next.GetCombinedMinimumSize();
+        float row = Math.Max(val1: 36, val2: Math.Max(val1: back.Y, val2: forward.Y));
+        Place(control: previous, at: new Rect2(x: 14, y: Top, width: Math.Max(val1: 176, val2: back.X), height: row));
+        Place(control: next, at: new Rect2(x: previous.Position.X + previous.Size.X + 8, y: Top,
+                width: Math.Max(val1: 180, val2: forward.X), height: row));
+        float width = Math.Max(val1: 400, val2: next.Position.X + next.Size.X + 16);
+        float followTop = Top + row + 4;
+        float height = followTop + FollowHeight + ChoicesHeight + 8;
+        Place(control: card, at: new Rect2(x: 24, y: _root.GetViewportRect().Size.Y - 24 - height, width: width,
+                height: height));
+        heading.Size = new Vector2(x: width - 30, y: heading.Size.Y);
+        status.Size = new Vector2(x: width - 220, y: status.Size.Y);
+        Place(control: following, at: new Rect2(x: 14, y: followTop, width: width - 30, height: FollowHeight));
+        Place(control: choices, at: new Rect2(x: 14, y: followTop + FollowHeight, width: width - 30,
+                height: ChoicesHeight));
     }
 
     private void Draw()

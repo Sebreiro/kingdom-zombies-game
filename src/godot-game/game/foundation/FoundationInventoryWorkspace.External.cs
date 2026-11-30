@@ -68,6 +68,11 @@ internal sealed partial class FoundationInventoryWorkspace
     }
 
     private const int NearbyLeft = 784;
+    private const int NearbyWidth = 414;
+    /// <summary>The nearby target button sits under Close inventory (y 4 to 44) and above the stash pager.</summary>
+    private const int TargetTop = 46;
+    private const int PagerTop = 90;
+    private const int PagerHeight = 40;
     private (string kind, string id)? _selected;
     private (string kind, string id)? _selecting;
     private long _externalToken;
@@ -168,7 +173,7 @@ internal sealed partial class FoundationInventoryWorkspace
         {
             Button current = ButtonAt(parent: parent, name: "NearbyTarget",
                     text: TargetLabel(target: target, distinguish: NearbyCount > 1),
-                    at: new Model.Rect(x: NearbyLeft + 16, y: 43, width: 414, height: 37),
+                    at: new Model.Rect(x: NearbyLeft + 16, y: TargetTop, width: NearbyWidth, height: 40),
                     action: ToggleTargetList);
             current.Modulate = new Color(r: 0.941f, g: 0.769f, b: 0.416f);
             current.Disabled = NearbyCount <= 1 || _externalPending;
@@ -227,12 +232,14 @@ internal sealed partial class FoundationInventoryWorkspace
                 at: new Model.Rect(x: Left, y: 414, width: 95, height: 36),
                 action: () => change(obj: page - 1));
         back.Disabled = page <= 1;
-        LabelAt(parent: parent, text: Count(value: page) + " of " + Count(value: pages),
-                at: new Model.Rect(x: Left + 109, y: 414, width: 194, height: 36));
+        Label count = Caption(parent: parent, text: Count(value: page) + " of " + Count(value: pages), height: 36);
         Button next = ButtonAt(parent: parent, name: "Next" + suffix, text: "Next",
-                at: new Model.Rect(x: Left + 319, y: 414, width: 95, height: 36),
+                at: new Model.Rect(x: Left, y: 414, width: 95, height: 36),
                 action: () => change(obj: page + 1));
         next.Disabled = page >= pages;
+        _ = Flow(left: Left, top: 414, height: 36, controls: [back, count]);
+        _ = Flow(left: Left + NearbyWidth - Math.Max(val1: 95, val2: next.GetCombinedMinimumSize().X), top: 414,
+                height: 36, controls: [next]);
     }
 
     private void RequestNearbyPage(int page)
@@ -320,24 +327,31 @@ internal sealed partial class FoundationInventoryWorkspace
         int total = view.Header.GetProperty(propertyName: "PageCount").GetInt32();
         const int Left = NearbyLeft + 16;
         Button previous = ButtonAt(parent: parent, name: "PreviousStashPage", text: "Previous",
-                at: new Model.Rect(x: Left, y: 88, width: 84, height: 35),
+                at: new Model.Rect(x: Left, y: PagerTop, width: 0, height: 0),
                 action: () => Browse(text: Count(value: page - 1), view: view));
         previous.Disabled = page <= 1 || _externalPending;
         var input = new LineEdit { Name = "StashPage", Text = Count(value: page), PlaceholderText = "Page number",
             TooltipText = "Page number", Editable = !_externalPending, SelectAllOnFocus = true };
-        Put(control: input, frame: new Model.Rect(x: Left + 88, y: 88, width: 58, height: 35));
+        input.AddThemeConstantOverride(name: "minimum_character_width", constant: 2);
         parent.AddChild(node: input);
         input.TextSubmitted += text => Browse(text: text, view: view);
-        LabelAt(parent: parent, text: "of " + Count(value: total),
-                at: new Model.Rect(x: Left + 154, y: 90, width: 65, height: 34));
+        Label of = Caption(parent: parent, text: "of " + Count(value: total), height: PagerHeight);
         Button go = ButtonAt(parent: parent, name: "GoToStashPage", text: "Go to page",
-                at: new Model.Rect(x: Left + 222, y: 88, width: 105, height: 35),
+                at: new Model.Rect(x: Left, y: PagerTop, width: 0, height: 0),
                 action: () => BrowseEntry(input: input, view: view));
         go.Disabled = _externalPending;
         Button next = ButtonAt(parent: parent, name: "NextStashPage", text: "Next",
-                at: new Model.Rect(x: Left + 330, y: 88, width: 84, height: 35),
+                at: new Model.Rect(x: Left, y: PagerTop, width: 0, height: 0),
                 action: () => Browse(text: Count(value: page + 1), view: view));
         next.Disabled = page >= total || _externalPending;
+        foreach (Button button in new[] { previous, go, next })
+        {
+            Compact(button: button);
+        }
+
+        _ = Flow(left: Left, top: PagerTop, height: PagerHeight, controls: [previous, input, of, go]);
+        _ = Flow(left: Left + NearbyWidth - next.GetCombinedMinimumSize().X, top: PagerTop, height: PagerHeight,
+                controls: [next]);
     }
 
     private void BrowseEntry(LineEdit input, FoundationRunView view)

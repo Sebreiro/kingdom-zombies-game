@@ -11,6 +11,12 @@ internal sealed partial class FoundationInventoryWorkspace
     private const int EquipmentWidth = 96;
     private const int SlotFontSize = 16;
     private const int SlotIconRegion = 34;
+    private const int RowGap = 8;
+    private const int CompactPadding = 8;
+    /// <summary>Every button state box Godot measures for a button's minimum size, mirrored forms included.</summary>
+    private static readonly string[] _buttonBoxes = ["normal", "hover", "pressed", "disabled", "hover_pressed",
+        "focus", "normal_mirrored", "hover_mirrored", "pressed_mirrored", "disabled_mirrored",
+        "hover_pressed_mirrored"];
 
     /// <summary>
     /// Places an own equipment slot in its column of the 320 px equipment column: 96 px slot columns at x 16 and 208
@@ -59,6 +65,53 @@ internal sealed partial class FoundationInventoryWorkspace
         _gateway.RequireThread();
         control.Position = new Vector2(x: frame.X, y: frame.Y);
         control.Size = new Vector2(x: frame.Width, y: frame.Height);
+    }
+
+    /// <summary>
+    /// Places controls left to right from <paramref name="left"/> with an 8 px gap. Godot never draws a control below
+    /// its themed minimum size (20 px text, 16 px button padding), so each takes the larger of its current and its
+    /// minimum size and the next one starts after it. Returns the right edge of the last control.
+    /// </summary>
+    private float Flow(float left, float top, float height, Control[] controls)
+    {
+        _gateway.RequireThread();
+        float x = left;
+        foreach (Control control in controls)
+        {
+            Vector2 minimum = control.GetCombinedMinimumSize();
+            control.Position = new Vector2(x: x, y: top);
+            control.Size = new Vector2(x: Math.Max(val1: control.Size.X, val2: minimum.X),
+                    y: Math.Max(val1: height, val2: minimum.Y));
+            x += control.Size.X + RowGap;
+        }
+
+        return x - RowGap;
+    }
+
+    /// <summary>Gives a button of a compact row 8 px side padding instead of the theme's 16 px.</summary>
+    private void Compact(Button button)
+    {
+        _gateway.RequireThread();
+        foreach (string name in _buttonBoxes)
+        {
+            if (button.GetThemeStylebox(name: name).Duplicate() is StyleBox box)
+            {
+                box.ContentMarginLeft = CompactPadding;
+                box.ContentMarginRight = CompactPadding;
+                button.AddThemeStyleboxOverride(name: name, stylebox: box);
+            }
+        }
+    }
+
+    /// <summary>A single-line label sized to its text, so a row can place it by its real width.</summary>
+    private Label Caption(Control parent, string text, int height)
+    {
+        _gateway.RequireThread();
+        Label label = TextLine(parent: parent, text: text);
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.Size = new Vector2(x: 0, y: height);
+        return label;
     }
 
     private VBoxContainer ScrollFlow(Control parent, string name, Model.Rect at)
