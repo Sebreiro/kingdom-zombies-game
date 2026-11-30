@@ -216,13 +216,14 @@ internal sealed class FoundationDrawObserver
                 fontSize: control.GetThemeFontSize(name: "font_size")).X;
         float room = control.Size.X - (control is Label or Button
                 ? control.GetThemeStylebox(name: "normal").GetMinimumSize().X : 0);
+        Rect2? enclosure = Enclosure(control: control);
         bool clipped = (text.Length > 0 && (rect.Size.X <= 0 || rect.Size.Y <= 0 || control switch
         {
             Label shown => shown.GetLineCount() > shown.GetVisibleLineCount()
                     || (shown.AutowrapMode == TextServer.AutowrapMode.Off && measured > room + 0.5f),
             Button => measured > room + 0.5f,
             _ => false,
-        })) || Obstructed(control: control, rect: rect);
+        })) || Obstructed(control: control, rect: rect, enclosure: enclosure);
         _controls.Add(item: new { path, x = rect.GetCenter().X, y = rect.GetCenter().Y,
             session = control.GetMeta(name: "session", @default: "").AsString(),
             width = rect.Size.X, height = rect.Size.Y, visible = control.IsVisibleInTree(),
@@ -230,15 +231,50 @@ internal sealed class FoundationDrawObserver
             popupVisible = control is OptionButton popup ? popup.GetPopup().Visible : false,
             popupFocusedIndex = control is OptionButton highlight ? highlight.GetPopup().GetFocusedItem() : -1,
             focused = control.HasFocus(), disabled = control is BaseButton { Disabled: true },
-            interactive = Interactive(node: control), text, clipped });
+            interactive = Interactive(node: control), text, clipped, bounds = enclosure is { } region
+                    ? new { left = region.Position.X, top = region.Position.Y, right = region.End.X,
+                        bottom = region.End.Y } : null });
+    }
+
+    /// <summary>
+    /// The region an interactive control must stay inside: the rect of its nearest Panel ancestor, through any
+    /// containers between them (the spectator teammate rows sit in a VBoxContainer of the card), within the 1280×720
+    /// screen; the screen alone without a Panel ancestor. Null for a control that is not interactive and for one under
+    /// a ScrollContainer below that panel, which clips its rows by design (a scrolled nearby list row passes the panel
+    /// edge while hidden).
+    /// </summary>
+    private Rect2? Enclosure(Control control)
+    {
+        _gateway.RequireThread();
+        if (!Interactive(node: control))
+        {
+            return null;
+        }
+
+        var screen = new Rect2(x: 0, y: 0, width: 1280, height: 720);
+        for (Node? node = control.GetParent(); node is not null; node = node.GetParent())
+        {
+            if (node is ScrollContainer)
+            {
+                return null;
+            }
+
+            if (node is Panel panel)
+            {
+                return panel.GetGlobalRect().Intersection(b: screen);
+            }
+        }
+
+        return screen;
     }
 
     /// <summary>
     /// Godot draws a control at least at its themed minimum size, so a hand-placed button can grow under a later
     /// sibling or past its panel while its own rect still fits its text. An interactive control is therefore clipped
-    /// when a later visible interactive sibling, which draws over it, intersects it, or when it leaves a panel parent.
+    /// when a later visible interactive sibling, which draws over it, intersects it, or when it leaves its
+    /// <paramref name="enclosure"/> (<see cref="Enclosure"/>): its panel or the screen.
     /// </summary>
-    private bool Obstructed(Control control, Rect2 rect)
+    private bool Obstructed(Control control, Rect2 rect, Rect2? enclosure)
     {
         _gateway.RequireThread();
         if (!Interactive(node: control) || control.GetParent() is not Control parent)
@@ -247,7 +283,7 @@ internal sealed class FoundationDrawObserver
         }
 
         Rect2 inner = rect.Grow(by: -0.5f);
-        if (parent is Panel && !parent.GetGlobalRect().Encloses(b: inner))
+        if (enclosure is { } region && !region.Encloses(b: inner))
         {
             return true;
         }

@@ -40,7 +40,7 @@ function writeDraw(peer, input, controls) {
 
 function control(pathName, text = '', extra = {}) {
   return {path: pathName, text, x: 640, y: 360, width: 120, height: 40, visible: true, disabled: false,
-    clipped: false, interactive: false, ...extra};
+    clipped: false, interactive: false, bounds: null, ...extra};
 }
 
 const menuControls = () => [control('Menu/Start', 'Start'), control('Menu/Quit', 'Quit')];
@@ -285,9 +285,14 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
   });
 });
 
-// An interactive control placed by its rect edges, as FoundationDrawObserver reports it (center and size).
-const placed = (pathName, text, left, top, right, bottom) => control(pathName, text, {interactive: true,
-  x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top});
+// The 1280×720 screen and the inventory workspace panel (FoundationInventoryWorkspace.Bounds) at that size.
+const screen = {left: 0, top: 0, right: 1280, bottom: 720};
+const workspacePanel = {left: 24, top: 112, right: 1256, bottom: 640};
+// An interactive control placed by its rect edges, as FoundationDrawObserver reports it (center and size), with the
+// region it must stay inside (FoundationDrawObserver.Enclosure): by default the workspace panel.
+const placed = (pathName, text, left, top, right, bottom, bounds = workspacePanel) => control(pathName, text,
+  {interactive: true, x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top,
+    bounds});
 const panels = name => 'InventoryWorkspace/InventoryPanels/' + name;
 // Run 3 (31e62718, solo 52d77d2c) draw-stash-first-10: the drawn rects of the stash header controls.
 const run3Pager = () => [placed(panels('CloseInventory'), 'Close inventory', 1090, 116, 1260, 160),
@@ -303,13 +308,16 @@ const repairedPager = () => [placed(panels('CloseInventory'), 'Close inventory',
   placed(panels('StashPage'), '1', 926, 201, 985, 241),
   placed(panels('GoToStashPage'), 'Go to page', 1037, 201, 1152, 241),
   placed(panels('NextStashPage'), 'Next', 1178, 201, 1238, 241)];
-// Run 3 draw-life-ready-19: the drawn rects of the spectator card buttons.
-const run3Follow = () => [placed('SpectatorCard/Respawn', 'Respawn', 38, 446, 214, 492),
-  placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, 500, 273, 542),
-  placed('SpectatorCard/NextTeammate', 'Next teammate', 228, 500, 418, 542)];
-const repairedFollow = () => [placed('SpectatorCard/Respawn', 'Respawn', 38, 446, 214, 492),
-  placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, 500, 273, 542),
-  placed('SpectatorCard/NextTeammate', 'Next teammate', 281, 500, 471, 542)];
+// Run 3 draw-life-ready-19: the drawn rects of the spectator card buttons, inside the 400 px card at y 392–696.
+const run3Card = {left: 24, top: 392, right: 424, bottom: 696};
+const run3Follow = () => [placed('SpectatorCard/Respawn', 'Respawn', 38, 446, 214, 492, run3Card),
+  placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, 500, 273, 542, run3Card),
+  placed('SpectatorCard/NextTeammate', 'Next teammate', 228, 500, 418, 542, run3Card)];
+// The same row side by side; the card widens to x 487 to fit it.
+const repairedCard = {left: 24, top: 392, right: 487, bottom: 696};
+const repairedFollow = () => [placed('SpectatorCard/Respawn', 'Respawn', 38, 446, 214, 492, repairedCard),
+  placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, 500, 273, 542, repairedCard),
+  placed('SpectatorCard/NextTeammate', 'Next teammate', 281, 500, 471, 542, repairedCard)];
 const worldDraw = controls => ({input: {inventoryOpen: false}, controls: [...hud(), ...controls]});
 
 // Run 3 bow session: eleven world actors; the authored layer builds one subject per frame and stays hidden until all
@@ -328,7 +336,9 @@ test('SettledView_OverlappingOrPlaceholder_Rejected', async t => {
   });
 
   await t.test('each Run 3 overlapping pair alone is rejected', () => {
-    const pager = run3Pager();
+    // The Run 3 Close inventory also left the panel (x 1260 past 1256); within the screen bounds only the overlap of
+    // each pair is under test.
+    const pager = run3Pager().map(entry => ({...entry, bounds: screen}));
     for (const [one, other] of [[2, 3], [4, 5], [0, 1]]) {
       const draw = worldDraw(repairedPager());
       draw.controls.splice(draw.controls.length - 6 + one, 1, pager[one]);
@@ -370,6 +380,63 @@ test('SettledView_OverlappingOrPlaceholder_Rejected', async t => {
     const corpse = bowDraw(11, true, ['corpse-1']);
     corpse.appearance.push({id: 'corpse-1', kind: 'Corpses', visible: true});
     assert.equal(run.settledView(corpse), true);
+  });
+});
+
+const spectatorFile = path.join(__dirname, '../../game/foundation/FoundationSpectatorPanel.cs');
+// FoundationSpectatorPanel.Arrange at 1280×720 with the packaged theme: 42 px follow and teammate rows (44c26c6b
+// succession-next-5 drew Teammate_2 at y 590–632), a 4 px list separation and a card 24–487 wide. listHeight is the
+// height the layout gives the teammate list; each teammate row draws 42 px whatever the list is given.
+function spectatorCard(listHeight, teammates = 3) {
+  const row = 42, separation = 4, followTop = 108 + row + 4;
+  const top = 720 - 24 - (followTop + 58 + listHeight + 8);
+  const card = {left: 24, top, right: 487, bottom: 696};
+  const rows = Array.from({length: teammates}, (_, index) => {
+    const rowTop = top + followTop + 58 + index * (row + separation);
+    return placed('SpectatorCard/Teammates/Teammate_' + (index + 2), 'P' + (index + 2) + ' · Guest ' + (index + 1),
+      38, rowTop, 471, rowTop + row, card);
+  });
+  return {card, controls: [placed('SpectatorCard/Respawn', 'Respawn', 38, top + 54, 214, top + 100, card),
+    placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, top + 108, 273, top + 108 + row, card),
+    placed('SpectatorCard/NextTeammate', 'Next teammate', 281, top + 108, 471, top + 108 + row, card), ...rows]};
+}
+// The 06-26 layout gave the list 98 px (three 30 px rows, 4 px apart); the repaired one three 42 px rows.
+const gapClosureList = 98;
+const repairedList = 3 * 42 + 2 * 4;
+
+test('SettledView_EscapingControl_Rejected', async t => {
+  await t.test('the 06-26 spectator card with three teammates, its third row past the card and screen, is rejected',
+    () => {
+      const {card, controls} = spectatorCard(gapClosureList);
+      assert.deepEqual([card.top, controls.at(-1).y + controls.at(-1).height / 2], [378, 724]);
+      assert.equal(run.settledView(worldDraw(controls)), false);
+      assert.equal(run.settledView(worldDraw(controls.slice(0, -1))), true, 'two teammates fit the 06-26 card');
+    });
+
+  await t.test('the repaired spectator card holds three teammates inside the card and the screen', () => {
+    const {card, controls} = spectatorCard(repairedList);
+    assert.deepEqual([card.top, controls.at(-1).y + controls.at(-1).height / 2], [342, 688]);
+    assert.equal(run.settledView(worldDraw(controls)), true);
+  });
+
+  await t.test('the spectator layout sizes its list from the real row height and the list separation', () => {
+    const source = fs.readFileSync(spectatorFile, 'utf8');
+    assert.match(source, new RegExp(String.raw`choicesHeight = MaximumTeammates \* row\s+`
+      + String.raw`\+ \(MaximumTeammates - 1\) \* choices\.GetThemeConstant\(name: "separation"\);`));
+    assert.match(source, /CustomMinimumSize = new Vector2\(x: 0, y: _choiceHeight\)/);
+    assert.match(source, /private const int MaximumTeammates = 3;/);
+    assert.doesNotMatch(source, /ChoicesHeight = 98|y: 30\)/);
+  });
+
+  await t.test('an interactive control past the screen edge is rejected, whatever its reported bounds', () => {
+    const below = placed('RunHud/Actions/OpenInventory', 'Open inventory', 660, 690, 830, 730, screen);
+    assert.equal(run.settledView(worldDraw([below])), false);
+    below.bounds = {left: 0, top: 0, right: 1280, bottom: 800};
+    assert.equal(run.settledView(worldDraw([below])), false);
+    const right = placed(panels('CloseInventory'), 'Close inventory', 1112, 116, 1282, 156, screen);
+    assert.equal(run.settledView(worldDraw([right])), false);
+    const inside = placed('RunHud/Actions/OpenInventory', 'Open inventory', 660, 654, 830, 696, screen);
+    assert.equal(run.settledView(worldDraw([inside])), true);
   });
 });
 

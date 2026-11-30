@@ -45,6 +45,24 @@ function overlapping(shown) {
   }));
 }
 
+// The region an interactive control must stay inside (FoundationDrawObserver.Enclosure, recorded as `bounds`): its
+// nearest panel ancestor through any containers, within the screen, or the screen alone; null under a scroll
+// container, which clips its rows by design. A control may not be reported without it.
+const boundsReported = entry => entry.bounds === null || (typeof entry.bounds === 'object'
+  && ['left', 'top', 'right', 'bottom'].every(side => Number.isFinite(entry.bounds[side])));
+
+// Godot grows a control to its themed minimum size, so a hand-laid list can run past its panel and the screen (06-26
+// GC-01: the third spectator teammate row ended at y 724, past the card at 696 and the 720 px screen). A visible
+// interactive control of the observed run layers escapes when its rect leaves its reported bounds or the draw's
+// screen by more than half a pixel; a control under a scroll container (bounds null) is clipped by it instead.
+function escaping(shown, draw) {
+  const screen = {left: 0, top: 0, right: draw?.width ?? 1280, bottom: draw?.height ?? 720};
+  const outside = (rect, region) => rect.left < region.left - 0.5 || rect.top < region.top - 0.5
+    || rect.right > region.right + 0.5 || rect.bottom > region.bottom + 0.5;
+  return shown.some(entry => textLayers.test(entry.path) && entry.interactive === true && entry.bounds !== null
+    && (outside(edges(entry), screen) || outside(edges(entry), entry.bounds)));
+}
+
 // FoundationAppearance keeps the authored layer hidden, and FoundationView draws the Phase 2 placeholder body, until
 // every subject of the frame is built, one per frame (Run 3 combat-ready-14 and combat-fired-15). A settled world
 // view draws every world actor and corpse with its visible authored node.
@@ -58,15 +76,16 @@ function builtAppearance(draw) {
 }
 
 // A picture may show only a settled view: no pending view copy, every observed run text (textLayers) unclipped and
-// reporting whether it is interactive, no two overlapping interactive controls of one parent, a fully built authored
-// appearance, and, while the inventory is open, an installed grid for every carried storage item with each of its
-// items drawn.
+// reporting whether it is interactive (and an interactive one its bounds), no two overlapping interactive controls of
+// one parent, no interactive control outside its panel or the screen, a fully built authored appearance, and, while
+// the inventory is open, an installed grid for every carried storage item with each of its items drawn.
 function settledView(draw) {
   const shown = (draw?.controls ?? []).filter(entry => entry.visible);
   if (shown.some(entry => pendingCopy.has(entry.text))) return false;
   if (shown.some(entry => textLayers.test(entry.path)
-    && (entry.clipped !== false || typeof entry.interactive !== 'boolean'))) return false;
-  if (overlapping(shown) || !builtAppearance(draw)) return false;
+    && (entry.clipped !== false || typeof entry.interactive !== 'boolean'
+      || (entry.interactive && !boundsReported(entry))))) return false;
+  if (overlapping(shown) || escaping(shown, draw) || !builtAppearance(draw)) return false;
   const row = draw?.input;
   if (!row?.inventoryOpen) return true;
   const views = row.phase06?.Views;

@@ -56,6 +56,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         Draw();
     }
 
+    /// <summary>Living teammates a spectator can follow: up to four players, one of them spectating.</summary>
+    private const int MaximumTeammates = 3;
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _authority;
@@ -68,6 +70,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private VBoxContainer? _choices;
     private Label? _transfer;
     private ImmutableArray<FoundationSpectator.Teammate> _displayed = [];
+    private float _choiceHeight = 36;
 
     private void Build()
     {
@@ -110,8 +113,10 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     /// <summary>
     /// Godot draws a button at least at its themed minimum size, so the follow row is laid out from the buttons' real
     /// widths and heights (Run 3: a 176 px Previous teammate grew to 235 px under Next teammate). The card widens to
-    /// fit both buttons side by side, and the follow text and the teammate list for up to three teammates (30 px
-    /// rows, 4 px apart) start under the row; the card keeps its 24 px bottom margin.
+    /// fit both buttons side by side, and the follow text and the teammate list start under the row. The list holds
+    /// up to three teammates: each row is as tall as the follow row (42 px with the packaged theme; a 30 px minimum
+    /// still draws at the themed 42 px, which ran the third row past the card and the screen), apart by the list's
+    /// own separation. The card keeps its 24 px bottom margin.
     /// </summary>
     private void Arrange(Panel card, Label heading, Label status, Button previous, Button next, Label following,
             VBoxContainer choices)
@@ -119,23 +124,25 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _gateway.RequireThread();
         const float Top = 108;
         const float FollowHeight = 58;
-        const float ChoicesHeight = 98;
         Vector2 back = previous.GetCombinedMinimumSize();
         Vector2 forward = next.GetCombinedMinimumSize();
         float row = Math.Max(val1: 36, val2: Math.Max(val1: back.Y, val2: forward.Y));
+        _choiceHeight = row;
+        float choicesHeight = MaximumTeammates * row
+                + (MaximumTeammates - 1) * choices.GetThemeConstant(name: "separation");
         Place(control: previous, at: new Rect2(x: 14, y: Top, width: Math.Max(val1: 176, val2: back.X), height: row));
         Place(control: next, at: new Rect2(x: previous.Position.X + previous.Size.X + 8, y: Top,
                 width: Math.Max(val1: 180, val2: forward.X), height: row));
         float width = Math.Max(val1: 400, val2: next.Position.X + next.Size.X + 16);
         float followTop = Top + row + 4;
-        float height = followTop + FollowHeight + ChoicesHeight + 8;
+        float height = followTop + FollowHeight + choicesHeight + 8;
         Place(control: card, at: new Rect2(x: 24, y: _root.GetViewportRect().Size.Y - 24 - height, width: width,
                 height: height));
         heading.Size = new Vector2(x: width - 30, y: heading.Size.Y);
         status.Size = new Vector2(x: width - 220, y: status.Size.Y);
         Place(control: following, at: new Rect2(x: 14, y: followTop, width: width - 30, height: FollowHeight));
         Place(control: choices, at: new Rect2(x: 14, y: followTop + FollowHeight, width: width - 30,
-                height: ChoicesHeight));
+                height: choicesHeight));
     }
 
     private void Draw()
@@ -204,7 +211,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             {
                 var row = new Button { Name = "Teammate_" + player.Slot.ToString(
                         provider: CultureInfo.InvariantCulture), Text = NameOf(player: player),
-                    TooltipText = NameOf(player: player), CustomMinimumSize = new Vector2(x: 0, y: 30),
+                    TooltipText = NameOf(player: player), CustomMinimumSize = new Vector2(x: 0, y: _choiceHeight),
                     TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
                 row.Pressed += () => Follow(player: player);
                 _choices.AddChild(node: row);

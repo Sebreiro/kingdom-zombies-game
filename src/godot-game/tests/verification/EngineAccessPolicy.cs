@@ -129,7 +129,9 @@ internal static class EngineAccessPolicy
         "src/godot-game/game/foundation/FoundationDrawObserver.cs|KingdomZombies.Foundation."
                 + "FoundationDrawObserver|ObserveAppearance()",
         "src/godot-game/game/foundation/FoundationDrawObserver.cs|KingdomZombies.Foundation."
-                + "FoundationDrawObserver|Obstructed(Control,Rect2)",
+                + "FoundationDrawObserver|Obstructed(Control,Rect2,Rect2?)",
+        "src/godot-game/game/foundation/FoundationDrawObserver.cs|KingdomZombies.Foundation."
+                + "FoundationDrawObserver|Enclosure(Control)",
         "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
                 + "FoundationSpectatorPanel|Dispose()",
         "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
