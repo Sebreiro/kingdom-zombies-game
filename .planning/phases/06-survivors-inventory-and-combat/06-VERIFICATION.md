@@ -516,6 +516,9 @@ Status is `human_needed`. Nothing below is a functional gap. Items 3 to 6 are de
   - RR3-04: a work-area slot check for the first non-development desktop;
   - RR6 N2: no test covers a deferred four-player-variant case in G2 or G4.
 - **Hosted CI clock fix review notes:** N1 (a one-tick window), N2 (`rmSync` without retries) and N3 (no test pins the equal-mtime boundary).
+- **GR-01 (P3, gate hardening; 06-26 re-review, accepted in `71fe736`):**
+  - **Problem.** `bounds: null` exempts an interactive control from the panel and screen checks, and the JS gate accepts it on any path. No test runs `Enclosure` or `Obstructed`.
+  - **Hardening.** In `phase06-rendered.cjs`, accept `bounds: null` only on the four storage `/Rows/` paths (`CarriedStorage`, `NearbyChoices`, `NearbyStorage`, `BagStorage`), and add a subtest that rejects a `SpectatorCard/Teammates/Teammate_*` row with `bounds: null`. Add a native regression test for `Enclosure`/`Obstructed`.
 - **Rendered environment:** a third-party performance overlay draws into the inspection and hub captures on the development PC.
 - **Time and disk margins:** `asset-pipeline.headless` runs at about 1.36× of its limit, and a full run needs at least 15 GB free or the build-folder sweeper.
 

@@ -4,18 +4,18 @@ milestone: v0.1
 milestone_name: Complete playable LAN campaign
 current_phase: 06
 current_phase_name: Survivors, inventory, and combat
-current_plan: 15
+current_plan: 26
 status: executing
-stopped_at: Completed 06-15-PLAN.md
-last_updated: "2026-11-29T12:30:00.000Z"
-last_activity: 2026-11-29
-last_activity_desc: 06-15 Run 3 31e62718 on aa5682b passed 155 of 164 (the 9 others are the D-46 and deferred Phase 4 rows scoped out before the run); all Phase 6 plans executed; phase verification is next
-state_head: aa5682ba2f5da8c4738ec1ca3c05d9b82d5cbf04
+stopped_at: Completed 06-26-PLAN.md
+last_updated: "2026-11-30T15:30:00.000Z"
+last_activity: 2026-11-30
+last_activity_desc: 06-26 gap closure complete; phase-end run 85473c2c on the reviewed 71fe736 passed 155 of 164 (the 9 others are the D-46 and deferred Phase 4 rows scoped out before Run 3); the creator accepted all 31 judgment items; next action is the phase 6 verification re-run
+state_head: e1ecdcc263af98647db7a6f92ed56f53d1d56fe6
 progress:
   total_phases: 12
   completed_phases: 5
-  total_plans: 115
-  completed_plans: 89
+  total_plans: 116
+  completed_plans: 90
   percent: 42
 ---
 
@@ -33,15 +33,15 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 
 ## Current Position
 
-Phase: 06 (Survivors, inventory, and combat) — PLANS COMPLETE, PHASE VERIFICATION NEXT
-Current Plan: 15 (complete; 25 of 25)
-Total Plans in Phase: 25
-Status: All Phase 6 plans executed; phase verification is next
-Last activity: 2026-11-29 — 06-15 Run 3 `31e62718` on `aa5682b` passed 155 of 164 (the 9 others are the D-46 and deferred Phase 4 rows scoped out before the run). Both Critical smoke cases, all solo, host-plus-guest LAN, headless and 18 handoff cases passed; the edge census resolves 132 methods with no E074. Hosted Windows basic passed and hosted Linux basic failed on `aa5682b` (the intermittent `RunGroups_LegacyAdapters_ReportNumericTiming` test). P1–P4 and the creator's image judgments are pending. Next: phase verification
+Phase: 06 (Survivors, inventory, and combat) — PLANS COMPLETE, PHASE VERIFICATION RE-RUN NEXT
+Current Plan: 26 (complete; 26 of 26)
+Total Plans in Phase: 26
+Status: All Phase 6 plans executed, including the 06-26 gap closure; next action: phase 6 verification re-run
+Last activity: 2026-11-30 — 06-26 repaired the stash pager, the spectator follow row, Close inventory and the bag window headers. It made the bow captures wait for the built authored layer, and the settled-view gate now rejects covered, escaping and placeholder views. The fresh review found GC-01 to GC-05, and all were fixed. The re-review left only GR-01 (P3), accepted as gate hardening in `71fe736`. Phase-end run `85473c2c` on `71fe736` passed 155 of 164 (the 9 others are the D-46 and deferred Phase 4 rows scoped out before Run 3). D-50 moves A-05, A-22, A-23 and A-27 to Phase 10 release acceptance. The creator accepted all 31 judgment items (22 in round 1, 9 in round 2). Next: phase 6 verification re-run
 
 Progress: [████░░░░░░] 42%
 
-Milestone progress: 5 of 12 phases, 89 of 115 planned plans complete with two Phase 4 plans waived, and 29 of 136 requirements complete.
+Milestone progress: 5 of 12 phases, 90 of 116 planned plans complete with two Phase 4 plans waived, and 29 of 136 requirements complete.
 
 ## Performance Metrics
 
@@ -106,6 +106,7 @@ Milestone progress: 5 of 12 phases, 89 of 115 planned plans complete with two Ph
 | Phase 06 P23 | 24min | 2 tasks | 6 files |
 | Phase 06 P24 | 2688min | 2 tasks | 35 files |
 | Phase 06 P15 | 330min | 2 tasks | 5 files |
+| Phase 06 P26 | 808min | 4 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -226,6 +227,8 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 06]: 06-25 D-49 addendum (2026-11-29, repair round 6): Run 2c (`dfc8ed01`) showed the unresolved burst delivery with a host and one guest (`TIMING_OVER_LIMIT host/guest1/focus-stop`, 645.3 ms against 250 ms), so the two-player `lan-checks.rendered.timing` is also planned for Phase 11 (`deferredTo: 11`, like `rendered.admission`); the 250 ms limit and the case code are unchanged, and Phase 11 owns the per-peer delivery diagnostics, the root cause and both timing proofs
 - [Phase 06]: 06-25 complete (2026-11-29): Run 2d passed the focused repair set on `336c8549b1beb8a26e67c6e2e487a010b5a054bd` (`--failed` `7f2e0db8` 55/55, `--case` `fc33997b` 1/1); diagnostic only, no Phase 6 credit; no required Phase 6 rendered case measures the 250 ms AC-07 limit; open items in [06-25-SUMMARY](phases/06-survivors-inventory-and-combat/06-25-SUMMARY.md)
 - [Phase 06]: 06-15 complete (2026-11-29): Run 3 `31e62718` on `aa5682b` passed 155 of 164 (the 9 others are the D-46 and deferred Phase 4 rows scoped out before the run); recorded as specifically blocked, not passed; no repair followed. D-49 rows (admission, two-player timing, eleven `.four-player` variants) were omitted as Phase 11-owned with no Phase 6 credit. Hosted Linux basic failed on `aa5682b` with an intermittent runner test; see [06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md)
+- [Phase 06]: 06-26 D-50 (creator, 2026-11-30): A-05, A-22, A-23 and A-27 are carried by Phase 10 release acceptance with no Phase 6 credit; the catalog owner stays 6 because `acceptanceRows` derives it
+- [Phase 06]: 06-26 complete (2026-11-30): the pager, spectator row, Close inventory and bag headers lay out from real control sizes; `settledView` rejects covered, escaping and unbuilt-appearance views; the review is clean after the re-review, with GR-01 (P3) carried forward as gate hardening; phase-end run `85473c2c` on `71fe736` passed 155 of 164 with the 9 expected failures; the creator accepted all 31 judgment items and keeps the inspection hub after release. See [06-26-SUMMARY](phases/06-survivors-inventory-and-combat/06-26-SUMMARY.md)
 
 ### Pending Todos
 
@@ -252,7 +255,7 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 - [Process history] WINDOWS item 1 retains the missing original bootstrap RED record; later successful evidence does not recreate it. All original plan reports and failed attempts remain historical records. One-shot refactoring/binding utilities must not be reapplied.
 - [Release] Reference-PC hardware and required real mixed-OS LAN/endurance environments need actual recording and measurements before release acceptance.
 - [Phase 3 diagnostics] The completion CLI reports six supposed missing file references in 03-01-SUMMARY: four are executable command strings, and two are phase-relative `tdd/03-01-task*-red.json` paths. Both actual phase-local RED files exist. Independent verification checked the real artifacts and source links; the generic summary-path diagnostic remains disclosed without changing immutable summary metadata.
-- 06-15 complete: the fresh full selected-set run `31e62718` on `aa5682b` passed 155 of 164; the 9 others are specifically blocked (D-46 and the eight deferred Phase 4 recipe cases). Open for phase verification: hosted Linux basic failed on `aa5682b` with the intermittent `RunGroups_LegacyAdapters_ReportNumericTiming` test (Windows passed), and P1–P4 plus the solo, host-plus-guest and 18 handoff image judgments are pending the creator.
+- 06-26 complete: the phase-end run `85473c2c` on the reviewed `71fe736` passed 155 of 164; the 9 others are specifically blocked (D-46 and the eight deferred Phase 4 recipe cases). The creator accepted all 31 judgment items and recorded D-50. Open but not blocking: GR-01 gate hardening and the other items carried in [06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md). Next: phase 6 verification re-run.
 
 ### Quick Tasks Completed
 
@@ -283,8 +286,8 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-11-29T12:30:00.000Z
-Stopped at: Completed 06-15-PLAN.md
+Last session: 2026-11-30T15:30:00.000Z
+Stopped at: Completed 06-26-PLAN.md
 Resume file: None
 
 Phase 4 closed on the reviewed source `5c637da` (bound in `1e0fe27`, gates passing). The [closure exception](phases/04-asset-production/04-CLOSURE-EXCEPTION.md) records what was not performed and its new owners.
