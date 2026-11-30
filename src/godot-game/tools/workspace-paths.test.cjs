@@ -257,8 +257,9 @@ test('isolationEnv and --print-env export the shared root and per-checkout folde
 });
 
 // The .NET first run writes the user PATH and the certificate store once per new CLI home; those changes outlive
-// the deleted home, so every child environment the tools build must turn them off, whatever the parent says.
-test('every dotnet child environment the tools build turns off the first-run PATH and certificate writes', t => {
+// the deleted home, so isolationEnv and the asset-pipeline environment turn them off, whatever the parent or an
+// isolationEnv caller's extra keys say.
+test('isolationEnv and the asset-pipeline environment turn off the first-run PATH and certificate writes', t => {
   const base = scratch(t), main = repository(base);
   withShared(t, '');
   const previous = {
@@ -273,7 +274,8 @@ test('every dotnet child environment the tools build turns off the first-run PAT
     }
   });
   const expected = {DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: '0', DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false', DOTNET_NOLOGO: '1'};
-  const isolation = paths.isolationEnv(main);
+  const isolation = paths.isolationEnv(main, {DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: '1',
+    DOTNET_GENERATE_ASPNET_CERTIFICATE: 'true', DOTNET_NOLOGO: '0'});
   const pipeline = require('./asset-pipeline/check.cjs').environment(path.join(base, 'pipeline-run'));
   for (const [key, value] of Object.entries(expected)) {
     assert.equal(isolation[key], value, 'isolationEnv ' + key);

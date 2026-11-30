@@ -299,6 +299,72 @@ test('a lock in this checkout or in the shared root stops all deletion', t => {
   assert.ok(exists(context.root, '.local/runs/r.txt'), 'cleanup in a worktree never touches the shared root');
 });
 
+test('--path deletes only the named entries inside .local/runs or .local/temp and reports free space after', t => {
+  const {root} = repository(t);
+  write(root, '.local/runs/asset-pipeline/a/export/game.pck');
+  write(root, '.local/runs/asset-pipeline/a/summary.json');
+  write(root, '.local/temp/lan-checks/revision-control-1/.local/temp/cli-home/x');
+  write(root, '.local/temp/other/keep.txt');
+  write(root, '.planning/tmp/probe.json');
+  const dry = invoke(root, '--path', '.local/runs/asset-pipeline/a/export');
+  assert.equal(dry.code, 0, dry.err);
+  assert.match(dry.out, /delete\s+\.local\/runs\/asset-pipeline\/a\/export\s+\(named with --path\)/);
+  assert.ok(exists(root, '.local/runs/asset-pipeline/a/export/game.pck'));
+  const result = invoke(root, '--apply', '--path', '.local/runs/asset-pipeline/a/export',
+    '--path', path.join(root, '.local/temp/lan-checks/revision-control-1'));
+  assert.equal(result.code, 0, result.err);
+  assert.ok(!exists(root, '.local/runs/asset-pipeline/a/export'));
+  assert.ok(!exists(root, '.local/temp/lan-checks/revision-control-1'));
+  for (const file of ['.local/runs/asset-pipeline/a/summary.json', '.local/temp/other/keep.txt', '.planning/tmp/probe.json']) {
+    assert.ok(exists(root, file), file);
+  }
+  assert.match(result.out, /^Free space after cleanup: checkout drive \d+\.\d GiB/m);
+  assert.doesNotMatch(result.out, /Worktrees:/);
+  assert.throws(() => cleanup.parseArgs(['--path', 'x', '--build']), cleanup.UsageError);
+  assert.equal(invoke(root, '--path').code, 2);
+});
+
+test('--path refuses unsafe or missing entries and any lock, and then deletes nothing', t => {
+  const context = repository(t);
+  const {root} = context;
+  write(root, '.local/runs/tool/old/export/a.bin');
+  write(root, '.local/runs/tool/nested/inner/.git', 'gitdir: elsewhere');
+  write(root, '.local/tools/node/node.exe');
+  fs.mkdirSync(path.join(root, '.local/temp'), {recursive: true});
+  const refusals = [
+    ['.local/runs', /not inside this checkout's \.local\/runs or \.local\/temp/],
+    ['.local/tools/node', /not inside/],
+    ['README.md', /not inside/],
+    ['.local/runs/tool/missing', /does not exist/],
+    ['.local/runs/tool/nested', /contains a Git worktree or repository/],
+  ];
+  for (const [value, reason] of refusals) {
+    const result = invoke(root, '--apply', '--path', '.local/runs/tool/old/export', '--path', value);
+    assert.equal(result.code, 1, value);
+    assert.match(result.err, reason, value);
+    assert.match(result.err, /nothing was deleted because a named path was refused/, value);
+    assert.ok(exists(root, '.local/runs/tool/old/export/a.bin'), value);
+  }
+  write(root, '.local/locks/check.lock');
+  const local = invoke(root, '--apply', '--path', '.local/runs/tool/old/export');
+  assert.equal(local.code, 1);
+  assert.match(local.err, /check\.lock exists/);
+  assert.ok(exists(root, '.local/runs/tool/old/export/a.bin'));
+  fs.rmSync(path.join(root, '.local/locks/check.lock'));
+  const target = addWorktree(context, 'path-shared-lock');
+  write(target, '.local/runs/tool/old/export/a.bin');
+  write(root, '.local/locks/desktop.lock');
+  const shared = invoke(target, '--apply', '--path', '.local/runs/tool/old/export');
+  assert.equal(shared.code, 1);
+  assert.match(shared.err, /desktop\.lock exists/);
+  assert.ok(exists(target, '.local/runs/tool/old/export/a.bin'));
+  fs.rmSync(path.join(root, '.local/locks/desktop.lock'));
+  write(root, '.phase1/check.lock');
+  const legacy = invoke(root, '--apply', '--path', '.local/runs/tool/old/export');
+  assert.equal(legacy.code, 1);
+  assert.ok(exists(root, '.local/runs/tool/old/export/a.bin'));
+});
+
 test('legacy folders keep their caches, delete the rest and their runner locks still block', t => {
   const {root} = repository(t);
   write(root, '.phase1/cache/godot.zip');

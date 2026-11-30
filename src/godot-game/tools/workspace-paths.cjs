@@ -109,7 +109,8 @@ function locations(root, env) {
 // copies agree. Callers add their own flags (telemetry opt-outs, nonces). Children write the shared NuGet folders,
 // so the shared root must be ignored first.
 // The DOTNET_ keys stop the .NET first run from writing the user PATH and the certificate store, a persistent
-// machine change that outlives the deleted CLI home.
+// machine change that outlives the deleted CLI home; they come after `extra`, so neither the parent nor a caller can
+// turn them back on.
 function isolationEnv(root, extra = {}) {
   assertSharedIgnored(root);
   const where = locations(root);
@@ -121,11 +122,11 @@ function isolationEnv(root, extra = {}) {
     NUGET_HTTP_CACHE_PATH: where.nuget.http,
     NUGET_SCRATCH: where.nuget.scratch,
     TEMP: temp, TMP: temp, TMPDIR: temp,
+    [OVERRIDE]: where.shared,
+    ...extra,
     DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: '0',
     DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false',
     DOTNET_NOLOGO: '1',
-    [OVERRIDE]: where.shared,
-    ...extra,
   };
 }
 

@@ -20,9 +20,10 @@ const NESTED_REASON = 'contains a Git worktree or repository';
 const IN_USE_HINT = 'a process may be using it, such as a .NET build server (dotnet build-server shutdown); stop it and rerun';
 const USAGE = `Usage: node src/godot-game/tools/workspace-cleanup.cjs [--apply] [--build] [--worktrees-only] [--remove-worktree <path>]...
   [--remove-orphan <path>]...
+       node src/godot-game/tools/workspace-cleanup.cjs [--apply] --path <path>...
 
-Every run first prints free space on the checkout drive and the user profile drive.
-Without --apply, only reports what would be deleted. Keeps .local/tools, .local/downloads and .local/nuget;
+Every run prints free space on the checkout drive and the user profile drive after its header; --apply prints it
+again after deleting. Without --apply, only reports what would be deleted. Keeps .local/tools, .local/downloads and .local/nuget;
 deletes .local/runs, .local/temp and every other .local entry. Nothing is deleted while a file exists in this
 checkout's .local/locks, the shared root's locks folder or a legacy runner lock.
   --apply                   Delete the listed task outputs and prune missing worktrees.
@@ -30,22 +31,25 @@ checkout's .local/locks, the shared root's locks folder or a legacy runner lock.
   --worktrees-only          Leave this checkout's outputs alone; only handle worktrees.
   --remove-worktree <path>  Remove this linked worktree if it is clean and pushed (repeatable).
   --remove-orphan <path>    Remove this task worktree folder whose Git record is gone, if every remaining file is
-                            ignored or equals a remote branch (repeatable).`;
+                            ignored or equals a remote branch (repeatable).
+  --path <path>             During a task: handle only this entry inside the checkout's .local/runs or .local/temp
+                            instead of every output, with the same lock, ignore, tracked-file and repository checks;
+                            nothing is deleted if any named path is refused (repeatable).`;
 
 class UsageError extends Error {}
 
 // Free space on the checkout drive and the user profile drive (agent caches and system temp live under the profile;
 // TEMP may point into .local/temp). Thresholds live in docs/workflow/cleanup.md. Never fails the run.
-function freeSpace(root) {
+function freeSpace(root, label = 'Free space') {
   try {
     const gib = folder => {
       const stats = fs.statfsSync(folder);
       return (Number(stats.bavail) * Number(stats.bsize) / 1024 ** 3).toFixed(1);
     };
     const home = os.homedir();
-    return `Free space: checkout drive ${gib(root)} GiB (${root}), user profile drive ${gib(home)} GiB (${home})`;
+    return `${label}: checkout drive ${gib(root)} GiB (${root}), user profile drive ${gib(home)} GiB (${home})`;
   } catch (failure) {
-    return `Free space: unavailable (${failure.code ?? failure.message})`;
+    return `${label}: unavailable (${failure.code ?? failure.message})`;
   }
 }
 
@@ -54,18 +58,21 @@ function git(cwd, args) {
 }
 
 function parseArgs(argv) {
-  const options = {apply: false, build: false, help: false, worktreesOnly: false, worktrees: [], orphans: []};
+  const options = {apply: false, build: false, help: false, worktreesOnly: false, worktrees: [], orphans: [], paths: []};
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index];
     if (argument === '--apply') options.apply = true;
     else if (argument === '--build') options.build = true;
     else if (argument === '--worktrees-only') options.worktreesOnly = true;
     else if (argument === '--help' || argument === '-h') options.help = true;
-    else if (argument === '--remove-worktree' || argument === '--remove-orphan') {
+    else if (argument === '--remove-worktree' || argument === '--remove-orphan' || argument === '--path') {
       const value = argv[++index];
       if (!value || value.startsWith('--')) throw new UsageError(`${argument} needs a path`);
-      (argument === '--remove-worktree' ? options.worktrees : options.orphans).push(value);
+      (argument === '--remove-worktree' ? options.worktrees : argument === '--path' ? options.paths : options.orphans).push(value);
     } else throw new UsageError(`unknown argument: ${argument}`);
+  }
+  if (options.paths.length && (options.build || options.worktreesOnly || options.worktrees.length || options.orphans.length)) {
+    throw new UsageError('--path cannot be combined with --build, --worktrees-only, --remove-worktree or --remove-orphan');
   }
   return options;
 }
@@ -232,6 +239,33 @@ function planArtifacts(root, {build = false, worktreePaths = []} = {}) {
   entries.push(...classifyRoot(root, '.planning/tmp', 'workflow scratch', new Set(), '', worktreePaths));
   if (build) entries.push(...buildOutputs(root, worktreePaths));
   return entries;
+}
+
+/**
+ * --path: keep/delete decisions for entries named during a task. Only entries strictly inside this checkout's
+ * .local/runs or .local/temp qualify, with the same link, tracked-file, ignore, repository and scan checks.
+ */
+function planPaths(root, values, cwd, worktreePaths) {
+  const scopes = ['runs', 'temp'].map(name => path.join(root, '.local', name));
+  return values.map(value => {
+    const absolute = path.resolve(cwd, value);
+    const refuse = reason => ({path: value, action: 'keep', reason});
+    if (!scopes.some(scope => isWithin(scope, absolute) && !samePath(scope, absolute))) {
+      return refuse("not inside this checkout's .local/runs or .local/temp");
+    }
+    const relative = relativeSlashed(root, absolute);
+    const linked = workspace.linkedComponent(root, absolute);
+    if (linked) return refuse(`${linked} is a link`);
+    try {
+      fs.lstatSync(absolute);
+    } catch (failure) {
+      return refuse(failure.code === 'ENOENT' ? 'does not exist' : `could not be scanned (${failure.code || failure.message})`);
+    }
+    if (hasTrackedFiles(root, relative)) return refuse('contains tracked files');
+    if (!isIgnored(root, relative)) return refuse('not ignored by Git');
+    const kept = keepReason(absolute, worktreePaths);
+    return kept ? refuse(kept) : {path: relative, action: 'delete', reason: 'named with --path'};
+  });
 }
 
 function parseWorktrees(text) {
@@ -532,8 +566,45 @@ function run(argv, {cwd = process.cwd(), log = console.log, error = console.erro
   }
 }
 
+/** --path mode: deletes only the named entries; never touches worktrees, other outputs or worktree records. */
+function executePaths(root, options, {cwd, log, error}) {
+  const worktreePaths = parseWorktrees(git(root, ['worktree', 'list', '--porcelain'])).map(worktree => worktree.path);
+  const entries = planPaths(root, options.paths, cwd, worktreePaths);
+  log(`Workspace cleanup ${options.apply ? '(apply)' : '(dry run)'} of named paths: ${root}`);
+  log(freeSpace(root));
+  // Checked after planning, like the full run, so a runner that started during the scans still stops deletion.
+  const lock = findLock(root) ?? findSharedLock(root);
+  if (lock) error(`  ${lock} exists: a runner is active or stopped uncleanly. Inspect it; nothing is deleted while it exists.`);
+  const refused = entries.filter(entry => entry.action !== 'delete');
+  for (const entry of refused) error(`  refused   ${entry.path} (${entry.reason})`);
+  if (!options.apply) {
+    for (const entry of entries.filter(item => item.action === 'delete')) log(`  delete   ${entry.path}  (${entry.reason})`);
+    log(lock || refused.length ? 'Dry run: --apply would delete nothing while a lock exists or a path is refused.'
+      : `Dry run: ${entries.length} path(s) would be deleted. Rerun with --apply to delete them.`);
+    return refused.length ? 1 : 0;
+  }
+  if (lock) return 1;
+  if (refused.length) {
+    error('  nothing was deleted because a named path was refused');
+    return 1;
+  }
+  let failures = 0;
+  for (const entry of entries) {
+    try {
+      removeInside(root, entry.path);
+      log(`  deleted  ${entry.path}  (${entry.reason})`);
+    } catch (failure) {
+      failures++;
+      log(`  failed   ${entry.path}  (${failure.message})`);
+    }
+  }
+  log(freeSpace(root, 'Free space after cleanup'));
+  return failures ? 1 : 0;
+}
+
 function execute(options, {cwd, log, error}) {
   const root = path.resolve(git(cwd, ['rev-parse', '--show-toplevel']).trim());
+  if (options.paths.length) return executePaths(root, options, {cwd, log, error});
   const worktrees = planWorktrees(root);
   const artifacts = options.worktreesOnly ? []
     : planArtifacts(root, {...options, worktreePaths: worktrees.map(worktree => worktree.path)});
@@ -615,8 +686,9 @@ function execute(options, {cwd, log, error}) {
   }
 
   const pending = artifacts.filter(entry => entry.action === 'delete').length;
-  if (!options.apply && lock) log(`Dry run: --apply would delete nothing while ${lock} exists; ${pending} output(s) are listed for deletion after that.`);
-  else if (!options.apply) log(`Dry run: ${pending} output(s) would be deleted. Rerun with --apply to delete them.`);
+  if (options.apply) log(freeSpace(root, 'Free space after cleanup'));
+  else if (lock) log(`Dry run: --apply would delete nothing while ${lock} exists; ${pending} output(s) are listed for deletion after that.`);
+  else log(`Dry run: ${pending} output(s) would be deleted. Rerun with --apply to delete them.`);
   return failures ? 1 : 0;
 }
 
