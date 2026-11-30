@@ -2444,3 +2444,13 @@ The review also read the callers and consumers of the changed code:
 **Status line:** `issues_found` (GR-01, P3, open). No finding is P2 or above.
 
 _Reviewer: gsd-code-reviewer (fresh and independent; did not author the fixes or any earlier review in this file)_
+
+## Orchestrator acceptance of the gap closure 06-26 re-review (2026-11-30)
+
+The re-review reports GR-01 only (P3, Info), and nothing at Warning or above. GR-01 is accepted and carried forward as gate hardening, not repaired in this phase:
+
+- The current `Enclosure` returns `null` only under a `ScrollContainer`.
+- The re-review applied the gate to all 518 interactive controls in the 38 `44c26c6b` captures and found 0 escapes.
+- The weakness is that a future regression in the C# side could switch the GC-01 gate off without a test failing.
+
+The hardening is recorded in 06-VERIFICATION open items: restrict `bounds: null` to the four storage `/Rows/` paths, and add a native regression for `Enclosure`/`Obstructed`. The focused rendered rerun on this HEAD records the new `bounds` field and the repaired spectator height.
