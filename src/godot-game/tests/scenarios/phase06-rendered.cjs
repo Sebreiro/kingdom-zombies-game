@@ -27,12 +27,46 @@ const textLayers = /^(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransf
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.
 const dragStart = 4;
 
-// A picture may show only a settled view: no pending view copy, every observed run text (textLayers) unclipped,
-// and, while the inventory is open, an installed grid for every carried storage item with each of its items drawn.
+// The rect edges of an observed control; FoundationDrawObserver reports its center and size.
+const edges = entry => ({left: entry.x - entry.width / 2, right: entry.x + entry.width / 2,
+  top: entry.y - entry.height / 2, bottom: entry.y + entry.height / 2});
+const parentOf = name => name.slice(0, Math.max(0, name.lastIndexOf('/')));
+
+// Godot draws a control at least at its themed minimum size, so hand-placed buttons can grow into each other (Run 3:
+// the stash pager and the spectator Previous/Next row). Two visible interactive controls (buttons and text fields)
+// of the observed run layers that share a parent overlap when their rects intersect by more than half a pixel.
+function overlapping(shown) {
+  const controls = shown.filter(entry => textLayers.test(entry.path) && entry.interactive === true);
+  return controls.some((one, index) => controls.slice(index + 1).some(other => {
+    if (parentOf(one.path) !== parentOf(other.path)) return false;
+    const a = edges(one), b = edges(other);
+    return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5
+      && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+  }));
+}
+
+// FoundationAppearance keeps the authored layer hidden, and FoundationView draws the Phase 2 placeholder body, until
+// every subject of the frame is built, one per frame (Run 3 combat-ready-14 and combat-fired-15). A settled world
+// view draws every world actor and corpse with its visible authored node.
+function builtAppearance(draw) {
+  const world = draw?.input?.phase06?.World;
+  if (!world || typeof world !== 'object') return true;
+  const drawn = (kind, id) => (draw.appearance ?? []).some(art => art.kind === kind && String(art.id) === String(id)
+    && art.visible === true);
+  return (world.Actors ?? []).every(entry => drawn('Actors', entry.Id))
+    && (world.Corpses ?? []).every(entry => drawn('Corpses', entry.Id));
+}
+
+// A picture may show only a settled view: no pending view copy, every observed run text (textLayers) unclipped and
+// reporting whether it is interactive, no two overlapping interactive controls of one parent, a fully built authored
+// appearance, and, while the inventory is open, an installed grid for every carried storage item with each of its
+// items drawn.
 function settledView(draw) {
   const shown = (draw?.controls ?? []).filter(entry => entry.visible);
   if (shown.some(entry => pendingCopy.has(entry.text))) return false;
-  if (shown.some(entry => textLayers.test(entry.path) && entry.clipped !== false)) return false;
+  if (shown.some(entry => textLayers.test(entry.path)
+    && (entry.clipped !== false || typeof entry.interactive !== 'boolean'))) return false;
+  if (overlapping(shown) || !builtAppearance(draw)) return false;
   const row = draw?.input;
   if (!row?.inventoryOpen) return true;
   const views = row.phase06?.Views;

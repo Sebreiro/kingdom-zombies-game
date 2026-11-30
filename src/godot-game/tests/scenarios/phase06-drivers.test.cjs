@@ -40,7 +40,7 @@ function writeDraw(peer, input, controls) {
 
 function control(pathName, text = '', extra = {}) {
   return {path: pathName, text, x: 640, y: 360, width: 120, height: 40, visible: true, disabled: false,
-    clipped: false, ...extra};
+    clipped: false, interactive: false, ...extra};
 }
 
 const menuControls = () => [control('Menu/Start', 'Start'), control('Menu/Quit', 'Quit')];
@@ -282,6 +282,94 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
       'succession-chosen', 'succession-lost', 'succession-transfer']) {
       assert.match(source, new RegExp("await shot\\(state, (?:host|second), '" + label + "'"), label);
     }
+  });
+});
+
+// An interactive control placed by its rect edges, as FoundationDrawObserver reports it (center and size).
+const placed = (pathName, text, left, top, right, bottom) => control(pathName, text, {interactive: true,
+  x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top});
+const panels = name => 'InventoryWorkspace/InventoryPanels/' + name;
+// Run 3 (31e62718, solo 52d77d2c) draw-stash-first-10: the drawn rects of the stash header controls.
+const run3Pager = () => [placed(panels('CloseInventory'), 'Close inventory', 1090, 116, 1260, 160),
+  placed(panels('NearbyTarget'), 'Stash · foundation.stash', 824, 155, 1238, 195),
+  placed(panels('PreviousStashPage'), 'Previous', 824, 200, 934, 240),
+  placed(panels('StashPage'), '1', 912, 200, 1004.4375, 235),
+  placed(panels('GoToStashPage'), 'Go to page', 1046, 200, 1177, 240),
+  placed(panels('NextStashPage'), 'Next', 1154, 200, 1238, 240)];
+// The same controls laid out from their minimum sizes, side by side inside the panel.
+const repairedPager = () => [placed(panels('CloseInventory'), 'Close inventory', 1078, 116, 1248, 156),
+  placed(panels('NearbyTarget'), 'Stash · foundation.stash', 824, 158, 1238, 198),
+  placed(panels('PreviousStashPage'), 'Previous', 824, 201, 918, 241),
+  placed(panels('StashPage'), '1', 926, 201, 985, 241),
+  placed(panels('GoToStashPage'), 'Go to page', 1037, 201, 1152, 241),
+  placed(panels('NextStashPage'), 'Next', 1178, 201, 1238, 241)];
+// Run 3 draw-life-ready-19: the drawn rects of the spectator card buttons.
+const run3Follow = () => [placed('SpectatorCard/Respawn', 'Respawn', 38, 446, 214, 492),
+  placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, 500, 273, 542),
+  placed('SpectatorCard/NextTeammate', 'Next teammate', 228, 500, 418, 542)];
+const repairedFollow = () => [placed('SpectatorCard/Respawn', 'Respawn', 38, 446, 214, 492),
+  placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, 500, 273, 542),
+  placed('SpectatorCard/NextTeammate', 'Next teammate', 281, 500, 471, 542)];
+const worldDraw = controls => ({input: {inventoryOpen: false}, controls: [...hud(), ...controls]});
+
+// Run 3 bow session: eleven world actors; the authored layer builds one subject per frame and stays hidden until all
+// eleven exist. combat-ready-14 (frame 396) had three built and combat-fired-15 (frame 400) seven.
+const bowActors = ['survivor-01', 'survivor-02', 'survivor-03', 'survivor-04', 'survivor-05', 'survivor-06',
+  'survivor-07', 'survivor-08', 'fixture.melee-a', 'fixture.melee-b', 'fixture.bow'];
+function bowDraw(built, visible, corpses = []) {
+  return {input: {inventoryOpen: false, phase06: {World: {Actors: bowActors.map(Id => ({Id})),
+    Corpses: corpses.map(Id => ({Id}))}}}, controls: hud(),
+  appearance: bowActors.slice(0, built).map(id => ({id, kind: 'Actors', visible}))};
+}
+
+test('SettledView_OverlappingOrPlaceholder_Rejected', async t => {
+  await t.test('the Run 3 stash pager, with covered Previous and Go to page, is rejected', () => {
+    assert.equal(run.settledView(worldDraw(run3Pager())), false);
+  });
+
+  await t.test('each Run 3 overlapping pair alone is rejected', () => {
+    const pager = run3Pager();
+    for (const [one, other] of [[2, 3], [4, 5], [0, 1]]) {
+      const draw = worldDraw(repairedPager());
+      draw.controls.splice(draw.controls.length - 6 + one, 1, pager[one]);
+      draw.controls.splice(draw.controls.length - 6 + other, 1, pager[other]);
+      assert.equal(run.settledView(draw), false, pager[one].path + ' x ' + pager[other].path);
+    }
+  });
+
+  await t.test('the Run 3 spectator row, with Next teammate over Previous teammate, is rejected', () => {
+    assert.equal(run.settledView(worldDraw(run3Follow())), false);
+  });
+
+  await t.test('the repaired pager and spectator rows are accepted', () => {
+    assert.equal(run.settledView(worldDraw(repairedPager())), true);
+    assert.equal(run.settledView(worldDraw(repairedFollow())), true);
+  });
+
+  await t.test('controls of different parents and non-interactive labels may overlap', () => {
+    const bag = placed(panels('Bag_58/CloseBag_58'), 'Close bag', 900, 200, 1000, 240);
+    const label = control(panels('@Label@481'), 'of 2', {x: 960, y: 220, width: 200, height: 40});
+    assert.equal(run.settledView(worldDraw([...repairedPager(), bag, label])), true);
+  });
+
+  await t.test('an observed run text that does not report whether it is interactive is rejected', () => {
+    const draw = worldDraw(repairedFollow());
+    delete draw.controls.at(-1).interactive;
+    assert.equal(run.settledView(draw), false);
+  });
+
+  await t.test('the Run 3 bow captures taken while the authored layer was still being built are rejected', () => {
+    assert.equal(run.settledView(bowDraw(3, false)), false);
+    assert.equal(run.settledView(bowDraw(7, false)), false);
+    assert.equal(run.settledView(bowDraw(10, true)), false);
+  });
+
+  await t.test('a fully built and visible appearance is accepted; a missing corpse is rejected', () => {
+    assert.equal(run.settledView(bowDraw(11, true)), true);
+    assert.equal(run.settledView(bowDraw(11, true, ['corpse-1'])), false);
+    const corpse = bowDraw(11, true, ['corpse-1']);
+    corpse.appearance.push({id: 'corpse-1', kind: 'Corpses', visible: true});
+    assert.equal(run.settledView(corpse), true);
   });
 });
 

@@ -216,20 +216,56 @@ internal sealed class FoundationDrawObserver
                 fontSize: control.GetThemeFontSize(name: "font_size")).X;
         float room = control.Size.X - (control is Label or Button
                 ? control.GetThemeStylebox(name: "normal").GetMinimumSize().X : 0);
-        bool clipped = text.Length > 0 && (rect.Size.X <= 0 || rect.Size.Y <= 0 || control switch
+        bool clipped = (text.Length > 0 && (rect.Size.X <= 0 || rect.Size.Y <= 0 || control switch
         {
             Label shown => shown.GetLineCount() > shown.GetVisibleLineCount()
                     || (shown.AutowrapMode == TextServer.AutowrapMode.Off && measured > room + 0.5f),
             Button => measured > room + 0.5f,
             _ => false,
-        });
+        })) || Obstructed(control: control, rect: rect);
         _controls.Add(item: new { path, x = rect.GetCenter().X, y = rect.GetCenter().Y,
             session = control.GetMeta(name: "session", @default: "").AsString(),
             width = rect.Size.X, height = rect.Size.Y, visible = control.IsVisibleInTree(),
             selectedIndex = control is OptionButton selector ? selector.Selected : -1,
             popupVisible = control is OptionButton popup ? popup.GetPopup().Visible : false,
             popupFocusedIndex = control is OptionButton highlight ? highlight.GetPopup().GetFocusedItem() : -1,
-            focused = control.HasFocus(), disabled = control is BaseButton { Disabled: true }, text, clipped });
+            focused = control.HasFocus(), disabled = control is BaseButton { Disabled: true },
+            interactive = Interactive(node: control), text, clipped });
+    }
+
+    /// <summary>
+    /// Godot draws a control at least at its themed minimum size, so a hand-placed button can grow under a later
+    /// sibling or past its panel while its own rect still fits its text. An interactive control is therefore clipped
+    /// when a later visible interactive sibling, which draws over it, intersects it, or when it leaves a panel parent.
+    /// </summary>
+    private static bool Obstructed(Control control, Rect2 rect)
+    {
+        if (!Interactive(node: control) || control.GetParent() is not Control parent)
+        {
+            return false;
+        }
+
+        Rect2 inner = rect.Grow(by: -0.5f);
+        if (parent is Panel && !parent.GetGlobalRect().Encloses(b: inner))
+        {
+            return true;
+        }
+
+        for (int index = control.GetIndex() + 1; index < parent.GetChildCount(); index++)
+        {
+            if (parent.GetChild(idx: index) is Control later && Interactive(node: later) && later.IsVisibleInTree()
+                    && later.GetGlobalRect().Intersects(b: inner))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Interactive(Node node)
+    {
+        return node is BaseButton or LineEdit;
     }
 
     private string? Request()
