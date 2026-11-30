@@ -506,6 +506,22 @@ test('SettledView_OutsidePanel_Rejected', async t => {
   });
 });
 
+// FoundationInventoryWorkspace.Flow gives a control the larger of its current and minimum widths. A control placed
+// from its minimum alone passes its right margin whenever it was created wider (06-26 GC-04: Close inventory was
+// created 156 px wide, Close bag 82 px).
+test('WorkspaceLayout_RightAligned_UsesFlowWidth', () => {
+  const directory = path.join(__dirname, '../../game/foundation');
+  const sources = ['FoundationInventoryWorkspace.cs', 'FoundationInventoryWorkspace.External.cs',
+    'FoundationInventoryWorkspace.Layout.cs'].map(name => fs.readFileSync(path.join(directory, name), 'utf8'))
+    .join('\n');
+  const used = [...sources.matchAll(/- Math\.Max\(val1: (\w+)\.Size\.X, val2: (\w+)\.GetCombinedMinimumSize\(\)\.X\)/g)];
+  assert.deepEqual(used.map(([, size, minimum]) => size === minimum ? size : size + '/' + minimum),
+    ['close', 'close', 'next', 'next'], 'Close inventory, Close bag and both pager Next buttons');
+  assert.doesNotMatch(sources, /- \w+\.GetCombinedMinimumSize\(\)\.X/, 'no right edge from the minimum alone');
+  assert.match(sources, /private void Flow\(float left, float top, float height, Control\[\] controls\)/);
+  assert.doesNotMatch(sources, /_ = Flow\(/);
+});
+
 const escapeKey = 4194305;
 
 // The scripted game applies one D-14 effect per acknowledged Escape press and acknowledges every delivered key.

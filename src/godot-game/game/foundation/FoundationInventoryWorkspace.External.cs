@@ -237,8 +237,8 @@ internal sealed partial class FoundationInventoryWorkspace
                 at: new Model.Rect(x: Left, y: 414, width: 95, height: 36),
                 action: () => change(obj: page + 1));
         next.Disabled = page >= pages;
-        _ = Flow(left: Left, top: 414, height: 36, controls: [back, count]);
-        _ = Flow(left: Left + NearbyWidth - Math.Max(val1: 95, val2: next.GetCombinedMinimumSize().X), top: 414,
+        Flow(left: Left, top: 414, height: 36, controls: [back, count]);
+        Flow(left: Left + NearbyWidth - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X), top: 414,
                 height: 36, controls: [next]);
     }
 
@@ -349,9 +349,9 @@ internal sealed partial class FoundationInventoryWorkspace
             Compact(button: button);
         }
 
-        _ = Flow(left: Left, top: PagerTop, height: PagerHeight, controls: [previous, input, of, go]);
-        _ = Flow(left: Left + NearbyWidth - next.GetCombinedMinimumSize().X, top: PagerTop, height: PagerHeight,
-                controls: [next]);
+        Flow(left: Left, top: PagerTop, height: PagerHeight, controls: [previous, input, of, go]);
+        Flow(left: Left + NearbyWidth - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X),
+                top: PagerTop, height: PagerHeight, controls: [next]);
     }
 
     private void BrowseEntry(LineEdit input, FoundationRunView view)

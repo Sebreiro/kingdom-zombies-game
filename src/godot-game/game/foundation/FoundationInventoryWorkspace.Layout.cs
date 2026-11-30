@@ -70,9 +70,10 @@ internal sealed partial class FoundationInventoryWorkspace
     /// <summary>
     /// Places controls left to right from <paramref name="left"/> with an 8 px gap. Godot never draws a control below
     /// its themed minimum size (20 px text, 16 px button padding), so each takes the larger of its current and its
-    /// minimum size and the next one starts after it. Returns the right edge of the last control.
+    /// minimum size and the next one starts after it. A right-aligned control is placed from that same width, the
+    /// larger of its current and minimum widths, so its right edge keeps the margin whatever width it was created with.
     /// </summary>
-    private float Flow(float left, float top, float height, Control[] controls)
+    private void Flow(float left, float top, float height, Control[] controls)
     {
         _gateway.RequireThread();
         float x = left;
@@ -84,8 +85,6 @@ internal sealed partial class FoundationInventoryWorkspace
                     y: Math.Max(val1: height, val2: minimum.Y));
             x += control.Size.X + RowGap;
         }
-
-        return x - RowGap;
     }
 
     /// <summary>Gives a button of a compact row 8 px side padding instead of the theme's 16 px.</summary>
