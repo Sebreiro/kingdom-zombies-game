@@ -440,6 +440,65 @@ test('SettledView_EscapingControl_Rejected', async t => {
   });
 });
 
+// The outside-panel half of FoundationDrawObserver.Obstructed, mirrored on the recorded bounds: a control that
+// leaves its panel without touching a sibling or the screen edge.
+test('SettledView_OutsidePanel_Rejected', async t => {
+  await t.test('the Run 3 Close inventory alone, past the panel edge at 1256 but on screen, is rejected', () => {
+    const close = () => run3Pager()[0];
+    assert.equal(run.settledView(worldDraw([close()])), false);
+    assert.equal(run.settledView(worldDraw([{...close(), bounds: screen}])), true, 'only the panel half rejects it');
+  });
+
+  await t.test('a teammate row inside a container is checked against the card, not only a direct panel child', () => {
+    const {controls} = spectatorCard(repairedList);
+    const shorter = {...controls[0].bounds, bottom: 680};
+    const draw = worldDraw(controls.map(entry => ({...entry, bounds: shorter})));
+    assert.equal(run.settledView(draw), false, 'Teammate_4 at 646–688 leaves a card ending at 680');
+  });
+
+  await t.test('half a pixel past the panel is tolerated, one pixel is not', () => {
+    const edge = right => placed(panels('CloseInventory'), 'Close inventory', right - 170, 116, right, 156);
+    assert.equal(run.settledView(worldDraw([edge(1256.5)])), true);
+    assert.equal(run.settledView(worldDraw([edge(1257)])), false);
+  });
+
+  await t.test('a scroll container row past the panel edge (bounds null) is accepted', () => {
+    const row = placed(panels('NearbyChoices/Rows/NearbyChoice_Pile_1'), 'Pile', 824, 629, 1206, 669, null);
+    assert.equal(run.settledView(worldDraw([row])), true, '44c26c6b: a scrolled nearby row below the panel at 640');
+  });
+
+  await t.test('an interactive control with unreported or malformed bounds is rejected', () => {
+    const unreported = placed(panels('CloseInventory'), 'Close inventory', 1078, 116, 1248, 156);
+    delete unreported.bounds;
+    const malformed = placed(panels('CloseInventory'), 'Close inventory', 1078, 116, 1248, 156,
+      {left: 24, top: 112, right: 1256});
+    for (const entry of [unreported, malformed]) assert.equal(run.settledView(worldDraw([entry])), false);
+  });
+
+  await t.test('the observer clips against later siblings and the enclosure it records, as mirrored here', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../../game/foundation/FoundationDrawObserver.cs'), 'utf8');
+    const obstructed = source.slice(source.indexOf('private bool Obstructed('), source.indexOf('private static bool'));
+    const enclosure = source.slice(source.indexOf('private Rect2? Enclosure('), source.indexOf('/// <summary>',
+      source.indexOf('private Rect2? Enclosure(')));
+    const pattern = (...parts) => new RegExp(parts.join(String.raw`\s+`));
+    assert.match(source, /\|\| Obstructed\(control: control, rect: rect, enclosure: enclosure\);/);
+    assert.match(source, pattern(String.raw`bounds = enclosure is \{ \} region`,
+      String.raw`\? new \{ left = region\.Position\.X, top = region\.Position\.Y, right = region\.End\.X,`,
+      String.raw`bottom = region\.End\.Y \} : null \}\);`));
+    assert.match(obstructed, pattern(String.raw`Rect2 inner = rect\.Grow\(by: -0\.5f\);`,
+      String.raw`if \(enclosure is \{ \} region && !region\.Encloses\(b: inner\)\)`, String.raw`\{`, 'return true;'));
+    assert.match(obstructed, pattern(String.raw`for \(int index = control\.GetIndex\(\) \+ 1;`,
+      String.raw`index < parent\.GetChildCount\(\); index\+\+\)`));
+    assert.match(obstructed, pattern(String.raw`later\.GetGlobalRect\(\)\.Intersects\(b: inner\)\)`, String.raw`\{`,
+      'return true;'));
+    assert.match(enclosure, /new Rect2\(x: 0, y: 0, width: 1280, height: 720\)/);
+    assert.match(enclosure, /node = control\.GetParent\(\); node is not null; node = node\.GetParent\(\)/);
+    assert.match(enclosure, pattern(String.raw`if \(node is ScrollContainer\)`, String.raw`\{`, 'return null;',
+      String.raw`\}`, String.raw`if \(node is Panel panel\)`, String.raw`\{`,
+      String.raw`return panel\.GetGlobalRect\(\)\.Intersection\(b: screen\);`));
+  });
+});
+
 const escapeKey = 4194305;
 
 // The scripted game applies one D-14 effect per acknowledged Escape press and acknowledges every delivered key.
