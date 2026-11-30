@@ -66,6 +66,7 @@ test('dry run lists task outputs, keeps pinned caches and deletes nothing', t =>
   write(root, '.planning/tmp/init.json');
   const result = invoke(root);
   assert.equal(result.code, 0);
+  assert.match(result.out, /^Free space: checkout drive \d+\.\d GiB \(.+\), user profile drive \d+\.\d GiB \(.+\)$/m);
   assert.match(result.out, /delete\s+\.phase1\/runs/);
   assert.match(result.out, /delete\s+\.phase4\/checkpoints/);
   assert.match(result.out, /delete\s+\.planning\/tmp\/init\.json/);

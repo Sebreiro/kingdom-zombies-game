@@ -246,11 +246,39 @@ test('isolationEnv and --print-env export the shared root and per-checkout folde
   assert.deepEqual(lines.map(line => /^export ([A-Z_]+)=/.exec(line)[1]), paths.ISOLATION_KEYS);
   assert.ok(lines.includes("export KZ_SHARED_LOCAL='" + override + "'"));
   assert.ok(lines.includes("export NUGET_SCRATCH='" + path.join(override, 'nuget', 'scratch') + "'"));
+  assert.ok(lines.includes("export DOTNET_ADD_GLOBAL_TOOLS_TO_PATH='0'"));
+  assert.ok(lines.includes("export DOTNET_GENERATE_ASPNET_CERTIFICATE='false'"));
+  assert.ok(lines.includes("export DOTNET_NOLOGO='1'"));
   assert.ok(fs.existsSync(path.join(linked, '.local/temp/cli-home')) && fs.existsSync(path.join(override, 'nuget/scratch')));
   const powershell = cli(script, ['--print-env', 'powershell'], base, env);
   assert.ok(powershell.stdout.includes("$env:TEMP = '" + path.join(linked, '.local', 'temp') + "'"));
   assert.equal(cli(script, ['--print-env', 'fish'], base, env).exit, 2);
   assert.equal(cli(script, [], base, env).exit, 2);
+});
+
+// The .NET first run writes the user PATH and the certificate store once per new CLI home; those changes outlive
+// the deleted home, so every child environment the tools build must turn them off, whatever the parent says.
+test('every dotnet child environment the tools build turns off the first-run PATH and certificate writes', t => {
+  const base = scratch(t), main = repository(base);
+  withShared(t, '');
+  const previous = {
+    DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: process.env.DOTNET_ADD_GLOBAL_TOOLS_TO_PATH,
+    DOTNET_GENERATE_ASPNET_CERTIFICATE: process.env.DOTNET_GENERATE_ASPNET_CERTIFICATE,
+  };
+  process.env.DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '1';
+  process.env.DOTNET_GENERATE_ASPNET_CERTIFICATE = 'true';
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  });
+  const expected = {DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: '0', DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false', DOTNET_NOLOGO: '1'};
+  const isolation = paths.isolationEnv(main);
+  const pipeline = require('./asset-pipeline/check.cjs').environment(path.join(base, 'pipeline-run'));
+  for (const [key, value] of Object.entries(expected)) {
+    assert.equal(isolation[key], value, 'isolationEnv ' + key);
+    assert.equal(pipeline[key], value, 'asset pipeline environment ' + key);
+  }
 });
 
 // A main checkout on a branch older than the .local layout: its .gitignore does not ignore .local/.

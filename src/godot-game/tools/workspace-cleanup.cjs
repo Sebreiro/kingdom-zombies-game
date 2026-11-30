@@ -21,6 +21,7 @@ const IN_USE_HINT = 'a process may be using it, such as a .NET build server (dot
 const USAGE = `Usage: node src/godot-game/tools/workspace-cleanup.cjs [--apply] [--build] [--worktrees-only] [--remove-worktree <path>]...
   [--remove-orphan <path>]...
 
+Every run first prints free space on the checkout drive and the user profile drive.
 Without --apply, only reports what would be deleted. Keeps .local/tools, .local/downloads and .local/nuget;
 deletes .local/runs, .local/temp and every other .local entry. Nothing is deleted while a file exists in this
 checkout's .local/locks, the shared root's locks folder or a legacy runner lock.
@@ -32,6 +33,21 @@ checkout's .local/locks, the shared root's locks folder or a legacy runner lock.
                             ignored or equals a remote branch (repeatable).`;
 
 class UsageError extends Error {}
+
+// Free space on the checkout drive and the user profile drive (agent caches and system temp live under the profile;
+// TEMP may point into .local/temp). Thresholds live in docs/workflow/cleanup.md. Never fails the run.
+function freeSpace(root) {
+  try {
+    const gib = folder => {
+      const stats = fs.statfsSync(folder);
+      return (Number(stats.bavail) * Number(stats.bsize) / 1024 ** 3).toFixed(1);
+    };
+    const home = os.homedir();
+    return `Free space: checkout drive ${gib(root)} GiB (${root}), user profile drive ${gib(home)} GiB (${home})`;
+  } catch (failure) {
+    return `Free space: unavailable (${failure.code ?? failure.message})`;
+  }
+}
 
 function git(cwd, args) {
   return execFileSync('git', args, {cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024});
@@ -537,6 +553,7 @@ function execute(options, {cwd, log, error}) {
   let failures = 0;
 
   log(`Workspace cleanup ${options.apply ? '(apply)' : '(dry run)'}: ${root}`);
+  log(freeSpace(root));
   const lock = findLock(root) ?? findSharedLock(root);
   if (lock) {
     error(`  ${lock} exists: a runner is active or stopped uncleanly. Inspect it; nothing is deleted while it exists.`);

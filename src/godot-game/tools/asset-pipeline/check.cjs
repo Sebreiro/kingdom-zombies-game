@@ -150,7 +150,8 @@ function environment(directory){
     LOCALAPPDATA:path.join(directory,'data'),XDG_DATA_HOME:path.join(directory,'data'),XDG_CONFIG_HOME:path.join(directory,'config'),
     XDG_CACHE_HOME:path.join(directory,'cache'),DOTNET_CLI_HOME:path.join(directory,'home'),NUGET_PACKAGES:path.join(directory,'packages'),
     NUGET_HTTP_CACHE_PATH:path.join(directory,'http-cache'),TEMP:path.join(directory,'temp'),TMP:path.join(directory,'temp'),
-    PYTHONDONTWRITEBYTECODE:'1',GODOT_SILENCE_ROOT_WARNING:'1'};
+    PYTHONDONTWRITEBYTECODE:'1',GODOT_SILENCE_ROOT_WARNING:'1',
+    DOTNET_ADD_GLOBAL_TOOLS_TO_PATH:'0',DOTNET_GENERATE_ASPNET_CERTIFICATE:'false',DOTNET_NOLOGO:'1'};
 }
 function terminate(child){
   if(!child.pid||child.exitCode!==null||child.signalCode!==null)return;
