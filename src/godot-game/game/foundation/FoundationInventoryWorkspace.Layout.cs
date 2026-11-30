@@ -103,13 +103,17 @@ internal sealed partial class FoundationInventoryWorkspace
         }
     }
 
-    /// <summary>A single-line label sized to its text, so a row can place it by its real width.</summary>
+    /// <summary>
+    /// A single-line label sized to its text, so a row can place it by its real width. It is created unwrapped: a
+    /// label that enters the tree wrapped keeps its wrapped minimum size (one word per line) for the frame, which
+    /// drew the 06-26 diagnostic pager total 27×91 px under the row.
+    /// </summary>
     private Label Caption(Control parent, string text, int height)
     {
         _gateway.RequireThread();
-        Label label = TextLine(parent: parent, text: text);
-        label.AutowrapMode = TextServer.AutowrapMode.Off;
-        label.VerticalAlignment = VerticalAlignment.Center;
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.Off,
+            VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        parent.AddChild(node: label);
         label.Size = new Vector2(x: 0, y: height);
         return label;
     }
