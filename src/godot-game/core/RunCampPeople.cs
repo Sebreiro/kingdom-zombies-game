@@ -141,6 +141,7 @@ internal static class RunCampPeople
                         && group.Sum(selector: row => (long)row.Quantity) <= item.Quantity);
         RunCamp.Require(valid: reserved && state.Reservations.All(predicate: row =>
                 survivors.Contains(item: row.SurvivorId) && row.Quantity >= 1), problem: "RESERVATION");
+        ValidateLoot(inventory: root.Inventory, state: state);
     }
 
     internal static ImmutableArray<Row> Rows(FoundationSession.RunPublication root)
@@ -239,6 +240,36 @@ internal static class RunCampPeople
                     problem: "PEOPLE_JOB_CHANGE");
             previous = id;
         }
+    }
+
+    /// <summary>
+    /// Rejects restored hunting and hauling state (AC-43): Hunting stages outside 0 to 2 or Hauling stages outside 0 to
+    /// 1 (<c>PEOPLE_HAUL_STAGE</c>), a reservation of meat inside a living animal (<c>PEOPLE_RESERVED_REMAINS</c>), of
+    /// an item already listed in a cargo (<c>PEOPLE_RESERVED_CARGO</c>), or of a corpse or pile item held by a
+    /// survivor that is neither Hunting nor Hauling (<c>PEOPLE_RESERVATION_OWNER</c>).
+    /// </summary>
+    private static void ValidateLoot(RunInventory inventory, State state)
+    {
+        RunCamp.Require(valid: state.Activities.All(predicate: row => row.Kind switch
+        {
+            ActivityKind.Hunting => row.Stage <= 2,
+            ActivityKind.Hauling => row.Stage <= 1,
+            _ => true,
+        }), problem: "PEOPLE_HAUL_STAGE");
+        RunCamp.Require(valid: !state.Reservations.Any(predicate: row => RunCampLoot.Root(inventory: inventory,
+                itemId: row.ItemId) is RunInventory.AnimalBody), problem: "PEOPLE_RESERVED_REMAINS");
+        HashSet<long> cargo = [.. state.Activities.SelectMany(selector: row => row.Cargo)];
+        RunCamp.Require(valid: !state.Reservations.Any(predicate: row => cargo.Contains(item: row.ItemId)),
+                problem: "PEOPLE_RESERVED_CARGO");
+        RunCamp.Require(valid: state.Reservations.All(predicate: row => !RunCampLoot.InAnySource(inventory: inventory,
+                itemId: row.ItemId) || Loots(activity: state.ActivityOf(survivorId: row.SurvivorId))),
+                problem: "PEOPLE_RESERVATION_OWNER");
+    }
+
+    /// <summary>Is true for a Hunting or Hauling record, the only holders of corpse and pile reservations.</summary>
+    private static bool Loots(Activity? activity)
+    {
+        return activity?.Kind is ActivityKind.Hunting or ActivityKind.Hauling;
     }
 
     private static Activity Pruned(Activity activity, RunInventory inventory, bool strict)

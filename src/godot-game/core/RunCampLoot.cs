@@ -35,6 +35,69 @@ internal static class RunCampLoot
         return Root(inventory: inventory, itemId: itemId) is RunInventory.Ground or RunInventory.CorpseEquipment;
     }
 
+    /// <summary>Gets every loot source (corpse and pile anchors, carcasses too) in ordinal ID order.</summary>
+    internal static ImmutableArray<RunWorld.Anchor> Sources(RunWorld world)
+    {
+        return [.. world.Anchors.Where(predicate: anchor => anchor.Kind is RunWorld.Access.Corpse
+                or RunWorld.Access.Pile).OrderBy(keySelector: anchor => anchor.Id, comparer: StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// Gets the item's DT-07 hauling category from configuration, the first matching rule winning: broken gear at
+    /// Condition 0, money, ammunition, usable combat gear (a weapon or armor), food, containers (a storage item worn on
+    /// the belt or backpack slot or carried with no slot) and clothing otherwise.
+    /// </summary>
+    internal static string Category(RunDefinitions definitions, RunInventory.Item item)
+    {
+        string id = item.DefinitionId;
+        if (item.Condition == 0)
+        {
+            return "broken-gear";
+        }
+
+        if (StringComparer.Ordinal.Equals(x: id, y: definitions.Camp.Jobs.MoneyItemId))
+        {
+            return "money";
+        }
+
+        if (RunCombatRefill.IsArrow(item: item))
+        {
+            return "ammunition";
+        }
+
+        if (definitions.Combat.Weapons.ContainsKey(key: id) || definitions.Combat.ArmorByItem.ContainsKey(key: id))
+        {
+            return "usable-combat-gear";
+        }
+
+        if (definitions.Food.ContainsKey(key: id))
+        {
+            return "food";
+        }
+
+        RunDefinitions.Item rule = definitions.Items[id];
+        return rule.Storage.HasValue && rule.Slot is null or "belt" or "backpack" ? "containers" : "clothing";
+    }
+
+    /// <summary>Gets the index of the item's category in the configured priority, or its length when absent.</summary>
+    internal static int Rank(RunDefinitions definitions, RunInventory.Item item)
+    {
+        ImmutableArray<string> priority = definitions.Camp.Jobs.Hauling.Priority;
+        int index = priority.IndexOf(item: Category(definitions: definitions, item: item),
+                equalityComparer: StringComparer.Ordinal);
+        return index < 0 ? priority.Length : index;
+    }
+
+    /// <summary>Gets the source's unclaimed items at any depth, ordered by category rank, then ID.</summary>
+    internal static ImmutableArray<RunInventory.Item> Available(RunInventory inventory, RunDefinitions definitions,
+            RunCampPeople.State people, string sourceId)
+    {
+        return [.. At(inventory: inventory, sourceId: sourceId)
+                .Where(predicate: item => !Claimed(inventory: inventory, people: people, itemId: item.Id))
+                .OrderBy(keySelector: item => Rank(definitions: definitions, item: item))
+                .ThenBy(keySelector: item => item.Id)];
+    }
+
     /// <summary>Gets every item at any depth of the source, in ascending ID.</summary>
     internal static ImmutableArray<RunInventory.Item> At(RunInventory inventory, string sourceId)
     {

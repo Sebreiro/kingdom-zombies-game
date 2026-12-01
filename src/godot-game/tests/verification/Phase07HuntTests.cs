@@ -280,6 +280,8 @@ public sealed class Phase07HuntTests
                 == stash + 2);
         Root(session: pair).Combat.LastArrowId.ShouldBe(expected: arrows + 1);
         MeatTotal(session: pair).ShouldBe(expected: total);
+        FirstDecider(hunter: Worker, hauler: Third);
+        FirstDecider(hunter: Third, hauler: Worker);
         PlayerTakesFirst();
         LeaseRace(afterPickup: false);
         LeaseRace(afterPickup: true);
@@ -358,7 +360,8 @@ public sealed class Phase07HuntTests
     /// reservation of one item with the given quantity.
     /// </summary>
     internal static void Record(FoundationSession session, string survivorId, RunCampPeople.ActivityKind kind,
-            string? target, int stage = 0, IEnumerable<long>? cargo = null, (long item, int quantity)? reserved = null)
+            string? target, int stage = 0, IEnumerable<long>? cargo = null, (long item, int quantity)? reserved = null,
+            decimal? decidedAt = null)
     {
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
@@ -373,6 +376,7 @@ public sealed class Phase07HuntTests
             JsonNode row = Phase07SafetyTests.ActivityRow(id: survivorId, kind: kind, target: target,
                     cargo: cargo ?? []);
             row["Stage"] = stage;
+            row["DecidedAt"] = decidedAt;
             activities.Add(item: row);
             if (reserved is { } claim)
             {
@@ -408,13 +412,14 @@ public sealed class Phase07HuntTests
         return first;
     }
 
-    /// <summary>Builds a direct-decision context over the current publication with an empty interval.</summary>
+    /// <summary>Builds a direct-decision context over the current publication and the next 1 000 ms.</summary>
     internal static RunCampPolicy.Context Context(FoundationSession session, bool night = false)
     {
         FoundationSession.RunPublication root = Root(session: session);
-        return new RunCampPolicy.Context(candidate: RunCampPolicy.Of(root: root), interval: new RunCamp.Interval(
-                previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions),
-                night: night, nightfallAt: null);
+        var interval = new RunCamp.Interval(previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds + 1000,
+                definitions: root.Definitions);
+        return new RunCampPolicy.Context(candidate: RunCampPolicy.Of(root: root), interval: interval, night: night,
+                nightfallAt: null);
     }
 
     /// <summary>Reads the survivor's population row.</summary>
@@ -989,6 +994,38 @@ public sealed class Phase07HuntTests
             MeatTotal(session: session).ShouldBe(expected: total);
             Stepped(session: session);
         }
+    }
+
+    /// <summary>
+    /// In the Step the rabbit dies, the first decider in ordinal survivor order claims its carcass meat (the hunter
+    /// reserves it, or the idle hauler does while the hunter collects nothing and idles); the meat reaches the stash
+    /// exactly once.
+    /// </summary>
+    private static void FirstDecider(string hunter, string hauler)
+    {
+        FoundationSession session = Hunting();
+        _ = Hunter(session: session, survivorId: hunter, x: 10_000);
+        Phase07ReservesTests.Place(session: session, survivorId: hauler, x: 30_000, role: "unassigned");
+        Park(session: session, keep: [hunter, hauler]);
+        long meat = Animal(session: session, id: Rabbit, species: "rabbit", x: 40_000);
+        int stash = RunStash.StashQuantity(inventory: session.Inventory, definitionId: Meat);
+        int total = MeatTotal(session: session);
+        Until(session: session, done: () => Phase07WildlifeTests.Animals(session: session).IsEmpty);
+        string first = StringComparer.Ordinal.Compare(x: hunter, y: hauler) < 0 ? hunter : hauler;
+        Reservations(session: session).ShouldBe(expected: [(meat, first, 2)]);
+        if (Phase07SafetyTests.Same(left: first, right: hauler))
+        {
+            RunCampPeople.Activity idle = Activity(session: session, survivorId: hunter);
+            (idle.Kind, idle.Cargo.IsEmpty).ShouldBe(expected: (RunCampPeople.ActivityKind.Idle, true));
+        }
+
+        Until(session: session, done: () => RunStash.StashQuantity(inventory: session.Inventory, definitionId: Meat)
+                == stash + 2);
+        string second = Phase07SafetyTests.Same(left: first, right: hunter) ? hauler : hunter;
+        Activity(session: session, survivorId: second).Cargo.ShouldBeEmpty();
+        Stepped(session: session);
+        RunStash.StashQuantity(inventory: session.Inventory, definitionId: Meat).ShouldBe(expected: stash + 2);
+        MeatTotal(session: session).ShouldBe(expected: total);
     }
 
     /// <summary>

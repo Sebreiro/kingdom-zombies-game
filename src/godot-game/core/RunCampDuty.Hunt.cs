@@ -28,7 +28,10 @@ internal static partial class RunCampDuty
             return definitions.Camp.Wildlife.DangerDistanceSubunits + ClearanceSubunits + StanceReachSubunits;
         }
 
-        /// <summary>Decides the survivor's hunt; null keeps its current activity.</summary>
+        /// <summary>
+        /// Decides the survivor's hunt; null keeps its current activity, and a zero-length Step decides nothing, so it
+        /// reserves, releases and moves nothing.
+        /// </summary>
         internal static RunCampPolicy.Outcome? Decide(RunCampPolicy.Context context, RunPopulation.Survivor survivor,
                 RunCampPeople.Activity activity)
         {
@@ -36,7 +39,7 @@ internal static partial class RunCampDuty
             ArgumentNullException.ThrowIfNull(argument: survivor);
             ArgumentNullException.ThrowIfNull(argument: activity);
             if (activity.Kind is not (RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Hunting
-                    or RunCampPeople.ActivityKind.Delivering))
+                    or RunCampPeople.ActivityKind.Delivering) || context.Interval.Now <= context.Interval.Previous)
             {
                 return null;
             }
