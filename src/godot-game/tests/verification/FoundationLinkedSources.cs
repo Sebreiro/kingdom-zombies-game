@@ -27,6 +27,7 @@ internal static class FoundationLinkedSources
         "src/godot-game/multiplayer-abstractions/SessionAdvertisement.cs",
         "src/godot-game/game/foundation/FoundationInput.cs",
         "src/godot-game/game/foundation/FoundationInventoryInteraction.cs",
+        "src/godot-game/game/foundation/FoundationCampInteraction.cs",
         "src/godot-game/game/foundation/FoundationHudState.cs",
         "src/godot-game/game/foundation/FoundationCampCopy.cs",
         "src/godot-game/game/foundation/FoundationCampAudio.cs",
