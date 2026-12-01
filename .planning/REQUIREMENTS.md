@@ -176,8 +176,8 @@ Source: Spec §§6.4, 7.1–7.3; A-06, A-10–A-16, A-26, A-28.
 Source: Spec §8; A-17–A-21.
 
 - [ ] **BUILD-01**: Players can pay workers to clear required trees and unlock reachable building sites without producing a wood resource.
-- [ ] **BUILD-02**: Players can build and upgrade the main building, walls, and towers through three tiers with completed-main-tier prerequisites.
-- [ ] **BUILD-03**: Accepted work orders commit once, preserve progress on interruption, and supply no completed benefits while a new frame remains unfinished.
+- [x] **BUILD-02**: Players can build and upgrade the main building, walls, and towers through three tiers with completed-main-tier prerequisites.
+- [x] **BUILD-03**: Accepted work orders commit once, preserve progress on interruption, and supply no completed benefits while a new frame remains unfinished.
 - [ ] **BUILD-04**: An old tier remains functional during an upgrade; valid construction, rebuild, and upgrade completion restores full destination-tier health at the original price/work quantity, while destruction retains the specified last-completed-tier behavior.
 - [ ] **BUILD-05**: One fixed repair fee of 50% of current-tier full build valuation, rounded up with a minimum of one and independent of missing health, buys worker repairs to full health including damage during that active order; no extra fee is charged, and damage after closure requires a new purchase.
 - [ ] **BUILD-06**: Players can rebuild a destroyed defense at its last completed tier while retaining useful inner walls.
@@ -458,8 +458,8 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | NPC-07 | Phase 7 | Pending |
 | NPC-08 | Phase 7 | Pending |
 | BUILD-01 | Phase 7 | Pending |
-| BUILD-02 | Phase 7 | Pending |
-| BUILD-03 | Phase 7 | Pending |
+| BUILD-02 | Phase 7 | Complete |
+| BUILD-03 | Phase 7 | Complete |
 | BUILD-04 | Phase 7 | Pending |
 | BUILD-05 | Phase 7 | Pending |
 | BUILD-06 | Phase 7 | Pending |
