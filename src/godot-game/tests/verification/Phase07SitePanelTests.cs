@@ -753,6 +753,50 @@ public sealed class Phase07SitePanelTests
         Sites.MainId(world: null).ShouldBeNull();
     }
 
+    /// <summary>
+    /// UA-6: on host and solo the site reach sentence replaces the stash sentence and the rest sentence follows
+    /// unchanged; without a reach the delivered stash sentence stays.
+    /// </summary>
+    [Fact]
+    public void SiteHint_HostAwayFromMain_ReplacesStashSentence()
+    {
+        (FoundationCoordinator solo, long _) = Ordinary();
+        solo.WorldHint(instructions: "I", reach: "Tower 1 (left) in reach (E).").ShouldBe(
+                expected: "I\nTower 1 (left) in reach (E). Safe to rest.");
+        solo.WorldHint(instructions: "I").ShouldBe(expected: "I\nShared stash out of reach. Safe to rest.");
+        Phase07CampTabTests.English().Format(id: Model.SiteHintCopy, arguments: [FoundationCampCopy.Argument.Label(
+                name: "site", value: "Tower 1 (left)")]).ShouldBe(expected: "Tower 1 (left) in reach (E).");
+    }
+
+    /// <summary>
+    /// C-02: across the camp window partials and the site panel, the single submit call and the single camp-scope
+    /// request each occur exactly once, both in FoundationCampWindow.cs.
+    /// </summary>
+    [Fact]
+    public void SiteSource_SubmitAndRequest_StaySingle()
+    {
+        string[] files = ["FoundationCampWindow.cs", "FoundationCampWindow.Food.cs", "FoundationCampWindow.People.cs",
+            "FoundationCampWindow.Main.cs", "FoundationSitePanel.cs"];
+        var counts = new Dictionary<string, (int Submit, int Request)>(comparer: StringComparer.Ordinal);
+        foreach (string file in files)
+        {
+            string path = Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/foundation", path3: file);
+            if (!File.Exists(path: path))
+            {
+                file.ShouldBe(expected: "FoundationCampWindow.Main.cs");
+                continue;
+            }
+
+            string text = File.ReadAllText(path: path);
+            counts[file] = (Occurrences(text: text, value: "SubmitRunAction("),
+                    Occurrences(text: text, value: "RequestRunCamp("));
+        }
+
+        counts.Values.Sum(selector: count => count.Submit).ShouldBe(expected: 1);
+        counts.Values.Sum(selector: count => count.Request).ShouldBe(expected: 1);
+        counts["FoundationCampWindow.cs"].ShouldBe(expected: (1, 1));
+    }
+
     private const string Owner = "survivor-01";
     private const string Tower = "left.tower.1";
     private const string Wall = "left.wall.1";
@@ -1054,6 +1098,19 @@ public sealed class Phase07SitePanelTests
         using var document = JsonDocument.Parse(json: "{\"Sites\":[" + string.Join(separator: ",", values: rows)
                 + "]}");
         return document.RootElement.Clone();
+    }
+
+    private static int Occurrences(string text, string value)
+    {
+        int count = 0;
+        for (int index = text.IndexOf(value: value, comparisonType: StringComparison.Ordinal); index >= 0;
+                index = text.IndexOf(value: value, startIndex: index + value.Length,
+                        comparisonType: StringComparison.Ordinal))
+        {
+            count++;
+        }
+
+        return count;
     }
 
     private static FoundationRunReadback Without(FoundationRunReadback readback, string scope)

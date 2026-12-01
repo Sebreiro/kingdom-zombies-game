@@ -459,6 +459,20 @@ internal static class EngineAccessPolicy
                 + "FoundationCampWindow|ShowJobs(DetailControls,bool)",
         "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
                 + "FoundationCampWindow|PlaceJob(JobControls,JobLine,float)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Open(Theme?)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Apply(View?,ImmutableArray<(string Id, string Label)>,bool,bool)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Selector(Controls,ImmutableArray<(string Id, string Label)>,bool,string?)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Line(Controls,string,string,int)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Bar(Controls,string,double,bool)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|OrderButton(Controls,Block)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Arrange(Controls,List<Control>)",
         "src/godot-game/game/foundation/FoundationAutomation.cs|KingdomZombies.Foundation.Foundation"
                 + "Automation|ClickWorld(Control,JsonElement,MainThreadGateway)",
         "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"

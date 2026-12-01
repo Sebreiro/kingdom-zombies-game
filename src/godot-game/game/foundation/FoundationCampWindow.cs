@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Proofs;
@@ -18,12 +19,29 @@ namespace KingdomZombies.Foundation;
 /// </summary>
 internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace, IDisposable
 {
-    public bool CapturesWorld => _model.Open || _inventory.CapturesWorld;
+    public bool CapturesWorld => _model.Open || _model.Site is not null || _inventory.CapturesWorld;
 
-    /// <summary>Routes E, I and Escape through the model; closed, the delivered workspace keeps its routes.</summary>
+    /// <summary>
+    /// Routes E, I and Escape through the model: the site panel's route first (UA-3: the main building, then a site,
+    /// then the Phase 6 nearby workspace), then the window's; closed, the delivered workspace keeps its routes.
+    /// </summary>
     public bool Handle(FoundationInput.WorkspaceCommand command)
     {
         _gateway.RequireThread();
+        switch (_model.DecideSite(command: command, workspaceOpen: !_model.Open && _inventory.CapturesWorld))
+        {
+            case Model.SiteRoute.Open:
+                return OpenSite();
+            case Model.SiteRoute.Consume:
+                return true;
+            case Model.SiteRoute.Close:
+                CloseSite(notice: null);
+                return true;
+            case Model.SiteRoute.Escape:
+                StepSite();
+                return true;
+        }
+
         switch (_model.Decide(command: command, workspaceOpen: !_model.Open && _inventory.CapturesWorld))
         {
             case Model.Route.Open:
@@ -49,6 +67,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     {
         _gateway.RequireThread();
         Release();
+        _site.Dispose();
         _art?.Dispose();
         _art = null;
     }
@@ -62,22 +81,36 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _inventory = inventory;
         _copy = copy;
         _layout = new FoundationCampLayout(gateway: gateway);
+        _site = new FoundationSitePanel(root: root, gateway: gateway, layout: _layout, copy: copy,
+                order: PlaceSiteOrder, choose: ChooseSite, toggle: ToggleSiteList, close: CloseFromSite);
     }
 
-    /// <summary>Gets the HUD Open inventory reason while the window captures input (UIC-12).</summary>
+    /// <summary>Gets the HUD Open inventory reason while the window or site panel captures input (UIC-12).</summary>
     internal string? CaptureReason => _model.CaptureId is { } id ? _copy.Text(id: id) : null;
 
-    /// <summary>Gets the world hint reach line while the window is closed at the main building (UA-6).</summary>
-    internal string? ReachHint => _model.ReachId is { } id ? _copy.Text(id: id) : null;
-
-    /// <summary>Gets the campWindow observation with the active tab's selection, quantity and feedback ID.</summary>
-    internal Model.Observation Observation => _model.Active switch
+    /// <summary>
+    /// Gets the world hint reach line while every panel is closed (UA-6): the main building, otherwise the nearest
+    /// site in reach by its label.
+    /// </summary>
+    internal string? ReachHint => _model.ReachId switch
     {
-        Model.Tab.Food => _model.Snapshot(food: _quote.Food, quantity: _quote.Quantity,
-                feedback: _foodView?.FeedbackId),
-        Model.Tab.People => _model.Snapshot(selected: _roster.Selected, feedback: _peopleView?.FeedbackId),
-        _ => _model.Snapshot(),
+        null => null,
+        Model.SiteHintCopy => SiteHint(),
+        { } id => _copy.Text(id: id),
     };
+
+    /// <summary>
+    /// Gets the campWindow observation: the open site panel's feedback ID, otherwise the active tab's selection,
+    /// quantity and feedback ID. The site, its list flag and the sites in reach are always recorded when set.
+    /// </summary>
+    internal Model.Observation Observation => _model.Site is not null
+            ? _model.Snapshot(feedback: _siteView?.FeedbackId) : _model.Active switch
+            {
+                Model.Tab.Food => _model.Snapshot(food: _quote.Food, quantity: _quote.Quantity,
+                        feedback: _foodView?.FeedbackId),
+                Model.Tab.People => _model.Snapshot(selected: _roster.Selected, feedback: _peopleView?.FeedbackId),
+                _ => _model.Snapshot(),
+            };
 
     /// <summary>
     /// Takes every raw event before world input. On Stash the delivered workspace steps it, and the window closes when
@@ -86,6 +119,17 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     internal bool Input(InputEvent input)
     {
         _gateway.RequireThread();
+        if (_model.Site is not null)
+        {
+            bool escape = input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape };
+            if (escape)
+            {
+                StepSite();
+            }
+
+            return escape;
+        }
+
         if (!_model.Open || _model.Active is Model.Tab.Stash)
         {
             bool handled = _inventory.Input(input: input);
@@ -144,12 +188,18 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             }
         }
 
+        ObserveSite(epoch: epoch, connected: connected);
         UpdateNotice(now: now);
     }
 
     internal void Release()
     {
         _gateway.RequireThread();
+        if (_model.Site is not null)
+        {
+            CloseSite(notice: null);
+        }
+
         _model.Reset();
         _quote.Reset();
         _roster.Reset();
@@ -166,6 +216,10 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     private readonly Model _model = new();
     private readonly FoundationCampQuote _quote = new();
     private readonly FoundationCampRoster _roster = new();
+    private readonly FoundationSitePanel _site;
+    private readonly FoundationCampSites _sites = new();
+    private FoundationCampSites.View? _siteView;
+    private string? _siteLabel;
     private FoundationRunReadback? _readback;
     private long _epoch;
     private FoundationInventoryArt? _art;
@@ -191,6 +245,11 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     /// <summary>Closes the whole window (Stash workspace, tab layer and model), then shows any notice.</summary>
     private void Close(string? notice)
     {
+        if (_model.Site is not null)
+        {
+            CloseSite(notice: null);
+        }
+
         _inventory.CloseCamp();
         RemoveLayer();
         _model.Close();
@@ -406,7 +465,8 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
     /// <summary>
     /// The single way out of the camp window (C-02; D-12: priced buttons submit directly, with no confirmation). It
-    /// submits only the visible terms of an accepting tab, tracks the receipt and refreshes the tab.
+    /// submits only the visible terms of an accepting tab, tracks the receipt and refreshes the surface of the tab:
+    /// the site panel while it is open, otherwise the active tab.
     /// </summary>
     private void Submit(Model.Tab tab, Model.Terms? terms)
     {
@@ -419,7 +479,14 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
                 request: terms.Request);
         Settle(outcome: _model.Track(tab: tab, terms: terms, receipt: receipt,
                 watermark: FoundationCampRoster.LastEvent(world: _readback?.World), now: _now));
-        UpdateTab();
+        if (_model.Site is not null)
+        {
+            UpdateSite();
+        }
+        else
+        {
+            UpdateTab();
+        }
     }
 
     /// <summary>An accepted sale resets the quantity, so the stock drop it causes is not shown as a clamp.</summary>
@@ -467,6 +534,186 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     private void CloseFromHeader()
     {
         Close(notice: null);
+    }
+
+    /// <summary>
+    /// Applies the site panel's access rules (AC-41) from the in-reach list of the local control's camp scope: an
+    /// epoch change, a disconnect, spectating or a cleared clearing closes it silently, and the open site leaving the
+    /// rows closes it with camp.access.site and its remembered label. While it stays open, a guest request resolves
+    /// and the panel updates. A malformed scope closes it with the recoverable-failure line (UIC-09).
+    /// </summary>
+    private void ObserveSite(long epoch, bool connected)
+    {
+        try
+        {
+            ImmutableArray<string>? sites = connected ? FoundationCampSites.InReach(readback: _readback,
+                    epoch: epoch, survivor: _coordinator()?.LocalRunControl?.survivorId) : null;
+            bool cleared = _model.Site is { } open && FoundationCampSites.Cleared(world: _readback?.World, site: open);
+            string label = _siteLabel ?? _model.Site ?? "";
+            Model.Closing closing = _model.ObserveSites(sites: sites, cleared: cleared, epoch: epoch,
+                    connected: connected);
+            if (closing is Model.Closing.Silent)
+            {
+                CloseSite(notice: null);
+            }
+            else if (closing is Model.Closing.AccessLost)
+            {
+                CloseSite(notice: _copy.Format(id: Model.SiteAccessCopy, arguments: [FoundationCampCopy.Argument
+                        .Label(name: "site", value: label)]));
+            }
+            else if (_model.Site is not null)
+            {
+                _ = _model.Resolve(feedback: _readback?.Feedback, now: _now);
+                UpdateSite();
+            }
+        }
+        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
+                or InvalidOperationException)
+        {
+            if (_model.Site is not null)
+            {
+                CloseSite(notice: _copy.Text(id: Model.UnavailableCopy));
+            }
+
+            _ = _model.ObserveSites(sites: null, cleared: false, epoch: epoch, connected: false);
+        }
+    }
+
+    /// <summary>Opens the site panel on the nearest site in reach (UA-3) with a fresh event watermark.</summary>
+    private bool OpenSite()
+    {
+        if (!_model.ShowSite(epoch: _epoch))
+        {
+            return false;
+        }
+
+        _sites.Reset();
+        _siteView = null;
+        _siteLabel = null;
+        _art ??= new FoundationInventoryArt(gateway: _gateway);
+        _site.Open(theme: _art.Theme);
+        UpdateSite();
+        return true;
+    }
+
+    /// <summary>Closes the site panel and its model state, then shows any notice in the HUD notice slot.</summary>
+    private void CloseSite(string? notice)
+    {
+        _site.Close();
+        _model.CloseSite();
+        _sites.Reset();
+        _siteView = null;
+        _siteLabel = null;
+        if (notice is not null)
+        {
+            ShowNotice(text: notice);
+        }
+    }
+
+    private void CloseFromSite()
+    {
+        CloseSite(notice: null);
+    }
+
+    /// <summary>Steps Escape on the site panel: leave the site list first, then close the panel (E168).</summary>
+    private void StepSite()
+    {
+        if (_model.SiteStep() is Model.EscapeStep.LeaveList)
+        {
+            ToggleSiteList();
+            return;
+        }
+
+        CloseSite(notice: null);
+    }
+
+    /// <summary>Switches the panel to another site in reach (UIC-19); a new site gets a fresh watermark.</summary>
+    private void ChooseSite(string id)
+    {
+        _model.Dismiss(tab: Model.Tab.Main);
+        _sites.Dismiss();
+        if (!_model.Sites.Contains(item: id, equalityComparer: StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        bool change = !StringComparer.Ordinal.Equals(x: _model.Site, y: id);
+        _model.ChooseSite(id: id);
+        if (change)
+        {
+            _sites.Reset();
+            _siteView = null;
+            _siteLabel = null;
+        }
+
+        UpdateSite();
+    }
+
+    private void ToggleSiteList()
+    {
+        _model.Dismiss(tab: Model.Tab.Main);
+        _sites.Dismiss();
+        _model.ToggleSiteList();
+        UpdateSite();
+    }
+
+    /// <summary>Submits exactly the visible priced block of the open site (D-12: no confirmation).</summary>
+    private void PlaceSiteOrder(string kind)
+    {
+        _model.Dismiss(tab: Model.Tab.Main);
+        _sites.Dismiss();
+        if (_siteView is { } view)
+        {
+            Submit(tab: Model.Tab.Main, terms: FoundationCampSites.Order(view: view, kind: kind));
+        }
+    }
+
+    /// <summary>
+    /// Builds the open site's view from the latest readback and applies it to the panel, with the in-reach sites as
+    /// selector choices. Without the scope, the survivor or the world, the panel shows its opening line (UIC-04).
+    /// </summary>
+    private void UpdateSite()
+    {
+        if (_model.Site is not { } site)
+        {
+            return;
+        }
+
+        try
+        {
+            _sites.Open(watermark: FoundationCampRoster.LastEvent(world: _readback?.World));
+            FoundationCampSites.View? view = !_model.SitePending && _readback is { World: { } world } readback
+                    && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,
+                            readback: readback, epoch: _epoch, survivor: survivor, generation: _epoch, site: site,
+                            result: _model.Result(tab: Model.Tab.Main, now: _now), inFlight: _model.InFlight,
+                            now: _now) : null;
+            _siteView = view;
+            _siteLabel = view?.Title ?? _siteLabel;
+            ImmutableArray<(string Id, string Label)> choices = _readback?.World is { } labels
+                    ? [.. _model.Sites.Select(selector: id => (id, FoundationCampRoster.SiteLabel(copy: _copy,
+                            world: labels, siteId: id)))] : [];
+            _site.Apply(view: view, choices: choices, list: _model.SiteList, pending: view is null);
+        }
+        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
+                or InvalidOperationException)
+        {
+            CloseSite(notice: _copy.Text(id: Model.UnavailableCopy));
+        }
+    }
+
+    /// <summary>Formats the site reach hint with the nearest in-reach site's label (UA-6).</summary>
+    private string? SiteHint()
+    {
+        try
+        {
+            return _readback?.World is { } world && !_model.Sites.IsEmpty ? _copy.Format(id: Model.SiteHintCopy,
+                    arguments: [FoundationCampCopy.Argument.Label(name: "site", value: FoundationCampRoster
+                            .SiteLabel(copy: _copy, world: world, siteId: _model.Sites[0]))]) : null;
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
     }
 
     private void RemoveLayer()
