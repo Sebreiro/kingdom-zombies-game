@@ -33,6 +33,13 @@ internal static partial class RunCombatFixture
     /// <summary>
     /// Fires one production hostile arrow from a named bow-armed stand-in at the middle of a named living defense. The
     /// fixture never edits a defense, health or the world itself: all damage comes from the production arrow.
+    /// Access is checked before the request is read: no fixture mode, a non-local binding or a non-positive sequence
+    /// is AccessLost, and a Phase 6 mode is Unavailable. The request must be an object with exactly one string
+    /// Attacker and one string Target that pass RunCamp.ValidId; other members, such as the automation envelope's
+    /// action, sequence and nonce, are ignored. The attacker must be a living hostile holding IT-07 in either hand and
+    /// the target a living RunWorld.Defense, both matched ordinally; anything else is InvalidAction. Validation runs
+    /// before the production attack fence, so a retry after the target is destroyed reports InvalidAction and changes
+    /// nothing, and no path applies damage twice. Bow and ammunition statuses are RunCombat.Prepare's own results.
     /// </summary>
     internal static (string status, bool replayed) TriggerStructure(FoundationSession session,
             FoundationSession.RunPublication root, RunItemActions.Controller controller, long sequence,
@@ -48,27 +55,15 @@ internal static partial class RunCombatFixture
             return ("Unavailable", false);
         }
 
-        if (ReadStructureRequest(request: request) is not { } names)
-        {
-            return ("InvalidAction", false);
-        }
-
-        RunPopulation.Survivor? attacker = root.Population.Survivors.FirstOrDefault(predicate: survivor =>
-                StringComparer.Ordinal.Equals(x: survivor.Id, y: names.attacker));
-        if (attacker is not { Hostile: true, Health: > 0 })
-        {
-            return ("InvalidAction", false);
-        }
-
-        RunWorld.Defense? target = root.World.Defenses.Cast<RunWorld.Defense?>().FirstOrDefault(predicate: defense =>
-                StringComparer.Ordinal.Equals(x: defense?.Id, y: names.target));
-        if (target is not { Living: true } defended)
+        if (ReadStructureRequest(request: request) is not { } names
+                || StructureAttacker(root: root, id: names.attacker) is not { } attacker
+                || StructureTarget(root: root, id: names.target) is not { } target)
         {
             return ("InvalidAction", false);
         }
 
         RunCombat.Outcome outcome = session.AttackUncontrolled(survivorId: attacker.Id, sequence: sequence,
-                aim: new RunCombat.Aim(x: defended.Contact.X, y: defended.Contact.Y + StructureAimHeight));
+                aim: new RunCombat.Aim(x: target.Contact.X, y: target.Contact.Y + StructureAimHeight));
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 
@@ -143,15 +138,49 @@ internal static partial class RunCombatFixture
 
     private static (string attacker, string target)? ReadStructureRequest(JsonElement request)
     {
-        if (request.ValueKind is not JsonValueKind.Object
-                || !request.TryGetProperty(propertyName: "Attacker", value: out JsonElement attacker)
-                || !request.TryGetProperty(propertyName: "Target", value: out JsonElement target)
-                || attacker.ValueKind is not JsonValueKind.String || target.ValueKind is not JsonValueKind.String)
+        if (request.ValueKind is not JsonValueKind.Object)
         {
             return null;
         }
 
-        return (attacker.GetString() ?? string.Empty, target.GetString() ?? string.Empty);
+        string? attacker = null;
+        string? target = null;
+        int attackers = 0;
+        int targets = 0;
+        foreach (JsonProperty member in request.EnumerateObject())
+        {
+            if (member.NameEquals(text: "Attacker"))
+            {
+                attackers++;
+                attacker = member.Value.ValueKind is JsonValueKind.String ? member.Value.GetString() : null;
+            }
+            else if (member.NameEquals(text: "Target"))
+            {
+                targets++;
+                target = member.Value.ValueKind is JsonValueKind.String ? member.Value.GetString() : null;
+            }
+        }
+
+        return attackers == 1 && targets == 1 && attacker is not null && target is not null
+                && RunCamp.ValidId(id: attacker) && RunCamp.ValidId(id: target) ? (attacker, target) : null;
+    }
+
+    private static RunPopulation.Survivor? StructureAttacker(FoundationSession.RunPublication root, string id)
+    {
+        RunPopulation.Survivor? attacker = root.Population.Survivors.FirstOrDefault(predicate: survivor =>
+                StringComparer.Ordinal.Equals(x: survivor.Id, y: id));
+        return attacker is { Hostile: true, Health: > 0 }
+                && (root.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand") is { DefinitionId: "IT-07" }
+                        || root.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand")
+                                is { DefinitionId: "IT-07" })
+                ? attacker : null;
+    }
+
+    private static RunWorld.Defense? StructureTarget(FoundationSession.RunPublication root, string id)
+    {
+        RunWorld.Defense? target = root.World.Defenses.Cast<RunWorld.Defense?>().FirstOrDefault(predicate: defense =>
+                StringComparer.Ordinal.Equals(x: defense?.Id, y: id));
+        return target is { Living: true } ? target : null;
     }
 }
 #endif

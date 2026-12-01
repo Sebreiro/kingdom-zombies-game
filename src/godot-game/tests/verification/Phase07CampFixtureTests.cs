@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using KingdomZombies.Core;
 using KingdomZombies.Foundation;
 using Shouldly;
@@ -297,7 +299,168 @@ public sealed class Phase07CampFixtureTests
         }
     }
 
+    /// <summary>Every malformed request shape is InvalidAction with no revision, arrow or ammunition change.</summary>
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    [InlineData("""{"Target":"fixture.camp.target-wall"}""")]
+    [InlineData("""{"Attacker":"fixture.camp.ranged"}""")]
+    [InlineData("""{"Attacker":7,"Target":"fixture.camp.target-wall"}""")]
+    [InlineData("""{"Attacker":"fixture.camp.ranged","Target":null}""")]
+    [InlineData("""{"Attacker":"fixture.camp.ranged","Target":"WALL","Target":"WALL"}""")]
+    [InlineData("""{"attacker":"fixture.camp.ranged","target":"fixture.camp.target-wall"}""")]
+    [InlineData("""{"Attacker":" ","Target":"fixture.camp.target-wall"}""")]
+    [InlineData("""{"Attacker":"LONG","Target":"fixture.camp.target-wall"}""")]
+    public void StructureAttack_MalformedRequest_RejectsWithoutChange(string text)
+    {
+        FoundationSession session = Armed();
+        string json = text.Replace(oldValue: "LONG", newValue: new string(c: 'a', count: 129),
+                comparisonType: StringComparison.Ordinal)
+                .Replace(oldValue: "WALL", newValue: TargetWall, comparisonType: StringComparison.Ordinal);
+        using var document = JsonDocument.Parse(json: json);
+        Unchanged(session: session, act: () => Dispatch(session: session, request: document.RootElement,
+                sequence: 1));
+    }
+
+    /// <summary>The automation envelope's action, sequence and nonce members are ignored.</summary>
+    [Fact]
+    public void StructureAttack_AutomationEnvelope_IgnoresExtraMembers()
+    {
+        FoundationSession session = Armed();
+        long revision = session.Snapshot.Revision;
+        JsonElement request = JsonSerializer.SerializeToElement(value: new Dictionary<string, object>(
+                comparer: StringComparer.Ordinal)
+        {
+            ["action"] = "fixture-structure-attack",
+            ["sequence"] = 1,
+            ["nonce"] = "fixture-nonce-1",
+            ["Attacker"] = RunCombatFixture.CampRanged,
+            ["Target"] = TargetWall,
+        });
+        Dispatch(session: session, request: request, sequence: 1).ShouldBe(expected: ("Accepted", false,
+                revision + 1));
+        Root(session: session).Combat.Arrows.ShouldHaveSingleItem().SourceId
+                .ShouldBe(expected: RunCombatFixture.CampRanged);
+    }
+
+    /// <summary>Unarmed, ordinary or lookalike attackers and unbuilt, broken, anchor or unknown targets fail.</summary>
+    [Theory]
+    [InlineData(RunCombatFixture.CampMelee, TargetWall)]
+    [InlineData("survivor-02", TargetWall)]
+    [InlineData("fixture.camp.rаnged", TargetWall)]
+    [InlineData(RunCombatFixture.CampRanged, "left.wall.1")]
+    [InlineData(RunCombatFixture.CampRanged, BrokenWall)]
+    [InlineData(RunCombatFixture.CampRanged, RunWorld.StashId)]
+    [InlineData(RunCombatFixture.CampRanged, "fixture.camp.unknown")]
+    public void StructureAttack_IneligibleAttackerOrTarget_RejectsWithoutChange(string attacker, string target)
+    {
+        FoundationSession session = Armed();
+        AddDefense(session: session, id: BrokenWall, x: -30_000, isWall: true, health: 0, living: false);
+        Unchanged(session: session, act: () => Strike(session: session, attacker: attacker, target: target,
+                sequence: 1));
+    }
+
+    /// <summary>Ordinary, guest, stale and Phase 6 requests stop at the access guards without a change.</summary>
+    [Fact]
+    public void StructureAttack_AccessGuards_RejectBeforeReadingRequest()
+    {
+        FoundationSession ordinary = Phase06MeleeTests.Start();
+        long revision = ordinary.Snapshot.Revision;
+        Strike(session: ordinary, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 1)
+                .ShouldBe(expected: ("AccessLost", false, revision));
+        FoundationSession session = Armed();
+        revision = session.Snapshot.Revision;
+        JsonElement request = JsonSerializer.SerializeToElement(value: new
+        {
+            Attacker = RunCombatFixture.CampRanged,
+            Target = TargetWall,
+        });
+        var guest = new RunItemActions.Controller(sessionId: session.Snapshot.SessionId, bindingId: "guest-2",
+                generation: 1);
+        RunCombatFixture.TriggerStructure(session: session, root: Root(session: session), controller: guest,
+                sequence: 1, request: request).ShouldBe(expected: ("AccessLost", false));
+        Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 0)
+                .ShouldBe(expected: ("StaleRequest", false, revision));
+        session.Snapshot.Revision.ShouldBe(expected: revision);
+        Root(session: session).Combat.Arrows.ShouldBeEmpty();
+        FoundationSession field = RunCombatFixture.Create(mode: "field", sessionId: "combat", playerId: "host",
+                actorId: "actor", definitions: RunDefinitions.Default);
+        long fieldRevision = field.Snapshot.Revision;
+        Strike(session: field, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 1)
+                .ShouldBe(expected: ("Unavailable", false, fieldRevision));
+    }
+
+    /// <summary>Two concurrent dispatches with one key launch one arrow and replay one result.</summary>
+    [Fact]
+    public async Task StructureAttack_DuplicateDispatch_ResolvesOnce()
+    {
+        FoundationSession session = Armed();
+        long revision = session.Snapshot.Revision;
+        Task<(string status, bool replayed, long revision)> first = Task.Run(function: () => Strike(
+                session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 1));
+        Task<(string status, bool replayed, long revision)> second = Task.Run(function: () => Strike(
+                session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 1));
+        (string status, bool replayed, long revision)[] results = await Task.WhenAll(first, second);
+        results.All(predicate: reply => reply.status is "Accepted").ShouldBeTrue();
+        results.Count(predicate: reply => reply.replayed).ShouldBe(expected: 1);
+        session.Snapshot.Revision.ShouldBe(expected: revision + 1);
+        Root(session: session).Combat.Arrows.Length.ShouldBe(expected: 1);
+        Ammo(session: session).ShouldBe(expected: session.Definitions.Items["IT-02"].MaxStack - 1);
+    }
+
+    /// <summary>A shot inside the bow interval is the production Cooldown; after it the next one is accepted.</summary>
+    [Fact]
+    public void StructureAttack_RepeatedShots_FollowProductionCooldown()
+    {
+        FoundationSession session = Armed();
+        int stack = session.Definitions.Items["IT-02"].MaxStack;
+        Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 1).status
+                .ShouldBe(expected: "Accepted");
+        long arrow = Root(session: session).Combat.LastArrowId;
+        Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 2).status
+                .ShouldBe(expected: "Cooldown");
+        Root(session: session).Combat.LastArrowId.ShouldBe(expected: arrow);
+        Root(session: session).Combat.Arrows.Length.ShouldBe(expected: 1);
+        Ammo(session: session).ShouldBe(expected: stack - 1);
+        session.Step(elapsedMilliseconds: decimal.ToInt64(
+                d: session.Definitions.Combat.Weapons["IT-07"].Interval));
+        Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 3).status
+                .ShouldBe(expected: "Accepted");
+        Root(session: session).Combat.LastArrowId.ShouldBe(expected: arrow + 1);
+        Ammo(session: session).ShouldBe(expected: stack - 2);
+    }
+
+    /// <summary>A tower impact joined with its launched arrow names the ranged stand-in as the attacker.</summary>
+    [Fact]
+    public void StructureAttack_TowerTarget_RecordsAttackerImpact()
+    {
+        FoundationSession session = Camp(mode: "camp-breach");
+        RunDefinitions definitions = session.Definitions;
+        decimal health = definitions.Camp.Structures.Tier(kind: RunCampDefinitions.StructureKind.Tower, tier: 1)
+                .MaximumHealth;
+        AddDefense(session: session, id: TargetTower, x: Site(sites: definitions.Camp.Sites.Towers,
+                side: RunCampDefinitions.Side.Right, ordinal: 1), isWall: false, health: health);
+        Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetTower, sequence: 1).status
+                .ShouldBe(expected: "Accepted");
+        ImmutableArray<RunProjectiles.Arrow> launched = Root(session: session).Combat.Arrows;
+        launched.ShouldHaveSingleItem().SourceId.ShouldBe(expected: RunCombatFixture.CampRanged);
+        session.ReadRunPublic().ShouldNotBeNull().world.GetProperty(propertyName: "Arrows").EnumerateArray()
+                .Single().GetProperty(propertyName: "Id").GetInt64().ShouldBe(expected: launched[0].Id);
+        session.Step(elapsedMilliseconds: 1000);
+        FoundationSession.RunPublication after = Root(session: session);
+        RunProjectiles.Impact impact = after.Combat.Impacts.Single(predicate: row =>
+                row.Kind == RunProjectiles.Kind.Defense
+                        && StringComparer.Ordinal.Equals(x: row.TargetId, y: TargetTower));
+        impact.ArrowId.ShouldBe(expected: launched[0].Id);
+        launched.Single(predicate: row => row.Id == impact.ArrowId).SourceId
+                .ShouldBe(expected: RunCombatFixture.CampRanged);
+        (health - Defense(root: after, id: TargetTower).Health)
+                .ShouldBe(expected: definitions.Combat.Weapons["IT-07"].Damage);
+    }
+
     private const string TargetWall = "fixture.camp.target-wall";
+    private const string TargetTower = "fixture.camp.target-tower";
+    private const string BrokenWall = "fixture.camp.broken-wall";
     private const string FixturePrefix = "fixture.";
 
     private static readonly string[] _modes = ["camp", "camp-breach", "camp-portal"];
@@ -348,6 +511,35 @@ public sealed class Phase07CampFixtureTests
                         .MaximumHealth);
         Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 1).status
                 .ShouldBe(expected: "Accepted");
+    }
+
+    private static FoundationSession Armed()
+    {
+        FoundationSession session = Camp(mode: "camp");
+        RunDefinitions definitions = session.Definitions;
+        AddDefense(session: session, id: TargetWall, x: Site(sites: definitions.Camp.Sites.Walls,
+                side: RunCampDefinitions.Side.Left, ordinal: 1), isWall: true,
+                health: definitions.Camp.Structures.Tier(kind: RunCampDefinitions.StructureKind.Wall, tier: 1)
+                        .MaximumHealth);
+        return session;
+    }
+
+    private static void Unchanged(FoundationSession session,
+            Func<(string status, bool replayed, long revision)> act)
+    {
+        long revision = session.Snapshot.Revision;
+        int ammo = Ammo(session: session);
+        act().ShouldBe(expected: ("InvalidAction", false, revision));
+        session.Snapshot.Revision.ShouldBe(expected: revision);
+        Root(session: session).Combat.Arrows.ShouldBeEmpty();
+        Root(session: session).Combat.LastArrowId.ShouldBe(expected: 0);
+        Ammo(session: session).ShouldBe(expected: ammo);
+        ammo.ShouldBe(expected: session.Definitions.Items["IT-02"].MaxStack);
+    }
+
+    private static int Ammo(FoundationSession session)
+    {
+        return Held(root: Root(session: session), owner: RunCombatFixture.CampRanged, slot: "right-hand").quantity;
     }
 
     private static FoundationSession.RunPublication Root(FoundationSession session)
