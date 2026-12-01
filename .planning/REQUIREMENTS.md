@@ -156,7 +156,7 @@ Source: Spec §6; A-28–A-30.
 - [x] **ECON-02**: Players can sell only actual shared-stash food, receiving physical proceeds in that stash rather than an automatic carried wallet.
 - [ ] **ECON-03**: Gatherers collect finite plant food into real inventories, with each plant refilled to its configured limit once per dawn.
 - [ ] **ECON-04**: Hunters consume real ammunition to hunt rabbits and deer and collect their existing meat inventory.
-- [ ] **ECON-05**: Wildlife batches respect daily identities and living caps while preserving animals left from earlier days.
+- [x] **ECON-05**: Wildlife batches respect daily identities and living caps while preserving animals left from earlier days.
 
 ### Recruitment, roles, and logistics
 
@@ -448,7 +448,7 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | ECON-02 | Phase 7 | Complete |
 | ECON-03 | Phase 7 | Pending |
 | ECON-04 | Phase 7 | Pending |
-| ECON-05 | Phase 7 | Pending |
+| ECON-05 | Phase 7 | Complete |
 | NPC-01 | Phase 7 | Pending |
 | NPC-02 | Phase 7 | Pending |
 | NPC-03 | Phase 7 | Pending |

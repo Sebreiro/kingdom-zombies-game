@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 22
+open_count: 23
 waived_count: 0
 fixed_count: 26
-total_count: 48
-last_updated: 2026-12-01T15:07:32.694Z
+total_count: 49
+last_updated: 2026-12-01T15:39:02.876Z
 ---
 
 # Broken Windows Ledger
@@ -63,6 +63,7 @@ last_updated: 2026-12-01T15:07:32.694Z
 | 46 | 07 | deviation | src/godot-game/core/RunCampPolicy.cs |  | 07-10: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); SafetyTracer_DistantThreat_LeavesTheWorkerAlone follows the 2026-12-01 orchestrator amendment (worker at +50 000 inside right.clearing.1 with a seeded Clearing order, stand-in at +62 001, 12.001 u from both) instead of the plan's +30 000/+42 001 seed; flee transitions keep a record only when needed (an Idle survivor without cargo or record gets none). | open |  | 2026-12-01T14:42:12.443Z |  |
 | 47 | 07 | stub | src/godot-game/core/RunCampDuty.Build.cs |  | 07-10: the six RunCampDuty hooks (Roles 07-14, Upkeep 07-15, Gather 07-16, Hunt and Haul 07-19, Build 07-22) decide null and Act returns the frame unchanged by design until their owner plans fill them. | open |  | 2026-12-01T14:42:16.324Z |  |
 | 48 | 07 | deviation | src/godot-game/tests/verification/Phase07CampFixtureTests.cs |  | 07-11: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); theory InlineData strings kept ASCII and at most 50 characters (xUnit truncates longer display arguments with a non-ASCII ellipsis and basic.pure TEST_RESULT_MEMBERSHIP then fails, --pr 88bce6cf), so malformed requests use @R/@W/@L tokens and the Cyrillic lookalike attacker is built at run time; StructureAttack_DuplicateDispatch_ResolvesOnce is async Task (Phase06_E130 pattern), so the plan's void-anchored Task 3 grep counts 6 of 7. | open |  | 2026-12-01T15:07:32.694Z |  |
+| 49 | 07 | deviation | src/godot-game/tests/verification/Phase07WildlifeTests.cs |  | 07-12: tdd=true Tasks 2 and 3 committed their tests with the implementation (no separate RED commit; the hooked strict build rejects tests that do not compile); MintStacks mints before drawing X, so an overflow-skipped addition consumes no wildlife draw; the animal arrow box (±250 x 1 000 subunits) is assumed from the character box because DT-08 authors no animal size. | open |  | 2026-12-01T15:39:02.876Z |  |
 
 ````json
 [
@@ -687,6 +688,19 @@ last_updated: 2026-12-01T15:07:32.694Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T15:07:32.694Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 49,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/tests/verification/Phase07WildlifeTests.cs",
+    "line": null,
+    "description": "07-12: tdd=true Tasks 2 and 3 committed their tests with the implementation (no separate RED commit; the hooked strict build rejects tests that do not compile); MintStacks mints before drawing X, so an overflow-skipped addition consumes no wildlife draw; the animal arrow box (±250 x 1 000 subunits) is assumed from the character box because DT-08 authors no animal size.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T15:39:02.876Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
