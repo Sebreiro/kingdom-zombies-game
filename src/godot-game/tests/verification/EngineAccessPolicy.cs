@@ -357,6 +357,24 @@ internal static class EngineAccessPolicy
                 + "dationAppearanceAssets|SpriteTexture(JsonElement,string,string,string,string)",
         "src/godot-game/game/foundation/FoundationCampCopy.Load.cs|KingdomZombies.Foundation."
                 + "FoundationCampCopy|Load(MainThreadGateway)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Load(MainThreadGateway)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|ReadDocument(MainThreadGateway,string)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|ReadSample(MainThreadGateway,Sample,Bank)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Observe(FoundationRunReadback?,Node)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Start(Play,Node)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Reset()",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Dispose()",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Reap()",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Stop(long)",
         "src/godot-game/game/foundation/FoundationAutomation.cs|KingdomZombies.Foundation.Foundation"
                 + "Automation|ClickWorld(Control,JsonElement,MainThreadGateway)",
         "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"

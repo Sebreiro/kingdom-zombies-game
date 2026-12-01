@@ -22,6 +22,7 @@ public sealed partial class FoundationRoot : Control
                 controlVisible: () => _spectator.State.CanDrive);
         _inventory = new FoundationInventoryWorkspace(root: this, gateway: _gateway, coordinator: () => _coordinator);
         _campCopy = FoundationCampCopy.Load(gateway: _gateway);
+        _campAudio = FoundationCampAudio.Load(gateway: _gateway);
         _hud = new FoundationHud(root: this, gateway: _gateway, copy: _campCopy, open: () =>
         {
             if (_inventory.Handle(command: FoundationInput.WorkspaceCommand.Inventory))
@@ -184,7 +185,7 @@ public sealed partial class FoundationRoot : Control
                 inventorySlots: _inventory.VisibleSlotCount,
                 nearby: (_inventory.ExternalKind, _inventory.ExternalPage),
                 inventoryDetails: _inventory.FocusDetailsVisible, hud: _hud.Current, spectator: _spectator.State,
-                itemPress: _inventory.LastPress);
+                itemPress: _inventory.LastPress, clock: _hud.Clock, cues: _campAudio.Played);
         Observe();
     }
 
@@ -194,6 +195,7 @@ public sealed partial class FoundationRoot : Control
         _gateway.RequireThread();
         _inventory.Dispose();
         _hud.Dispose();
+        _campAudio.Dispose();
         _spectator.Dispose();
         _worldInput.Dispose();
         _appearance?.Dispose();
@@ -225,6 +227,7 @@ public sealed partial class FoundationRoot : Control
     private readonly FoundationWorldInput _worldInput;
     private readonly FoundationInventoryWorkspace _inventory;
     private readonly FoundationCampCopy _campCopy;
+    private readonly FoundationCampAudio _campAudio;
     private readonly FoundationHud _hud;
     private readonly FoundationSpectatorPanel _spectator;
     private FoundationCoordinator? _coordinator;
@@ -415,6 +418,7 @@ public sealed partial class FoundationRoot : Control
                 hosting: _runtime.Hosting, waitingForHost: _coordinator.WaitingForHost, gateway: _gateway);
         _hud.Observe(readback: readback, coordinator: _coordinator, browsing: _inventory.CapturesWorld,
                 now: _runtime.NowMilliseconds, visible: _spectator.State.CanDrive);
+        _campAudio.Observe(readback: readback, parent: this);
         Label hint = GetNode<Label>(path: "Hint");
         hint.Text = _coordinator.WorldHint(instructions: hint.Text);
         hint.Visible = _spectator.State.CanDrive && WorkspaceInput?.CapturesWorld != true;
@@ -457,6 +461,7 @@ public sealed partial class FoundationRoot : Control
         _gateway.RequireThread();
         _inventory.Release();
         _hud.Hide();
+        _campAudio.Reset();
         _spectator.Reset();
         _worldInput.DetachWorld();
         _appearance?.Dispose();
