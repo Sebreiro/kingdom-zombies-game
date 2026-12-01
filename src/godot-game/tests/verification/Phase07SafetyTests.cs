@@ -61,12 +61,18 @@ public sealed class Phase07SafetyTests
         Position(session: session, id: "hostile-1").ShouldBe(expected: 40_000);
     }
 
-    /// <summary>A stand-in over 12 u from a clearing worker leaves it, its order and its claims alone.</summary>
+    /// <summary>
+    /// A stand-in over 12 u from a clearing worker leaves it, its order and its claims alone. The worker stands within
+    /// the clearing's reach, so its seeded record is the working stage (Stage 1) the dispatcher keeps it at.
+    /// </summary>
     [Fact]
     public void SafetyTracer_DistantThreat_LeavesTheWorkerAlone()
     {
         FoundationSession session = Camp();
         _ = SeedWorker(session: session, x: 50_000, order: true);
+        Seed(session: session, edit: root => Activities(root: root).Single(predicate: row => Same(
+                left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: Worker))
+                .ShouldNotBeNull()["Stage"] = 1);
         Threat(session: session, id: "hostile-1", x: 62_001);
         RunCampPeople.State seeded = Root(session: session).Camp.People;
         for (int step = 0; step < 5; step++)
