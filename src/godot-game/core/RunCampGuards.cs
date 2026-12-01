@@ -35,7 +35,9 @@ internal static class RunCampGuards
 
     /// <summary>
     /// Lists the guard mounts of every structure that fields archers, in ordinal slot ID order: each socket of a
-    /// tower whose same-ID Defense row is Completed and Living and whose completed tier is 1 to 3.
+    /// tower whose same-ID Defense row is Completed and Living and whose completed tier is 1 to 3, and each DT-11
+    /// attachment of a Main structure whose completed tier reaches the configured main tier and whose Defense row is
+    /// Completed and Living.
     /// </summary>
     internal static ImmutableArray<Mount> Mounts(RunCampSites.State sites, RunWorld world, RunDefinitions definitions)
     {
@@ -54,6 +56,11 @@ internal static class RunCampGuards
                     && structure.CompletedTier is >= 1 and <= RunCampSites.HighestTier)
             {
                 mounts.AddRange(collection: TowerMounts(structure: structure, definitions: definitions));
+            }
+            else if (structure.Kind == RunCampSites.SiteKind.Main
+                    && structure.CompletedTier >= definitions.Camp.Guards.MainAttachments.CompletedMainTier)
+            {
+                mounts.AddRange(collection: MainMounts(structure: structure, definitions: definitions));
             }
         }
 
@@ -346,6 +353,31 @@ internal static class RunCampGuards
         return guards.Sockets[tier.Id].Select(selector: socket => Place(
                 slotId: SlotId(structureId: structure.Id, socketId: socket.Id), structureId: structure.Id,
                 postX: structure.X, anchor: anchor, socket: socket, profile: profile));
+    }
+
+    /// <summary>
+    /// Places the completed main building's DT-11 attachments (C-07 attachment half). Each attachment is a platform
+    /// of the profile-tier tower frame at its authored position; the main frame's centre is the mean of the platform
+    /// anchors (the positions sit symmetrically around it), so each post lies at the main x plus the anchor offset
+    /// from that centre. The archer comes from the platform tier's first socket, measured from the platform anchor.
+    /// Attachments have no Defense row and share the main building's health.
+    /// </summary>
+    private static IEnumerable<Mount> MainMounts(RunCampSites.Structure structure, RunDefinitions definitions)
+    {
+        RunCampDefinitions.GuardSettings guards = definitions.Camp.Guards;
+        RunCampDefinitions.MainAttachments attached = guards.MainAttachments;
+        RunCampDefinitions.StructureTier platform = definitions.Camp.Structures.Tier(
+                kind: RunCampDefinitions.StructureKind.Tower, tier: attached.ProfileTier);
+        (decimal x, decimal y) anchor = Anchor(tier: platform);
+        RunCampDefinitions.Socket socket = guards.Sockets[platform.Id][0];
+        RunCampDefinitions.GuardProfile profile = guards.Profile(tier: attached.ProfileTier);
+        decimal centre = attached.Attachments.Sum(selector: item => item.PositionPixels.X + anchor.x)
+                / attached.Attachments.Length;
+        return attached.Attachments.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
+                .Select(selector: item => Place(slotId: SlotId(structureId: structure.Id, socketId: item.Id),
+                        structureId: structure.Id,
+                        postX: structure.X + (item.PositionPixels.X + anchor.x - centre) * SubunitsPerAuthoredPixel,
+                        anchor: anchor, socket: socket, profile: profile));
     }
 
     /// <summary>
