@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 17
+open_count: 19
 waived_count: 0
 fixed_count: 26
-total_count: 43
-last_updated: 2026-12-01T13:21:14.233Z
+total_count: 45
+last_updated: 2026-12-01T14:00:09.275Z
 ---
 
 # Broken Windows Ledger
@@ -58,6 +58,8 @@ last_updated: 2026-12-01T13:21:14.233Z
 | 41 | 07 | deviation | src/godot-game/tests/verification/Phase07SaleTests.cs |  | 07-06: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunStash.TakeInIdOrder added as a shared internal helper used by RemoveFromStash and RunCampPayment.Spend. | open |  | 2026-12-01T12:33:09.070Z |  |
 | 42 | 07 | deviation | src/godot-game/tests/verification/Phase07RecruitTests.cs |  | 07-07: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunPopulation.SurvivorId takes a long ordinal to match the persisted NextRecruitOrdinal; retired stub assertions also edited in Phase07CampSeamTests (null Capacity) and Phase07CampWireTests (partial-null header mutation). | open |  | 2026-12-01T13:01:32.845Z |  |
 | 43 | 07 | deviation | src/godot-game/core/RunCampTerritory.cs |  | 07-08: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunCampTerritory.WithBarriers validates the derived world when it adds or changes barriers, so a barrier ID clash rejects inside TryPublish (beyond the plan's codec-only check). | open |  | 2026-12-01T13:21:14.233Z |  |
+| 44 | 07 | deviation | src/godot-game/core/RunCampClock.cs |  | 07-09: tdd=true Task 2 committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunCampClock saturates instead of overflowing (a phase ending at long.MaxValue never ends; the clock stops in the night before day int.MaxValue+1) and replays at most 128 whole cycles per step one boundary at a time (older cycles skipped arithmetically without dawn effects), so Step(long.MaxValue) stays valid; FoundationCampAudio.ReadSample takes the Bank as a third parameter (tuple ReadSample(MainThreadGateway,Sample,Bank)) and the player adds Reap() and Stop(long) presenters. | open |  | 2026-12-01T14:00:04.632Z |  |
+| 45 | 07 | unmet-truth | src/godot-game/tests/verification/Phase07CampSeamTests.cs | 28 | 07-09 hand-off to 07-26: the live clock (first Step schedules PhaseEndsAt and records the opening dawn) breaks two 07-01 seam assertions that this plan may not edit: CampSeam_EveryPublication_CarriesTheCamp line 28 (Camp ShouldBeSameAs initial after Step(100)) and CampSeam_MalformedCampData_RejectsAtomically via RejectEveryCampMember (nulling Clock.PhaseEndsAt after Step(10) is a valid unscheduled clock, so the restore no longer rejects). --pr 11b0e347 fails basic.pure 361/363 on exactly these two. | open |  | 2026-12-01T14:00:09.275Z |  |
 
 ````json
 [
@@ -617,6 +619,32 @@ last_updated: 2026-12-01T13:21:14.233Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T13:21:14.233Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 44,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/core/RunCampClock.cs",
+    "line": null,
+    "description": "07-09: tdd=true Task 2 committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunCampClock saturates instead of overflowing (a phase ending at long.MaxValue never ends; the clock stops in the night before day int.MaxValue+1) and replays at most 128 whole cycles per step one boundary at a time (older cycles skipped arithmetically without dawn effects), so Step(long.MaxValue) stays valid; FoundationCampAudio.ReadSample takes the Bank as a third parameter (tuple ReadSample(MainThreadGateway,Sample,Bank)) and the player adds Reap() and Stop(long) presenters.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T14:00:04.632Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 45,
+    "kind": "unmet-truth",
+    "phase": "07",
+    "file": "src/godot-game/tests/verification/Phase07CampSeamTests.cs",
+    "line": 28,
+    "description": "07-09 hand-off to 07-26: the live clock (first Step schedules PhaseEndsAt and records the opening dawn) breaks two 07-01 seam assertions that this plan may not edit: CampSeam_EveryPublication_CarriesTheCamp line 28 (Camp ShouldBeSameAs initial after Step(100)) and CampSeam_MalformedCampData_RejectsAtomically via RejectEveryCampMember (nulling Clock.PhaseEndsAt after Step(10) is a valid unscheduled clock, so the restore no longer rejects). --pr 11b0e347 fails basic.pure 361/363 on exactly these two.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T14:00:09.275Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }

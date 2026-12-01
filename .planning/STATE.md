@@ -4,18 +4,18 @@ milestone: v0.1
 milestone_name: Complete playable LAN campaign
 current_phase: 07
 current_phase_name: Camp economy and development
-current_plan: 9 (07-01 to 07-07 complete; 07-08 next)
+current_plan: 10 (07-01 to 07-09 complete; 07-10 next)
 status: executing
-stopped_at: Completed 07-08-PLAN.md
-last_updated: "2026-12-01T13:26:29.134Z"
+stopped_at: Completed 07-09-PLAN.md (plan-close --pr blocked by two 07-01 seam assertions; hand-off)
+last_updated: "2026-12-01T14:02:01.249Z"
 last_activity: 2026-12-01
 last_activity_desc: Executed 07-07 (recruitment, population limits and paid job change)
-state_head: 0ef5b5c0255a06952f98ec7e63abc5a423032c0f
+state_head: 3b979126e384293838c2e1ac26865669c0125055
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 124
-  completed_plans: 100
+  completed_plans: 101
   percent: 50
 ---
 
@@ -34,9 +34,9 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 ## Current Position
 
 Phase: 07 (Camp economy and development) — EXECUTING
-Current Plan: 9 (07-01 to 07-07 complete; 07-08 next)
+Current Plan: 10 (07-01 to 07-09 complete; 07-10 next)
 Total Plans in Phase: 32
-Status: 07-07 complete on feature/07-camp-economy-and-development (490132a); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev; next action: execute 07-08
+Status: 07-09 complete on feature/07-camp-economy-and-development (3b97912) with its plan-close --pr blocked by two 07-01 seam assertions (see Blockers); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev; next action: orchestrator decision on the 07-09 hand-off, then 07-10
 Last activity: 2026-12-01 — 07-05 camp wire contract: protocol 3, eight camp kinds and camp-view, Clock plus seven public camp collections, private reach-gated camp scope via RequestRunCamp; `--pr` 874cf11a passed 4/4 and phase06.headless bab7f277 passed 6/6. (07-01 Step 0 baseline `--pr` d9838c4d passed 4/4 with no failures.)
 
 Progress: [█████░░░░░] 50%
@@ -115,6 +115,7 @@ Milestone progress: 6 of 12 phases, 90 of 124 planned plans complete with two Ph
 | Phase 07 P06 | 17min | 3 tasks | 7 files |
 | Phase 07 P07 | 25min | 3 tasks | 9 files |
 | Phase 07 P08 | 75min | 4 tasks | 17 files |
+| Phase 07 P09 | 33min | 4 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -255,6 +256,8 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 07]: 07-07: Recruit check order OutOfReach, StaleQuote, PopulationLimit, FiresideFull, InsufficientMoney; camp-role rows use TargetId survivor/role with price 0 for the current role
 - [Phase 07]: 07-08: portal barriers are a survivor-only RunWorld.SurvivorBarriers collection derived from the territory's Portal.Active on every RunPublication and never persisted (not RunWorld.Blockers)
 - [Phase 07]: 07-08: one travel limit RunWorld.TravelLimitSubunits = 320000 (DT-09 edges) bounds locomotion, roster, snapshot, hostile placement and LAN evidence; session start rejects mismatched DT-09 edges with RUN_WORLD_EDGES
+- [Phase 07]: 07-09: the camp clock saturates (a phase ending at long.MaxValue never ends; it stops before day int.MaxValue+1) and replays at most 128 whole cycles per step, jumping older cycles without events or dawn effects
+- [Phase 07]: 07-09: a run's first Step processes day 1's opening dawn (six processed IDs, RefillPlants and IntroduceWildlife) without a Dawn event; Processed holds only the current day's dawn.{day}.{event} IDs
 
 ### Pending Todos
 
@@ -282,6 +285,7 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 - [Release] Reference-PC hardware and required real mixed-OS LAN/endurance environments need actual recording and measurements before release acceptance.
 - [Phase 3 diagnostics] The completion CLI reports six supposed missing file references in 03-01-SUMMARY: four are executable command strings, and two are phase-relative `tdd/03-01-task*-red.json` paths. Both actual phase-local RED files exist. Independent verification checked the real artifacts and source links; the generic summary-path diagnostic remains disclosed without changing immutable summary metadata.
 - 06-26 complete: the phase-end run `85473c2c` on the reviewed `71fe736` passed 155 of 164; the 9 others are specifically blocked (D-46 and the eight deferred Phase 4 recipe cases). The creator accepted all 31 judgment items and recorded D-50. Open but not blocking: GR-01 gate hardening and the other items carried in [06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md). Next: phase 6 verification re-run.
+- 07-09 --pr 11b0e347 basic.pure 361/363: Phase07CampSeamTests CampSeam_EveryPublication_CarriesTheCamp (line 28) and CampSeam_MalformedCampData_RejectsAtomically (null PhaseEndsAt now valid) contradict the live clock; 07-09 may not edit that file; orchestrator decision / 07-26 hand-off (WINDOWS 45)
 
 ### Quick Tasks Completed
 
@@ -313,8 +317,8 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-12-01T13:26:28.131Z
-Stopped at: Completed 07-08-PLAN.md
+Last session: 2026-12-01T14:02:00.231Z
+Stopped at: Completed 07-09-PLAN.md (plan-close --pr blocked by two 07-01 seam assertions; hand-off)
 Resume file: None
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
