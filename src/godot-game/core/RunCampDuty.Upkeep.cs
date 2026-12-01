@@ -80,11 +80,40 @@ internal static partial class RunCampDuty
             {
                 if (!Leased(population: root.Population, survivorId: survivor.Id))
                 {
+                    frame = Arm(frame: frame, survivorId: survivor.Id);
                     frame = Eat(frame: frame, survivorId: survivor.Id);
                 }
             }
 
             return RunCampPolicy.Of(root: frame);
+        }
+
+        /// <summary>
+        /// Refills an empty arrow hand beside a held bow from carried reserves every Step, and in a fight (threatened
+        /// or Defending) falls back to a usable carried melee weapon or fists when the loadout cannot attack; cargo is
+        /// never used. A new drop pile becomes loot through FinishStep's reconcile; Act never edits loot state.
+        /// </summary>
+        private static FoundationSession.RunPublication Arm(FoundationSession.RunPublication frame, string survivorId)
+        {
+            RunDefinitions definitions = frame.Definitions;
+            RunCampPeople.Activity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
+            ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
+            if (RunCombatRefill.Refill(inventory: frame.Inventory, definitions: definitions,
+                    population: frame.Population, survivorId: survivorId, excluded: cargo) is { } refilled)
+            {
+                frame = Update(frame: frame, inventory: refilled);
+            }
+
+            if (Find(frame: frame, survivorId: survivorId) is not { } survivor
+                    || !RunCampSafety.Threatened(world: frame.World, survivor: survivor)
+                            && activity?.Kind != RunCampPeople.ActivityKind.Defending)
+            {
+                return frame;
+            }
+
+            return RunCombatRefill.Fallback(current: frame, survivor: survivor,
+                    meleePreference: definitions.Camp.Jobs.Equipment.MeleePreference, excluded: cargo) is { } armed
+                    ? Update(frame: frame, inventory: armed.Inventory, world: armed.World) : frame;
         }
 
         /// <summary>

@@ -1,0 +1,301 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using KingdomZombies.Core;
+using Shouldly;
+using Xunit;
+
+namespace KingdomZombies.Phase1.Tests;
+
+/// <summary>
+/// Proves the shared survivor combat supply operations beside RunCombat (B-19, AC-20): the empty arrow hand refill,
+/// stowing, persistent drop piles and the fallback to a carried melee weapon or fists, plus their upkeep wiring.
+/// </summary>
+[Trait("Tier", "1")]
+public sealed class Phase07RefillTests
+{
+    /// <summary>The lowest-ID carried reserve stack moves whole into the empty hand beside a held bow.</summary>
+    [Fact]
+    public void Refill_EmptyArrowHand_MovesTheLowestReserveStack()
+    {
+        FoundationSession session = Phase07ReservesTests.Start();
+        long bow = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        long twelve = Put(session: session, definitionId: Arrows, quantity: 12, slot: "legs", x: 0);
+        _ = Put(session: session, definitionId: Arrows, quantity: 30, slot: "legs", x: 1);
+        RunInventory refilled = Under(session: session, action: root => RunCombatRefill.Refill(
+                inventory: root.Inventory, definitions: root.Definitions, population: root.Population,
+                survivorId: Worker, excluded: [])).ShouldNotBeNull();
+        RunInventory.Item hand = refilled.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull();
+        hand.Id.ShouldBe(expected: twelve);
+        hand.Quantity.ShouldBe(expected: 12);
+        refilled.Equipped(survivorId: Worker, slot: "left-hand").ShouldNotBeNull().Id.ShouldBe(expected: bow);
+        CarriedArrows(inventory: refilled).ShouldBe(expected: CarriedArrows(inventory: session.Inventory));
+        refilled.NextItemId.ShouldBe(expected: session.Inventory.NextItemId);
+        RunInventoryRules.IsValid(inventory: refilled, definitions: session.Definitions,
+                population: session.Population).ShouldBeTrue();
+    }
+
+    /// <summary>No bow, a filled arrow hand, no reserve, a broken bow or an excluded reserve give null.</summary>
+    [Fact]
+    public void Refill_NothingToDo_ReturnsNull()
+    {
+        FoundationSession session = Phase07ReservesTests.Start();
+        long reserve = Put(session: session, definitionId: Arrows, quantity: 12, slot: "legs", x: 0);
+        RefillOf(session: session, excluded: []).ShouldBeNull();
+        _ = Phase06MeleeTests.Equip(session: session, id: Phase07ReservesTests.Bow, slot: "left-hand", owner: Worker,
+                condition: 0);
+        RefillOf(session: session, excluded: []).ShouldBeNull();
+        FoundationSession usable = Phase07ReservesTests.Start();
+        long held = Put(session: usable, definitionId: Arrows, quantity: 12, slot: "legs", x: 0);
+        _ = Phase07ReservesTests.Wear(session: usable, survivorId: Worker, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        RefillOf(session: usable, excluded: [held]).ShouldBeNull();
+        _ = Phase06MeleeTests.Equip(session: usable, id: Arrows, slot: "right-hand", owner: Worker, quantity: 3);
+        RefillOf(session: usable, excluded: []).ShouldBeNull();
+        FoundationSession empty = Phase07ReservesTests.Start();
+        _ = Phase07ReservesTests.Wear(session: empty, survivorId: Worker, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        RefillOf(session: empty, excluded: []).ShouldBeNull();
+        session.Inventory.Find(itemId: reserve).ShouldNotBeNull().Quantity.ShouldBe(expected: 12);
+    }
+
+    /// <summary>Stowing takes the lowest container ID, then row and column, unrotated first; identity stays.</summary>
+    [Fact]
+    public void Stow_FreeCell_KeepsIdentityAndCondition()
+    {
+        FoundationSession session = Phase07ReservesTests.Start();
+        long knife = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "right-hand", owner: Worker,
+                condition: 77.5m).Id;
+        long club = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "left-hand", owner: Worker,
+                condition: 12.25m).Id;
+        Stowed(session: session, itemId: club).ShouldBeNull();
+        long backpack = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "backpack",
+                definitionId: "IT-23");
+        long shirt = session.Inventory.Equipped(survivorId: Worker, slot: "torso-clothing").ShouldNotBeNull().Id;
+        RunInventory clubbed = Stowed(session: session, itemId: club).ShouldNotBeNull();
+        clubbed.Find(itemId: club).ShouldNotBeNull().Location.ShouldBe(expected: new RunInventory.ContainerCell(
+                containerId: backpack, x: 0, y: 0, rotated: false,
+                footprint: new RunDefinitions.Size(width: 1, height: 3)));
+        clubbed.Find(itemId: club).ShouldNotBeNull().Condition.ShouldBe(expected: 12.25m);
+        RunInventory knifed = Stowed(session: session, itemId: knife).ShouldNotBeNull();
+        RunInventory.Item stowed = knifed.Find(itemId: knife).ShouldNotBeNull();
+        stowed.Location.ShouldBe(expected: new RunInventory.ContainerCell(containerId: shirt, x: 0, y: 0,
+                rotated: true, footprint: new RunDefinitions.Size(width: 2, height: 1)));
+        stowed.Condition.ShouldBe(expected: 77.5m);
+        knifed.NextItemId.ShouldBe(expected: session.Inventory.NextItemId);
+    }
+
+    /// <summary>A bow without arrows is stowed first, then the preferred machete takes the freed hand.</summary>
+    [Fact]
+    public void Fallback_BowWithoutArrows_EquipsBestCarriedMelee()
+    {
+        FoundationSession session = Phase07ReservesTests.Start();
+        long backpack = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "backpack",
+                definitionId: "IT-23");
+        long knife = Put(session: session, definitionId: "IT-03", quantity: 1, slot: "backpack", x: 0);
+        long machete = Put(session: session, definitionId: "IT-05", quantity: 1, slot: "backpack", x: 1);
+        long bow = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "right-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        RunCombatRefill.Result result = FallbackOf(session: session).ShouldNotBeNull();
+        RunInventory inventory = result.Inventory;
+        inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>()
+                .ContainerId.ShouldBe(expected: backpack);
+        inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id.ShouldBe(expected: machete);
+        inventory.Find(itemId: knife).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>();
+        result.World.ShouldBeSameAs(expected: Phase07ReservesTests.Root(session: session).World);
+        RunCombatRefill.Ready(inventory: inventory, definitions: session.Definitions, survivorId: Worker)
+                .ShouldBeTrue();
+    }
+
+    /// <summary>With no fitting cell the bow drops into a new pile at the contact; a pile there is reused.</summary>
+    [Fact]
+    public void Fallback_NoStowSpace_DropsBowToAPile()
+    {
+        FoundationSession session = Phase07ReservesTests.Start();
+        long bow = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
+        RunPopulation.Survivor owner = Phase07SafetyTests.Find(root: root, id: Worker);
+        var point = new RunWorld.Point(x: root.World.ActorContact(survivor: owner).X, y: 0);
+        RunCombatRefill.Result result = FallbackOf(session: session).ShouldNotBeNull();
+        result.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
+                expected: new RunInventory.Ground(pileId: "survivor-02.drop.1"));
+        result.World.Anchors.ShouldContain(expected: new RunWorld.Anchor(id: "survivor-02.drop.1", contact: point,
+                kind: RunWorld.Access.Pile));
+        Hands(inventory: result.Inventory, id: Worker).ShouldBe(expected: [null, null]);
+        RunCombatRefill.Ready(inventory: result.Inventory, definitions: session.Definitions, survivorId: Worker)
+                .ShouldBeTrue();
+        RunWorld piled = root.World.WithAnchors(anchors: root.World.Anchors.Add(item: new RunWorld.Anchor(
+                id: "old-pile", contact: point, kind: RunWorld.Access.Pile)));
+        RunCombatRefill.Result reused = RunCombatRefill.DropToPile(inventory: root.Inventory, world: piled,
+                loot: root.Loot, owner: owner, itemId: bow).ShouldNotBeNull();
+        reused.World.ShouldBeSameAs(expected: piled);
+        reused.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
+                expected: new RunInventory.Ground(pileId: "old-pile"));
+    }
+
+    /// <summary>A broken bat is stowed for a carried club; two broken weapons free the left hand for fists.</summary>
+    [Fact]
+    public void Fallback_BrokenMeleeWeapon_SwapsUsableCarriedWeapon()
+    {
+        FoundationSession session = Phase07ReservesTests.Start();
+        _ = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "backpack", definitionId: "IT-23");
+        long club = Put(session: session, definitionId: "IT-04", quantity: 1, slot: "backpack", x: 0);
+        long bat = Phase06MeleeTests.Equip(session: session, id: "IT-06", slot: "right-hand", owner: Worker,
+                condition: 0).Id;
+        RunInventory swapped = FallbackOf(session: session).ShouldNotBeNull().Inventory;
+        swapped.Find(itemId: bat).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>();
+        swapped.Find(itemId: bat).ShouldNotBeNull().Condition.ShouldBe(expected: 0m);
+        swapped.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id.ShouldBe(expected: club);
+        FoundationSession bare = Phase07ReservesTests.Start();
+        long knife = Phase06MeleeTests.Equip(session: bare, id: "IT-03", slot: "left-hand", owner: Worker,
+                condition: 0).Id;
+        long broken = Phase06MeleeTests.Equip(session: bare, id: "IT-04", slot: "right-hand", owner: Worker,
+                condition: 0).Id;
+        RunInventory fists = FallbackOf(session: bare).ShouldNotBeNull().Inventory;
+        fists.Equipped(survivorId: Worker, slot: "left-hand").ShouldBeNull();
+        fists.Find(itemId: knife).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>();
+        fists.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id.ShouldBe(expected: broken);
+        RunCombatRefill.Ready(inventory: fists, definitions: bare.Definitions, survivorId: Worker).ShouldBeTrue();
+    }
+
+    /// <summary>A usable bow with an arrow hand or a usable melee weapon in a hand needs no fallback.</summary>
+    [Fact]
+    public void Fallback_ReadyLoadout_ReturnsNull()
+    {
+        FoundationSession archer = Phase07ReservesTests.Start();
+        _ = Phase07ReservesTests.Wear(session: archer, survivorId: Worker, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        _ = Phase06MeleeTests.Equip(session: archer, id: Arrows, slot: "right-hand", owner: Worker, quantity: 4);
+        FallbackOf(session: archer).ShouldBeNull();
+        FoundationSession fighter = Phase07ReservesTests.Start();
+        _ = Phase07ReservesTests.Wear(session: fighter, survivorId: Worker, slot: "right-hand", definitionId: "IT-04");
+        FallbackOf(session: fighter).ShouldBeNull();
+    }
+
+    /// <summary>A defending archer without arrows drops its bow into an adopted pile, then uses fists.</summary>
+    [Fact]
+    public void UpkeepAct_DefendingArcher_FallsBackAndPileIsAdopted()
+    {
+        FoundationSession session = Phase07ReservesTests.Start();
+        Phase07ReservesTests.Place(session: session, survivorId: Worker, x: -8000, role: "warrior-archer");
+        long bow = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: -2000);
+        session.Step(elapsedMilliseconds: 1000);
+        Phase07ReservesTests.Activity(session: session, survivorId: Worker).Kind
+                .ShouldBe(expected: RunCampPeople.ActivityKind.Defending);
+        const string Pile = "survivor-02.drop.1";
+        session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
+                expected: new RunInventory.Ground(pileId: Pile));
+        Phase07ReservesTests.Root(session: session).Loot.Targets.ShouldContainKey(key: Pile);
+        LootIds(session: session).Contains(value: Pile, comparer: StringComparer.Ordinal).ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1000);
+        RunPopulation.Survivor striker = Phase07ReservesTests.Survivor(session: session, id: Worker);
+        striker.StrikeAt.ShouldBe(expected: Phase07ReservesTests.Now(session: session));
+        (striker.AttackAvailableAt - striker.StrikeAt).ShouldBe(expected: session.Definitions.Combat.Fists.Interval);
+        Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [null, null]);
+        byte[] saved = session.CaptureRunSnapshot();
+        session.TryRestoreRunSnapshot(data: saved, error: out string? error).ShouldBeTrue(customMessage: error);
+        for (int step = 0; step < 60; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
+                expected: new RunInventory.Ground(pileId: Pile));
+        LootIds(session: session).Contains(value: Pile, comparer: StringComparer.Ordinal).ShouldBeTrue();
+    }
+
+    /// <summary>An authored hunter's spent hand refills each Step; leased and plain survivors never refill.</summary>
+    [Fact]
+    public void UpkeepAct_HunterArrowHand_RefillsEveryStep()
+    {
+        FoundationSession session = Phase07ReservesTests.Start();
+        Phase07ReservesTests.Place(session: session, survivorId: Worker, x: -8000, role: "hunter");
+        _ = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        long first = Put(session: session, definitionId: Arrows, quantity: 5, slot: "legs", x: 0);
+        long second = Put(session: session, definitionId: Arrows, quantity: 7, slot: "legs", x: 1);
+        _ = Phase07ReservesTests.Wear(session: session, survivorId: Owner, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        long owned = Put(session: session, definitionId: Arrows, quantity: 6, slot: "legs", x: 0, owner: Owner);
+        session.Step(elapsedMilliseconds: 1000);
+        session.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id
+                .ShouldBe(expected: first);
+        session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.RemoveAll(
+                match: item => item.Id == first))).ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1000);
+        session.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id
+                .ShouldBe(expected: second);
+        session.Inventory.Equipped(survivorId: Owner, slot: "right-hand").ShouldBeNull();
+        session.Inventory.Find(itemId: owned).ShouldNotBeNull().Location
+                .ShouldBeOfType<RunInventory.ContainerCell>();
+        var plain = new FoundationSession(sessionId: Phase07ReservesTests.SessionId, playerId: "host",
+                actorId: "actor", world: RunWorld.Foundation);
+        plain.Step(elapsedMilliseconds: 1000);
+        _ = Phase07ReservesTests.Wear(session: plain, survivorId: Worker, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        _ = Put(session: plain, definitionId: Arrows, quantity: 5, slot: "legs", x: 0);
+        plain.Step(elapsedMilliseconds: 1000);
+        plain.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldBeNull();
+    }
+
+    internal const string Owner = Phase07ReservesTests.Owner;
+    internal const string Worker = Phase07ReservesTests.Worker;
+    internal const string Arrows = Phase07ReservesTests.Arrows;
+
+    /// <summary>Creates one item at an exact cell of one of the survivor's equipped containers.</summary>
+    internal static long Put(FoundationSession session, string definitionId, int quantity, string slot, int x,
+            int y = 0, string owner = Worker)
+    {
+        return Phase07SaleTests.Carry(session: session, definitionId: definitionId, quantity: quantity, owner: owner,
+                slot: slot, x: x, y: y).Id;
+    }
+
+    /// <summary>Runs one read under the session's inventory authority.</summary>
+    internal static T Under<T>(FoundationSession session, Func<FoundationSession.RunPublication, T> action)
+    {
+        return session.UnderInventoryAuthority(action: root => action(arg: root.ShouldNotBeNull()));
+    }
+
+    /// <summary>Sums the worker's carried arrows.</summary>
+    internal static int CarriedArrows(RunInventory inventory, string id = Worker)
+    {
+        return inventory.CarriedBy(survivorId: id).Where(predicate: RunCombatRefill.IsArrow)
+                .Sum(selector: item => item.Quantity);
+    }
+
+    /// <summary>Lists the public Loot row IDs.</summary>
+    internal static string?[] LootIds(FoundationSession session)
+    {
+        return [.. session.ReadRunPublic().ShouldNotBeNull().world.GetProperty(propertyName: "Loot")
+                .EnumerateArray().Select(selector: row => row.GetProperty(propertyName: "Id").GetString())];
+    }
+
+    /// <summary>Lists the item IDs in the survivor's left and right hands.</summary>
+    internal static long?[] Hands(RunInventory inventory, string id)
+    {
+        return [.. RunCombatRefill.Hands.Select(selector: hand => inventory.Equipped(survivorId: id, slot: hand)?.Id)];
+    }
+
+    private static RunInventory? RefillOf(FoundationSession session, ImmutableHashSet<long> excluded)
+    {
+        return Under(session: session, action: root => RunCombatRefill.Refill(inventory: root.Inventory,
+                definitions: root.Definitions, population: root.Population, survivorId: Worker, excluded: excluded));
+    }
+
+    private static RunInventory? Stowed(FoundationSession session, long itemId)
+    {
+        return Under(session: session, action: root => RunCombatRefill.Stow(inventory: root.Inventory,
+                definitions: root.Definitions, population: root.Population, survivorId: Worker, itemId: itemId));
+    }
+
+    private static RunCombatRefill.Result? FallbackOf(FoundationSession session)
+    {
+        return Under(session: session, action: root => RunCombatRefill.Fallback(current: root,
+                survivor: Phase07SafetyTests.Find(root: root, id: Worker),
+                meleePreference: root.Definitions.Camp.Jobs.Equipment.MeleePreference, excluded: []));
+    }
+}
