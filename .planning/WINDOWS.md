@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 29
+open_count: 28
 waived_count: 0
-fixed_count: 26
+fixed_count: 27
 total_count: 55
-last_updated: 2026-12-01T18:47:47.862Z
+last_updated: 2026-12-01T23:25:35.614Z
 ---
 
 # Broken Windows Ledger
@@ -64,7 +64,7 @@ last_updated: 2026-12-01T18:47:47.862Z
 | 47 | 07 | stub | src/godot-game/core/RunCampDuty.Build.cs |  | 07-10: the six RunCampDuty hooks (Roles 07-14, Upkeep 07-15, Gather 07-16, Hunt and Haul 07-19, Build 07-22) decide null and Act returns the frame unchanged by design until their owner plans fill them. | open |  | 2026-12-01T14:42:16.324Z |  |
 | 48 | 07 | deviation | src/godot-game/tests/verification/Phase07CampFixtureTests.cs |  | 07-11: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); theory InlineData strings kept ASCII and at most 50 characters (xUnit truncates longer display arguments with a non-ASCII ellipsis and basic.pure TEST_RESULT_MEMBERSHIP then fails, --pr 88bce6cf), so malformed requests use @R/@W/@L tokens and the Cyrillic lookalike attacker is built at run time; StructureAttack_DuplicateDispatch_ResolvesOnce is async Task (Phase06_E130 pattern), so the plan's void-anchored Task 3 grep counts 6 of 7. | open |  | 2026-12-01T15:07:32.694Z |  |
 | 49 | 07 | deviation | src/godot-game/tests/verification/Phase07WildlifeTests.cs |  | 07-12: tdd=true Tasks 2 and 3 committed their tests with the implementation (no separate RED commit; the hooked strict build rejects tests that do not compile); MintStacks mints before drawing X, so an overflow-skipped addition consumes no wildlife draw; the animal arrow box (±250 x 1 000 subunits) is assumed from the character box because DT-08 authors no animal size. | open |  | 2026-12-01T15:39:02.876Z |  |
-| 50 | 07 | stub | src/godot-game/game/foundation/FoundationCampWindow.cs |  | 07-13: FoundationCampWindow.DrawContent draws only the camp.pending.opening line; the People and Food sales arms belong to 07-18 and the Main building arm to 07-24 (frame, header, capture and focus order delivered here). | open |  | 2026-12-01T16:14:59.089Z |  |
+| 50 | 07 | stub | src/godot-game/game/foundation/FoundationCampWindow.cs |  | 07-13: FoundationCampWindow.DrawContent draws only the camp.pending.opening line; the People and Food sales arms belong to 07-18 and the Main building arm to 07-24 (frame, header, capture and focus order delivered here). | fixed |  | 2026-12-01T16:14:59.089Z | 2026-12-01T23:25:35.614Z |
 | 51 | 07 | deviation | src/godot-game/tests/scenarios/phase06-drivers.test.cjs |  | 07-13: CampHeader_RightAligned_UsesFlowWidth accepts Model.Layout( (FoundationCampWindow aliases Model = FoundationCampInteraction) besides the literal FoundationCampInteraction.Layout(, so the Task 2 file was not edited in Task 4; the alias line is pinned too. | open |  | 2026-12-01T16:14:59.471Z |  |
 | 52 | 07 | deviation | src/godot-game/tests/verification/Phase07RolesTests.cs |  | 07-14: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-13. | open |  | 2026-12-01T16:46:48.571Z |  |
 | 53 | 07 | deviation | src/godot-game/tests/verification/Phase07GatherTests.cs |  | 07-16: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-15. | open |  | 2026-12-01T18:12:34.140Z |  |
@@ -717,10 +717,10 @@ last_updated: 2026-12-01T18:47:47.862Z
     "file": "src/godot-game/game/foundation/FoundationCampWindow.cs",
     "line": null,
     "description": "07-13: FoundationCampWindow.DrawContent draws only the camp.pending.opening line; the People and Food sales arms belong to 07-18 and the Main building arm to 07-24 (frame, header, capture and focus order delivered here).",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-01T16:14:59.089Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-01T23:25:35.614Z",
     "milestone": "v0.1"
   },
   {
