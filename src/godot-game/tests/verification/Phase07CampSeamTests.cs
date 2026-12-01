@@ -340,6 +340,141 @@ public sealed class Phase07CampSeamTests
         }
     }
 
+    /// <summary>An unleased survivor walks on its camp intent; the leased survivor keeps its player intent.</summary>
+    [Fact]
+    public void CampSeam_CampIntent_MovesOnlyUnleasedSurvivors()
+    {
+        (FoundationSession session, _) = Seeded(seed: root => Section(root: root, name: "People")["Intents"] =
+                JsonNode.Parse(json: """
+                        [{"SurvivorId":"survivor-01","Direction":-1},{"SurvivorId":"survivor-02","Direction":1}]
+                        """));
+        RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
+        RunPopulation.Survivor walker = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
+        session.TryAcceptMotion(controller: Phase06MeleeTests.Control(), sequence: 1,
+                input: new RunLocomotion.Input(right: true)).accepted.ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1000);
+        RunPopulation.Survivor walked = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
+        walked.PositionSubunitsExact.ShouldBeGreaterThan(expected: walker.PositionSubunitsExact);
+        walked.SprintFence.ShouldBeNull();
+        walked.MovementPose.ShouldBe(expected: "walk");
+        Phase06MeleeTests.Survivor(session: session).PositionSubunitsExact
+                .ShouldBeGreaterThan(expected: owner.PositionSubunitsExact);
+        Phase06MeleeTests.Survivor(session: session, id: "survivor-03").PositionSubunitsExact
+                .ShouldBe(expected: walker.PositionSubunitsExact);
+        session.CaptureRunSnapshot().ShouldBe(expected: Load(data: session.CaptureRunSnapshot()).CaptureRunSnapshot());
+    }
+
+    /// <summary>A fresh camp has the next recruit ordinal, empty people and resources, and its own seed.</summary>
+    [Fact]
+    public void CampSeam_FreshSession_HasEmptyPeopleAndResources()
+    {
+        FoundationSession.RunPublication root = Root(session: Phase06MeleeTests.Start());
+        RunCamp camp = root.Camp;
+        camp.People.NextRecruitOrdinal.ShouldBe(expected: root.Definitions.SurvivorCount + 1);
+        camp.People.NextRecruitOrdinal.ShouldBe(expected: 9);
+        camp.People.Activities.ShouldBeEmpty();
+        camp.People.Intents.ShouldBeEmpty();
+        camp.People.Reservations.ShouldBeEmpty();
+        camp.Resources.Plants.ShouldBeEmpty();
+        camp.Resources.Animals.ShouldBeEmpty();
+        camp.Resources.WildlifeDraw.ShouldBe(expected: 0);
+        camp.Resources.WildlifeSeed.ShouldNotBe(expected: root.Succession.Seed);
+        camp.Guards.Slots.ShouldBeEmpty();
+        RunCampPeople.Capacity(root: root).ShouldBeNull();
+        RunCampResources.PlantRows(root: root).ShouldBeEmpty();
+        RunCampResources.WildlifeRows(root: root).ShouldBeEmpty();
+        RunCampGuards.Rows(root: root).ShouldBeEmpty();
+    }
+
+    /// <summary>Seeded activities, reservations, plants, animals and guard slots round-trip byte for byte.</summary>
+    [Fact]
+    public void CampSeam_SeededPeopleAndResources_RoundTripByteIdentical()
+    {
+        (FoundationSession session, byte[] seeded) = Seeded(seed: root =>
+        {
+            SeedSites(root: root);
+            SeedPeople(root: root);
+        });
+        RunCamp camp = Root(session: session).Camp;
+        camp.People.Activities.Select(selector: row => row.SurvivorId)
+                .ShouldBe(expected: ["survivor-02", "survivor-03"]);
+        camp.People.Activities[0].Cargo.Length.ShouldBe(expected: 2);
+        camp.People.Reservations.Length.ShouldBe(expected: 2);
+        camp.Resources.Plants.Single().Stock.ShouldBe(expected: 3);
+        camp.Resources.Animals.Single().X.ShouldBe(expected: -45000.5m);
+        RunCampGuards.Rows(root: Root(session: session)).Single().StructureId.ShouldBe(expected: "left.tower.1");
+        Load(data: seeded).CaptureRunSnapshot().ShouldBe(expected: seeded);
+        RunCampPeople.Rows(root: Root(session: session)).Single(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.SurvivorId, y: "survivor-02")).Activity
+                .ShouldBe(expected: RunCampPeople.ActivityKind.Hauling);
+    }
+
+    /// <summary>People rows list living non-hostile survivors in ordinal order with presence and control.</summary>
+    [Fact]
+    public void CampSeam_PeopleRows_ListLivingSurvivorsInOrdinalOrder()
+    {
+        (FoundationSession session, _) = Seeded(seed: root => Member(root: root, path: ["Population", "Survivors"])
+                .AsArray()[1].ShouldNotBeNull()["Position"] = -3000);
+        session.TryAddHostile(id: "zombie-1", position: 30000, facing: -1, health: 50).ShouldBeTrue();
+        FoundationSession.RunPublication root = Root(session: session);
+        ImmutableArray<RunCampPeople.Row> rows = RunCampPeople.Rows(root: root);
+        rows.Select(selector: row => row.SurvivorId).ShouldBe(expected: [.. Enumerable.Range(start: 1, count: 8)
+                .Select(selector: ordinal => FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}"))]);
+        foreach (RunCampPeople.Row row in rows)
+        {
+            bool owner = StringComparer.Ordinal.Equals(x: row.SurvivorId, y: Phase06MeleeTests.Owner);
+            row.ControllerSlot.ShouldBe(expected: owner ? 1 : null);
+            row.AtMainBuilding.ShouldBe(expected: StringComparer.Ordinal.Equals(x: row.SurvivorId, y: "survivor-02"));
+            row.Role.ShouldBe(expected: root.Definitions.InitialRole);
+            row.Activity.ShouldBe(expected: RunCampPeople.ActivityKind.Idle);
+            row.TargetId.ShouldBeNull();
+            row.Reason.ShouldBeNull();
+        }
+
+        RunCampPeople.Capacity(root: root).ShouldBeNull();
+    }
+
+    /// <summary>Malformed people, resource and guard data each reject atomically.</summary>
+    [Fact]
+    public void CampSeam_MalformedPeopleAndResources_RejectAtomically()
+    {
+        (FoundationSession session, byte[] baseline) = Seeded(seed: root =>
+        {
+            SeedSites(root: root);
+            SeedPeople(root: root);
+        });
+        Action<JsonObject>[] edits =
+        [
+            root => People(root: root, name: "Intents").Add(item: JsonNode.Parse(
+                    json: """{"SurvivorId":"ghost","Direction":0}""")),
+            root => People(root: root, name: "Intents")[0].ShouldNotBeNull()["Direction"] = 2,
+            root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["SurvivorId"] = "ghost",
+            root => People(root: root, name: "Activities")[1].ShouldNotBeNull()["SurvivorId"] = "survivor-02",
+            root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["Kind"] = 99,
+            root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["Cargo"] = new JsonArray(999999),
+            root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["Cargo"] =
+                    new JsonArray(1, 1),
+            root => People(root: root, name: "Reservations")[0].ShouldNotBeNull()["Quantity"] = 1000,
+            root => People(root: root, name: "Reservations")[0].ShouldNotBeNull()["SurvivorId"] = "ghost",
+            root => Section(root: root, name: "People")["NextRecruitOrdinal"] = 8,
+            root => Resource(root: root, name: "Plants").Add(item: Resource(root: root, name: "Plants")[0]
+                    .ShouldNotBeNull().DeepClone()),
+            root => Resource(root: root, name: "Plants")[0].ShouldNotBeNull()["Stock"] = -1,
+            root => Resource(root: root, name: "Animals").Add(item: Resource(root: root, name: "Animals")[0]
+                    .ShouldNotBeNull().DeepClone()),
+            root => Resource(root: root, name: "Animals")[0].ShouldNotBeNull()["Day"] = 2,
+            root => Resource(root: root, name: "Animals")[0].ShouldNotBeNull()["Facing"] = 0,
+            root => Resource(root: root, name: "Animals")[0].ShouldNotBeNull()["Health"] = 0,
+            root => Section(root: root, name: "Resources")["WildlifeDraw"] = 1_000_001L,
+            root => Section(root: root, name: "Resources")["RuntimeContract"] = "other",
+            root => Rows(root: root, section: "Guards", name: "Slots")[0].ShouldNotBeNull()["StructureId"] = "none",
+        ];
+        foreach (Action<JsonObject> edit in edits)
+        {
+            RejectEdit(session: session, baseline: baseline, edit: edit);
+        }
+    }
+
     internal static FoundationSession.RunPublication Root(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: root => root).ShouldNotBeNull();
@@ -493,6 +628,59 @@ public sealed class Phase07CampSeamTests
         }
 
         return current.AsObject();
+    }
+
+    private static void SeedPeople(JsonObject root)
+    {
+        JsonArray items = Member(root: root, path: ["Inventory", "Items"]).AsArray();
+        long first = items[0].ShouldNotBeNull()["Id"].ShouldNotBeNull().GetValue<long>();
+        long second = items[1].ShouldNotBeNull()["Id"].ShouldNotBeNull().GetValue<long>();
+        long stack = items.Select(selector: item => item.ShouldNotBeNull()).First(predicate: item =>
+                item["Quantity"].ShouldNotBeNull().GetValue<int>() >= 2)["Id"].ShouldNotBeNull().GetValue<long>();
+        JsonObject people = Section(root: root, name: "People");
+        people["Activities"] = JsonNode.Parse(json: FormattableString.Invariant(formattable: $$"""
+                [{"SurvivorId":"survivor-02","Kind":11,"TargetId":"left.wall.1","Stage":1,"Reason":null,
+                "Cargo":[{{first}},{{second}}],"DecidedAt":750.25},
+                {"SurvivorId":"survivor-03","Kind":3,"TargetId":null,"Stage":0,"Reason":1,"Cargo":[],
+                "DecidedAt":null}]
+                """));
+        people["Intents"] = JsonNode.Parse(json: """[{"SurvivorId":"survivor-04","Direction":-1}]""");
+        people["Reservations"] = JsonNode.Parse(json: FormattableString.Invariant(formattable: $$"""
+                [{"ItemId":{{stack}},"SurvivorId":"survivor-02","Quantity":1},
+                {"ItemId":{{stack}},"SurvivorId":"survivor-03","Quantity":1}]
+                """));
+        JsonObject resources = Section(root: root, name: "Resources");
+        resources["Plants"] = JsonNode.Parse(json: """
+                [{"Id":"plant.berry.1","Food":"IT-10","X":-25000,"Stock":3}]
+                """);
+        resources["Animals"] = JsonNode.Parse(json: """
+                [{"Id":"animal.1","Species":"deer","Zone":"left.forest","Day":1,"X":-45000.5,"Facing":-1,
+                "Health":40}]
+                """);
+        Section(root: root, name: "Guards")["Slots"] = JsonNode.Parse(json: """
+                [{"Id":"guard.left.tower.1","StructureId":"left.tower.1","ReadyAt":250.5,"TargetId":null}]
+                """);
+    }
+
+    private static JsonNode Member(JsonObject root, string[] path)
+    {
+        JsonNode current = root;
+        foreach (string key in path)
+        {
+            current = current[key].ShouldNotBeNull();
+        }
+
+        return current;
+    }
+
+    private static JsonArray People(JsonObject root, string name)
+    {
+        return Rows(root: root, section: "People", name: name);
+    }
+
+    private static JsonArray Resource(JsonObject root, string name)
+    {
+        return Rows(root: root, section: "Resources", name: name);
     }
 
     private static JsonArray Structures(JsonObject root)

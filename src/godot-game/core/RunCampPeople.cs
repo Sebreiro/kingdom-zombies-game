@@ -1,0 +1,295 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Globalization;
+using System.Linq;
+
+namespace KingdomZombies.Core;
+
+/// <summary>Holds the recruit counter, the single per-survivor activity record and the autonomous intents.</summary>
+internal static class RunCampPeople
+{
+    internal static State Initial(RunDefinitions definitions)
+    {
+        return new State(nextRecruitOrdinal: checked(definitions.SurvivorCount + 1), activities: [], intents: [],
+                reservations: []);
+    }
+
+    internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    {
+        ArgumentNullException.ThrowIfNull(argument: interval);
+        return candidate;
+    }
+
+    internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
+    {
+        ArgumentNullException.ThrowIfNull(argument: population);
+        ArgumentNullException.ThrowIfNull(argument: inventory);
+        ArgumentNullException.ThrowIfNull(argument: world);
+        return state;
+    }
+
+    internal static FoundationHeldIntent? IntentFor(State state, string survivorId)
+    {
+        Intent? intent = state.Intents.FirstOrDefault(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivorId));
+        return intent is null ? null : new FoundationHeldIntent(sequence: 0, direction: intent.Direction);
+    }
+
+    internal static Data Capture(State state)
+    {
+        return new Data
+        {
+            NextRecruitOrdinal = state.NextRecruitOrdinal,
+            Activities = [.. state.Activities.OrderBy(keySelector: row => row.SurvivorId,
+                    comparer: StringComparer.Ordinal).Select(selector: row => new ActivityData
+                    {
+                        SurvivorId = row.SurvivorId, Kind = row.Kind, TargetId = row.TargetId, Stage = row.Stage,
+                        Reason = row.Reason, Cargo = [.. row.Cargo], DecidedAt = row.DecidedAt,
+                    })],
+            Intents = [.. state.Intents.OrderBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)
+                    .Select(selector: row => new IntentData
+                    {
+                        SurvivorId = row.SurvivorId, Direction = row.Direction,
+                    })],
+            Reservations = [.. state.Reservations.OrderBy(keySelector: row => row.ItemId)
+                    .ThenBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)
+                    .Select(selector: row => new ReservationData
+                    {
+                        ItemId = row.ItemId, SurvivorId = row.SurvivorId, Quantity = row.Quantity,
+                    })],
+        };
+    }
+
+    internal static State Restore(Data data)
+    {
+        return new State(nextRecruitOrdinal: data.NextRecruitOrdinal,
+                activities: [.. data.Activities.Select(selector: row => new Activity(survivorId: row.SurvivorId,
+                        kind: row.Kind, targetId: row.TargetId, stage: row.Stage, reason: row.Reason,
+                        cargo: [.. row.Cargo], decidedAt: row.DecidedAt))],
+                intents: [.. data.Intents.Select(selector: row => new Intent(survivorId: row.SurvivorId,
+                        direction: row.Direction))],
+                reservations: [.. data.Reservations.Select(selector: row => new Reservation(itemId: row.ItemId,
+                        survivorId: row.SurvivorId, quantity: row.Quantity))]);
+    }
+
+    internal static void Validate(FoundationSession.RunPublication root, State state)
+    {
+        var survivors = root.Population.Survivors.Select(selector: survivor => survivor.Id)
+                .ToHashSet(comparer: StringComparer.Ordinal);
+        RunCamp.Require(valid: survivors.All(predicate: id => Ordinal(id: id) is not { } ordinal
+                || ordinal < state.NextRecruitOrdinal), problem: "RECRUIT_ORDINAL");
+        var active = new HashSet<string>(comparer: StringComparer.Ordinal);
+        foreach (Activity activity in state.Activities)
+        {
+            RunCamp.Require(valid: survivors.Contains(item: activity.SurvivorId)
+                    && active.Add(item: activity.SurvivorId) && Enum.IsDefined(value: activity.Kind)
+                    && activity.Stage >= 0
+                    && (activity.TargetId is null || RunCamp.ValidId(id: activity.TargetId))
+                    && (activity.Reason is not { } reason || Enum.IsDefined(value: reason))
+                    && (activity.DecidedAt is not { } decided || decided >= 0 && decided <= root.ElapsedMilliseconds)
+                    && activity.Cargo.Distinct().Count() == activity.Cargo.Length
+                    && activity.Cargo.All(predicate: id => root.Inventory.Find(itemId: id) is not null),
+                    problem: "ACTIVITY");
+        }
+
+        var moving = new HashSet<string>(comparer: StringComparer.Ordinal);
+        RunCamp.Require(valid: state.Intents.All(predicate: intent => survivors.Contains(item: intent.SurvivorId)
+                && moving.Add(item: intent.SurvivorId) && intent.Direction is >= -1 and <= 1), problem: "INTENT");
+        bool reserved = state.Reservations.GroupBy(keySelector: row => row.ItemId).All(predicate: group =>
+                root.Inventory.Find(itemId: group.Key) is { } item
+                        && group.Sum(selector: row => (long)row.Quantity) <= item.Quantity);
+        RunCamp.Require(valid: reserved && state.Reservations.All(predicate: row =>
+                survivors.Contains(item: row.SurvivorId) && row.Quantity >= 1), problem: "RESERVATION");
+    }
+
+    internal static ImmutableArray<Row> Rows(FoundationSession.RunPublication root)
+    {
+        return [.. root.Population.Survivors.Where(predicate: survivor => survivor.Health > 0 && !survivor.Hostile)
+                .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)
+                .Select(selector: survivor =>
+                {
+                    Activity? activity = root.Camp.People.Activities.FirstOrDefault(predicate: row =>
+                            StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivor.Id));
+                    RunPopulation.Lease? lease = root.Population.Leases.FirstOrDefault(predicate: row =>
+                            StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivor.Id));
+                    bool atMain = root.World.Reachable(actor: root.World.ActorContact(survivor: survivor),
+                            kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+                    return new Row(survivorId: survivor.Id, role: survivor.Role,
+                            activity: activity?.Kind ?? ActivityKind.Idle, targetId: activity?.TargetId,
+                            reason: activity?.Reason, atMainBuilding: atMain, controllerSlot: lease?.Slot);
+                })];
+    }
+
+    internal static Limits? Capacity(FoundationSession.RunPublication root)
+    {
+        ArgumentNullException.ThrowIfNull(argument: root);
+        return null;
+    }
+
+    private static long? Ordinal(string id)
+    {
+        const string Prefix = "survivor-";
+        return id.StartsWith(value: Prefix, comparisonType: StringComparison.Ordinal)
+                && long.TryParse(s: id.AsSpan(start: Prefix.Length), style: NumberStyles.None,
+                        provider: CultureInfo.InvariantCulture, result: out long ordinal) ? ordinal : null;
+    }
+
+    internal enum ActivityKind
+    {
+        Idle, Returning, Depositing, WaitingForEquipment, CollectingEquipment, RestockingFood, RestockingArrows,
+        Eating, Gathering, Hunting, Delivering, Hauling, Building, Repairing, Clearing, Guarding, Fleeing, Defending,
+        Retreating,
+    }
+
+    internal enum Interruption { Danger, Nightfall }
+
+    internal sealed record Activity
+    {
+        internal Activity(string survivorId, ActivityKind kind, string? targetId, int stage, Interruption? reason,
+                ImmutableArray<long> cargo, decimal? decidedAt)
+        {
+            SurvivorId = survivorId;
+            Kind = kind;
+            TargetId = targetId;
+            Stage = stage;
+            Reason = reason;
+            Cargo = cargo;
+            DecidedAt = decidedAt;
+        }
+
+        internal string SurvivorId { get; }
+        internal ActivityKind Kind { get; }
+        internal string? TargetId { get; }
+        internal int Stage { get; }
+        internal Interruption? Reason { get; }
+        internal ImmutableArray<long> Cargo { get; }
+        internal decimal? DecidedAt { get; }
+    }
+
+    internal sealed record Intent
+    {
+        internal Intent(string survivorId, int direction)
+        {
+            SurvivorId = survivorId;
+            Direction = direction;
+        }
+
+        internal string SurvivorId { get; }
+        internal int Direction { get; }
+    }
+
+    internal sealed record Reservation
+    {
+        internal Reservation(long itemId, string survivorId, int quantity)
+        {
+            ItemId = itemId;
+            SurvivorId = survivorId;
+            Quantity = quantity;
+        }
+
+        internal long ItemId { get; }
+        internal string SurvivorId { get; }
+        internal int Quantity { get; }
+    }
+
+    internal sealed record State
+    {
+        internal State(long nextRecruitOrdinal, ImmutableArray<Activity> activities, ImmutableArray<Intent> intents,
+                ImmutableArray<Reservation> reservations)
+        {
+            NextRecruitOrdinal = nextRecruitOrdinal;
+            Activities = activities;
+            Intents = intents;
+            Reservations = reservations;
+        }
+
+        internal long NextRecruitOrdinal { get; }
+        internal ImmutableArray<Activity> Activities { get; }
+        internal ImmutableArray<Intent> Intents { get; }
+        internal ImmutableArray<Reservation> Reservations { get; }
+
+        internal State WithActivities(ImmutableArray<Activity> activities)
+        {
+            return new State(nextRecruitOrdinal: NextRecruitOrdinal, activities: activities, intents: Intents,
+                    reservations: Reservations);
+        }
+
+        internal State WithIntents(ImmutableArray<Intent> intents)
+        {
+            return new State(nextRecruitOrdinal: NextRecruitOrdinal, activities: Activities, intents: intents,
+                    reservations: Reservations);
+        }
+    }
+
+    internal sealed record Row
+    {
+        internal Row(string survivorId, string role, ActivityKind activity, string? targetId, Interruption? reason,
+                bool atMainBuilding, int? controllerSlot)
+        {
+            SurvivorId = survivorId;
+            Role = role;
+            Activity = activity;
+            TargetId = targetId;
+            Reason = reason;
+            AtMainBuilding = atMainBuilding;
+            ControllerSlot = controllerSlot;
+        }
+
+        internal string SurvivorId { get; }
+        internal string Role { get; }
+        internal ActivityKind Activity { get; }
+        internal string? TargetId { get; }
+        internal Interruption? Reason { get; }
+        internal bool AtMainBuilding { get; }
+        internal int? ControllerSlot { get; }
+    }
+
+    internal sealed record Limits
+    {
+        internal Limits(int fireside, int firesideLimit, int population, int populationCap)
+        {
+            Fireside = fireside;
+            FiresideLimit = firesideLimit;
+            Population = population;
+            PopulationCap = populationCap;
+        }
+
+        internal int Fireside { get; }
+        internal int FiresideLimit { get; }
+        internal int Population { get; }
+        internal int PopulationCap { get; }
+    }
+
+    internal sealed class Data
+    {
+        public required long NextRecruitOrdinal { get; init; }
+        public required ActivityData[] Activities { get; init; }
+        public required IntentData[] Intents { get; init; }
+        public required ReservationData[] Reservations { get; init; }
+    }
+
+    internal sealed class ActivityData
+    {
+        public required string SurvivorId { get; init; }
+        public required ActivityKind Kind { get; init; }
+        public required string? TargetId { get; init; }
+        public required int Stage { get; init; }
+        public required Interruption? Reason { get; init; }
+        public required long[] Cargo { get; init; }
+        public required decimal? DecidedAt { get; init; }
+    }
+
+    internal sealed class IntentData
+    {
+        public required string SurvivorId { get; init; }
+        public required int Direction { get; init; }
+    }
+
+    internal sealed class ReservationData
+    {
+        public required long ItemId { get; init; }
+        public required string SurvivorId { get; init; }
+        public required int Quantity { get; init; }
+    }
+}
