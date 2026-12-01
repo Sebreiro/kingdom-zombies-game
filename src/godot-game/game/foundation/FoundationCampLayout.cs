@@ -14,9 +14,10 @@ internal sealed class FoundationCampLayout
 {
     internal const int RowGap = 8;
 
-    internal FoundationCampLayout(MainThreadGateway gateway)
+    internal FoundationCampLayout(MainThreadGateway gateway, FoundationCampAudio.Requests? sounds = null)
     {
         _gateway = gateway;
+        _sounds = sounds;
     }
 
     /// <summary>Gets the delivered Phase 6 workspace frame: (24, 112, 1232, 528) at 1280x720.</summary>
@@ -167,6 +168,12 @@ internal sealed class FoundationCampLayout
         Put(control: button, frame: at);
         parent.AddChild(node: button);
         button.Pressed += action;
+        if (_sounds is not null)
+        {
+            button.Pressed += Confirm;
+            button.MouseEntered += Hover;
+        }
+
         return button;
     }
 
@@ -210,4 +217,17 @@ internal sealed class FoundationCampLayout
         "hover_pressed_mirrored"];
 
     private readonly MainThreadGateway _gateway;
+    private readonly FoundationCampAudio.Requests? _sounds;
+
+    /// <summary>Queues the AU-26 confirm sound of a pressed ButtonAt button (engine-free).</summary>
+    private void Confirm()
+    {
+        _sounds?.Add(key: "ui-confirm");
+    }
+
+    /// <summary>Queues the AU-26 hover sound when the pointer enters a ButtonAt button (engine-free).</summary>
+    private void Hover()
+    {
+        _sounds?.Add(key: "ui-hover");
+    }
 }

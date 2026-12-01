@@ -35,6 +35,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             case Model.SiteRoute.Consume:
                 return true;
             case Model.SiteRoute.Close:
+                Sounds.Add(key: "ui-cancel");
                 CloseSite(notice: null);
                 return true;
             case Model.SiteRoute.Escape:
@@ -49,11 +50,12 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             case Model.Route.Consume:
                 return true;
             case Model.Route.Close:
+                Sounds.Add(key: "ui-cancel");
                 Close(notice: null);
                 return true;
             case Model.Route.EscapeStash:
                 _ = _inventory.Handle(command: command);
-                CloseWhenStashClosed();
+                CloseWhenStashClosed(user: true);
                 return true;
             case Model.Route.EscapeTab:
                 StepEscape();
@@ -80,10 +82,16 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _coordinator = coordinator;
         _inventory = inventory;
         _copy = copy;
-        _layout = new FoundationCampLayout(gateway: gateway);
+        _layout = new FoundationCampLayout(gateway: gateway, sounds: Sounds);
         _site = new FoundationSitePanel(root: root, gateway: gateway, layout: _layout, copy: copy,
                 order: PlaceSiteOrder, choose: ChooseSite, toggle: ToggleSiteList, close: CloseFromSite);
     }
+
+    /// <summary>
+    /// Gets the window's interface sound requests (AU-25, AU-26): every ButtonAt press and mouse entry of the window,
+    /// its tabs and the site panel, tab selection, sent terms, user closes and rejected outcomes.
+    /// </summary>
+    internal FoundationCampAudio.Requests Sounds { get; } = new();
 
     /// <summary>Gets the HUD Open inventory reason while the window or site panel captures input (UIC-12).</summary>
     internal string? CaptureReason => _model.CaptureId is { } id ? _copy.Text(id: id) : null;
@@ -134,7 +142,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         if (!_model.Open || _model.Active is Model.Tab.Stash)
         {
             bool handled = _inventory.Input(input: input);
-            CloseWhenStashClosed();
+            CloseWhenStashClosed(user: true);
             return handled;
         }
 
@@ -232,6 +240,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     private Label? _notice;
     private long _noticeUntil;
     private long _now;
+    private long? _sounded;
 
     private bool Open()
     {
@@ -265,10 +274,15 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         }
     }
 
-    private void CloseWhenStashClosed()
+    private void CloseWhenStashClosed(bool user = false)
     {
         if (_model.Open && _model.Active is Model.Tab.Stash && !_inventory.CapturesWorld)
         {
+            if (user)
+            {
+                Sounds.Add(key: "ui-cancel");
+            }
+
             Close(notice: null);
         }
     }
@@ -279,6 +293,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     /// </summary>
     private void SelectTab(Model.Tab tab)
     {
+        Sounds.Add(key: "ui-confirm");
         Model.Tab before = _model.Active;
         (bool leave, bool enter) = _model.Select(tab: tab);
         if (before is Model.Tab.Main && _model.Active != before)
@@ -325,6 +340,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             return;
         }
 
+        Sounds.Add(key: "ui-cancel");
         Close(notice: null);
     }
 
@@ -489,6 +505,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             return;
         }
 
+        Sounds.Add(key: "ui-confirm");
         (long sequence, string status)? receipt = _coordinator()?.SubmitRunAction(kind: terms.Kind,
                 request: terms.Request);
         Settle(outcome: _model.Track(tab: tab, terms: terms, receipt: receipt,
@@ -506,6 +523,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     /// <summary>An accepted sale resets the quantity, so the stock drop it causes is not shown as a clamp.</summary>
     private void Settle(Model.Outcome? outcome)
     {
+        Reject(outcome: outcome);
         if (outcome is { Accepted: true, Submission.Terms.Kind: FoundationCampQuote.SellKind })
         {
             _quote.Sold();
@@ -549,8 +567,19 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         }
     }
 
+    /// <summary>Queues the AU-25 rejected sound once per Submission sequence; accepted outcomes add nothing.</summary>
+    private void Reject(Model.Outcome? outcome)
+    {
+        if (outcome is { Accepted: false } rejected && rejected.Submission.Sequence != _sounded)
+        {
+            _sounded = rejected.Submission.Sequence;
+            Sounds.Add(key: "rejected");
+        }
+    }
+
     private void CloseFromHeader()
     {
+        Sounds.Add(key: "ui-cancel");
         Close(notice: null);
     }
 
@@ -581,7 +610,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             }
             else if (_model.Site is not null)
             {
-                _ = _model.Resolve(feedback: _readback?.Feedback, now: _now);
+                Reject(outcome: _model.Resolve(feedback: _readback?.Feedback, now: _now));
                 UpdateSite();
             }
         }
@@ -630,6 +659,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
     private void CloseFromSite()
     {
+        Sounds.Add(key: "ui-cancel");
         CloseSite(notice: null);
     }
 
@@ -642,6 +672,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             return;
         }
 
+        Sounds.Add(key: "ui-cancel");
         CloseSite(notice: null);
     }
 

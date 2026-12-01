@@ -58,6 +58,37 @@ internal sealed partial class FoundationCampAudio
         "day", "night", "payment", "sale-proceeds", "recruit", "job", "order-begin",
     ];
 
+    /// <summary>
+    /// The cue keys 07-25 triggers through the same table, ledger and player: completion material, clearing mark and
+    /// fall, work progress, AU-25 rejections and AU-26 interface sounds.
+    /// </summary>
+    internal static readonly ImmutableArray<string> TriggerKeys =
+    [
+        "complete-wood", "complete-metal", "tree-mark", "tree-chop", "tree-fall", "work-wood", "work-metal",
+        "rejected", "ui-hover", "ui-confirm", "ui-cancel",
+    ];
+
+    /// <summary>The interface request keys the camp window raises (AU-25 and AU-26).</summary>
+    internal static readonly ImmutableArray<string> RequestKeys = ["rejected", "ui-hover", "ui-confirm", "ui-cancel"];
+
+    /// <summary>Gets a structure tier's sound material: wood for tiers 1 and 2, metal for tier 3.</summary>
+    internal static string Material(int tier)
+    {
+        return tier >= 3 ? "metal" : "wood";
+    }
+
+    /// <summary>
+    /// Picks a route's sample under uniform-random-avoid-immediate-repeat: the variant at <paramref name="draw"/>
+    /// modulo the count, or the next one when that equals <paramref name="previous"/> and there is a choice.
+    /// </summary>
+    internal static string Variant(Route route, string? previous, int draw)
+    {
+        int count = route.Variants.Length;
+        int index = ((draw % count) + count) % count;
+        return count > 1 && StringComparer.Ordinal.Equals(x: route.Variants[index], y: previous)
+                ? route.Variants[(index + 1) % count] : route.Variants[index];
+    }
+
     /// <summary>Binds a committed camp event kind to its one-route cue key, or returns null.</summary>
     internal static string? EventCue(string eventKind)
     {
@@ -378,27 +409,34 @@ internal sealed partial class FoundationCampAudio
             }
 
             long elapsed = now.GetInt64();
+            Dictionary<string, (string Kind, string State, int Tier)> sites = Sites(world: world);
             ImmutableArray<Play>.Builder plays = ImmutableArray.CreateBuilder<Play>();
-            foreach ((long id, string kind, long at) in rows.EnumerateArray().Select(selector: row => (
+            foreach ((long id, string kind, long at, string? subject) in rows.EnumerateArray().Select(selector: row => (
                     Id: row.GetProperty(propertyName: "Id").GetInt64(),
                     Kind: row.GetProperty(propertyName: "Kind").GetString() ?? "",
-                    At: row.GetProperty(propertyName: "At").GetInt64())).OrderBy(keySelector: row => row.Id))
+                    At: row.GetProperty(propertyName: "At").GetInt64(),
+                    Subject: row.TryGetProperty(propertyName: "Subject", value: out JsonElement value)
+                            && value.ValueKind is JsonValueKind.String ? value.GetString() : null))
+                    .OrderBy(keySelector: row => row.Id))
             {
-                if (!Handle(key: (id, kind, at)) || EventCue(eventKind: kind) is not { } key)
+                if (!Handle(key: (id, kind, at)) || elapsed - at > FreshMilliseconds)
                 {
                     continue;
                 }
 
-                Route route = _routes[CueOf(key: key).RouteId];
-                if (elapsed - at > FreshMilliseconds || (_lastPlay.TryGetValue(key: route.Id, value: out long last)
-                        && at - last < route.CooldownMilliseconds))
+                foreach (string key in Keys(kind: kind, subject: subject, sites: sites))
                 {
-                    continue;
-                }
+                    Route route = _routes[CueOf(key: key).RouteId];
+                    if (_lastPlay.TryGetValue(key: route.Id, value: out long last)
+                            && at - last < route.CooldownMilliseconds)
+                    {
+                        continue;
+                    }
 
-                _lastPlay[route.Id] = at;
-                plays.Add(item: new Play(eventId: id, kind: kind, at: at, cueKey: key, routeId: route.Id,
-                        sampleId: route.Variants[0], priority: route.Priority));
+                    _lastPlay[route.Id] = at;
+                    plays.Add(item: new Play(eventId: id, kind: kind, at: at, cueKey: key, routeId: route.Id,
+                            sampleId: route.Variants[0], priority: route.Priority));
+                }
             }
 
             return plays.ToImmutable();
@@ -433,6 +471,245 @@ internal sealed partial class FoundationCampAudio
 
             return true;
         }
+
+        /// <summary>
+        /// Gets the cue keys of one committed event: 07-09's bound key, plus tree-mark for an accepted clearing order
+        /// (interpretation 1); a completion plays tree-fall for a clearing and the wood or metal completion of the
+        /// subject's tier for a structure, and nothing for a destroyed or missing subject.
+        /// </summary>
+        private static ImmutableArray<string> Keys(string kind, string? subject,
+                Dictionary<string, (string Kind, string State, int Tier)> sites)
+        {
+            bool known = sites.TryGetValue(key: subject ?? "", value: out (string Kind, string State, int Tier) site);
+            if (kind is "OrderCompleted")
+            {
+                return !known || site.State is "Destroyed" ? [] : site.Kind is "Clearing" ? ["tree-fall"]
+                        : ["complete-" + Material(tier: site.Tier)];
+            }
+
+            if (EventCue(eventKind: kind) is not { } bound)
+            {
+                return [];
+            }
+
+            return kind is "OrderAccepted" && site.Kind is "Clearing" ? [bound, "tree-mark"] : [bound];
+        }
+
+        /// <summary>Reads the Kind, State and Tier of every public Sites row by ID, skipping malformed rows.</summary>
+        private static Dictionary<string, (string Kind, string State, int Tier)> Sites(JsonElement world)
+        {
+            var sites = new Dictionary<string, (string Kind, string State, int Tier)>(
+                    comparer: StringComparer.Ordinal);
+            if (!world.TryGetProperty(propertyName: "Sites", value: out JsonElement rows)
+                    || rows.ValueKind is not JsonValueKind.Array)
+            {
+                return sites;
+            }
+
+            foreach (JsonElement row in rows.EnumerateArray())
+            {
+                if (row.ValueKind is JsonValueKind.Object
+                        && row.TryGetProperty(propertyName: "Id", value: out JsonElement id)
+                        && row.TryGetProperty(propertyName: "Kind", value: out JsonElement kind)
+                        && row.TryGetProperty(propertyName: "State", value: out JsonElement state)
+                        && row.TryGetProperty(propertyName: "Tier", value: out JsonElement tier)
+                        && tier.ValueKind is JsonValueKind.Number && tier.TryGetInt32(value: out int level)
+                        && id.ValueKind is JsonValueKind.String && id.GetString() is { } key)
+                {
+                    sites[key] = (kind.ValueKind is JsonValueKind.String ? kind.GetString() ?? "" : "",
+                            state.ValueKind is JsonValueKind.String ? state.GetString() ?? "" : "", level);
+                }
+            }
+
+            return sites;
+        }
+    }
+
+    /// <summary>
+    /// Turns committed work progress into AU-12/AU-13 work plays (interpretation 3): within 20 u of the local
+    /// survivor, one play per observed increase of whole worker-seconds (repairs: whole 10-health steps), keyed by
+    /// site, order kind and order tier. A first observation, a republish, a restore to the same value, a fall and a
+    /// site beyond 20 u play nothing; a new session clears the baselines. It holds no randomness.
+    /// </summary>
+    internal sealed class Progress
+    {
+        internal const long RangeSubunits = 20_000;
+        internal const double HealthPerStep = 10;
+
+        internal Progress(ImmutableDictionary<string, Route> routes)
+        {
+            _routes = routes;
+        }
+
+        /// <summary>Takes one world's work plays; <paramref name="variant"/> picks each sample.</summary>
+        internal ImmutableArray<Play> Take(JsonElement world, string sessionId, string? local,
+                Func<string, int, string> variant)
+        {
+            if (!StringComparer.Ordinal.Equals(x: _session, y: sessionId))
+            {
+                _baselines.Clear();
+                _session = sessionId;
+            }
+
+            if (world.ValueKind is not JsonValueKind.Object
+                    || !world.TryGetProperty(propertyName: "Sites", value: out JsonElement rows)
+                    || rows.ValueKind is not JsonValueKind.Array
+                    || !world.TryGetProperty(propertyName: "Elapsed", value: out JsonElement now))
+            {
+                return [];
+            }
+
+            decimal? localX = LocalX(world: world, local: local);
+            ImmutableArray<Play>.Builder plays = ImmutableArray.CreateBuilder<Play>();
+            foreach (JsonElement row in rows.EnumerateArray())
+            {
+                if (Observe(row: row) is not { } work)
+                {
+                    continue;
+                }
+
+                bool increased = _baselines.TryGetValue(key: work.Key, value: out long before) && work.Units > before;
+                _baselines[work.Key] = work.Units;
+                if (increased && localX is { } x && Math.Abs(value: x - work.X) <= RangeSubunits)
+                {
+                    Route route = _routes[CueOf(key: work.Cue).RouteId];
+                    plays.Add(item: new Play(eventId: 0, kind: "Work", at: now.GetInt64(), cueKey: work.Cue,
+                            routeId: route.Id, sampleId: variant(arg1: route.Id, arg2: (int)work.Units),
+                            priority: route.Priority));
+                }
+            }
+
+            if (_baselines.Count > MaximumHandled)
+            {
+                _baselines.Clear();
+            }
+
+            return plays.ToImmutable();
+        }
+
+        internal void Reset()
+        {
+            _session = null;
+            _baselines.Clear();
+        }
+
+        private readonly ImmutableDictionary<string, Route> _routes;
+        private readonly Dictionary<string, long> _baselines = new(comparer: StringComparer.Ordinal);
+        private string? _session;
+
+        /// <summary>Reads one ordered Sites row's progress units, work cue and baseline key, or null.</summary>
+        private static (string Key, long Units, string Cue, decimal X)? Observe(JsonElement row)
+        {
+            if (row.ValueKind is not JsonValueKind.Object
+                    || !row.TryGetProperty(propertyName: "Order", value: out JsonElement order)
+                    || order.ValueKind is not JsonValueKind.String || order.GetString() is not { } kind
+                    || !row.TryGetProperty(propertyName: "Id", value: out JsonElement id)
+                    || id.ValueKind is not JsonValueKind.String
+                    || !row.TryGetProperty(propertyName: "X", value: out JsonElement x)
+                    || x.ValueKind is not JsonValueKind.Number || !x.TryGetDecimal(value: out decimal at))
+            {
+                return null;
+            }
+
+            bool repair = kind is "Repair";
+            if (!row.TryGetProperty(propertyName: repair ? "Health" : "WorkDone", value: out JsonElement amount))
+            {
+                return null;
+            }
+
+            int tier = Tier(row: row, name: repair ? "Tier" : "OrderTier") ?? Tier(row: row, name: "Tier") ?? 1;
+            if (amount.ValueKind is not JsonValueKind.Number || !amount.TryGetDouble(value: out double value)
+                    || !double.IsFinite(d: value))
+            {
+                return null;
+            }
+
+            string cue = kind is "Clearing" ? "tree-chop" : "work-" + Material(tier: tier);
+            long units = (long)Math.Floor(d: repair ? value / HealthPerStep : value);
+            return (id.GetString() + "|" + kind + "|" + tier.ToString(provider: CultureInfo.InvariantCulture), units,
+                    cue, at);
+        }
+
+        private static int? Tier(JsonElement row, string name)
+        {
+            return row.TryGetProperty(propertyName: name, value: out JsonElement tier)
+                    && tier.ValueKind is JsonValueKind.Number && tier.TryGetInt32(value: out int level) && level >= 1
+                    ? level : null;
+        }
+
+        private static decimal? LocalX(JsonElement world, string? local)
+        {
+            if (local is null || !world.TryGetProperty(propertyName: "Actors", value: out JsonElement actors)
+                    || actors.ValueKind is not JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            foreach (JsonElement actor in actors.EnumerateArray())
+            {
+                if (actor.TryGetProperty(propertyName: "Id", value: out JsonElement id)
+                        && StringComparer.Ordinal.Equals(x: id.GetString(), y: local)
+                        && actor.TryGetProperty(propertyName: "X", value: out JsonElement x)
+                        && x.ValueKind is JsonValueKind.Number && x.TryGetDecimal(value: out decimal at))
+                {
+                    return at;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Collects the interface sound requests of one frame (AU-25, AU-26): rejected is kept; ui-cancel supersedes
+    /// ui-confirm and ui-hover, and ui-confirm supersedes ui-hover queued in the same frame; duplicates collapse; more
+    /// than <see cref="Limit"/> pending entries drop the oldest hover first, then the oldest entry.
+    /// </summary>
+    internal sealed class Requests
+    {
+        internal const int Limit = 16;
+
+        internal int Count => _pending.Count;
+
+        /// <summary>Queues one interface request; any key outside <see cref="RequestKeys"/> throws.</summary>
+        internal void Add(string key)
+        {
+            if (!RequestKeys.Contains(value: key, comparer: StringComparer.Ordinal))
+            {
+                throw new ArgumentOutOfRangeException(paramName: nameof(key), actualValue: key,
+                        message: "CAMP_AUDIO_REQUEST");
+            }
+
+            if (_pending.Contains(value: key, comparer: StringComparer.Ordinal)
+                    || (key is "ui-hover" && _pending.Any(predicate: item => item is "ui-confirm" or "ui-cancel"))
+                    || (key is "ui-confirm" && _pending.Contains(value: "ui-cancel", comparer: StringComparer.Ordinal)))
+            {
+                return;
+            }
+
+            _ = _pending.RemoveAll(match: item => key switch
+            {
+                "ui-cancel" => item is "ui-confirm" or "ui-hover",
+                "ui-confirm" => item is "ui-hover",
+                _ => false,
+            });
+            _pending.Add(item: key);
+            while (_pending.Count > Limit)
+            {
+                int hover = _pending.IndexOf(item: "ui-hover");
+                _pending.RemoveAt(index: hover >= 0 ? hover : 0);
+            }
+        }
+
+        /// <summary>Takes and clears the pending requests in arrival order.</summary>
+        internal ImmutableArray<string> Take()
+        {
+            ImmutableArray<string> taken = [.. _pending];
+            _pending.Clear();
+            return taken;
+        }
+
+        private readonly List<string> _pending = [];
     }
 
     /// <summary>One camp cue: its stable key, its AU category and its catalog route.</summary>
