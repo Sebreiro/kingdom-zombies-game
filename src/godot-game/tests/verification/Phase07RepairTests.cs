@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
@@ -369,24 +370,49 @@ public sealed class Phase07RepairTests
                 right: subject));
     }
 
-    private const string Kind = "camp-repair";
-
-    private static (string status, bool replayed, long revision) Dispatch(FoundationSession session, long sequence,
-            string kind, JsonElement request)
+    /// <summary>
+    /// Gives the owner carried money in stacks of at most one hundred, filling the free shirt and trouser cells.
+    /// </summary>
+    internal static void Purse(FoundationSession session, int amount, string owner = Phase06MeleeTests.Owner)
     {
-        return session.DispatchRunAction(identity: (session.Snapshot.SessionId, "local", "host"),
-                key: (Phase06MeleeTests.Owner, 1, sequence), kind: kind, request: request);
+        RunDefinitions.Item rule = session.Definitions.Items["IT-01"];
+        int left = amount;
+        foreach ((string slot, int x, int y) in Cells.TakeWhile(predicate: _ => left > 0))
+        {
+            int quantity = Math.Min(val1: left, val2: 100);
+            RunInventory.Item container = session.Inventory.Equipped(survivorId: owner, slot: slot).ShouldNotBeNull();
+            var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: rule.Id,
+                    quantity: quantity, condition: rule.MaximumCondition, location: RunItemTransfer.Container(
+                            definition: rule, containerId: container.Id, x: x, y: y), storageGrid: rule.Storage);
+            if (session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(
+                    items: inventory.Items.Add(item: item), nextItemId: checked(item.Id + 1))))
+            {
+                left -= quantity;
+            }
+        }
+
+        left.ShouldBe(expected: 0);
     }
 
-    private static FoundationSession Damaged(long contactX)
+    /// <summary>Moves the three seeded crew NPCs to the world x with one activity record each on the target.</summary>
+    internal static void Crew(FoundationSession session, RunCampPeople.ActivityKind kind, string targetId, long x,
+            int count = 3)
     {
-        FoundationSession session = Phase07OrderTests.Plain(contactX: contactX);
-        Completed(session: session, id: Wall, tier: 1, health: 150);
-        return session;
+        long position = Phase07OrderTests.Relative(session: session, x: x);
+        Phase07OrderTests.Seed(session: session, edit: root =>
+        {
+            foreach (string worker in Phase07OrderTests.Crew.Take(count: count))
+            {
+                Phase07OrderTests.Work(root: root, survivor: worker, position: position, target: targetId, kind: kind);
+            }
+        });
     }
 
-    /// <summary>Lists sessions whose left.wall.1 (or named site) is not a repairable structure.</summary>
-    private static IEnumerable<(FoundationSession session, string site)> Ineligible()
+    /// <summary>
+    /// Lists sessions whose left.wall.1 (or named site) is no completed structure: an unknown site, a clearing ID, an
+    /// unbuilt site, a frame without an order, a completed Defense on tier 0 and, when asked, one without a maximum.
+    /// </summary>
+    internal static IEnumerable<(FoundationSession session, string site)> Ineligible(bool unbounded = true)
     {
         yield return (Damaged(contactX: -25_000), "left.wall.9");
         yield return (Phase07OrderTests.Plain(contactX: -30_000), "left.clearing.1");
@@ -401,10 +427,36 @@ public sealed class Phase07RepairTests
         Seat(session: untiered, id: Wall, tier: 0, last: 0, order: null, body: Body(id: Wall, x: -25_000,
                 completed: true, living: true, health: 150, maximum: 250));
         yield return (untiered, Wall);
-        FoundationSession unbounded = Phase07OrderTests.Plain(contactX: -25_000);
-        Seat(session: unbounded, id: Wall, tier: 1, last: 1, order: null, body: Body(id: Wall, x: -25_000,
-                completed: true, living: true, health: 150, maximum: null));
-        yield return (unbounded, Wall);
+        if (unbounded)
+        {
+            FoundationSession open = Phase07OrderTests.Plain(contactX: -25_000);
+            Seat(session: open, id: Wall, tier: 1, last: 1, order: null, body: Body(id: Wall, x: -25_000,
+                    completed: true, living: true, health: 150, maximum: null));
+            yield return (open, Wall);
+        }
+    }
+
+    private const string Kind = "camp-repair";
+
+    /// <summary>Gets the owner's free outfit storage cells that money stacks fill in order.</summary>
+    private static ImmutableArray<(string slot, int x, int y)> Cells { get; } =
+    [
+        ("torso-clothing", 0, 0), ("torso-clothing", 1, 0), ("legs", 0, 0), ("legs", 1, 0), ("legs", 0, 1),
+        ("legs", 1, 1),
+    ];
+
+    private static (string status, bool replayed, long revision) Dispatch(FoundationSession session, long sequence,
+            string kind, JsonElement request)
+    {
+        return session.DispatchRunAction(identity: (session.Snapshot.SessionId, "local", "host"),
+                key: (Phase06MeleeTests.Owner, 1, sequence), kind: kind, request: request);
+    }
+
+    private static FoundationSession Damaged(long contactX)
+    {
+        FoundationSession session = Phase07OrderTests.Plain(contactX: contactX);
+        Completed(session: session, id: Wall, tier: 1, health: 150);
+        return session;
     }
 
     private static void Drop(JsonArray rows, string id)

@@ -81,11 +81,78 @@ internal static partial class RunCampActions
         return tier != RunCamp.Status.Accepted ? tier : RunCampSites.Access(root: root, structure: structure);
     }
 
-    /// <summary>Pays for and orders the next tier; the structure care plan implements it.</summary>
+    /// <summary>
+    /// Buys the next tier of a completed structure with the visible price (D-12): the paid Upgrade order captures the
+    /// target tier's price and work, and the Defense keeps its old tier, benefits and actual health until the sites
+    /// tick completes the order at full destination health; every block charges nothing.
+    /// </summary>
     private static RunCamp.Prepared Upgrade(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
-        return NotImplemented(current: current, actor: actor, request: request);
+        BuildData terms = Parse<BuildData>(request: request);
+        if (!RunCamp.ValidId(id: terms.Site))
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
+        }
+
+        if (RunCampSites.Find(state: current.Camp.Sites, id: terms.Site) is not { } structure)
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
+        }
+
+        RunCamp.Status status = UpgradeBlock(root: current, actor: actor, structure: structure);
+        if (status != RunCamp.Status.Accepted)
+        {
+            return new RunCamp.Prepared(status: status, candidate: null);
+        }
+
+        int target = structure.CompletedTier + 1;
+        RunCampDefinitions.StructureTier tier = RunCampSites.TierOf(definitions: current.Definitions,
+                kind: structure.Kind, tier: target);
+        if (terms.Price != tier.Price)
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.StaleQuote, candidate: null);
+        }
+
+        var order = new RunCampSites.Order(kind: RunCampSites.OrderKind.Upgrade, targetTier: target, paid: tier.Price,
+                workTotal: tier.WorkerMilliseconds / 1000, workDone: 0, contributors: [],
+                acceptedAt: current.ElapsedMilliseconds);
+        return Purchase(current: current, actor: actor, sites: RunCampSites.WithStructure(state: current.Camp.Sites,
+                structure: structure.WithOrder(order: order)), world: null, structureId: structure.Id,
+                price: tier.Price);
+    }
+
+    /// <summary>
+    /// Checks an upgrade in the handler's order, shared with the eligibility rows: reach first, then one order per
+    /// structure, a missing Defense, a destroyed structure, an unfinished or untiered structure, and the next tier's
+    /// rule (HighestTier above tier 3, TierRequired below the completed main tier; a pending order unlocks nothing).
+    /// </summary>
+    private static RunCamp.Status UpgradeBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+            RunCampSites.Structure structure)
+    {
+        if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
+                structure: structure))
+        {
+            return RunCamp.Status.OutOfReach;
+        }
+
+        if (structure.Order is not null)
+        {
+            return RunCamp.Status.OrderInProgress;
+        }
+
+        if (RunCampSites.DefenseOf(world: root.World, id: structure.Id) is not { } defense)
+        {
+            return RunCamp.Status.NotEligible;
+        }
+
+        if (!defense.Living)
+        {
+            return RunCamp.Status.Destroyed;
+        }
+
+        return !defense.Completed || structure.CompletedTier < 1 ? RunCamp.Status.NotEligible
+                : RunCampSites.TierRequirement(root: root, kind: structure.Kind, tier: structure.CompletedTier + 1);
     }
 
     /// <summary>
@@ -187,7 +254,7 @@ internal static partial class RunCampActions
     /// <summary>
     /// Lists one camp-build row per wall or tower structure without a Defense row, in ordinal ID order, with the
     /// configured tier-1 price and the handler's status (the actor's carried money last), followed by the upgrade
-    /// stub, the repair rows and the rebuild stub.
+    /// and repair rows and the rebuild stub.
     /// </summary>
     private static ImmutableArray<Eligibility> BuildEligibility(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
@@ -200,9 +267,26 @@ internal static partial class RunCampActions
                             && RunCampSites.DefenseOf(world: root.World, id: structure.Id) is null)
                     .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal)
                     .Select(selector: structure => BuildRow(root: root, actor: actor, structure: structure)),
-            Unavailable(kind: "camp-upgrade"), .. RepairRows(root: root, actor: actor),
+            .. UpgradeRows(root: root, actor: actor), .. RepairRows(root: root, actor: actor),
             Unavailable(kind: "camp-rebuild"),
         ];
+    }
+
+    /// <summary>
+    /// Lists one camp-upgrade row per structure whose Defense is living and completed with a completed tier, in
+    /// ordinal ID order, with the next tier's configured price (null at the highest tier) and the handler's status.
+    /// </summary>
+    private static ImmutableArray<Eligibility> UpgradeRows(FoundationSession.RunPublication root,
+            RunPopulation.Survivor actor)
+    {
+        return [.. Serviced(root: root).Select(selector: structure =>
+        {
+            int? price = structure.CompletedTier >= RunCampSites.HighestTier ? null : RunCampSites.TierOf(
+                    definitions: root.Definitions, kind: structure.Kind, tier: structure.CompletedTier + 1).Price;
+            RunCamp.Status status = UpgradeBlock(root: root, actor: actor, structure: structure);
+            return new Eligibility(kind: "camp-upgrade", targetId: structure.Id, price: price,
+                    status: Funded(root: root, actor: actor, status: status, price: price));
+        })];
     }
 
     /// <summary>
