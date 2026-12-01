@@ -15,6 +15,12 @@ internal static partial class RunCampActions
                 id: RunWorld.StashId);
     }
 
+    /// <summary>Encodes one survivor and role pair as the camp-role eligibility target.</summary>
+    internal static string RoleTarget(string survivorId, string roleId)
+    {
+        return survivorId + "/" + roleId;
+    }
+
     /// <summary>Buys one basic recruit at the visible price with the buyer's carried money (R08, D-12).</summary>
     private static RunCamp.Prepared Recruit(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
@@ -94,11 +100,100 @@ internal static partial class RunCampActions
                 health: definitions.MaximumHealth, stamina: definitions.MaximumStamina, role: definitions.InitialRole);
     }
 
-    /// <summary>Changes one survivor's job; the recruitment plan implements it.</summary>
+    /// <summary>
+    /// Changes the job of a survivor who stands at the main building with the actor, charging the destination
+    /// role's price once; the current job is free and has no effect (AC-14, D-08, D-12).
+    /// </summary>
     private static RunCamp.Prepared ChangeRole(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
-        return NotImplemented(current: current, actor: actor, request: request);
+        RoleData terms = Parse<RoleData>(request: request);
+        if (!RunCamp.ValidId(id: terms.Survivor) || !RunCamp.ValidId(id: terms.Role))
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
+        }
+
+        RunCamp.Status status = RoleTerms(current: current, actor: actor, terms: terms);
+        if (status != RunCamp.Status.Accepted || !current.Definitions.Camp.Jobs.TryGetRole(id: terms.Role,
+                role: out RunCampDefinitions.Role? role))
+        {
+            return new RunCamp.Prepared(status: status, candidate: null);
+        }
+
+        RunPopulation.Survivor target = current.Population.Survivors.First(predicate: survivor =>
+                StringComparer.Ordinal.Equals(x: survivor.Id, y: terms.Survivor));
+        RunCamp camp = current.Camp.WithEvent(kind: RunCamp.EventKind.JobAssigned, at: current.ElapsedMilliseconds,
+                subject: target.Id);
+        RunPopulation population = current.Population.Replace(previous: target, current: target with
+        {
+            Role = role.Id,
+        });
+        return RunCampPayment.Charge(current: current, payer: actor, price: role.Price,
+                prepared: new RunCamp.Prepared(status: RunCamp.Status.Accepted,
+                        candidate: new RunCamp.Candidate(camp: camp, population: population)));
+    }
+
+    /// <summary>Checks the job change in the handler's fixed order; the price is checked before the fireside.</summary>
+    private static RunCamp.Status RoleTerms(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+            RoleData terms)
+    {
+        if (!AtMainBuilding(root: current, survivor: actor))
+        {
+            return RunCamp.Status.OutOfReach;
+        }
+
+        if (!current.Definitions.Camp.Jobs.TryGetRole(id: terms.Role, role: out RunCampDefinitions.Role? role))
+        {
+            return RunCamp.Status.NotEligible;
+        }
+
+        RunPopulation.Survivor? target = current.Population.Survivors.FirstOrDefault(predicate: survivor =>
+                StringComparer.Ordinal.Equals(x: survivor.Id, y: terms.Survivor));
+        if (target is null || target.Health <= 0)
+        {
+            return RunCamp.Status.SurvivorGone;
+        }
+
+        RunCamp.Status status = target.Hostile ? RunCamp.Status.NotEligible
+                : TargetStatus(root: current, target: target, role: role);
+        if (status != RunCamp.Status.Accepted)
+        {
+            return status;
+        }
+
+        return terms.Price != role.Price ? RunCamp.Status.StaleQuote : Unassignment(definitions: current.Definitions,
+                role: role, counts: RunCampPeople.Counts(root: current));
+    }
+
+    /// <summary>Reports Controlled, NotAtMainBuilding or the free current job for one ordinary target.</summary>
+    private static RunCamp.Status TargetStatus(FoundationSession.RunPublication root, RunPopulation.Survivor target,
+            RunCampDefinitions.Role role)
+    {
+        if (root.Population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
+                y: target.Id)))
+        {
+            return RunCamp.Status.Controlled;
+        }
+
+        if (!AtMainBuilding(root: root, survivor: target))
+        {
+            return RunCamp.Status.NotAtMainBuilding;
+        }
+
+        return StringComparer.Ordinal.Equals(x: target.Role, y: role.Id)
+                ? RunCamp.Status.NotEligible : RunCamp.Status.Accepted;
+    }
+
+    /// <summary>A voluntary unassignment needs a free fireside place; any other job change is allowed.</summary>
+    private static RunCamp.Status Unassignment(RunDefinitions definitions, RunCampDefinitions.Role role,
+            RunCampPeople.Limits counts)
+    {
+        if (!StringComparer.Ordinal.Equals(x: role.Id, y: definitions.InitialRole))
+        {
+            return RunCamp.Status.Accepted;
+        }
+
+        return counts.Fireside >= counts.FiresideLimit ? RunCamp.Status.FiresideFull : RunCamp.Status.Accepted;
     }
 
     /// <summary>Sells direct stash food at the seller's quantity and unit price; proceeds go to the stash.</summary>
@@ -169,9 +264,48 @@ internal static partial class RunCampActions
     {
         return
         [
-            Unavailable(kind: "camp-recruit"), Unavailable(kind: "camp-role"),
+            Unavailable(kind: "camp-recruit"), .. RoleEligibility(root: root, actor: actor),
             .. SaleEligibility(root: root, actor: actor),
         ];
+    }
+
+    /// <summary>
+    /// Lists one camp-role row per ordinary survivor and configured role, in survivor ID then authored role order,
+    /// with the destination price (0 for the current role) and the status the handler returns (D-08).
+    /// </summary>
+    private static ImmutableArray<Eligibility> RoleEligibility(FoundationSession.RunPublication root,
+            RunPopulation.Survivor actor)
+    {
+        bool near = AtMainBuilding(root: root, survivor: actor);
+        long money = RunCampPayment.CarriedMoney(inventory: root.Inventory, definitions: root.Definitions,
+                survivorId: actor.Id);
+        RunCampPeople.Limits counts = RunCampPeople.Counts(root: root);
+        return
+        [
+            .. root.Population.Ordinary().SelectMany(selector: survivor => root.Definitions.Camp.Jobs.Roles
+                    .Select(selector: role => RoleRow(root: root, target: survivor, role: role,
+                            terms: (near, money, counts)))),
+        ];
+    }
+
+    private static Eligibility RoleRow(FoundationSession.RunPublication root, RunPopulation.Survivor target,
+            RunCampDefinitions.Role role, (bool near, long money, RunCampPeople.Limits counts) terms)
+    {
+        int price = StringComparer.Ordinal.Equals(x: target.Role, y: role.Id) ? 0 : role.Price;
+        RunCamp.Status status = terms.near ? TargetStatus(root: root, target: target, role: role)
+                : RunCamp.Status.OutOfReach;
+        if (status == RunCamp.Status.Accepted)
+        {
+            status = Unassignment(definitions: root.Definitions, role: role, counts: terms.counts);
+        }
+
+        if (status == RunCamp.Status.Accepted && terms.money < price)
+        {
+            status = RunCamp.Status.InsufficientMoney;
+        }
+
+        return new Eligibility(kind: "camp-role", targetId: RoleTarget(survivorId: target.Id, roleId: role.Id),
+                price: price, status: status);
     }
 
     /// <summary>Lists one camp-sell row per sale food in ordinal order; reach is checked before stock.</summary>
@@ -202,6 +336,14 @@ internal static partial class RunCampActions
     /// <summary>The exact camp-recruit request: the recruit price the buyer saw.</summary>
     private sealed class RecruitData
     {
+        public required int Price { get; init; }
+    }
+
+    /// <summary>The exact camp-role request: target survivor, destination role and the price the actor saw.</summary>
+    private sealed class RoleData
+    {
+        public required string Survivor { get; init; }
+        public required string Role { get; init; }
         public required int Price { get; init; }
     }
 

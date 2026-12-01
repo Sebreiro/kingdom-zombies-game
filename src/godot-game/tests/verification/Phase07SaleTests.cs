@@ -265,14 +265,6 @@ public sealed class Phase07SaleTests
             ("IT-08", 1, RunCamp.Status.OutOfReach), ("IT-09", 2, RunCamp.Status.OutOfReach),
             ("IT-10", 4, RunCamp.Status.OutOfReach),
         ]);
-        RunCampActions.Eligibility[] economy = [.. RunCampActions.Eligibilities(
-                root: Phase07CampSeamTests.Root(session: session), actor: Phase06MeleeTests.Survivor(session: session))
-                .Where(predicate: row => row.Kind is "camp-recruit" or "camp-role")];
-        economy.Select(selector: row => (row.Kind, row.TargetId, row.Price, row.Status)).ShouldBe(expected:
-        [
-            ("camp-recruit", null, null, RunCamp.Status.Unavailable),
-            ("camp-role", null, null, RunCamp.Status.Unavailable),
-        ]);
     }
 
     /// <summary>Starts a combat session with every starting survivor at the main building.</summary>

@@ -295,15 +295,28 @@ public sealed class Phase07RecruitTests
         return Phase07CampSeamTests.Root(session: session);
     }
 
-    /// <summary>Kills the local survivor with an armed hostile fixture.</summary>
-    internal static void Kill(FoundationSession session)
+    /// <summary>Kills the named survivors, the local one by default, with an armed hostile named enemy.</summary>
+    internal static void Kill(FoundationSession session, params string[] victims)
     {
-        Phase06MeleeTests.Enemy(session: session, id: "enemy", x: -7500);
+        string[] dead = victims.Length == 0 ? [Phase06MeleeTests.Owner] : victims;
+        Phase06MeleeTests.Enemy(session: session, id: "enemy",
+                x: Phase06MeleeTests.Survivor(session: session, id: dead[0]).PositionSubunits + 500);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand", owner: "enemy");
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand", owner: "enemy");
-        session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 1, stamina: 100).ShouldBeTrue();
+        foreach (string victim in dead)
+        {
+            session.TryUpdateVitals(survivorId: victim, health: 1, stamina: 100).ShouldBeTrue();
+        }
+
         session.AttackUncontrolled(survivorId: "enemy", sequence: 1).Hits.Count(predicate: hit => hit.Lethal)
-                .ShouldBe(expected: 1);
+                .ShouldBe(expected: dead.Length);
+    }
+
+    /// <summary>Moves one survivor six units beyond the camp's far side and kills it there alone.</summary>
+    internal static void KillAlone(FoundationSession session, string victim)
+    {
+        Place(session: session, id: victim, position: RunPopulation.StartingPosition - 6000);
+        Kill(session: session, victims: victim);
     }
 
     /// <summary>Lists the events appended between two publications.</summary>

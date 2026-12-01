@@ -659,9 +659,9 @@ public sealed class Phase07CampSeamTests
                 prepare: prepare);
     }
 
-    /// <summary>Gets the camp kinds whose handlers are still stubs; the sale and recruit tests own theirs.</summary>
+    /// <summary>Gets the camp kinds whose handlers are still stubs; the economy tests own the economy kinds.</summary>
     private static ImmutableArray<string> StubKinds { get; } = [.. RunCamp.ActionKinds.Where(predicate: kind =>
-            !new[] { "camp-sell", "camp-recruit" }.Contains(value: kind, comparer: StringComparer.Ordinal))];
+            kind is not ("camp-sell" or "camp-recruit" or "camp-role"))];
 
     private static (RunCamp.Status, bool) Submit(FoundationSession session, long sequence, string kind,
             string request = "{}")
