@@ -9,7 +9,8 @@ using static KingdomZombies.Core.RunSnapshotDocument;
 
 namespace KingdomZombies.Core;
 
-/// <summary>Owns identified participants and the sole intent and elapsed movement authority.</summary>
+/// <summary>Owns identified participants and is the single writer of the run and its camp.</summary>
+/// <remarks>Camp features extend this writer through the step tick, publish reconcile and fenced commands.</remarks>
 public sealed class FoundationSession
 {
     /// <summary>The number of authorized target identities shown in one nearby selector page.</summary>
@@ -211,6 +212,7 @@ public sealed class FoundationSession
 
             _intents.Remove(key: bindingId);
             _foodRequests.Remove(key: bindingId);
+            _campRequests.Remove(key: bindingId);
             _respawnReceipts = _respawnReceipts.RemoveRange(keys: _respawnReceipts.Keys.Where(
                     predicate: key => StringComparer.Ordinal.Equals(x: key.binding, y: bindingId)));
             return true;
@@ -311,6 +313,7 @@ public sealed class FoundationSession
             _intents.Clear();
             _foodRequests.Clear();
             _attackRequests.Clear();
+            _campRequests.Clear();
             _respawnReceipts = _respawnReceipts.Clear();
         }
     }
@@ -372,7 +375,8 @@ public sealed class FoundationSession
                 loot: RunDeathAndLoot.State.Empty, now: 0, delay: definitions.LootEmptyDelay);
         _publication = new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: 0,
                 definitions: definitions, population: population, inventory: inventory, combat: RunCombat.State.Empty,
-                loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId));
+                loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId),
+                camp: RunCamp.Initial(definitions: definitions, sessionKey: fixtureMode ?? sessionId));
         ItemActions = new RunItemActions(session: this);
     }
 
@@ -627,6 +631,44 @@ public sealed class FoundationSession
         }
     }
 
+    /// <summary>Commits one camp command from the current living controller at most once per sequence.</summary>
+    internal (RunCamp.Status status, bool replayed) ApplyCampAction(RunItemActions.Controller controller,
+            long sequence, string kind, Func<RunPublication, RunPopulation.Survivor, RunCamp.Prepared> prepare)
+    {
+        lock (_gate)
+        {
+            RunPublication current = _publication;
+            RunPopulation.Lease? lease = CurrentControl(current: current, controller: controller);
+            if (lease is null)
+            {
+                return (RunCamp.Status.AccessLost, false);
+            }
+
+            if (!RunCamp.ActionKinds.Contains(item: kind, equalityComparer: StringComparer.Ordinal))
+            {
+                return (RunCamp.Status.InvalidAction, false);
+            }
+
+            if (sequence <= 0)
+            {
+                return (RunCamp.Status.StaleRequest, false);
+            }
+
+            if (_campRequests.TryGetValue(key: lease.BindingId, value: out (long generation, long sequence,
+                    string kind, RunCamp.Status status) previous)
+                    && previous.generation == lease.Generation && sequence <= previous.sequence)
+            {
+                return sequence == previous.sequence && StringComparer.Ordinal.Equals(x: kind, y: previous.kind)
+                        ? (previous.status, true) : (RunCamp.Status.StaleRequest, false);
+            }
+
+            RunCamp.Status status = CommitCamp(current: current, actor: current.Population.ForLease(lease: lease),
+                    prepare: prepare);
+            _campRequests[lease.BindingId] = (lease.Generation, sequence, kind, status);
+            return (status, false);
+        }
+    }
+
     internal bool TryUpdateVitals(string survivorId, decimal health, decimal stamina)
     {
         lock (_gate)
@@ -707,6 +749,8 @@ public sealed class FoundationSession
             new(comparer: StringComparer.Ordinal);
     private Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)>
             _attackRequests = [];
+    private Dictionary<string, (long generation, long sequence, string kind, RunCamp.Status status)> _campRequests =
+            new(comparer: StringComparer.Ordinal);
     private ImmutableDictionary<(string binding, long epoch), RunSuccession.Ack> _respawnReceipts = [];
     private volatile RunPublication _publication;
     private volatile bool _active = true;
@@ -741,8 +785,15 @@ public sealed class FoundationSession
                     BindingId = entry.Key.binding, Epoch = entry.Key.epoch, Sequence = entry.Value.Sequence,
                     Status = entry.Value.Status,
                 })];
+        CampReceiptData[] camp = [.. _campRequests.OrderBy(keySelector: entry => entry.Key,
+                comparer: StringComparer.Ordinal).Select(selector: entry => new CampReceiptData
+                {
+                    BindingId = entry.Key, Generation = entry.Value.generation, Sequence = entry.Value.sequence,
+                    Kind = entry.Value.kind, Status = entry.Value.status,
+                })];
         return RunSnapshotCodec.Capture(root: _publication, intents: intents, foodReceipts: food,
-                attackReceipts: attacks, respawnReceipts: respawns, itemReceipts: ItemActions.CaptureReceipts());
+                attackReceipts: attacks, respawnReceipts: respawns, itemReceipts: ItemActions.CaptureReceipts(),
+                campReceipts: camp);
     }
 
     private void InstallRunDocument(RunSnapshotDocument document, RunPublication candidate)
@@ -761,9 +812,14 @@ public sealed class FoundationSession
         ImmutableDictionary<(string binding, long epoch), RunSuccession.Ack> respawns =
                 document.RespawnReceipts.ToImmutableDictionary(keySelector: row => (row.BindingId, row.Epoch),
                         elementSelector: row => new RunSuccession.Ack(sequence: row.Sequence, status: row.Status));
+        Dictionary<string, (long generation, long sequence, string kind, RunCamp.Status status)> camp =
+                document.CampReceipts.ToDictionary(keySelector: row => row.BindingId,
+                        elementSelector: row => (row.Generation, row.Sequence, row.Kind, row.Status),
+                        comparer: StringComparer.Ordinal);
         ItemActions.RestoreReceipts(receipts: document.ItemReceipts);
         _intents = intents;
         _foodRequests = food;
+        _campRequests = camp;
         _attackRequests = attacks;
         _respawnReceipts = respawns;
         _publication = candidate;
@@ -859,10 +915,11 @@ public sealed class FoundationSession
             inventory = RunQuickReferences.Invalidate(inventory: inventory, definitions: current.Definitions);
         }
 
-        (RunWorld world, RunDeathAndLoot.State loot) = RunDeathAndLoot.Reconcile(world: flight.World,
-                inventory: inventory, loot: flight.Loot, now: elapsed, delay: current.Definitions.LootEmptyDelay);
-        RunPopulation population = ReferenceEquals(objA: world, objB: current.World) ? flight.Population
-                : RefreshRest(population: flight.Population, world: world);
+        RunCamp.Bundle tick = AdvanceCamp(current: current, flight: flight, inventory: inventory, elapsed: elapsed);
+        (RunWorld world, RunDeathAndLoot.State loot) = RunDeathAndLoot.Reconcile(world: tick.World,
+                inventory: tick.Inventory, loot: flight.Loot, now: elapsed, delay: current.Definitions.LootEmptyDelay);
+        RunPopulation population = ReferenceEquals(objA: world, objB: current.World) ? tick.Population
+                : RefreshRest(population: tick.Population, world: world);
         RunSuccession.Frame assigned = RunSuccession.Settle(population: population, participants: snapshot.Participants,
                 loot: loot, state: current.Succession);
         if (assigned.Participants != snapshot.Participants)
@@ -871,9 +928,37 @@ public sealed class FoundationSession
                     participants: assigned.Participants);
         }
 
+        var camp = RunCamp.Reconcile(camp: tick.Camp, population: assigned.Population, inventory: tick.Inventory,
+                world: world);
         return new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: elapsed,
-                definitions: current.Definitions, population: assigned.Population, inventory: inventory,
-                combat: flight.Combat, loot: loot, succession: assigned.State);
+                definitions: current.Definitions, population: assigned.Population, inventory: tick.Inventory,
+                combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp);
+    }
+
+    private static RunCamp.Bundle AdvanceCamp(RunPublication current, RunProjectiles.Frame flight,
+            RunInventory inventory, long elapsed)
+    {
+        var candidate = new RunCamp.Bundle(camp: current.Camp, population: flight.Population, inventory: inventory,
+                world: flight.World, combat: flight.Combat);
+        RunCamp.Bundle tick = RunCamp.Advance(candidate: candidate, interval: new RunCamp.Interval(
+                previous: current.ElapsedMilliseconds, now: elapsed, definitions: current.Definitions));
+        if (!ReferenceEquals(objA: tick.Inventory, objB: candidate.Inventory))
+        {
+            if (!ValidInventory(current: current, candidate: tick.Inventory, population: tick.Population))
+            {
+                throw new InvalidDataException(message: "RUN_CAMP_INVENTORY");
+            }
+
+            tick = tick.WithInventory(inventory: RunQuickReferences.Invalidate(inventory: tick.Inventory,
+                    definitions: current.Definitions));
+        }
+
+        if (!ReferenceEquals(objA: tick.World, objB: candidate.World))
+        {
+            tick.World.Validate();
+        }
+
+        return tick;
     }
 
     private static RunPopulation RefreshRest(RunPopulation population, RunWorld world)
@@ -930,12 +1015,16 @@ public sealed class FoundationSession
     {
         RunPopulation.Lease? lease = current.Population.Leases.FirstOrDefault(predicate: live =>
                 StringComparer.Ordinal.Equals(x: live.SurvivorId, y: survivor.Id));
-        FoundationHeldIntent? intent = lease is not null
-                && RunExternalAccess.Controller(current: current, lease: lease) is not null
+        if (lease is null)
+        {
+            return (current.Camp.IntentFor(survivorId: survivor.Id), 0);
+        }
+
+        FoundationHeldIntent? intent = RunExternalAccess.Controller(current: current, lease: lease) is not null
                 && _intents.TryGetValue(key: lease.BindingId,
                         value: out (long generation, FoundationHeldIntent intent) held)
                 && held.generation == lease.Generation ? held.intent : null;
-        return (intent, lease?.Generation ?? 0);
+        return (intent, lease.Generation);
     }
 
     private static FoundationParticipantState AdvanceParticipant(FoundationParticipantState participant,
@@ -957,7 +1046,7 @@ public sealed class FoundationSession
 
     private bool TryPublish(IEnumerable<FoundationParticipantState> participants, RunWorld? world = null,
             RunPopulation? population = null, RunInventory? inventory = null, RunCombat.State? combat = null,
-            RunDeathAndLoot.State? loot = null, RunSuccession.State? succession = null)
+            RunDeathAndLoot.State? loot = null, RunSuccession.State? succession = null, RunCamp? camp = null)
     {
         try
         {
@@ -977,13 +1066,15 @@ public sealed class FoundationSession
                     : RefreshRest(population: updated, world: settledWorld);
             RunSuccession.Frame assigned = RunSuccession.Settle(population: updated, participants: [.. participants],
                     loot: settledLoot, state: succession ?? current.Succession);
+            var settledCamp = RunCamp.Reconcile(camp: camp ?? current.Camp, population: assigned.Population,
+                    inventory: items, world: settledWorld);
 
             var snapshot = new FoundationSnapshot(sessionId: current.Snapshot.SessionId,
                     revision: checked(current.Snapshot.Revision + 1), participants: assigned.Participants);
             _publication = new RunPublication(snapshot: snapshot, world: settledWorld,
                     elapsedMilliseconds: current.ElapsedMilliseconds, definitions: current.Definitions,
                     population: assigned.Population, inventory: items, combat: combat ?? current.Combat,
-                    loot: settledLoot, succession: assigned.State);
+                    loot: settledLoot, succession: assigned.State, camp: settledCamp);
             return true;
         }
         catch (Exception error) when (error is InvalidDataException or OverflowException)
@@ -1014,6 +1105,51 @@ public sealed class FoundationSession
         return true;
     }
 
+    private RunCamp.Status CommitCamp(RunPublication current, RunPopulation.Survivor actor,
+            Func<RunPublication, RunPopulation.Survivor, RunCamp.Prepared> prepare)
+    {
+        RunCamp.Prepared prepared;
+        try
+        {
+            prepared = prepare(arg1: current, arg2: actor);
+        }
+        catch (Exception error) when (error is InvalidDataException or OverflowException or JsonException)
+        {
+            return RunCamp.Status.InvalidAction;
+        }
+
+        if (prepared.Status != RunCamp.Status.Accepted)
+        {
+            return prepared.Status;
+        }
+
+        return prepared.Candidate is { } candidate && PublishCamp(current: current, candidate: candidate)
+                ? RunCamp.Status.Accepted : RunCamp.Status.Rejected;
+    }
+
+    private bool PublishCamp(RunPublication current, RunCamp.Candidate candidate)
+    {
+        if (!_active || !ReferenceEquals(objA: current, objB: _publication))
+        {
+            return false;
+        }
+
+        RunInventory? inventory = candidate.Inventory;
+        if (inventory is not null && !ReferenceEquals(objA: inventory, objB: current.Inventory))
+        {
+            if (!ValidInventory(current: current, candidate: inventory,
+                    population: candidate.Population ?? current.Population))
+            {
+                return false;
+            }
+
+            inventory = RunQuickReferences.Invalidate(inventory: inventory, definitions: current.Definitions);
+        }
+
+        return TryPublish(participants: current.Snapshot.Participants, world: candidate.World,
+                population: candidate.Population, inventory: inventory, camp: candidate.Camp);
+    }
+
     private static bool ValidInventory(RunPublication current, RunInventory candidate, RunPopulation population)
     {
         return RunInventoryRules.KeepsIdentities(current: current.Inventory, candidate: candidate)
@@ -1035,7 +1171,7 @@ public sealed class FoundationSession
     {
         internal RunPublication(FoundationSnapshot snapshot, RunWorld world, long elapsedMilliseconds,
                 RunDefinitions definitions, RunPopulation population, RunInventory inventory, RunCombat.State combat,
-                RunDeathAndLoot.State loot, RunSuccession.State succession)
+                RunDeathAndLoot.State loot, RunSuccession.State succession, RunCamp camp)
         {
             Snapshot = snapshot;
             World = world;
@@ -1046,6 +1182,7 @@ public sealed class FoundationSession
             Combat = combat;
             Loot = loot;
             Succession = succession;
+            Camp = camp;
         }
 
         internal FoundationSnapshot Snapshot { get; }
@@ -1057,5 +1194,6 @@ public sealed class FoundationSession
         internal RunCombat.State Combat { get; }
         internal RunDeathAndLoot.State Loot { get; }
         internal RunSuccession.State Succession { get; }
+        internal RunCamp Camp { get; }
     }
 }

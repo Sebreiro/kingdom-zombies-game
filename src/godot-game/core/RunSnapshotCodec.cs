@@ -51,14 +51,14 @@ internal static class RunSnapshotCodec
         var root = new FoundationSession.RunPublication(snapshot: snapshot, world: world,
                 elapsedMilliseconds: document.Elapsed, definitions: definitions, population: population,
                 inventory: inventory, combat: Restore(row: document.Combat), loot: Restore(row: document.Loot),
-                succession: Restore(row: document.Succession));
+                succession: Restore(row: document.Succession), camp: RunCamp.Restore(data: document.Camp));
         ValidateRun(root: root, document: document);
         return (document, root);
     }
 
     internal static RunSnapshotDocument Capture(FoundationSession.RunPublication root, IntentData[] intents,
             FoodReceiptData[] foodReceipts, AttackReceiptData[] attackReceipts, RespawnReceiptData[] respawnReceipts,
-            ItemReceiptData[] itemReceipts)
+            ItemReceiptData[] itemReceipts, CampReceiptData[] campReceipts)
     {
         return new RunSnapshotDocument
         {
@@ -78,6 +78,8 @@ internal static class RunSnapshotCodec
             AttackReceipts = attackReceipts,
             RespawnReceipts = respawnReceipts,
             ItemReceipts = itemReceipts,
+            Camp = RunCamp.Capture(camp: root.Camp),
+            CampReceipts = campReceipts,
         };
     }
 
@@ -116,6 +118,7 @@ internal static class RunSnapshotCodec
         ValidateLoot(root: root, survivors: survivors);
         ValidateCombat(root: root, survivors: survivors);
         ValidateSuccession(root: root, document: document);
+        RunCamp.Validate(root: root);
         ValidateReceipts(root: root, document: document, survivors: survivors);
         Require(valid: ReferenceEquals(objA: root.Inventory, objB: RunQuickReferences.Invalidate(
                 inventory: root.Inventory, definitions: root.Definitions)), problem: "QUICK_REFERENCES");
@@ -412,6 +415,13 @@ internal static class RunSnapshotCodec
                 problem: "RESPAWN_RECEIPT");
         Require(valid: document.ItemReceipts.All(predicate: row => ValidItemReceipt(root: root, row: row)),
                 problem: "ITEM_RECEIPT");
+        Require(valid: document.CampReceipts.Select(selector: row => row.BindingId)
+                .Distinct(comparer: StringComparer.Ordinal).Count() == document.CampReceipts.Length
+                && document.CampReceipts.All(predicate: row => ValidFence(population: population,
+                        binding: row.BindingId, generation: row.Generation) && row.Sequence > 0
+                        && Enum.IsDefined(value: row.Status)
+                        && RunCamp.ActionKinds.Contains(item: row.Kind, equalityComparer: StringComparer.Ordinal)),
+                problem: "CAMP_RECEIPT");
     }
 
     private static bool ValidItemReceipt(FoundationSession.RunPublication root, ItemReceiptData row)

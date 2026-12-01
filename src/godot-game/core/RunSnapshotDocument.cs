@@ -19,6 +19,8 @@ internal sealed class RunSnapshotDocument
     public required AttackReceiptData[] AttackReceipts { get; init; }
     public required RespawnReceiptData[] RespawnReceipts { get; init; }
     public required ItemReceiptData[] ItemReceipts { get; init; }
+    public required RunCamp.Data Camp { get; init; }
+    public required CampReceiptData[] CampReceipts { get; init; }
 
     internal enum LocationKind { Equipment, CorpseEquipment, Ground, Stash, Container }
 
@@ -337,6 +339,15 @@ internal sealed class RunSnapshotDocument
         public required SelectionData? Selection { get; init; }
         public required bool SelectionLost { get; init; }
         public required PageEffectData? StashEffect { get; init; }
+    }
+
+    internal sealed class CampReceiptData
+    {
+        public required string BindingId { get; init; }
+        public required long Generation { get; init; }
+        public required long Sequence { get; init; }
+        public required string Kind { get; init; }
+        public required RunCamp.Status Status { get; init; }
     }
 
     internal sealed class SelectionData
