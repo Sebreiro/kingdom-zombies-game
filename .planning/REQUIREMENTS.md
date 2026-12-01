@@ -144,7 +144,7 @@ Source: Spec §3; A-01–A-03, A-15–A-17, A-30, A-33, A-45.
 - [ ] **WORLD-02**: Active portals block survivors even when jumping, permit zombies through, and become permanently passable after destruction.
 - [ ] **WORLD-03**: Players experience configured day/night cycles, opening scheduled-wave grace, and three-day escalation boundaries.
 - [ ] **WORLD-04**: Dawn applies each daily event once, including across saving/loading and late joining.
-- [ ] **WORLD-05**: Completed living outer walls define camp borders, with inner-wall/refuge fallback and danger-aware safe-work conditions.
+- [x] **WORLD-05**: Completed living outer walls define camp borders, with inner-wall/refuge fallback and danger-aware safe-work conditions.
 - [ ] **WORLD-06**: Players have independent cameras and a shared explored minimap that preserves known terrain, portals, defenses, and teammate identity without revealing unknown threats.
 - [ ] **WORLD-07**: Active gameplay continues during solo/multiplayer inventories, menus, saving, and the victory overlay.
 
@@ -441,7 +441,7 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | WORLD-02 | Phase 8 | Pending |
 | WORLD-03 | Phase 8 | Pending |
 | WORLD-04 | Phase 9 | Pending |
-| WORLD-05 | Phase 7 | Pending |
+| WORLD-05 | Phase 7 | Complete |
 | WORLD-06 | Phase 9 | Pending |
 | WORLD-07 | Phase 9 | Pending |
 | ECON-01 | Phase 7 | Complete |

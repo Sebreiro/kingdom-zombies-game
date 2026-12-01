@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 16
+open_count: 17
 waived_count: 0
 fixed_count: 26
-total_count: 42
-last_updated: 2026-12-01T13:01:32.845Z
+total_count: 43
+last_updated: 2026-12-01T13:21:14.233Z
 ---
 
 # Broken Windows Ledger
@@ -57,6 +57,7 @@ last_updated: 2026-12-01T13:01:32.845Z
 | 40 | 07 | deviation | src/godot-game/tests/verification/Phase07CampWireTests.cs |  | 07-05: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build); CampCommand_GuestBuild proves no-effect by unchanged camp/inventory instances and a revision raised only by the exchange's own host step. | open |  | 2026-12-01T12:13:09.864Z |  |
 | 41 | 07 | deviation | src/godot-game/tests/verification/Phase07SaleTests.cs |  | 07-06: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunStash.TakeInIdOrder added as a shared internal helper used by RemoveFromStash and RunCampPayment.Spend. | open |  | 2026-12-01T12:33:09.070Z |  |
 | 42 | 07 | deviation | src/godot-game/tests/verification/Phase07RecruitTests.cs |  | 07-07: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunPopulation.SurvivorId takes a long ordinal to match the persisted NextRecruitOrdinal; retired stub assertions also edited in Phase07CampSeamTests (null Capacity) and Phase07CampWireTests (partial-null header mutation). | open |  | 2026-12-01T13:01:32.845Z |  |
+| 43 | 07 | deviation | src/godot-game/core/RunCampTerritory.cs |  | 07-08: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunCampTerritory.WithBarriers validates the derived world when it adds or changes barriers, so a barrier ID clash rejects inside TryPublish (beyond the plan's codec-only check). | open |  | 2026-12-01T13:21:14.233Z |  |
 
 ````json
 [
@@ -603,6 +604,19 @@ last_updated: 2026-12-01T13:01:32.845Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T13:01:32.845Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 43,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/core/RunCampTerritory.cs",
+    "line": null,
+    "description": "07-08: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunCampTerritory.WithBarriers validates the derived world when it adds or changes barriers, so a barrier ID clash rejects inside TryPublish (beyond the plan's codec-only check).",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T13:21:14.233Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }

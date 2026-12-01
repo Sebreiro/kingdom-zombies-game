@@ -4,18 +4,18 @@ milestone: v0.1
 milestone_name: Complete playable LAN campaign
 current_phase: 07
 current_phase_name: Camp economy and development
-current_plan: 8 (07-01 to 07-07 complete; 07-08 next)
+current_plan: 9 (07-01 to 07-07 complete; 07-08 next)
 status: executing
-stopped_at: Completed 07-07-PLAN.md
-last_updated: "2026-12-01T13:03:03.570Z"
+stopped_at: Completed 07-08-PLAN.md
+last_updated: "2026-12-01T13:26:29.134Z"
 last_activity: 2026-12-01
 last_activity_desc: Executed 07-07 (recruitment, population limits and paid job change)
-state_head: 38398f5b277b3ca6d3d0534e7e49e8228c405099
+state_head: 0ef5b5c0255a06952f98ec7e63abc5a423032c0f
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 124
-  completed_plans: 99
+  completed_plans: 100
   percent: 50
 ---
 
@@ -34,7 +34,7 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 ## Current Position
 
 Phase: 07 (Camp economy and development) — EXECUTING
-Current Plan: 8 (07-01 to 07-07 complete; 07-08 next)
+Current Plan: 9 (07-01 to 07-07 complete; 07-08 next)
 Total Plans in Phase: 32
 Status: 07-07 complete on feature/07-camp-economy-and-development (490132a); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev; next action: execute 07-08
 Last activity: 2026-12-01 — 07-05 camp wire contract: protocol 3, eight camp kinds and camp-view, Clock plus seven public camp collections, private reach-gated camp scope via RequestRunCamp; `--pr` 874cf11a passed 4/4 and phase06.headless bab7f277 passed 6/6. (07-01 Step 0 baseline `--pr` d9838c4d passed 4/4 with no failures.)
@@ -114,6 +114,7 @@ Milestone progress: 6 of 12 phases, 90 of 124 planned plans complete with two Ph
 | Phase 07 P05 | 26min | 4 tasks | 16 files |
 | Phase 07 P06 | 17min | 3 tasks | 7 files |
 | Phase 07 P07 | 25min | 3 tasks | 9 files |
+| Phase 07 P08 | 75min | 4 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -252,6 +253,8 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 07]: 07-06: RunCampPayment.Charge is the one payment entry; it spends only the lease payer's carried IT-01 in ID order via RunStash.TakeInIdOrder and never charges a rejected or candidate-less preparation
 - [Phase 07]: 07-07: The fireside counts unleased ordinary survivors with InitialRole; population counts every ordinary survivor including controlled ones; FiresideLimit comes from the lowest-ID Main structure CompletedTier or Opening.InitialMainTier
 - [Phase 07]: 07-07: Recruit check order OutOfReach, StaleQuote, PopulationLimit, FiresideFull, InsufficientMoney; camp-role rows use TargetId survivor/role with price 0 for the current role
+- [Phase 07]: 07-08: portal barriers are a survivor-only RunWorld.SurvivorBarriers collection derived from the territory's Portal.Active on every RunPublication and never persisted (not RunWorld.Blockers)
+- [Phase 07]: 07-08: one travel limit RunWorld.TravelLimitSubunits = 320000 (DT-09 edges) bounds locomotion, roster, snapshot, hostile placement and LAN evidence; session start rejects mismatched DT-09 edges with RUN_WORLD_EDGES
 
 ### Pending Todos
 
@@ -310,8 +313,8 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-12-01T13:03:02.573Z
-Stopped at: Completed 07-07-PLAN.md
+Last session: 2026-12-01T13:26:28.131Z
+Stopped at: Completed 07-08-PLAN.md
 Resume file: None
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
