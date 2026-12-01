@@ -11,7 +11,7 @@ Deliver the complete specified version 0.1: players build, equip, and defend one
 **Scope authority:** [PROJECT.md](PROJECT.md), [REQUIREMENTS.md](REQUIREMENTS.md), the [game specification](../specs/0.1/initial-spec.md), and the [asset/resource plan](../specs/0.1/assets-and-resources.md). [Research](research/SUMMARY.md) informs proofs and implementation choices; it retains initial candidate history; Phase 1 records the now-pinned and proven development baseline.
 **Approval:** Requirements, working-increment direction, and detailed roadmap approved by the creator on 2026-11-13.
 
-**Test-scope amendment, approved 2026-11-23:** Phase 5 is reduced to one shared runner and catalog, three test tiers, basic Windows/Linux PR checks and the existing solo/LAN rendered scenarios on the shared runner. Measured coverage with the eight transferred certification IDs, full hosted Windows/Linux runs, evidence reuse validation, exhaustive runner trials, the other 17 Phase 4 rendered cases and the Phase 1 follow-ups move to Phase 11 under the new TEST-12, with no pass credit and unchanged thresholds. Five rules change in the [local testing strategy](../docs/workflow/local-testing.md) for Phases 6–10: a budgeted Critical smoke set, input-triggered Phase 1 rule-suite groups, edge cases as unit tests carrying their IDs, no whole-selection rerun per plan, and commit-based evidence. TEST-12 raises the scope to 136 requirements; TEST-01–TEST-10 keep their IDs, statements and Phase 5 ownership. Phase 10 release gates count the cases active in Phases 1–10; TEST-11 and TEST-12 cases stay pending until Phase 11, as INV-14 does until Phase 12. The Phase 7 plans predate this amendment and need a revision pass before execution. See the amended [Phase 5 specification](phases/05-ci-and-repeatable-game-testing/05-SPEC.md) and [context](phases/05-ci-and-repeatable-game-testing/05-CONTEXT.md). This paragraph supersedes conflicting Phase 5 ownership wording elsewhere in this roadmap.
+**Test-scope amendment, approved 2026-11-23:** Phase 5 is reduced to one shared runner and catalog, three test tiers, basic Windows/Linux PR checks and the existing solo/LAN rendered scenarios on the shared runner. Measured coverage with the eight transferred certification IDs, full hosted Windows/Linux runs, evidence reuse validation, exhaustive runner trials, the other 17 Phase 4 rendered cases and the Phase 1 follow-ups move to Phase 11 under the new TEST-12, with no pass credit and unchanged thresholds. Five rules change in the [local testing strategy](../docs/workflow/local-testing.md) for Phases 6–10: a budgeted Critical smoke set, input-triggered Phase 1 rule-suite groups, edge cases as unit tests carrying their IDs, no whole-selection rerun per plan, and commit-based evidence. TEST-12 raises the scope to 136 requirements; TEST-01–TEST-10 keep their IDs, statements and Phase 5 ownership. Phase 10 release gates count the cases active in Phases 1–10; TEST-11 and TEST-12 cases stay pending until Phase 11, as INV-14 does until Phase 12. The Phase 7 plans were replanned against this amendment on 2026-12-01 (Phase 7 D-19). See the amended [Phase 5 specification](phases/05-ci-and-repeatable-game-testing/05-SPEC.md) and [context](phases/05-ci-and-repeatable-game-testing/05-CONTEXT.md). This paragraph supersedes conflicting Phase 5 ownership wording elsewhere in this roadmap.
 
 **Current local testing amendment, approved 2026-11-15:** Apply [local testing strategy](../docs/workflow/local-testing.md) in every phase immediately: implement the whole phase, review/fix code, then grouped development-OS-only 1280×720 game runs without a VM. Always select active Critical cases plus new/changed cases and affected regressions. Collect failures, batch repairs, check failures, then rerun the entire selected set on the repaired build. Every phase saves reusable scenarios with importance and ordered run groups. Phase 11 adds nightly full tests under TEST-11; original requirement ownership, hosted compatibility and distinct release evidence remain explicit.
 
@@ -53,7 +53,7 @@ Every feature includes its stable identities, host-authoritative validation and 
 
 | Boundary | Required timing |
 | --- | --- |
-| Rule and foundation checks | Each phase uses development-OS checks during implementation and complete current phase-scope testing on that OS and a local VM running the other OS at phase end. Phase 1 runs the complete declared selection on Windows and Linux. Under the 2026-11-23 amendment Phase 11 owns measured 90%/80% coverage, advanced platform/report reconciliation and the eight unfinished aggregate/coverage declarations. Phases 2 and 3 retain their launch, input, rendered-scene and connection checks before the comprehensive framework. |
+| Rule and foundation checks | Each phase uses development-OS checks during implementation and complete current phase-scope testing on that OS at phase end, without a VM, under the [local testing strategy](../docs/workflow/local-testing.md). Phase 1 runs the complete declared selection on Windows and Linux. Under the 2026-11-23 amendment Phase 11 owns measured 90%/80% coverage, advanced platform/report reconciliation and the eight unfinished aggregate/coverage declarations. Phases 2 and 3 retain their launch, input, rendered-scene and connection checks before the comprehensive framework. |
 | Resource production versus integration | Phase 4 finishes all 180 resource obligations and content/combination fixtures, including data, text, audio bindings, and presentation metadata. Phases 6–9 connect those outputs to real gameplay, session, and save behavior; Phase 10 proves the integrated workload. |
 | Full catalog versus implemented cases | Phase 5 records A-01–A-47 and additional rule/foundation/content/regression cases, and requires cases for implemented foundations. Future feature cases are explicitly planned with owners, then activated during implementation. Planned cases never count as passed. |
 | Early world services | At the start of Phase 6, authoritative elapsed time, safety/danger, and reachability support recovery and access. At the start of Phase 7, day/night transitions, once-only resource-event identities, authored work areas/portal barriers, and live border/fallback rules support actual camp work. Full campaign scheduling remains Phase 8. |
@@ -191,7 +191,7 @@ Plans:
 
 ### Phase 4: Asset production
 
-Include the rendered case IDs assigned to Phase ### Phase 4: Asset production in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
+Include the rendered case IDs assigned to Phase 4 in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
 
 **Goal:** Developers and players can inspect the complete required game content in a self-contained Godot resource pack, with reusable recovered material prioritized and every output traceable.
 **Mode:** mvp
@@ -499,7 +499,7 @@ Include the rendered case IDs assigned to Phase 6 in the [asset handoff](phases/
 
 ### Phase 7: Camp economy and development
 
-Include the rendered case IDs assigned to Phase ### Phase 7: Camp economy and development in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
+Include the rendered case IDs assigned to Phase 7 in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) (`UIH.UI-FORMS-CONTROLS.empty`, `.loading`, `.error`, `.partial`, `.overflow`, `.long-text`) when selecting and verifying this phase.
 
 **Goal:** Players can sustain and expand a working camp through physical-money transactions, recruitment, NPC jobs, food, hauling, and paid development that respects changing safe territory.
 **Mode:** mvp
@@ -513,68 +513,62 @@ Include the rendered case IDs assigned to Phase ### Phase 7: Camp economy and de
 4. Players purchase tree clearing, three-tier main/wall/tower construction/upgrades, one flat-fee repair to full health, and rebuilding at the last completed tier. Only unassigned workers perform paid work; replacements and interruptions preserve payment/progress, unfinished frames give no completed benefit, and old tiers function during upgrades. Valid building/rebuild/upgrade completion restores full health at the original price/time; an active repair covers further damage without extra charges and closes at full health. Destruction does not refund or revive the structure.
 5. Living completed outer walls define borders and fall back to inner walls/refuge after destruction; civilians flee unsafe work with cargo, fight only when escape is blocked, and stop exterior work at night. Standalone towers field 1/2/3 structural archers and the tier-three main has exactly two one-archer attachments sharing its health, without ordinary survivor population, inventory, or loot.
 
-**Plans:** 24 plans
+**Plans:** 32 plans in 11 waves ([outline](phases/07-camp-economy-and-development/07-PLAN-OUTLINE.md)); replanned 2026-12-01 (D-19), plan check in progress
 
 Plans:
-**Wave 0 — prerequisite contracts and proof entry**
-- [ ] 07-01-PLAN.md — Verify predecessor contracts and produce Phase7 proof entry
-
-**Wave 1** *(blocked on Wave 0 completion)*
-- [ ] 07-02-PLAN.md — Authoritative time and retained dawn events
+**Wave 1**
+- [ ] 07-01-PLAN.md — Camp root seam: one RunCamp aggregate, fixed-order tick, receipt journal and snapshot sections; baseline `--pr` and draft PR
+- [ ] 07-02-PLAN.md — Camp configuration seam: typed DT-01/02/07/08/09/10/11 fields in the delivered RunDefinitions loader
+- [ ] 07-03-PLAN.md — TXT-01 camp copy through the delivered text chain and the engine-free FoundationCampCopy reader (D-23)
+- [ ] 07-04-PLAN.md — Phase 4 UIH form/control handoff rows activated as owner-7 rows in the inspection hub (D-24)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 07-03-PLAN.md — Live territory and civilian retreat
+- [ ] 07-05-PLAN.md — Camp wire contract on protocol v3: public camp collections, private reach-gated camp scope, camp action routing
+- [ ] 07-06-PLAN.md — Physical carried-money payments, minting helpers and stash food sales with stale-quote rejection
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 07-04-PLAN.md — Physical-payment recruitment and population
-- [ ] 07-15-PLAN.md — Persistent daily wildlife admissions
+- [ ] 07-07-PLAN.md — Recruitment, fireside and population limits, and the paid role-change transaction
+- [ ] 07-08-PLAN.md — World extent to the DT-09 edges and the authored camp: portals, sites, clearings, live borders
+- [ ] 07-09-PLAN.md — Day/night clock, dawn events, HUD clock and committed-event audio cue map
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 07-05-PLAN.md — Four-tab camp window and People workspace
+- [ ] 07-10-PLAN.md — NPC movement, routes, portal blocking, activity policy and civilian safety
+- [ ] 07-11-PLAN.md — Camp DEBUG fixtures and the structure-attack trigger
+- [ ] 07-12-PLAN.md — Persistent daily wildlife with animal-owned meat and its own replay stream
+- [ ] 07-13-PLAN.md — Camp window frame, Stash tab and input routing (D-01–D-05, D-21)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 07-06-PLAN.md — Paid roles, cargo return and basic guards
+- [ ] 07-14-PLAN.md — Roles, cargo-first job change, waiting for equipment and basic guarding
+- [ ] 07-15-PLAN.md — NPC equipment upgrades, food and ammunition upkeep
+- [ ] 07-16-PLAN.md — Finite plants and gathering into the stash
+- [ ] 07-17-PLAN.md — Structures, tiers, damageable frames and construction orders
+- [ ] 07-18-PLAN.md — People and Food sales tabs (D-06–D-14, D-22 display)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 07-07-PLAN.md — Safe physical NPC equipment upgrades
+- [ ] 07-19-PLAN.md — Hunting and hauling with reservations and carrier-death cargo
+- [ ] 07-20-PLAN.md — Upgrades, flat-fee repair to full health and last-tier rebuild
+- [ ] 07-21-PLAN.md — Paid clearing and site unlocks
+- [ ] 07-22-PLAN.md — Unassigned worker dispatch by DT-07 priority
+- [ ] 07-23-PLAN.md — Structural tower guards and tier-3 main attachments
+- [ ] 07-24-PLAN.md — Main building tab and right-docked site panel
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 07-08-PLAN.md — NPC physical food, ammunition and fallback
+- [ ] 07-25-PLAN.md — World presenters, work cues and committed-event audio
+- [ ] 07-26-PLAN.md — Restore-time tightening and earlier test classes moved to final behavior
+- [ ] 07-27-PLAN.md — Phase 7 scenarios, catalog rows and headless drivers (07-SCENARIOS.md)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 07-09-PLAN.md — Paid clearing and autonomous shared workers
-- [ ] 07-14-PLAN.md — Finite plant gathering and stash delivery
-- [ ] 07-16-PLAN.md — Real hunter combat and existing-meat recovery
+- [ ] 07-28-PLAN.md — Rendered solo and host-plus-one-guest LAN drivers; four-player variants planned for Phase 11
+- [ ] 07-32-PLAN.md — Whole-camp coherence, changed configuration, guest convergence and E164 races
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 07-10-PLAN.md — Three-tier construction and damageable frames
-- [ ] 07-17-PLAN.md — Reserved physical hauling and carrier-death cargo
-- [ ] 07-18-PLAN.md — Direct quoted food sales into physical stash money
+- [ ] 07-29-PLAN.md — Whole-phase code review, fixes and full edge census
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 07-11-PLAN.md — Functional old tiers and full-health upgrades
-- [ ] 07-12-PLAN.md — One flat-fee paid repair to full health
+- [ ] 07-30-PLAN.md — Binding rederivation: current replay, asset bindings, ac-08 bindings
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 07-13-PLAN.md — Last-completed-tier defense rebuilding
-
-**Wave 12** *(blocked on Wave 11 completion)*
-- [ ] 07-19-PLAN.md — Independent structural tower archers
-
-**Wave 13** *(blocked on Wave 12 completion)*
-- [ ] 07-20-PLAN.md — Tier-three main-building structural attachments
-
-**Wave 14** *(blocked on Wave 13 completion)*
-- [ ] 07-21-PLAN.md — Whole-camp snapshot, configuration and authority hardening
-
-**Wave 15** *(blocked on Wave 14 completion)*
-- [ ] 07-22-PLAN.md — Validated camp configuration and production consumers
-
-**Wave 16** *(blocked on Wave 15 completion)*
-- [ ] 07-24-PLAN.md — Packaged fields, text and production contract agreement
-
-**Wave 17** *(blocked on Wave 16 completion)*
-- [ ] 07-23-PLAN.md — Independently review and complete grouped rendered acceptance
+- [ ] 07-31-PLAN.md — Phase-end run, repairs, rendered evidence and PR readiness
 
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - D-09: Fixed People header keeps Buy recruit/carried price/fireside and total counts/blocking reason visible while scrolling.
@@ -592,7 +586,7 @@ Plans:
 
 ### Phase 8: Zombie campaign and outcomes
 
-Include the rendered case IDs assigned to Phase ### Phase 8: Zombie campaign and outcomes in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
+Include the rendered case IDs assigned to Phase 8 in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
 
 **Goal:** Players can defend the developed camp against the complete zombie campaign and assault six permanent portals through correctly resolved victory, continued play, or defeat.
 **Mode:** mvp
@@ -615,7 +609,7 @@ Include the rendered case IDs assigned to Phase ### Phase 8: Zombie campaign and
 
 The Phase 4 [closure exception](phases/04-asset-production/04-CLOSURE-EXCEPTION.md) assigns this phase the 95 named listening verdicts: 88 samples, 5 loops and the live D-31 and D-32 mixes.
 
-Include the rendered case IDs assigned to Phase ### Phase 9: Persistence and complete player experience in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
+Include the rendered case IDs assigned to Phase 9 in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
 
 **Goal:** Players can reliably save, resume, join, reconnect, and use the complete campaign with safe configuration changes, consistent exploration, and finished presentation.
 **Mode:** mvp
@@ -726,7 +720,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 4. Asset production | 35/37, 2 waived | Complete under closure exception | 2026-11-22 |
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
-| 7. Camp economy and development | 0/TBD | Not started | - |
+| 7. Camp economy and development | 0/32 | Planned | - |
 | 8. Zombie campaign and outcomes | 0/TBD | Not started | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |

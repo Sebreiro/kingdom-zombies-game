@@ -5,18 +5,18 @@ milestone_name: Complete playable LAN campaign
 current_phase: 07
 current_phase_name: Camp economy and development
 current_plan: 0
-status: ready_to_discuss
-stopped_at: Phase 6 complete and verified
-last_updated: "2026-11-30T17:16:30.955Z"
-last_activity: 2026-11-30
-last_activity_desc: Phase 6 verified (passed, 5/5 criteria, 29/29 requirements) and marked complete; next action is discussing Phase 7
-state_head: f1fc73fd24106fbd56dbc2d9cd10a9f9b4ce2802
+status: planning
+stopped_at: "Phase 7 replanned into 32 plans; plan check in progress; next: execute Phase 7"
+last_updated: "2026-12-01T05:50:51.376Z"
+last_activity: 2026-12-01
+last_activity_desc: Phase 7 replanned (D-19) into 32 plans in 11 waves; validation, roadmap and state updated; plan check in progress; next action is executing Phase 7
+state_head: 32e795252c615e7dbeb52c4a5a1d71bafac2a4ca
 progress:
-  total_phases: 12
+  total_phases: 13
   completed_phases: 6
-  total_plans: 116
-  completed_plans: 90
-  percent: 50
+  total_plans: 124
+  completed_plans: 92
+  percent: 46
 ---
 
 # Project State
@@ -33,15 +33,15 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 
 ## Current Position
 
-Phase: 07 (Camp economy and development) — NOT STARTED, DISCUSSION NEXT
-Current Plan: 0 (not planned)
-Total Plans in Phase: TBD
-Status: Phase 6 complete and verified; next action: discuss Phase 7
-Last activity: 2026-11-30 — Completed quick task 261130-nzg: cleaned the checkout, all worktrees, 17 merged/closed local branches, 87 stale user PATH entries and agent caches (D: +12.1 GiB, C: +5.3 GiB); added the during-task cleanup rule (docs/workflow/cleanup.md#during-a-task), workspace-cleanup --path and the dotnet first-run PATH guard.
+Phase: 07 (Camp economy and development) — PLANNED (replanned)
+Current Plan: 0 (none executed; 07-01 is first)
+Total Plans in Phase: 32
+Status: Phase 7 replanned on 2026-12-01 (D-19) into 32 plans in 11 waves; plan check in progress; next action: execute Phase 7 on feature/07-camp-economy-and-development
+Last activity: 2026-12-01 — Phase 7 replanned: 32 plans (07-01–07-32), regenerated 07-VALIDATION, retired 07-COVERAGE, fixed the ROADMAP Phase 7 section (A-16, A-18).
 
-Progress: [█████░░░░░] 50%
+Progress: [█████░░░░░] 46%
 
-Milestone progress: 6 of 12 phases, 90 of 116 planned plans complete with two Phase 4 plans waived, and 58 of 136 requirements complete.
+Milestone progress: 6 of 12 phases, 90 of 124 planned plans complete with two Phase 4 plans waived, and 58 of 136 requirements complete.
 
 ## Performance Metrics
 
@@ -112,7 +112,9 @@ Milestone progress: 6 of 12 phases, 90 of 116 planned plans complete with two Ph
 
 ### Decisions
 
-- [Phase 07 planning, 2026-11-18]: Camp economy and development is planned in 24 plans / 49 tasks / 18 waves (0–17). Research, pattern mapping and the revised independent [plan check](phases/07-camp-economy-and-development/07-PLAN-CHECK.md) are complete with no remaining findings. The [coverage ledger](phases/07-camp-economy-and-development/07-COVERAGE.md) assigns all 22 global requirements, 25 local requirements, 48 acceptance criteria, 168 edges and 18 decisions. Implementation remains blocked on actual Phase 5/6 delivery and the 07-01 contract/evidence audit; validation flags remain draft/pending. Phase 04 stays the active implementation/continuation on its existing branch and draft PR. This future-phase planning record grants no feature/test acceptance or phase advancement.
+- [Phase 07 replan, 2026-12-01]: Phase 7 was fully replanned (D-19) after the three-auditor revision audit ([07-REVIEWS](phases/07-camp-economy-and-development/07-REVIEWS.md)) found the 2026-11-18 plans could not execute against the delivered tree. D-20: the 12 release-acceptance rows (A-06, A-10, A-11, A-12, A-13, A-15, A-18, A-19, A-20, A-21, A-25, A-29) go to Phase 10 with no Phase 7 credit. D-21: the UI contract 07-UI-SPEC is approved with UA-1 rejected (the HUD action row stays visible, so the camp window uses the delivered Phase 6 workspace frame) and UA-2–UA-13 accepted. D-22: survivors are named Survivor {ordinal} from the stable ID. D-23: all Phase 7 player-facing copy goes through the TXT-01 text catalog now, accepting the binding chain and reselected asset rows. D-24: the six UIH form/control handoff rows run in the kept inspection hub (phase07.inspection, replacing phase07.forms). The replan has 32 plans in 11 waves ([outline](phases/07-camp-economy-and-development/07-PLAN-OUTLINE.md); 07-26 split into 07-26 and 07-32 on 2026-12-01), uses the shared runner with 168 Tier-1 edge methods, rendered LAN with a host and one guest (four-player variants to Phase 11), and regenerated [07-VALIDATION](phases/07-camp-economy-and-development/07-VALIDATION.md); the 2026-11-18 coverage ledger and plan check are retired, and the 2026-11-18 records below are history. The new plan check is in progress; no implementation or acceptance is claimed.
+
+- [Phase 07 planning, 2026-11-18, superseded by the 2026-12-01 replan]: Camp economy and development is planned in 24 plans / 49 tasks / 18 waves (0–17). Research, pattern mapping and the revised independent plan check (since retired; findings in [07-REVIEWS](phases/07-camp-economy-and-development/07-REVIEWS.md)) were complete with no remaining findings. The coverage ledger (since retired; ownership now in [07-PLAN-OUTLINE](phases/07-camp-economy-and-development/07-PLAN-OUTLINE.md)) assigned all 22 global requirements, 25 local requirements, 48 acceptance criteria, 168 edges and 18 decisions. Implementation remains blocked on actual Phase 5/6 delivery and the 07-01 contract/evidence audit; validation flags remain draft/pending. Phase 04 stays the active implementation/continuation on its existing branch and draft PR. This future-phase planning record grants no feature/test acceptance or phase advancement.
 
 - [Phase 07 specification, 2026-11-18]: [07-SPEC.md](phases/07-camp-economy-and-development/07-SPEC.md) locks 25 local requirements for the same 22 Phase 7 project IDs, with 48 future acceptance checks, 168 explicit edge resolutions and ambiguity 0.026. Reviewed civilian danger remains at or within 12 u. Next preparatory step is discuss-phase 7; current Phase 04 implementation/continuation and all feature acceptance statuses remain unchanged.
 
@@ -243,7 +245,7 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 - Phase 11 added: Nightly full regression testing (TEST-11) after Phase 10; immediate reduced local testing and saved scenario/run-group metadata are not deferred.
 - Phase 05 edited: Creator local testing amendment: no VM, development OS/1280x720 only after whole implementation and review; Critical/new/changed/affected selection now; grouped repair checks followed by the full selected-set pass.
 - Phase 12 added: Stash and inventory filtering deferred from Phase 6 by creator on 2026-11-16; INV-14 owns filtering, while INV-10 retains pages/access/transfers. Current scope: 135 requirements across 12 phases, 14 complete and 121 pending.
-- Phase 05 and Phase 11 edited: Creator-approved test-scope amendment on 2026-11-23. Phase 5 delivers one shared runner and catalog, three tiers, basic PR checks and the existing solo/LAN scenarios. Measured coverage with the eight transferred IDs, full hosted Windows/Linux runs, evidence reuse validation, exhaustive runner trials, the other 17 Phase 4 rendered cases and the Phase 1 follow-ups move to Phase 11 under the new TEST-12. Five cheaper local testing rules apply to Phases 6–10. Current scope: 136 requirements across 12 phases, 19 complete and 117 pending. The Phase 7 plans need a revision pass before execution.
+- Phase 05 and Phase 11 edited: Creator-approved test-scope amendment on 2026-11-23. Phase 5 delivers one shared runner and catalog, three tiers, basic PR checks and the existing solo/LAN scenarios. Measured coverage with the eight transferred IDs, full hosted Windows/Linux runs, evidence reuse validation, exhaustive runner trials, the other 17 Phase 4 rendered cases and the Phase 1 follow-ups move to Phase 11 under the new TEST-12. Five cheaper local testing rules apply to Phases 6–10. Current scope: 136 requirements across 12 phases, 19 complete and 117 pending. The Phase 7 plans needed a revision pass before execution; it landed as the 2026-12-01 replan (32 plans).
 
 ### Blockers/Concerns
 
@@ -287,9 +289,11 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:30:00.000Z
-Stopped at: Phase 6 complete and verified; next: discuss Phase 7
+Last session: 2026-12-01T05:50:50.472Z
+Stopped at: Phase 7 replanned into 32 plans; plan check in progress; next: execute Phase 7
 Resume file: None
+
+Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
 
 Phase 4 closed on the reviewed source `5c637da` (bound in `1e0fe27`, gates passing). The [closure exception](phases/04-asset-production/04-CLOSURE-EXCEPTION.md) records what was not performed and its new owners.
 
