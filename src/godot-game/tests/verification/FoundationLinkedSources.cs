@@ -29,6 +29,7 @@ internal static class FoundationLinkedSources
         "src/godot-game/game/foundation/FoundationInventoryInteraction.cs",
         "src/godot-game/game/foundation/FoundationHudState.cs",
         "src/godot-game/game/foundation/FoundationCampCopy.cs",
+        "src/godot-game/game/foundation/FoundationCampAudio.cs",
         "src/godot-game/game/foundation/FoundationSpectator.cs",
         "src/godot-game/game/foundation/FoundationCoordinator.cs",
         "src/godot-game/game/foundation/FoundationCoordinator.RunWire.cs",
