@@ -335,7 +335,10 @@ public sealed class Phase07SafetyTests
         RunCampSafety.Interior(world: Root(session: session).World, x: -11_000).ShouldBeTrue();
     }
 
-    /// <summary>Warriors never flee or retreat: night stops exterior hauling and danger makes them defend.</summary>
+    /// <summary>
+    /// Warriors never flee or retreat: night stops exterior hauling without a nightfall return, and danger makes them
+    /// defend. The weaponless warrior then starts the 07-15 acquisition trip for a stash club (AC-17), not a retreat.
+    /// </summary>
     [Fact]
     public void Warriors_DangerAndNightfall_KeepCombatDuty()
     {
@@ -345,10 +348,12 @@ public sealed class Phase07SafetyTests
         StepTo(session: night, elapsed: 600_000);
         RunCampPeople.Activity stopped = Root(session: night).Camp.People.ActivityOf(survivorId: "survivor-04")
                 .ShouldNotBeNull();
-        stopped.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Idle);
+        stopped.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.CollectingEquipment);
+        stopped.Reason.ShouldBeNull();
+        stopped.TargetId.ShouldBe(expected: RunWorld.StashId);
         stopped.Cargo.ShouldBe(expected: [cargo]);
         Root(session: night).Camp.People.Reservations.ShouldBeEmpty();
-        Intent(session: night, id: "survivor-04").ShouldBe(expected: 0);
+        Intent(session: night, id: "survivor-04").ShouldBe(expected: -1);
         ExpectInterruptions(session: night, kind: "InterruptedNightfall", at: 600_000, subjects: []);
         FoundationSession day = Camp();
         _ = SeedWorker(session: day, x: 30_000, id: "survivor-04", kind: RunCampPeople.ActivityKind.Hauling,
@@ -763,7 +768,10 @@ public sealed class Phase07SafetyTests
                 expected: subjects);
     }
 
-    /// <summary>Seeds a worker at x with an activity, one carried cargo item and a stash reservation.</summary>
+    /// <summary>
+    /// Seeds a worker at x with an activity, one carried cargo item and a stash reservation; the seeded activity row
+    /// replaces any row the survivor already has (for example an upkeep record from the opening Step).
+    /// </summary>
     internal static (long cargo, long reserved) SeedWorker(FoundationSession session, decimal x, bool order = false,
             bool step = true, string id = Worker, RunCampPeople.ActivityKind kind = RunCampPeople.ActivityKind.Clearing,
             string? role = null)
@@ -783,7 +791,15 @@ public sealed class Phase07SafetyTests
                 Survivor(root: root, id: id)["Role"] = role;
             }
 
-            Activities(root: root).Add(item: ActivityRow(id: id, kind: kind,
+            JsonArray activities = Activities(root: root);
+            JsonNode? previous = activities.FirstOrDefault(predicate: row => Same(
+                    left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: id));
+            if (previous is not null)
+            {
+                _ = activities.Remove(item: previous);
+            }
+
+            activities.Add(item: ActivityRow(id: id, kind: kind,
                     target: kind == RunCampPeople.ActivityKind.Clearing ? "right.clearing.1" : null, cargo: [cargo]));
             People(root: root, name: "Reservations").Add(item: ReservationRow(item: reserved, id: id));
             if (order)

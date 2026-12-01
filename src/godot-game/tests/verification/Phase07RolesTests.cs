@@ -91,6 +91,7 @@ public sealed class Phase07RolesTests
     public void RolesTracer_NothingToDeposit_ClearsTheMarker()
     {
         FoundationSession session = Camp();
+        NoUpgrades(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 8);
         Change(session: session, survivor: Fourth, role: "gatherer", price: 8, sequence: 1)
                 .ShouldBe(expected: (RunCamp.Status.Accepted, false));
@@ -211,11 +212,16 @@ public sealed class Phase07RolesTests
     {
         FoundationSession session = Camp();
         Withdraw(session: session, definitions: ["IT-07"]);
+        NoFood(session: session);
+        _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: Third,
+                quantity: session.Definitions.Camp.Jobs.Equipment.HunterArrowReserve);
         _ = Phase07RecruitTests.Fund(session: session, amount: 15);
         Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1)
                 .ShouldBe(expected: (RunCamp.Status.Accepted, false));
         session.Step(elapsedMilliseconds: 1000);
         ExpectWaiting(session: session, id: Third);
+        Missing(session: session, survivor: Phase06MeleeTests.Survivor(session: session, id: Third))
+                .ShouldBe(expected: [["IT-07"]]);
         Phase06MeleeTests.Survivor(session: session, id: Third).Role.ShouldBe(expected: "hunter");
         long next = session.Inventory.NextItemId;
         RunInventory.Item[] stash = Phase07SaleTests.DirectStash(session: session, definitionId: "IT-02");
@@ -563,6 +569,7 @@ public sealed class Phase07RolesTests
     public void Phase07_E063_EmptyCargoGearStashAndWallsStayValid()
     {
         FoundationSession session = Camp();
+        NoUpgrades(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 8);
         Change(session: session, survivor: Fourth, role: "gatherer", price: 8, sequence: 1)
                 .ShouldBe(expected: (RunCamp.Status.Accepted, false));
@@ -856,6 +863,26 @@ public sealed class Phase07RolesTests
         }
     }
 
+    /// <summary>
+    /// Removes the stash's body gear (protection and storage) so a survivor standing at the stash has no 07-15
+    /// equipment upgrade to take there.
+    /// </summary>
+    internal static void NoUpgrades(FoundationSession session)
+    {
+        ImmutableArray<string> body = [.. RunDefinitions.EquipmentSlots.Where(predicate: slot =>
+                !RunCombatRefill.Hands.Contains(item: slot, equalityComparer: StringComparer.Ordinal))];
+        Withdraw(session: session, definitions: [.. session.Inventory.Items.Where(predicate: item =>
+                item.Location is RunInventory.StashCell && body.Contains(item: session.Definitions.Items[
+                        item.DefinitionId].Slot ?? string.Empty, equalityComparer: StringComparer.Ordinal))
+                .Select(selector: item => item.DefinitionId).Distinct(comparer: StringComparer.Ordinal)]);
+    }
+
+    /// <summary>Removes every direct stash food item so no survivor at the stash is topped up with food.</summary>
+    internal static void NoFood(FoundationSession session)
+    {
+        Withdraw(session: session, definitions: session.Definitions.Food.Keys.Order(comparer: StringComparer.Ordinal));
+    }
+
     /// <summary>Creates stash stock of one definition, stacks first, through the inventory edit seam.</summary>
     internal static void Stock(FoundationSession session, string definition, int quantity)
     {
@@ -1102,6 +1129,7 @@ public sealed class Phase07RolesTests
     {
         FoundationSession session = Camp();
         Withdraw(session: session, definitions: essentials);
+        NoUpgrades(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 15);
         Change(session: session, survivor: Third, role: role, price: 15, sequence: 1)
                 .ShouldBe(expected: (RunCamp.Status.Accepted, false));
@@ -1126,6 +1154,7 @@ public sealed class Phase07RolesTests
     private static void VanishedCargoIsDropped()
     {
         FoundationSession session = Camp();
+        NoUpgrades(session: session);
         long money = Phase07RecruitTests.Fund(session: session, amount: 5).Id;
         Seed(session: session, id: Third, role: "gatherer", kind: RunCampPeople.ActivityKind.Depositing,
                 cargo: [money]);
