@@ -105,8 +105,7 @@ internal static class RunCampPeople
 
     internal static ImmutableArray<Row> Rows(FoundationSession.RunPublication root)
     {
-        return [.. root.Population.Survivors.Where(predicate: survivor => survivor.Health > 0 && !survivor.Hostile)
-                .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)
+        return [.. root.Population.Ordinary()
                 .Select(selector: survivor =>
                 {
                     Activity? activity = root.Camp.People.Activities.FirstOrDefault(predicate: row =>
@@ -125,6 +124,39 @@ internal static class RunCampPeople
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         return null;
+    }
+
+    /// <summary>Takes the next canonical recruit ID and advances the persisted counter (checked).</summary>
+    internal static (string id, State state) NextRecruit(State state)
+    {
+        return (RunPopulation.SurvivorId(ordinal: state.NextRecruitOrdinal), new State(
+                nextRecruitOrdinal: checked(state.NextRecruitOrdinal + 1), activities: state.Activities,
+                intents: state.Intents, reservations: state.Reservations));
+    }
+
+    /// <summary>Reads the lowest-ID Main structure's completed tier, or the initial tier while none exists.</summary>
+    internal static int CompletedMainTier(FoundationSession.RunPublication root)
+    {
+        RunCampSites.Structure? main = root.Camp.Sites.Structures
+                .Where(predicate: structure => structure.Kind == RunCampSites.SiteKind.Main)
+                .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal).FirstOrDefault();
+        return main?.CompletedTier ?? root.Definitions.Camp.Opening.InitialMainTier;
+    }
+
+    /// <summary>
+    /// Derives the fireside and population counts (D-09): the fireside holds unleased ordinary survivors with the
+    /// initial role, the population every ordinary survivor; limits come from the completed main tier and the cap.
+    /// </summary>
+    internal static Limits Counts(FoundationSession.RunPublication root)
+    {
+        ImmutableArray<RunPopulation.Survivor> ordinary = root.Population.Ordinary();
+        int fireside = ordinary.Count(predicate: survivor => StringComparer.Ordinal.Equals(x: survivor.Role,
+                y: root.Definitions.InitialRole) && !root.Population.Leases.Any(predicate: lease =>
+                        StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivor.Id)));
+        int tier = CompletedMainTier(root: root);
+        int limit = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.FiresideCapacity(completedMainTier: tier);
+        return new Limits(fireside: fireside, firesideLimit: limit, population: ordinary.Length,
+                populationCap: root.Definitions.Camp.Opening.PopulationCap);
     }
 
     private static long? Ordinal(string id)

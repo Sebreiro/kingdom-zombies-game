@@ -26,14 +26,19 @@ internal sealed class RunPopulation
     internal static RunPopulation Create(RunDefinitions definitions, string sessionId, string playerId)
     {
         ImmutableArray<Survivor> survivors = [.. Enumerable.Range(start: 1, count: definitions.SurvivorCount)
-                .Select(selector: ordinal => new Survivor(
-                        id: FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}"),
+                .Select(selector: ordinal => new Survivor(id: SurvivorId(ordinal: ordinal),
                         positionSubunits: StartingPosition, facing: 1, health: definitions.MaximumHealth,
                         stamina: definitions.MaximumStamina, role: definitions.InitialRole))];
         return new RunPopulation(survivors: survivors, leases: [new Lease(sessionId: sessionId,
                 playerId: playerId, bindingId: "local", slot: 1, survivorId: survivors[0].Id, generation: 1)],
                 issuedBindings: ImmutableHashSet.Create(equalityComparer: StringComparer.Ordinal, item: "local"),
                 lastControlGeneration: 1);
+    }
+
+    /// <summary>Formats the canonical survivor ID shared by the starting survivors and every recruit (D-22).</summary>
+    internal static string SurvivorId(long ordinal)
+    {
+        return FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}");
     }
 
     internal RunInventory CreateInitialInventory(RunDefinitions definitions)
@@ -126,6 +131,26 @@ internal sealed class RunPopulation
     {
         return new RunPopulation(survivors: Survivors.Add(item: survivor), leases: Leases,
                 issuedBindings: IssuedBindings, lastControlGeneration: LastControlGeneration);
+    }
+
+    /// <summary>Admits a new survivor; every row is kept in the ordinal ID order snapshot restore produces.</summary>
+    internal RunPopulation? Admit(Survivor survivor)
+    {
+        if (Survivors.Any(predicate: existing => StringComparer.Ordinal.Equals(x: existing.Id, y: survivor.Id)))
+        {
+            return null;
+        }
+
+        return new RunPopulation(survivors: [.. Survivors.Add(item: survivor).OrderBy(keySelector: row => row.Id,
+                comparer: StringComparer.Ordinal)], leases: Leases, issuedBindings: IssuedBindings,
+                lastControlGeneration: LastControlGeneration);
+    }
+
+    /// <summary>Lists living, non-hostile survivors in ordinal ID order; the single ordinary filter.</summary>
+    internal ImmutableArray<Survivor> Ordinary()
+    {
+        return [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl)
+                .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)];
     }
 
     internal ImmutableArray<Survivor> Candidates()

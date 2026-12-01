@@ -15,11 +15,83 @@ internal static partial class RunCampActions
                 id: RunWorld.StashId);
     }
 
-    /// <summary>Recruits one survivor at the main building; the recruitment plan implements it.</summary>
+    /// <summary>Buys one basic recruit at the visible price with the buyer's carried money (R08, D-12).</summary>
     private static RunCamp.Prepared Recruit(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
-        return NotImplemented(current: current, actor: actor, request: request);
+        RecruitData terms = Parse<RecruitData>(request: request);
+        RunCamp.Status status = RecruitBlock(current: current, actor: actor, price: terms.Price);
+        return status == RunCamp.Status.Accepted
+                ? RunCampPayment.Charge(current: current, payer: actor,
+                        price: current.Definitions.Camp.Jobs.Recruitment.Price,
+                        prepared: RecruitCandidate(current: current))
+                : new RunCamp.Prepared(status: status, candidate: null);
+    }
+
+    /// <summary>Checks reach, the visible price and both limits before any effect, so a block never charges.</summary>
+    private static RunCamp.Status RecruitBlock(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+            int price)
+    {
+        if (!AtMainBuilding(root: current, survivor: actor))
+        {
+            return RunCamp.Status.OutOfReach;
+        }
+
+        return price != current.Definitions.Camp.Jobs.Recruitment.Price
+                ? RunCamp.Status.StaleQuote : Admission(root: current);
+    }
+
+    /// <summary>Applies the total cap first, because neither an upgrade nor a job change frees that place.</summary>
+    private static RunCamp.Status Admission(FoundationSession.RunPublication root)
+    {
+        RunCampPeople.Limits counts = RunCampPeople.Counts(root: root);
+        if (counts.Population >= counts.PopulationCap)
+        {
+            return RunCamp.Status.PopulationLimit;
+        }
+
+        return counts.Fireside >= counts.FiresideLimit ? RunCamp.Status.FiresideFull : RunCamp.Status.Accepted;
+    }
+
+    /// <summary>
+    /// Builds the recruit with the next canonical ID at the main-building fire, admits it in ordinal ID order and
+    /// mints only the configured outfit into its slots; the starting stash is never rebuilt (B-17).
+    /// </summary>
+    private static RunCamp.Prepared RecruitCandidate(FoundationSession.RunPublication current)
+    {
+        (string id, RunCampPeople.State people) = RunCampPeople.NextRecruit(state: current.Camp.People);
+        RunDefinitions definitions = current.Definitions;
+        RunPopulation? population = NewRecruit(current: current, id: id) is { } recruit
+                ? current.Population.Admit(survivor: recruit) : null;
+        RunInventory? inventory = population is null ? null : current.Inventory;
+        foreach (string item in definitions.StartingOutfit)
+        {
+            inventory = inventory is null || population is null || definitions.Items[item].Slot is not { } slot ? null
+                    : RunStash.EquipNew(inventory: inventory, definitions: definitions, population: population,
+                            survivorId: id, slot: slot, definitionId: item);
+        }
+
+        if (inventory is null || population is null)
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.Rejected, candidate: null);
+        }
+
+        RunCamp camp = current.Camp.WithPeople(people: people).WithEvent(kind: RunCamp.EventKind.Recruited,
+                at: current.ElapsedMilliseconds, subject: id);
+        return new RunCamp.Prepared(status: RunCamp.Status.Accepted,
+                candidate: new RunCamp.Candidate(camp: camp, population: population, inventory: inventory));
+    }
+
+    /// <summary>Creates the unassigned recruit at full vitals on the main-building fire, the stash anchor.</summary>
+    private static RunPopulation.Survivor? NewRecruit(FoundationSession.RunPublication current, string id)
+    {
+        RunWorld.Anchor? stash = current.World.Anchors.Where(predicate: anchor =>
+                anchor.Kind == RunWorld.Access.Stash && StringComparer.Ordinal.Equals(x: anchor.Id,
+                        y: RunWorld.StashId)).Select(selector: anchor => (RunWorld.Anchor?)anchor).FirstOrDefault();
+        RunDefinitions definitions = current.Definitions;
+        return stash is not { } fire ? null : new RunPopulation.Survivor(id: id,
+                positionSubunits: checked(fire.Contact.X - current.World.Origin.X), facing: 1,
+                health: definitions.MaximumHealth, stamina: definitions.MaximumStamina, role: definitions.InitialRole);
     }
 
     /// <summary>Changes one survivor's job; the recruitment plan implements it.</summary>
@@ -125,6 +197,12 @@ internal static partial class RunCampActions
 
         return RunStash.StashQuantity(inventory: root.Inventory, definitionId: food) < 1
                 ? RunCamp.Status.NotEligible : RunCamp.Status.Accepted;
+    }
+
+    /// <summary>The exact camp-recruit request: the recruit price the buyer saw.</summary>
+    private sealed class RecruitData
+    {
+        public required int Price { get; init; }
     }
 
     /// <summary>The exact camp-sell request: food ID, whole quantity and the unit price the seller saw.</summary>
