@@ -13,7 +13,7 @@ namespace KingdomZombies.Core;
 internal sealed partial class RunCampDefinitions
 {
     internal RunCampDefinitions(OpeningSettings opening, TimeSettings time, JobSettings jobs, FoodSettings food,
-            WildlifeSettings wildlife, SiteMap sites)
+            WildlifeSettings wildlife, SiteMap sites, StructureSettings structures, GuardSettings guards)
     {
         Opening = opening;
         Time = time;
@@ -21,6 +21,8 @@ internal sealed partial class RunCampDefinitions
         Food = food;
         Wildlife = wildlife;
         Sites = sites;
+        Structures = structures;
+        Guards = guards;
     }
 
     internal static ImmutableArray<string> KnownDawnEvents { get; } =
@@ -33,6 +35,8 @@ internal sealed partial class RunCampDefinitions
     internal FoodSettings Food { get; }
     internal WildlifeSettings Wildlife { get; }
     internal SiteMap Sites { get; }
+    internal StructureSettings Structures { get; }
+    internal GuardSettings Guards { get; }
 
     internal static OpeningSettings ReadOpening(JsonElement root, int survivorCount)
     {

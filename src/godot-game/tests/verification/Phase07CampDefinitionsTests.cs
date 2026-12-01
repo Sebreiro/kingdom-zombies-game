@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -39,6 +40,7 @@ public sealed class Phase07CampDefinitionsTests
             "content/config/inventory.json", "content/config/survivors.json", "content/config/items.json",
             "content/config/run.json", "content/config/combat.json", "content/config/food-wildlife.json",
             "content/config/time.json", "content/config/jobs.json", "content/config/map-sites.json",
+            "content/config/structures.json", "content/config/towers.json",
         ]);
     }
 
@@ -269,8 +271,154 @@ public sealed class Phase07CampDefinitionsTests
                 changed: "\"activePortalCrossing\": true", field: "activePortalCrossing");
     }
 
+    /// <summary>The packaged DT-10 document yields typed tiers, clearing prices and the repair rules.</summary>
+    [Fact]
+    public void CampDefinitions_PackagedStructures_ExposeTypedValues()
+    {
+        RunCampDefinitions.StructureSettings structures = RunDefinitions.Default.Camp.Structures;
+        structures.Tiers.Select(selector: tier => tier.Id).ShouldBe(expected:
+        [
+            "main-1", "main-2", "main-3", "wall-1", "wall-2", "wall-3", "tower-1", "tower-2", "tower-3",
+        ]);
+        Row(structures: structures, kind: RunCampDefinitions.StructureKind.Main).ShouldBe(expected:
+        [
+            (600m, 0, 0m, null, 100, 50, 0), (1400m, 200, 90000m, null, 300, 150, 1),
+            (3200m, 500, 150000m, null, 800, 400, 2),
+        ]);
+        Row(structures: structures, kind: RunCampDefinitions.StructureKind.Wall).ShouldBe(expected:
+        [
+            (250m, 20, 20000m, 20, 20, 10, 1), (900m, 60, 35000m, 80, 80, 40, 2),
+            (2200m, 140, 50000m, 220, 220, 110, 3),
+        ]);
+        Row(structures: structures, kind: RunCampDefinitions.StructureKind.Tower).ShouldBe(expected:
+        [
+            (300m, 40, 30000m, 40, 40, 20, 1), (800m, 90, 45000m, 130, 130, 65, 2),
+            (1600m, 180, 60000m, 310, 310, 155, 3),
+        ]);
+        structures.Tiers.Where(predicate: tier => tier.Kind is not RunCampDefinitions.StructureKind.Main)
+                .All(predicate: tier => tier.RebuildWorkerMilliseconds == tier.WorkerMilliseconds).ShouldBeTrue();
+        structures.Tier(kind: RunCampDefinitions.StructureKind.Wall, tier: 2).PreviousTierId.ShouldBe(
+                expected: "wall-1");
+        structures.ClearingPrices.Select(selector: price => (price.Ordinal, price.Price, price.WorkerMilliseconds))
+                .ShouldBe(expected: [(1, 15, 30000m), (2, 25, 45000m), (3, 35, 60000m)]);
+        (structures.UnfinishedHealthFraction, structures.RepairFraction, structures.MinimumRepairFee,
+                structures.RepairHealthPerWorkerSecond, structures.StartingMainValuation)
+                .ShouldBe(expected: (0.25m, 0.5m, 1, 10m, 100));
+    }
+
+    /// <summary>The packaged DT-11 document yields guard profiles, pixel sockets and main attachments.</summary>
+    [Fact]
+    public void CampDefinitions_PackagedGuards_ExposeTypedValues()
+    {
+        RunCampDefinitions.GuardSettings guards = RunDefinitions.Default.Camp.Guards;
+        guards.Profiles.Select(selector: profile => (profile.Tier, profile.Archers, profile.RangeSubunits,
+                profile.Damage, profile.IntervalMilliseconds)).ShouldBe(expected:
+                [
+                    (1, 1, 20000L, 14m, 1400m), (2, 2, 24000L, 20m, 1400m), (3, 3, 28000L, 26m, 1400m),
+                ]);
+        guards.Profile(tier: 2).Id.ShouldBe(expected: "tower.guard.2");
+        guards.Sockets.Keys.Order(comparer: StringComparer.Ordinal)
+                .ShouldBe(expected: ["tower-1", "tower-2", "tower-3"]);
+        guards.Sockets["tower-1"].Select(selector: socket => (socket.Id, socket.PositionPixels.X,
+                socket.PositionPixels.Y, socket.Phase, socket.Facing)).ShouldBe(expected: [("guard-0", 22, 6, 0m, 1)]);
+        guards.Sockets["tower-2"].Length.ShouldBe(expected: 2);
+        guards.Sockets["tower-3"].Select(selector: socket => (socket.Id, socket.PositionPixels.X, socket.Facing))
+                .ShouldBe(expected: [("guard-0", 18, 1), ("guard-1", 48, -1), ("guard-2", 78, 1)]);
+        guards.Sockets["tower-3"][2].ProjectileOriginPixels.ShouldBe(expected: new RunCampDefinitions.PixelPoint(
+                x: 12, y: -11));
+        (guards.MainAttachments.CompletedMainTier, guards.MainAttachments.ProfileTier).ShouldBe(expected: (3, 1));
+        guards.MainAttachments.Attachments.Select(selector: attachment => (attachment.Id,
+                attachment.PositionPixels.X, attachment.PositionPixels.Y)).ShouldBe(expected:
+                [
+                    ("guard-left", -30, 40), ("guard-right", 146, 40),
+                ]);
+    }
+
+    /// <summary>Fireside capacity, worker limit, main attachments and tower sockets each have one authority.</summary>
+    [Fact]
+    public void CampDefinitions_DuplicatedStructureValues_RequireEquality()
+    {
+        string structures = "content/config/structures.json";
+        string towers = "content/config/towers.json";
+        RejectChange(path: structures, original: "\"firesideCapacity\": 8", changed: "\"firesideCapacity\": 9",
+                field: "main-1.firesideCapacity != content/config/jobs.json recruitment.unassignedCapByMainTier");
+        RejectChange(path: structures, original: "\"maximumWorkers\": 3", changed: "\"maximumWorkers\": 4",
+                field: "construction.maximumWorkers != content/config/jobs.json work.maximumWorkers");
+        RejectChange(path: towers, original: "\"archersPerAttachment\": 1", changed: "\"archersPerAttachment\": 2",
+                field: "mainAttachments.archersPerAttachment");
+        RejectChange(path: towers, original: "\"attackProfileTier\": 1", changed: "\"attackProfileTier\": 2",
+                field: "mainAttachments.attackProfileTier");
+        RejectChange(path: towers, original: "\"id\": \"guard-2\"", changed: "\"id\": \"guard-9\"",
+                field: "resources.sockets.tower-3 != content/config/structures.json tower-3.socketRefs");
+    }
+
+    /// <summary>Broken fee, valuation, rebuild, chain, clearing, socket and targeting rules reject.</summary>
+    [Fact]
+    public void CampDefinitions_InvalidStructureValues_Reject()
+    {
+        string structures = "content/config/structures.json";
+        string towers = "content/config/towers.json";
+        RejectChange(path: structures, original: "\"repairFee\": 50", changed: "\"repairFee\": 51",
+                field: "main-1.repairFee");
+        RejectChange(path: structures, original: "\"fullValuation\": 300", changed: "\"fullValuation\": 301",
+                field: "main-2.fullValuation");
+        RejectChange(path: structures, original: "\"rebuildPrice\": 80", changed: "\"rebuildPrice\": 81",
+                field: "wall-2.rebuildPrice");
+        RejectChange(path: structures, original: "\"requiredCompletedMainTier\": 0",
+                changed: "\"requiredCompletedMainTier\": 1", field: "main-1.requiredCompletedMainTier");
+        RejectChange(path: structures, original: "\"previousTier\": \"wall-1\"",
+                changed: "\"previousTier\": \"tower-1\"", field: "wall-2.previousTier");
+        RejectChange(path: structures, original: "\"ordinal\": 3", changed: "\"ordinal\": 4",
+                field: "clearingPrices");
+        RejectChange(path: structures, original: "\"unfinishedHealthFraction\": 0.25",
+                changed: "\"unfinishedHealthFraction\": 1", field: "unfinishedHealthFraction");
+        RejectChange(path: towers, original: "\"archers\": 2", changed: "\"archers\": 3",
+                field: "tower-2.sockets != profile archers");
+        RejectChange(path: towers, original: "\"wildlife\": false", changed: "\"wildlife\": true",
+                field: "wildlife");
+    }
+
+    /// <summary>The six delivered documents are read first, so their diagnostics and limits are unchanged.</summary>
+    [Fact]
+    public void CampDefinitions_DeliveredDiagnostics_StayFirst()
+    {
+        string run = "content/config/run.json";
+        string combat = "content/config/combat.json";
+        InvalidDataException missing = Should.Throw<InvalidDataException>(actual: () => RunDefinitions.Load(
+                read: (candidate, limit) => candidate is "content/config/run.json" or "content/config/towers.json"
+                        or "content/config/time.json" ? null : ReadFixture(path: candidate, limit: limit)));
+        missing.Message.ShouldBe(expected: "RUN_DEFINITION_INVALID " + run + ": bytes");
+        string original = "\"intervalSeconds\": 1.2,";
+        var upper = RunDefinitions.Load(read: ReadChanged(path: combat, original: original,
+                changed: "\"intervalSeconds\": 600,"));
+        upper.Combat.Weapons["IT-07"].Interval.ShouldBe(expected: 600000m);
+        upper.Camp.Guards.Profiles.Length.ShouldBe(expected: 3);
+        InvalidDataException outside = Should.Throw<InvalidDataException>(actual: () => RunDefinitions.Load(
+                read: ReadChanged(path: combat, original: original, changed: "\"intervalSeconds\": 600.001,")));
+        outside.Message.ShouldBe(expected: "RUN_DEFINITION_INVALID " + combat + ": intervalSeconds");
+        RunDefinitions.MaximumDocumentBytes.ShouldBe(expected: 65536);
+        RunDefinitions.MaximumDurationSeconds.ShouldBe(expected: 600);
+    }
+
+    private static ImmutableArray<(decimal health, int price, decimal work, int? rebuild, int valuation, int fee,
+            int required)> Row(RunCampDefinitions.StructureSettings structures, RunCampDefinitions.StructureKind kind)
+    {
+        return [.. structures.Tiers.Where(predicate: tier => tier.Kind == kind).Select(selector: tier =>
+                (tier.MaximumHealth, tier.Price, tier.WorkerMilliseconds, tier.RebuildPrice, tier.FullValuation,
+                        tier.RepairFee, tier.RequiredCompletedMainTier))];
+    }
+
     private static void RejectChange(string path, string original, string changed, string field,
             string? reported = null)
+    {
+        InvalidDataException error = Should.Throw<InvalidDataException>(actual: () => RunDefinitions.Load(
+                read: ReadChanged(path: path, original: original, changed: changed)));
+        error.Message.ShouldContain(expected: "RUN_DEFINITION_INVALID " + (reported ?? path) + ": ",
+                customMessage: changed);
+        error.Message.ShouldContain(expected: field, customMessage: changed);
+    }
+
+    private static Func<string, int, byte[]?> ReadChanged(string path, string original, string changed)
     {
         string source = Encoding.UTF8.GetString(bytes: ReadFixture(path: path, limit: RunDefinitions
                 .MaximumDocumentBytes));
@@ -280,12 +428,8 @@ public sealed class Phase07CampDefinitionsTests
                 .ShouldBe(expected: -1, customMessage: original);
         byte[] bytes = Encoding.UTF8.GetBytes(s: source.Replace(oldValue: original, newValue: changed,
                 comparisonType: StringComparison.Ordinal));
-        InvalidDataException error = Should.Throw<InvalidDataException>(actual: () => RunDefinitions.Load(
-                read: (candidate, limit) => StringComparer.Ordinal.Equals(x: candidate, y: path) ? bytes
-                        : ReadFixture(path: candidate, limit: limit)));
-        error.Message.ShouldContain(expected: "RUN_DEFINITION_INVALID " + (reported ?? path) + ": ",
-                customMessage: changed);
-        error.Message.ShouldContain(expected: field, customMessage: changed);
+        return (candidate, limit) => StringComparer.Ordinal.Equals(x: candidate, y: path) ? bytes
+                : ReadFixture(path: candidate, limit: limit);
     }
 
     private static byte[] ReadFixture(string path, int limit)

@@ -52,6 +52,7 @@ internal sealed class RunDefinitions
     internal static ImmutableArray<string> DocumentPaths { get; } =
     [
         InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath, JobsPath, MapSitesPath,
+        StructuresPath, TowersPath,
     ];
     internal static RunDefinitions Default => _embedded.Value;
     internal int SurvivorCount { get; }
@@ -96,8 +97,13 @@ internal sealed class RunDefinitions
         RunCampDefinitions.SiteMap sites = Read(path: MapSitesPath, id: "DT-09", read: read,
                 parse: root => RunCampDefinitions.ReadSites(root: root, food: campFood, wildlife: wildlife,
                         survivors: survivors));
+        RunCampDefinitions.StructureSettings structures = Read(path: StructuresPath, id: "DT-10", read: read,
+                parse: root => RunCampDefinitions.ReadStructures(root: root, opening: opening, jobs: jobs,
+                        sites: sites));
+        RunCampDefinitions.GuardSettings guards = Read(path: TowersPath, id: "DT-11", read: read,
+                parse: root => RunCampDefinitions.ReadGuards(root: root, structures: structures));
         var camp = new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: campFood,
-                wildlife: wildlife, sites: sites);
+                wildlife: wildlife, sites: sites, structures: structures, guards: guards);
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,
                 food: food, combat: combat, camp: camp);
     }
@@ -211,6 +217,8 @@ internal sealed class RunDefinitions
     private const string TimePath = "content/config/time.json";
     private const string JobsPath = "content/config/jobs.json";
     private const string MapSitesPath = "content/config/map-sites.json";
+    private const string StructuresPath = "content/config/structures.json";
+    private const string TowersPath = "content/config/towers.json";
     private static readonly Lazy<RunDefinitions> _embedded = new(valueFactory: () => Load(read: ReadEmbedded));
     private static readonly ImmutableArray<string?> _itemSlots = [null, "either-logical-hand",
         "either-logical-hand", "either-logical-hand", "either-logical-hand", "either-logical-hand",
