@@ -10,6 +10,26 @@ namespace KingdomZombies.Foundation;
 /// <summary>Owns only presentation rights, explicit spectator choices and verified camera transitions.</summary>
 internal sealed class FoundationSpectator
 {
+    /// <summary>Runtime logical pixels drawn per world unit.</summary>
+    internal const int PixelsPerUnit = 16;
+
+    /// <summary>
+    /// Integer scale from authored map art to runtime pixels: DT-09 and world/map.json author 8 px/u, and 8 × 2 = 16.
+    /// </summary>
+    internal const int AuthoredArtScale = 2;
+
+    /// <summary>Half of the 1280 px reference viewport width.</summary>
+    internal const int HalfViewportPixels = 640;
+
+    /// <summary>
+    /// The Godot copy of the Core travel limit (DT-09 edges ±320 u), which Godot cannot reference because Core types
+    /// are internal; Phase07WorldTests pins it to the Core constant.
+    /// </summary>
+    internal const long TravelLimitSubunits = 320_000;
+
+    /// <summary>The camera centre limit: the travel limit in runtime pixels minus half the viewport (4 480).</summary>
+    internal const double CameraLimitPixels = TravelLimitSubunits * PixelsPerUnit / 1000 - HalfViewportPixels;
+
     internal bool CanDrive { get; private set; }
     internal bool Visible { get; private set; }
     internal bool CanRespawn => Visible && _deathEpoch > 0 && _deathStatus is "Ready" && _pending is null;
@@ -329,7 +349,7 @@ internal sealed class FoundationSpectator
 
     private double Pixels(double contact)
     {
-        return (contact - _origin) * 16 / 1000;
+        return (contact - _origin) * PixelsPerUnit / 1000;
     }
 
     private static ImmutableArray<Teammate> ReadTeammates(JsonElement data, FoundationSnapshot roster, string binding)
@@ -353,7 +373,7 @@ internal sealed class FoundationSpectator
 
     private static double Clamp(double value)
     {
-        return Math.Clamp(value: value, min: -320, max: 320);
+        return Math.Clamp(value: value, min: -CameraLimitPixels, max: CameraLimitPixels);
     }
 
     private static double? Number(JsonElement data, string field)
