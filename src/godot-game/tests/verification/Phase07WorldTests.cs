@@ -12,7 +12,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 
-/// <summary>Proves the DT-09 travel limit and the live camp border on the authored wall positions.</summary>
+/// <summary>Proves the DT-09 travel limit, the live camp border on the authored walls and the authored camp.</summary>
 [Trait("Tier", "1")]
 public sealed class Phase07WorldTests
 {
@@ -263,6 +263,146 @@ public sealed class Phase07WorldTests
         CheckSameStepDoubleHit();
     }
 
+    /// <summary>A production start seeds DT-09 portals, clearings and unbuilt sites with derived barriers.</summary>
+    [Fact]
+    public void AuthoredCamp_ProductionStart_SeedsSitesPortalsAndClearings()
+    {
+        FoundationSession.RunPublication root = Root(session: Authored());
+        root.Camp.Territory.Portals.Select(selector: portal => (portal.Id, portal.Side, portal.X, portal.Active))
+                .ShouldBe(expected: Placed(kind: "portal", ordinals: [100, 190, 280])
+                        .Select(selector: row => (row.id, row.side, row.x, true)));
+        root.Camp.Territory.Clearings.Select(selector: clearing => (clearing.Id, clearing.Side, clearing.X))
+                .ShouldBe(expected: Placed(kind: "clearing", ordinals: [50, 125, 215]));
+        root.Camp.Territory.Clearings.All(predicate: clearing => !clearing.Cleared && clearing.Order is null)
+                .ShouldBeTrue();
+        (string id, RunCampSites.SiteKind kind, RunCampSites.Side side, long x)[] sites =
+        [
+            .. Placed(kind: "wall", ordinals: [25, 75, 155, 245]).Select(selector: row =>
+                    (row.id, RunCampSites.SiteKind.Wall, row.side, row.x)),
+            .. Placed(kind: "tower", ordinals: [21, 71, 151, 241]).Select(selector: row =>
+                    (row.id, RunCampSites.SiteKind.Tower, row.side, row.x)),
+        ];
+        root.Camp.Sites.Structures.Select(selector: item => (item.Id, item.Kind, item.Side, item.X)).ShouldBe(
+                expected: sites.OrderBy(keySelector: row => row.id, comparer: StringComparer.Ordinal));
+        root.Camp.Sites.Structures.All(predicate: item => item.CompletedTier == 0 && item.LastCompletedTier == 0
+                && item.Order is null).ShouldBeTrue();
+        root.World.Defenses.ShouldBeEmpty();
+        root.World.Blockers.Any(predicate: blocker => blocker.Id.Contains(value: "portal",
+                comparisonType: StringComparison.Ordinal)).ShouldBeFalse();
+        root.World.SurvivorBarriers.Length.ShouldBe(expected: 6);
+        Barrier(world: root.World, id: "right.portal.1").ShouldBe(expected: (99_000L, -6_000L, 101_000L, 64_000L));
+        Barrier(world: root.World, id: "left.portal.1").ShouldBe(expected: (-101_000L, -6_000L, -99_000L, 64_000L));
+        RunCampSites.Rows(root: root).Select(selector: row => row.State).Distinct()
+                .ShouldBe(expected: [RunCampSites.SiteState.Unbuilt]);
+        RunCampTerritory.PortalRows(root: root).Count(predicate: row => row.Active).ShouldBe(expected: 6);
+        root.World.CampBorders.ShouldBe(expected: (-12_000L, 12_000L));
+    }
+
+    /// <summary>A destroyed authored portal is inactive and has no barrier; bad lists stop the start.</summary>
+    [Fact]
+    public void AuthoredCamp_DestroyedPortal_LeavesNoBarrier()
+    {
+        FoundationSession.RunPublication root = Root(session: Start(authoredCamp: true,
+                destroyedPortals: ["left.portal.1"]));
+        root.Camp.Territory.Portals.Where(predicate: portal => !portal.Active).Select(selector: portal => portal.Id)
+                .ShouldBe(expected: ["left.portal.1"]);
+        root.World.SurvivorBarriers.Length.ShouldBe(expected: 5);
+        root.World.SurvivorBarriers.Any(predicate: barrier => StringComparer.Ordinal.Equals(x: barrier.Id,
+                y: "left.portal.1")).ShouldBeFalse();
+        foreach (string[] invalid in new[] { new[] { "left.portal.9" }, ["right.portal.2", "right.portal.2"] })
+        {
+            Should.Throw<InvalidDataException>(actual: () => Start(authoredCamp: true, destroyedPortals: invalid))
+                    .Message.ShouldBe(expected: "RUN_CAMP_PORTAL");
+        }
+
+        Should.Throw<ArgumentException>(actual: () => Start(authoredCamp: false,
+                destroyedPortals: ["left.portal.1"]));
+    }
+
+    /// <summary>Barriers are never captured; a restore derives them again from the restored territory.</summary>
+    [Fact]
+    public void AuthoredCamp_SnapshotRoundTrip_RederivesBarriers()
+    {
+        FoundationSession source = Authored();
+        byte[] captured = source.CaptureRunSnapshot();
+        Encoding.UTF8.GetString(bytes: captured).Contains(value: "Barrier", comparisonType: StringComparison.Ordinal)
+                .ShouldBeFalse();
+        FoundationSession restored = Session(world: World());
+        restored.TryRestoreRunSnapshot(data: captured, error: out string? error).ShouldBeTrue(customMessage: error);
+        restored.CaptureRunSnapshot().ShouldBe(expected: captured);
+        Live(session: restored).SurvivorBarriers.ShouldBe(expected: Live(session: source).SurvivorBarriers);
+        Edit(session: restored, mutate: root => Portal(root: root, id: "right.portal.1")["Active"] = false)
+                .ShouldBeTrue();
+        Live(session: restored).SurvivorBarriers.Any(predicate: barrier => StringComparer.Ordinal.Equals(
+                x: barrier.Id, y: "right.portal.1")).ShouldBeFalse();
+        Live(session: restored).SurvivorBarriers.Length.ShouldBe(expected: 5);
+        Edit(session: restored, mutate: root => Portal(root: root, id: "left.portal.2")["X"] = -180_000)
+                .ShouldBeTrue();
+        Barrier(world: Live(session: restored), id: "left.portal.2")
+                .ShouldBe(expected: (-181_000L, -6_000L, -179_000L, 64_000L));
+        Edit(session: restored, mutate: root => Portal(root: root, id: "left.portal.3")["X"] = 999_999_999)
+                .ShouldBeFalse();
+    }
+
+    /// <summary>Sessions built with the plain constructor keep an empty territory, site and barrier list.</summary>
+    [Fact]
+    public void AuthoredCamp_PlainSession_StaysEmpty()
+    {
+        var plain = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a");
+        foreach (FoundationSession session in new[] { plain, Phase06MeleeTests.Start() })
+        {
+            FoundationSession.RunPublication root = Root(session: session);
+            root.Camp.Territory.Portals.ShouldBeEmpty();
+            root.Camp.Territory.Clearings.ShouldBeEmpty();
+            root.Camp.Sites.Structures.ShouldBeEmpty();
+            root.World.SurvivorBarriers.ShouldBeEmpty();
+        }
+    }
+
+    /// <summary>A replaced world gets the territory's barriers back, and an idle step keeps the same world.</summary>
+    [Fact]
+    public void SurvivorBarriers_WorldReplacement_StayDerived()
+    {
+        FoundationSession session = Authored();
+        RunWorld.SurvivorBarrier[] derived = [.. Live(session: session).SurvivorBarriers];
+        derived.Length.ShouldBe(expected: 6);
+        session.TryReplaceRunWorld(candidate: World()).ShouldBeTrue();
+        RunWorld replaced = Live(session: session);
+        replaced.SurvivorBarriers.ShouldBe(expected: derived);
+        session.Step(elapsedMilliseconds: 100);
+        Live(session: session).ShouldBeSameAs(expected: replaced);
+        session.Step(elapsedMilliseconds: 0);
+        Live(session: session).SurvivorBarriers.ShouldBe(expected: derived);
+    }
+
+    /// <summary>World validation rejects inverted, out-of-range and identity-clashing barriers.</summary>
+    [Fact]
+    public void SurvivorBarriers_InvalidGeometry_Rejects()
+    {
+        RunWorld.Point low = Point(x: 0);
+        var high = new RunWorld.Point(x: 1000, y: 1000);
+        RunWorld.SurvivorBarrier[][] invalid =
+        [
+            [new RunWorld.SurvivorBarrier(id: "inverted", minimum: high, maximum: low)],
+            [new RunWorld.SurvivorBarrier(id: "far", minimum: low, maximum: new RunWorld.Point(x: 1_000_000_001,
+                    y: 1000))],
+            [new RunWorld.SurvivorBarrier(id: "wall", minimum: low, maximum: high)],
+            [new RunWorld.SurvivorBarrier(id: "rock", minimum: low, maximum: high)],
+        ];
+        foreach (RunWorld.SurvivorBarrier[] barriers in invalid)
+        {
+            var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
+                    ranges: RunWorld.DefaultRanges, defenses: [Defense(id: "wall")],
+                    blockers: [new RunWorld.Blocker(id: "rock", minimum: low, maximum: high)], hostiles: [],
+                    anchors: [], survivorBarriers: barriers);
+            Should.Throw<InvalidDataException>(actual: world.Validate);
+        }
+
+        new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default, ranges: RunWorld.DefaultRanges,
+                defenses: [], blockers: [], hostiles: [], anchors: [],
+                survivorBarriers: [new RunWorld.SurvivorBarrier(id: "ok", minimum: low, maximum: high)]).Validate();
+    }
+
     private const long Limit = RunWorld.TravelLimitSubunits;
     private const string MapSitesPath = "content/config/map-sites.json";
 
@@ -299,6 +439,45 @@ public sealed class Phase07WorldTests
     private static FoundationSession Session(RunWorld world)
     {
         return new FoundationSession(sessionId: "world", playerId: "player", actorId: "actor", world: world);
+    }
+
+    private static FoundationSession Authored()
+    {
+        return FoundationSession.CreateFromResources(sessionId: "world", playerId: "player", actorId: "actor",
+                read: Phase06LoadTests.Resource);
+    }
+
+    private static FoundationSession Start(bool authoredCamp, string[] destroyedPortals)
+    {
+        return new FoundationSession(sessionId: "world", playerId: "player", actorId: "actor", world: World(),
+                authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
+    }
+
+    private static (string id, RunCampSites.Side side, long x)[] Placed(string kind, int[] ordinals)
+    {
+        return [.. new[] { ("left", RunCampSites.Side.Left, -1L), ("right", RunCampSites.Side.Right, 1L) }
+                .SelectMany(selector: side => ordinals.Select(selector: (units, index) =>
+                        (side.Item1 + "." + kind + "." + (index + 1).ToString(provider: CultureInfo.InvariantCulture),
+                                side.Item2, side.Item3 * units * RunWorld.SubunitsPerUnit)))];
+    }
+
+    private static (long minimumX, long minimumY, long maximumX, long maximumY) Barrier(RunWorld world, string id)
+    {
+        RunWorld.SurvivorBarrier barrier = world.SurvivorBarriers.Single(predicate: item =>
+                StringComparer.Ordinal.Equals(x: item.Id, y: id));
+        return (barrier.Minimum.X, barrier.Minimum.Y, barrier.Maximum.X, barrier.Maximum.Y);
+    }
+
+    private static RunWorld.Defense Defense(string id)
+    {
+        return new RunWorld.Defense(id: id, contact: Point(x: 0), completed: true, living: true, isWall: true);
+    }
+
+    private static JsonNode Portal(JsonObject root, string id)
+    {
+        return root["Camp"].ShouldNotBeNull()["Territory"].ShouldNotBeNull()["Portals"].ShouldNotBeNull().AsArray()
+                .Single(predicate: row => StringComparer.Ordinal.Equals(x: row?["Id"]?.GetValue<string>(), y: id))
+                .ShouldNotBeNull();
     }
 
     private static RunWorld World(RunWorld.Defense[]? defenses = null, RunWorld.Hostile[]? hostiles = null)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 
 namespace KingdomZombies.Core;
@@ -11,6 +12,80 @@ internal static class RunCampTerritory
     internal static State Initial()
     {
         return new State(portals: [], clearings: []);
+    }
+
+    /// <summary>Seeds every DT-09 portal (active unless listed as destroyed) and every uncleared clearing.</summary>
+    internal static State Authored(RunCampDefinitions.SiteMap map, IReadOnlyCollection<string> destroyedPortals)
+    {
+        ArgumentNullException.ThrowIfNull(argument: map);
+        ArgumentNullException.ThrowIfNull(argument: destroyedPortals);
+        var destroyed = new HashSet<string>(comparer: StringComparer.Ordinal);
+        foreach (string id in destroyedPortals)
+        {
+            if (!destroyed.Add(item: id) || !map.Portals.Any(predicate: portal =>
+                    StringComparer.Ordinal.Equals(x: portal.Id, y: id)))
+            {
+                throw new InvalidDataException(message: "RUN_CAMP_PORTAL");
+            }
+        }
+
+        return new State(
+                portals: [.. map.Portals.OrderBy(keySelector: portal => portal.Id, comparer: StringComparer.Ordinal)
+                        .Select(selector: portal => new Portal(id: portal.Id,
+                                side: RunCampSites.SideOf(side: portal.Side), x: portal.XSubunits,
+                                active: !destroyed.Contains(item: portal.Id)))],
+                clearings: [.. map.Clearings.OrderBy(keySelector: clearing => clearing.Id,
+                        comparer: StringComparer.Ordinal)
+                        .Select(selector: clearing => new Clearing(id: clearing.Id,
+                                side: RunCampSites.SideOf(side: clearing.Side), x: clearing.XSubunits,
+                                cleared: false, order: null))]);
+    }
+
+    /// <summary>Returns the survivor blocker rect every authored portal shares, in authored orientation.</summary>
+    internal static RunCampDefinitions.SubunitRect BarrierShape(RunCampDefinitions.SiteMap map)
+    {
+        ArgumentNullException.ThrowIfNull(argument: map);
+        if (map.Portals.IsEmpty || map.Portals.Any(predicate: portal => portal.Blocker != map.Portals[0].Blocker))
+        {
+            throw new InvalidDataException(message: "RUN_CAMP_PORTAL_BLOCKER");
+        }
+
+        return map.Portals[0].Blocker;
+    }
+
+    /// <summary>
+    /// Derives one survivor barrier per active portal, in ordinal ID order, flipping DT-09's downward y onto Core's
+    /// upward height axis.
+    /// </summary>
+    internal static ImmutableArray<RunWorld.SurvivorBarrier> Barriers(State state, RunCampDefinitions.SiteMap map)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        Portal[] active = [.. state.Portals.Where(predicate: portal => portal.Active)
+                .OrderBy(keySelector: portal => portal.Id, comparer: StringComparer.Ordinal)];
+        if (active.Length == 0)
+        {
+            return [];
+        }
+
+        RunCampDefinitions.SubunitRect shape = BarrierShape(map: map);
+        return [.. active.Select(selector: portal => new RunWorld.SurvivorBarrier(id: portal.Id,
+                minimum: new RunWorld.Point(x: checked(portal.X + shape.X), y: checked(-(shape.Y + shape.Height))),
+                maximum: new RunWorld.Point(x: checked(portal.X + shape.X + shape.Width), y: checked(-shape.Y))))];
+    }
+
+    /// <summary>Returns the world itself when its barriers match the territory, else a validated copy.</summary>
+    internal static RunWorld WithBarriers(RunWorld world, State state, RunCampDefinitions.SiteMap map)
+    {
+        ArgumentNullException.ThrowIfNull(argument: world);
+        ImmutableArray<RunWorld.SurvivorBarrier> barriers = Barriers(state: state, map: map);
+        if (world.SurvivorBarriers.SequenceEqual(second: barriers))
+        {
+            return world;
+        }
+
+        RunWorld derived = world.WithSurvivorBarriers(barriers: barriers);
+        derived.Validate();
+        return derived;
     }
 
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
@@ -75,6 +150,10 @@ internal static class RunCampTerritory
                 RunCampSites.ValidOrder(root: root, order: order);
             }
         }
+
+        RunCamp.Require(valid: root.World.SurvivorBarriers.SequenceEqual(second: Barriers(state: state,
+                map: root.Definitions.Camp.Sites)), problem: "PORTAL_BARRIER");
+        root.World.Validate();
     }
 
     internal static ImmutableArray<PortalRow> PortalRows(FoundationSession.RunPublication root)

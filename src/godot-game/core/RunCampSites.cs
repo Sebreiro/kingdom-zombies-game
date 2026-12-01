@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 
 namespace KingdomZombies.Core;
@@ -13,6 +14,29 @@ internal static class RunCampSites
     internal static State Initial()
     {
         return new State(structures: []);
+    }
+
+    /// <summary>Seeds every DT-09 wall and tower as an unbuilt structure record with no Defense row.</summary>
+    internal static State Authored(RunCampDefinitions.SiteMap map)
+    {
+        ArgumentNullException.ThrowIfNull(argument: map);
+        return new State(structures: [.. map.Walls.Select(selector: site => (site, kind: SiteKind.Wall))
+                .Concat(second: map.Towers.Select(selector: site => (site, kind: SiteKind.Tower)))
+                .OrderBy(keySelector: row => row.site.Id, comparer: StringComparer.Ordinal)
+                .Select(selector: row => new Structure(id: row.site.Id, kind: row.kind,
+                        side: SideOf(side: row.site.Side), x: row.site.XSubunits, completedTier: 0,
+                        lastCompletedTier: 0, order: null))]);
+    }
+
+    /// <summary>Maps an authored DT-09 side onto the camp site side of the same name.</summary>
+    internal static Side SideOf(RunCampDefinitions.Side side)
+    {
+        return side switch
+        {
+            RunCampDefinitions.Side.Left => Side.Left,
+            RunCampDefinitions.Side.Right => Side.Right,
+            _ => throw new InvalidDataException(message: "RUN_CAMP_SIDE"),
+        };
     }
 
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)

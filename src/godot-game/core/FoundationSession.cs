@@ -344,7 +344,7 @@ public sealed class FoundationSession
                 mainBuilding: world.MainBuilding, ranges: definitions.Ranges, defenses: world.Defenses,
                 blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors);
         return new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                world: configuredWorld, definitions: definitions);
+                world: configuredWorld, definitions: definitions, authoredCamp: true);
     }
 
 #if DEBUG
@@ -357,7 +357,8 @@ public sealed class FoundationSession
 #endif
 
     internal FoundationSession(string sessionId, string playerId, string actorId, RunWorld world,
-            RunDefinitions? definitions = null, string? fixtureMode = null)
+            RunDefinitions? definitions = null, string? fixtureMode = null, bool authoredCamp = false,
+            IEnumerable<string>? destroyedPortals = null)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
         world.Validate();
@@ -383,10 +384,11 @@ public sealed class FoundationSession
                                 elapsedMilliseconds: 0))]);
         (world, RunDeathAndLoot.State loot) = RunDeathAndLoot.Reconcile(world: world, inventory: inventory,
                 loot: RunDeathAndLoot.State.Empty, now: 0, delay: definitions.LootEmptyDelay);
+        (world, RunCamp camp) = StartCamp(world: world, definitions: definitions,
+                sessionKey: fixtureMode ?? sessionId, authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
         _publication = new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: 0,
                 definitions: definitions, population: population, inventory: inventory, combat: RunCombat.State.Empty,
-                loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId),
-                camp: RunCamp.Initial(definitions: definitions, sessionKey: fixtureMode ?? sessionId));
+                loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId), camp: camp);
         ItemActions = new RunItemActions(session: this);
     }
 
@@ -912,6 +914,30 @@ public sealed class FoundationSession
                 inventory: inventory, world: frame.World, combat: candidate.Combat, loot: frame.Loot);
     }
 
+    private static (RunWorld world, RunCamp camp) StartCamp(RunWorld world, RunDefinitions definitions,
+            string sessionKey, bool authoredCamp, IEnumerable<string>? destroyedPortals)
+    {
+        string[] destroyed = destroyedPortals is null ? [] : [.. destroyedPortals];
+        if (destroyed.Length > 0 && !authoredCamp)
+        {
+            throw new ArgumentException(message: "RUN_CAMP_DESTROYED_WITHOUT_AUTHORED",
+                    paramName: nameof(destroyedPortals));
+        }
+
+        var camp = RunCamp.Initial(definitions: definitions, sessionKey: sessionKey);
+        if (authoredCamp)
+        {
+            RunCampDefinitions.SiteMap map = definitions.Camp.Sites;
+            camp = camp.WithTerritory(territory: RunCampTerritory.Authored(map: map, destroyedPortals: destroyed))
+                    .WithSites(sites: RunCampSites.Authored(map: map));
+        }
+
+        RunWorld derived = RunCampTerritory.WithBarriers(world: world, state: camp.Territory,
+                map: definitions.Camp.Sites);
+        derived.Validate();
+        return (derived, camp);
+    }
+
     private static RunPublication FinishStep(RunPublication current, FoundationSnapshot snapshot,
             RunProjectiles.Frame flight, long elapsed)
     {
@@ -1185,7 +1211,7 @@ public sealed class FoundationSession
                 RunDeathAndLoot.State loot, RunSuccession.State succession, RunCamp camp)
         {
             Snapshot = snapshot;
-            World = world;
+            World = RunCampTerritory.WithBarriers(world: world, state: camp.Territory, map: definitions.Camp.Sites);
             ElapsedMilliseconds = elapsedMilliseconds;
             Definitions = definitions;
             Population = population;
