@@ -426,8 +426,10 @@ public sealed class Phase07RolesTests
         session.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: session, id: Third, target: null);
         Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: 10_000, health: 18);
-        decimal reach = Approach(session: session, id: Third, hostile: "hostile-1");
+        (decimal reach, decimal damage) = Approach(session: session, id: Third, hostile: "hostile-1");
         reach.ShouldBeLessThanOrEqualTo(expected: 1400);
+        damage.ShouldBe(expected: 18);
+        Phase07SafetyTests.Find(root: Root(session: session), id: "hostile-1").Health.ShouldBe(expected: 0);
         Root(session: session).World.Hostiles.ShouldBeEmpty();
         Root(session: session).Loot.Deaths.ContainsKey(key: "hostile-1").ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
@@ -491,6 +493,248 @@ public sealed class Phase07RolesTests
         }
     }
 
+    /// <summary>E061: presence, funds, deposit reach and the guard spot are inclusive at their exact limits.</summary>
+    [Fact]
+    public void Phase07_E061_PresenceDepositAndPostLimitsAreInclusive()
+    {
+        FoundationSession presence = Camp();
+        long anchor = StashX(session: presence);
+        _ = Phase07RecruitTests.Fund(session: presence, amount: 30);
+        Phase07RecruitTests.Place(session: presence, id: Third, position: anchor + 4000);
+        Phase07RecruitTests.Place(session: presence, id: Fourth, position: anchor + 4001);
+        Change(session: presence, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Marked(session: presence).ShouldBe(expected: [Third]);
+        FoundationSession.RunPublication before = Root(session: presence);
+        Change(session: presence, survivor: Fourth, role: "hunter", price: 15, sequence: 2)
+                .ShouldBe(expected: (RunCamp.Status.NotAtMainBuilding, false));
+        Root(session: presence).ShouldBeSameAs(expected: before);
+        Phase07PaymentTests.Carried(session: presence).ShouldBe(expected: 15);
+        FoundationSession exact = Camp();
+        _ = Phase07RecruitTests.Fund(session: exact, amount: 15);
+        Change(session: exact, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07PaymentTests.Carried(session: exact).ShouldBe(expected: 0);
+        FoundationSession short1 = Camp();
+        _ = Phase07RecruitTests.Fund(session: short1, amount: 14);
+        Change(session: short1, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.InsufficientMoney, false));
+        Marked(session: short1).ShouldBeEmpty();
+        Phase07PaymentTests.Carried(session: short1).ShouldBe(expected: 14);
+        DepositReachIsInclusive();
+        GuardSpotIsInclusive();
+    }
+
+    /// <summary>E062: the current role and its neighbour, kept or obsolete gear, and walls one subunit apart.</summary>
+    [Fact]
+    public void Phase07_E062_NeighbouringRolesGearAndWallsSplit()
+    {
+        FoundationSession session = Camp();
+        _ = Phase07RecruitTests.Fund(session: session, amount: 10);
+        FoundationSession.RunPublication before = Root(session: session);
+        Change(session: session, survivor: Third, role: "unassigned", price: 5, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.NotEligible, false));
+        Root(session: session).ShouldBeSameAs(expected: before);
+        Marked(session: session).ShouldBeEmpty();
+        Change(session: session, survivor: Third, role: "gatherer", price: 8, sequence: 2)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 2);
+        Phase07RecruitTests.NewEvents(before: before, after: Root(session: session))
+                .Count(predicate: row => row.kind == RunCamp.EventKind.JobAssigned).ShouldBe(expected: 1);
+        Marked(session: session).ShouldBe(expected: [Third]);
+        GearSplitsByRole();
+        FoundationSession walls = Camp();
+        RunWorld.Defense[] defenses =
+        [
+            Wall(id: LeftWall, x: -18_000), Wall(id: RightWall, x: 2001),
+            Wall(id: "left.wall.2", x: -9000, completed: false), Wall(id: "left.wall.3", x: -9000, living: false),
+            Wall(id: "left.tower.1", x: -9000, isWall: false), Wall(id: "camp.fixture.wall", x: -9000),
+        ];
+        Walls(session: walls, defenses: defenses);
+        RunCampDuty.Roles.GuardPost(sites: Root(session: walls).Camp.Sites, world: Root(session: walls).World,
+                x: RunPopulation.StartingPosition).Id.ShouldBe(expected: LeftWall);
+        _ = Warrior(session: walls, id: Third);
+        walls.Step(elapsedMilliseconds: 1000);
+        ExpectGuarding(session: walls, id: Third, target: LeftWall);
+    }
+
+    /// <summary>E063: empty markers, empty stash, civilian roles, no walls, no hostile and vanished cargo.</summary>
+    [Fact]
+    public void Phase07_E063_EmptyCargoGearStashAndWallsStayValid()
+    {
+        FoundationSession session = Camp();
+        _ = Phase07RecruitTests.Fund(session: session, amount: 8);
+        Change(session: session, survivor: Fourth, role: "gatherer", price: 8, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        RunInventory.Item[] stash = [.. session.Inventory.Items.Where(predicate: item =>
+                item.Location is RunInventory.StashCell)];
+        session.Step(elapsedMilliseconds: 1000);
+        Marked(session: session).ShouldBeEmpty();
+        Root(session: session).Camp.People.ActivityOf(survivorId: Fourth).ShouldBeNull();
+        session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell).ToArray()
+                .ShouldBe(expected: stash);
+        EmptyStashWaitsWithoutCreating(role: "hunter", essentials: ["IT-07"]);
+        EmptyStashWaitsWithoutCreating(role: "melee-warrior", essentials: ["IT-03", "IT-04", "IT-05", "IT-06"]);
+        FoundationSession quiet = Camp();
+        Withdraw(session: quiet, definitions: ["IT-02", "IT-03", "IT-04", "IT-05", "IT-06", "IT-07"]);
+        Phase07RecruitTests.Assign(session: quiet, role: "gatherer", ids: Fourth);
+        _ = Warrior(session: quiet, id: Third);
+        RunCampDuty.Roles.GuardPost(sites: Root(session: quiet).Camp.Sites, world: Root(session: quiet).World,
+                x: RunPopulation.StartingPosition).ShouldBe(expected: new RunCampDuty.Roles.Post(id: null,
+                        x: Root(session: quiet).World.MainBuilding.X));
+        for (int step = 0; step < 4; step++)
+        {
+            quiet.Step(elapsedMilliseconds: 1000);
+            ExpectGuarding(session: quiet, id: Third, target: null);
+            Root(session: quiet).Camp.People.Activities.ShouldNotContain(elementPredicate: row =>
+                    row.Kind == RunCampPeople.ActivityKind.WaitingForEquipment);
+            RunPopulation.Survivor guard = Phase06MeleeTests.Survivor(session: quiet, id: Third);
+            (guard.StrikeAt, guard.AttackAvailableAt).ShouldBe(expected: (null, null));
+        }
+
+        VanishedCargoIsDropped();
+    }
+
+    /// <summary>E064: deposit before duties, cargo before gear, flee before deposit and depositors in order.</summary>
+    [Fact]
+    public void Phase07_E064_DepositPrecedesDutiesInStableOrder()
+    {
+        ReturnDepositThenGuard();
+        CargoBeforeGearInIdOrder();
+        FleeBeforeDeposit();
+        FoundationSession waiting = Camp();
+        Withdraw(session: waiting, definitions: ["IT-07"]);
+        (_, long club, _) = Gatherer(session: waiting);
+        _ = Phase07RecruitTests.Fund(session: waiting, amount: 15);
+        Change(session: waiting, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        waiting.Step(elapsedMilliseconds: 1000);
+        Stashed(session: waiting, itemId: club).ShouldBeTrue();
+        Activity(session: waiting, id: Third).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Idle);
+        waiting.Step(elapsedMilliseconds: 1000);
+        ExpectWaiting(session: waiting, id: Third);
+        FoundationSession tie = Camp();
+        Walls(session: tie, defenses: [Wall(id: RightWall, x: 2000), Wall(id: LeftWall, x: -18_000)]);
+        RunCampDuty.Roles.GuardPost(sites: Root(session: tie).Camp.Sites, world: Root(session: tie).World,
+                x: RunPopulation.StartingPosition).Id.ShouldBe(expected: LeftWall);
+        DepositorsInOrdinalOrder();
+    }
+
+    /// <summary>E065: exact items, conditions and nesting, exact money, exact walk speed and the exact hit.</summary>
+    [Fact]
+    public void Phase07_E065_ExactItemsPricesAndWalkSpeed()
+    {
+        NestedCargoKeepsIdentity();
+        FoundationSession money = Camp();
+        _ = Phase07RecruitTests.Fund(session: money, amount: 10);
+        _ = Phase07RecruitTests.Fund(session: money, amount: 5, x: 1);
+        Change(session: money, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07PaymentTests.Carried(session: money).ShouldBe(expected: 0);
+        FoundationSession walk = Camp();
+        Walls(session: walk, defenses: [Wall(id: LeftWall, x: -25_000), Wall(id: RightWall, x: 25_000)]);
+        _ = Warrior(session: walk, id: Third);
+        walk.Step(elapsedMilliseconds: 1000);
+        WalkToPost(session: walk, id: Third, spot: -22_000);
+        Walls(session: walk, defenses: [Wall(id: LeftWall, x: -25_000, living: false), Wall(id: RightWall,
+                x: 25_000)]);
+        walk.Step(elapsedMilliseconds: 1000);
+        decimal x = Phase07SafetyTests.Position(session: walk, id: Third);
+        Moved(session: walk, id: Third, milliseconds: 1000);
+        (Phase07SafetyTests.Position(session: walk, id: Third) - x).ShouldBe(expected: 3000);
+        WalkToPost(session: walk, id: Third, spot: 22_000);
+        FoundationSession hit = Camp();
+        _ = Warrior(session: hit, id: Third);
+        Phase07RecruitTests.Place(session: hit, id: Third, position: 0);
+        hit.Step(elapsedMilliseconds: 1000);
+        Phase07SafetyTests.Threat(session: hit, id: "hostile-1", x: 10_000);
+        (decimal reach, decimal damage) = Approach(session: hit, id: Third, hostile: "hostile-1");
+        reach.ShouldBeLessThanOrEqualTo(expected: 1400);
+        reach.ShouldBeGreaterThan(expected: 1100);
+        damage.ShouldBe(expected: 18);
+    }
+
+    /// <summary>E066: receipt replays, single deposits, quiet Steps and restored twins commit exactly once.</summary>
+    [Fact]
+    public void Phase07_E066_JobChangesAndDepositsCommitOnce()
+    {
+        FoundationSession session = Camp();
+        (long berries, long club, _) = Gatherer(session: session);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 30);
+        Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        int events = Root(session: session).Camp.Events.Length;
+        Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, true));
+        (Phase07PaymentTests.Carried(session: session), Root(session: session).Camp.Events.Length, Marked(
+                session: session).Length).ShouldBe(expected: (15L, events, 1));
+        Phase07RecruitTests.Place(session: session, id: Third, position: StashX(session: session) + 10_000);
+        session.Step(elapsedMilliseconds: 1000);
+        QuietStepsKeepTheReturn(session: session);
+        byte[] data = session.CaptureRunSnapshot();
+        FoundationSession twin = Phase07CampSeamTests.Load(data: data);
+        twin.CaptureRunSnapshot().ShouldBe(expected: data);
+        Change(session: twin, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, true));
+        Marked(session: twin).ShouldBe(expected: [Third]);
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            twin.Step(elapsedMilliseconds: 1000);
+        }
+
+        foreach (long id in new[] { berries, club })
+        {
+            Stashed(session: session, itemId: id).ShouldBeTrue();
+            Location(session: twin, itemId: id).ShouldBe(expected: Location(session: session, itemId: id));
+        }
+
+        ImmutableArray<RunInventory.Item> items = session.Inventory.Items;
+        events = Root(session: session).Camp.Events.Length;
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        session.Inventory.Items.ShouldBe(expected: items);
+        Root(session: session).Camp.Events.Length.ShouldBe(expected: events);
+    }
+
+    /// <summary>E067: racing host and guest changes, lease orders and a cargo item taken before the deposit.</summary>
+    [Fact]
+    public void Phase07_E067_RacingChangesAndControlConverge()
+    {
+        SameTargetRaceChargesOnce();
+        FoundationSession leased = Camp();
+        _ = Phase06DeathTests.Join(session: leased);
+        leased.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId.ShouldBe(expected: Second);
+        _ = Phase07RecruitTests.Fund(session: leased, amount: 15);
+        Change(session: leased, survivor: Second, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Controlled, false));
+        Phase07PaymentTests.Carried(session: leased).ShouldBe(expected: 15);
+        Marked(session: leased).ShouldBeEmpty();
+        ChangeBeforeLeaseWaitsForRelease();
+        FoundationSession taken = Camp();
+        (long berries, long club, _) = Gatherer(session: taken);
+        _ = Phase07RecruitTests.Fund(session: taken, amount: 15);
+        Change(session: taken, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        RunInventory.Item shirt = taken.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner,
+                slot: "torso-clothing").ShouldNotBeNull();
+        Phase06InventoryTests.Move(session: taken, source: taken.Inventory.Find(itemId: berries).ShouldNotBeNull(),
+                target: RunItemTransfer.Container(definition: taken.Definitions.Items["IT-08"],
+                        containerId: shirt.Id, x: 1, y: 0)).ShouldBeTrue();
+        int count = taken.Inventory.Items.Length;
+        taken.Step(elapsedMilliseconds: 1000);
+        taken.Inventory.PathTo(itemId: berries).ShouldNotBeNull().IsCarriedBy(survivorId: Phase06MeleeTests.Owner)
+                .ShouldBeTrue();
+        Stashed(session: taken, itemId: club).ShouldBeTrue();
+        taken.Inventory.Items.Length.ShouldBe(expected: count);
+        taken.Inventory.Items.Select(selector: item => item.Id).Distinct().Count().ShouldBe(expected: count);
+        Marked(session: taken).ShouldBeEmpty();
+    }
+
+    internal const string Second = "survivor-02";
     internal const string Third = "survivor-03";
     internal const string Fourth = "survivor-04";
     internal const string LeftWall = "left.wall.1";
@@ -689,9 +933,9 @@ public sealed class Phase07RolesTests
 
     /// <summary>
     /// Steps 100 ms at a time until the stand-in is hit, checking each Step's displacement against the intent and
-    /// the live walk speed; returns the contact distance at the hit, which must leave the stand-in at health 0.
+    /// the live walk speed; returns the contact distance and the damage dealt at the first hit.
     /// </summary>
-    internal static decimal Approach(FoundationSession session, string id, string hostile)
+    internal static (decimal distance, decimal damage) Approach(FoundationSession session, string id, string hostile)
     {
         decimal health = Phase07SafetyTests.Find(root: Root(session: session), id: hostile).Health;
         for (int step = 0; step < 300; step++)
@@ -700,9 +944,8 @@ public sealed class Phase07RolesTests
             RunPopulation.Survivor target = Phase07SafetyTests.Find(root: Root(session: session), id: hostile);
             if (target.Health < health)
             {
-                target.Health.ShouldBe(expected: 0);
-                return Math.Abs(value: target.PositionSubunitsExact
-                        - Phase07SafetyTests.Position(session: session, id: id));
+                return (Math.Abs(value: target.PositionSubunitsExact
+                        - Phase07SafetyTests.Position(session: session, id: id)), health - target.Health);
             }
 
             Activity(session: session, id: id).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Defending);
@@ -758,5 +1001,381 @@ public sealed class Phase07RolesTests
     private static RunInventory.Location? Location(FoundationSession.RunPublication root, long itemId)
     {
         return root.Inventory.Find(itemId: itemId)?.Location;
+    }
+
+    /// <summary>Creates one item in a cell of the given container through the inventory edit seam.</summary>
+    private static long Store(FoundationSession session, string definitionId, int quantity, long containerId, int x,
+            int y)
+    {
+        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
+        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
+                quantity: quantity, condition: rule.MaximumCondition, location: RunItemTransfer.Container(
+                        definition: rule, containerId: containerId, x: x, y: y), storageGrid: rule.Storage);
+        session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: item),
+                nextItemId: checked(item.Id + 1))).ShouldBeTrue();
+        return item.Id;
+    }
+
+    /// <summary>E061: a marked survivor 4 000 subunits from the anchor deposits; one 4 001 away returns.</summary>
+    private static void DepositReachIsInclusive()
+    {
+        FoundationSession session = Camp();
+        long anchor = StashX(session: session);
+        (_, long near, _) = Gatherer(session: session, id: Third);
+        (_, long far, _) = Gatherer(session: session, id: Fourth);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 30);
+        Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Change(session: session, survivor: Fourth, role: "hunter", price: 15, sequence: 2)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07RecruitTests.Place(session: session, id: Third, position: anchor + 4000);
+        Phase07RecruitTests.Place(session: session, id: Fourth, position: anchor + 4001);
+        session.Step(elapsedMilliseconds: 1000);
+        Stashed(session: session, itemId: near).ShouldBeTrue();
+        Stashed(session: session, itemId: far).ShouldBeFalse();
+        Activity(session: session, id: Fourth).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Returning);
+        Marked(session: session).ShouldBe(expected: [Fourth]);
+    }
+
+    /// <summary>E061: a warrior 3 000 subunits from its spot is at its post; one 3 001 away walks toward it.</summary>
+    private static void GuardSpotIsInclusive()
+    {
+        FoundationSession session = Camp();
+        _ = Warrior(session: session, id: Third);
+        _ = Warrior(session: session, id: Fourth);
+        Phase07RecruitTests.Place(session: session, id: Third, position: 3000);
+        Phase07RecruitTests.Place(session: session, id: Fourth, position: -3001);
+        session.Step(elapsedMilliseconds: 1000);
+        ExpectGuarding(session: session, id: Third, target: null);
+        ExpectGuarding(session: session, id: Fourth, target: null);
+        Phase07SafetyTests.Intent(session: session, id: Third).ShouldBe(expected: 0);
+        Phase07SafetyTests.Intent(session: session, id: Fourth).ShouldBe(expected: 1);
+        session.Step(elapsedMilliseconds: 1000);
+        Phase07SafetyTests.Position(session: session, id: Third).ShouldBe(expected: 3000);
+        ExpectGuarding(session: session, id: Third, target: null);
+    }
+
+    /// <summary>E062: hunter to warrior-archer keeps bow and arrows, hunter to melee-warrior deposits both.</summary>
+    private static void GearSplitsByRole()
+    {
+        FoundationSession session = Camp();
+        var gear = new Dictionary<string, (long bow, long arrows, long pack, long food)>(
+                comparer: StringComparer.Ordinal);
+        foreach (string id in new[] { Third, Fourth })
+        {
+            long bow = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand", owner: id).Id;
+            long arrows = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: id,
+                    quantity: 10).Id;
+            long pack = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack", owner: id).Id;
+            long food = Phase07SaleTests.Carry(session: session, definitionId: "IT-08", quantity: 3, owner: id,
+                    slot: "backpack").Id;
+            gear[id] = (bow, arrows, pack, food);
+        }
+
+        Phase07RecruitTests.Assign(session: session, role: "hunter", ids: [Third, Fourth]);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 30);
+        Change(session: session, survivor: Third, role: "warrior-archer", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Change(session: session, survivor: Fourth, role: "melee-warrior", price: 15, sequence: 2)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        session.Step(elapsedMilliseconds: 1000);
+        Location(session: session, itemId: gear[Third].bow).ShouldBe(expected: new RunInventory.Equipment(
+                survivorId: Third, slot: "left-hand"));
+        Location(session: session, itemId: gear[Third].arrows).ShouldBe(expected: new RunInventory.Equipment(
+                survivorId: Third, slot: "right-hand"));
+        Stashed(session: session, itemId: gear[Fourth].bow).ShouldBeTrue();
+        Stashed(session: session, itemId: gear[Fourth].arrows).ShouldBeTrue();
+        foreach (string id in new[] { Third, Fourth })
+        {
+            Outfit(session: session, survivorId: id).ShouldBe(expected: ["IT-11", "IT-12", "IT-17"]);
+            Location(session: session, itemId: gear[id].pack).ShouldBe(expected: new RunInventory.Equipment(
+                    survivorId: id, slot: "backpack"));
+            Location(session: session, itemId: gear[id].food).ShouldBeOfType<RunInventory.ContainerCell>()
+                    .ContainerId.ShouldBe(expected: gear[id].pack);
+        }
+
+        Marked(session: session).ShouldBeEmpty();
+    }
+
+    /// <summary>E063: a role whose essentials neither it nor the stash holds waits and creates nothing.</summary>
+    private static void EmptyStashWaitsWithoutCreating(string role, IEnumerable<string> essentials)
+    {
+        FoundationSession session = Camp();
+        Withdraw(session: session, definitions: essentials);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 15);
+        Change(session: session, survivor: Third, role: role, price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        long next = session.Inventory.NextItemId;
+        RunInventory.Item[] stash = [.. session.Inventory.Items.Where(predicate: item =>
+                item.Location is RunInventory.StashCell)];
+        ImmutableArray<RunInventory.Item> carried = session.Inventory.CarriedBy(survivorId: Third);
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            ExpectWaiting(session: session, id: Third);
+            Phase06MeleeTests.Survivor(session: session, id: Third).Role.ShouldBe(expected: role);
+        }
+
+        session.Inventory.NextItemId.ShouldBe(expected: next);
+        session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell).ToArray()
+                .ShouldBe(expected: stash);
+        session.Inventory.CarriedBy(survivorId: Third).ShouldBe(expected: carried);
+    }
+
+    /// <summary>E063: a listed cargo ID the survivor no longer carries is dropped and no item moves.</summary>
+    private static void VanishedCargoIsDropped()
+    {
+        FoundationSession session = Camp();
+        long money = Phase07RecruitTests.Fund(session: session, amount: 5).Id;
+        Seed(session: session, id: Third, role: "gatherer", kind: RunCampPeople.ActivityKind.Depositing,
+                cargo: [money]);
+        Phase07RecruitTests.Edit(session: session, edit: root =>
+                Phase07CampSeamTests.Section(root: root, name: "People")["JobChanges"] = new JsonArray(Third));
+        Marked(session: session).ShouldBe(expected: [Third]);
+        ImmutableArray<RunInventory.Item> items = session.Inventory.Items;
+        session.Step(elapsedMilliseconds: 1000);
+        Marked(session: session).ShouldBeEmpty();
+        RunCampPeople.Activity activity = Activity(session: session, id: Third);
+        activity.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Idle);
+        activity.Cargo.ShouldBeEmpty();
+        session.Inventory.Items.ShouldBe(expected: items);
+    }
+
+    /// <summary>E064: Returning, then the deposit, then Guarding; never Guarding while the marker owes.</summary>
+    private static void ReturnDepositThenGuard()
+    {
+        FoundationSession session = Camp();
+        (long berries, long club, long arrows) = Gatherer(session: session);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 15);
+        Change(session: session, survivor: Third, role: "melee-warrior", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        RunCampPolicy.Outcome here = Decide(session: session, id: Third).ShouldNotBeNull();
+        (here.Activity.Kind, here.TargetX).ShouldBe(expected: (RunCampPeople.ActivityKind.Depositing, (long?)null));
+        long anchor = StashX(session: session);
+        Phase07RecruitTests.Place(session: session, id: Third, position: anchor + 10_000);
+        RunCampPolicy.Outcome away = Decide(session: session, id: Third).ShouldNotBeNull();
+        (away.Activity.Kind, away.TargetX).ShouldBe(expected: (RunCampPeople.ActivityKind.Returning, (long?)anchor));
+        var kinds = new List<RunCampPeople.ActivityKind>();
+        for (int step = 0; step < 6; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            RunCampPeople.ActivityKind kind = Activity(session: session, id: Third).Kind;
+            (kind == RunCampPeople.ActivityKind.Guarding && !Marked(session: session).IsEmpty).ShouldBeFalse();
+            kinds.Add(item: kind);
+        }
+
+        RunCampPeople.ActivityKind[] expected =
+        [
+            RunCampPeople.ActivityKind.Returning, RunCampPeople.ActivityKind.Returning,
+            RunCampPeople.ActivityKind.Idle, RunCampPeople.ActivityKind.Guarding,
+        ];
+        kinds.Take(count: 4).ShouldBe(expected: expected);
+        Stashed(session: session, itemId: berries).ShouldBeTrue();
+        Stashed(session: session, itemId: arrows).ShouldBeTrue();
+        Location(session: session, itemId: club).ShouldBe(expected: new RunInventory.Equipment(survivorId: Third,
+                slot: "left-hand"));
+    }
+
+    /// <summary>E064: cargo merges before obsolete gear, each in ascending item ID.</summary>
+    private static void CargoBeforeGearInIdOrder()
+    {
+        FoundationSession session = Camp();
+        long partialArrows = Phase07SaleTests.DirectStash(session: session, definitionId: "IT-02").Min(
+                selector: item => item.Id);
+        long partialBerries = Phase07SaleTests.DirectStash(session: session, definitionId: "IT-08").Min(
+                selector: item => item.Id);
+        session.TryEditInventory(edit: (inventory, _, _) => RunStash.RemoveFromStash(inventory: inventory,
+                definitionId: "IT-02", quantity: 2)).ShouldBeTrue();
+        session.TryEditInventory(edit: (inventory, _, _) => RunStash.RemoveFromStash(inventory: inventory,
+                definitionId: "IT-08", quantity: 1)).ShouldBeTrue();
+        _ = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack", owner: Third);
+        long first = Phase07SaleTests.Carry(session: session, definitionId: "IT-02", quantity: 3, owner: Third,
+                slot: "backpack").Id;
+        long second = Phase07SaleTests.Carry(session: session, definitionId: "IT-02", quantity: 3, owner: Third,
+                slot: "backpack", x: 1).Id;
+        long[] cargo =
+        [
+            Phase07SaleTests.Carry(session: session, definitionId: "IT-08", quantity: 2, owner: Third,
+                    slot: "backpack", x: 2).Id,
+            Phase07SaleTests.Carry(session: session, definitionId: "IT-08", quantity: 2, owner: Third,
+                    slot: "backpack", x: 3).Id,
+            Phase07SaleTests.Carry(session: session, definitionId: "IT-02", quantity: 2, owner: Third,
+                    slot: "backpack", x: 2, y: 1).Id,
+        ];
+        Seed(session: session, id: Third, role: "hunter", kind: RunCampPeople.ActivityKind.Hunting, cargo: cargo);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 15);
+        Change(session: session, survivor: Third, role: "melee-warrior", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        session.Step(elapsedMilliseconds: 1000);
+        session.Inventory.Find(itemId: partialBerries).ShouldNotBeNull().Quantity.ShouldBe(expected: 10);
+        session.Inventory.Find(itemId: cargo[0]).ShouldNotBeNull().Quantity.ShouldBe(expected: 3);
+        Stashed(session: session, itemId: cargo[0]).ShouldBeTrue();
+        session.Inventory.Find(itemId: cargo[1]).ShouldBeNull();
+        session.Inventory.Find(itemId: partialArrows).ShouldNotBeNull().Quantity.ShouldBe(expected: 30);
+        session.Inventory.Find(itemId: cargo[2]).ShouldBeNull();
+        session.Inventory.Find(itemId: first).ShouldNotBeNull().Quantity.ShouldBe(expected: 6);
+        Stashed(session: session, itemId: first).ShouldBeTrue();
+        session.Inventory.Find(itemId: second).ShouldBeNull();
+    }
+
+    /// <summary>E064: a threatened marked civilian flees first and deposits once the flight ends (D-17).</summary>
+    private static void FleeBeforeDeposit()
+    {
+        FoundationSession session = Camp();
+        (long berries, long club, _) = Gatherer(session: session);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 15);
+        Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: StashX(session: session) - 5000);
+        session.Step(elapsedMilliseconds: 1000);
+        RunCampPeople.Activity fleeing = Activity(session: session, id: Third);
+        fleeing.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+        fleeing.Cargo.ShouldBe(expected: [berries]);
+        Marked(session: session).ShouldBe(expected: [Third]);
+        Stashed(session: session, itemId: berries).ShouldBeFalse();
+        Stashed(session: session, itemId: club).ShouldBeFalse();
+        Root(session: session).Camp.Events.Count(predicate: item => item.Kind == RunCamp.EventKind.InterruptedDanger
+                && StringComparer.Ordinal.Equals(x: item.Subject, y: Third)).ShouldBe(expected: 1);
+        session.TryReplaceRunWorld(candidate: Root(session: session).World.WithHostiles(hostiles: []))
+                .ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1000);
+        Stashed(session: session, itemId: berries).ShouldBeTrue();
+        Stashed(session: session, itemId: club).ShouldBeTrue();
+        Marked(session: session).ShouldBeEmpty();
+    }
+
+    /// <summary>E064: two depositors merge into a 7-berry stack in ordinal survivor order.</summary>
+    private static void DepositorsInOrdinalOrder()
+    {
+        FoundationSession session = Camp();
+        Stock(session: session, definition: "IT-08", quantity: 7);
+        long stack = Phase07SaleTests.DirectStash(session: session, definitionId: "IT-08").Single(predicate: item =>
+                item.Quantity == 7).Id;
+        long third = Phase07SaleTests.Carry(session: session, definitionId: "IT-08", quantity: 2, owner: Third,
+                slot: "legs").Id;
+        long fourth = Phase07SaleTests.Carry(session: session, definitionId: "IT-08", quantity: 2, owner: Fourth,
+                slot: "legs").Id;
+        Seed(session: session, id: Third, role: "gatherer", kind: RunCampPeople.ActivityKind.Gathering,
+                cargo: [third]);
+        Seed(session: session, id: Fourth, role: "gatherer", kind: RunCampPeople.ActivityKind.Gathering,
+                cargo: [fourth]);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 10);
+        Change(session: session, survivor: Fourth, role: "unassigned", price: 5, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Change(session: session, survivor: Third, role: "unassigned", price: 5, sequence: 2)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Marked(session: session).ShouldBe(expected: [Third, Fourth]);
+        session.Step(elapsedMilliseconds: 1000);
+        session.Inventory.Find(itemId: stack).ShouldNotBeNull().Quantity.ShouldBe(expected: 10);
+        session.Inventory.Find(itemId: third).ShouldBeNull();
+        session.Inventory.Find(itemId: fourth).ShouldNotBeNull().Quantity.ShouldBe(expected: 1);
+        Stashed(session: session, itemId: fourth).ShouldBeTrue();
+    }
+
+    /// <summary>E065: a small-pouch cargo moves with its contents, and the club keeps its 37.5 condition.</summary>
+    private static void NestedCargoKeepsIdentity()
+    {
+        FoundationSession session = Camp();
+        _ = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack", owner: Third);
+        long pouch = Phase07SaleTests.Carry(session: session, definitionId: "IT-22", quantity: 1, owner: Third,
+                slot: "backpack").Id;
+        long berries = Store(session: session, definitionId: "IT-08", quantity: 3, containerId: pouch, x: 1, y: 1);
+        long club = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "left-hand", owner: Third,
+                condition: 37.5m).Id;
+        Seed(session: session, id: Third, role: "gatherer", kind: RunCampPeople.ActivityKind.Gathering,
+                cargo: [pouch]);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 15);
+        Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        var before = session.Inventory.Items.ToDictionary(keySelector: item => item.Id);
+        long next = session.Inventory.NextItemId;
+        session.Step(elapsedMilliseconds: 1000);
+        Stashed(session: session, itemId: pouch).ShouldBeTrue();
+        Stashed(session: session, itemId: club).ShouldBeTrue();
+        Location(session: session, itemId: berries).ShouldBe(expected: before[berries].Location);
+        session.Inventory.NextItemId.ShouldBe(expected: next);
+        session.Inventory.Items.Length.ShouldBe(expected: before.Count);
+        foreach (RunInventory.Item item in session.Inventory.Items)
+        {
+            RunInventory.Item old = before[item.Id];
+            (item.DefinitionId, item.Quantity, item.Condition).ShouldBe(expected: (old.DefinitionId, old.Quantity,
+                    old.Condition));
+        }
+
+        session.Inventory.Find(itemId: club).ShouldNotBeNull().Condition.ShouldBe(expected: 37.5m);
+    }
+
+    /// <summary>E066: Step(0) and an unrelated publish keep the marker, the return record and its intent.</summary>
+    private static void QuietStepsKeepTheReturn(FoundationSession session)
+    {
+        RunCampPeople.Activity returning = Activity(session: session, id: Third);
+        returning.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Returning);
+        int intent = Phase07SafetyTests.Intent(session: session, id: Third);
+        intent.ShouldBe(expected: -1);
+        session.Step(elapsedMilliseconds: 0);
+        Activity(session: session, id: Third).ShouldBe(expected: returning);
+        Phase07SafetyTests.Intent(session: session, id: Third).ShouldBe(expected: intent);
+        Marked(session: session).ShouldBe(expected: [Third]);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 1, x: 1);
+        Activity(session: session, id: Third).ShouldBe(expected: returning);
+        Phase07SafetyTests.Intent(session: session, id: Third).ShouldBe(expected: intent);
+        Marked(session: session).ShouldBe(expected: [Third]);
+    }
+
+    /// <summary>E067: host and guest changing one survivor at once commit exactly one charge and one marker.</summary>
+    private static void SameTargetRaceChargesOnce()
+    {
+        FoundationSession session = Camp();
+        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 15);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 15, owner: Second);
+        FoundationSession.RunPublication before = Root(session: session);
+        RunCamp.Status host = RunCamp.Status.Rejected;
+        RunCamp.Status other = RunCamp.Status.Rejected;
+        Phase06InventoryTests.Race(first: () =>
+        {
+            host = Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1).Item1;
+            return host == RunCamp.Status.Accepted;
+        }, second: () =>
+        {
+            other = Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1,
+                    controller: guest).Item1;
+            return other == RunCamp.Status.Accepted;
+        }).ShouldBe(expected: 1);
+        new[] { host, other }.Order().ShouldBe(expected: [RunCamp.Status.Accepted, RunCamp.Status.NotEligible]);
+        (Phase07PaymentTests.Carried(session: session) + Phase07PaymentTests.Carried(session: session,
+                survivorId: Second)).ShouldBe(expected: 15);
+        Phase07PaymentTests.Carried(session: session, survivorId: host == RunCamp.Status.Accepted ? Second
+                : Phase06MeleeTests.Owner).ShouldBe(expected: 15);
+        Phase07RecruitTests.NewEvents(before: before, after: Root(session: session)).Count(predicate: row =>
+                row.kind == RunCamp.EventKind.JobAssigned).ShouldBe(expected: 1);
+        Marked(session: session).ShouldBe(expected: [Third]);
+    }
+
+    /// <summary>E067: a change made before the lease waits untouched until the guest leaves, then deposits.</summary>
+    private static void ChangeBeforeLeaseWaitsForRelease()
+    {
+        FoundationSession session = Camp();
+        (long berries, long club, _) = Gatherer(session: session, id: Second);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 15);
+        Change(session: session, survivor: Second, role: "hunter", price: 15, sequence: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        _ = Phase06DeathTests.Join(session: session);
+        session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId.ShouldBe(expected: Second);
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            Phase06MeleeTests.Survivor(session: session, id: Second).Role.ShouldBe(expected: "hunter");
+            Marked(session: session).ShouldBe(expected: [Second]);
+            Activity(session: session, id: Second).Cargo.ShouldBe(expected: [berries]);
+            Stashed(session: session, itemId: berries).ShouldBeFalse();
+            Stashed(session: session, itemId: club).ShouldBeFalse();
+        }
+
+        session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1000);
+        Stashed(session: session, itemId: berries).ShouldBeTrue();
+        Stashed(session: session, itemId: club).ShouldBeTrue();
+        Marked(session: session).ShouldBeEmpty();
     }
 }
