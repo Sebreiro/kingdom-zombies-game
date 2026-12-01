@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 19
+open_count: 21
 waived_count: 0
 fixed_count: 26
-total_count: 45
-last_updated: 2026-12-01T14:00:09.275Z
+total_count: 47
+last_updated: 2026-12-01T14:42:16.324Z
 ---
 
 # Broken Windows Ledger
@@ -60,6 +60,8 @@ last_updated: 2026-12-01T14:00:09.275Z
 | 43 | 07 | deviation | src/godot-game/core/RunCampTerritory.cs |  | 07-08: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunCampTerritory.WithBarriers validates the derived world when it adds or changes barriers, so a barrier ID clash rejects inside TryPublish (beyond the plan's codec-only check). | open |  | 2026-12-01T13:21:14.233Z |  |
 | 44 | 07 | deviation | src/godot-game/core/RunCampClock.cs |  | 07-09: tdd=true Task 2 committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunCampClock saturates instead of overflowing (a phase ending at long.MaxValue never ends; the clock stops in the night before day int.MaxValue+1) and replays at most 128 whole cycles per step one boundary at a time (older cycles skipped arithmetically without dawn effects), so Step(long.MaxValue) stays valid; FoundationCampAudio.ReadSample takes the Bank as a third parameter (tuple ReadSample(MainThreadGateway,Sample,Bank)) and the player adds Reap() and Stop(long) presenters. | open |  | 2026-12-01T14:00:04.632Z |  |
 | 45 | 07 | unmet-truth | src/godot-game/tests/verification/Phase07CampSeamTests.cs | 28 | 07-09 hand-off to 07-26: the live clock (first Step schedules PhaseEndsAt and records the opening dawn) breaks two 07-01 seam assertions that this plan may not edit: CampSeam_EveryPublication_CarriesTheCamp line 28 (Camp ShouldBeSameAs initial after Step(100)) and CampSeam_MalformedCampData_RejectsAtomically via RejectEveryCampMember (nulling Clock.PhaseEndsAt after Step(10) is a valid unscheduled clock, so the restore no longer rejects). --pr 11b0e347 fails basic.pure 361/363 on exactly these two. | open |  | 2026-12-01T14:00:09.275Z |  |
+| 46 | 07 | deviation | src/godot-game/core/RunCampPolicy.cs |  | 07-10: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); SafetyTracer_DistantThreat_LeavesTheWorkerAlone follows the 2026-12-01 orchestrator amendment (worker at +50 000 inside right.clearing.1 with a seeded Clearing order, stand-in at +62 001, 12.001 u from both) instead of the plan's +30 000/+42 001 seed; flee transitions keep a record only when needed (an Idle survivor without cargo or record gets none). | open |  | 2026-12-01T14:42:12.443Z |  |
+| 47 | 07 | stub | src/godot-game/core/RunCampDuty.Build.cs |  | 07-10: the six RunCampDuty hooks (Roles 07-14, Upkeep 07-15, Gather 07-16, Hunt and Haul 07-19, Build 07-22) decide null and Act returns the frame unchanged by design until their owner plans fill them. | open |  | 2026-12-01T14:42:16.324Z |  |
 
 ````json
 [
@@ -645,6 +647,32 @@ last_updated: 2026-12-01T14:00:09.275Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T14:00:09.275Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 46,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/core/RunCampPolicy.cs",
+    "line": null,
+    "description": "07-10: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); SafetyTracer_DistantThreat_LeavesTheWorkerAlone follows the 2026-12-01 orchestrator amendment (worker at +50 000 inside right.clearing.1 with a seeded Clearing order, stand-in at +62 001, 12.001 u from both) instead of the plan's +30 000/+42 001 seed; flee transitions keep a record only when needed (an Idle survivor without cargo or record gets none).",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T14:42:12.443Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 47,
+    "kind": "stub",
+    "phase": "07",
+    "file": "src/godot-game/core/RunCampDuty.Build.cs",
+    "line": null,
+    "description": "07-10: the six RunCampDuty hooks (Roles 07-14, Upkeep 07-15, Gather 07-16, Hunt and Haul 07-19, Build 07-22) decide null and Act returns the frame unchanged by design until their owner plans fill them.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T14:42:16.324Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
