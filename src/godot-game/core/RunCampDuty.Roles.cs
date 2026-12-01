@@ -45,13 +45,69 @@ internal static partial class RunCampDuty
 
             ImmutableArray<ImmutableArray<string>> missing = Missing(inventory: bundle.Inventory,
                     definitions: definitions, survivor: survivor);
-            if (!missing.IsEmpty && !Supplies(inventory: bundle.Inventory, missing: missing))
+            bool civilian = RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role);
+            if (!missing.IsEmpty)
             {
-                return Waiting(bundle: bundle, survivor: survivor, activity: activity);
+                if (!Supplies(inventory: bundle.Inventory, missing: missing))
+                {
+                    return Waiting(bundle: bundle, survivor: survivor, activity: activity);
+                }
+            }
+            else if (!civilian)
+            {
+                return Guard(bundle: bundle, survivor: survivor, activity: activity);
             }
 
             return activity.Kind == RunCampPeople.ActivityKind.WaitingForEquipment
+                    || civilian && activity.Kind == RunCampPeople.ActivityKind.Guarding
                     ? Become(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.Idle) : null;
+        }
+
+        /// <summary>
+        /// Finds a guard's post: the nearest completed living camp wall (a <see cref="RunWorld.Defense"/> with IsWall,
+        /// Completed and Living, the Borders predicate, whose ID names a <see cref="RunCampSites.SiteKind.Wall"/>
+        /// site), ties broken by ordinal ID, with its spot moved toward the main building by at most the local
+        /// reach so that the guard stands inside it; with no such wall, the main refuge (Id null, MainBuilding.X).
+        /// </summary>
+        internal static Post GuardPost(RunCampSites.State sites, RunWorld world, decimal x)
+        {
+            var walls = sites.Structures.Where(predicate: site => site.Kind == RunCampSites.SiteKind.Wall)
+                    .Select(selector: site => site.Id).ToHashSet(comparer: StringComparer.Ordinal);
+            RunWorld.Defense? wall = world.Defenses
+                    .Where(predicate: defense => Guardable(defense: defense, walls: walls))
+                    .OrderBy(keySelector: defense => Math.Abs(value: defense.Contact.X - x))
+                    .ThenBy(keySelector: defense => defense.Id, comparer: StringComparer.Ordinal)
+                    .Cast<RunWorld.Defense?>().FirstOrDefault();
+            long main = world.MainBuilding.X;
+            if (wall is not { } found)
+            {
+                return new Post(id: null, x: main);
+            }
+
+            long inward = Math.Min(val1: world.Settings.LocalUnits * RunWorld.SubunitsPerUnit,
+                    val2: Math.Abs(value: found.Contact.X - main));
+            return new Post(id: found.Id, x: found.Contact.X + Math.Sign(value: main - found.Contact.X) * inward);
+        }
+
+        /// <summary>
+        /// Gets the reach a warrior closes to: null when a hand holds a usable bow (a combat weapon without reach,
+        /// which shoots from where it stands), otherwise the largest reach of the usable melee weapons in its hands,
+        /// otherwise the fists' reach; reach values are already subunits.
+        /// </summary>
+        internal static decimal? StrikeReach(RunInventory inventory, RunDefinitions definitions,
+                RunPopulation.Survivor survivor)
+        {
+            RunCombatDefinitions.Attack[] held = [.. _hands
+                    .Select(selector: slot => inventory.Equipped(survivorId: survivor.Id, slot: slot))
+                    .OfType<RunInventory.Item>().Where(predicate: Usable)
+                    .Select(selector: item => definitions.Combat.Weapons.GetValueOrDefault(key: item.DefinitionId))
+                    .OfType<RunCombatDefinitions.Attack>()];
+            if (held.Any(predicate: attack => attack.Reach is null))
+            {
+                return null;
+            }
+
+            return held.Length == 0 ? definitions.Combat.Fists.Reach : held.Max(selector: attack => attack.Reach);
         }
 
         /// <summary>
@@ -119,7 +175,8 @@ internal static partial class RunCampDuty
         /// Applies the role effects in the post-tick action phase: every unleased ordinary survivor with a pending
         /// job change that is Depositing within stash reach deposits its cargo through
         /// <see cref="RunCampPolicy.Deposit"/> and then its obsolete role gear through <see cref="RunStash.Deposit"/>,
-        /// both in ascending item ID; a change that owes nothing more is cleared. The same instances come back when
+        /// both in ascending item ID; a change that owes nothing more is cleared. Then every unleased Defending
+        /// warrior gets its approach intent toward the nearest local hostile. The same instances come back when
         /// nothing changes.
         /// </summary>
         internal static RunCamp.Bundle Act(FoundationSession.RunPublication root, RunCamp.Interval interval)
@@ -132,6 +189,17 @@ internal static partial class RunCampDuty
                         && RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id))
                 {
                     bundle = Settle(bundle: bundle, definitions: root.Definitions, survivor: survivor);
+                }
+            }
+
+            foreach (RunPopulation.Survivor survivor in bundle.Population.Ordinary())
+            {
+                if (!Leased(population: bundle.Population, survivorId: survivor.Id)
+                        && !RunCampSafety.IsCivilian(definitions: root.Definitions, role: survivor.Role)
+                        && bundle.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind
+                                == RunCampPeople.ActivityKind.Defending)
+                {
+                    bundle = Engage(bundle: bundle, definitions: root.Definitions, survivor: survivor);
                 }
             }
 
@@ -176,6 +244,8 @@ internal static partial class RunCampDuty
                     id: RunWorld.StashId);
         }
 
+        private static readonly ImmutableArray<string> _hands = ["left-hand", "right-hand"];
+
         private static RunCampPolicy.Outcome CargoFirst(RunCamp.Bundle bundle, RunPopulation.Survivor survivor,
                 RunCampPeople.Activity activity)
         {
@@ -203,6 +273,70 @@ internal static partial class RunCampDuty
                     cargo: activity.Cargo, decidedAt: activity.DecidedAt);
             return new RunCampPolicy.Outcome(candidate: bundle, activity: next,
                     targetX: here ? null : StashX(world: bundle.World), reachSubunits: 0);
+        }
+
+        /// <summary>
+        /// Sends a warrior with its essentials to its post (AC-16): Guarding with TargetId the wall site ID or null
+        /// for the refuge, walking there through ordinary movement within the local reach. Apply never Permit-gates
+        /// Guarding, so walls are followed day and night; at its post with no intent the warrior is left free for
+        /// later hooks (DT-07 <c>warriorPriority</c>).
+        /// </summary>
+        private static RunCampPolicy.Outcome? Guard(RunCamp.Bundle bundle, RunPopulation.Survivor survivor,
+                RunCampPeople.Activity activity)
+        {
+            decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
+            Post post = GuardPost(sites: bundle.Camp.Sites, world: bundle.World, x: x);
+            long reach = bundle.World.Settings.LocalUnits * RunWorld.SubunitsPerUnit;
+            if (activity.Kind == RunCampPeople.ActivityKind.Guarding
+                    && StringComparer.Ordinal.Equals(x: activity.TargetId, y: post.Id)
+                    && Math.Abs(value: x - post.X) <= reach && bundle.Camp.IntentFor(survivorId: survivor.Id) is null)
+            {
+                return null;
+            }
+
+            var next = new RunCampPeople.Activity(survivorId: survivor.Id, kind: RunCampPeople.ActivityKind.Guarding,
+                    targetId: post.Id, stage: 0, reason: null, cargo: activity.Cargo, decidedAt: activity.DecidedAt);
+            return new RunCampPolicy.Outcome(candidate: bundle, activity: next, targetX: post.X,
+                    reachSubunits: reach);
+        }
+
+        /// <summary>
+        /// Writes each unleased Defending warrior's approach after 07-10's strike loop: toward the nearest living
+        /// Hostile survivor (contact distance, then ordinal ID) while outside its strike reach and on a passable
+        /// route; an archer (null reach) and every civilian stand. Wildlife, portals and structures are never
+        /// survivors and so never targets (Pitfall 9).
+        /// </summary>
+        private static RunCamp.Bundle Engage(RunCamp.Bundle bundle, RunDefinitions definitions,
+                RunPopulation.Survivor survivor)
+        {
+            int direction = 0;
+            if (Nearest(bundle: bundle, survivor: survivor) is { } target
+                    && StrikeReach(inventory: bundle.Inventory, definitions: definitions, survivor: survivor)
+                            is { } reach)
+            {
+                decimal from = RunCombat.Contact(world: bundle.World, survivor: survivor).x;
+                decimal to = RunCombat.Contact(world: bundle.World, survivor: target).x;
+                direction = Math.Abs(value: to - from) > reach
+                        && RunCampTerritory.Passable(world: bundle.World, fromX: from, toX: to)
+                        ? Math.Sign(value: to - from) : 0;
+            }
+
+            return WithPeople(bundle: bundle, people: bundle.Camp.People.WithIntent(survivorId: survivor.Id,
+                    direction: direction));
+        }
+
+        private static RunPopulation.Survivor? Nearest(RunCamp.Bundle bundle, RunPopulation.Survivor survivor)
+        {
+            (decimal x, decimal y) origin = RunCombat.Contact(world: bundle.World, survivor: survivor);
+            return bundle.Population.Survivors.Where(predicate: target => target.Hostile && target.Health > 0)
+                    .OrderBy(keySelector: target =>
+                    {
+                        (decimal x, decimal y) contact = RunCombat.Contact(world: bundle.World, survivor: target);
+                        decimal dx = contact.x - origin.x;
+                        decimal dy = contact.y - origin.y;
+                        return dx * dx + dy * dy;
+                    })
+                    .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal).FirstOrDefault();
         }
 
         private static RunCampPolicy.Outcome Become(RunCamp.Bundle bundle, RunCampPeople.Activity activity,
@@ -302,10 +436,33 @@ internal static partial class RunCampDuty
             return ReferenceEquals(objA: camp, objB: bundle.Camp) ? bundle : bundle.WithCamp(camp: camp);
         }
 
+        /// <summary>Is true for a completed living camp wall: the Borders predicate on a camp wall site row.</summary>
+        private static bool Guardable(RunWorld.Defense defense, HashSet<string> walls)
+        {
+            return defense.IsWall && defense.Completed && defense.Living && walls.Contains(item: defense.Id);
+        }
+
         private static bool Leased(RunPopulation population, string survivorId)
         {
             return population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
                     y: survivorId));
+        }
+
+        /// <summary>A guard's post: the guarded camp wall site ID (null for the main refuge) and its spot x.</summary>
+        internal sealed record Post
+        {
+            /// <summary>Creates a post.</summary>
+            internal Post(string? id, long x)
+            {
+                Id = id;
+                X = x;
+            }
+
+            /// <summary>Gets the camp wall site ID, or null for the main refuge.</summary>
+            internal string? Id { get; }
+
+            /// <summary>Gets the spot's world x in subunits.</summary>
+            internal long X { get; }
         }
     }
 }
