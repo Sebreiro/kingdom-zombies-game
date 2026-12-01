@@ -301,22 +301,24 @@ public sealed class Phase07CampFixtureTests
 
     /// <summary>Every malformed request shape is InvalidAction with no revision, arrow or ammunition change.</summary>
     [Theory]
-    [InlineData("[]")]
-    [InlineData("{}")]
-    [InlineData("""{"Target":"fixture.camp.target-wall"}""")]
-    [InlineData("""{"Attacker":"fixture.camp.ranged"}""")]
-    [InlineData("""{"Attacker":7,"Target":"fixture.camp.target-wall"}""")]
-    [InlineData("""{"Attacker":"fixture.camp.ranged","Target":null}""")]
-    [InlineData("""{"Attacker":"fixture.camp.ranged","Target":"WALL","Target":"WALL"}""")]
-    [InlineData("""{"attacker":"fixture.camp.ranged","target":"fixture.camp.target-wall"}""")]
-    [InlineData("""{"Attacker":" ","Target":"fixture.camp.target-wall"}""")]
-    [InlineData("""{"Attacker":"LONG","Target":"fixture.camp.target-wall"}""")]
+    [InlineData("""[]""")]
+    [InlineData("""{}""")]
+    [InlineData("""{"Target":"@W"}""")]
+    [InlineData("""{"Attacker":"@R"}""")]
+    [InlineData("""{"Attacker":7,"Target":"@W"}""")]
+    [InlineData("""{"Attacker":"@R","Target":null}""")]
+    [InlineData("""{"Attacker":"@R","Target":"@W","Target":"@W"}""")]
+    [InlineData("""{"attacker":"@R","target":"@W"}""")]
+    [InlineData("""{"Attacker":" ","Target":"@W"}""")]
+    [InlineData("""{"Attacker":"@L","Target":"@W"}""")]
     public void StructureAttack_MalformedRequest_RejectsWithoutChange(string text)
     {
         FoundationSession session = Armed();
-        string json = text.Replace(oldValue: "LONG", newValue: new string(c: 'a', count: 129),
+        string json = text.Replace(oldValue: "@L", newValue: new string(c: 'a', count: 129),
                 comparisonType: StringComparison.Ordinal)
-                .Replace(oldValue: "WALL", newValue: TargetWall, comparisonType: StringComparison.Ordinal);
+                .Replace(oldValue: "@R", newValue: RunCombatFixture.CampRanged,
+                        comparisonType: StringComparison.Ordinal)
+                .Replace(oldValue: "@W", newValue: TargetWall, comparisonType: StringComparison.Ordinal);
         using var document = JsonDocument.Parse(json: json);
         Unchanged(session: session, act: () => Dispatch(session: session, request: document.RootElement,
                 sequence: 1));
@@ -347,7 +349,7 @@ public sealed class Phase07CampFixtureTests
     [Theory]
     [InlineData(RunCombatFixture.CampMelee, TargetWall)]
     [InlineData("survivor-02", TargetWall)]
-    [InlineData("fixture.camp.rаnged", TargetWall)]
+    [InlineData(Lookalike, TargetWall)]
     [InlineData(RunCombatFixture.CampRanged, "left.wall.1")]
     [InlineData(RunCombatFixture.CampRanged, BrokenWall)]
     [InlineData(RunCombatFixture.CampRanged, RunWorld.StashId)]
@@ -356,7 +358,10 @@ public sealed class Phase07CampFixtureTests
     {
         FoundationSession session = Armed();
         AddDefense(session: session, id: BrokenWall, x: -30_000, isWall: true, health: 0, living: false);
-        Unchanged(session: session, act: () => Strike(session: session, attacker: attacker, target: target,
+        string named = attacker is Lookalike ? _cyrillicRanged : attacker;
+        StringComparer.Ordinal.Equals(x: _cyrillicRanged, y: RunCombatFixture.CampRanged).ShouldBeFalse();
+        _cyrillicRanged.Length.ShouldBe(expected: RunCombatFixture.CampRanged.Length);
+        Unchanged(session: session, act: () => Strike(session: session, attacker: named, target: target,
                 sequence: 1));
     }
 
@@ -463,7 +468,14 @@ public sealed class Phase07CampFixtureTests
     private const string BrokenWall = "fixture.camp.broken-wall";
     private const string FixturePrefix = "fixture.";
 
+    // The theory names the lookalike case in ASCII so test display names stay ASCII; the request uses the ranged
+    // stand-in's ID spelled with a Cyrillic a (U+0430), built in _cyrillicRanged.
+    private const string Lookalike = "lookalike-ranged";
+
     private static readonly string[] _modes = ["camp", "camp-breach", "camp-portal"];
+
+    private static readonly string _cyrillicRanged = "fixture.camp."
+            + "ranged".Replace(oldChar: 'a', newChar: (char)0x0430);
 
     private static readonly string[] _standIns = [RunCombatFixture.CampMelee, RunCombatFixture.CampRanged];
 
