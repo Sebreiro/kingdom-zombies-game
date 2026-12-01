@@ -412,6 +412,44 @@ internal static class RunCampPeople
                     reservations: Reservations.RemoveAll(match: row => StringComparer.Ordinal.Equals(
                             x: row.SurvivorId, y: survivorId)), jobChanges: JobChanges);
         }
+
+        /// <summary>
+        /// Adds the survivor's reservation of the item, keeping reservations ordered by item ID, then survivor ID
+        /// (ordinal).
+        /// </summary>
+        internal State Reserve(long itemId, string survivorId, int quantity)
+        {
+            return WithReservations(reservations: [.. Reservations.Add(item: new Reservation(itemId: itemId,
+                    survivorId: survivorId, quantity: quantity)).OrderBy(keySelector: row => row.ItemId)
+                    .ThenBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)]);
+        }
+
+        /// <summary>Removes the survivor's reservation of the item; the same state when it holds none.</summary>
+        internal State Unreserve(string survivorId, long itemId)
+        {
+            return !Reservations.Any(predicate: row => Holds(row: row, survivorId: survivorId, itemId: itemId)) ? this
+                    : WithReservations(reservations: Reservations.RemoveAll(match: row => Holds(row: row,
+                            survivorId: survivorId, itemId: itemId)));
+        }
+
+        /// <summary>Gets the survivor's reservations in item ID order.</summary>
+        internal ImmutableArray<Reservation> ReservedBy(string survivorId)
+        {
+            return [.. Reservations.Where(predicate: row => StringComparer.Ordinal.Equals(x: row.SurvivorId,
+                    y: survivorId)).OrderBy(keySelector: row => row.ItemId)];
+        }
+
+        /// <summary>Replaces the reservation rows.</summary>
+        internal State WithReservations(ImmutableArray<Reservation> reservations)
+        {
+            return new State(nextRecruitOrdinal: NextRecruitOrdinal, activities: Activities, intents: Intents,
+                    reservations: reservations, jobChanges: JobChanges);
+        }
+
+        private static bool Holds(Reservation row, string survivorId, long itemId)
+        {
+            return row.ItemId == itemId && StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivorId);
+        }
     }
 
     internal sealed record Row
