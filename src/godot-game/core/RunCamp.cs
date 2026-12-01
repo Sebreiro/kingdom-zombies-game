@@ -19,12 +19,16 @@ internal sealed class RunCamp
 
     internal ImmutableArray<Event> Events { get; }
     internal long NextEventSequence { get; }
+    internal RunCampClock.State Clock { get; }
+    internal RunCampTerritory.State Territory { get; }
+    internal RunCampSites.State Sites { get; }
 
     internal static RunCamp Initial(RunDefinitions definitions, string sessionKey)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         ArgumentNullException.ThrowIfNull(argument: sessionKey);
-        return new RunCamp(events: [], nextEventSequence: 1);
+        return new RunCamp(events: [], nextEventSequence: 1, clock: RunCampClock.Initial(),
+                territory: RunCampTerritory.Initial(), sites: RunCampSites.Initial());
     }
 
     internal static Bundle Advance(Bundle candidate, Interval interval)
@@ -37,6 +41,9 @@ internal sealed class RunCamp
         }
 
         Bundle result = ReferenceEquals(objA: candidate.Camp, objB: camp) ? candidate : candidate.WithCamp(camp: camp);
+        result = RunCampClock.Advance(candidate: result, interval: interval);
+        result = RunCampTerritory.Advance(candidate: result, interval: interval);
+        result = RunCampSites.Advance(candidate: result, interval: interval);
         if (result.Camp.Events.Length > MaximumEvents)
         {
             RunCamp kept = result.Camp.WithEvents(events: [.. result.Camp.Events.Skip(
@@ -49,10 +56,13 @@ internal sealed class RunCamp
 
     internal static RunCamp Reconcile(RunCamp camp, RunPopulation population, RunInventory inventory, RunWorld world)
     {
-        ArgumentNullException.ThrowIfNull(argument: population);
-        ArgumentNullException.ThrowIfNull(argument: inventory);
-        ArgumentNullException.ThrowIfNull(argument: world);
-        return camp;
+        RunCampClock.State clock = RunCampClock.Reconcile(state: camp.Clock, population: population,
+                inventory: inventory, world: world);
+        RunCampTerritory.State territory = RunCampTerritory.Reconcile(state: camp.Territory, population: population,
+                inventory: inventory, world: world);
+        RunCampSites.State sites = RunCampSites.Reconcile(state: camp.Sites, population: population,
+                inventory: inventory, world: world);
+        return camp.Copy(clock: clock, territory: territory, sites: sites);
     }
 
     internal static Data Capture(RunCamp camp)
@@ -64,6 +74,9 @@ internal sealed class RunCamp
                 Sequence = item.Sequence, Kind = item.Kind, At = item.At, Subject = item.Subject,
             })],
             NextEventSequence = camp.NextEventSequence,
+            Clock = RunCampClock.Capture(state: camp.Clock),
+            Territory = RunCampTerritory.Capture(state: camp.Territory),
+            Sites = RunCampSites.Capture(state: camp.Sites),
         };
     }
 
@@ -71,7 +84,10 @@ internal sealed class RunCamp
     {
         ImmutableArray<Event> events = [.. data.Events.Select(selector: row => new Event(sequence: row.Sequence,
                 kind: row.Kind, at: row.At, subject: row.Subject))];
-        return new RunCamp(events: events, nextEventSequence: data.NextEventSequence);
+        return new RunCamp(events: events, nextEventSequence: data.NextEventSequence,
+                clock: RunCampClock.Restore(data: data.Clock),
+                territory: RunCampTerritory.Restore(data: data.Territory),
+                sites: RunCampSites.Restore(data: data.Sites));
     }
 
     internal static void Validate(FoundationSession.RunPublication root)
@@ -86,6 +102,10 @@ internal sealed class RunCamp
                     && ValidId(id: item.Subject), problem: "EVENT");
             previous = item.Sequence;
         }
+
+        RunCampClock.Validate(root: root, state: camp.Clock);
+        RunCampTerritory.Validate(root: root, state: camp.Territory);
+        RunCampSites.Validate(root: root, state: camp.Sites);
     }
 
     internal static void Require(bool valid, string problem)
@@ -101,6 +121,11 @@ internal sealed class RunCamp
         return !string.IsNullOrWhiteSpace(value: id) && id.Length <= 128;
     }
 
+    internal static bool ValidX(long x)
+    {
+        return x is >= -1_000_000_000 and <= 1_000_000_000;
+    }
+
     internal FoundationHeldIntent? IntentFor(string survivorId)
     {
         ArgumentNullException.ThrowIfNull(argument: survivorId);
@@ -111,18 +136,51 @@ internal sealed class RunCamp
     internal RunCamp WithEvent(EventKind kind, long at, string subject)
     {
         var item = new Event(sequence: NextEventSequence, kind: kind, at: at, subject: subject);
-        return new RunCamp(events: Events.Add(item: item), nextEventSequence: checked(NextEventSequence + 1));
+        return new RunCamp(events: Events.Add(item: item), nextEventSequence: checked(NextEventSequence + 1),
+                clock: Clock, territory: Territory, sites: Sites);
     }
 
-    private RunCamp(ImmutableArray<Event> events, long nextEventSequence)
+    internal RunCamp WithClock(RunCampClock.State clock)
+    {
+        return Copy(clock: clock);
+    }
+
+    internal RunCamp WithTerritory(RunCampTerritory.State territory)
+    {
+        return Copy(territory: territory);
+    }
+
+    internal RunCamp WithSites(RunCampSites.State sites)
+    {
+        return Copy(sites: sites);
+    }
+
+    private RunCamp(ImmutableArray<Event> events, long nextEventSequence, RunCampClock.State clock,
+            RunCampTerritory.State territory, RunCampSites.State sites)
     {
         Events = events;
         NextEventSequence = nextEventSequence;
+        Clock = clock;
+        Territory = territory;
+        Sites = sites;
     }
 
     private RunCamp WithEvents(ImmutableArray<Event> events)
     {
-        return new RunCamp(events: events, nextEventSequence: NextEventSequence);
+        return new RunCamp(events: events, nextEventSequence: NextEventSequence, clock: Clock, territory: Territory,
+                sites: Sites);
+    }
+
+    private RunCamp Copy(RunCampClock.State? clock = null, RunCampTerritory.State? territory = null,
+            RunCampSites.State? sites = null)
+    {
+        clock ??= Clock;
+        territory ??= Territory;
+        sites ??= Sites;
+        return ReferenceEquals(objA: clock, objB: Clock) && ReferenceEquals(objA: territory, objB: Territory)
+                && ReferenceEquals(objA: sites, objB: Sites) ? this
+                : new RunCamp(events: Events, nextEventSequence: NextEventSequence, clock: clock, territory: territory,
+                        sites: sites);
     }
 
     internal enum EventKind
@@ -230,6 +288,9 @@ internal sealed class RunCamp
     {
         public required EventData[] Events { get; init; }
         public required long NextEventSequence { get; init; }
+        public required RunCampClock.Data Clock { get; init; }
+        public required RunCampTerritory.Data Territory { get; init; }
+        public required RunCampSites.Data Sites { get; init; }
     }
 
     internal sealed class EventData
