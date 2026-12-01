@@ -152,8 +152,8 @@ Source: Spec §3; A-01–A-03, A-15–A-17, A-30, A-33, A-45.
 
 Source: Spec §6; A-28–A-30.
 
-- [ ] **ECON-01**: Players pay for actions using accessible physical money in their own carried inventory, with current-state validation and no charge on failed or duplicate actions.
-- [ ] **ECON-02**: Players can sell only actual shared-stash food, receiving physical proceeds in that stash rather than an automatic carried wallet.
+- [x] **ECON-01**: Players pay for actions using accessible physical money in their own carried inventory, with current-state validation and no charge on failed or duplicate actions.
+- [x] **ECON-02**: Players can sell only actual shared-stash food, receiving physical proceeds in that stash rather than an automatic carried wallet.
 - [ ] **ECON-03**: Gatherers collect finite plant food into real inventories, with each plant refilled to its configured limit once per dawn.
 - [ ] **ECON-04**: Hunters consume real ammunition to hunt rabbits and deer and collect their existing meat inventory.
 - [ ] **ECON-05**: Wildlife batches respect daily identities and living caps while preserving animals left from earlier days.
@@ -444,8 +444,8 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | WORLD-05 | Phase 7 | Pending |
 | WORLD-06 | Phase 9 | Pending |
 | WORLD-07 | Phase 9 | Pending |
-| ECON-01 | Phase 7 | Pending |
-| ECON-02 | Phase 7 | Pending |
+| ECON-01 | Phase 7 | Complete |
+| ECON-02 | Phase 7 | Complete |
 | ECON-03 | Phase 7 | Pending |
 | ECON-04 | Phase 7 | Pending |
 | ECON-05 | Phase 7 | Pending |

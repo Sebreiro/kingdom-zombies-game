@@ -4,18 +4,18 @@ milestone: v0.1
 milestone_name: Complete playable LAN campaign
 current_phase: 07
 current_phase_name: Camp economy and development
-current_plan: 6 (07-01 to 07-05 complete; 07-06 next)
+current_plan: 7 (07-01 to 07-05 complete; 07-06 next)
 status: executing
-stopped_at: Completed 07-05-PLAN.md
-last_updated: "2026-12-01T12:13:41.311Z"
+stopped_at: Completed 07-06-PLAN.md
+last_updated: "2026-12-01T12:34:27.471Z"
 last_activity: 2026-12-01
 last_activity_desc: Executed 07-05 (camp wire contract on protocol 3)
-state_head: ccb00f4f8dec17583ca72deea595147f7a2b385b
+state_head: 9076074b020962d3919ecd21d71a8284ef4c1ada
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 124
-  completed_plans: 97
+  completed_plans: 98
   percent: 50
 ---
 
@@ -34,7 +34,7 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 ## Current Position
 
 Phase: 07 (Camp economy and development) — EXECUTING
-Current Plan: 6 (07-01 to 07-05 complete; 07-06 next)
+Current Plan: 7 (07-01 to 07-05 complete; 07-06 next)
 Total Plans in Phase: 32
 Status: 07-05 complete on feature/07-camp-economy-and-development (35e1cf0); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev; next action: execute 07-06
 Last activity: 2026-12-01 — 07-05 camp wire contract: protocol 3, eight camp kinds and camp-view, Clock plus seven public camp collections, private reach-gated camp scope via RequestRunCamp; `--pr` 874cf11a passed 4/4 and phase06.headless bab7f277 passed 6/6. (07-01 Step 0 baseline `--pr` d9838c4d passed 4/4 with no failures.)
@@ -112,6 +112,7 @@ Milestone progress: 6 of 12 phases, 90 of 124 planned plans complete with two Ph
 | Phase 07 P03 | 22min | 4 tasks | 14 files |
 | Phase 07 P04 | 25min | 3 tasks | 4 files |
 | Phase 07 P05 | 26min | 4 tasks | 16 files |
+| Phase 07 P06 | 17min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -246,6 +247,8 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 07]: 07-04: owner-7 handoff rows run in phase07.inspection without phaseEnd or a phase07 tag; later phases reselect them only via the inspection/asset-rendered tags, driver path or the phase06-inspection.cjs input (reversible)
 - [Phase 07]: 07-05: RunStash.StashQuantity had not landed, so CampView uses a private RunProjections.StashStock fallback with 07-06's direct-stash rule; 07-26/07-29 fold it into RunStash.StashQuantity
 - [Phase 07]: 07-05: Camp wire contract closed on protocol 3: Clock after CampRight, camp collections after the delivered five, private camp scope only via RequestRunCamp and ReadRunViews(includeCamp)
+- [Phase 07]: 07-06: stash stock = direct StashCell items only (container contents excluded); sales judged only on submitted food, quantity and unit price vs current reach, price and stock (D-14)
+- [Phase 07]: 07-06: RunCampPayment.Charge is the one payment entry; it spends only the lease payer's carried IT-01 in ID order via RunStash.TakeInIdOrder and never charges a rejected or candidate-less preparation
 
 ### Pending Todos
 
@@ -304,8 +307,8 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-12-01T12:13:40.339Z
-Stopped at: Completed 07-05-PLAN.md
+Last session: 2026-12-01T12:34:26.495Z
+Stopped at: Completed 07-06-PLAN.md
 Resume file: None
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
