@@ -42,11 +42,76 @@ const COPY={
  'category.characters':'Characters','category.items':'Items','category.world':'Buildings/world','category.ui':'UI','category.data':'Data/text','category.audio':'Audio'
 };
 const CAMP_COPY={
- 'camp.survivor.name':'Survivor {ordinal}'
+ 'camp.tab.stash':'Stash','camp.tab.people':'People','camp.tab.food':'Food sales','camp.tab.main':'Main building','camp.close':'Close camp','camp.site.close':'Close site',
+ 'camp.pending.opening':'Opening camp…','camp.pending.recruiting':'Recruiting…','camp.pending.job':'Changing job…','camp.pending.selling':'Selling…','camp.pending.order':'Placing order…',
+ 'camp.people.recruit':'Buy recruit · {price} money','camp.people.fireside':'Fireside {count} / {limit}','camp.people.population':'Population {population} / {cap}','camp.people.money':'Your money {money}',
+ 'camp.people.recruit-note':'Recruits arrive unassigned with a shirt, trousers and boots.',
+ 'camp.people.recruit-blocked.fireside':'Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place.',
+ 'camp.people.recruit-blocked.population':'Camp population limit reached ({population} / {cap}).',
+ 'camp.people.recruit-blocked.money':'Need {price} carried money; you carry {money}. Withdraw money from the stash first.',
+ 'camp.people.job-blocked.away':'{name} must return to the main building to change jobs.',
+ 'camp.people.job-blocked.controlled':'Controlled by P{slot}. Player-controlled survivors cannot change jobs.',
+ 'camp.people.job-blocked.fireside':'Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places.',
+ 'camp.money.need':'Need {price} carried money; you carry {money}.','camp.people.job':'{role} · {price} money','camp.people.job-current':'{role} · Current job',
+ 'camp.people.requirement.none':'No tool required','camp.people.requirement.bow':'Needs a usable bow and arrows','camp.people.requirement.melee':'Needs a usable one-handed melee weapon',
+ 'camp.people.status.home':'Job: {role} · At the main building','camp.people.status.away':'Job: {role} · Away','camp.people.controlled':'Controlled by P{slot}',
+ 'camp.people.waiting-detail':'Waiting for equipment: {requirement} in the stash.',
+ 'camp.people.requirement-item.bow':'a usable bow and arrows','camp.people.requirement-item.melee':'a usable one-handed melee weapon',
+ 'camp.people.group-heading':'{group} · {count}','camp.people.group.gatherer':'Gatherers','camp.people.group.hunter':'Hunters','camp.people.group.melee-warrior':'Melee warriors',
+ 'camp.people.group.warrior-archer':'Warrior archers','camp.people.group.controlled':'Controlled by players','camp.people.name-suffix':'{name} · {suffix}',
+ 'camp.survivor.name':'Survivor {ordinal}','camp.people.empty.heading':'No survivor selected.','camp.people.empty.body':'Select a survivor to see their job, activity and job prices.',
+ 'camp.role.unassigned':'Unassigned','camp.role.gatherer':'Gatherer','camp.role.hunter':'Hunter','camp.role.melee-warrior':'Melee warrior','camp.role.warrior-archer':'Warrior archer',
+ 'camp.activity.idle':'Idle at the fireside','camp.activity.returning':'Returning to the main building','camp.activity.depositing':'Depositing cargo',
+ 'camp.activity.waiting-equipment':'Waiting for equipment','camp.activity.collecting-equipment':'Collecting equipment','camp.activity.restocking-food':'Restocking food',
+ 'camp.activity.restocking-arrows':'Restocking arrows','camp.activity.eating':'Eating','camp.activity.gathering':'Gathering {food}','camp.activity.hunting':'Hunting',
+ 'camp.activity.delivering':'Delivering food','camp.activity.hauling':'Hauling loot','camp.activity.building':'Building {site}','camp.activity.repairing':'Repairing {site}',
+ 'camp.activity.clearing':'Clearing trees','camp.activity.guarding':'Guarding {post}','camp.guard.refuge':'the main refuge','camp.activity.fleeing':'Fleeing danger',
+ 'camp.activity.defending':'Defending: escape blocked','camp.activity.retreating':'Retreating for the night',
+ 'camp.food.heading':'Shared stash food','camp.food.stash-money':'Stash money {money}','camp.food.row':'{count} in stash · {price} money each','camp.food.sell-heading':'Sell {food}',
+ 'camp.food.in-stash':'In stash {count}','camp.food.quantity':'Quantity','camp.food.unit-price':'Unit price {price} money','camp.food.proceeds':'Proceeds {proceeds} money',
+ 'camp.food.after':'Stash money after sale {result}','camp.food.note':'Proceeds go to the shared stash, not your carried money.','camp.food.sell':'Sell {count} × {food} · {proceeds} money',
+ 'camp.food.decrease':'Decrease quantity','camp.food.decrease-symbol':'−','camp.food.increase':'Increase quantity','camp.food.increase-symbol':'+','camp.food.max':'Max',
+ 'camp.food.max-tooltip':'Select all {count} in stash','camp.food.clamped':'Stash stock changed to {count}. Quantity reduced to {count}.',
+ 'camp.food.empty.heading':'No food in the shared stash.','camp.food.empty.body':'Deposit berries, fruit or meat in the stash, then sell them here.',
+ 'camp.food.empty.selected':'No {food} in the stash.','camp.food.invalid':'Enter a whole number from 1 to {count}.',
+ 'camp.food.stale':'Sale not completed: the stash now has {count} × {food}. No food or money moved. Check the new quote and press Sell again.',
+ 'camp.food.sold':'Sold {count} × {food} for {proceeds} money. Proceeds are in the stash.',
+ 'camp.order.build':'Build {structure} · {price} money','camp.order.upgrade':'Upgrade to tier {tier} · {price} money','camp.order.repair':'Repair to full health · {fee} money',
+ 'camp.order.rebuild':'Rebuild at tier {tier} · {price} money','camp.order.clear':'Clear trees · {price} money','camp.site.status':'{structure} · Tier {tier} · {tierName}',
+ 'camp.site.health':'Health {current} / {maximum}','camp.site.frame':'Unfinished frame: no border, archers or capacity until complete.','camp.site.archers':'Archers {archers}',
+ 'camp.site.attached':'Attached archers 2 (share the main building\'s health)','camp.site.fireside':'Fireside places {places}','camp.site.stash-pages':'Stash pages: unlimited',
+ 'camp.site.workers':'Workers {workers} / {maxWorkers}','camp.work.heading':'Paid work','camp.orders.heading':'Orders',
+ 'camp.work.construction':'Paid construction · {done} / {total} worker-seconds','camp.work.upgrade':'Paid upgrade to tier {tier} · {done} / {total} worker-seconds',
+ 'camp.work.rebuild':'Paid rebuild at tier {tier} · {done} / {total} worker-seconds','camp.work.clearing':'Paid clearing · {done} / {total} worker-seconds',
+ 'camp.work.repair':'Paid repair · Health {current} / {maximum}',
+ 'camp.explain.upgrade':'Tier {old} stays active until the upgrade finishes. Completion restores full health.',
+ 'camp.explain.repair':'Fixed fee, paid once. Workers repair to full health, including new damage, at no extra charge.',
+ 'camp.explain.rebuild':'Rebuilds directly at tier {tier}. No border or archers until finished.',
+ 'camp.explain.clearing':'Opens the building sites behind these trees. No wood is produced; food plants stay.',
+ 'camp.wait.worker':'Waiting for an unassigned worker.','camp.wait.danger':'Paused: danger nearby.','camp.wait.night':'Paused for the night.','camp.wait.route':'Paused: no safe route.',
+ 'camp.blocked.main-tier':'Requires a completed main building at tier {tier}.','camp.blocked.trees':'Trees block this site. Clear them first.',
+ 'camp.blocked.portal':'Unreachable: an active portal blocks the route.','camp.blocked.order':'A paid order is already in progress here.','camp.blocked.full-health':'Already at full health.',
+ 'camp.blocked.highest-tier':'Highest tier reached.','camp.blocked.destroyed':'Destroyed. Rebuild it first.','camp.work.none':'No paid work order.',
+ 'camp.orders.none':'Full health at the highest tier. Nothing to buy here now.',
+ 'camp.structure.main':'Main building','camp.structure.wall':'Wall','camp.structure.tower':'Tower','camp.structure.clearing':'Trees','camp.site.name':'{structure} {number} ({side})',
+ 'camp.side.left':'left','camp.side.right':'right',
+ 'camp.cue.building':'Building','camp.cue.upgrading':'Upgrading','camp.cue.rebuilding':'Rebuilding','camp.cue.clearing':'Clearing','camp.cue.repair':'Paid repair','camp.cue.waiting':'Waiting',
+ 'camp.cue.danger':'Danger','camp.cue.nightfall':'Nightfall',
+ 'camp.clock.day':'Day {day} · Night in {remaining}','camp.clock.night':'Day {day} · Dawn in {remaining}','camp.hint.main':'Main building in reach (E).','camp.hint.site':'{site} in reach (E).',
+ 'camp.hud.close-camp-first':'Close the camp first (I).','camp.hud.close-site-first':'Close the site first (I).',
+ 'camp.success.recruit':'{name} joined the camp.','camp.success.job':'{name}: job set to {role}.','camp.success.order':'Order placed. Unassigned workers start when it is safe.',
+ 'camp.success.tier':'{structure} tier {tier} complete. Full health restored.','camp.success.repair':'Repair complete. Full health.',
+ 'camp.error.not-completed':'{action} not completed: {reason}. No money was spent.','camp.error.destroyed':'Destroyed. The paid order ended without a refund.',
+ 'camp.error.unavailable':'Camp unavailable. Reopen it to try again.','camp.action.recruit':'Recruitment','camp.action.job':'Job change','camp.action.order':'Order',
+ 'camp.access.main':'Main building out of reach. Move closer and press E to reopen the camp.','camp.access.site':'{site} is out of reach. Move closer to reopen.',
+ 'camp.access.survivor':'{name} is no longer in the camp. Choose another survivor.'
 };
 const CAMP_SOURCE={file:'.planning/phases/07-camp-economy-and-development/07-UI-SPEC.md',path:'Copywriting Contract'};
-const CAMP_DERIVED=new Set([]);
-const TYPES={ordinal:'integer',day:'integer',player:'player-id',item:'item-id',cost:'nonnegative-number',target:'content-id',count:'integer',completed:'integer',version:'integer',id:'content-id',path:'resource-path',file:'resource-path',field:'json-pointer',value:'display-value',reason:'text',action:'text',binding:'current-binding',warning:'text'};
+const CAMP_DERIVED=new Set(['camp.people.requirement-item.bow','camp.people.requirement-item.melee','camp.structure.wall','camp.structure.tower','camp.structure.clearing','camp.site.name','camp.side.left','camp.side.right','camp.action.recruit','camp.action.job','camp.action.order']);
+const TYPES={price:'integer',money:'integer',proceeds:'integer',limit:'integer',population:'integer',cap:'integer',fee:'integer',tier:'integer',old:'integer',archers:'integer',places:'integer',workers:'integer',maxWorkers:'integer',slot:'integer',suffix:'integer',number:'integer',result:'integer',
+ current:'nonnegative-number',maximum:'nonnegative-number',done:'nonnegative-number',total:'nonnegative-number',
+ food:'text',role:'text',structure:'text',site:'text',name:'text',group:'text',requirement:'text',tierName:'text',post:'text',side:'text',remaining:'countdown',
+ ordinal:'integer',day:'integer',player:'player-id',item:'item-id',cost:'nonnegative-number',target:'content-id',count:'integer',completed:'integer',version:'integer',id:'content-id',path:'resource-path',file:'resource-path',field:'json-pointer',value:'display-value',reason:'text',action:'text',binding:'current-binding',warning:'text'};
 function placeholders(text){return [...new Set([...text.matchAll(/\{([a-zA-Z][a-zA-Z0-9]*)\}/g)].map(x=>x[1]))].sort();}
 function catalogRows(){const rows=Object.entries(COPY).map(([id,text])=>({id,text,placeholders:Object.fromEntries(placeholders(text).map(x=>[x,TYPES[x]])),sources:[{file:'.planning/phases/04-asset-production/04-UI-SPEC.md',path:'Copywriting Contract'}]}));
  for(const [id,text]of Object.entries(CAMP_COPY))rows.push({id,text,placeholders:Object.fromEntries(placeholders(text).map(x=>[x,TYPES[x]])),sources:[CAMP_SOURCE,...(CAMP_DERIVED.has(id)?[{file:'.planning/phases/07-camp-economy-and-development/07-CONTEXT.md',path:'Planning discretion'}]:[])]});
@@ -54,7 +119,7 @@ function catalogRows(){const rows=Object.entries(COPY).map(([id,text])=>({id,tex
  const items=document(ROOT,BASE+'content/config/items.json').definitions,roster=foundation.roster(fs.readFileSync(inside(ROOT,'specs/0.1/initial-spec.md'),'utf8'));
  for(const item of items)for(const key of ['name','description'])rows.push({id:item[key+'Key'],text:key==='name'?item.name:roster.find(x=>x.id===item.id).purpose,placeholders:{},sources:[{file:BASE+'content/config/items.json',path:'/definitions/'+items.indexOf(item)+'/'+key+'Key'},{file:'specs/0.1/initial-spec.md',path:'5.3/'+item.id}]});
  for(const [i,tier]of document(ROOT,BASE+'content/config/structures.json').tiers.entries())rows.push({id:'structure.'+tier.structureId+'.name',text:tier.appearance,placeholders:{},sources:[{file:BASE+'content/config/structures.json',path:'/tiers/'+i+'/appearance'}]});
- for(const row of rows){if(row.id.startsWith('count.')){row.plural={zero:row.text,one:row.text.replace(/results|items|players|days|seconds/g,x=>x.slice(0,-1)),other:row.text};}}
+ for(const row of rows){if(row.id.startsWith('count.')){row.plural={zero:row.text,one:row.text.replace(/results|items|players|days|seconds/g,x=>x.slice(0,-1)),other:row.text};}else if(row.id.startsWith('camp.')&&Object.hasOwn(row.placeholders,'count')){row.plural={zero:row.text,one:row.text,other:row.text};}}
  const bindings=document(ROOT,BASE+'content/config/local-preferences.json').bindings;for(const b of bindings)rows.push({id:'binding.'+b.action,text:'{binding} — '+b.action.replaceAll('-',' '),placeholders:{binding:'current-binding'},bindingRef:b.action,sources:[{file:BASE+'content/config/local-preferences.json',path:'/bindings/'+bindings.indexOf(b)}]});
  return rows.sort((a,b)=>a.id<b.id?-1:1);}
 function cell(v){return JSON.stringify(v).replaceAll('|','&#124;').replaceAll('\n','\\n');}
