@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core;
 using KingdomZombies.Foundation;
 using Shouldly;
@@ -93,6 +95,209 @@ public sealed class Phase07CampWireTests
                 .ShouldBe(expected: "WIRE_INCOMPATIBLE");
     }
 
+    /// <summary>A fresh session projects eight people with ordinals, the opening clock and no camp rows.</summary>
+    [Fact]
+    public void CampPeople_FreshSession_ProjectsOrdinalsAndRoles()
+    {
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: Phase06MeleeTests.Start());
+        ImmutableArray<JsonElement> people = RunProjections.CampPeople(root: root);
+        people.Select(selector: row => (Text(row: row, name: "Id"), row.GetProperty(propertyName: "Ordinal")
+                .GetInt64())).ShouldBe(expected: [.. Enumerable.Range(start: 1, count: 8).Select(selector: ordinal =>
+                        (FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}"), (long)ordinal))]);
+        foreach (JsonElement row in people)
+        {
+            Text(row: row, name: "Role").ShouldBe(expected: root.Definitions.InitialRole);
+            Text(row: row, name: "Activity").ShouldBe(expected: "Idle");
+            row.GetProperty(propertyName: "TargetId").ValueKind.ShouldBe(expected: JsonValueKind.Null);
+            row.GetProperty(propertyName: "Reason").ValueKind.ShouldBe(expected: JsonValueKind.Null);
+            row.GetProperty(propertyName: "AtMainBuilding").GetBoolean().ShouldBeFalse();
+            JsonElement slot = row.GetProperty(propertyName: "ControllerSlot");
+            (slot.ValueKind == JsonValueKind.Null ? (int?)null : slot.GetInt32()).ShouldBe(expected:
+                    Text(row: row, name: "Id") is Phase06MeleeTests.Owner ? 1 : null);
+        }
+
+        RunProjections.CampClock(root: root).GetRawText().ShouldBe(
+                expected: "{\"Day\":1,\"Night\":false,\"PhaseStartedAt\":0,\"PhaseEndsAt\":null}");
+        foreach ((string name, ImmutableArray<JsonElement> rows) in CampCollections(root: root))
+        {
+            rows.IsEmpty.ShouldBe(expected: name is not "People", customMessage: name);
+        }
+    }
+
+    /// <summary>Only canonical survivor IDs derive an ordinal; every other form rejects.</summary>
+    [Fact]
+    public void SurvivorOrdinal_CanonicalIds_ParseAndOthersReject()
+    {
+        RunProjections.SurvivorOrdinal(survivorId: "survivor-01").ShouldBe(expected: 1);
+        RunProjections.SurvivorOrdinal(survivorId: "survivor-08").ShouldBe(expected: 8);
+        RunProjections.SurvivorOrdinal(survivorId: "survivor-99").ShouldBe(expected: 99);
+        RunProjections.SurvivorOrdinal(survivorId: "survivor-100").ShouldBe(expected: 100);
+        foreach (string id in new[] { "survivor-1", "survivor-001", "survivor-00", "Survivor-01", "survivor-x1",
+            "survivor-٠١", "survivor-" + new string(c: '9', count: 20), "survivor-", "survivor-+1" })
+        {
+            Should.Throw<InvalidDataException>(actual: () => RunProjections.SurvivorOrdinal(survivorId: id))
+                    .Message.ShouldBe(expected: "RUN_CAMP_ORDINAL", customMessage: id);
+        }
+    }
+
+    /// <summary>A seeded camp serializes every section row with enum names in its documented order.</summary>
+    [Fact]
+    public void CampCollections_SeededCamp_SerializeEveryRow()
+    {
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: SeededCamp());
+        ImmutableArray<JsonElement> sites = RunProjections.CampSites(root: root);
+        sites.Select(selector: row => (Text(row: row, name: "Id"), Text(row: row, name: "Kind"),
+                Text(row: row, name: "State"))).ShouldBe(expected:
+        [
+            ("left.clearing.1", "Clearing", "Completed"), ("left.tower.1", "Tower", "Destroyed"),
+            ("left.wall.1", "Wall", "Frame"), ("right.clearing.1", "Clearing", "Unbuilt"),
+            ("right.tower.1", "Tower", "Completed"), ("right.wall.1", "Wall", "Unbuilt"),
+        ]);
+        sites[2].GetRawText().ShouldBe(expected: "{\"Id\":\"left.wall.1\",\"Kind\":\"Wall\",\"Side\":\"Left\","
+                + "\"X\":-15000,\"Tier\":0,\"State\":\"Frame\",\"Health\":40,\"Maximum\":null,"
+                + "\"Order\":\"Construction\",\"OrderTier\":1,\"WorkDone\":4.5,\"WorkTotal\":30,\"Workers\":2,"
+                + "\"Waiting\":null}");
+        Text(row: sites[3], name: "Order").ShouldBe(expected: "Clearing");
+        Text(row: sites[3], name: "Side").ShouldBe(expected: "Right");
+        string.Join(separator: "|", values: RunProjections.CampPortals(root: root).Select(selector: row =>
+                row.GetRawText())).ShouldBe(expected: "{\"Id\":\"left.portal.1\",\"X\":-40000,\"Active\":true}|"
+                        + "{\"Id\":\"right.portal.1\",\"X\":40000,\"Active\":false}");
+        RunProjections.CampPlants(root: root).Single().GetRawText().ShouldBe(
+                expected: "{\"Id\":\"plant.berry.1\",\"Food\":\"IT-10\",\"X\":-25000,\"Stock\":3}");
+        RunProjections.CampWildlife(root: root).Single().GetRawText().ShouldBe(
+                expected: "{\"Id\":\"animal.1\",\"Species\":\"deer\",\"X\":-45000.5,\"Facing\":-1}");
+        RunProjections.CampGuards(root: root).Single().GetRawText().ShouldBe(
+                expected: "{\"Id\":\"guard.left.tower.1\",\"StructureId\":\"left.tower.1\",\"TargetId\":null}");
+        string.Join(separator: "|", values: RunProjections.CampEvents(root: root).Select(selector: row =>
+                row.GetRawText())).ShouldBe(expected: "{\"Id\":1,\"Kind\":\"Dawn\",\"At\":100,"
+                        + "\"Subject\":\"dawn-001\"}|"
+                        + "{\"Id\":2,\"Kind\":\"Payment\",\"At\":500,\"Subject\":\"survivor-01\"}");
+        RunProjections.CampPeople(root: root).Length.ShouldBe(expected: 8);
+    }
+
+    /// <summary>Stash money and direct food stock appear only while the actor reaches the stash.</summary>
+    [Fact]
+    public void CampView_StashReach_GatesStashValues()
+    {
+        FoundationSession away = Phase06MeleeTests.Start();
+        JsonElement far = View(session: away).header;
+        far.GetProperty(propertyName: "AtMainBuilding").GetBoolean().ShouldBeFalse();
+        foreach (string name in new[] { "StashMoney", "Foods", "Fireside", "FiresideLimit", "Population",
+            "PopulationCap" })
+        {
+            far.GetProperty(propertyName: name).ValueKind.ShouldBe(expected: JsonValueKind.Null, customMessage: name);
+        }
+
+        FoundationSession near = Phase06MeleeTests.Start(world: NearStash());
+        JsonElement header = View(session: near).header;
+        header.GetProperty(propertyName: "AtMainBuilding").GetBoolean().ShouldBeTrue();
+        header.GetProperty(propertyName: "StashMoney").GetInt64().ShouldBe(expected: 200);
+        header.GetProperty(propertyName: "StashMoney").GetInt64().ShouldBe(expected: Direct(session: near,
+                definitionId: near.Definitions.Camp.Jobs.MoneyItemId));
+        header.GetProperty(propertyName: "Fireside").ValueKind.ShouldBe(expected: JsonValueKind.Null);
+        Foods(header: header).ShouldBe(expected:
+        [
+            ("IT-08", Direct(session: near, definitionId: "IT-08")),
+            ("IT-09", Direct(session: near, definitionId: "IT-09")),
+            ("IT-10", Direct(session: near, definitionId: "IT-10")),
+        ]);
+        Foods(header: header)[0].stock.ShouldBe(expected: 20);
+        RunInventory.Item bag = near.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-23"
+                && item.Location is RunInventory.StashCell);
+        RunDefinitions.Item rule = near.Definitions.Items["IT-08"];
+        long id = near.Inventory.NextItemId;
+        near.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(
+                item: new RunInventory.Item(id: id, definitionId: rule.Id, quantity: 3, condition: null,
+                        location: RunItemTransfer.Container(definition: rule, containerId: bag.Id, x: 0, y: 0),
+                        storageGrid: null)), nextItemId: id + 1)).ShouldBeTrue();
+        near.Inventory.Find(itemId: id).ShouldNotBeNull();
+        Foods(header: View(session: near).header)[0].ShouldBe(expected: ("IT-08", 20L));
+    }
+
+    /// <summary>Camp rows mirror Core eligibility without OutOfReach rows and carry no display text.</summary>
+    [Fact]
+    public void CampView_EligibilityRows_MirrorCoreWithoutOutOfReach()
+    {
+        FoundationSession session = Phase06MeleeTests.Start(world: NearStash());
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
+        (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows) view =
+                RunProjections.CampView(root: root, actor: owner, generation: 1);
+        (view.scope, view.generation, view.token).ShouldBe(expected: ("camp", 1L, 0L));
+        view.rows.Select(selector: Eligibility).ShouldBe(expected: [.. RunCampActions.Eligibilities(root: root,
+                actor: owner).Where(predicate: row => row.Status != RunCamp.Status.OutOfReach).Select(
+                        selector: row => (row.Kind, row.TargetId, row.Price, row.Status.ToString()))]);
+        foreach (string kind in new[] { "camp-build", "camp-clear" })
+        {
+            view.rows.Where(predicate: row => StringComparer.Ordinal.Equals(x: Text(row: row, name: "Kind"), y: kind))
+                    .Select(selector: row => Text(row: row, name: "Status")).ShouldBe(expected: ["Unavailable"]);
+        }
+
+        view.rows.Select(selector: Eligibility).Select(selector: row => (row.kind, row.target)).Distinct().Count()
+                .ShouldBe(expected: view.rows.Length);
+        NoWhitespace(value: view.header);
+        foreach (JsonElement row in view.rows)
+        {
+            NoWhitespace(value: row);
+        }
+
+        FoundationSession.RunPublication seeded = Phase07CampSeamTests.Root(session: SeededCamp());
+        NoWhitespace(value: RunProjections.CampClock(root: seeded));
+        foreach (JsonElement row in CampCollections(root: seeded).SelectMany(selector: pair => pair.rows))
+        {
+            NoWhitespace(value: row);
+        }
+    }
+
+    /// <summary>Each wire vocabulary equals the Core enum names in declaration order.</summary>
+    [Fact]
+    public void CampProtocol_Vocabularies_MatchCoreEnums()
+    {
+        Same(actual: FoundationCampProtocol.SiteKinds, expected: Enum.GetNames<RunCampSites.SiteKind>());
+        Same(actual: FoundationCampProtocol.Sides, expected: Enum.GetNames<RunCampSites.Side>());
+        Same(actual: FoundationCampProtocol.SiteStates, expected: Enum.GetNames<RunCampSites.SiteState>());
+        Same(actual: FoundationCampProtocol.OrderKinds, expected: Enum.GetNames<RunCampSites.OrderKind>());
+        Same(actual: FoundationCampProtocol.WaitingReasons, expected: Enum.GetNames<RunCampSites.Waiting>());
+        Same(actual: FoundationCampProtocol.Activities, expected: Enum.GetNames<RunCampPeople.ActivityKind>());
+        Same(actual: FoundationCampProtocol.Interruptions, expected: Enum.GetNames<RunCampPeople.Interruption>());
+        Same(actual: FoundationCampProtocol.EventKinds, expected: Enum.GetNames<RunCamp.EventKind>());
+        Same(actual: FoundationCampProtocol.Statuses, expected: Enum.GetNames<RunCamp.Status>());
+        Same(actual: FoundationCampProtocol.ActionKinds, expected: [.. RunCamp.ActionKinds]);
+        FoundationCampProtocol.IsCollection(name: "CampEvents").ShouldBeTrue();
+        FoundationCampProtocol.IsCollection(name: "Actors").ShouldBeFalse();
+    }
+
+    /// <summary>Builder output validates, and each malformed camp value rejects.</summary>
+    [Fact]
+    public void CampProtocol_BuilderOutput_ValidatesAndMutationsReject()
+    {
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: SeededCamp());
+        JsonElement clock = RunProjections.CampClock(root: root);
+        FoundationCampProtocol.ValidateClock(clock: clock);
+        foreach ((string name, ImmutableArray<JsonElement> rows) in CampCollections(root: root))
+        {
+            foreach (JsonElement row in rows)
+            {
+                FoundationCampProtocol.ValidateRow(collection: name, row: row);
+            }
+        }
+
+        (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows) away =
+                View(session: Phase06MeleeTests.Start());
+        (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows) near =
+                View(session: Phase06MeleeTests.Start(world: NearStash()));
+        FoundationCampProtocol.ValidCampScope(frame: Frame(view: away), body: away.header).ShouldBeTrue();
+        FoundationCampProtocol.ValidCampScope(frame: Frame(view: near), body: near.header).ShouldBeTrue();
+        RejectRows(root: root);
+        Rejects(check: () => Clock(clock: Edit(source: clock, change: node => node["Day"] = 0)));
+        Rejects(check: () => Clock(clock: Edit(source: clock, change: node =>
+        {
+            node["PhaseStartedAt"] = 500;
+            node["PhaseEndsAt"] = 100;
+        })));
+        RejectScopes(away: away, near: near);
+    }
+
     private static JsonElement Empty()
     {
         return JsonSerializer.SerializeToElement(value: new { });
@@ -103,6 +308,229 @@ public sealed class Phase07CampWireTests
     {
         return session.DispatchRunAction(identity: (session.Snapshot.SessionId, binding, "host"),
                 key: (Phase06MeleeTests.Owner, epoch, sequence), kind: kind, request: Empty()).status;
+    }
+
+    private static void RejectRows(FoundationSession.RunPublication root)
+    {
+        JsonElement site = RunProjections.CampSites(root: root)[2];
+        JsonElement person = RunProjections.CampPeople(root: root)[0];
+        JsonElement plant = RunProjections.CampPlants(root: root)[0];
+        JsonElement animal = RunProjections.CampWildlife(root: root)[0];
+        Rejects(check: () => Row(name: "Sites", row: Edit(source: site, change: node =>
+                _ = node.Remove(propertyName: "Waiting"))));
+        Rejects(check: () => Row(name: "Sites", row: Edit(source: site, change: node => node["Extra"] = 1)));
+        Rejects(check: () => Row(name: "Sites", row: Edit(source: site, change: node => node["Kind"] = "Moat")));
+        Rejects(check: () => Row(name: "Sites", row: Edit(source: site, change: node => node["Workers"] = -1)));
+        Rejects(check: () => Row(name: "Sites", row: Edit(source: site, change: node => node["Health"] = -1)));
+        Rejects(check: () => Row(name: "Sites", row: Edit(source: site, change: node => node["Tier"] = 4)));
+        Rejects(check: () => Row(name: "Sites", row: Edit(source: site, change: node => node["OrderTier"] = 0)));
+        Rejects(check: () => Row(name: "People", row: Edit(source: person, change: node => node["Ordinal"] = 0)));
+        Rejects(check: () => Row(name: "People", row: Edit(source: person,
+                change: node => node["ControllerSlot"] = 5)));
+        Rejects(check: () => Row(name: "People", row: Edit(source: person,
+                change: node => node["Activity"] = "Dancing")));
+        Rejects(check: () => Row(name: "Plants", row: Edit(source: plant, change: node => node["Stock"] = -1)));
+        Rejects(check: () => Row(name: "Wildlife", row: Edit(source: animal, change: node => node["Facing"] = 0)));
+        Rejects(check: () => Row(name: "Moats", row: site));
+    }
+
+    private static void RejectScopes(
+            (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows) away,
+            (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows) near)
+    {
+        JsonElement row = near.rows[0];
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: away),
+                body: Edit(source: away.header, change: node => node["StashMoney"] = 5)));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near) with { Token = 1 },
+                body: near.header));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near) with { Epoch = 0 },
+                body: near.header));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near) with
+        {
+            Rows = [Edit(source: row, change: node => node["Status"] = "OutOfReach")],
+        }, body: near.header));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near) with
+        {
+            Rows = [row, row],
+        }, body: near.header));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near) with
+        {
+            Rows = [Edit(source: row, change: node => node["Kind"] = "camp-bogus")],
+        }, body: near.header));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
+                body: Edit(source: near.header, change: node => node["Fireside"] = 1)));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
+                body: Edit(source: near.header, change: node => _ = node.Remove(propertyName: "Foods"))));
+    }
+
+    private static FoundationSession SeededCamp()
+    {
+        (FoundationSession session, _) = Phase07CampSeamTests.Seeded(seed: root =>
+        {
+            Phase07CampSeamTests.SeedSites(root: root);
+            JsonObject camp = Phase07CampSeamTests.Camp(root: root);
+            camp["Events"] = JsonNode.Parse(json: """
+                    [{"Sequence":1,"Kind":0,"At":100,"Subject":"dawn-001"},
+                    {"Sequence":2,"Kind":2,"At":500,"Subject":"survivor-01"}]
+                    """);
+            camp["NextEventSequence"] = 3;
+            JsonObject resources = Phase07CampSeamTests.Section(root: root, name: "Resources");
+            resources["Plants"] = JsonNode.Parse(json: """
+                    [{"Id":"plant.berry.1","Food":"IT-10","X":-25000,"Stock":3}]
+                    """);
+            resources["Animals"] = JsonNode.Parse(json: """
+                    [{"Id":"animal.1","Species":"deer","Zone":"left.forest","Day":1,"X":-45000.5,"Facing":-1,
+                    "Health":40}]
+                    """);
+            Phase07CampSeamTests.Section(root: root, name: "Guards")["Slots"] = JsonNode.Parse(json: """
+                    [{"Id":"guard.left.tower.1","StructureId":"left.tower.1","ReadyAt":250.5,"TargetId":null}]
+                    """);
+        });
+        RunWorld world = Phase07CampSeamTests.Root(session: session).World;
+        session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses:
+        [
+            new RunWorld.Defense(id: "left.tower.1", contact: new RunWorld.Point(x: -20000, y: 0), completed: true,
+                    living: false, isWall: false),
+            new RunWorld.Defense(id: "left.wall.1", contact: new RunWorld.Point(x: -15000, y: 0), completed: false,
+                    living: true, isWall: true, health: 40),
+            new RunWorld.Defense(id: "right.tower.1", contact: new RunWorld.Point(x: 20000, y: 0), completed: true,
+                    living: true, isWall: false, health: 75),
+        ])).ShouldBeTrue();
+        return session;
+    }
+
+    private static RunWorld NearStash()
+    {
+        return new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
+                ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [],
+                anchors: [new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: -6100, y: 0),
+                        kind: RunWorld.Access.Stash)]);
+    }
+
+    private static (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows)
+            View(FoundationSession session)
+    {
+        return RunProjections.CampView(root: Phase07CampSeamTests.Root(session: session),
+                actor: Phase06MeleeTests.Survivor(session: session), generation: 1);
+    }
+
+    private static (string name, ImmutableArray<JsonElement> rows)[] CampCollections(
+            FoundationSession.RunPublication root)
+    {
+        return
+        [
+            ("Sites", RunProjections.CampSites(root: root)), ("Portals", RunProjections.CampPortals(root: root)),
+            ("Plants", RunProjections.CampPlants(root: root)), ("Wildlife", RunProjections.CampWildlife(root: root)),
+            ("People", RunProjections.CampPeople(root: root)), ("Guards", RunProjections.CampGuards(root: root)),
+            ("CampEvents", RunProjections.CampEvents(root: root)),
+        ];
+    }
+
+    private static FoundationRunFrame Frame(
+            (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows) view)
+    {
+        return new FoundationRunFrame
+        {
+            Scope = view.scope,
+            Epoch = view.generation,
+            Token = view.token,
+            View = 1,
+            Parts = 1,
+            Body = view.header,
+            Rows = view.rows,
+        };
+    }
+
+    private static long Direct(FoundationSession session, string definitionId)
+    {
+        return session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell
+                && StringComparer.Ordinal.Equals(x: item.DefinitionId, y: definitionId))
+                .Sum(selector: item => (long)item.Quantity);
+    }
+
+    private static (string id, long stock)[] Foods(JsonElement header)
+    {
+        return [.. header.GetProperty(propertyName: "Foods").EnumerateArray().Select(selector: row =>
+                (Text(row: row, name: "DefinitionId"), row.GetProperty(propertyName: "Stock").GetInt64()))];
+    }
+
+    private static (string kind, string? target, int? price, string status) Eligibility(JsonElement row)
+    {
+        JsonElement target = row.GetProperty(propertyName: "TargetId");
+        JsonElement price = row.GetProperty(propertyName: "Price");
+        return (Text(row: row, name: "Kind"), target.ValueKind == JsonValueKind.Null ? null : target.GetString(),
+                price.ValueKind == JsonValueKind.Null ? null : price.GetInt32(), Text(row: row, name: "Status"));
+    }
+
+    private static string Text(JsonElement row, string name)
+    {
+        return row.GetProperty(propertyName: name).GetString().ShouldNotBeNull();
+    }
+
+    private static void NoWhitespace(JsonElement value)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.String:
+                value.GetString().ShouldNotBeNull().Any(predicate: char.IsWhiteSpace).ShouldBeFalse(
+                        customMessage: value.GetRawText());
+                break;
+            case JsonValueKind.Object:
+                foreach (JsonProperty property in value.EnumerateObject())
+                {
+                    NoWhitespace(value: property.Value);
+                }
+
+                break;
+            case JsonValueKind.Array:
+                foreach (JsonElement item in value.EnumerateArray())
+                {
+                    NoWhitespace(value: item);
+                }
+
+                break;
+            default:
+                break;
+        }
+    }
+
+    private static void Same(ImmutableArray<string> actual, string[] expected)
+    {
+        actual.ToArray().ShouldBe(expected: expected);
+    }
+
+    private static JsonElement Edit(JsonElement source, Action<JsonObject> change)
+    {
+        JsonObject node = JsonNode.Parse(json: source.GetRawText()).ShouldNotBeNull().AsObject();
+        change(obj: node);
+        return JsonSerializer.SerializeToElement(value: node);
+    }
+
+    private static void Rejects(Func<bool> check)
+    {
+        bool accepted;
+        try
+        {
+            accepted = check();
+        }
+        catch (InvalidDataException)
+        {
+            accepted = false;
+        }
+
+        accepted.ShouldBeFalse();
+    }
+
+    private static bool Row(string name, JsonElement row)
+    {
+        FoundationCampProtocol.ValidateRow(collection: name, row: row);
+        return true;
+    }
+
+    private static bool Clock(JsonElement clock)
+    {
+        FoundationCampProtocol.ValidateClock(clock: clock);
+        return true;
     }
 
     private static FoundationEnvelope Action(string kind)

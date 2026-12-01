@@ -41,6 +41,7 @@ internal static class FoundationLinkedSources
         "src/godot-game/game/foundation/FoundationCoordinator.Lifetime.cs",
         "src/godot-game/game/foundation/FoundationCoordinator.GuestPublication.cs",
         "src/godot-game/game/foundation/FoundationProtocol.cs",
+        "src/godot-game/game/foundation/FoundationCampProtocol.cs",
         "src/godot-game/game/foundation/FoundationWireFrame.cs",
         "src/godot-game/game/foundation/FoundationEnvelope.cs",
         "src/godot-game/game/foundation/FoundationPeerBinding.cs",
