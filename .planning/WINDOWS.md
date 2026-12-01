@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 26
+open_count: 28
 waived_count: 0
 fixed_count: 26
-total_count: 52
-last_updated: 2026-12-01T16:46:48.571Z
+total_count: 54
+last_updated: 2026-12-01T18:12:34.503Z
 ---
 
 # Broken Windows Ledger
@@ -67,6 +67,8 @@ last_updated: 2026-12-01T16:46:48.571Z
 | 50 | 07 | stub | src/godot-game/game/foundation/FoundationCampWindow.cs |  | 07-13: FoundationCampWindow.DrawContent draws only the camp.pending.opening line; the People and Food sales arms belong to 07-18 and the Main building arm to 07-24 (frame, header, capture and focus order delivered here). | open |  | 2026-12-01T16:14:59.089Z |  |
 | 51 | 07 | deviation | src/godot-game/tests/scenarios/phase06-drivers.test.cjs |  | 07-13: CampHeader_RightAligned_UsesFlowWidth accepts Model.Layout( (FoundationCampWindow aliases Model = FoundationCampInteraction) besides the literal FoundationCampInteraction.Layout(, so the Task 2 file was not edited in Task 4; the alias line is pinned too. | open |  | 2026-12-01T16:14:59.471Z |  |
 | 52 | 07 | deviation | src/godot-game/tests/verification/Phase07RolesTests.cs |  | 07-14: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-13. | open |  | 2026-12-01T16:46:48.571Z |  |
+| 53 | 07 | deviation | src/godot-game/tests/verification/Phase07GatherTests.cs |  | 07-16: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-15. | open |  | 2026-12-01T18:12:34.140Z |  |
+| 54 | 07 | deviation | src/godot-game/core/RunCampResources.cs |  | 07-16: the PlantDay 0 half of PLANT_SET (no plant before the opening dawn on an authored map) is not enforced, because the 07-01 and 07-05 seam seeds hold plants at PlantDay 0 on a seeded portal territory; handed to 07-26. | open |  | 2026-12-01T18:12:34.503Z |  |
 
 ````json
 [
@@ -743,6 +745,32 @@ last_updated: 2026-12-01T16:46:48.571Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T16:46:48.571Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 53,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/tests/verification/Phase07GatherTests.cs",
+    "line": null,
+    "description": "07-16: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-15.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T18:12:34.140Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 54,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/core/RunCampResources.cs",
+    "line": null,
+    "description": "07-16: the PlantDay 0 half of PLANT_SET (no plant before the opening dawn on an authored map) is not enforced, because the 07-01 and 07-05 seam seeds hold plants at PlantDay 0 on a seeded portal territory; handed to 07-26.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T18:12:34.503Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
