@@ -38,7 +38,7 @@ public sealed class Phase07CampDefinitionsTests
         [
             "content/config/inventory.json", "content/config/survivors.json", "content/config/items.json",
             "content/config/run.json", "content/config/combat.json", "content/config/food-wildlife.json",
-            "content/config/time.json", "content/config/jobs.json",
+            "content/config/time.json", "content/config/jobs.json", "content/config/map-sites.json",
         ]);
     }
 
@@ -158,7 +158,119 @@ public sealed class Phase07CampDefinitionsTests
                 field: "sameRoleCharge");
     }
 
-    private static void RejectChange(string path, string original, string changed, string field)
+    /// <summary>Every DT-08 section is typed, and the NPC food cooldown stays apart from the player cooldown.</summary>
+    [Fact]
+    public void CampDefinitions_PackagedFoodAndWildlife_ExposeTypedValues()
+    {
+        RunDefinitions definitions = RunDefinitions.Default;
+        RunCampDefinitions.FoodSettings food = definitions.Camp.Food;
+        food.SalePrices.OrderBy(keySelector: pair => pair.Key, comparer: StringComparer.Ordinal)
+                .Select(selector: pair => (pair.Key, pair.Value))
+                .ShouldBe(expected: [("IT-08", 1), ("IT-09", 2), ("IT-10", 4)]);
+        food.NpcReserveItems.ShouldBe(expected: 3);
+        (food.NpcHealthThreshold, food.NpcStaminaThreshold).ShouldBe(expected: (0.6m, 0.3m));
+        food.NpcCooldownMilliseconds.ShouldBe(expected: 6000m);
+        definitions.Vitals.FoodCooldown.ShouldBe(expected: 2000m);
+        food.Plants.Values.OrderBy(keySelector: plant => plant.Id, comparer: StringComparer.Ordinal)
+                .Select(selector: plant => (plant.Id, plant.ItemId, plant.DawnStock))
+                .ShouldBe(expected: [("berry", "IT-08", 8), ("fruit", "IT-09", 6)]);
+        food.GatherMillisecondsPerItem.ShouldBe(expected: 3000m);
+        RunCampDefinitions.WildlifeSettings wildlife = definitions.Camp.Wildlife;
+        wildlife.Batch.Select(selector: entry => (entry.Species, entry.Count))
+                .ShouldBe(expected: [("rabbit", 2), ("deer", 1)]);
+        wildlife.Prey.Values.OrderBy(keySelector: prey => prey.Meat)
+                .Select(selector: prey => (prey.Id, prey.Health, prey.FleeSpeedUnitsPerSecond, prey.Meat))
+                .ShouldBe(expected: [("rabbit", 15m, 4m, 2), ("deer", 40m, 4.5m, 5)]);
+        (wildlife.DangerDistanceSubunits, wildlife.HunterBeyondBorderSubunits).ShouldBe(expected: (8000L, 60000L));
+        wildlife.MeatItemId.ShouldBe(expected: "IT-10");
+    }
+
+    /// <summary>The DT-09 camp map is typed in subunits with derived ordinals and placement relationships.</summary>
+    [Fact]
+    public void CampDefinitions_PackagedSites_ExposeTypedValues()
+    {
+        RunCampDefinitions.SiteMap sites = RunDefinitions.Default.Camp.Sites;
+        (sites.LeftEdgeSubunits, sites.RightEdgeSubunits).ShouldBe(expected: (-320000L, 320000L));
+        sites.Portals.Select(selector: portal => (portal.Id, portal.Ordinal, portal.XSubunits)).ShouldBe(expected:
+        [
+            ("left.portal.1", 1, -100000L), ("left.portal.2", 2, -190000L), ("left.portal.3", 3, -280000L),
+            ("right.portal.1", 1, 100000L), ("right.portal.2", 2, 190000L), ("right.portal.3", 3, 280000L),
+        ]);
+        sites.Portals.Select(selector: portal => portal.Side).Distinct()
+                .ShouldBe(expected: [RunCampDefinitions.Side.Left, RunCampDefinitions.Side.Right]);
+        sites.Walls.Length.ShouldBe(expected: 8);
+        sites.Towers.Length.ShouldBe(expected: 8);
+        sites.Walls.Concat(second: sites.Towers).Where(predicate: site => site.ClearingId is null)
+                .Select(selector: site => (site.Id, site.Ordinal, site.XSubunits)).ShouldBe(expected:
+                [
+                    ("left.wall.1", 1, -25000L), ("right.wall.1", 1, 25000L), ("left.tower.1", 1, -21000L),
+                    ("right.tower.1", 1, 21000L),
+                ]);
+        sites.Walls.Single(predicate: wall => wall.Id is "left.wall.4").RequiredDestroyedPortals
+                .ShouldBe(expected: ["left.portal.1", "left.portal.2"]);
+        sites.Walls.All(predicate: wall => wall.BlocksZombies).ShouldBeTrue();
+        sites.Towers.Any(predicate: tower => tower.BlocksZombies).ShouldBeFalse();
+        sites.Clearings.Select(selector: clearing => (clearing.Id, clearing.Ordinal)).ShouldBe(expected:
+        [
+            ("left.clearing.1", 1), ("left.clearing.2", 2), ("left.clearing.3", 3), ("right.clearing.1", 1),
+            ("right.clearing.2", 2), ("right.clearing.3", 3),
+        ]);
+        foreach (RunCampDefinitions.Clearing clearing in sites.Clearings)
+        {
+            clearing.Unlocks.ShouldBe(expected: sites.Walls.Concat(second: sites.Towers).Where(predicate: site =>
+                    StringComparer.Ordinal.Equals(x: site.ClearingId, y: clearing.Id))
+                    .Select(selector: site => site.Id), ignoreOrder: true);
+        }
+
+        sites.Plants.Length.ShouldBe(expected: 6);
+        sites.WildlifeZones.Select(selector: zone => zone.WidthSubunits).Distinct().ShouldBe(expected: [15000L]);
+        sites.WildlifeZones.Length.ShouldBe(expected: 6);
+    }
+
+    /// <summary>Plant stock, wildlife batch, wildlife cap and refuge distance each have one authority.</summary>
+    [Fact]
+    public void CampDefinitions_DuplicatedWorldValues_RequireEquality()
+    {
+        string food = "content/config/food-wildlife.json";
+        string map = "content/config/map-sites.json";
+        RejectChange(path: food, original: "\"livingCap\": 24", changed: "\"livingCap\": 23",
+                field: "wildlife.livingCap != content/config/run.json livingWildlifeCap");
+        RejectChange(path: food, original: "\"dawnStock\": 8", changed: "\"dawnStock\": 9",
+                field: "plants.dawnStock != content/config/food-wildlife.json plants.dawnStock", reported: map);
+        RejectChange(path: food, original: "\"rabbit\": 2", changed: "\"rabbit\": 3",
+                field: "wildlifeZones.batch != content/config/food-wildlife.json wildlife.batchPerZone",
+                reported: map);
+        RejectChange(path: map, original: "\"refugeUnits\": 12", changed: "\"refugeUnits\": 13",
+                field: "boundaries.refugeUnits != content/config/survivors.json refugeDistanceUnits");
+    }
+
+    /// <summary>Out-of-range DT-08 values and broken DT-09 placement rules stop run creation.</summary>
+    [Fact]
+    public void CampDefinitions_InvalidWorldValues_Reject()
+    {
+        string food = "content/config/food-wildlife.json";
+        string map = "content/config/map-sites.json";
+        RejectChange(path: map, original: "\"x\": -245", changed: "\"x\": -330", field: "x");
+        RejectChange(path: map, original: "\"x\": -25,", changed: "\"x\": 25,", field: "side");
+        RejectChange(path: map, original: "\"id\": \"left.berry.2\"", changed: "\"id\": \"left.wall.2\"",
+                field: "id.left.wall.2");
+        RejectChange(path: map, original: "\"x\": -155", changed: "\"x\": -90", field: "requiresDestroyedPortals");
+        RejectChange(path: map, original: "\"left.wall.3\",\n        \"left.tower.3\"",
+                changed: "\"left.wall.4\",\n        \"left.tower.3\"", field: "unlocks");
+        RejectChange(path: map, original: "\"center\": -130", changed: "\"center\": -100", field: "center");
+        RejectChange(path: map, original: "\"kind\": \"fruit\",\n      \"x\": -16,",
+                changed: "\"kind\": \"melon\",\n      \"x\": -16,", field: "kind");
+        RejectChange(path: food, original: "\"salePrice\": 1", changed: "\"salePrice\": 0", field: "salePrice");
+        RejectChange(path: food, original: "\"cooldownSeconds\": 6", changed: "\"cooldownSeconds\": 0",
+                field: "cooldownSeconds");
+        RejectChange(path: food, original: "\"meatItemRef\": \"IT-10\"", changed: "\"meatItemRef\": \"IT-09\"",
+                field: "meatItemRef");
+        RejectChange(path: food, original: "\"activePortalCrossing\": false",
+                changed: "\"activePortalCrossing\": true", field: "activePortalCrossing");
+    }
+
+    private static void RejectChange(string path, string original, string changed, string field,
+            string? reported = null)
     {
         string source = Encoding.UTF8.GetString(bytes: ReadFixture(path: path, limit: RunDefinitions
                 .MaximumDocumentBytes));
@@ -171,7 +283,8 @@ public sealed class Phase07CampDefinitionsTests
         InvalidDataException error = Should.Throw<InvalidDataException>(actual: () => RunDefinitions.Load(
                 read: (candidate, limit) => StringComparer.Ordinal.Equals(x: candidate, y: path) ? bytes
                         : ReadFixture(path: candidate, limit: limit)));
-        error.Message.ShouldContain(expected: "RUN_DEFINITION_INVALID " + path, customMessage: changed);
+        error.Message.ShouldContain(expected: "RUN_DEFINITION_INVALID " + (reported ?? path) + ": ",
+                customMessage: changed);
         error.Message.ShouldContain(expected: field, customMessage: changed);
     }
 

@@ -51,7 +51,7 @@ internal sealed class RunDefinitions
     ];
     internal static ImmutableArray<string> DocumentPaths { get; } =
     [
-        InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath, JobsPath,
+        InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath, JobsPath, MapSitesPath,
     ];
     internal static RunDefinitions Default => _embedded.Value;
     internal int SurvivorCount { get; }
@@ -85,15 +85,21 @@ internal sealed class RunDefinitions
                 parse: root => ReadRun(root: root, items: items));
         RunCombatDefinitions combat = Read(path: CombatPath, id: "DT-05", read: read,
                 parse: root => ReadCombat(root: root, items: items));
-        ImmutableDictionary<string, RunFood.Nutrition> food = Read(path: FoodPath, id: "DT-08", read: read,
-                parse: root => ReadFood(root: root, items: items));
+        (ImmutableDictionary<string, RunFood.Nutrition> food, RunCampDefinitions.FoodSettings campFood,
+                RunCampDefinitions.WildlifeSettings wildlife) = Read(path: FoodPath, id: "DT-08", read: read,
+                        parse: root => ReadFoodAndWildlife(root: root, items: items, opening: opening));
         RunCampDefinitions.TimeSettings time = Read(path: TimePath, id: "DT-02", read: read,
                 parse: RunCampDefinitions.ReadTime);
         RunCampDefinitions.JobSettings jobs = Read(path: JobsPath, id: "DT-07", read: read,
                 parse: root => RunCampDefinitions.ReadJobs(root: root, opening: opening, start: start,
                         survivors: survivors, inventory: inventory, items: items, combat: combat));
+        RunCampDefinitions.SiteMap sites = Read(path: MapSitesPath, id: "DT-09", read: read,
+                parse: root => RunCampDefinitions.ReadSites(root: root, food: campFood, wildlife: wildlife,
+                        survivors: survivors));
+        var camp = new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: campFood,
+                wildlife: wildlife, sites: sites);
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,
-                food: food, combat: combat, camp: new RunCampDefinitions(opening: opening, time: time, jobs: jobs));
+                food: food, combat: combat, camp: camp);
     }
 
     internal static decimal Milliseconds(JsonElement root, string name, decimal minimum = 0)
@@ -204,6 +210,7 @@ internal sealed class RunDefinitions
     private const string FoodPath = "content/config/food-wildlife.json";
     private const string TimePath = "content/config/time.json";
     private const string JobsPath = "content/config/jobs.json";
+    private const string MapSitesPath = "content/config/map-sites.json";
     private static readonly Lazy<RunDefinitions> _embedded = new(valueFactory: () => Load(read: ReadEmbedded));
     private static readonly ImmutableArray<string?> _itemSlots = [null, "either-logical-hand",
         "either-logical-hand", "either-logical-hand", "either-logical-hand", "either-logical-hand",
@@ -486,6 +493,15 @@ internal sealed class RunDefinitions
     {
         Start start = ReadStart(root: root, items: items);
         return (start, RunCampDefinitions.ReadOpening(root: root, survivorCount: start.SurvivorCount));
+    }
+
+    private static (ImmutableDictionary<string, RunFood.Nutrition> nutrition, RunCampDefinitions.FoodSettings food,
+            RunCampDefinitions.WildlifeSettings wildlife) ReadFoodAndWildlife(JsonElement root,
+                    ImmutableDictionary<string, Item> items, RunCampDefinitions.OpeningSettings opening)
+    {
+        ImmutableDictionary<string, RunFood.Nutrition> nutrition = ReadFood(root: root, items: items);
+        RunCampDefinitions.FoodSettings food = RunCampDefinitions.ReadFood(root: root, items: items);
+        return (nutrition, food, RunCampDefinitions.ReadWildlife(root: root, food: food, opening: opening));
     }
 
     private static decimal ReadRespawnDelay(JsonElement root)
