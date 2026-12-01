@@ -21,7 +21,8 @@ public sealed partial class FoundationRoot : Control
                 coordinator: () => _coordinator, workspace: () => WorkspaceInput,
                 controlVisible: () => _spectator.State.CanDrive);
         _inventory = new FoundationInventoryWorkspace(root: this, gateway: _gateway, coordinator: () => _coordinator);
-        _hud = new FoundationHud(root: this, gateway: _gateway, open: () =>
+        _campCopy = FoundationCampCopy.Load(gateway: _gateway);
+        _hud = new FoundationHud(root: this, gateway: _gateway, copy: _campCopy, open: () =>
         {
             if (_inventory.Handle(command: FoundationInput.WorkspaceCommand.Inventory))
             {
@@ -223,6 +224,7 @@ public sealed partial class FoundationRoot : Control
     private readonly FoundationInput _input = new();
     private readonly FoundationWorldInput _worldInput;
     private readonly FoundationInventoryWorkspace _inventory;
+    private readonly FoundationCampCopy _campCopy;
     private readonly FoundationHud _hud;
     private readonly FoundationSpectatorPanel _spectator;
     private FoundationCoordinator? _coordinator;
@@ -415,7 +417,7 @@ public sealed partial class FoundationRoot : Control
                 now: _runtime.NowMilliseconds, visible: _spectator.State.CanDrive);
         Label hint = GetNode<Label>(path: "Hint");
         hint.Text = _coordinator.WorldHint(instructions: hint.Text);
-        hint.Visible = _spectator.State.CanDrive && !_inventory.CapturesWorld;
+        hint.Visible = _spectator.State.CanDrive && WorkspaceInput?.CapturesWorld != true;
         _coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
     }
 

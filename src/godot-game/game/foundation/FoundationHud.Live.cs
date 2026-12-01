@@ -17,14 +17,18 @@ internal sealed partial class FoundationHud
         _art?.Dispose();
     }
 
-    internal FoundationHud(Control root, MainThreadGateway gateway, Action open)
+    internal FoundationHud(Control root, MainThreadGateway gateway, FoundationCampCopy copy, Action open)
     {
         _root = root;
         _gateway = gateway;
+        _copy = copy;
         _open = open;
     }
 
     internal Hud? Current { get; private set; }
+
+    /// <summary>The camp clock the HUD shows, or null while it is hidden or no phase is scheduled.</summary>
+    internal Hud.ClockView? Clock { get; private set; }
 
     internal void Observe(FoundationRunReadback? readback, FoundationCoordinator coordinator, bool browsing,
             long now, bool visible)
@@ -55,6 +59,7 @@ internal sealed partial class FoundationHud
         }
 
         Current = next;
+        Clock = Hud.ReadClock(world: readback?.World, copy: _copy);
         UpdateVitals(state: next, note: ActiveNotice(receipt: coordinator.VitalsHudFeedback, state: next, now: now),
                 pulse: Math.Clamp(value: (float)(_pulseUntil - now) / 250, min: 0, max: 1));
         UpdateActions(state: next, note: ActiveNotice(receipt: coordinator.ActionHudFeedback, state: next, now: now),
@@ -65,6 +70,7 @@ internal sealed partial class FoundationHud
     {
         _gateway.RequireThread();
         Current = null;
+        Clock = null;
         _pulseUntil = 0;
         _sprintUntil = 0;
         _previousSprint = "";
@@ -80,6 +86,7 @@ internal sealed partial class FoundationHud
 
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
+    private readonly FoundationCampCopy _copy;
     private readonly Action _open;
     private FoundationInventoryArt? _art;
     private Control? _panel;
@@ -89,6 +96,9 @@ internal sealed partial class FoundationHud
     private Label? _speed;
     private Label? _rest;
     private Label? _movementNotice;
+    private ColorRect? _clockBackplate;
+    private Label? _clockWarning;
+    private Label? _clock;
     private Label? _actionNotice;
     private Meter? _health;
     private Meter? _stamina;
@@ -124,7 +134,7 @@ internal sealed partial class FoundationHud
             BgColor = new Color(r: 0.094f, g: 0.145f, b: 0.169f), ContentMarginLeft = 4, ContentMarginRight = 4,
             ContentMarginTop = 3, ContentMarginBottom = 3
         });
-        Place(control: hint, at: new Rect2(x: 636, y: 7, width: 290, height: 97));
+        Place(control: hint, at: new Rect2(x: 636, y: 36, width: 290, height: 97));
         Control roster = _root.GetNode<Control>(path: "Roster");
         roster.Position = new Vector2(x: 936, y: 4);
     }
@@ -142,6 +152,15 @@ internal sealed partial class FoundationHud
         _speed = Text(parent: parent, name: "LoadModifiers", at: new Rect2(x: 304, y: 81, width: 324, height: 24));
         _movementNotice = Text(parent: parent, name: "MovementNotice",
                 at: new Rect2(x: 24, y: 84, width: 274, height: 26));
+        _clockBackplate = Fill(parent: parent, name: "ClockBackplate",
+                at: new Rect2(x: 636, y: 8, width: 290, height: 24), color: new Color(r: 0.094f, g: 0.145f, b: 0.169f));
+        _clockWarning = Text(parent: _clockBackplate, name: "ClockWarning",
+                at: new Rect2(x: 4, y: 0, width: 16, height: 24));
+        _clockWarning.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
+        _clockWarning.Text = Hud.WarningGlyph;
+        _clock = Text(parent: _clockBackplate, name: "Clock", at: new Rect2(x: 24, y: 0, width: 262, height: 24));
+        _clock.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
+        _clockBackplate.Visible = false;
     }
 
     private void BuildActions(Control parent)
@@ -215,6 +234,15 @@ internal sealed partial class FoundationHud
         {
             _damage.Visible = pulse > 0;
             _damage.Modulate = new Color(r: 1, g: 1, b: 1, a: pulse);
+        }
+
+        if (_clockBackplate is not null && _clockWarning is not null && _clock is not null)
+        {
+            _clockBackplate.Visible = Clock is not null;
+            SetText(label: _clock, value: Clock?.Text ?? "");
+            _clockWarning.Visible = Clock?.Warning == true;
+            Emphasize(label: _clock, active: Clock?.Warning == true);
+            _clock.Size = new Vector2(x: Math.Max(val1: 262, val2: _clock.GetCombinedMinimumSize().X), y: 24);
         }
     }
 
