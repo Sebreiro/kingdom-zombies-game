@@ -16,7 +16,9 @@ namespace KingdomZombies.Phase1.Tests;
 [Trait("Tier", "1")]
 public sealed class Phase07CampSeamTests
 {
-    /// <summary>Every root carries a camp, and an unrelated publish keeps the same camp instance.</summary>
+    /// <summary>
+    /// Every root carries a camp: the first step changes only the clock, and an unrelated publish keeps the same camp.
+    /// </summary>
     [Fact]
     public void CampSeam_EveryPublication_CarriesTheCamp()
     {
@@ -25,9 +27,23 @@ public sealed class Phase07CampSeamTests
         initial.Events.ShouldBeEmpty();
         initial.NextEventSequence.ShouldBe(expected: 1);
         session.Step(elapsedMilliseconds: 100);
-        Root(session: session).Camp.ShouldBeSameAs(expected: initial);
+        FoundationSession.RunPublication stepped = Root(session: session);
+        RunCamp camp = stepped.Camp.ShouldNotBeNull();
+        camp.Territory.ShouldBeSameAs(expected: initial.Territory);
+        camp.Sites.ShouldBeSameAs(expected: initial.Sites);
+        camp.People.ShouldBeSameAs(expected: initial.People);
+        camp.Resources.ShouldBeSameAs(expected: initial.Resources);
+        camp.Guards.ShouldBeSameAs(expected: initial.Guards);
+        camp.Events.ShouldBeEmpty();
+        camp.NextEventSequence.ShouldBe(expected: 1);
+        RunCampClock.Header(camp: camp).ShouldBe(expected: new RunCampClock.HeaderRow(day: 1, night: false,
+                phaseStartedAt: 0, phaseEndsAt: RunCampClock.Duration(definitions: stepped.Definitions,
+                        night: false)));
+        camp.Clock.Processed.ShouldBe(expected: [.. stepped.Definitions.Camp.Time.DawnEvents.Select(
+                selector: item => RunCampClock.DawnEventId(day: 1, dawnEvent: item))
+                .Order(comparer: StringComparer.Ordinal)]);
         session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 50, stamina: 50).ShouldBeTrue();
-        Root(session: session).Camp.ShouldBeSameAs(expected: initial);
+        Root(session: session).Camp.ShouldBeSameAs(expected: camp);
         FoundationSession restored = Load(data: session.CaptureRunSnapshot());
         Root(session: restored).Camp.ShouldNotBeNull().NextEventSequence.ShouldBe(expected: 1);
     }
@@ -595,7 +611,8 @@ public sealed class Phase07CampSeamTests
         {
             RejectEdit(session: session, baseline: baseline, edit: root =>
                     _ = Parent(root: root, path: path).Remove(propertyName: path[^1]));
-            if (Parent(root: parsed, path: path)[path[^1]] is not null)
+            if (Parent(root: parsed, path: path)[path[^1]] is not null
+                    && !path.SequenceEqual(second: ClockPhaseEnd, comparer: StringComparer.Ordinal))
             {
                 RejectEdit(session: session, baseline: baseline, edit: root =>
                         Parent(root: root, path: path)[path[^1]] = null);
@@ -660,6 +677,9 @@ public sealed class Phase07CampSeamTests
         return session.ApplyCampAction(controller: Phase06MeleeTests.Control(), sequence: sequence, kind: kind,
                 prepare: prepare);
     }
+
+    /// <summary>Gets the phase-end path whose null is a valid open phase; plan 07-26 re-adds its null case.</summary>
+    private static ImmutableArray<string> ClockPhaseEnd { get; } = ["Clock", "PhaseEndsAt"];
 
     /// <summary>Gets the camp kinds whose handlers are still stubs; the economy tests own the economy kinds.</summary>
     private static ImmutableArray<string> StubKinds { get; } = [.. RunCamp.ActionKinds.Where(predicate: kind =>
