@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
 using Interaction = KingdomZombies.Foundation.FoundationCampInteraction;
+using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
 
 namespace KingdomZombies.Foundation;
 
@@ -21,12 +22,52 @@ internal sealed class FoundationCampSites
     internal const int MaximumWorkers = 3;
     internal const int HighestTier = 3;
     internal const long FrameReachSubunits = 3000;
+    internal const int PanelWidth = 448;
     internal const string RowCode = "CAMP_SITE_ROW";
     internal const string ScopeCode = "CAMP_SITE_SCOPE";
 
     /// <summary>Gets the five order kinds in the fixed block order (07-01 ActionKinds order).</summary>
     internal static ImmutableArray<string> OrderKinds { get; } =
             [BuildKind, UpgradeKind, RepairKind, RebuildKind, ClearKind];
+
+    /// <summary>Gets every TXT-01 row the Main building tab and the site panel format (D-23).</summary>
+    internal static ImmutableArray<string> CopyIds { get; } =
+    [
+        "camp.site.status", "camp.site.health", "camp.site.frame", "camp.site.archers", "camp.site.attached",
+        "camp.site.fireside", "camp.site.stash-pages", "camp.site.workers", "camp.site.close", "camp.site.name",
+        "camp.structure.main", "camp.structure.wall", "camp.structure.tower", "camp.structure.clearing",
+        "camp.side.left", "camp.side.right", "camp.work.heading", "camp.orders.heading", "camp.work.construction",
+        "camp.work.upgrade", "camp.work.rebuild", "camp.work.clearing", "camp.work.repair", "camp.work.none",
+        "camp.orders.none", "camp.wait.worker", "camp.wait.danger", "camp.wait.night", "camp.wait.route",
+        "camp.order.build", "camp.order.upgrade", "camp.order.repair", "camp.order.rebuild", "camp.order.clear",
+        "camp.explain.upgrade", "camp.explain.repair", "camp.explain.rebuild", "camp.explain.clearing",
+        "camp.blocked.main-tier", "camp.blocked.trees", "camp.blocked.portal", "camp.blocked.order",
+        "camp.blocked.full-health", "camp.blocked.highest-tier", "camp.blocked.destroyed", "camp.money.need",
+        "camp.pending.order", "camp.pending.opening", "camp.success.order", "camp.success.tier",
+        "camp.success.repair", "camp.error.not-completed", "camp.error.destroyed", "camp.error.unavailable",
+        "camp.action.order", "camp.access.site", "camp.hint.site", "camp.hud.close-site-first",
+        "structure.main-1.name", "structure.main-2.name", "structure.main-3.name", "structure.wall-1.name",
+        "structure.wall-2.name", "structure.wall-3.name", "structure.tower-1.name", "structure.tower-2.name",
+        "structure.tower-3.name",
+    ];
+
+    /// <summary>Gets the site panel's current-site selector, panel-local (UIC-19).</summary>
+    internal static Rect SiteSelector { get; } = new(x: 16, y: 52, width: 416, height: 48);
+
+    /// <summary>Gets the site panel's feedback line, panel-local; it ends at y 512.</summary>
+    internal static Rect SiteFeedback { get; } = new(x: 16, y: 464, width: 416, height: 48);
+
+    /// <summary>Gets the Main building tab's Status column, content-local.</summary>
+    internal static Rect MainStatus { get; } = new(x: 16, y: 0, width: 584, height: 464);
+
+    /// <summary>Gets the Main building tab's Orders column, content-local.</summary>
+    internal static Rect MainOrders { get; } = new(x: 616, y: 0, width: 600, height: 464);
+
+    /// <summary>Gets the Orders column's empty-state body at the first block's position, column-local.</summary>
+    internal static Rect MainEmpty { get; } = new(x: 0, y: 44, width: 600, height: 48);
+
+    /// <summary>Gets the Orders column's feedback line, column-local.</summary>
+    internal static Rect MainFeedback { get; } = new(x: 0, y: 416, width: 600, height: 48);
 
     /// <summary>Reads the public Sites rows, failing closed on a wrong type, unknown name or duplicate ID.</summary>
     internal static ImmutableArray<Site> Sites(JsonElement? world)
@@ -121,6 +162,47 @@ internal sealed class FoundationCampSites
     internal static string? MainId(JsonElement? world)
     {
         return Sites(world: world).FirstOrDefault(predicate: row => Same(left: row.Kind, right: "Main"))?.Id;
+    }
+
+    /// <summary>
+    /// Gets the right-docked site panel frame (UA-4): 448 px wide at the right edge of the delivered workspace frame,
+    /// with its top and height, so at 1280x720 it is (808, 112, 448, 528) and ends 8 px above the HUD action row.
+    /// </summary>
+    internal static Rect SiteFrame(Rect bounds)
+    {
+        return new Rect(x: bounds.X + bounds.Width - PanelWidth, y: bounds.Y, width: PanelWidth,
+                height: bounds.Height);
+    }
+
+    /// <summary>
+    /// Places Close site right-aligned with an 8 px margin from its measured width, and limits the site title to
+    /// 8 px before it (UIC-22).
+    /// </summary>
+    internal static (float CloseLeft, float TitleLimit) SiteHeader(float frameWidth, float closeWidth)
+    {
+        if (!float.IsFinite(f: frameWidth) || frameWidth < 0 || !float.IsFinite(f: closeWidth) || closeWidth < 0)
+        {
+            throw new ArgumentOutOfRangeException(paramName: nameof(closeWidth),
+                    message: "CAMP_HEADER_WIDTH: finite, non-negative widths are required.");
+        }
+
+        float closeLeft = frameWidth - Interaction.Gap - closeWidth;
+        return (closeLeft, closeLeft - Interaction.Gap);
+    }
+
+    /// <summary>Gets the site panel's scrolling body, below the selector when several sites are in reach.</summary>
+    internal static Rect SiteBody(bool selector)
+    {
+        return selector ? new Rect(x: 16, y: 108, width: 416, height: 348)
+                : new Rect(x: 16, y: 52, width: 416, height: 404);
+    }
+
+    /// <summary>Gets the top of order block 0 to 2 in the Orders column: from y 44 at a 112 px pitch.</summary>
+    internal static int BlockTop(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(value: index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(value: index, other: 2);
+        return 44 + (index * 112);
     }
 
     /// <summary>
@@ -336,10 +418,19 @@ internal sealed class FoundationCampSites
         return Check(site: site);
     }
 
-    /// <summary>Applies the range rules a view relies on (T-07-118); see the fail-closed proof.</summary>
+    /// <summary>
+    /// Applies the range rules a view relies on (T-07-118): health and maximum travel together with a positive
+    /// maximum, a work total is positive and never below the work done, an upgrade or rebuild names its target tier,
+    /// and a Destroyed row names its last completed tier, which the rebuild button needs (07-20).
+    /// </summary>
     private static Site Check(Site site)
     {
-        return site;
+        bool health = (site.Health is null) == (site.Maximum is null) && site.Maximum is null or > 0;
+        bool work = site.WorkTotal is null or > 0 && (site.WorkDone is not { } done || site.WorkTotal is not { } total
+                || done <= total);
+        bool tier = site.Order is not ("Upgrade" or "Rebuild") || site.OrderTier is >= 1;
+        return health && work && tier && (site.State is not "Destroyed" || site.Tier >= 1) ? site
+                : throw Fail(code: RowCode, detail: site.Id);
     }
 
     private static (decimal X, decimal Y)? Actor(JsonElement? world, string? survivor)
@@ -503,8 +594,7 @@ internal sealed class FoundationCampSites
         double total = site.WorkTotal ?? throw Fail(code: RowCode, detail: site.Id);
         Argument[] progress = [Argument.Number(name: "done", value: done), Argument.Number(name: "total",
                 value: total)];
-        Argument tier = Argument.Integer(name: "tier", value: site.OrderTier ?? throw Fail(code: RowCode,
-                detail: site.Id));
+        Argument tier = Argument.Integer(name: "tier", value: site.OrderTier ?? 0);
         string line = order switch
         {
             "Construction" => copy.Format(id: "camp.work.construction", arguments: progress),
@@ -652,7 +742,9 @@ internal sealed class FoundationCampSites
     /// </summary>
     private static bool Empty(Site site, ImmutableArray<Block> blocks)
     {
-        return false;
+        return site.Order is null && site.State is "Completed" && site.Tier == HighestTier
+                && site.Health is { } health && site.Maximum is { } maximum && health >= maximum
+                && blocks.All(predicate: block => block.Status is "FullHealth" or "HighestTier");
     }
 
     /// <summary>

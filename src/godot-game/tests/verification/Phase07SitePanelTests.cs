@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
@@ -8,6 +9,7 @@ using Shouldly;
 using Xunit;
 using Command = KingdomZombies.Foundation.FoundationInput.WorkspaceCommand;
 using Model = KingdomZombies.Foundation.FoundationCampInteraction;
+using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
 using Sites = KingdomZombies.Foundation.FoundationCampSites;
 
 namespace KingdomZombies.Phase1.Tests;
@@ -313,11 +315,452 @@ public sealed class Phase07SitePanelTests
         (frame.State, frame.Health, frame.Maximum).ShouldBe(expected: ("Frame", 75d, 300d));
     }
 
+    /// <summary>
+    /// AC-40, UIC-16: the status lines name tier and tier name for completed and destroyed structures, the frame or
+    /// destroyed state, health with its fraction and the benefits; an upgrade keeps the old tier's lines.
+    /// </summary>
+    [Fact]
+    public void SiteStatus_States_ShowTierHealthAndBenefits()
+    {
+        FoundationCampCopy copy = Phase07CampTabTests.English();
+        Sites.View wall = View(row: Site(id: Wall, tier: 2, health: 900, maximum: 900));
+        (wall.TierLine, wall.StateLine, wall.HealthLine, wall.HealthFraction).ShouldBe(expected: (
+                "Wall · Tier 2 · " + copy.Text(id: "structure.wall-2.name"), null, "Health 900 / 900", 1d));
+        wall.Benefits.ShouldBeEmpty();
+        Sites.View frame = View(row: Site(id: Tower, kind: "Tower", x: -21_000, tier: 0, state: "Frame", health: 75,
+                maximum: 300, order: "Construction", orderTier: 1, done: 0, total: 30));
+        (frame.TierLine, frame.StateLine, frame.HealthLine, frame.HealthFraction).ShouldBe(expected: (null,
+                "Unfinished frame: no border, archers or capacity until complete.", "Health 75 / 300", 0.25));
+        frame.Benefits.ShouldBeEmpty();
+        object[] guards = [Guard(id: "guard-1", structure: Tower), Guard(id: "guard-2", structure: Tower),
+            Guard(id: "guard-3", structure: "left.tower.2"), Guard(id: "guard-4", structure: null)];
+        View(row: Site(id: Tower, kind: "Tower", x: -21_000, tier: 2, health: 500, maximum: 500), guards: guards)
+                .Benefits.ShouldBe(expected: ["Archers 2"]);
+        Sites.View destroyed = View(row: Site(id: Wall, tier: 2, state: "Destroyed", health: 0, maximum: 900));
+        (destroyed.TierLine, destroyed.StateLine, destroyed.HealthLine).ShouldBe(expected: ("Wall · Tier 2 · "
+                + copy.Text(id: "structure.wall-2.name"), "Destroyed. Rebuild it first.", "Health 0 / 900"));
+        Sites.View unbuilt = View(row: Site(id: Wall, tier: 0, state: "Unbuilt"));
+        (unbuilt.TierLine, unbuilt.StateLine, unbuilt.HealthLine, unbuilt.HealthFraction).ShouldBe(
+                expected: (null, null, null, null));
+        Sites.View main = View(row: MainRow(tier: 1, health: 600));
+        (main.Title, main.TierLine, main.HealthLine).ShouldBe(expected: ("Main building",
+                "Main building · Tier 1 · Campfire and boxes", "Health 600 / 600"));
+        main.Benefits.ShouldBe(expected: ["Fireside places 8", "Stash pages: unlimited"]);
+        View(row: MainRow(tier: 3, health: 1800), fireside: 16).Benefits.ShouldBe(expected: ["Fireside places 16",
+            "Stash pages: unlimited", "Attached archers 2 (share the main building's health)"]);
+        Sites.View upgrading = View(row: Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 1, health: 600,
+                maximum: 1000, order: "Upgrade", orderTier: 2, done: 5, total: 60));
+        (upgrading.TierLine, upgrading.Work.Line).ShouldBe(expected: (main.TierLine,
+                "Paid upgrade to tier 2 · 5 / 60 worker-seconds"));
+        upgrading.Benefits.ShouldBe(expected: main.Benefits);
+    }
+
+    /// <summary>
+    /// D-15, D-18: the paid-work block shows the order line with its worker-second fraction, the workers against the
+    /// configured maximum and the specific waiting reason; with no order only camp.work.none is built.
+    /// </summary>
+    [Fact]
+    public void SiteWork_PaidOrders_ShowProgressWorkersAndWaiting()
+    {
+        Sites.Work construction = View(row: Site(id: Wall, tier: 0, state: "Frame", health: 62.5, maximum: 250,
+                order: "Construction", orderTier: 1, done: 10, total: 20, workers: 2)).Work;
+        (construction.Line, construction.Fraction, construction.Repair, construction.Workers).ShouldBe(expected: (
+                "Paid construction · 10 / 20 worker-seconds", 0.5, false, "Workers 2 / 3"));
+        View(row: Site(id: Wall, tier: 1, health: 250, maximum: 900, order: "Upgrade", orderTier: 2, done: 1,
+                total: 4)).Work.Line.ShouldBe(expected: "Paid upgrade to tier 2 · 1 / 4 worker-seconds");
+        View(row: Site(id: Wall, tier: 0, state: "Frame", health: 225, maximum: 900, order: "Rebuild", orderTier: 2,
+                done: 3, total: 12)).Work.Line.ShouldBe(expected: "Paid rebuild at tier 2 · 3 / 12 worker-seconds");
+        Sites.Work clearing = View(row: Site(id: "left.clearing.1", kind: "Clearing", x: -50_000, tier: 0,
+                state: "Unbuilt", order: "Clearing", done: 15, total: 30)).Work;
+        (clearing.Line, clearing.Fraction).ShouldBe(expected: ("Paid clearing · 15 / 30 worker-seconds", 0.5));
+        foreach ((string? waiting, string? text) in new (string?, string?)[]
+        {
+            ("Worker", "Waiting for an unassigned worker."), ("Danger", "Paused: danger nearby."),
+            ("Night", "Paused for the night."), ("Route", "Paused: no safe route."), (null, null),
+        })
+        {
+            View(row: Site(id: Wall, tier: 0, state: "Frame", health: 62.5, maximum: 250, order: "Construction",
+                    orderTier: 1, done: 0, total: 20, waiting: waiting)).Work.Waiting.ShouldBe(expected: text);
+        }
+
+        Sites.Work none = View(row: Site(id: Wall, tier: 1, health: 250, maximum: 250)).Work;
+        (none.Line, none.Fraction, none.Workers, none.Waiting).ShouldBe(expected: ("No paid work order.", null,
+                null, null));
+        Sites.MaximumWorkers.ShouldBe(expected: 3);
+    }
+
+    /// <summary>
+    /// UIC-15, D-16, UA-11: a paid repair reads current against maximum health with a health-coloured fraction that
+    /// falls with damage and rises with repairs, truncated below full, and shows no new repair fee.
+    /// </summary>
+    [Fact]
+    public void SiteRepair_FurtherDamage_FallsAndRisesWithoutNewFee()
+    {
+        object[] rows = [Row(kind: "camp-repair", target: Wall, price: 40, status: "OrderInProgress"),
+            Row(kind: "camp-upgrade", target: Wall, price: 130, status: "OrderInProgress")];
+        Sites.View repair = View(row: Repairing(health: 1120), rows: rows);
+        (repair.Work.Line, repair.Work.Fraction, repair.Work.Repair).ShouldBe(expected: (
+                "Paid repair · Health 1120 / 1400", 0.8, true));
+        View(row: Repairing(health: 1000), rows: rows).Work.Fraction.ShouldNotBeNull().ShouldBe(expected: 0.714,
+                tolerance: 0.0005);
+        Sites.View almost = View(row: Repairing(health: 1399.999), rows: rows);
+        (almost.Work.Line, almost.HealthLine).ShouldBe(expected: ("Paid repair · Health 1399.99 / 1400",
+                "Health 1399.99 / 1400"));
+        almost.Work.Fraction.ShouldNotBeNull().ShouldBeLessThan(expected: 1);
+        repair.Orders.Select(selector: block => (block.Kind, block.Text, block.Enabled, block.Note)).ShouldBe(
+                expected: [("camp-upgrade", "Upgrade to tier 3 · 130 money", false,
+                    "A paid order is already in progress here.")]);
+    }
+
+    /// <summary>
+    /// D-12, AC-40: an Accepted row is an enabled priced block with its explanation; a blocked row is disabled with
+    /// its specific reason; NotEligible is not shown and an unknown status reads camp.error.unavailable.
+    /// </summary>
+    [Fact]
+    public void SiteOrders_RowStatus_ShowsPricedBlocksAndReasons()
+    {
+        Sites.View completed = View(row: Site(id: Wall, tier: 2, health: 700, maximum: 900), rows:
+        [
+            Row(kind: "camp-repair", target: Wall, price: 40, status: "Accepted"),
+            Row(kind: "camp-upgrade", target: Wall, price: 130, status: "Accepted"),
+            Row(kind: "camp-rebuild", target: Wall, price: 80, status: "NotEligible"),
+        ]);
+        completed.Orders.Select(selector: block => (block.Kind, block.Text, block.Enabled, block.Note)).ShouldBe(
+                expected:
+                [
+                    ("camp-upgrade", "Upgrade to tier 3 · 130 money", true,
+                        "Tier 2 stays active until the upgrade finishes. Completion restores full health."),
+                    ("camp-repair", "Repair to full health · 40 money", true, Repair),
+                ]);
+        Block(row: Site(id: Wall, tier: 2, state: "Destroyed", health: 0, maximum: 900), kind: "camp-rebuild",
+                price: 80, status: "Accepted").ShouldBe(expected: ("Rebuild at tier 2 · 80 money", true,
+                "Rebuilds directly at tier 2. No border or archers until finished."));
+        Block(row: Site(id: "left.clearing.1", kind: "Clearing", x: -50_000, tier: 0, state: "Unbuilt"),
+                kind: "camp-clear", price: 15, status: "Accepted").ShouldBe(expected: ("Clear trees · 15 money", true,
+                "Opens the building sites behind these trees. No wood is produced; food plants stay."));
+        Block(row: Site(id: Wall, tier: 0, state: "Unbuilt"), kind: "camp-build", price: 20, status: "Accepted")
+                .ShouldBe(expected: ("Build Wall · 20 money", true, null));
+        object completedWall = Site(id: Wall, tier: 2, health: 700, maximum: 900);
+        foreach ((string status, string note) in new[]
+        {
+            ("InsufficientMoney", "Need 130 carried money; you carry 12."),
+            ("TierRequired", "Requires a completed main building at tier 3."),
+            ("TreesBlock", "Trees block this site. Clear them first."),
+            ("PortalBlocks", "Unreachable: an active portal blocks the route."),
+            ("OrderInProgress", "A paid order is already in progress here."),
+            ("FullHealth", "Already at full health."),
+            ("Destroyed", "Destroyed. Rebuild it first."),
+            ("Unavailable", "Camp unavailable. Reopen it to try again."),
+        })
+        {
+            Block(row: completedWall, kind: "camp-upgrade", price: 130, status: status).ShouldBe(expected: (
+                    "Upgrade to tier 3 · 130 money", false, note), customMessage: status);
+        }
+
+        View(row: completedWall, rows: [Row(kind: "camp-upgrade", target: Wall, price: 130, status: "NotEligible")])
+                .Orders.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// The tier-3 upgrade row has no price and shows Highest tier reached. disabled; only enabled blocks build terms,
+    /// always {"Site", "Price"} with the visible price; no other control exists, and the main takes no build row.
+    /// </summary>
+    [Fact]
+    public void SiteOrders_HighestTierAndTerms_SubmitOnlyVisibleRows()
+    {
+        Sites.View top = View(row: Site(id: Wall, tier: 3, health: 1000, maximum: 1400), rows:
+        [
+            Row(kind: "camp-repair", target: Wall, price: 40, status: "Accepted"),
+            Row(kind: "camp-upgrade", target: Wall, price: null, status: "HighestTier"),
+        ]);
+        top.Orders.Select(selector: block => (block.Kind, block.Text, block.Enabled, block.Note, block.Price))
+                .ShouldBe(expected:
+                [
+                    ("camp-upgrade", "Highest tier reached.", false, null, null),
+                    ("camp-repair", "Repair to full health · 40 money", true, top.Orders[1].Note, 40),
+                ]);
+        Sites.Order(view: top, kind: "camp-upgrade").ShouldBeNull();
+        Sites.Order(view: top, kind: "camp-build").ShouldBeNull();
+        Model.Terms repair = Sites.Order(view: top, kind: "camp-repair").ShouldNotBeNull();
+        (repair.Kind, repair.Request.GetRawText(), repair.Subject, repair.Quantity, repair.Price).ShouldBe(
+                expected: ("camp-repair", """{"Site":"left.wall.1","Price":40}""", Wall, 1L, 40L));
+        Sites.Order(view: View(row: Site(id: Wall, tier: 2, health: 700, maximum: 900), rows: [Row(
+                kind: "camp-upgrade", target: Wall, price: 130, status: "InsufficientMoney")]), kind: "camp-upgrade")
+                .ShouldBeNull();
+        string[] prefixes = ["Build ", "Upgrade to tier ", "Repair to full health · ", "Rebuild at tier ",
+            "Clear trees · ", "Highest tier reached.", "Placing order"];
+        top.Orders.ShouldAllBe(elementPredicate: block => Sites.OrderKinds.Contains(item: block.Kind,
+                equalityComparer: StringComparer.Ordinal) && prefixes.Any(predicate: prefix => block.Text.StartsWith(
+                        value: prefix, comparisonType: StringComparison.Ordinal)));
+        Sites.CopyIds.ShouldAllBe(elementPredicate: id => !id.Contains(value: "top-up",
+                comparisonType: StringComparison.Ordinal) && !id.Contains(value: "maintenance",
+                        comparisonType: StringComparison.Ordinal) && !id.Contains(value: "pause",
+                                comparisonType: StringComparison.Ordinal));
+        foreach (string kind in new[] { "camp-build", "camp-clear" })
+        {
+            Should.Throw<InvalidDataException>(actual: () => View(row: MainRow(tier: 1, health: 600), site: "main",
+                    rows: [Row(kind: kind, target: "main", price: 20, status: "Accepted")])).Message
+                    .ShouldStartWith(expected: "CAMP_SITE_ROW", customMessage: kind);
+        }
+
+        View(row: MainRow(tier: 1, health: 300), site: "main", rows:
+        [
+            Row(kind: "camp-repair", target: "main", price: 30, status: "Accepted"),
+            Row(kind: "camp-upgrade", target: "main", price: 80, status: "TierRequired"),
+        ]).Orders.Length.ShouldBe(expected: 2);
+    }
+
+    /// <summary>
+    /// UIC-03: the creator's empty-state sentence shows only when true: no order, Completed at the highest tier and
+    /// full health, and every remaining row FullHealth or HighestTier.
+    /// </summary>
+    [Fact]
+    public void SiteOrders_FullHealthHighestTier_ShowsEmptyState()
+    {
+        const string None = "Full health at the highest tier. Nothing to buy here now.";
+        Sites.View full = View(row: Site(id: Wall, tier: 3, health: 1400, maximum: 1400), rows:
+        [
+            Row(kind: "camp-upgrade", target: Wall, price: null, status: "HighestTier"),
+            Row(kind: "camp-repair", target: Wall, price: 40, status: "FullHealth"),
+        ]);
+        (full.Orders.IsEmpty, full.Empty, full.Work.Line).ShouldBe(expected: (true, None, "No paid work order."));
+        View(row: Site(id: Wall, tier: 3, health: 1400, maximum: 1400)).Empty.ShouldBe(expected: None);
+        Sites.View tierOne = View(row: Site(id: Wall, tier: 1, health: 250, maximum: 250));
+        (tierOne.Orders.IsEmpty, tierOne.Empty).ShouldBe(expected: (true, null));
+        Sites.View damaged = View(row: Site(id: Wall, tier: 3, health: 1000, maximum: 1400), rows:
+        [
+            Row(kind: "camp-upgrade", target: Wall, price: null, status: "HighestTier"),
+            Row(kind: "camp-repair", target: Wall, price: 40, status: "Accepted"),
+        ]);
+        (damaged.Orders.Length, damaged.Empty).ShouldBe(expected: (2, null));
+        Sites.View frame = View(row: Site(id: Wall, tier: 0, state: "Frame", health: 62.5, maximum: 250,
+                order: "Construction", orderTier: 1, done: 0, total: 20), rows:
+                [Row(kind: "camp-repair", target: Wall, price: 40, status: "NotEligible")]);
+        (frame.Orders.IsEmpty, frame.Empty).ShouldBe(expected: (true, null));
+        frame.Work.Fraction.ShouldNotBeNull();
+    }
+
+    /// <summary>
+    /// UIC-05, UIC-06, UA-12: an in-flight order disables every block with the pending label; a rejection names the
+    /// action and reason with one full stop before No money was spent., and stays until dismissed.
+    /// </summary>
+    [Fact]
+    public void SiteFeedback_Requests_FollowLifetimes()
+    {
+        object wall = Site(id: Wall, tier: 2, health: 700, maximum: 900);
+        object[] rows = [Row(kind: "camp-repair", target: Wall, price: 40, status: "Accepted"),
+            Row(kind: "camp-upgrade", target: Wall, price: 130, status: "Accepted")];
+        var sent = new Model.Submission(sequence: 3, tab: Model.Tab.Main, terms: Terms(kind: "camp-upgrade",
+                site: Wall, price: 130), watermark: 0);
+        Sites.View pending = View(row: wall, rows: rows, inFlight: sent);
+        pending.Orders.Select(selector: block => (block.Text, block.Enabled)).ShouldBe(expected:
+                [("Placing order…", false), ("Repair to full health · 40 money", false)]);
+        (pending.Feedback, pending.FeedbackId).ShouldBe(expected: ("Placing order…", "camp.pending.order"));
+        Sites.View rejected = View(row: wall, rows: rows, now: 60_000,
+                result: new Model.Outcome(submission: sent, status: "OrderInProgress", at: 100));
+        (rejected.Feedback, rejected.FeedbackId).ShouldBe(expected: ("Order not completed: A paid order is already"
+                + " in progress here. No money was spent.", "camp.error.not-completed"));
+        View(row: wall, rows: rows, result: new Model.Outcome(submission: sent, status: "StaleQuote", at: 0))
+                .Feedback.ShouldBe(expected: "Order not completed: Camp unavailable. Reopen it to try again. No money"
+                        + " was spent.");
+        View(row: wall, rows: rows, result: new Model.Outcome(submission: sent, status: "OutOfReach", at: 0))
+                .Feedback.ShouldBe(expected: "Order not completed: Wall 1 (left) is out of reach. Move closer to"
+                        + " reopen. No money was spent.");
+        View(row: wall, rows: rows, result: new Model.Outcome(submission: sent, status: "InsufficientMoney", at: 0))
+                .Feedback.ShouldBe(expected: "Order not completed: Need 130 carried money; you carry 12. No money"
+                        + " was spent.");
+        var placed = new Model.Outcome(submission: sent, status: "Accepted", at: 1000);
+        View(row: wall, rows: rows, result: placed, now: 2999).FeedbackId.ShouldBe(expected: "camp.success.order");
+        View(row: wall, rows: rows, result: placed, now: 3000).Feedback.ShouldBeNull();
+        var model = new Model();
+        _ = model.Track(tab: Model.Tab.Main, terms: sent.Terms, receipt: (4, "OrderInProgress"), watermark: 0,
+                now: 0);
+        model.Result(tab: Model.Tab.Main, now: 60_000).ShouldNotBeNull();
+        model.Dismiss(tab: Model.Tab.Main);
+        View(row: wall, rows: rows, result: model.Result(tab: Model.Tab.Main, now: 60_000)).Feedback.ShouldBeNull();
+    }
+
+    /// <summary>
+    /// UIC-06: completion and destruction events above the opening watermark show for the open site: the tier line
+    /// after an upgrade for 2 s, the repair line after a repair, and the destroyed line until dismissed.
+    /// </summary>
+    [Fact]
+    public void SiteFeedback_Events_FollowLifetimes()
+    {
+        var sites = new Sites();
+        sites.Open(watermark: 5);
+        sites.Open(watermark: 1);
+        object upgrading = Site(id: Wall, tier: 2, health: 900, maximum: 900, order: "Upgrade", orderTier: 3,
+                done: 1, total: 2);
+        object done = Site(id: Wall, tier: 3, health: 1400, maximum: 1400);
+        object[] old = [Event(id: 5, kind: "OrderCompleted", subject: Wall)];
+        object[] events = [.. old, Event(id: 6, kind: "OrderCompleted", subject: Wall),
+            Event(id: 7, kind: "OrderCompleted", subject: Tower)];
+        View(row: upgrading, events: old, sites: sites, now: 0).Feedback.ShouldBeNull();
+        View(row: done, events: old, sites: sites, now: 500).Feedback.ShouldBeNull();
+        View(row: done, events: events, sites: sites, now: 1000).Feedback.ShouldBe(
+                expected: "Wall tier 3 complete. Full health restored.");
+        View(row: done, events: events, sites: sites, now: 2999).FeedbackId.ShouldBe(expected: "camp.success.tier");
+        View(row: done, events: events, sites: sites, now: 3000).Feedback.ShouldBeNull();
+        var repairs = new Sites();
+        repairs.Open(watermark: 0);
+        _ = View(row: Repairing(health: 1300), sites: repairs, now: 0);
+        View(row: Site(id: Wall, tier: 2, health: 1400, maximum: 1400), sites: repairs, now: 100,
+                events: [Event(id: 1, kind: "OrderCompleted", subject: Wall)]).Feedback.ShouldBe(
+                        expected: "Repair complete. Full health.");
+        var ended = new Sites();
+        ended.Open(watermark: 0);
+        object[] destroyed = [Event(id: 2, kind: "OrderEnded", subject: Wall)];
+        object ruin = Site(id: Wall, tier: 1, state: "Destroyed", health: 0, maximum: 250);
+        View(row: ruin, events: destroyed, sites: ended, now: 0).Feedback.ShouldBe(
+                expected: "Destroyed. The paid order ended without a refund.");
+        View(row: ruin, events: destroyed, sites: ended, now: 60_000).FeedbackId.ShouldBe(
+                expected: "camp.error.destroyed");
+        ended.Dismiss();
+        View(row: ruin, events: destroyed, sites: ended, now: 60_000).Feedback.ShouldBeNull();
+        sites.Reset();
+        sites.Open(watermark: 6);
+        View(row: done, events: events, sites: sites, now: 0).Feedback.ShouldBeNull();
+    }
+
+    /// <summary>
+    /// D-23: every row the model formats resolves in TXT-01 and TXT-02, the nine tier names resolve, and the worker
+    /// maximum and highest tier match the packaged configuration.
+    /// </summary>
+    [Fact]
+    public void SiteCopy_PanelRows_ResolveInBothCatalogs()
+    {
+        Phase07CampTabTests.Resolves(ids: Sites.CopyIds);
+        FoundationCampCopy copy = Phase07CampTabTests.English();
+        foreach (string kind in new[] { "main", "wall", "tower" })
+        {
+            for (int tier = 1; tier <= 3; tier++)
+            {
+                copy.Text(id: "structure." + kind + "-" + tier + ".name").ShouldNotBeNullOrWhiteSpace();
+            }
+        }
+
+        using var jobs = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/config/jobs.json")));
+        jobs.RootElement.GetProperty(propertyName: "work").GetProperty(propertyName: "maximumWorkers").GetInt32()
+                .ShouldBe(expected: Sites.MaximumWorkers);
+        Sites.HighestTier.ShouldBe(expected: 3);
+        new[] { Model.SiteHintCopy, Model.SiteCaptureCopy, Model.SiteAccessCopy, Model.SiteCloseCopy,
+            Model.OrderPendingCopy }.ShouldAllBe(elementPredicate: id => Sites.CopyIds.Contains(item: id,
+                    equalityComparer: StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// T-07-118: malformed Sites rows and order rows fail closed with CAMP_SITE_ROW, an InsufficientMoney block
+    /// without the status scope with CAMP_SITE_SCOPE, and bar fractions stay within 0..1.
+    /// </summary>
+    [Fact]
+    public void SiteRows_MalformedWire_FailsClosed()
+    {
+        foreach ((string Field, string Value)[] overrides in new (string, string)[][]
+        {
+            [("Kind", "\"Gate\"")], [("State", "\"Ruined\"")], [("Order", "\"Paint\"")], [("Waiting", "\"Rain\"")],
+            [("Tier", "4")], [("Health", "-1")], [("Health", "1e400")], [("Maximum", "0")],
+            [("WorkDone", "5"), ("WorkTotal", "4")], [("WorkTotal", "0")], [("State", "\"Destroyed\""), ("Tier", "0")],
+            [("X", "\"far\"")], [("Order", "\"Upgrade\""), ("WorkDone", "0"), ("WorkTotal", "4")],
+        })
+        {
+            string label = string.Join(separator: ",", values: overrides.Select(selector: item => item.Field));
+            Should.Throw<InvalidDataException>(actual: () => Sites.Sites(world: RawWorld(rows: [Raw(
+                    overrides: overrides)]))).Message.ShouldStartWith(expected: "CAMP_SITE_ROW", customMessage: label);
+        }
+
+        Sites.Sites(world: RawWorld(rows: [Raw(overrides: [])])).Length.ShouldBe(expected: 1);
+        string valid = Raw(overrides: []);
+        Should.Throw<InvalidDataException>(actual: () => Sites.Sites(world: RawWorld(rows: [valid, valid])))
+                .Message.ShouldStartWith(expected: "CAMP_SITE_ROW");
+        object site = Site(id: Wall, tier: 2, health: 700, maximum: 900);
+        foreach (object row in new[]
+        {
+            new { Kind = "camp-upgrade", TargetId = (object?)5, Price = (int?)130, Status = "Accepted" },
+            new { Kind = "camp-repair", TargetId = (object?)Wall, Price = (int?)null, Status = "Accepted" },
+            new { Kind = "camp-upgrade", TargetId = (object?)Wall, Price = (int?)null, Status = "Accepted" },
+            new { Kind = "camp-upgrade", TargetId = (object?)Wall, Price = (int?)-1, Status = "Accepted" },
+        })
+        {
+            Should.Throw<InvalidDataException>(actual: () => Sites.Offers(readback: Seeded(sites: [site],
+                    rows: [row]), epoch: BaseEpoch())).Message.ShouldStartWith(expected: "CAMP_SITE_ROW");
+        }
+
+        FoundationRunReadback broke = Without(readback: Seeded(sites: [site], rows: [Row(kind: "camp-upgrade",
+                target: Wall, price: 130, status: "InsufficientMoney")]), scope: "status");
+        Should.Throw<InvalidDataException>(actual: () => new Sites().Build(copy: Phase07CampTabTests.English(),
+                readback: broke, epoch: BaseEpoch(), survivor: Owner, generation: BaseEpoch(), site: Wall,
+                result: null, inFlight: null, now: 0)).Message.ShouldStartWith(expected: "CAMP_SITE_SCOPE");
+        Sites.View over = View(row: Site(id: Wall, tier: 2, health: 1500, maximum: 1400, order: "Repair",
+                orderTier: 2, done: 0));
+        (over.HealthFraction, over.Work.Fraction).ShouldBe(expected: (1d, 1d));
+    }
+
+    /// <summary>
+    /// UA-4 and the UI-SPEC main-tab table at 1280x720: the site panel frame, header, selector, body and feedback
+    /// line, and the Main building columns, blocks, empty body and feedback line.
+    /// </summary>
+    [Fact]
+    public void SiteGeometry_ReferenceCanvas_MatchesUiSpec()
+    {
+        Rect frame = Sites.SiteFrame(bounds: new Rect(x: 24, y: 112, width: 1232, height: 528));
+        frame.ShouldBe(expected: new Rect(x: 808, y: 112, width: 448, height: 528));
+        (frame.Y + frame.Height).ShouldBe(expected: 640);
+        (648 - (frame.Y + frame.Height)).ShouldBe(expected: 8);
+        Sites.SiteHeader(frameWidth: 448, closeWidth: 124).ShouldBe(expected: (316f, 308f));
+        foreach ((float width, float close) in new[] { (-1f, 124f), (448f, -1f), (float.NaN, 124f),
+            (448f, float.PositiveInfinity) })
+        {
+            Should.Throw<ArgumentOutOfRangeException>(actual: () => Sites.SiteHeader(frameWidth: width,
+                    closeWidth: close));
+        }
+
+        Sites.SiteSelector.ShouldBe(expected: new Rect(x: 16, y: 52, width: 416, height: 48));
+        Sites.SiteBody(selector: true).ShouldBe(expected: new Rect(x: 16, y: 108, width: 416, height: 348));
+        Sites.SiteBody(selector: false).ShouldBe(expected: new Rect(x: 16, y: 52, width: 416, height: 404));
+        Sites.SiteFeedback.ShouldBe(expected: new Rect(x: 16, y: 464, width: 416, height: 48));
+        (Sites.SiteFeedback.Y + Sites.SiteFeedback.Height).ShouldBe(expected: 512);
+        Sites.MainStatus.ShouldBe(expected: new Rect(x: 16, y: 0, width: 584, height: 464));
+        Sites.MainOrders.ShouldBe(expected: new Rect(x: 616, y: 0, width: 600, height: 464));
+        new[] { Sites.BlockTop(index: 0), Sites.BlockTop(index: 1), Sites.BlockTop(index: 2) }.ShouldBe(
+                expected: [44, 156, 268]);
+        Should.Throw<ArgumentOutOfRangeException>(actual: () => Sites.BlockTop(index: 3));
+        Should.Throw<ArgumentOutOfRangeException>(actual: () => Sites.BlockTop(index: -1));
+        (Sites.BlockTop(index: 2) + 52 + 48).ShouldBeLessThanOrEqualTo(expected: 368);
+        Sites.MainEmpty.ShouldBe(expected: new Rect(x: 0, y: 44, width: 600, height: 48));
+        Sites.MainFeedback.ShouldBe(expected: new Rect(x: 0, y: 416, width: 600, height: 48));
+    }
+
+    /// <summary>
+    /// A real production start: the main building's Sites row reads tier 1 with its name, full health, eight
+    /// fireside places, unlimited stash pages and no paid work order.
+    /// </summary>
+    [Fact]
+    public void MainStatus_ProductionStart_ShowsTierHealthAndBenefits()
+    {
+        (FoundationCoordinator solo, long epoch) = Ordinary();
+        FoundationRunReadback readback = solo.ReadRunRender().ShouldNotBeNull();
+        string main = Sites.MainId(world: readback.World).ShouldNotBeNull();
+        main.ShouldBe(expected: "main");
+        Sites.View view = new Sites().Build(copy: Phase07CampTabTests.English(), readback: readback, epoch: epoch,
+                survivor: Owner, generation: epoch, site: main, result: null, inFlight: null, now: 0);
+        (view.Title, view.TierLine, view.HealthLine, view.HealthFraction).ShouldBe(expected: ("Main building",
+                "Main building · Tier 1 · Campfire and boxes", "Health 600 / 600", 1d));
+        view.Benefits.ShouldBe(expected: ["Fireside places 8", "Stash pages: unlimited"]);
+        (view.Work.Line, view.Work.Fraction, view.Work.Workers).ShouldBe(expected: ("No paid work order.", null,
+                null));
+        Sites.MainId(world: null).ShouldBeNull();
+    }
+
     private const string Owner = "survivor-01";
     private const string Tower = "left.tower.1";
     private const string Wall = "left.wall.1";
+    private const string Repair = "Fixed fee, paid once. Workers repair to full health, including new damage, at no"
+            + " extra charge.";
 
     private static readonly Lazy<FoundationRunReadback> _base = new(valueFactory: BaseReadback);
+    private static readonly Lazy<FoundationCampCopy> _english = new(valueFactory: Phase07CampTabTests.English);
 
     /// <summary>Starts an ordinary solo coordinator with its camp scope requested.</summary>
     private static (FoundationCoordinator solo, long epoch) Ordinary()
@@ -532,6 +975,85 @@ public sealed class Phase07SitePanelTests
                 rows: [.. rows.Select(selector: row => JsonSerializer.SerializeToElement(value: row))]);
         return new FoundationRunReadback(roster: baseline.Roster, world: world,
                 views: baseline.Views.SetItem(key: Model.CampScope, value: camp), feedback: null);
+    }
+
+    /// <summary>Builds one site's view over a seeded readback holding only that Sites row.</summary>
+    private static Sites.View View(object row, object[]? rows = null, string? site = null, object[]? guards = null,
+            object[]? events = null, long fireside = 8, Model.Submission? inFlight = null,
+            Model.Outcome? result = null, long now = 0, Sites? sites = null)
+    {
+        string id = site ?? JsonSerializer.SerializeToElement(value: row).GetProperty(propertyName: "Id").GetString()
+                .ShouldNotBeNull();
+        FoundationRunReadback readback = Seeded(sites: [row], rows: rows ?? [], guards: guards, events: events,
+                fireside: fireside);
+        return (sites ?? new Sites()).Build(copy: _english.Value, readback: readback, epoch: BaseEpoch(),
+                survivor: Owner, generation: BaseEpoch(), site: id, result: result, inFlight: inFlight, now: now);
+    }
+
+    /// <summary>Gets the one block a single row gives: its text, enabled flag and note.</summary>
+    private static (string Text, bool Enabled, string? Note) Block(object row, string kind, int price, string status)
+    {
+        string id = JsonSerializer.SerializeToElement(value: row).GetProperty(propertyName: "Id").GetString()
+                .ShouldNotBeNull();
+        Sites.Block block = View(row: row, rows: [Row(kind: kind, target: id, price: price, status: status)])
+                .Orders.ShouldHaveSingleItem();
+        return (block.Text, block.Enabled, block.Note);
+    }
+
+    private static object MainRow(int tier, double health)
+    {
+        return Site(id: "main", kind: "Main", side: "Center", x: 0, tier: tier, health: health, maximum: health);
+    }
+
+    /// <summary>A tier-2 wall of maximum 1400 under a paid repair at the given health.</summary>
+    private static object Repairing(double health)
+    {
+        return Site(id: Wall, tier: 2, health: health, maximum: 1400, order: "Repair", orderTier: 2, done: 0);
+    }
+
+    private static object Guard(string id, string? structure)
+    {
+        return new { Id = id, StructureId = structure, TargetId = (string?)null };
+    }
+
+    private static object Event(long id, string kind, string subject)
+    {
+        return new { Id = id, Kind = kind, At = 0L, Subject = subject };
+    }
+
+    private static Model.Terms Terms(string kind, string site, int price)
+    {
+        return new Model.Terms(kind: kind, request: JsonSerializer.SerializeToElement(value: new
+        {
+            Site = site,
+            Price = price,
+        }), subject: site, quantity: 1, price: price);
+    }
+
+    /// <summary>Writes a valid completed tier-2 wall row as raw JSON with some fields replaced verbatim.</summary>
+    private static string Raw((string Field, string Value)[] overrides)
+    {
+        (string, string)[] valid =
+        [
+            ("Id", "\"left.wall.1\""), ("Kind", "\"Wall\""), ("Side", "\"Left\""), ("X", "-25000"), ("Tier", "2"),
+            ("State", "\"Completed\""), ("Health", "700"), ("Maximum", "900"), ("Order", "null"),
+            ("OrderTier", "null"), ("WorkDone", "null"), ("WorkTotal", "null"), ("Workers", "0"), ("Waiting", "null"),
+        ];
+        var fields = new Dictionary<string, string>(comparer: StringComparer.Ordinal);
+        foreach ((string field, string value) in valid.Concat(second: overrides))
+        {
+            fields[field] = value;
+        }
+
+        return "{" + string.Join(separator: ",", values: fields.Select(selector: pair => "\"" + pair.Key + "\":"
+                + pair.Value)) + "}";
+    }
+
+    private static JsonElement RawWorld(string[] rows)
+    {
+        using var document = JsonDocument.Parse(json: "{\"Sites\":[" + string.Join(separator: ",", values: rows)
+                + "]}");
+        return document.RootElement.Clone();
     }
 
     private static FoundationRunReadback Without(FoundationRunReadback readback, string scope)
