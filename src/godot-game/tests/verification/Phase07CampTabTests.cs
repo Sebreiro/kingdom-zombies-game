@@ -11,6 +11,7 @@ using Xunit;
 using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
 using Model = KingdomZombies.Foundation.FoundationCampInteraction;
 using Quote = KingdomZombies.Foundation.FoundationCampQuote;
+using Roster = KingdomZombies.Foundation.FoundationCampRoster;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -330,6 +331,506 @@ public sealed class Phase07CampTabTests
         Resolves(ids: Quote.CopyIds);
     }
 
+    /// <summary>
+    /// A real recruit at the visible carried-money price: the header names the recruit through the consecutive
+    /// Recruited and Payment events, highlights its row for 2 s without taking the selection, and then reports the
+    /// full fireside before the money; with one money short the header names the carried-money rule.
+    /// </summary>
+    [Fact]
+    public void PeopleRecruit_VisiblePrice_RecruitsAndNamesSurvivor()
+    {
+        FoundationCampCopy copy = English();
+        (FoundationCoordinator solo, FoundationSession session, long epoch) = OpenSolo();
+        _ = Phase07RecruitTests.Fund(session: session, amount: 12);
+        solo.Update(elapsedMilliseconds: 0);
+        var roster = new Roster();
+        FoundationRunReadback before = solo.ReadRunRender().ShouldNotBeNull();
+        Roster.View view = roster.Build(copy: copy, readback: before, epoch: epoch, survivor: Owner, result: null,
+                inFlight: null, now: 0);
+        Roster.Header header = view.Header;
+        (header.Recruit, header.RecruitEnabled, header.Fireside, header.Population, header.Money, header.Reason)
+                .ShouldBe(expected: ("Buy recruit · 12 money", true, "Fireside 7 / 8", "Population 8 / 100",
+                        "Your money 12", "Recruits arrive unassigned with a shirt, trousers and boots."));
+        Model.Terms terms = Roster.Recruit(view: view).ShouldNotBeNull();
+        (terms.Kind, terms.Request.GetRawText()).ShouldBe(expected: ("camp-recruit", """{"Price":12}"""));
+        Model model = OpenModel(epoch: epoch, tab: Model.Tab.People);
+        model.Track(tab: Model.Tab.People, terms: terms, receipt: solo.SubmitRunAction(kind: terms.Kind,
+                request: terms.Request), watermark: Roster.LastEvent(world: before.World), now: 100)
+                .ShouldNotBeNull().Accepted.ShouldBeTrue();
+        solo.Update(elapsedMilliseconds: 0);
+        FoundationRunReadback after = solo.ReadRunRender().ShouldNotBeNull();
+        Roster.View recruited = roster.Build(copy: copy, readback: after, epoch: epoch, survivor: Owner,
+                result: model.Result(tab: Model.Tab.People, now: 100), inFlight: model.InFlight, now: 100);
+        recruited.Header.Reason.ShouldBe(expected: "Survivor 9 joined the camp.\nFireside full (8 / 8). Complete a "
+                + "main building upgrade or give a survivor a job to free a place.");
+        (recruited.Header.RecruitEnabled, recruited.FeedbackId, roster.Selected).ShouldBe(
+                expected: (false, "camp.success.recruit", null));
+        Row(view: recruited, id: "survivor-09").Highlighted.ShouldBeTrue();
+        Row(view: roster.Build(copy: copy, readback: after, epoch: epoch, survivor: Owner, result: null,
+                inFlight: null, now: 2099), id: "survivor-09").Highlighted.ShouldBeTrue();
+        Row(view: roster.Build(copy: copy, readback: after, epoch: epoch, survivor: Owner, result: null,
+                inFlight: null, now: 2100), id: "survivor-09").Highlighted.ShouldBeFalse();
+        (FoundationCoordinator poor, FoundationSession poorSession, long poorEpoch) = OpenSolo();
+        _ = Phase07RecruitTests.Fund(session: poorSession, amount: 11);
+        poor.Update(elapsedMilliseconds: 0);
+        Roster.Header short_ = new Roster().Build(copy: copy, readback: poor.ReadRunRender().ShouldNotBeNull(),
+                epoch: poorEpoch, survivor: Owner, result: null, inFlight: null, now: 0).Header;
+        (short_.RecruitEnabled, short_.Reason, short_.ReasonId).ShouldBe(expected: (false, "Need 12 carried money; "
+                + "you carry 11. Withdraw money from the stash first.", "camp.people.recruit-blocked.money"));
+    }
+
+    /// <summary>
+    /// A real job change at the visible price: the detail lists the five jobs with prices, requirements and the
+    /// money note, the visible gatherer terms are accepted once, and the survivor moves to the Gatherers group.
+    /// </summary>
+    [Fact]
+    public void PeopleJob_VisiblePrice_ChangesJobOnce()
+    {
+        FoundationCampCopy copy = English();
+        (FoundationCoordinator solo, FoundationSession session, long epoch) = OpenSolo();
+        _ = Phase07RecruitTests.Fund(session: session, amount: 8);
+        solo.Update(elapsedMilliseconds: 0);
+        var roster = new Roster();
+        roster.Select(id: "survivor-03");
+        Roster.View view = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(), epoch: epoch,
+                survivor: Owner, result: null, inFlight: null, now: 0);
+        Roster.Detail detail = view.Detail.ShouldNotBeNull();
+        (detail.Name, detail.Status, detail.Activity).ShouldBe(expected: ("Survivor 3",
+                "Job: Unassigned · At the main building", "Idle at the fireside"));
+        detail.Jobs.Take(count: 3).Select(selector: job => (job.Text, job.Enabled, job.Requirement, job.Note))
+                .ShouldBe(expected:
+                [
+                    ("Unassigned · Current job", false, "No tool required", null),
+                    ("Gatherer · 8 money", true, "No tool required", null),
+                    ("Hunter · 15 money", false, "Needs a usable bow and arrows",
+                        "Need 15 carried money; you carry 8."),
+                ]);
+        Model.Terms terms = Roster.Job(view: view, role: "gatherer").ShouldNotBeNull();
+        terms.Request.GetRawText().ShouldBe(expected: """{"Survivor":"survivor-03","Role":"gatherer","Price":8}""");
+        Roster.Job(view: view, role: "hunter").ShouldBeNull();
+        Model model = OpenModel(epoch: epoch, tab: Model.Tab.People);
+        model.Track(tab: Model.Tab.People, terms: terms, receipt: solo.SubmitRunAction(kind: terms.Kind,
+                request: terms.Request), watermark: 0, now: 10).ShouldNotBeNull().Accepted.ShouldBeTrue();
+        solo.Update(elapsedMilliseconds: 0);
+        Roster.View after = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(), epoch: epoch,
+                survivor: Owner, result: model.Result(tab: Model.Tab.People, now: 10), inFlight: null, now: 10);
+        Roster.Group gatherers = after.Groups.Single(predicate: group => StringComparer.Ordinal.Equals(
+                x: group.Key, y: "gatherer"));
+        (gatherers.Heading, gatherers.Rows.Single().Id).ShouldBe(expected: ("Gatherers · 1", "survivor-03"));
+        after.Detail.ShouldNotBeNull().Reason.ShouldNotBeNull().ShouldStartWith(
+                expected: "Survivor 3: job set to Gatherer.");
+        after.FeedbackId.ShouldBe(expected: "camp.success.job");
+    }
+
+    /// <summary>
+    /// UA-8: six groups in fixed order; zero-count job groups keep their heading; controlled only in the sixth.
+    /// </summary>
+    [Fact]
+    public void PeopleRoster_Groups_ListFiveJobsAndControlled()
+    {
+        FoundationRunReadback readback = PeopleReadback(people:
+        [
+            Person(id: "survivor-01", ordinal: 1, role: "gatherer", slot: 2), Person(id: "survivor-02", ordinal: 2),
+            Person(id: "survivor-03", ordinal: 3, role: "hunter", activity: "Hunting"),
+        ]);
+        Roster.View view = new Roster().Build(copy: English(), readback: readback, epoch: BaseEpoch(),
+                survivor: Owner, result: null, inFlight: null, now: 0);
+        view.Groups.Select(selector: group => (group.Key, group.Heading, group.Rows.Length)).ShouldBe(expected:
+        [
+            ("unassigned", "Unassigned · 1", 1), ("gatherer", "Gatherers · 0", 0), ("hunter", "Hunters · 1", 1),
+            ("melee-warrior", "Melee warriors · 0", 0), ("warrior-archer", "Warrior archers · 0", 0),
+            ("controlled", "Controlled by players · 1", 1),
+        ]);
+        Roster.Row controlled = view.Groups[5].Rows.Single();
+        (controlled.Id, controlled.Activity).ShouldBe(expected: ("survivor-01", "Controlled by P2"));
+        (view.Empty.ShouldNotBeNull().Heading, view.Empty.Body).ShouldBe(expected: ("No survivor selected.",
+                "Select a survivor to see their job, activity and job prices."));
+    }
+
+    /// <summary>
+    /// UA-8, Pitfall 8: 100 survivors sort by invariant-culture label, then ordinal ID, whatever the input order; the
+    /// selection is kept by ID, and a selected survivor who leaves shows the access line with the remembered label.
+    /// </summary>
+    [Fact]
+    public void PeopleRoster_Order_NameThenStableId()
+    {
+        FoundationCampCopy copy = English();
+        object[] people = [.. Enumerable.Range(start: 1, count: 100).Select(selector: ordinal => Person(
+                id: RunPopulation.SurvivorId(ordinal: ordinal), ordinal: ordinal))];
+        string[] expected = [.. Enumerable.Range(start: 1, count: 100).Select(selector: ordinal => (label: copy
+                .SurvivorName(ordinal: ordinal), id: RunPopulation.SurvivorId(ordinal: ordinal))).Order(
+                        comparer: Comparer<(string label, string id)>.Create(comparison: (left, right) =>
+                                Roster.Order(left: left, right: right))).Select(selector: entry => entry.id)];
+        var roster = new Roster();
+        roster.Select(id: "survivor-05");
+        foreach (object[] input in new[] { people, [.. Enumerable.Reverse(source: people)], Shuffled(rows: people) })
+        {
+            Roster.View view = roster.Build(copy: copy, readback: PeopleReadback(people: input), epoch: BaseEpoch(),
+                    survivor: Owner, result: null, inFlight: null, now: 0);
+            view.Groups[0].Rows.Select(selector: row => row.Id).ShouldBe(expected: expected);
+            view.Detail.ShouldNotBeNull().Id.ShouldBe(expected: "survivor-05");
+            Row(view: view, id: "survivor-100").Label.ShouldBe(expected: "Survivor 100");
+        }
+
+        Roster.View gone = roster.Build(copy: copy, readback: PeopleReadback(people: [.. people.Where(
+                predicate: (_, index) => index != 4)]), epoch: BaseEpoch(), survivor: Owner, result: null,
+                inFlight: null, now: 0);
+        (gone.Detail, gone.Empty.ShouldNotBeNull().Heading, roster.Selected).ShouldBe(expected: (null,
+                "Survivor 5 is no longer in the camp. Choose another survivor.", null));
+    }
+
+    /// <summary>
+    /// B-15, UIC-14: the header shows the host's blocking rule (fireside above its limit in emphasis, tier 2 and 3
+    /// limits, population) or the eligible note; an unknown status disables Buy recruit; missing data fails closed.
+    /// </summary>
+    [Fact]
+    public void PeopleHeader_Status_ShowsBlockingReason()
+    {
+        FoundationCampCopy copy = English();
+        Roster.Header Head(string status, long? fireside, long limit, long population = 8, long cap = 100,
+                bool recruit = true)
+        {
+            return new Roster().Build(copy: copy, readback: PeopleReadback(people: [Person(id: "survivor-02",
+                    ordinal: 2)], recruit: recruit ? status : null, fireside: fireside, limit: limit,
+                    population: population, cap: cap), epoch: BaseEpoch(), survivor: Owner, result: null,
+                    inFlight: null, now: 0).Header;
+        }
+
+        Roster.Header over = Head(status: "FiresideFull", fireside: 9, limit: 8);
+        string full9 = "Fireside full (9 / 8). Complete a main building upgrade or give a survivor a job "
+                + "to free a place.";
+        (over.FiresideOver, over.RecruitEnabled, over.Fireside, over.Reason).ShouldBe(expected: (true, false,
+                "Fireside 9 / 8", full9));
+        Head(status: "Accepted", fireside: 11, limit: 12).Fireside.ShouldBe(expected: "Fireside 11 / 12");
+        Head(status: "FiresideFull", fireside: 16, limit: 16).FiresideOver.ShouldBeFalse();
+        Roster.Header full = Head(status: "PopulationLimit", fireside: 3, limit: 8, population: 100, cap: 100);
+        (full.Population, full.Reason).ShouldBe(expected: ("Population 100 / 100",
+                "Camp population limit reached (100 / 100)."));
+        Roster.Header eligible = Head(status: "Accepted", fireside: 7, limit: 8);
+        (eligible.RecruitEnabled, eligible.Reason).ShouldBe(expected: (true,
+                "Recruits arrive unassigned with a shirt, trousers and boots."));
+        Roster.Header unknown = Head(status: "Rejected", fireside: 7, limit: 8);
+        (unknown.RecruitEnabled, unknown.Reason).ShouldBe(expected: (false,
+                "Camp unavailable. Reopen it to try again."));
+        Should.Throw<InvalidDataException>(actual: () => Head(status: "Accepted", fireside: null, limit: 8))
+                .Message.ShouldStartWith(expected: "CAMP_ROSTER_SCOPE");
+        Should.Throw<InvalidDataException>(actual: () => Head(status: "Accepted", fireside: 7, limit: 8,
+                recruit: false)).Message.ShouldStartWith(expected: "CAMP_ROSTER_SCOPE");
+    }
+
+    /// <summary>
+    /// D-08, UIC-13: a controlled survivor and an away survivor keep every price and requirement visible with every
+    /// button disabled and the live reason; the away survivor's buttons enable again once it is back.
+    /// </summary>
+    [Fact]
+    public void PeopleDetail_AwayOrControlled_DisablesJobsWithLiveReason()
+    {
+        FoundationCampCopy copy = English();
+        (FoundationCoordinator solo, FoundationSession session, long _) = OpenSolo();
+        _ = Phase07RecruitTests.Fund(session: session, amount: 50);
+        solo.Update(elapsedMilliseconds: 0);
+        var roster = new Roster();
+        roster.Select(id: Owner);
+        Roster.Detail owner = Detail(roster: roster, solo: solo, copy: copy);
+        (owner.Status, owner.Reason).ShouldBe(expected: ("Controlled by P1",
+                "Controlled by P1. Player-controlled survivors cannot change jobs."));
+        owner.Jobs.ShouldAllBe(elementPredicate: job => !job.Enabled && job.Note == null);
+        roster.Select(id: "survivor-03");
+        long home = Phase06MeleeTests.Survivor(session: session, id: "survivor-03").PositionSubunits;
+        Phase07RecruitTests.Place(session: session, id: "survivor-03", position: home + 6000);
+        solo.Update(elapsedMilliseconds: 0);
+        Roster.Detail away = Detail(roster: roster, solo: solo, copy: copy);
+        (away.Status, away.Reason).ShouldBe(expected: ("Job: Unassigned · Away",
+                "Survivor 3 must return to the main building to change jobs."));
+        away.Jobs.Select(selector: job => (job.Text, job.Enabled, job.Requirement)).Skip(count: 1).ShouldBe(expected:
+        [
+            ("Gatherer · 8 money", false, "No tool required"), ("Hunter · 15 money", false,
+                "Needs a usable bow and arrows"), ("Melee warrior · 15 money", false,
+                "Needs a usable one-handed melee weapon"), ("Warrior archer · 15 money", false,
+                "Needs a usable bow and arrows"),
+        ]);
+        Phase07RecruitTests.Place(session: session, id: "survivor-03", position: home);
+        solo.Update(elapsedMilliseconds: 0);
+        Roster.Detail back = Detail(roster: roster, solo: solo, copy: copy);
+        (back.Reason, back.Jobs[1].Enabled, back.Jobs[2].Enabled).ShouldBe(expected: (null, true, true));
+    }
+
+    /// <summary>
+    /// Per-row blocks sit next to their button (the fireside note names the survivor), a survivor waiting for
+    /// equipment shows the waiting detail, and a survivor without job rows yet shows the opening line without failing.
+    /// </summary>
+    [Fact]
+    public void PeopleDetail_RowStatus_ExplainsEachJob()
+    {
+        FoundationCampCopy copy = English();
+        FoundationRunReadback readback = PeopleReadback(people:
+        [
+            Person(id: "survivor-04", ordinal: 4, role: "gatherer"),
+            Person(id: "survivor-05", ordinal: 5, role: "hunter", activity: "WaitingForEquipment"),
+            Person(id: "survivor-06", ordinal: 6),
+        ], fireside: 8, limit: 8, roles:
+        [
+            RoleRow(survivor: "survivor-04", role: "unassigned", price: 5, status: "FiresideFull"),
+            RoleRow(survivor: "survivor-04", role: "gatherer", price: 0, status: "NotEligible"),
+            RoleRow(survivor: "survivor-05", role: "hunter", price: 0, status: "NotEligible"),
+            RoleRow(survivor: "survivor-05", role: "gatherer", price: 8, status: "Accepted"),
+        ]);
+        var roster = new Roster();
+        roster.Select(id: "survivor-04");
+        Roster.Detail gatherer = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
+                result: null, inFlight: null, now: 0).Detail.ShouldNotBeNull();
+        string note = "Fireside full (8 / 8). Unassigning Survivor 4 would exceed the fireside places.";
+        (gatherer.Jobs[0].Text, gatherer.Jobs[0].Enabled, gatherer.Jobs[0].Note).ShouldBe(expected: (
+                "Unassigned · 5 money", false, note));
+        roster.Select(id: "survivor-05");
+        Roster.Detail waiting = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
+                result: null, inFlight: null, now: 0).Detail.ShouldNotBeNull();
+        (waiting.Activity, waiting.Reason, waiting.Jobs[1].Enabled).ShouldBe(expected: ("Waiting for equipment",
+                "Waiting for equipment: a usable bow and arrows in the stash.", true));
+        roster.Select(id: "survivor-06");
+        Roster.Detail opening = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
+                result: null, inFlight: null, now: 0).Detail.ShouldNotBeNull();
+        opening.Reason.ShouldBe(expected: "Opening camp…");
+        opening.Jobs.Select(selector: job => (job.Text, job.Enabled)).ShouldBe(expected:
+        [
+            ("Unassigned · Current job", false), ("Gatherer", false), ("Hunter", false), ("Melee warrior", false),
+            ("Warrior archer", false),
+        ]);
+    }
+
+    /// <summary>
+    /// Every committed activity kind maps to its catalog row; gathering names the plant's food, sites are numbered by
+    /// distance within kind and side, guarding without a wall is the main refuge, and unresolvable targets fail closed.
+    /// </summary>
+    [Fact]
+    public void PeopleActivity_Kinds_UseCatalogText()
+    {
+        FoundationCampCopy copy = English();
+        object[] sites =
+        [
+            Site(id: "main", kind: "Main", side: "Center", x: 0),
+            Site(id: "right.wall.2", kind: "Wall", side: "Right", x: 40),
+            Site(id: "right.wall.1", kind: "Wall", side: "Right", x: 20),
+            Site(id: "left.wall.1", kind: "Wall", side: "Left", x: -10),
+        ];
+        object[] plants = [new { Id = "left.berry.1", Food = "IT-08", X = -5, Stock = 3 }];
+        JsonElement world = World(people: [], sites: sites, plants: plants);
+        string Text(string activity, string? target = null)
+        {
+            return Roster.Activity(copy: copy, person: new Roster.Person(id: "survivor-02", ordinal: 2,
+                    role: "unassigned", activity: activity, targetId: target, reason: null, atMainBuilding: true,
+                    controllerSlot: null), world: world);
+        }
+
+        string[] targeted = ["Gathering", "Building", "Repairing", "Guarding"];
+        foreach (string kind in FoundationCampProtocol.Activities.Except(second: targeted,
+                comparer: StringComparer.Ordinal))
+        {
+            Text(activity: kind).ShouldBe(expected: copy.Text(id: ActivityRow(kind: kind)), customMessage: kind);
+        }
+
+        FoundationCampProtocol.Activities.Length.ShouldBe(expected: 19);
+        (string kind, string? target, string text)[] targets =
+        [
+            ("Gathering", "left.berry.1", "Gathering Berries"), ("Gathering", "IT-10", "Gathering Meat"),
+            ("Building", "right.wall.2", "Building Wall 2 (right)"), ("Repairing", "left.wall.1",
+                "Repairing Wall 1 (left)"), ("Guarding", null, "Guarding the main refuge"),
+            ("Guarding", "main", "Guarding the main refuge"), ("Guarding", "right.wall.1", "Guarding Wall 1 (right)"),
+        ];
+        foreach ((string kind, string? target, string text) in targets)
+        {
+            Text(activity: kind, target: target).ShouldBe(expected: text, customMessage: kind);
+        }
+
+        (string kind, string? target)[] unresolvable =
+        [
+            ("Gathering", "nowhere"), ("Gathering", null), ("Building", null), ("Repairing", "gone.site"),
+            ("Guarding", "gone.site"),
+        ];
+        foreach ((string kind, string? target) in unresolvable)
+        {
+            Should.Throw<InvalidDataException>(actual: () => Text(activity: kind, target: target)).Message
+                    .ShouldStartWith(expected: "CAMP_ROSTER_TARGET", customMessage: kind);
+        }
+    }
+
+    /// <summary>
+    /// UA-12: a rejected recruit or job change states the action, the current reason with one full stop and No money
+    /// was spent; an unmapped status uses the unavailable reason; a rejection stays until the next interaction.
+    /// </summary>
+    [Fact]
+    public void PeopleRejection_Status_StatesNoMoneySpent()
+    {
+        FoundationCampCopy copy = English();
+        FoundationRunReadback readback = PeopleReadback(people: [Person(id: "survivor-02", ordinal: 2)],
+                recruit: "FiresideFull", fireside: 8, limit: 8);
+        Model model = OpenModel(epoch: BaseEpoch(), tab: Model.Tab.People);
+        Model.Outcome recruit = model.Track(tab: Model.Tab.People, terms: new Model.Terms(kind: "camp-recruit",
+                request: JsonSerializer.SerializeToElement(value: new { Price = 12 }), subject: Owner, quantity: 1,
+                price: 12), receipt: (1, "FiresideFull"), watermark: 0, now: 0).ShouldNotBeNull();
+        var roster = new Roster();
+        string reason = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
+                result: recruit, inFlight: null, now: 0).Header.Reason;
+        reason.ShouldStartWith(expected: "Recruitment not completed: Fireside full (8 / 8). Complete a main building "
+                + "upgrade or give a survivor a job to free a place. No money was spent.");
+        reason.ShouldNotContain(expected: "..");
+        model.Result(tab: Model.Tab.People, now: 600_000).ShouldBe(expected: recruit);
+        model.Dismiss(tab: Model.Tab.People);
+        model.Result(tab: Model.Tab.People, now: 600_000).ShouldBeNull();
+        roster.Select(id: "survivor-02");
+        var job = new Model.Outcome(submission: new Model.Submission(sequence: 2, tab: Model.Tab.People,
+                terms: new Model.Terms(kind: "camp-role", request: JsonSerializer.SerializeToElement(value: new
+                {
+                    Survivor = "survivor-02",
+                    Role = "gatherer",
+                    Price = 8,
+                }), subject: "survivor-02/gatherer", quantity: 1, price: 8), watermark: 0), status: "Rejected", at: 0);
+        Roster.View view = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
+                result: job, inFlight: null, now: 0);
+        (view.Detail.ShouldNotBeNull().Reason, view.FeedbackId).ShouldBe(expected: ("Job change not completed: "
+                + "Camp unavailable. Reopen it to try again. No money was spent.\nOpening camp…",
+                "camp.error.not-completed"));
+    }
+
+    /// <summary>
+    /// The job table follows jobs.json order and requirements, and every roster row formats in both catalogs.
+    /// </summary>
+    [Fact]
+    public void CampRoles_PackagedJobs_MatchRequirementTable()
+    {
+        using var jobs = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/config/jobs.json")));
+        JsonElement[] roles = [.. jobs.RootElement.GetProperty(propertyName: "roles").EnumerateArray()];
+        Roster.Roles.Select(selector: role => role.Id).ShouldBe(expected: roles.Select(selector: role =>
+                role.GetProperty(propertyName: "roleId").GetString()));
+        foreach ((Roster.Role role, JsonElement config) in Roster.Roles.Zip(second: roles))
+        {
+            string[] items = [.. config.GetProperty(propertyName: "requiredItems").EnumerateArray().Select(
+                    selector: item => item.GetString() ?? "")];
+            string expected = items.Length == 0 ? "camp.people.requirement.none" : items.Contains(value: "IT-07")
+                    ? "camp.people.requirement.bow" : items.All(predicate: item => item is "IT-03" or "IT-04"
+                            or "IT-05" or "IT-06") ? "camp.people.requirement.melee" : "unmapped";
+            role.Requirement.ShouldBe(expected: expected, customMessage: role.Id);
+        }
+
+        Resolves(ids: Roster.CopyIds);
+    }
+
+    /// <summary>
+    /// E153 (R24): with every stash food sold through the quote, Food sales lists all three foods at 0 with the
+    /// empty heading and body and Berries selected at 0 with every control disabled; People shows all job groups and
+    /// the empty detail; disabled Sell and Buy recruit build no request, and the world keeps advancing.
+    /// </summary>
+    [Fact]
+    public void Phase07_E153_EmptyTabsExplainAndStayLive()
+    {
+        FoundationCampCopy copy = English();
+        (FoundationCoordinator solo, FoundationSession session, long epoch) = OpenSolo();
+        var quote = new Quote();
+        foreach (string sold in new[] { "IT-10", "IT-09", "IT-08" })
+        {
+            Quote.Stock stock = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+            quote.Observe(stock: stock);
+            quote.Select(food: sold);
+            quote.Max();
+            Model.Terms terms = quote.Terms(stock: stock).ShouldNotBeNull();
+            solo.SubmitRunAction(kind: terms.Kind, request: terms.Request).ShouldNotBeNull().status
+                    .ShouldBe(expected: "Accepted");
+            quote.Sold();
+            solo.Update(elapsedMilliseconds: 0);
+        }
+
+        Quote.Stock empty = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        quote.Observe(stock: empty);
+        Quote.View food = quote.Build(copy: copy, stock: empty, result: null, inFlight: null, now: 0);
+        empty.Lines.Select(selector: line => line.Stock).ShouldBe(expected: [0, 0, 0]);
+        string[] details = ["0 in stash · 1 money each", "0 in stash · 2 money each", "0 in stash · 4 money each"];
+        food.Rows.Select(selector: row => row.Detail).ShouldBe(expected: details);
+        string body = "Deposit berries, fruit or meat in the stash, then sell them here.";
+        (quote.Food, quote.Quantity, food.EmptyHeading, food.EmptyBody, food.Feedback).ShouldBe(expected: ("IT-08", 0,
+                "No food in the shared stash.", body, "No Berries in the stash."));
+        (food.Decrease.Enabled, food.FieldEnabled, food.Increase.Enabled, food.Max.Enabled, food.SellEnabled)
+                .ShouldBe(expected: (false, false, false, false, false));
+        var roster = new Roster();
+        Roster.View people = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(),
+                epoch: epoch, survivor: Owner, result: null, inFlight: null, now: 0);
+        string[] keys = ["unassigned", "gatherer", "hunter", "melee-warrior", "warrior-archer", "controlled"];
+        people.Groups.Select(selector: group => group.Key).ShouldBe(expected: keys);
+        people.Groups.Where(predicate: group => group.Rows.IsEmpty).ShouldAllBe(elementPredicate: group =>
+                group.Heading.EndsWith(value: " · 0", comparisonType: StringComparison.Ordinal));
+        (people.Empty.ShouldNotBeNull().Heading, people.Empty.Body).ShouldBe(expected: ("No survivor selected.",
+                "Select a survivor to see their job, activity and job prices."));
+        long revision = session.Snapshot.Revision;
+        (quote.Terms(stock: empty), Roster.Recruit(view: people)).ShouldBe(expected: (null, null));
+        session.Snapshot.Revision.ShouldBe(expected: revision);
+        long elapsed = Elapsed(coordinator: solo);
+        solo.Update(elapsedMilliseconds: 500);
+        _ = quote.Build(copy: copy, stock: Quote.Read(readback: solo.ReadRunRender(), epoch: epoch)
+                .ShouldNotBeNull(), result: null, inFlight: null, now: 500);
+        _ = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(), epoch: epoch, survivor: Owner,
+                result: null, inFlight: null, now: 500);
+        Elapsed(coordinator: solo).ShouldBe(expected: elapsed + 500);
+    }
+
+    /// <summary>
+    /// E154 (R24): labels keep precomposed and decomposed names byte-for-byte, suffix only ordinally identical names
+    /// in ID order, order stably, and never decide identity; the quantity field keeps only ASCII digits; both tabs
+    /// render the expanded TXT-02 text verbatim.
+    /// </summary>
+    [Fact]
+    public void Phase07_E154_UnicodeLabelsStayVerbatimAndOrdinal()
+    {
+        FoundationCampCopy copy = English();
+        const string Precomposed = "\u00C9lodie";
+        const string Decomposed = "E\u0301lodie";
+        ImmutableArray<string> labels = Roster.Labels(copy: copy, people:
+        [
+            ("survivor-02", Precomposed), ("survivor-01", Decomposed), ("survivor-04", "Jérôme"),
+            ("survivor-03", "Jérôme"),
+        ]);
+        labels.ShouldBe(expected: [Precomposed, Decomposed, "Jérôme · 2", "Jérôme · 1"]);
+        byte[] decomposed = [0x45, 0xCC, 0x81, 0x6C, 0x6F, 0x64, 0x69, 0x65];
+        System.Text.Encoding.UTF8.GetBytes(s: labels[1]).ShouldBe(expected: decomposed);
+        (string, string)[] rows = [(Decomposed, "survivor-01"), (Precomposed, "survivor-02"), ("Jérôme · 1",
+                "survivor-03"), ("Jérôme · 2", "survivor-04"), ("Ana", "survivor-10"), ("Ana", "survivor-09")];
+        var order = Comparer<(string, string)>.Create(comparison: (left, right) => Roster.Order(left: left,
+                right: right));
+        rows.Order(comparer: order).ShouldBe(expected: Enumerable.Reverse(source: rows).Order(comparer: order));
+        rows.Order(comparer: order).First().ShouldBe(expected: ("Ana", "survivor-09"));
+        var roster = new Roster();
+        roster.Select(id: "survivor-02");
+        FoundationRunReadback readback = PeopleReadback(people: [Person(id: "survivor-02", ordinal: 2)],
+                roles: [RoleRow(survivor: "survivor-02", role: "gatherer", price: 0, status: "Accepted")]);
+        Roster.Job(view: roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
+                result: null, inFlight: null, now: 0), role: "gatherer").ShouldNotBeNull().Request
+                .GetProperty(propertyName: "Survivor").GetString().ShouldBe(expected: "survivor-02");
+        var quote = new Quote();
+        quote.Observe(stock: Seeded(money: 0, berries: 10, fruit: 0, meat: 0));
+        foreach ((string typed, string kept, bool valid) in new[]
+        {
+            ("\uFF11", "", false), ("\u0663", "", false), ("+3", "3", true), (" 3", "3", true),
+            ("99999999999", "999999999", false),
+        })
+        {
+            (quote.Type(text: typed), !quote.Invalid).ShouldBe(expected: (kept, valid), customMessage: typed);
+        }
+
+        FoundationCampCopy expanded = Expanded();
+        roster.Build(copy: expanded, readback: readback, epoch: BaseEpoch(), survivor: Owner, result: null,
+                inFlight: null, now: 0).Header.Recruit.ShouldBe(expected: expanded.Format(id: "camp.people.recruit",
+                        arguments: [Argument.Integer(name: "price", value: 12)]));
+        quote.Restore();
+        Quote.Stock stock = Seeded(money: 0, berries: 10, fruit: 0, meat: 0);
+        Argument[] sale =
+        [
+            Argument.Integer(name: "count", value: 3),
+            Argument.Label(name: "food", value: expanded.Text(id: "item.IT-08.name")),
+            Argument.Integer(name: "proceeds", value: 3),
+        ];
+        quote.Build(copy: expanded, stock: stock, result: null, inFlight: null, now: 0).Sell.ShouldBe(
+                expected: expanded.Format(id: "camp.food.sell", arguments: sale));
+    }
+
     /// <summary>Parses the packaged TXT-01 catalog.</summary>
     internal static FoundationCampCopy English()
     {
@@ -384,6 +885,8 @@ public sealed class Phase07CampTabTests
         _ = model.Select(tab: tab);
         return model;
     }
+
+    private const string Owner = "survivor-01";
 
     private static readonly Lazy<FoundationRunReadback> _base = new(valueFactory: () =>
             OpenSolo().solo.ReadRunRender().ShouldNotBeNull());
@@ -462,5 +965,139 @@ public sealed class Phase07CampTabTests
     private static FoundationRunReadback Base()
     {
         return _base.Value;
+    }
+
+    private static long BaseEpoch()
+    {
+        return Base().Views["status"].Epoch;
+    }
+
+    private static long Elapsed(FoundationCoordinator coordinator)
+    {
+        return coordinator.ReadRunRender().ShouldNotBeNull().World.ShouldNotBeNull().GetProperty(
+                propertyName: "Elapsed").GetInt64();
+    }
+
+    private static Roster.Row Row(Roster.View view, string id)
+    {
+        return view.Groups.SelectMany(selector: group => group.Rows).Single(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.Id, y: id));
+    }
+
+    private static Roster.Detail Detail(Roster roster, FoundationCoordinator solo, FoundationCampCopy copy)
+    {
+        return roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(),
+                epoch: solo.LocalRunControl.ShouldNotBeNull().generation, survivor: Owner, result: null,
+                inFlight: null, now: 0).Detail.ShouldNotBeNull();
+    }
+
+    private static object[] Shuffled(object[] rows)
+    {
+        var random = new Random(Seed: 7018);
+        return [.. rows.OrderBy(keySelector: _ => random.Next())];
+    }
+
+    private static string ActivityRow(string kind)
+    {
+        return "camp.activity." + kind switch
+        {
+            "Idle" => "idle",
+            "Returning" => "returning",
+            "Depositing" => "depositing",
+            "WaitingForEquipment" => "waiting-equipment",
+            "CollectingEquipment" => "collecting-equipment",
+            "RestockingFood" => "restocking-food",
+            "RestockingArrows" => "restocking-arrows",
+            "Eating" => "eating",
+            "Hunting" => "hunting",
+            "Delivering" => "delivering",
+            "Hauling" => "hauling",
+            "Clearing" => "clearing",
+            "Fleeing" => "fleeing",
+            "Defending" => "defending",
+            "Retreating" => "retreating",
+            _ => throw new ArgumentOutOfRangeException(paramName: nameof(kind)),
+        };
+    }
+
+    /// <summary>Builds one public People row with 07-05's exact field names.</summary>
+    private static object Person(string id, long ordinal, string role = "unassigned", string activity = "Idle",
+            string? target = null, int? slot = null)
+    {
+        return new
+        {
+            Id = id,
+            Ordinal = ordinal,
+            Role = role,
+            Activity = activity,
+            TargetId = target,
+            Reason = (string?)null,
+            AtMainBuilding = true,
+            ControllerSlot = slot,
+        };
+    }
+
+    private static object RoleRow(string survivor, string role, int price, string status)
+    {
+        return new { Kind = "camp-role", TargetId = survivor + "/" + role, Price = price, Status = status };
+    }
+
+    private static object Site(string id, string kind, string side, long x)
+    {
+        return new
+        {
+            Id = id,
+            Kind = kind,
+            Side = side,
+            X = x,
+            Tier = 1,
+            State = "Completed",
+            Health = (decimal?)null,
+            Maximum = (decimal?)null,
+            Order = (string?)null,
+            OrderTier = (int?)null,
+            WorkDone = (decimal?)null,
+            WorkTotal = (decimal?)null,
+            Workers = 0,
+            Waiting = (string?)null,
+        };
+    }
+
+    private static JsonElement World(object[] people, object[]? sites = null, object[]? plants = null)
+    {
+        return JsonSerializer.SerializeToElement(value: new
+        {
+            People = people,
+            Sites = sites ?? [],
+            Plants = plants ?? [],
+            CampEvents = Array.Empty<object>(),
+        });
+    }
+
+    /// <summary>
+    /// Builds a seeded readback for the People model: the base solo status scope (carried money) and a seeded camp
+    /// scope of the same epoch with 07-05's field names, over a seeded public world.
+    /// </summary>
+    private static FoundationRunReadback PeopleReadback(object[] people, string? recruit = "Accepted",
+            long? fireside = 7, long limit = 8, long population = 8, long cap = 100, object[]? roles = null)
+    {
+        FoundationRunReadback readback = Base();
+        JsonElement header = JsonSerializer.SerializeToElement(value: new
+        {
+            AtMainBuilding = true,
+            StashMoney = 0,
+            Foods = Quote.Foods.Select(selector: food => new { DefinitionId = food.Food, Stock = 0 }),
+            Fireside = fireside,
+            FiresideLimit = limit,
+            Population = population,
+            PopulationCap = cap,
+        });
+        object[] recruitRow = recruit is null ? [] : [new { Kind = "camp-recruit", TargetId = (string?)null,
+            Price = 12, Status = recruit }];
+        ImmutableArray<JsonElement> rows = [.. recruitRow.Concat(second: roles ?? []).Select(selector: row =>
+                JsonSerializer.SerializeToElement(value: row))];
+        var camp = new FoundationRunView(revision: 1, epoch: BaseEpoch(), token: 0, header: header, rows: rows);
+        return new FoundationRunReadback(roster: readback.Roster, world: World(people: people),
+                views: readback.Views.SetItem(key: Model.CampScope, value: camp), feedback: null);
     }
 }
