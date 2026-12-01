@@ -346,6 +346,19 @@
       ]
     },
     {
+      "id": "camp.survivor.name",
+      "text": "Survivor {ordinal} — Extended inspection label: Survivor {ordinal}",
+      "placeholders": {
+        "ordinal": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "category.audio",
       "text": "Audio — Extended inspection label: Audio",
       "placeholders": {},
