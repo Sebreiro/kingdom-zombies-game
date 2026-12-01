@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
@@ -113,6 +115,165 @@ public sealed class Phase07ClearingTests
                 .Select(selector: row => (row.Kind, row.TargetId)).Distinct().Count()
                 .ShouldBe(expected: RunCampActions.Eligibilities(root: Root(session: cleared),
                         actor: Phase06MeleeTests.Survivor(session: cleared)).Length);
+    }
+
+    /// <summary>Three seeded workers clear a bought clearing in ten seconds; only then its site pair opens.</summary>
+    [Fact]
+    public void ClearingWork_SeededWorkers_UnlockTheSitePair()
+    {
+        FoundationSession session = Camp(contactX: -50_000);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 60);
+        Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (RunCamp.Status.Accepted,
+                false));
+        foreach (string worker in Phase07OrderTests.Crew)
+        {
+            Work(session: session, survivorId: worker, clearingId: First, x: -50_000);
+        }
+
+        for (int step = 0; step < 9; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        RunCampTerritory.Clearing working = Clearing(session: session, id: First);
+        working.Cleared.ShouldBeFalse();
+        RunCampSites.Order order = working.Order.ShouldNotBeNull();
+        (order.WorkDone, order.Contributors.Length).ShouldBe(expected: (27m, 3));
+        SiteRow(session: session, id: First).ShouldBe(expected: ("Clearing", "Unbuilt", "Clearing", 1, 27m, 30m, 3));
+        BuildStatus(session: session, site: "left.wall.2", contactX: -75_000)
+                .ShouldBe(expected: RunCamp.Status.TreesBlock);
+        session.Step(elapsedMilliseconds: 1000);
+        RunCampTerritory.Clearing cleared = Clearing(session: session, id: First);
+        (cleared.Cleared, cleared.Order).ShouldBe(expected: (true, null));
+        Phase07OrderTests.OrderEvents(session: session).ShouldBe(expected:
+                [(RunCamp.EventKind.OrderAccepted, First), (RunCamp.EventKind.OrderCompleted, First)]);
+        SiteRow(session: session, id: First).ShouldBe(expected: ("Clearing", "Completed", null, null, null, null, 0));
+        BuildStatus(session: session, site: "left.tower.2", contactX: -71_000)
+                .ShouldBe(expected: RunCamp.Status.Accepted);
+        BuildStatus(session: session, site: "left.wall.2", contactX: -75_000)
+                .ShouldBe(expected: RunCamp.Status.Accepted);
+        Phase07OrderTests.Build(session: session, sequence: 2, site: "left.wall.2", price: 20)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07OrderTests.RoundTrip(session: session);
+    }
+
+    /// <summary>Malformed clearing orders fail restore and keep the previous publication and capture.</summary>
+    [Fact]
+    public void ClearingOrders_MalformedData_RejectAtomically()
+    {
+        FoundationSession session = Camp(contactX: -50_000);
+        SeedOrder(session: session, id: First, paid: 15, workTotal: 30, workDone: 4, tier: 1);
+        byte[] baseline = session.CaptureRunSnapshot();
+        (string problem, Action<JsonObject> edit)[] edits =
+        [
+            ("ORDER_KIND", root => Order(root: root, id: First)["Kind"] = (int)RunCampSites.OrderKind.Construction),
+            ("ORDER_KIND", root => Order(root: root, id: First)["WorkTotal"] = null),
+            ("CLEARING_UNKNOWN", root => Phase07SafetyTests.Clearing(root: root, id: First)["Id"] = "left.clearing.9"),
+            ("CLEARING", root => Phase07SafetyTests.Clearing(root: root, id: First)["Cleared"] = true),
+            ("ORDER", root => Order(root: root, id: First)["WorkDone"] = 31),
+            ("ORDER", root => Order(root: root, id: First)["Contributors"] = new JsonArray("nobody")),
+        ];
+        foreach ((string problem, Action<JsonObject> edit) in edits)
+        {
+            JsonObject changes = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
+            edit(obj: changes);
+            FoundationSession.RunPublication before = Root(session: session);
+            session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: changes.ToJsonString()),
+                    error: out string? error).ShouldBeFalse(customMessage: problem);
+            error.ShouldNotBeNull().ShouldEndWith(expected: "_" + problem, customMessage: error);
+            Root(session: session).ShouldBeSameAs(expected: before);
+            session.CaptureRunSnapshot().ShouldBe(expected: baseline);
+        }
+    }
+
+    /// <summary>Clearing rows report counted workers and why a paid clearing nobody works is waiting.</summary>
+    [Fact]
+    public void ClearingRows_PaidOrder_ReportWorkersAndWaiting()
+    {
+        FoundationSession session = Camp(contactX: -50_000);
+        Waiting(session: session, id: First).ShouldBeNull();
+        SeedOrder(session: session, id: First, paid: 15, workTotal: 30, workDone: 0, tier: 1);
+        Waiting(session: session, id: First).ShouldBe(expected: "Worker");
+        Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
+        session.Step(elapsedMilliseconds: 1000);
+        (Waiting(session: session, id: First), SiteRow(session: session, id: First).workers)
+                .ShouldBe(expected: ((string?)null, 1));
+        FoundationSession night = Camp(contactX: -50_000);
+        SeedOrder(session: night, id: First, paid: 15, workTotal: 30, workDone: 0, tier: 1);
+        Phase07SafetyTests.StepTo(session: night, elapsed: 599_500);
+        Waiting(session: night, id: First).ShouldBe(expected: "Worker");
+        night.Step(elapsedMilliseconds: 1000);
+        Waiting(session: night, id: First).ShouldBe(expected: "Night");
+        FoundationSession danger = Camp(contactX: -50_000);
+        SeedOrder(session: danger, id: First, paid: 15, workTotal: 30, workDone: 0, tier: 1);
+        Phase07SafetyTests.Threat(session: danger, id: "hostile-1",
+                x: Phase07OrderTests.Relative(session: danger, x: -40_000));
+        Waiting(session: danger, id: First).ShouldBe(expected: "Danger");
+        FoundationSession route = Phase07OrderTests.Authored(contactX: RunPopulation.StartingPosition);
+        SeedOrder(session: route, id: "left.clearing.2", paid: 25, workTotal: 45, workDone: 0, tier: 2);
+        Waiting(session: route, id: "left.clearing.2").ShouldBe(expected: "Route");
+    }
+
+    /// <summary>
+    /// Authored starts with no, the first or the first two left portals destroyed decide which outer clearings can be
+    /// bought and which outer site pairs open once cleared; the camp-portal fixture allows the second left clearing.
+    /// </summary>
+    [Fact]
+    public void PortalStates_RepresentativeFixtures_GateOuterPairs()
+    {
+        string[][] states = [[], ["left.portal.1"], ["left.portal.1", "left.portal.2"]];
+        foreach (string[] destroyed in states)
+        {
+            FoundationSession session = Phase07OrderTests.Authored(contactX: -125_000, destroyedPortals: destroyed);
+            _ = Phase07RecruitTests.Fund(session: session, amount: 100);
+            bool second = destroyed.Length >= 1;
+            bool third = destroyed.Length >= 2;
+            Clear(session: session, sequence: 1, site: "left.clearing.2", price: 25).status.ShouldBe(
+                    expected: second ? RunCamp.Status.Accepted : RunCamp.Status.PortalBlocks);
+            Phase07RecruitTests.Place(session: session, id: Phase06MeleeTests.Owner,
+                    position: Phase07OrderTests.Relative(session: session, x: -215_000));
+            Clear(session: session, sequence: 2, site: "left.clearing.3", price: 35).status.ShouldBe(
+                    expected: third ? RunCamp.Status.Accepted : RunCamp.Status.PortalBlocks);
+            List<(string id, long x)> bought = [];
+            if (second)
+            {
+                bought.Add(item: ("left.clearing.2", -125_000));
+            }
+
+            if (third)
+            {
+                bought.Add(item: ("left.clearing.3", -215_000));
+            }
+
+            Finish(session: session, clearings: bought);
+            Clearing(session: session, id: "left.clearing.2").Cleared.ShouldBe(expected: second);
+            Clearing(session: session, id: "left.clearing.3").Cleared.ShouldBe(expected: third);
+            RunCamp.Status inner = second ? RunCamp.Status.Accepted : RunCamp.Status.TreesBlock;
+            RunCamp.Status outer = third ? RunCamp.Status.Accepted : RunCamp.Status.TreesBlock;
+            foreach ((string site, long x, RunCamp.Status expected) in new[]
+                    {
+                        ("left.wall.3", -155_000L, inner), ("left.tower.3", -151_000L, inner),
+                        ("left.wall.4", -245_000L, outer), ("left.tower.4", -241_000L, outer),
+                        ("right.wall.2", 75_000L, RunCamp.Status.TreesBlock),
+                        ("right.tower.2", 71_000L, RunCamp.Status.TreesBlock),
+                    })
+            {
+                BuildStatus(session: session, site: site, contactX: x).ShouldBe(expected: expected,
+                        customMessage: site + " " + destroyed.Length);
+            }
+        }
+
+        var fixture = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host",
+                actorId: "actor", read: Phase06LoadTests.Resource, fixture: "camp-portal");
+        _ = Phase07RecruitTests.Fund(session: fixture, amount: 60);
+        Phase07RecruitTests.Place(session: fixture, id: Phase06MeleeTests.Owner,
+                position: Phase07OrderTests.Relative(session: fixture, x: 125_000));
+        Clear(session: fixture, sequence: 1, site: "right.clearing.2", price: 25).ShouldBe(
+                expected: (RunCamp.Status.PortalBlocks, false));
+        Phase07RecruitTests.Place(session: fixture, id: Phase06MeleeTests.Owner,
+                position: Phase07OrderTests.Relative(session: fixture, x: -125_000));
+        Clear(session: fixture, sequence: 2, site: "left.clearing.2", price: 25).ShouldBe(
+                expected: (RunCamp.Status.Accepted, false));
     }
 
     internal const string First = "left.clearing.1";
@@ -245,6 +406,40 @@ public sealed class Phase07ClearingTests
     internal static bool Same(string? left, string? right)
     {
         return StringComparer.Ordinal.Equals(x: left, y: right);
+    }
+
+    /// <summary>Gets the order object of one clearing in a parsed snapshot.</summary>
+    internal static JsonObject Order(JsonObject root, string id)
+    {
+        return Phase07SafetyTests.Clearing(root: root, id: id)["Order"].ShouldNotBeNull().AsObject();
+    }
+
+    /// <summary>
+    /// Completes bought clearings with one 1 000 ms Step: one Seed leaves each order one worker-second short and gives
+    /// it one Clearing worker at the clearing (survivor-02 onward), which the territory slot reads before the NPC
+    /// policy re-decides.
+    /// </summary>
+    internal static void Finish(FoundationSession session, IReadOnlyList<(string id, long x)> clearings)
+    {
+        if (clearings.Count == 0)
+        {
+            return;
+        }
+
+        long[] positions = [.. clearings.Select(selector: row => Phase07OrderTests.Relative(session: session,
+                x: row.x))];
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            for (int index = 0; index < clearings.Count; index++)
+            {
+                JsonObject order = Order(root: root, id: clearings[index].id);
+                order["WorkDone"] = order["WorkTotal"].ShouldNotBeNull().GetValue<decimal>() - 1;
+                Phase07OrderTests.Work(root: root, survivor: Phase07OrderTests.Crew[index],
+                        position: positions[index], target: clearings[index].id,
+                        kind: RunCampPeople.ActivityKind.Clearing);
+            }
+        });
+        session.Step(elapsedMilliseconds: 1000);
     }
 
     private static int? Number(JsonElement row, string name)

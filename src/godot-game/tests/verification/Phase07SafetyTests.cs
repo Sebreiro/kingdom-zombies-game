@@ -612,7 +612,7 @@ public sealed class Phase07SafetyTests
         RunCampSites.Order kept = Root(session: order).Camp.Territory.Clearings.Single(predicate: row =>
                 Same(left: row.Id, right: "right.clearing.1")).Order.ShouldNotBeNull();
         kept.WorkDone.ShouldBe(expected: 2.5m);
-        kept.Contributors.ShouldBe(expected: [Worker]);
+        kept.Contributors.ShouldBeEmpty(customMessage: "the workers counted in the latest tick; the only one flees");
     }
 
     /// <summary>E088: both host orders of respawn and threat converge; two civilians get one event each.</summary>

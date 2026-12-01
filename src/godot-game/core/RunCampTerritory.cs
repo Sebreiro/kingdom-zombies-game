@@ -172,10 +172,24 @@ internal static class RunCampTerritory
         return checked((dx * dx) + (dy * dy)) <= checked(reachSubunits * reachSubunits);
     }
 
+    /// <summary>
+    /// Runs the clearing order lifecycle of the territory slot over every clearing in ordinal ID order: counted
+    /// Clearing workers accrue exact worker-seconds against the captured work total, the order's contributors become
+    /// the workers counted in this tick, and an order that reaches its total clears the trees once. The slot never
+    /// touches population, inventory, world, combat or resources, so clearing mints nothing and plants stay.
+    /// </summary>
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
+        ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: interval);
-        return candidate;
+        RunCamp.Bundle result = candidate;
+        foreach (string id in candidate.Camp.Territory.Clearings.Select(selector: clearing => clearing.Id)
+                .Order(comparer: StringComparer.Ordinal))
+        {
+            result = Accrue(candidate: result, interval: interval, id: id);
+        }
+
+        return result;
     }
 
     internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
@@ -232,6 +246,10 @@ internal static class RunCampTerritory
             if (clearing.Order is { } order)
             {
                 RunCampSites.ValidOrder(root: root, order: order);
+                RunCamp.Require(valid: order is { Kind: RunCampSites.OrderKind.Clearing, WorkTotal: not null },
+                        problem: "ORDER_KIND");
+                RunCamp.Require(valid: Definition(definitions: root.Definitions, id: clearing.Id) is not null,
+                        problem: "CLEARING_UNKNOWN");
             }
         }
 
@@ -246,13 +264,75 @@ internal static class RunCampTerritory
                 .Select(selector: item => new PortalRow(id: item.Id, x: item.X, active: item.Active))];
     }
 
+    /// <summary>
+    /// Builds the public clearing rows in ordinal ID order: Kind Clearing, State Completed or Unbuilt, the order
+    /// fields and counted workers while ordered, and the waiting reason of an ordered clearing nobody works (D-18).
+    /// </summary>
     internal static ImmutableArray<RunCampSites.Row> ClearingRows(FoundationSession.RunPublication root)
     {
         return [.. root.Camp.Territory.Clearings.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
-                .Select(selector: item => RunCampSites.OrderRow(id: item.Id, kind: RunCampSites.SiteKind.Clearing,
+                .Select(selector: item => new RunCampSites.Row(id: item.Id, kind: RunCampSites.SiteKind.Clearing,
                         side: item.Side, x: item.X, tier: 0,
                         state: item.Cleared ? RunCampSites.SiteState.Completed : RunCampSites.SiteState.Unbuilt,
-                        health: null, order: item.Order))];
+                        health: null, maximum: null, order: item.Order?.Kind, orderTier: item.Order?.TargetTier,
+                        workDone: item.Order?.WorkDone, workTotal: item.Order?.WorkTotal,
+                        workers: item.Order?.Contributors.Length ?? 0,
+                        waiting: Waiting(root: root, clearing: item)))];
+    }
+
+    /// <summary>
+    /// Gets why an ordered clearing waits: null without an order or with a counted worker, otherwise the safety
+    /// refusal of the route from the main building (Night, Route or Danger), otherwise Worker.
+    /// </summary>
+    private static RunCampSites.Waiting? Waiting(FoundationSession.RunPublication root, Clearing clearing)
+    {
+        if (clearing.Order is not { } order || !order.Contributors.IsEmpty)
+        {
+            return null;
+        }
+
+        return RunCampSafety.Permit(camp: root.Camp, world: root.World, fromX: root.World.MainBuilding.X,
+                toX: clearing.X) ?? RunCampSites.Waiting.Worker;
+    }
+
+    /// <summary>
+    /// Accrues one uncleared clearing's Clearing order from its counted workers within the DT-09 extent, capped at
+    /// the captured work total; reaching the total sets Cleared, clears the order and appends one OrderCompleted with
+    /// the clearing ID. Returns the same bundle when nothing changes.
+    /// </summary>
+    private static RunCamp.Bundle Accrue(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
+    {
+        Clearing? clearing = Find(state: candidate.Camp.Territory, id: id);
+        if (clearing is not { Cleared: false, Order: { Kind: RunCampSites.OrderKind.Clearing } order }
+                || order.WorkTotal is not { } total
+                || Definition(definitions: interval.Definitions, id: id) is not { } site)
+        {
+            return candidate;
+        }
+
+        ImmutableArray<string> workers = RunCampSites.Contributors(candidate: candidate,
+                definitions: interval.Definitions, targetId: id, kind: RunCampPeople.ActivityKind.Clearing,
+                x: clearing.X, reachSubunits: ReachSubunits(site: site));
+        decimal done = Math.Min(val1: total, val2: order.WorkDone + (workers.Length
+                * RunCampSites.WorkMilliseconds(candidate: candidate, interval: interval, x: clearing.X) / 1000));
+        if (done != total && done == order.WorkDone && workers.SequenceEqual(second: order.Contributors,
+                comparer: StringComparer.Ordinal))
+        {
+            return candidate;
+        }
+
+        RunCamp camp = candidate.Camp;
+        Clearing next = clearing.WithOrder(order: new RunCampSites.Order(kind: order.Kind,
+                targetTier: order.TargetTier, paid: order.Paid, workTotal: total, workDone: done,
+                contributors: workers, acceptedAt: order.AcceptedAt));
+        if (done == total)
+        {
+            next = new Clearing(id: clearing.Id, side: clearing.Side, x: clearing.X, cleared: true, order: null);
+            camp = camp.WithEvent(kind: RunCamp.EventKind.OrderCompleted, at: interval.Now, subject: id);
+        }
+
+        return candidate.WithCamp(camp: camp.WithTerritory(territory: WithClearing(state: camp.Territory,
+                clearing: next)));
     }
 
     internal sealed record Portal
