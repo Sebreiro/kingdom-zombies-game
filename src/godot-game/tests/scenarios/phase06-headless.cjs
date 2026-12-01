@@ -111,9 +111,10 @@ async function join(state, role) {
 }
 
 async function leaveWorkspace(peer, state, deadline) {
-  if (current(peer)?.inventoryOpen) {
+  if (current(peer)?.inventoryOpen || current(peer)?.campWindow?.Open) {
     await tap(state, peer, key.inventory);
-    await network.waitFor([peer], deadline, () => !current(peer)?.inventoryOpen, 'close native workspace before Quit');
+    await network.waitFor([peer], deadline, () => !current(peer)?.inventoryOpen && !current(peer)?.campWindow?.Open,
+      'close native workspace and camp window before Quit');
   }
   await network.stop(peer, state, deadline);
 }
@@ -477,9 +478,20 @@ async function lanPrivacy(state) {
   assert(Buffer.byteLength(JSON.stringify(back.phase06.World)) > 32768, 'real public state exceeds a single packet');
   assert(Math.abs(back.snapshot.Participants.find(row => row.BindingId === back.bindingId).Actor.PositionSubunits
     - (actor(back).X - back.phase06.World.OriginX)) <= 0.5, 'current roster position travels with its world');
+  const atMain = await observe(state, watcher, row => row.campWindow?.AtMainBuilding === true,
+    'camp scope reports the main building in reach');
   await tap(state, watcher, key.interact);
-  const selector = await observe(state, watcher, settledNearbyWorkspace,
-    'guest opened the nearby selector and installed its equipped storage scopes');
+  const camp = await observe(state, watcher, row => row.campWindow?.Open && row.campWindow.Tab === 'Stash'
+    && row.inventoryOpen && external(row)?.Header.TargetId === stash.TargetId && settledNearbyWorkspace(row),
+  'E at the main building opens the camp window on Stash with the stash selected');
+  await activate(state, watcher, 'InventoryWorkspace/InventoryPanels/CampTab_People');
+  const people = await observe(state, watcher, row => row.campWindow?.Open && row.campWindow.Tab === 'People'
+    && !row.inventoryOpen && !external(row), 'leaving Stash closes the workspace and its stash selection');
+  await activate(state, watcher, 'CampWindow/CampPanels/CampTab_Stash');
+  const selector = await observe(state, watcher, row => row.campWindow?.Open && row.campWindow.Tab === 'Stash'
+    && external(row)?.Header.TargetId === stash.TargetId && settledNearbyWorkspace(row),
+  'returning to Stash preselects the stash');
+  await activate(state, watcher, 'InventoryWorkspace/InventoryPanels/NearbyTarget');
   await activate(state, watcher, 'InventoryWorkspace/InventoryPanels/NextNearbyPage');
   const next = await observe(state, watcher, row => row.phase06.Views.nearby?.Header.Page === 2
     && nearby(row).length > 0 && !reachable(row), 'native next page keeps the bounded authorized target list');
@@ -496,11 +508,13 @@ async function lanPrivacy(state) {
     && reachable(row) && external(row)?.Token === external(pile).Token,
   'return to the reachable stash page preserves the previously selected loot authorization');
   const dense = await checkLooseItems(state, watcher, peers);
+  await activate(state, watcher, 'InventoryWorkspace/InventoryPanels/NearbyTarget');
   await activate(state, watcher, 'InventoryWorkspace/InventoryPanels/NearbyChoices/Rows/NearbyChoice_Stash');
   const selected = await observe(state, watcher, row => external(row)?.Header.TargetId === stash.TargetId
     && row.nearby?.kind === 'Stash', 'actual native choice authorizes the approached stash');
   await tap(state, watcher, key.inventory);
-  await observe(state, watcher, row => !row.inventoryOpen && !external(row), 'native stash selection closed');
+  const closedCamp = await observe(state, watcher, row => !row.inventoryOpen && !external(row)
+    && !row.campWindow?.Open, 'I closes the camp window and its stash selection');
   const guests = peers.slice(1, 3);
   for (const peer of guests) {
     await action(state, peer, 'select', stash, 'Ready');
@@ -542,7 +556,8 @@ async function lanPrivacy(state) {
   const remote = await action(state, guest, 'select', stash, 'AccessLost');
   assert(!external(remote), 'remote stash reveals no rows or token');
   return evidence(state, 'phase06.headless.lan-privacy', peers,
-    {agreement, apart, back, next, pile, returned, dense, selected, views, receipts, corrected, revoked, remote});
+    {agreement, apart, back, atMain, camp, people, selector, next, pile, returned, dense, selected, closedCamp, views,
+      receipts, corrected, revoked, remote});
 }
 
 function settledNearbyWorkspace(row) {
@@ -598,12 +613,13 @@ async function checkLooseItems(state, watcher, peers) {
     && !windowFor(row, bag.Id) && !windowFor(row, opened.pouch.Id),
   'moving the off-page bag to carried equipment revokes both external windows');
   await tap(state, watcher, key.escape);
-  await observe(state, watcher, row => !row.inventoryOpen && !external(row),
+  const escaped = await observe(state, watcher, row => !row.inventoryOpen && !external(row) && !row.campWindow?.Open,
     'one Escape closes the workspace after the transferred bag and descendant have closed');
   await tap(state, watcher, key.interact);
-  await observe(state, watcher, row => row.inventoryOpen && !external(row),
-    'open the nearby inventory selector without the transferred bag context');
-  return {first, opened: opened.contents, second, again, refreshed, moved};
+  const reopened = await observe(state, watcher, row => row.campWindow?.Open && row.campWindow.Tab === 'Stash'
+    && row.inventoryOpen && external(row)?.Header.TargetId === stash.TargetId && !windowFor(row, bag.Id)
+    && !windowFor(row, opened.pouch.Id), 'E reopens the camp on Stash without the transferred bag context');
+  return {first, opened: opened.contents, second, again, refreshed, moved, escaped, reopened};
 }
 
 async function updateLoosePile(state, host, watcher, bagId, pouchId, target) {

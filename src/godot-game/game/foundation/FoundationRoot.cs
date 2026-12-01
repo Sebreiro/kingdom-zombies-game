@@ -427,7 +427,7 @@ public sealed partial class FoundationRoot : Control
                 now: _runtime.NowMilliseconds, visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
         _campAudio.Observe(readback: readback, parent: this);
         Label hint = GetNode<Label>(path: "Hint");
-        hint.Text = _coordinator.WorldHint(instructions: hint.Text);
+        hint.Text = _coordinator.WorldHint(instructions: hint.Text, reach: _camp.ReachHint);
         hint.Visible = _spectator.State.CanDrive && WorkspaceInput?.CapturesWorld != true;
         _coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
     }

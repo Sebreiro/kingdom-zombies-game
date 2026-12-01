@@ -522,6 +522,28 @@ test('WorkspaceLayout_RightAligned_UsesFlowWidth', () => {
   assert.doesNotMatch(sources, /_ = Flow\(/);
 });
 
+// The camp header (07-13, UA-2) right-aligns Close camp and the four tabs from measured Flow widths in the one shared
+// layout helper. The CloseInventory settled-view fixtures in this file stay valid: the own-inventory workspace opened
+// with I still builds Close inventory; only the camp window's Stash tab replaces it with the camp header.
+test('CampHeader_RightAligned_UsesFlowWidth', () => {
+  const directory = path.join(__dirname, '../../game/foundation');
+  const read = name => fs.readFileSync(path.join(directory, name), 'utf8');
+  const layout = read('FoundationCampLayout.cs');
+  const window = read('FoundationCampWindow.cs');
+  const workspace = read('FoundationInventoryWorkspace.Layout.cs');
+  assert.ok(layout.includes('Math.Max(val1: control.Size.X, val2: control.GetCombinedMinimumSize().X)'),
+    'the shared Width rule is the Flow width');
+  for (const [name, source] of [['FoundationCampLayout.cs', layout], ['FoundationCampWindow.cs', window]]) {
+    assert.doesNotMatch(source, /- \w+\.GetCombinedMinimumSize\(\)\.X/, name + ': no right edge from the minimum alone');
+  }
+  assert.match(window, /_layout\.Width\(/, 'the camp header measures with the shared Width');
+  assert.match(window, /using Model = KingdomZombies\.Foundation\.FoundationCampInteraction;/);
+  assert.match(window, /\b(?:FoundationCampInteraction|Model)\.Layout\(/,
+    'the camp header places through the engine-free FoundationCampInteraction.Layout');
+  assert.match(workspace, /private void Flow\(float left, float top, float height, Control\[\] controls\)\s*\{\s*_gateway\.RequireThread\(\);\s*_layout\.Flow\(/,
+    'the workspace Flow delegates to the shared layout');
+});
+
 const escapeKey = 4194305;
 
 // The scripted game applies one D-14 effect per acknowledged Escape press and acknowledges every delivered key.
