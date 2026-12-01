@@ -6,10 +6,10 @@ current_phase: 07
 current_phase_name: Camp economy and development
 current_plan: 0
 status: planning
-stopped_at: "Phase 7 replanned into 32 plans; plan check in progress; next: execute Phase 7"
+stopped_at: "Phase 7 replanned into 32 plans; plan check passed 2026-12-01; next: execute Phase 7"
 last_updated: "2026-12-01T05:50:51.376Z"
 last_activity: 2026-12-01
-last_activity_desc: Phase 7 replanned (D-19) into 32 plans in 11 waves; validation, roadmap and state updated; plan check in progress; next action is executing Phase 7
+last_activity_desc: Phase 7 replanned (D-19) into 32 plans in 11 waves; validation, roadmap and state updated; plan check passed 2026-12-01; next action is executing Phase 7
 state_head: 32e795252c615e7dbeb52c4a5a1d71bafac2a4ca
 progress:
   total_phases: 13
@@ -36,7 +36,7 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 Phase: 07 (Camp economy and development) — PLANNED (replanned)
 Current Plan: 0 (none executed; 07-01 is first)
 Total Plans in Phase: 32
-Status: Phase 7 replanned on 2026-12-01 (D-19) into 32 plans in 11 waves; plan check in progress; next action: execute Phase 7 on feature/07-camp-economy-and-development
+Status: Phase 7 replanned on 2026-12-01 (D-19) into 32 plans in 11 waves; plan check passed 2026-12-01; next action: execute Phase 7 on feature/07-camp-economy-and-development
 Last activity: 2026-12-01 — Phase 7 replanned: 32 plans (07-01–07-32), regenerated 07-VALIDATION, retired 07-COVERAGE, fixed the ROADMAP Phase 7 section (A-16, A-18).
 
 Progress: [█████░░░░░] 46%
@@ -290,7 +290,7 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 ## Session Continuity
 
 Last session: 2026-12-01T05:50:50.472Z
-Stopped at: Phase 7 replanned into 32 plans; plan check in progress; next: execute Phase 7
+Stopped at: Phase 7 replanned into 32 plans; plan check passed 2026-12-01; next: execute Phase 7
 Resume file: None
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.

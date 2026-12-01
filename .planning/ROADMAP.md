@@ -513,7 +513,7 @@ Include the rendered case IDs assigned to Phase 7 in the [asset handoff](phases/
 4. Players purchase tree clearing, three-tier main/wall/tower construction/upgrades, one flat-fee repair to full health, and rebuilding at the last completed tier. Only unassigned workers perform paid work; replacements and interruptions preserve payment/progress, unfinished frames give no completed benefit, and old tiers function during upgrades. Valid building/rebuild/upgrade completion restores full health at the original price/time; an active repair covers further damage without extra charges and closes at full health. Destruction does not refund or revive the structure.
 5. Living completed outer walls define borders and fall back to inner walls/refuge after destruction; civilians flee unsafe work with cargo, fight only when escape is blocked, and stop exterior work at night. Standalone towers field 1/2/3 structural archers and the tier-three main has exactly two one-archer attachments sharing its health, without ordinary survivor population, inventory, or loot.
 
-**Plans:** 32 plans in 11 waves ([outline](phases/07-camp-economy-and-development/07-PLAN-OUTLINE.md)); replanned 2026-12-01 (D-19), plan check in progress
+**Plans:** 32 plans in 11 waves ([outline](phases/07-camp-economy-and-development/07-PLAN-OUTLINE.md)); replanned 2026-12-01 (D-19), plan check passed 2026-12-01
 
 Plans:
 **Wave 1**
@@ -569,16 +569,6 @@ Plans:
 
 **Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 07-31-PLAN.md — Phase-end run, repairs, rendered evidence and PR readiness
-
-**Cross-cutting constraints:** <!-- gsd:generated -->
-- D-09: Fixed People header keeps Buy recruit/carried price/fireside and total counts/blocking reason visible while scrolling.
-- D-12: Recruitment,role,clearing,construction,upgrade,repair,rebuild and sale actions submit directly from explicit priced buttons with current-state/no-charge validation.
-- D-06: People groups the scrollable roster by role with headings/counts and current activity/equipment waiting.
-- D-07: Roster remains visible alongside selected status/roles/prices/gear requirements.
-- D-08: Away/controlled targets retain visible prices/gear but disabled choices with specific live reasons.
-- D-17: Nearby danger/night interruption briefly signals its cause before retreat animation, while People retains current activity/reason.
-- D-15: Nearby paid sites show compact actual work/wait feedback; site panel retains full paid progress/state.
-- D-18: Nearby wait markers remain compact and the site panel displays the specific no-worker/danger/nightfall reason.
 
 **UI hint:** yes
 
