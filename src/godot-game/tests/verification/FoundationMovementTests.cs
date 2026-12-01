@@ -75,16 +75,16 @@ public sealed class FoundationMovementTests
         Should.Throw<ArgumentOutOfRangeException>(actual: () => session.Advance(command: command,
                 elapsedMilliseconds: -1));
         session.Advance(command: command, elapsedMilliseconds: long.MaxValue - session.Actor.ElapsedMilliseconds);
-        session.Actor.PositionSubunits.ShouldBe(expected: -59000);
+        session.Actor.PositionSubunits.ShouldBe(expected: -RunWorld.TravelLimitSubunits);
         session.Actor.ElapsedMilliseconds.ShouldBe(expected: long.MaxValue);
         FoundationActorState end = session.Actor;
         Should.Throw<OverflowException>(actual: () => session.Advance(command: command, elapsedMilliseconds: 1));
         session.Actor.ShouldBeSameAs(expected: end);
         var fresh = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a");
-        fresh.Advance(command: command with { Direction = 1 }, elapsedMilliseconds: 100000);
-        fresh.Actor.PositionSubunits.ShouldBe(expected: 59000);
+        fresh.Advance(command: command with { Direction = 1 }, elapsedMilliseconds: 120000);
+        fresh.Actor.PositionSubunits.ShouldBe(expected: RunWorld.TravelLimitSubunits);
         fresh.Advance(command: command, elapsedMilliseconds: 1000);
-        fresh.Actor.PositionSubunits.ShouldBe(expected: 56000);
+        fresh.Actor.PositionSubunits.ShouldBe(expected: RunWorld.TravelLimitSubunits - 3000);
         fresh.Actor.GroundSubunits.ShouldBe(expected: 0);
         fresh.Actor.ActorId.ShouldBe(expected: "a");
     }

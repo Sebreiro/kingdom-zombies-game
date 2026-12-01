@@ -10,8 +10,14 @@ namespace KingdomZombies.Core;
 /// <summary>Describes detached ground, camp defenses and interaction geometry in signed world coordinates.</summary>
 internal sealed class RunWorld
 {
-    // One world unit is 1,000 foundation subunits (16 authored logical pixels). The authored ground is elevation zero.
+    // One world unit is 1,000 foundation subunits and draws at 16 runtime logical pixels; authored 8 px/u map art
+    // (DT-09, world/map.json) draws at integer scale 2. The authored ground is elevation zero.
     internal const long SubunitsPerUnit = 1000;
+
+    // The DT-09 map edges (±320 u) times SubunitsPerUnit. Every actor travel bound reads this one limit; session
+    // start checks it against the packaged DT-09 edges, and FoundationSpectator keeps a Godot copy pinned by
+    // Phase07WorldTests.
+    internal const long TravelLimitSubunits = 320_000;
     internal const string StashId = "foundation.stash";
 
     internal RunWorld(Point origin, long groundContactSubunits, Point mainBuilding, Ranges ranges,
@@ -166,8 +172,7 @@ internal sealed class RunWorld
 
     private bool CoordinatesValid()
     {
-        const long ActorTravelLimit = 59000;
-        const long OriginLimit = CoordinateLimit - ActorTravelLimit;
+        const long OriginLimit = CoordinateLimit - TravelLimitSubunits;
         return Origin.X is >= -OriginLimit and <= OriginLimit && ValidPoint(point: Origin)
                 && GroundContactSubunits is >= -CoordinateLimit and <= CoordinateLimit
                 && Origin.Y + GroundContactSubunits is >= -CoordinateLimit and <= CoordinateLimit

@@ -116,7 +116,7 @@ internal static class RunLocomotion
     {
         if (velocity != 0)
         {
-            decimal limit = velocity > 0 ? 59000 : -59000;
+            decimal limit = velocity > 0 ? RunWorld.TravelLimitSubunits : -RunWorld.TravelLimitSubunits;
             decimal stop = from + (limit - x) / velocity;
             if (stop < to)
             {
@@ -187,7 +187,7 @@ internal static class RunLocomotion
     {
         decimal duration = current - previous;
         decimal from = survivor.PositionSubunitsExact;
-        decimal limit = direction > 0 ? 59000 - from : from + 59000;
+        decimal limit = direction > 0 ? RunWorld.TravelLimitSubunits - from : from + RunWorld.TravelLimitSubunits;
         decimal moving = direction == 0 ? 0 : Math.Min(val1: duration, val2: limit / speed);
         RunPopulation.Survivor next = Move(survivor: survivor, direction: direction, speed: speed, duration: duration);
         return RunVitals.RestAfterWalk(survivor: next, definitions: definitions, world: world, from: from,
@@ -234,7 +234,7 @@ internal static class RunLocomotion
         return direction == 0 ? survivor : survivor with
         {
             PositionSubunitsExact = Math.Clamp(value: survivor.PositionSubunitsExact + direction * speed * duration,
-                    min: -59000, max: 59000),
+                    min: -RunWorld.TravelLimitSubunits, max: RunWorld.TravelLimitSubunits),
             Facing = direction,
         };
     }

@@ -65,7 +65,8 @@ public sealed class FoundationSnapshot
                 || !ValidId(value: participant.BindingId) || !ValidId(value: actor.PlayerId)
                 || !ValidId(value: actor.ActorId) || string.IsNullOrWhiteSpace(value: participant.Label)
                 || participant.Label.EnumerateRunes().Count() > 256 || participant.Slot is < 1 or > 4
-                || actor.PositionSubunits is < -59000 or > 59000 || actor.Facing is not (-1 or 1)
+                || actor.PositionSubunits is < -RunWorld.TravelLimitSubunits or > RunWorld.TravelLimitSubunits
+                || actor.Facing is not (-1 or 1)
                 || actor.ElapsedMilliseconds < 0)
         {
             throw new InvalidDataException(message: "FOUNDATION_PARTICIPANT");
