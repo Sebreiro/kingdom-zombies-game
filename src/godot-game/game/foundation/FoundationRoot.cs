@@ -187,7 +187,8 @@ public sealed partial class FoundationRoot : Control
                 inventorySlots: _inventory.VisibleSlotCount,
                 nearby: (_inventory.ExternalKind, _inventory.ExternalPage),
                 inventoryDetails: _inventory.FocusDetailsVisible, hud: _hud.Current, spectator: _spectator.State,
-                itemPress: _inventory.LastPress, clock: _hud.Clock, cues: _campAudio.Played);
+                itemPress: _inventory.LastPress, clock: _hud.Clock, cues: _campAudio.Played,
+                camp: _camp.Observation);
         Observe();
     }
 
@@ -423,7 +424,7 @@ public sealed partial class FoundationRoot : Control
         FoundationHud.Project(root: this, snapshot: snapshot, bindingId: _coordinator.BindingId,
                 hosting: _runtime.Hosting, waitingForHost: _coordinator.WaitingForHost, gateway: _gateway);
         _hud.Observe(readback: readback, coordinator: _coordinator, browsing: WorkspaceInput?.CapturesWorld == true,
-                now: _runtime.NowMilliseconds, visible: _spectator.State.CanDrive);
+                now: _runtime.NowMilliseconds, visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
         _campAudio.Observe(readback: readback, parent: this);
         Label hint = GetNode<Label>(path: "Hint");
         hint.Text = _coordinator.WorldHint(instructions: hint.Text);

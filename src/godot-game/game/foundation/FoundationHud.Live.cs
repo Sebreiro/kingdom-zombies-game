@@ -30,10 +30,15 @@ internal sealed partial class FoundationHud
     /// <summary>The camp clock the HUD shows, or null while it is hidden or no phase is scheduled.</summary>
     internal Hud.ClockView? Clock { get; private set; }
 
+    /// <summary>
+    /// Projects the committed HUD state. While a panel captures input, <paramref name="capture"/> names why Open
+    /// inventory is disabled (UIC-12); without one the delivered tooltip stays.
+    /// </summary>
     internal void Observe(FoundationRunReadback? readback, FoundationCoordinator coordinator, bool browsing,
-            long now, bool visible)
+            long now, bool visible, string? capture = null)
     {
         _gateway.RequireThread();
+        _capture = capture;
         if (!visible || coordinator.WaitingForHost || coordinator.LocalRunControl is not { generation: > 0 } control)
         {
             Hide();
@@ -107,6 +112,7 @@ internal sealed partial class FoundationHud
     private Tile? _ammo;
     private readonly Tile?[] _food = new Tile?[4];
     private Button? _openButton;
+    private string? _capture;
     private long _pulseUntil;
     private long _sprintUntil;
     private string _previousSprint = "";
@@ -273,6 +279,9 @@ internal sealed partial class FoundationHud
             }
 
             _openButton.Disabled = browsing;
+            string? reason = browsing ? _capture : null;
+            _openButton.TooltipText = reason ?? "Open inventory (I)";
+            _openButton.AccessibilityDescription = reason ?? "";
         }
     }
 

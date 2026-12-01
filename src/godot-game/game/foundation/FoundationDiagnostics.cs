@@ -54,7 +54,8 @@ internal sealed class FoundationDiagnostics
             (decimal x, decimal y)? attackAim = null, bool inventoryOpen = false, int inventorySlots = 0,
             (string kind, int page)? nearby = null, bool inventoryDetails = false, FoundationHudState? hud = null,
             FoundationSpectator? spectator = null, FoundationInventoryInteraction.ItemPress? itemPress = null,
-            FoundationHudState.ClockView? clock = null, IReadOnlyList<string>? cues = null)
+            FoundationHudState.ClockView? clock = null, IReadOnlyList<string>? cues = null,
+            FoundationCampInteraction.Observation? camp = null)
     {
         string? output = FoundationObservationScope.Directory();
         string? nonce = Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
@@ -101,6 +102,8 @@ internal sealed class FoundationDiagnostics
             campClock = clock is null ? null : new { clock.Day, clock.Night, clock.RemainingMilliseconds,
                 clock.Warning, clock.Text },
             campCues = cues,
+            campWindow = camp is null ? null : new { camp.Open, camp.Tab, camp.Pending, camp.AtMainBuilding,
+                camp.RequestedEpoch },
         });
         File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
                 contents: record + Environment.NewLine);
