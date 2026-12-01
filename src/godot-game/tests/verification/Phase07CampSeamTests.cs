@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
 using Shouldly;
@@ -475,6 +476,89 @@ public sealed class Phase07CampSeamTests
         }
     }
 
+    /// <summary>Every camp kind routes to its handler and reports Unavailable without effect.</summary>
+    [Fact]
+    public void CampSeam_EveryActionKind_ReportsUnavailableWithoutEffect()
+    {
+        FoundationSession session = Phase06MeleeTests.Start();
+        FoundationSession.RunPublication before = Root(session: session);
+        long sequence = 0;
+        foreach (string kind in RunCamp.ActionKinds)
+        {
+            sequence++;
+            Submit(session: session, sequence: sequence, kind: kind)
+                    .ShouldBe(expected: (RunCamp.Status.Unavailable, false), customMessage: kind);
+            Submit(session: session, sequence: sequence, kind: kind)
+                    .ShouldBe(expected: (RunCamp.Status.Unavailable, true), customMessage: kind);
+            Root(session: session).ShouldBeSameAs(expected: before);
+        }
+
+        session.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision);
+        RunCamp.ActionKinds.Length.ShouldBe(expected: 8);
+    }
+
+    /// <summary>Non-object requests and unknown kinds are invalid, and a removed binding has no access.</summary>
+    [Fact]
+    public void CampSeam_InvalidSubmissions_RecordNothing()
+    {
+        FoundationSession session = Phase06MeleeTests.Start();
+        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
+        FoundationSession.RunPublication before = Root(session: session);
+        Submit(session: session, sequence: 1, kind: "camp-sell", request: "[1]")
+                .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
+        Submit(session: session, sequence: 1, kind: "camp-sell", request: "7")
+                .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
+        Receipts(data: session.CaptureRunSnapshot()).Count.ShouldBe(expected: 0);
+        Submit(session: session, sequence: 1, kind: "camp-sell")
+                .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
+        Submit(session: session, sequence: 2, kind: "camp-bogus")
+                .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
+        Submit(session: session, sequence: 2, kind: "camp-sell")
+                .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
+        using var request = JsonDocument.Parse(json: "{}");
+        RunCampActions.Submit(session: session, controller: guest, sequence: 3, kind: "camp-sell",
+                request: request.RootElement).ShouldBe(expected: (RunCamp.Status.AccessLost, false));
+        Root(session: session).ShouldBeSameAs(expected: before);
+        Receipts(data: session.CaptureRunSnapshot()).Count.ShouldBe(expected: 1);
+    }
+
+    /// <summary>The eligibility stubs list one Unavailable row per camp kind in kind order.</summary>
+    [Fact]
+    public void CampSeam_Eligibilities_ListEveryKindUnavailable()
+    {
+        FoundationSession session = Phase06MeleeTests.Start();
+        FoundationSession.RunPublication root = Root(session: session);
+        ImmutableArray<RunCampActions.Eligibility> rows = RunCampActions.Eligibilities(root: root,
+                actor: Phase06MeleeTests.Survivor(session: session));
+        rows.Select(selector: row => row.Kind).ShouldBe(expected: RunCamp.ActionKinds);
+        foreach (RunCampActions.Eligibility row in rows)
+        {
+            row.TargetId.ShouldBeNull();
+            row.Price.ShouldBeNull();
+            row.Status.ShouldBe(expected: RunCamp.Status.Unavailable);
+        }
+    }
+
+    /// <summary>A submitted command's receipt travels through the snapshot and replays after restore.</summary>
+    [Fact]
+    public void CampSeam_SubmittedReceipt_ReplaysAfterRestore()
+    {
+        FoundationSession session = Phase06MeleeTests.Start();
+        Submit(session: session, sequence: 4, kind: "camp-repair")
+                .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
+        byte[] data = session.CaptureRunSnapshot();
+        JsonNode receipt = Receipts(data: data).Single().ShouldNotBeNull();
+        receipt["Kind"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: "camp-repair");
+        receipt["Sequence"].ShouldNotBeNull().GetValue<long>().ShouldBe(expected: 4);
+        FoundationSession restored = Load(data: data);
+        Submit(session: restored, sequence: 4, kind: "camp-repair")
+                .ShouldBe(expected: (RunCamp.Status.Unavailable, true));
+        Submit(session: restored, sequence: 3, kind: "camp-repair")
+                .ShouldBe(expected: (RunCamp.Status.StaleRequest, false));
+        restored.CaptureRunSnapshot().ShouldBe(expected: data);
+    }
+
     internal static FoundationSession.RunPublication Root(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: root => root).ShouldNotBeNull();
@@ -571,6 +655,14 @@ public sealed class Phase07CampSeamTests
     {
         return session.ApplyCampAction(controller: Phase06MeleeTests.Control(), sequence: sequence, kind: kind,
                 prepare: prepare);
+    }
+
+    private static (RunCamp.Status, bool) Submit(FoundationSession session, long sequence, string kind,
+            string request = "{}")
+    {
+        using var document = JsonDocument.Parse(json: request);
+        return RunCampActions.Submit(session: session, controller: Phase06MeleeTests.Control(), sequence: sequence,
+                kind: kind, request: document.RootElement);
     }
 
     private static (RunCamp.Status, bool) Accept(FoundationSession session, long sequence)
