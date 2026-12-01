@@ -1,7 +1,11 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core;
 using KingdomZombies.Foundation;
 using Shouldly;
@@ -82,6 +86,235 @@ public sealed class Phase07ClockTests
                 .ShouldBeNull();
     }
 
+    /// <summary>A run's first step processes day 1's opening dawn once and appends no Dawn event.</summary>
+    [Fact]
+    public void ClockDawn_FirstStep_ProcessesOpeningDawnOnce()
+    {
+        FoundationSession session = Phase06InventoryTests.Start();
+        Clock(session: session).Processed.ShouldBeEmpty();
+        session.Step(elapsedMilliseconds: 0);
+        RunCampClock.State opened = Clock(session: session);
+        opened.Processed.ToArray().ShouldBe(expected: DawnIds(day: 1));
+        (opened.Day, opened.Night).ShouldBe(expected: (1, false));
+        Events(session: session).ShouldBeEmpty();
+        session.Step(elapsedMilliseconds: 1000);
+        Clock(session: session).Processed.ToArray().ShouldBe(expected: DawnIds(day: 1));
+        Events(session: session).ShouldBeEmpty();
+    }
+
+    /// <summary>One long step splits into day 1, night 1 and day 2 segments at the exact boundaries.</summary>
+    [Fact]
+    public void ClockSegments_LongStep_SplitsAtEveryBoundary()
+    {
+        FoundationSession session = Phase06InventoryTests.Start();
+        session.Step(elapsedMilliseconds: 1_000_000);
+        Split(session: session, previous: 0, now: 1_000_000).ShouldBe(expected:
+        [
+            (0, 600_000, 1, false), (600_000, 900_000, 1, true), (900_000, 1_000_000, 2, false),
+        ]);
+        Split(session: session, previous: 1_000_000, now: 1_000_000).ShouldBeEmpty();
+        FoundationSession exact = Phase06InventoryTests.Start();
+        exact.Step(elapsedMilliseconds: 900_000);
+        Split(session: exact, previous: 0, now: 900_000).ShouldBe(expected:
+        [
+            (0, 600_000, 1, false), (600_000, 900_000, 1, true),
+        ]);
+    }
+
+    /// <summary>E001: daylight ends exactly at 600 000 ms and night exactly at 900 000 ms, each once.</summary>
+    [Fact]
+    public void Phase07_E001_PhaseTurnsAtExactBoundaries()
+    {
+        FoundationSession session = Phase06InventoryTests.Start();
+        session.Step(elapsedMilliseconds: 599_999);
+        Turned(session: session, expected: (1, false, 0, 600_000));
+        Events(session: session).ShouldBeEmpty();
+        session.Step(elapsedMilliseconds: 1);
+        Turned(session: session, expected: (1, true, 600_000, 900_000));
+        Events(session: session).ShouldBe(expected: [("Nightfall", 600_000L, "night.1")]);
+        session.Step(elapsedMilliseconds: 299_999);
+        Turned(session: session, expected: (1, true, 600_000, 900_000));
+        Dawns(session: session).ShouldBeEmpty();
+        session.Step(elapsedMilliseconds: 1);
+        Turned(session: session, expected: (2, false, 900_000, 1_500_000));
+        Events(session: session).ShouldBe(expected: [("Dawn", 900_000L, "dawn.2")]);
+        Clock(session: session).Processed.ToArray().ShouldBe(expected: DawnIds(day: 2));
+    }
+
+    /// <summary>E002: one step, a hundred even steps and steps around each boundary reach one clock state.</summary>
+    [Fact]
+    public void Phase07_E002_SplitStepsMatchOneStep()
+    {
+        FoundationSession whole = Phase06InventoryTests.Start();
+        whole.Step(elapsedMilliseconds: 1_000_000);
+        FoundationSession even = Phase06InventoryTests.Start();
+        for (int step = 0; step < 100; step++)
+        {
+            even.Step(elapsedMilliseconds: 10_000);
+        }
+
+        FoundationSession uneven = Phase06InventoryTests.Start();
+        long elapsed = 0;
+        foreach (long at in new long[] { 599_999, 600_000, 600_001, 899_999, 900_000, 900_001, 1_000_000 })
+        {
+            uneven.Step(elapsedMilliseconds: at - elapsed);
+            elapsed = at;
+        }
+
+        string expected = State(session: whole);
+        expected.ShouldBe(expected: "2|False|900000|1500000|" + string.Join(separator: ",", value: DawnIds(day: 2)));
+        State(session: even).ShouldBe(expected: expected);
+        State(session: uneven).ShouldBe(expected: expected);
+        RunCampClock.State clock = Clock(session: whole);
+        (1_000_000 - clock.PhaseStartedAt, clock.PhaseEndsAt - clock.PhaseStartedAt).ShouldBe(
+                expected: (100_000L, (long?)600_000));
+        FoundationSession fractional = Phase06InventoryTests.Configured(oldValue: "\"daylightSeconds\": 600",
+                newValue: "\"daylightSeconds\": 0.0015", config: TimePath);
+        RunCampClock.Duration(definitions: fractional.Definitions, night: false).ShouldBe(expected: 2);
+        fractional.Step(elapsedMilliseconds: 1);
+        Header(session: fractional).ShouldBe(expected: (1, false, 0L, (long?)2));
+        fractional.Step(elapsedMilliseconds: 1);
+        Header(session: fractional).ShouldBe(expected: (1, true, 2L, (long?)300_002));
+    }
+
+    /// <summary>E003: a restore is never a dawn, and a dawn already processed never replays after a restore.</summary>
+    [Fact]
+    public void Phase07_E003_RestoredClockNeverReplaysDawn()
+    {
+        FoundationSession session = Phase06InventoryTests.Start();
+        session.Step(elapsedMilliseconds: 899_999);
+        FoundationSession restored = Phase07CampSeamTests.Load(data: session.CaptureRunSnapshot());
+        Dawns(session: restored).ShouldBeEmpty();
+        Clock(session: restored).Processed.ToArray().ShouldBe(expected: DawnIds(day: 1));
+        restored.Step(elapsedMilliseconds: 1);
+        Dawns(session: restored).ShouldBe(expected: [900_000L]);
+        Clock(session: restored).Processed.ToArray().ShouldBe(expected: DawnIds(day: 2));
+        byte[] after = restored.CaptureRunSnapshot();
+        FoundationSession again = Phase07CampSeamTests.Load(data: after);
+        again.CaptureRunSnapshot().ShouldBe(expected: after);
+        again.Step(elapsedMilliseconds: 1);
+        Dawns(session: again).ShouldBe(expected: [900_000L]);
+        Clock(session: again).Processed.ToArray().ShouldBe(expected: DawnIds(day: 2));
+        Clock(session: again).Day.ShouldBe(expected: 2);
+        RunCampClock.State clock = Clock(session: again);
+        (string kind, long at, string subject)[] events = Events(session: again);
+        again.TryReplaceRunWorld(candidate: Phase07CampSeamTests.Root(session: again).World).ShouldBeTrue();
+        Clock(session: again).ShouldBeSameAs(expected: clock);
+        Events(session: again).ShouldBe(expected: events);
+    }
+
+    /// <summary>E004: an open guest camp request and a guest command neither pause nor advance the clock.</summary>
+    [Fact]
+    public void Phase07_E004_PeersConvergeOnOneHostClock()
+    {
+        Func<string, int, byte[]?> read = Read(edits:
+        [
+            (TimePath, "\"daylightSeconds\": 600", "\"daylightSeconds\": 2"),
+            (TimePath, "\"nightSeconds\": 300", "\"nightSeconds\": 1"),
+        ]);
+        var room = new Phase06PublicationTests.Room(read: read);
+        FoundationCoordinator second = room.Join(sender: 2);
+        FoundationCoordinator third = room.Join(sender: 3);
+        second.RequestRunCamp(open: true).ShouldBeTrue();
+        _ = third.SubmitRunAction(kind: "camp-build", request: JsonSerializer.SerializeToElement(value: new object()));
+        FoundationSession host = Phase06PublicationTests.Session(coordinator: room.Host);
+        var solo = FoundationSession.CreateFromResources(sessionId: "solo", playerId: "host",
+                actorId: "host-wire", read: read);
+        solo.Step(elapsedMilliseconds: Phase07CampSeamTests.Root(session: host).ElapsedMilliseconds);
+        Dictionary<long, string> published = [];
+        for (int step = 0; step < 10; step++)
+        {
+            room.Exchange(sender: 2, guest: second, elapsed: step < 8 ? 500 : 0);
+            solo.Step(elapsedMilliseconds: step < 8 ? 500 : 0);
+            Publish(published: published, session: host);
+            room.Exchange(sender: 3, guest: third);
+            Publish(published: published, session: host);
+        }
+
+        Phase07CampSeamTests.Root(session: host).ElapsedMilliseconds.ShouldBe(expected: 4000);
+        Header(session: host).ShouldBe(expected: (2, false, 3000L, (long?)5000));
+        Events(session: host).ShouldBe(expected: [("Nightfall", 2000L, "night.1"), ("Dawn", 3000L, "dawn.2")]);
+        State(session: solo).ShouldBe(expected: State(session: host));
+        foreach (FoundationCoordinator guest in new[] { second, third })
+        {
+            FoundationRunReadback readback = guest.ReadRunRender().ShouldNotBeNull();
+            JsonElement world = readback.World.ShouldNotBeNull();
+            world.GetProperty(propertyName: "Elapsed").GetInt64().ShouldBe(expected: 4000);
+            ClockText(world: world).ShouldBe(expected: published[readback.Roster.Revision]);
+            ClockText(world: world).ShouldBe(expected: ClockText(world: World(session: host)));
+        }
+    }
+
+    /// <summary>E165: a dawn over an empty, wildlife-free camp records identities and changes nothing else.</summary>
+    [Fact]
+    public void Phase07_E165_EmptyDawnRecordsIdentitiesOnly()
+    {
+        var session = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host",
+                actorId: "host-wire", read: Read(edits:
+                [
+                    ("content/config/run.json", "\"livingWildlifeCap\": 24,", "\"livingWildlifeCap\": 0,"),
+                    ("content/config/food-wildlife.json", "\"livingCap\": 24,", "\"livingCap\": 0,"),
+                ]));
+        session.Definitions.Camp.Opening.LivingWildlifeCap.ShouldBe(expected: 0);
+        session.Step(elapsedMilliseconds: 1000);
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        long elapsed = root.ElapsedMilliseconds;
+        RunCamp camp = root.Camp.WithResources(resources: root.Camp.Resources.WithPlants(plants: []))
+                .WithClock(clock: new RunCampClock.State(day: 1, night: true, phaseStartedAt: elapsed,
+                        phaseEndsAt: elapsed + 1, processed: root.Camp.Clock.Processed));
+        RunCamp.Bundle result = RunCampClock.Advance(candidate: new RunCamp.Bundle(camp: camp,
+                population: root.Population, inventory: root.Inventory, world: root.World, combat: root.Combat),
+                interval: new RunCamp.Interval(previous: elapsed, now: elapsed + 1, definitions: root.Definitions));
+        result.Camp.Clock.Processed.ToArray().ShouldBe(expected: DawnIds(day: 2));
+        (result.Camp.Clock.Day, result.Camp.Clock.Night).ShouldBe(expected: (2, false));
+        result.Camp.Events.Skip(count: camp.Events.Length).Select(selector: item => (item.Kind, item.At, item.Subject))
+                .ShouldBe(expected: [(RunCamp.EventKind.Dawn, elapsed + 1, "dawn.2")]);
+        result.Inventory.Items.Select(selector: item => (item.Id, item.Quantity)).ShouldBe(
+                expected: root.Inventory.Items.Select(selector: item => (item.Id, item.Quantity)));
+        result.Population.Survivors.Select(selector: item => item.Id).ShouldBe(
+                expected: root.Population.Survivors.Select(selector: item => item.Id));
+        result.World.Defenses.ShouldBe(expected: root.World.Defenses);
+        result.World.Hostiles.ShouldBe(expected: root.World.Hostiles);
+        result.Camp.Resources.Plants.ShouldBeEmpty();
+        result.Camp.Resources.Animals.ToArray().ShouldBe(expected: [.. camp.Resources.Animals]);
+    }
+
+    /// <summary>E166: dawn events follow the authored order, and a partial restore completes only the rest.</summary>
+    [Fact]
+    public void Phase07_E166_DawnEventsFollowSourceOrder()
+    {
+        FoundationSession session = Phase06InventoryTests.Start();
+        Outstanding(session: session).ShouldBe(expected: Ids(day: 1, events: [.. RunCampDefinitions.KnownDawnEvents]));
+        string[] reordered =
+        [
+            "advance-day", "introduce-wildlife", "refill-plants", "autosave", "update-stage",
+            "retreat-eligible-zombies",
+        ];
+        FoundationSession configured = Phase06InventoryTests.Configured(
+                oldValue: EventsLine(events: [.. RunCampDefinitions.KnownDawnEvents]),
+                newValue: EventsLine(events: reordered), config: TimePath);
+        Outstanding(session: configured).ShouldBe(expected: Ids(day: 1, events: reordered));
+        session.Step(elapsedMilliseconds: 900_000);
+        byte[] full = session.CaptureRunSnapshot();
+        JsonObject edited = JsonNode.Parse(utf8Json: full).ShouldNotBeNull().AsObject();
+        Phase07CampSeamTests.Section(root: edited, name: "Clock")["Processed"] =
+                new JsonArray("dawn.2.advance-day", "dawn.2.update-stage");
+        FoundationSession partial = Phase07CampSeamTests.Load(data: Encoding.UTF8.GetBytes(s: edited.ToJsonString()));
+        Outstanding(session: partial).ShouldBe(expected: Ids(day: 2,
+                events: ["refill-plants", "introduce-wildlife", "retreat-eligible-zombies", "autosave"]));
+        partial.Step(elapsedMilliseconds: 1);
+        Clock(session: partial).Processed.ToArray().ShouldBe(expected: DawnIds(day: 2));
+        Clock(session: partial).Day.ShouldBe(expected: 2);
+        Dawns(session: partial).ShouldBe(expected: [900_000L]);
+        FoundationSession complete = Phase07CampSeamTests.Load(data: full);
+        Outstanding(session: complete).ShouldBeEmpty();
+        complete.Step(elapsedMilliseconds: 1);
+        Clock(session: complete).Processed.ToArray().ShouldBe(expected: DawnIds(day: 2));
+        Dawns(session: complete).ShouldBe(expected: [900_000L]);
+    }
+
+    internal const string TimePath = "content/config/time.json";
+
     internal static FoundationCampCopy Copy()
     {
         return FoundationCampCopy.Parse(catalog: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
@@ -95,7 +328,12 @@ public sealed class Phase07ClockTests
 
     internal static (int day, bool night, long started, long? ends) Header(FoundationSession session)
     {
-        JsonElement clock = World(session: session).GetProperty(propertyName: "Clock");
+        return HeaderOf(world: World(session: session));
+    }
+
+    internal static (int day, bool night, long started, long? ends) HeaderOf(JsonElement world)
+    {
+        JsonElement clock = world.GetProperty(propertyName: "Clock");
         JsonElement ends = clock.GetProperty(propertyName: "PhaseEndsAt");
         return (clock.GetProperty(propertyName: "Day").GetInt32(), clock.GetProperty(propertyName: "Night")
                 .GetBoolean(), clock.GetProperty(propertyName: "PhaseStartedAt").GetInt64(),
@@ -104,9 +342,105 @@ public sealed class Phase07ClockTests
 
     internal static (string kind, long at, string subject)[] Events(FoundationSession session)
     {
-        return [.. World(session: session).GetProperty(propertyName: "CampEvents").EnumerateArray()
+        return EventsOf(world: World(session: session));
+    }
+
+    internal static (string kind, long at, string subject)[] EventsOf(JsonElement world)
+    {
+        return [.. world.GetProperty(propertyName: "CampEvents").EnumerateArray()
                 .Select(selector: row => (row.GetProperty(propertyName: "Kind").GetString() ?? "",
                         row.GetProperty(propertyName: "At").GetInt64(),
                         row.GetProperty(propertyName: "Subject").GetString() ?? ""))];
+    }
+
+    internal static RunCampClock.State Clock(FoundationSession session)
+    {
+        return Phase07CampSeamTests.Root(session: session).Camp.Clock;
+    }
+
+    internal static string[] DawnIds(int day)
+    {
+        return [.. RunCampDefinitions.KnownDawnEvents.Select(selector: item => RunCampClock.DawnEventId(day: day,
+                dawnEvent: item)).Order(comparer: StringComparer.Ordinal)];
+    }
+
+    /// <summary>Serves the embedded content with exact text replacements in the named documents.</summary>
+    internal static Func<string, int, byte[]?> Read(params (string path, string oldValue, string newValue)[] edits)
+    {
+        return (path, _) =>
+        {
+            using Stream stream = typeof(FoundationSession).Assembly.GetManifestResourceStream(name: path)
+                    ?? throw new InvalidOperationException(message: path);
+            using var reader = new StreamReader(stream: stream);
+            string contents = reader.ReadToEnd();
+            foreach ((string file, string oldValue, string newValue) in edits.Where(predicate: edit =>
+                    StringComparer.Ordinal.Equals(x: edit.path, y: path)))
+            {
+                contents.Contains(value: oldValue, comparisonType: StringComparison.Ordinal).ShouldBeTrue(
+                        customMessage: file + ": " + oldValue);
+                contents = contents.Replace(oldValue: oldValue, newValue: newValue,
+                        comparisonType: StringComparison.Ordinal);
+            }
+
+            return Encoding.UTF8.GetBytes(s: contents);
+        };
+    }
+
+    private static void Turned(FoundationSession session, (int day, bool night, long started, long? ends) expected)
+    {
+        Header(session: session).ShouldBe(expected: expected);
+        RunCampClock.HeaderRow header = RunCampClock.Header(camp: Phase07CampSeamTests.Root(session: session).Camp);
+        (header.Day, header.Night, header.PhaseStartedAt, header.PhaseEndsAt).ShouldBe(expected: expected);
+    }
+
+    private static long[] Dawns(FoundationSession session)
+    {
+        return [.. Events(session: session).Where(predicate: item => StringComparer.Ordinal.Equals(x: item.kind,
+                y: "Dawn")).Select(selector: item => item.at)];
+    }
+
+    private static string State(FoundationSession session)
+    {
+        RunCampClock.State clock = Clock(session: session);
+        return string.Join(separator: "|", values: [clock.Day.ToString(provider: CultureInfo.InvariantCulture),
+            clock.Night ? "True" : "False", clock.PhaseStartedAt.ToString(provider: CultureInfo.InvariantCulture),
+            clock.PhaseEndsAt?.ToString(provider: CultureInfo.InvariantCulture) ?? "null",
+            string.Join(separator: ",", values: clock.Processed)]);
+    }
+
+    private static (long from, long to, int day, bool night)[] Split(FoundationSession session, long previous,
+            long now)
+    {
+        return [.. RunCampClock.Segments(state: Clock(session: session), interval: new RunCamp.Interval(
+                previous: previous, now: now, definitions: session.Definitions)).Select(selector: item =>
+                        (item.From, item.To, item.Day, item.Night))];
+    }
+
+    private static string[] Outstanding(FoundationSession session)
+    {
+        return [.. RunCampClock.Outstanding(state: Clock(session: session), definitions: session.Definitions)];
+    }
+
+    private static string[] Ids(int day, string[] events)
+    {
+        return [.. events.Select(selector: item => RunCampClock.DawnEventId(day: day, dawnEvent: item))];
+    }
+
+    private static void Publish(Dictionary<long, string> published, FoundationSession session)
+    {
+        (FoundationSnapshot roster, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
+        published[roster.Revision] = ClockText(world: world);
+    }
+
+    private static string ClockText(JsonElement world)
+    {
+        return HeaderOf(world: world).ToString() + string.Join(separator: ";",
+                values: EventsOf(world: world).Select(selector: item => item.ToString()));
+    }
+
+    private static string EventsLine(string[] events)
+    {
+        return "\"dawnEvents\": [" + string.Join(separator: ", ", values: events.Select(selector: item =>
+                "\"" + item + "\"")) + "]";
     }
 }
