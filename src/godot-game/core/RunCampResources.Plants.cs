@@ -71,6 +71,14 @@ internal static partial class RunCampResources
                 ? kind.DawnStock : null;
     }
 
+    /// <summary>Is true when the plant is the site's plant: the site's ID and X and its kind's DT-08 food.</summary>
+    internal static bool Grows(RunDefinitions definitions, Plant plant, RunCampDefinitions.PlantSite site)
+    {
+        return StringComparer.Ordinal.Equals(x: plant.Id, y: site.Id) && plant.X == site.XSubunits
+                && definitions.Camp.Food.Plants.TryGetValue(key: site.Kind, value: out RunCampDefinitions.Plant? kind)
+                && StringComparer.Ordinal.Equals(x: plant.Food, y: kind.ItemId);
+    }
+
     /// <summary>
     /// Credits gathering work and collects plant food (AC-08). Work accrues only for a living, unleased, ordinary
     /// survivor whose activity is Gathering at Stage 1 on an existing plant within its inclusive interaction radius,

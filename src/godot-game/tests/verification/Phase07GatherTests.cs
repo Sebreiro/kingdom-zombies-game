@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
@@ -87,6 +89,145 @@ public sealed class Phase07GatherTests
                 Phase07CampSeamTests.Section(root: root, name: "Resources")["Harvests"] = null);
     }
 
+    /// <summary>A capture before the first Step restores plantless; its first Step grows the plants once.</summary>
+    [Fact]
+    public void PlantSeeding_RestoreBeforeFirstStep_SeedsOnce()
+    {
+        FoundationSession source = Phase07SafetyTests.Camp();
+        (Resources(session: source).PlantDay, Resources(session: source).Plants.Length).ShouldBe(expected: (0, 0));
+        FoundationSession fresh = Restored(data: source.CaptureRunSnapshot());
+        Plants(session: fresh).ShouldBeEmpty();
+        Resources(session: fresh).PlantDay.ShouldBe(expected: 0);
+        fresh.Step(elapsedMilliseconds: 1000);
+        Plants(session: fresh).ShouldBe(expected: _opening);
+        Resources(session: fresh).PlantDay.ShouldBe(expected: 1);
+        fresh.Step(elapsedMilliseconds: 1000);
+        fresh.Step(elapsedMilliseconds: 5000);
+        Plants(session: fresh).ShouldBe(expected: _opening);
+        Resources(session: fresh).PlantDay.ShouldBe(expected: 1);
+    }
+
+    /// <summary>Forged plant days, plant sets, stocks and harvest rows reject and keep the publication.</summary>
+    [Fact]
+    public void PlantSnapshot_ForgedPlants_RejectAtomically()
+    {
+        FoundationSession session = Opened();
+        Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: 60_000);
+        byte[] baseline = session.CaptureRunSnapshot();
+        (Action<JsonObject> edit, string problem)[] cases =
+        [
+            (root => Section(root: root)["PlantDay"] = -1, "PLANT_DAY"),
+            (root => Section(root: root)["PlantDay"] = 2, "PLANT_DAY"),
+            (root => PlantRows(root: root).RemoveAt(index: 0), "PLANT_SET"),
+            (root => PlantRows(root: root).Add(item: JsonNode.Parse(
+                    json: """{"Id":"right.berry.9","Food":"IT-08","X":60000,"Stock":8}""")), "PLANT_SET"),
+            (root => PlantRow(root: root, id: "left.fruit.1")["Food"] = Berry, "PLANT_SET"),
+            (root => PlantRow(root: root, id: RightBerry)["X"] = 10_001, "PLANT_SET"),
+            (root => PlantRow(root: root, id: RightBerry)["Stock"] = 9, "PLANT_STOCK"),
+            (root => HarvestRows(root: root).Add(item: HarvestRow(survivorId: Worker, plantId: "nowhere",
+                    work: 1)), "PLANT_HARVEST"),
+            (root => HarvestRows(root: root).Add(item: HarvestRow(survivorId: "survivor-99", plantId: RightBerry,
+                    work: 1)), "PLANT_HARVEST"),
+            (root => HarvestRows(root: root).Add(item: HarvestRow(survivorId: "hostile-1", plantId: RightBerry,
+                    work: 1)), "PLANT_HARVEST"),
+            (root =>
+            {
+                HarvestRows(root: root).Add(item: HarvestRow(survivorId: Worker, plantId: RightBerry, work: 1));
+                HarvestRows(root: root).Add(item: HarvestRow(survivorId: Worker, plantId: LeftBerry, work: 1));
+            }, "PLANT_HARVEST"),
+            (root => HarvestRows(root: root).Add(item: HarvestRow(survivorId: Worker, plantId: RightBerry,
+                    work: 0)), "PLANT_HARVEST"),
+            (root => HarvestRows(root: root).Add(item: HarvestRow(survivorId: Worker, plantId: RightBerry,
+                    work: -1)), "PLANT_HARVEST"),
+            (root => HarvestRows(root: root).Add(item: HarvestRow(survivorId: Worker, plantId: RightBerry,
+                    work: 3000)), "PLANT_HARVEST"),
+        ];
+        foreach ((Action<JsonObject> edit, string problem) in cases)
+        {
+            Phase07WildlifeTests.Reject(session: session, baseline: baseline, edit: edit)
+                    .ShouldBe(expected: "RUN_SNAPSHOT_CAMP_" + problem);
+        }
+
+        HarvestRowsAccept(session: session, baseline: baseline);
+    }
+
+    /// <summary>E026: the 3 000 ms boundary, a last unit, the dawn refill and the last carried room.</summary>
+    [Fact]
+    public void Phase07_E026_CollectionStockAndRefillBoundaries()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+        long next = session.Inventory.NextItemId;
+        session.Step(elapsedMilliseconds: 2999);
+        Carried(session: session, food: Berry).ShouldBe(expected: 0);
+        Resources(session: session).Harvests.ToArray().ShouldBe(expected: [new RunCampResources.Harvest(
+                survivorId: Worker, plantId: RightBerry, workMilliseconds: 2999)]);
+        session.Step(elapsedMilliseconds: 1);
+        RunInventory.Item berry = session.Inventory.Find(itemId: next).ShouldNotBeNull();
+        (berry.DefinitionId, berry.Quantity, Carried(session: session, food: Berry)).ShouldBe(expected: (Berry, 1, 1));
+        Stock(session: session, plantId: RightBerry).ShouldBe(expected: 7);
+        Resources(session: session).Harvests.ShouldBeEmpty();
+        LastUnitLeavesTheStockAtZero();
+        DawnRefillsToTheLimit();
+        LastCarriedRoomFillsTheStack();
+    }
+
+    /// <summary>E030: exact decimal work over any Step shape, configured times and the nightfall split.</summary>
+    [Fact]
+    public void Phase07_E030_WorkAccruesExactly()
+    {
+        foreach ((int count, long step) in new[] { (1, 3000L), (3, 1000L), (6, 500L), (100, 30L) })
+        {
+            FoundationSession session = Opened();
+            Gatherer(session: session, survivorId: Worker, x: 10_000);
+            Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+            for (int index = 0; index < count; index++)
+            {
+                session.Step(elapsedMilliseconds: step);
+            }
+
+            (Carried(session: session, food: Berry), Stock(session: session, plantId: RightBerry))
+                    .ShouldBe(expected: (1, 7), customMessage: count.ToString(provider: CultureInfo.InvariantCulture));
+            Resources(session: session).Harvests.ShouldBeEmpty();
+        }
+
+        FoundationSession slow = PerItem(seconds: "2.5");
+        slow.Step(elapsedMilliseconds: 7500);
+        (Carried(session: slow, food: Berry), Stock(session: slow, plantId: RightBerry)).ShouldBe(expected: (3, 5));
+        Resources(session: slow).Harvests.ShouldBeEmpty();
+        FoundationSession fast = PerItem(seconds: "0.0015");
+        fast.Step(elapsedMilliseconds: 2);
+        Carried(session: fast, food: Berry).ShouldBe(expected: 1);
+        Resources(session: fast).Harvests.Single().WorkMilliseconds.ShouldBe(expected: 0.5m);
+        fast.Step(elapsedMilliseconds: 1);
+        Carried(session: fast, food: Berry).ShouldBe(expected: 2);
+        Resources(session: fast).Harvests.ShouldBeEmpty();
+        NightfallSplitsExteriorWork();
+    }
+
+    /// <summary>E031: Step(0), publishing, restore, refills and danger never repeat or lose an effect.</summary>
+    [Fact]
+    public void Phase07_E031_RefillAndCollectionApplyOnce()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 1500);
+        RunCampResources.State before = Resources(session: session);
+        RunInventory inventory = session.Inventory;
+        session.Step(elapsedMilliseconds: 0);
+        session.TryUpdateVitals(survivorId: Phase07SafetyTests.Owner, health: 90, stamina: 100).ShouldBeTrue();
+        Resources(session: session).Plants.ShouldBe(expected: before.Plants);
+        Resources(session: session).Harvests.ShouldBe(expected: before.Harvests);
+        Phase07SafetyTests.Activity(session: session).Cargo.ShouldBeEmpty();
+        session.Inventory.NextItemId.ShouldBe(expected: inventory.NextItemId);
+        session.Inventory.Items.Select(selector: item => (item.Id, item.Quantity)).ShouldBe(
+                expected: inventory.Items.Select(selector: item => (item.Id, item.Quantity)));
+        RestoredTwinCollectsAlike();
+        OutstandingRefillIsNeverLost();
+        DangerDiscardsProgress();
+    }
+
     /// <summary>Sets plant stocks through a snapshot edit; plants not named keep their stock.</summary>
     internal static void Stocks(FoundationSession session, Dictionary<string, int> edits)
     {
@@ -115,6 +256,8 @@ public sealed class Phase07GatherTests
     }
 
     private const string Worker = Phase07SafetyTests.Worker;
+    private const string Third = "survivor-03";
+    private const string FoodPath = "content/config/food-wildlife.json";
     private const string Berry = "IT-08";
     private const string Fruit = "IT-09";
     private const string Reserve = "IT-10";
@@ -136,6 +279,269 @@ public sealed class Phase07GatherTests
         return session;
     }
 
+    /// <summary>Restores the snapshot into a fresh authored camp.</summary>
+    private static FoundationSession Restored(byte[] data)
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        session.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: error);
+        return session;
+    }
+
+    /// <summary>
+    /// Opens an authored camp whose food-wildlife.json sets secondsPerItem, with a gatherer working right.berry.1 from
+    /// no progress.
+    /// </summary>
+    private static FoundationSession PerItem(string seconds)
+    {
+        RunDefinitions definitions = Phase07WildlifeTests.Configured(edits: [(FoodPath, "\"secondsPerItem\": 3,",
+                "\"secondsPerItem\": " + seconds + ",")]);
+        FoundationSession session = Phase07WildlifeTests.Authored(definitions: definitions);
+        session.Step(elapsedMilliseconds: 0);
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+        return session;
+    }
+
+    /// <summary>A valid harvest row restores and round-trips, so each forged row fails for its fault.</summary>
+    private static void HarvestRowsAccept(FoundationSession session, byte[] baseline)
+    {
+        JsonObject root = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
+        HarvestRows(root: root).Add(item: HarvestRow(survivorId: Worker, plantId: RightBerry, work: 2999.5m));
+        byte[] data = Encoding.UTF8.GetBytes(s: root.ToJsonString());
+        session.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: error);
+        session.CaptureRunSnapshot().ShouldBe(expected: data);
+    }
+
+    /// <summary>E026: a plant at stock 1 yields one unit and then stays at 0, minting nothing more.</summary>
+    private static void LastUnitLeavesTheStockAtZero()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        Stocks(session: session, edits: Only(plantId: RightBerry, stock: 1));
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+        long next = session.Inventory.NextItemId;
+        int stash = StashStock(session: session, food: Berry);
+        session.Step(elapsedMilliseconds: 30_000);
+        (Carried(session: session, food: Berry), Stock(session: session, plantId: RightBerry)).ShouldBe(
+                expected: (1, 0));
+        for (int step = 0; step < 4; step++)
+        {
+            session.Step(elapsedMilliseconds: 3000);
+            Stock(session: session, plantId: RightBerry).ShouldBe(expected: 0);
+            session.Inventory.NextItemId.ShouldBe(expected: next + 1);
+            (StashStock(session: session, food: Berry) + Carried(session: session, food: Berry))
+                    .ShouldBe(expected: stash + 1);
+        }
+    }
+
+    /// <summary>E026: the day-2 dawn refills edited plants to exactly 8 and 6, never more.</summary>
+    private static void DawnRefillsToTheLimit()
+    {
+        FoundationSession session = Opened();
+        session.Step(elapsedMilliseconds: 899_000);
+        Stocks(session: session, edits: new Dictionary<string, int>(comparer: StringComparer.Ordinal)
+        {
+            [LeftBerry] = 0,
+            [RightBerry] = 7,
+            ["left.fruit.1"] = 0,
+            [RightFruit] = 5,
+        });
+        session.Step(elapsedMilliseconds: 1000);
+        Plants(session: session).ShouldBe(expected: _opening);
+        Resources(session: session).PlantDay.ShouldBe(expected: 2);
+    }
+
+    /// <summary>E026: the last carried room tops a 9-stack up to 10; the next unit fails, stock kept.</summary>
+    private static void LastCarriedRoomFillsTheStack()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        long stack = session.Inventory.NextItemId;
+        Place(session: session, food: Berry, quantity: 9).ShouldBeTrue();
+        int fillers = 0;
+        while (Place(session: session, food: "IT-16", quantity: 1))
+        {
+            (++fillers).ShouldBeLessThan(expected: 64);
+        }
+
+        fillers.ShouldBeGreaterThan(expected: 0);
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+        long next = session.Inventory.NextItemId;
+        session.Step(elapsedMilliseconds: 6000);
+        session.Inventory.Find(itemId: stack).ShouldNotBeNull().Quantity.ShouldBe(expected: 10);
+        session.Inventory.NextItemId.ShouldBe(expected: next);
+        Stock(session: session, plantId: RightBerry).ShouldBe(expected: 7);
+        Resources(session: session).Harvests.ShouldBeEmpty();
+        ExpectActivity(session: session, kind: "Delivering", target: RunWorld.StashId, intent: -1);
+        Phase07SafetyTests.Activity(session: session).Cargo.ToArray().ShouldBe(expected: [stack]);
+    }
+
+    /// <summary>
+    /// E030: one Step from 599 000 to 601 000 credits an exterior gatherer only the 1 000 ms before nightfall and an
+    /// interior twin the full 2 000 ms; the exterior one retreats at 600 000 with its fruit.
+    /// </summary>
+    private static void NightfallSplitsExteriorWork()
+    {
+        FoundationSession session = Opened();
+        session.Step(elapsedMilliseconds: 599_000);
+        Gatherer(session: session, survivorId: Worker, x: 16_000);
+        Gatherer(session: session, survivorId: Third, x: 10_000);
+        Working(session: session, survivorId: Worker, plantId: RightFruit, workMilliseconds: 2500);
+        Working(session: session, survivorId: Third, plantId: RightBerry, workMilliseconds: 2500);
+        long next = session.Inventory.NextItemId;
+        session.Step(elapsedMilliseconds: 2000);
+        (Carried(session: session, food: Fruit), Carried(session: session, food: Berry, survivorId: Third))
+                .ShouldBe(expected: (1, 1));
+        Resources(session: session).Harvests.Select(selector: row => (row.SurvivorId, row.WorkMilliseconds))
+                .ShouldBe(expected: [(Worker, 500m), (Third, 1500m)]);
+        RunCampPeople.Activity exterior = Phase07SafetyTests.Activity(session: session);
+        (exterior.Kind, exterior.Reason).ShouldBe(expected: (RunCampPeople.ActivityKind.Retreating,
+                (RunCampPeople.Interruption?)RunCampPeople.Interruption.Nightfall));
+        exterior.Cargo.ToArray().ShouldBe(expected: [next]);
+        session.Inventory.Find(itemId: next).ShouldNotBeNull().DefinitionId.ShouldBe(expected: Fruit);
+        Phase07SafetyTests.ExpectInterruptions(session: session, kind: "InterruptedNightfall", at: 600_000,
+                subjects: [Worker]);
+        Phase07SafetyTests.Activity(session: session, id: Third).Kind
+                .ShouldBe(expected: RunCampPeople.ActivityKind.Gathering);
+        session.Inventory.Items.ShouldAllBe(elementPredicate: item =>
+                item.Quantity == decimal.Truncate(d: item.Quantity));
+        Resources(session: session).Plants.Sum(selector: plant => plant.Stock)
+                .ShouldBe(expected: 8 + 8 + 6 + 7 + 8 + 5);
+    }
+
+    /// <summary>E031: a mid-work capture restores byte-identically and collects as its twin.</summary>
+    private static void RestoredTwinCollectsAlike()
+    {
+        FoundationSession twin = Opened();
+        Gatherer(session: twin, survivorId: Worker, x: 10_000);
+        Working(session: twin, survivorId: Worker, plantId: RightBerry, workMilliseconds: 1500);
+        byte[] data = twin.CaptureRunSnapshot();
+        FoundationSession restored = Restored(data: data);
+        restored.CaptureRunSnapshot().ShouldBe(expected: data);
+        long next = twin.Inventory.NextItemId;
+        foreach (long step in new[] { 1000L, 499L, 1L })
+        {
+            twin.Step(elapsedMilliseconds: step);
+            restored.Step(elapsedMilliseconds: step);
+            (Carried(session: restored, food: Berry), restored.Inventory.NextItemId).ShouldBe(
+                    expected: (Carried(session: twin, food: Berry), twin.Inventory.NextItemId));
+            restored.CaptureRunSnapshot().ShouldBe(expected: twin.CaptureRunSnapshot());
+        }
+
+        restored.Inventory.Find(itemId: next).ShouldNotBeNull().DefinitionId.ShouldBe(expected: Berry);
+        Phase07CampSeamTests.Root(session: restored).ElapsedMilliseconds.ShouldBe(
+                expected: Phase07CampSeamTests.Root(session: twin).ElapsedMilliseconds);
+    }
+
+    /// <summary>E031: a dropped refill ID is re-recorded without a refill unless PlantDay is behind.</summary>
+    private static void OutstandingRefillIsNeverLost()
+    {
+        FoundationSession session = Opened();
+        session.Step(elapsedMilliseconds: 900_000);
+        Resources(session: session).PlantDay.ShouldBe(expected: 2);
+        Stocks(session: session, edits: new Dictionary<string, int>(comparer: StringComparer.Ordinal)
+        {
+            [RightBerry] = 6,
+        });
+        byte[] baseline = session.CaptureRunSnapshot();
+        string refill = RunCampClock.DawnEventId(day: 2, dawnEvent: "refill-plants");
+        FoundationSession dropped = Restored(data: Edited(baseline: baseline, edit: root => Unprocess(root: root,
+                id: refill)));
+        Stock(session: dropped, plantId: RightBerry).ShouldBe(expected: 6);
+        dropped.Step(elapsedMilliseconds: 1000);
+        Phase07CampSeamTests.Root(session: dropped).Camp.Clock.Processed.ShouldContain(expected: refill,
+                comparer: StringComparer.Ordinal);
+        Stock(session: dropped, plantId: RightBerry).ShouldBe(expected: 6);
+        FoundationSession behind = Restored(data: Edited(baseline: baseline, edit: root =>
+        {
+            Unprocess(root: root, id: refill);
+            Section(root: root)["PlantDay"] = 1;
+        }));
+        Stock(session: behind, plantId: RightBerry).ShouldBe(expected: 6);
+        behind.Step(elapsedMilliseconds: 1000);
+        (Stock(session: behind, plantId: RightBerry), Resources(session: behind).PlantDay).ShouldBe(expected: (8, 2));
+        Phase07CampSeamTests.Root(session: behind).Camp.Clock.Processed.ShouldContain(expected: refill,
+                comparer: StringComparer.Ordinal);
+        Stocks(session: behind, edits: new Dictionary<string, int>(comparer: StringComparer.Ordinal)
+        {
+            [RightBerry] = 6,
+        });
+        behind.Step(elapsedMilliseconds: 1000);
+        Stock(session: behind, plantId: RightBerry).ShouldBe(expected: 6);
+    }
+
+    /// <summary>E031: a stand-in within 12 u of the spot discards progress; the gatherer flees with cargo.</summary>
+    private static void DangerDiscardsProgress()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        long carried = session.Inventory.NextItemId;
+        Place(session: session, food: Berry, quantity: 2).ShouldBeTrue();
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 2000, cargo: [carried]);
+        Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: 22_000);
+        long next = session.Inventory.NextItemId;
+        session.Step(elapsedMilliseconds: 1000);
+        (Carried(session: session, food: Berry), Stock(session: session, plantId: RightBerry)).ShouldBe(
+                expected: (2, 8));
+        session.Inventory.NextItemId.ShouldBe(expected: next);
+        Resources(session: session).Harvests.ShouldBeEmpty();
+        RunCampPeople.Activity fled = Phase07SafetyTests.Activity(session: session);
+        fled.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+        fled.Cargo.ToArray().ShouldBe(expected: [carried]);
+        session.Inventory.Find(itemId: carried).ShouldNotBeNull().Quantity.ShouldBe(expected: 2);
+        for (int step = 0; step < 2; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            Resources(session: session).Harvests.ShouldBeEmpty();
+        }
+    }
+
+    /// <summary>Creates carried units of the food for the worker; false when they do not fit.</summary>
+    private static bool Place(FoundationSession session, string food, int quantity)
+    {
+        return session.TryEditInventory(edit: (inventory, definitions, population) => RunStash.PlaceNewCarried(
+                inventory: inventory, definitions: definitions, population: population, survivorId: Worker,
+                definitionId: food, quantity: quantity));
+    }
+
+    private static byte[] Edited(byte[] baseline, Action<JsonObject> edit)
+    {
+        JsonObject root = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
+        edit(obj: root);
+        return Encoding.UTF8.GetBytes(s: root.ToJsonString());
+    }
+
+    private static void Unprocess(JsonObject root, string id)
+    {
+        JsonArray processed = Phase07CampSeamTests.Section(root: root, name: "Clock")["Processed"].ShouldNotBeNull()
+                .AsArray();
+        JsonNode row = processed.Single(predicate: node => Phase07SafetyTests.Same(
+                left: node.ShouldNotBeNull().GetValue<string>(), right: id)).ShouldNotBeNull();
+        _ = processed.Remove(item: row);
+    }
+
+    private static JsonObject Section(JsonObject root)
+    {
+        return Phase07CampSeamTests.Section(root: root, name: "Resources");
+    }
+
+    private static JsonArray PlantRows(JsonObject root)
+    {
+        return Phase07CampSeamTests.Rows(root: root, section: "Resources", name: "Plants");
+    }
+
+    private static JsonObject PlantRow(JsonObject root, string id)
+    {
+        return PlantRows(root: root).Select(selector: row => row.ShouldNotBeNull().AsObject()).Single(
+                predicate: row => Phase07SafetyTests.Same(left: row["Id"].ShouldNotBeNull().GetValue<string>(),
+                        right: id));
+    }
+
+    private static JsonArray HarvestRows(JsonObject root)
+    {
+        return Phase07CampSeamTests.Rows(root: root, section: "Resources", name: "Harvests");
+    }
+
     /// <summary>
     /// Makes the survivor a gatherer at x through a snapshot edit, gives it the three-IT-10 food reserve that no plant
     /// yields, and removes the stash body gear so no 07-15 upgrade at the stash claims it.
@@ -153,7 +559,6 @@ public sealed class Phase07GatherTests
         Phase07RolesTests.NoUpgrades(session: session);
     }
 
-
     /// <summary>Gives every plant stock 0 except the named one.</summary>
     private static Dictionary<string, int> Only(string plantId, int stock)
     {
@@ -161,31 +566,52 @@ public sealed class Phase07GatherTests
                 left: row.id, right: plantId) ? stock : 0, comparer: StringComparer.Ordinal);
     }
 
-    /// <summary>Seeds a Stage-1 Gathering record at the plant plus its Harvest row through a snapshot edit.</summary>
+    /// <summary>
+    /// Seeds a Stage-1 Gathering record at the plant with the given cargo, plus its Harvest row when the work is above
+    /// 0, through a snapshot edit; the survivor's earlier activity and harvest rows are replaced.
+    /// </summary>
     private static void Working(FoundationSession session, string survivorId, string plantId,
-            decimal workMilliseconds)
+            decimal workMilliseconds, IEnumerable<long>? cargo = null)
     {
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
             JsonArray activities = Phase07SafetyTests.Activities(root: root);
-            JsonNode? previous = activities.FirstOrDefault(predicate: row => Phase07SafetyTests.Same(
-                    left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: survivorId));
-            if (previous is not null)
-            {
-                _ = activities.Remove(item: previous);
-            }
-
+            Drop(rows: activities, survivorId: survivorId);
             JsonNode activity = Phase07SafetyTests.ActivityRow(id: survivorId,
-                    kind: RunCampPeople.ActivityKind.Gathering, target: plantId, cargo: []);
+                    kind: RunCampPeople.ActivityKind.Gathering, target: plantId, cargo: cargo ?? []);
             activity["Stage"] = 1;
             activities.Add(item: activity);
-            Phase07CampSeamTests.Rows(root: root, section: "Resources", name: "Harvests").Add(item: new JsonObject
+            JsonArray harvests = Phase07CampSeamTests.Rows(root: root, section: "Resources", name: "Harvests");
+            Drop(rows: harvests, survivorId: survivorId);
+            if (workMilliseconds > 0)
             {
-                ["SurvivorId"] = survivorId,
-                ["PlantId"] = plantId,
-                ["WorkMilliseconds"] = workMilliseconds,
-            });
+                harvests.Add(item: HarvestRow(survivorId: survivorId, plantId: plantId, work: workMilliseconds));
+            }
+
+            JsonNode[] ordered = [.. harvests.Select(selector: row => row.ShouldNotBeNull().DeepClone())
+                    .OrderBy(keySelector: row => row["SurvivorId"].ShouldNotBeNull().GetValue<string>(),
+                            comparer: StringComparer.Ordinal)];
+            harvests.Clear();
+            foreach (JsonNode row in ordered)
+            {
+                harvests.Add(item: row);
+            }
         });
+    }
+
+    private static JsonObject HarvestRow(string survivorId, string plantId, decimal work)
+    {
+        return new JsonObject { ["SurvivorId"] = survivorId, ["PlantId"] = plantId, ["WorkMilliseconds"] = work };
+    }
+
+    private static void Drop(JsonArray rows, string survivorId)
+    {
+        JsonNode? previous = rows.FirstOrDefault(predicate: row => Phase07SafetyTests.Same(
+                left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: survivorId));
+        if (previous is not null)
+        {
+            _ = rows.Remove(item: previous);
+        }
     }
 
     /// <summary>Reads the public Plants rows.</summary>

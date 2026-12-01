@@ -123,6 +123,54 @@ internal static partial class RunCampResources
             RunCamp.Require(valid: RunCamp.ValidId(id: carcass) && !root.World.OccupiesId(id: carcass),
                     problem: "WILDLIFE_CARCASS");
         }
+
+        ValidatePlants(root: root, state: state);
+        ValidateHarvests(root: root, state: state);
+    }
+
+    /// <summary>
+    /// Checks the applied refill day against the clock and, on the authored map once the opening dawn ran, the exact
+    /// DT-09 plant set (ID, food and X); every plant that names a DT-09 site holds at most its DT-08 dawn stock (AC-43,
+    /// AC-45). The PlantDay 0 half of the set rule (no plant before the opening dawn) is not enforced: the 07-01 and
+    /// 07-05 seam seeds hold plants at PlantDay 0 on a seeded portal territory (handed to 07-26).
+    /// </summary>
+    internal static void ValidatePlants(FoundationSession.RunPublication root, State state)
+    {
+        RunCamp.Require(valid: state.PlantDay >= 0 && state.PlantDay <= root.Camp.Clock.Day, problem: "PLANT_DAY");
+        if (!AuthoredMap(camp: root.Camp))
+        {
+            return;
+        }
+
+        RunDefinitions definitions = root.Definitions;
+        ImmutableArray<RunCampDefinitions.PlantSite> sites = definitions.Camp.Sites.Plants;
+        bool exact = state.PlantDay == 0 || state.Plants.Length == sites.Length
+                && sites.All(predicate: site => state.Plants.Count(predicate: plant => Grows(
+                        definitions: definitions, plant: plant, site: site)) == 1);
+        RunCamp.Require(valid: exact, problem: "PLANT_SET");
+        RunCamp.Require(valid: state.Plants.All(predicate: plant => Limit(definitions: definitions,
+                plantId: plant.Id) is not { } limit || plant.Stock <= limit), problem: "PLANT_STOCK");
+    }
+
+    /// <summary>
+    /// Checks the harvest rows: ascending by survivor ID with one row per survivor, a non-hostile survivor of the
+    /// population (alive or dead), a plant of this section and work strictly between 0 and the per-item time.
+    /// </summary>
+    internal static void ValidateHarvests(FoundationSession.RunPublication root, State state)
+    {
+        decimal perItem = root.Definitions.Camp.Food.GatherMillisecondsPerItem;
+        string? previous = null;
+        foreach (Harvest row in state.Harvests)
+        {
+            RunCamp.Require(valid: (previous is null
+                    || StringComparer.Ordinal.Compare(x: previous, y: row.SurvivorId) < 0)
+                    && root.Population.Survivors.Any(predicate: survivor => !survivor.Hostile
+                            && StringComparer.Ordinal.Equals(x: survivor.Id, y: row.SurvivorId))
+                    && state.Plants.Any(predicate: plant => StringComparer.Ordinal.Equals(x: plant.Id,
+                            y: row.PlantId))
+                    && row.WorkMilliseconds > 0 && row.WorkMilliseconds < perItem, problem: "PLANT_HARVEST");
+            previous = row.SurvivorId;
+        }
     }
 
     internal static ImmutableArray<PlantRow> PlantRows(FoundationSession.RunPublication root)
