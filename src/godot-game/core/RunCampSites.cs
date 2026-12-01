@@ -391,6 +391,10 @@ internal static class RunCampSites
                 workDone: data.WorkDone, contributors: [.. data.Contributors], acceptedAt: data.AcceptedAt);
     }
 
+    /// <summary>
+    /// Builds the public structure rows in ordinal ID order; a destroyed row reports its last completed tier (the tier
+    /// a rebuild restores and the tier of the ruin art) and every other row its completed tier.
+    /// </summary>
     internal static ImmutableArray<Row> Rows(FoundationSession.RunPublication root)
     {
         return [.. root.Camp.Sites.Structures.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
@@ -405,8 +409,9 @@ internal static class RunCampSites
                         { Completed: true } => SiteState.Completed,
                         _ => SiteState.Frame,
                     };
+                    int tier = state == SiteState.Destroyed ? structure.LastCompletedTier : structure.CompletedTier;
                     return OrderRow(id: structure.Id, kind: structure.Kind, side: structure.Side, x: structure.X,
-                            tier: structure.CompletedTier, state: state, health: defense?.Health,
+                            tier: tier, state: state, health: defense?.Health,
                             order: structure.Order, maximum: defense?.Maximum);
                 })];
     }

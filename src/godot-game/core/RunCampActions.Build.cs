@@ -244,17 +244,87 @@ internal static partial class RunCampActions
                         candidate: new RunCamp.Candidate(camp: camp, world: world)));
     }
 
-    /// <summary>Pays for and orders a destroyed structure's rebuild; the structure care plan implements it.</summary>
+    /// <summary>
+    /// Buys the rebuild of a destroyed wall or tower at its last completed tier with the visible price (D-12): a
+    /// living frame at the unfinished fraction of that tier's maximum replaces the dead row, and the paid Rebuild
+    /// order, its event and the payment commit in one candidate; every block charges nothing.
+    /// </summary>
     private static RunCamp.Prepared Rebuild(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
-        return NotImplemented(current: current, actor: actor, request: request);
+        BuildData terms = Parse<BuildData>(request: request);
+        if (!RunCamp.ValidId(id: terms.Site))
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
+        }
+
+        if (RunCampSites.Find(state: current.Camp.Sites, id: terms.Site) is not { } structure)
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
+        }
+
+        RunCamp.Status status = RebuildBlock(root: current, actor: actor, structure: structure);
+        if (status != RunCamp.Status.Accepted)
+        {
+            return new RunCamp.Prepared(status: status, candidate: null);
+        }
+
+        int last = structure.LastCompletedTier;
+        RunCampDefinitions.StructureTier tier = RunCampSites.TierOf(definitions: current.Definitions,
+                kind: structure.Kind, tier: last);
+        if (tier.RebuildPrice is not { } price || tier.RebuildWorkerMilliseconds is not { } work)
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
+        }
+
+        if (terms.Price != price)
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.StaleQuote, candidate: null);
+        }
+
+        (RunWorld world, RunCampSites.State sites) = RunCampSites.StartFrame(world: current.World,
+                state: current.Camp.Sites, structure: structure, definitions: current.Definitions,
+                kind: RunCampSites.OrderKind.Rebuild, tier: last, paid: price, workTotal: work / 1000,
+                now: current.ElapsedMilliseconds);
+        return Purchase(current: current, actor: actor, sites: sites, world: world, structureId: structure.Id,
+                price: price);
+    }
+
+    /// <summary>
+    /// Checks a rebuild in the handler's order, shared with the eligibility rows: reach first, then one order per
+    /// site, the main building (never rebuilt), an unbuilt site, a living structure, no completed tier to restore, the
+    /// completed-main prerequisite of the last completed tier and the clearing and portal unlocks of the site.
+    /// </summary>
+    private static RunCamp.Status RebuildBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+            RunCampSites.Structure structure)
+    {
+        if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
+                structure: structure))
+        {
+            return RunCamp.Status.OutOfReach;
+        }
+
+        if (structure.Order is not null)
+        {
+            return RunCamp.Status.OrderInProgress;
+        }
+
+        if (structure.Kind == RunCampSites.SiteKind.Main
+                || RunCampSites.DefenseOf(world: root.World, id: structure.Id) is not { Living: false }
+                || structure.CompletedTier > 0 || structure.LastCompletedTier < 1)
+        {
+            return RunCamp.Status.NotEligible;
+        }
+
+        RunCamp.Status tier = RunCampSites.TierRequirement(root: root, kind: structure.Kind,
+                tier: structure.LastCompletedTier);
+        return tier != RunCamp.Status.Accepted ? tier : RunCampSites.Access(root: root, structure: structure);
     }
 
     /// <summary>
     /// Lists one camp-build row per wall or tower structure without a Defense row, in ordinal ID order, with the
-    /// configured tier-1 price and the handler's status (the actor's carried money last), followed by the upgrade
-    /// and repair rows and the rebuild stub.
+    /// configured tier-1 price and the handler's status (the actor's carried money last), followed by the upgrade,
+    /// repair and rebuild rows.
     /// </summary>
     private static ImmutableArray<Eligibility> BuildEligibility(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
@@ -268,8 +338,30 @@ internal static partial class RunCampActions
                     .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal)
                     .Select(selector: structure => BuildRow(root: root, actor: actor, structure: structure)),
             .. UpgradeRows(root: root, actor: actor), .. RepairRows(root: root, actor: actor),
-            Unavailable(kind: "camp-rebuild"),
+            .. RebuildRows(root: root, actor: actor),
         ];
+    }
+
+    /// <summary>
+    /// Lists one camp-rebuild row per destroyed wall or tower with a last completed tier, in ordinal ID order, with
+    /// the configured rebuild price of that tier and the handler's status (carried money last).
+    /// </summary>
+    private static ImmutableArray<Eligibility> RebuildRows(FoundationSession.RunPublication root,
+            RunPopulation.Survivor actor)
+    {
+        return [.. root.Camp.Sites.Structures
+                .Where(predicate: structure => structure.Kind is RunCampSites.SiteKind.Wall
+                        or RunCampSites.SiteKind.Tower && structure.LastCompletedTier >= 1
+                        && RunCampSites.DefenseOf(world: root.World, id: structure.Id) is { Living: false })
+                .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal)
+                .Select(selector: structure =>
+                {
+                    int? price = RunCampSites.TierOf(definitions: root.Definitions, kind: structure.Kind,
+                            tier: structure.LastCompletedTier).RebuildPrice;
+                    RunCamp.Status status = RebuildBlock(root: root, actor: actor, structure: structure);
+                    return new Eligibility(kind: "camp-rebuild", targetId: structure.Id, price: price,
+                            status: Funded(root: root, actor: actor, status: status, price: price));
+                })];
     }
 
     /// <summary>

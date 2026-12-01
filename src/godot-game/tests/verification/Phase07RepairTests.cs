@@ -297,7 +297,7 @@ public sealed class Phase07RepairTests
     {
         if (Phase07PaymentTests.Carried(session: session) == 0)
         {
-            _ = Phase07RecruitTests.Fund(session: session, amount: money);
+            Purse(session: session, amount: money);
         }
 
         long carried = Phase07PaymentTests.Carried(session: session);
