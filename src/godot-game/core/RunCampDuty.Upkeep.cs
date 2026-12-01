@@ -38,18 +38,48 @@ internal static partial class RunCampDuty
                         targetId: meal.Id.ToString(provider: CultureInfo.InvariantCulture));
             }
 
+            if (hungry && !RunCampSafety.Threatened(world: bundle.World, survivor: survivor)
+                    && RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: definitions) > 0)
+            {
+                return Trip(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.RestockingFood);
+            }
+
             return activity.Kind == RunCampPeople.ActivityKind.Eating ? Become(bundle: bundle, activity: activity,
                     kind: RunCampPeople.ActivityKind.Idle, targetId: null) : null;
         }
 
-        /// <summary>Decides the essential-restocking override; null keeps the current activity.</summary>
+        /// <summary>
+        /// Decides the essential-restocking override (DT-07): a RestockingFood or RestockingArrows trip continues
+        /// toward the stash while its purpose remains (reserve food below the NPC reserve or hunger, with stash food;
+        /// arrows below the role's target, with stash arrows) and otherwise becomes Idle; a bow-role survivor outside
+        /// danger that carries a usable bow but no arrows starts a RestockingArrows trip when the stash has arrows (a
+        /// missing bow stays with 07-14's Roles and the Equipment hook); otherwise null.
+        /// </summary>
         internal static RunCampPolicy.Outcome? EssentialRestocking(RunCampPolicy.Context context,
                 RunPopulation.Survivor survivor, RunCampPeople.Activity activity)
         {
             ArgumentNullException.ThrowIfNull(argument: context);
             ArgumentNullException.ThrowIfNull(argument: survivor);
             ArgumentNullException.ThrowIfNull(argument: activity);
-            return null;
+            RunCamp.Bundle bundle = context.Candidate;
+            RunDefinitions definitions = context.Interval.Definitions;
+            if (activity.Kind is RunCampPeople.ActivityKind.RestockingFood
+                    or RunCampPeople.ActivityKind.RestockingArrows)
+            {
+                return Purpose(bundle: bundle, definitions: definitions, survivor: survivor, activity: activity)
+                        ? Trip(bundle: bundle, activity: activity, kind: activity.Kind) : Become(bundle: bundle,
+                                activity: activity, kind: RunCampPeople.ActivityKind.Idle, targetId: null);
+            }
+
+            return !RunCampSafety.Threatened(world: bundle.World, survivor: survivor)
+                    && RunCampSupplies.BowRole(definitions: definitions, role: survivor.Role)
+                    && bundle.Inventory.CarriedBy(survivorId: survivor.Id).Any(predicate: item =>
+                            RunCombatRefill.IsBow(item: item) && RunCombatRefill.Usable(item: item))
+                    && RunCampSupplies.CarriedArrows(inventory: bundle.Inventory, survivorId: survivor.Id,
+                            cargo: RunCampSupplies.Cargo(activity: activity)) == 0
+                    && RunStash.StashQuantity(inventory: bundle.Inventory, definitionId: RunCombatRefill.ArrowItem) > 0
+                    ? Trip(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.RestockingArrows)
+                    : null;
         }
 
         /// <summary>Decides a stash equipment visit; null keeps the current activity.</summary>
@@ -82,6 +112,7 @@ internal static partial class RunCampDuty
                 {
                     frame = Arm(frame: frame, survivorId: survivor.Id);
                     frame = Eat(frame: frame, survivorId: survivor.Id);
+                    frame = Stock(frame: frame, survivorId: survivor.Id);
                 }
             }
 
@@ -154,6 +185,58 @@ internal static partial class RunCampDuty
                             targetId: activity.TargetId, cargo: kept);
             return Update(frame: frame, population: frame.Population.Replace(previous: survivor, current: fed),
                     inventory: inventory, people: frame.Camp.People.WithActivity(activity: next));
+        }
+
+        /// <summary>
+        /// Tops up a calm survivor at the stash outside danger (AC-19 safe/local, any reason for being there): food to
+        /// the NPC reserve and its role's arrows. A restocking trip ends Idle, standing, once calm and topped up, and
+        /// keeps waiting at the stash while it is not calm.
+        /// </summary>
+        private static FoundationSession.RunPublication Stock(FoundationSession.RunPublication frame,
+                string survivorId)
+        {
+            RunDefinitions definitions = frame.Definitions;
+            if (Find(frame: frame, survivorId: survivorId) is not { } survivor
+                    || !RunCampSupplies.AtStash(world: frame.World, survivor: survivor)
+                    || RunCampSafety.Threatened(world: frame.World, survivor: survivor)
+                    || !RunCampSupplies.Calm(survivor: survivor, definitions: definitions,
+                            now: frame.ElapsedMilliseconds))
+            {
+                return frame;
+            }
+
+            RunCampPeople.Activity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
+            RunInventory stocked = RunCampSupplies.TopUp(inventory: frame.Inventory, definitions: definitions,
+                    population: frame.Population, survivor: survivor, cargo: RunCampSupplies.Cargo(activity: activity));
+            RunCampPeople.State? people = activity?.Kind is RunCampPeople.ActivityKind.RestockingFood
+                    or RunCampPeople.ActivityKind.RestockingArrows ? frame.Camp.People.WithActivity(activity: Record(
+                            activity: activity, kind: RunCampPeople.ActivityKind.Idle, targetId: null,
+                            cargo: activity.Cargo)).WithIntent(survivorId: survivorId, direction: 0) : null;
+            return ReferenceEquals(objA: stocked, objB: frame.Inventory) && people is null ? frame
+                    : Update(frame: frame, inventory: stocked, people: people);
+        }
+
+        private static bool Purpose(RunCamp.Bundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
+                RunCampPeople.Activity activity)
+        {
+            ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
+            return activity.Kind == RunCampPeople.ActivityKind.RestockingFood
+                    ? (RunCampSupplies.ReserveFood(inventory: bundle.Inventory, definitions: definitions,
+                            survivorId: survivor.Id, cargo: cargo) < definitions.Camp.Food.NpcReserveItems
+                            || RunCampSupplies.Hungry(survivor: survivor, definitions: definitions))
+                            && RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: definitions) > 0
+                    : RunCampSupplies.CarriedArrows(inventory: bundle.Inventory, survivorId: survivor.Id, cargo: cargo)
+                            < RunCampSupplies.ArrowTarget(definitions: definitions, role: survivor.Role)
+                            && RunStash.StashQuantity(inventory: bundle.Inventory,
+                                    definitionId: RunCombatRefill.ArrowItem) > 0;
+        }
+
+        private static RunCampPolicy.Outcome Trip(RunCamp.Bundle bundle, RunCampPeople.Activity activity,
+                RunCampPeople.ActivityKind kind, int stage = 0, decimal? decidedAt = null)
+        {
+            return Become(bundle: bundle, activity: activity, kind: kind, targetId: RunWorld.StashId, stage: stage,
+                    targetX: RunCampSupplies.StashX(world: bundle.World),
+                    reachSubunits: RunCampSupplies.TripReach(world: bundle.World), decidedAt: decidedAt);
         }
 
         private static RunCampPolicy.Outcome Become(RunCamp.Bundle bundle, RunCampPeople.Activity activity,

@@ -178,34 +178,7 @@ public sealed class Phase07RefillTests
     [Fact]
     public void UpkeepAct_DefendingArcher_FallsBackAndPileIsAdopted()
     {
-        FoundationSession session = Phase07ReservesTests.Start();
-        Phase07ReservesTests.Place(session: session, survivorId: Worker, x: -8000, role: "warrior-archer");
-        long bow = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand",
-                definitionId: Phase07ReservesTests.Bow);
-        Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: -2000);
-        session.Step(elapsedMilliseconds: 1000);
-        Phase07ReservesTests.Activity(session: session, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.Defending);
-        const string Pile = "survivor-02.drop.1";
-        session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
-                expected: new RunInventory.Ground(pileId: Pile));
-        Phase07ReservesTests.Root(session: session).Loot.Targets.ShouldContainKey(key: Pile);
-        LootIds(session: session).Contains(value: Pile, comparer: StringComparer.Ordinal).ShouldBeTrue();
-        session.Step(elapsedMilliseconds: 1000);
-        RunPopulation.Survivor striker = Phase07ReservesTests.Survivor(session: session, id: Worker);
-        striker.StrikeAt.ShouldBe(expected: Phase07ReservesTests.Now(session: session));
-        (striker.AttackAvailableAt - striker.StrikeAt).ShouldBe(expected: session.Definitions.Combat.Fists.Interval);
-        Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [null, null]);
-        byte[] saved = session.CaptureRunSnapshot();
-        session.TryRestoreRunSnapshot(data: saved, error: out string? error).ShouldBeTrue(customMessage: error);
-        for (int step = 0; step < 60; step++)
-        {
-            session.Step(elapsedMilliseconds: 1000);
-        }
-
-        session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
-                expected: new RunInventory.Ground(pileId: Pile));
-        LootIds(session: session).Contains(value: Pile, comparer: StringComparer.Ordinal).ShouldBeTrue();
+        ArcherDropPersists();
     }
 
     /// <summary>An authored hunter's spent hand refills each Step; leased and plain survivors never refill.</summary>
@@ -245,6 +218,42 @@ public sealed class Phase07RefillTests
     internal const string Owner = Phase07ReservesTests.Owner;
     internal const string Worker = Phase07ReservesTests.Worker;
     internal const string Arrows = Phase07ReservesTests.Arrows;
+
+    /// <summary>
+    /// Runs the defending-archer drop: the bow lies in an adopted Ground pile after one Step, the next strike uses
+    /// fists, the session restores, and the pile still holds the bow after 60 s of Steps.
+    /// </summary>
+    internal static void ArcherDropPersists()
+    {
+        FoundationSession session = Phase07ReservesTests.Start();
+        Phase07ReservesTests.Place(session: session, survivorId: Worker, x: -8000, role: "warrior-archer");
+        long bow = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: -2000);
+        session.Step(elapsedMilliseconds: 1000);
+        Phase07ReservesTests.Activity(session: session, survivorId: Worker).Kind
+                .ShouldBe(expected: RunCampPeople.ActivityKind.Defending);
+        const string Pile = "survivor-02.drop.1";
+        session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
+                expected: new RunInventory.Ground(pileId: Pile));
+        Phase07ReservesTests.Root(session: session).Loot.Targets.ShouldContainKey(key: Pile);
+        LootIds(session: session).Contains(value: Pile, comparer: StringComparer.Ordinal).ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1000);
+        RunPopulation.Survivor striker = Phase07ReservesTests.Survivor(session: session, id: Worker);
+        striker.StrikeAt.ShouldBe(expected: Phase07ReservesTests.Now(session: session));
+        (striker.AttackAvailableAt - striker.StrikeAt).ShouldBe(expected: session.Definitions.Combat.Fists.Interval);
+        Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [null, null]);
+        byte[] saved = session.CaptureRunSnapshot();
+        session.TryRestoreRunSnapshot(data: saved, error: out string? error).ShouldBeTrue(customMessage: error);
+        for (int step = 0; step < 60; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
+                expected: new RunInventory.Ground(pileId: Pile));
+        LootIds(session: session).Contains(value: Pile, comparer: StringComparer.Ordinal).ShouldBeTrue();
+    }
 
     /// <summary>Creates one item at an exact cell of one of the survivor's equipped containers.</summary>
     internal static long Put(FoundationSession session, string definitionId, int quantity, string slot, int x,
