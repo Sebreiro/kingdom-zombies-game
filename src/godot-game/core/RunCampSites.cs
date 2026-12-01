@@ -11,6 +11,9 @@ internal static class RunCampSites
 {
     internal const int HighestTier = 3;
 
+    /// <summary>The structure and Defense ID of the main building.</summary>
+    internal const string MainId = "main";
+
     internal static State Initial()
     {
         return new State(structures: []);
@@ -37,6 +40,181 @@ internal static class RunCampSites
             RunCampDefinitions.Side.Right => Side.Right,
             _ => throw new InvalidDataException(message: "RUN_CAMP_SIDE"),
         };
+    }
+
+    /// <summary>Maps a camp site kind onto its DT-10 structure kind; a clearing has none.</summary>
+    internal static RunCampDefinitions.StructureKind? KindOf(SiteKind kind)
+    {
+        return kind switch
+        {
+            SiteKind.Main => RunCampDefinitions.StructureKind.Main,
+            SiteKind.Wall => RunCampDefinitions.StructureKind.Wall,
+            SiteKind.Tower => RunCampDefinitions.StructureKind.Tower,
+            _ => null,
+        };
+    }
+
+    /// <summary>Reads the configured DT-10 tier of a structure kind; a clearing or unknown tier is invalid.</summary>
+    internal static RunCampDefinitions.StructureTier TierOf(RunDefinitions definitions, SiteKind kind, int tier)
+    {
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        if (KindOf(kind: kind) is not { } structure || tier is < 1 or > HighestTier)
+        {
+            throw new InvalidDataException(message: "RUN_CAMP_TIER");
+        }
+
+        return definitions.Camp.Structures.Tier(kind: structure, tier: tier);
+    }
+
+    /// <summary>Finds the DT-09 wall or tower site with the ordinal ID, or null.</summary>
+    internal static RunCampDefinitions.Site? SiteOf(RunDefinitions definitions, string id)
+    {
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        RunCampDefinitions.SiteMap map = definitions.Camp.Sites;
+        return map.Walls.Concat(second: map.Towers).FirstOrDefault(predicate: site =>
+                StringComparer.Ordinal.Equals(x: site.Id, y: id));
+    }
+
+    /// <summary>Finds the structure record with the ordinal ID, or null.</summary>
+    internal static Structure? Find(State state, string id)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        return state.Structures.FirstOrDefault(predicate: structure =>
+                StringComparer.Ordinal.Equals(x: structure.Id, y: id));
+    }
+
+    /// <summary>Finds the world Defense row that carries the structure's health, or null.</summary>
+    internal static RunWorld.Defense? DefenseOf(RunWorld world, string id)
+    {
+        ArgumentNullException.ThrowIfNull(argument: world);
+        foreach (RunWorld.Defense defense in world.Defenses)
+        {
+            if (StringComparer.Ordinal.Equals(x: defense.Id, y: id))
+            {
+                return defense;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Replaces the structure with the same ID, keeping the records in ordinal ID order.</summary>
+    internal static State WithStructure(State state, Structure structure)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        ArgumentNullException.ThrowIfNull(argument: structure);
+        return new State(structures: [.. state.Structures
+                .Where(predicate: item => !StringComparer.Ordinal.Equals(x: item.Id, y: structure.Id))
+                .Append(element: structure).OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)]);
+    }
+
+    /// <summary>
+    /// Gets the interaction radius in subunits: the DT-09 site radius for walls and towers, and the shared 4 u
+    /// stash range for the main building (DT-10 work anchor); an unauthored wall or tower uses the local range.
+    /// </summary>
+    internal static long ReachSubunits(RunDefinitions definitions, RunWorld world, Structure structure)
+    {
+        ArgumentNullException.ThrowIfNull(argument: world);
+        ArgumentNullException.ThrowIfNull(argument: structure);
+        if (structure.Kind == SiteKind.Main)
+        {
+            return checked(world.Settings.StashUnits * RunWorld.SubunitsPerUnit);
+        }
+
+        return SiteOf(definitions: definitions, id: structure.Id)?.InteractionRadiusSubunits
+                ?? checked(world.Settings.LocalUnits * RunWorld.SubunitsPerUnit);
+    }
+
+    /// <summary>Is true when the survivor's contact lies within the structure's reach of its ground point.</summary>
+    internal static bool InReach(RunWorld world, RunDefinitions definitions, RunPopulation.Survivor survivor,
+            Structure structure)
+    {
+        ArgumentNullException.ThrowIfNull(argument: world);
+        ArgumentNullException.ThrowIfNull(argument: survivor);
+        ArgumentNullException.ThrowIfNull(argument: structure);
+        return Within(world: world, contact: world.ActorContact(survivor: survivor), x: structure.X,
+                reach: ReachSubunits(definitions: definitions, world: world, structure: structure));
+    }
+
+    /// <summary>
+    /// Checks the completed-main prerequisite of a structure tier (DT-10 unlockTier completed-main-only): only the
+    /// completed Main record counts, never a pending order, so payment alone unlocks nothing.
+    /// </summary>
+    internal static RunCamp.Status TierRequirement(FoundationSession.RunPublication root, SiteKind kind, int tier)
+    {
+        ArgumentNullException.ThrowIfNull(argument: root);
+        if (tier > HighestTier)
+        {
+            return RunCamp.Status.HighestTier;
+        }
+
+        if (tier < 1 || kind == SiteKind.Clearing)
+        {
+            return RunCamp.Status.NotEligible;
+        }
+
+        int required = TierOf(definitions: root.Definitions, kind: kind, tier: tier).RequiredCompletedMainTier;
+        return RunCampPeople.CompletedMainTier(root: root) < required ? RunCamp.Status.TierRequired
+                : RunCamp.Status.Accepted;
+    }
+
+    /// <summary>
+    /// Checks the DT-09 unlock pair of a wall or tower site: its clearing must be cleared, then every required portal
+    /// destroyed. The main building and unauthored sites are always accessible.
+    /// </summary>
+    internal static RunCamp.Status Access(FoundationSession.RunPublication root, Structure structure)
+    {
+        ArgumentNullException.ThrowIfNull(argument: root);
+        ArgumentNullException.ThrowIfNull(argument: structure);
+        if (structure.Kind == SiteKind.Main || SiteOf(definitions: root.Definitions, id: structure.Id) is not { } site)
+        {
+            return RunCamp.Status.Accepted;
+        }
+
+        RunCampTerritory.State territory = root.Camp.Territory;
+        if (site.ClearingId is { } clearing && !territory.Clearings.Any(predicate: item =>
+                StringComparer.Ordinal.Equals(x: item.Id, y: clearing) && item.Cleared))
+        {
+            return RunCamp.Status.TreesBlock;
+        }
+
+        return site.RequiredDestroyedPortals.All(predicate: portal => territory.Portals.Any(predicate: item =>
+                StringComparer.Ordinal.Equals(x: item.Id, y: portal) && !item.Active))
+                ? RunCamp.Status.Accepted : RunCamp.Status.PortalBlocks;
+    }
+
+    /// <summary>Gets the exact frame health: the unfinished fraction of the tier's maximum health.</summary>
+    internal static decimal FrameHealth(RunDefinitions definitions, SiteKind kind, int tier)
+    {
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        return definitions.Camp.Structures.UnfinishedHealthFraction
+                * TierOf(definitions: definitions, kind: kind, tier: tier).MaximumHealth;
+    }
+
+    /// <summary>
+    /// Starts a Construction or Rebuild frame: the structure's Defense row (replacing any destroyed row) becomes a
+    /// living, uncompleted frame at the unfinished fraction of the tier maximum, and the structure takes the paid
+    /// order with the captured terms; work quantities are worker-seconds.
+    /// </summary>
+    internal static (RunWorld world, State state) StartFrame(RunWorld world, State state, Structure structure,
+            RunDefinitions definitions, OrderKind kind, int tier, int paid, decimal workTotal, long now)
+    {
+        ArgumentNullException.ThrowIfNull(argument: world);
+        ArgumentNullException.ThrowIfNull(argument: structure);
+        if (kind is not (OrderKind.Construction or OrderKind.Rebuild))
+        {
+            throw new InvalidDataException(message: "RUN_CAMP_ORDER");
+        }
+
+        var frame = new RunWorld.Defense(id: structure.Id,
+                contact: new RunWorld.Point(x: structure.X, y: world.Origin.Y + world.GroundContactSubunits),
+                completed: false, living: true, isWall: structure.Kind == SiteKind.Wall,
+                health: FrameHealth(definitions: definitions, kind: structure.Kind, tier: tier));
+        RunWorld framed = world.WithDefenses(defenses: [.. world.Defenses.Where(predicate: defense =>
+                !StringComparer.Ordinal.Equals(x: defense.Id, y: structure.Id)).Append(element: frame)]);
+        var order = new Order(kind: kind, targetTier: tier, paid: paid, workTotal: workTotal, workDone: 0,
+                contributors: [], acceptedAt: now);
+        return (framed, WithStructure(state: state, structure: structure.WithOrder(order: order)));
     }
 
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
@@ -88,7 +266,11 @@ internal static class RunCampSites
             if (structure.Order is { } order)
             {
                 ValidOrder(root: root, order: order);
+                RunCamp.Require(valid: ValidKind(structure: structure, order: order), problem: "ORDER_KIND");
             }
+
+            RunCamp.Require(valid: DefenseOf(world: root.World, id: structure.Id) is not { } defense
+                    || defense.IsWall == (structure.Kind == SiteKind.Wall), problem: "STRUCTURE_DEFENSE");
         }
     }
 
@@ -150,6 +332,39 @@ internal static class RunCampSites
         return new Row(id: id, kind: kind, side: side, x: x, tier: tier, state: state, health: health, maximum: null,
                 order: order?.Kind, orderTier: order?.TargetTier, workDone: order?.WorkDone,
                 workTotal: order?.WorkTotal, workers: order?.Contributors.Length ?? 0, waiting: null);
+    }
+
+    /// <summary>
+    /// Applies the kind rules of the one order type (B-16): construction starts tier 1 from nothing, an upgrade
+    /// targets the next tier of a completed structure, a rebuild restores the last completed tier, a repair has no
+    /// fixed work, clearing orders never sit on a structure and the main building holds only upgrades or repairs. An
+    /// upgrade may omit its work total, as the seeded fireside witnesses do; the tick never advances such an order.
+    /// </summary>
+    private static bool ValidKind(Structure structure, Order order)
+    {
+        if (structure.Kind == SiteKind.Main && order.Kind is not (OrderKind.Upgrade or OrderKind.Repair))
+        {
+            return false;
+        }
+
+        return order.Kind switch
+        {
+            OrderKind.Construction => order.TargetTier == 1 && structure.CompletedTier == 0
+                    && structure.LastCompletedTier == 0 && order.WorkTotal is not null,
+            OrderKind.Upgrade => structure.CompletedTier >= 1 && order.TargetTier == structure.CompletedTier + 1,
+            OrderKind.Rebuild => structure.CompletedTier == 0 && structure.LastCompletedTier >= 1
+                    && order.TargetTier == structure.LastCompletedTier && order.WorkTotal is not null,
+            OrderKind.Repair => structure.CompletedTier >= 1 && order.WorkTotal is null,
+            _ => false,
+        };
+    }
+
+    /// <summary>Applies the inclusive Euclidean reach rule of <c>RunWorld.Reachable</c> in checked math.</summary>
+    private static bool Within(RunWorld world, RunWorld.Point contact, long x, long reach)
+    {
+        long dx = checked(contact.X - x);
+        long dy = checked(contact.Y - (world.Origin.Y + world.GroundContactSubunits));
+        return checked((dx * dx) + (dy * dy)) <= checked(reach * reach);
     }
 
     internal enum Side { Left, Right, Center }

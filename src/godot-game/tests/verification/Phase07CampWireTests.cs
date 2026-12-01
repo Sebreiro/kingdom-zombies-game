@@ -22,7 +22,7 @@ public sealed class Phase07CampWireTests
 {
     /// <summary>A guest camp command crosses the wire and returns the Core status as action feedback.</summary>
     [Fact]
-    public void CampCommand_GuestBuild_ReturnsUnavailableFeedback()
+    public void CampCommand_GuestBuild_ReturnsCoreStatusFeedback()
     {
         var room = new Phase06PublicationTests.Room();
         FoundationCoordinator guest = room.Join(sender: 2);
@@ -32,7 +32,7 @@ public sealed class Phase07CampWireTests
                 .ShouldNotBeNull();
         status.ShouldBe(expected: "Pending");
         room.Exchange(sender: 2, guest: guest);
-        guest.RunActionFeedback.ShouldBe(expected: (sequence, "camp-build", "Unavailable", false));
+        guest.RunActionFeedback.ShouldBe(expected: (sequence, "camp-build", "InvalidAction", false));
         FoundationSession.RunPublication after = Phase07CampSeamTests.Root(session: host);
         after.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision + 1);
         after.Camp.ShouldBeSameAs(expected: before.Camp);
@@ -232,7 +232,7 @@ public sealed class Phase07CampWireTests
         view.rows.Select(selector: Eligibility).ShouldBe(expected: [.. RunCampActions.Eligibilities(root: root,
                 actor: owner).Where(predicate: row => row.Status != RunCamp.Status.OutOfReach).Select(
                         selector: row => (row.Kind, row.TargetId, row.Price, row.Status.ToString()))]);
-        foreach (string kind in new[] { "camp-build", "camp-clear" })
+        foreach (string kind in new[] { "camp-clear" })
         {
             view.rows.Where(predicate: row => StringComparer.Ordinal.Equals(x: Text(row: row, name: "Kind"), y: kind))
                     .Select(selector: row => Text(row: row, name: "Status")).ShouldBe(expected: ["Unavailable"]);

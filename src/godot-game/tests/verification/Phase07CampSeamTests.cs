@@ -681,9 +681,12 @@ public sealed class Phase07CampSeamTests
     /// <summary>Gets the phase-end path whose null is a valid open phase; plan 07-26 re-adds its null case.</summary>
     private static ImmutableArray<string> ClockPhaseEnd { get; } = ["Clock", "PhaseEndsAt"];
 
-    /// <summary>Gets the camp kinds whose handlers are still stubs; the economy tests own the economy kinds.</summary>
+    /// <summary>
+    /// Gets the camp kinds whose handlers are still stubs; the economy tests own the economy kinds and the order
+    /// tests own camp-build.
+    /// </summary>
     private static ImmutableArray<string> StubKinds { get; } = [.. RunCamp.ActionKinds.Where(predicate: kind =>
-            kind is not ("camp-sell" or "camp-recruit" or "camp-role"))];
+            kind is not ("camp-sell" or "camp-recruit" or "camp-role" or "camp-build"))];
 
     private static (RunCamp.Status, bool) Submit(FoundationSession session, long sequence, string kind,
             string request = "{}")
