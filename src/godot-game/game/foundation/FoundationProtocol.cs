@@ -15,7 +15,7 @@ internal static class FoundationProtocol
     internal const string Content =
             "foundation.fixture.v1|foundation.ground.v1|foundation.building.v1|foundation.player.v1";
     internal const int MaximumBytes = 32768;
-    internal const int Version = 2;
+    internal const int Version = 3;
     internal const int MaximumWindowSelectors = 16;
     internal const int MaximumViewRows = 4096;
     internal const int MaximumViewParts = 256;
@@ -164,6 +164,29 @@ internal static class FoundationProtocol
                 && StringComparer.Ordinal.Equals(x: Convert.ToBase64String(inArray: mask), y: encoded) ? mask : null;
     }
 
+    /// <summary>Reads a required string member or throws WIRE_STRING.</summary>
+    internal static string Text(JsonElement value, string name)
+    {
+        return value.GetProperty(propertyName: name).GetString()
+                ?? throw new InvalidDataException(message: "WIRE_STRING");
+    }
+
+    /// <summary>Requires an object holding exactly the named members once each, else throws WIRE_SHAPE.</summary>
+    internal static void Shape(JsonElement value, string[] names)
+    {
+        if (value.ValueKind != JsonValueKind.Object)
+        {
+            throw new InvalidDataException(message: "WIRE_OBJECT");
+        }
+
+        string[] actual = [.. value.EnumerateObject().Select(selector: property => property.Name)];
+        if (actual.Length != names.Length || actual.Distinct(comparer: StringComparer.Ordinal).Count()
+                != actual.Length || actual.Except(second: names, comparer: StringComparer.Ordinal).Any())
+        {
+            throw new InvalidDataException(message: "WIRE_SHAPE");
+        }
+    }
+
     private const int NativeHeaderBytes = 8;
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
     private static readonly JsonSerializerOptions _gameOptions = new()
@@ -296,7 +319,8 @@ internal static class FoundationProtocol
     {
         return action is "move" or "attack" or "food" or "select" or "browse" or "close" or "drop" or "quick"
                 or "place" or "merge" or "respawn" or "window" or "assign" or "workspace" or "nearby-page"
-                or "external-items-page";
+                or "external-items-page" or "camp-recruit" or "camp-role" or "camp-sell" or "camp-build"
+                or "camp-upgrade" or "camp-repair" or "camp-rebuild" or "camp-clear";
     }
 
     private static bool ValidScope(string scope)
@@ -643,24 +667,4 @@ internal static class FoundationProtocol
         }
     }
 
-    private static string Text(JsonElement value, string name)
-    {
-        return value.GetProperty(propertyName: name).GetString()
-                ?? throw new InvalidDataException(message: "WIRE_STRING");
-    }
-
-    private static void Shape(JsonElement value, string[] names)
-    {
-        if (value.ValueKind != JsonValueKind.Object)
-        {
-            throw new InvalidDataException(message: "WIRE_OBJECT");
-        }
-
-        string[] actual = [.. value.EnumerateObject().Select(selector: property => property.Name)];
-        if (actual.Length != names.Length || actual.Distinct(comparer: StringComparer.Ordinal).Count()
-                != actual.Length || actual.Except(second: names, comparer: StringComparer.Ordinal).Any())
-        {
-            throw new InvalidDataException(message: "WIRE_SHAPE");
-        }
-    }
 }

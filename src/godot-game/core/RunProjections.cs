@@ -157,6 +157,9 @@ internal static partial class RunProjections
                         input: Read<AttackData>(request: request)),
                 "food" => Food(session: session, root: root, controller: controller, sequence: sequence,
                         input: Read<FoodData>(request: request)),
+                "camp-recruit" or "camp-role" or "camp-sell" or "camp-build" or "camp-upgrade" or "camp-repair"
+                        or "camp-rebuild" or "camp-clear" => CampAction(session: session, controller: controller,
+                                sequence: sequence, kind: kind, request: request),
 #if DEBUG
                 "proof-lethal" => ProofLethal(session: session, root: root, controller: controller),
                 "fixture-attack" => RunCombatFixture.Trigger(session: session, root: root,
@@ -579,6 +582,14 @@ internal static partial class RunProjections
                 quickSlot: input.QuickSlot);
         RunFood.Result outcome = session.ConsumeFood(controller: controller, sequence: sequence, request: request);
         return (outcome.Status.ToString(), outcome.Replayed);
+    }
+
+    private static (string status, bool replayed) CampAction(FoundationSession session,
+            RunItemActions.Controller controller, long sequence, string kind, JsonElement request)
+    {
+        (RunCamp.Status status, bool replayed) outcome = RunCampActions.Submit(session: session,
+                controller: controller, sequence: sequence, kind: kind, request: request);
+        return (outcome.status.ToString(), outcome.replayed);
     }
 
     private static (string status, bool replayed) ItemAction(FoundationSession session,
