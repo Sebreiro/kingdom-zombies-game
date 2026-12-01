@@ -113,6 +113,65 @@ internal static class RunCampTerritory
         return derived;
     }
 
+    /// <summary>Finds the DT-09 clearing with the ordinal ID, or null.</summary>
+    internal static RunCampDefinitions.Clearing? Definition(RunDefinitions definitions, string id)
+    {
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        return definitions.Camp.Sites.Clearings.FirstOrDefault(predicate: clearing =>
+                StringComparer.Ordinal.Equals(x: clearing.Id, y: id));
+    }
+
+    /// <summary>Finds the territory clearing record with the ordinal ID, or null.</summary>
+    internal static Clearing? Find(State state, string id)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        return state.Clearings.FirstOrDefault(predicate: clearing =>
+                StringComparer.Ordinal.Equals(x: clearing.Id, y: id));
+    }
+
+    /// <summary>Replaces the clearing with the same ID, keeping the records in ordinal ID order.</summary>
+    internal static State WithClearing(State state, Clearing clearing)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        ArgumentNullException.ThrowIfNull(argument: clearing);
+        return new State(portals: state.Portals, clearings: [.. state.Clearings
+                .Where(predicate: item => !StringComparer.Ordinal.Equals(x: item.Id, y: clearing.Id))
+                .Append(element: clearing).OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)]);
+    }
+
+    /// <summary>Reads the DT-10 price and worker milliseconds of the clearing ordinal (exactly one row).</summary>
+    internal static RunCampDefinitions.ClearingPrice Terms(RunDefinitions definitions, RunCampDefinitions.Clearing site)
+    {
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        ArgumentNullException.ThrowIfNull(argument: site);
+        return definitions.Camp.Structures.ClearingPrices.Single(predicate: price => price.Ordinal == site.Ordinal);
+    }
+
+    /// <summary>
+    /// Gets the reach of a clearing in subunits for the buyer and for workers: its DT-09 extent (the span of its
+    /// trees), inclusive, because DT-09 gives a clearing no interaction radius.
+    /// </summary>
+    internal static long ReachSubunits(RunCampDefinitions.Clearing site)
+    {
+        ArgumentNullException.ThrowIfNull(argument: site);
+        return site.ExtentSubunits;
+    }
+
+    /// <summary>
+    /// Is true when the inclusive Euclidean distance from the survivor's contact to the clearing's ground point is at
+    /// most the reach, in checked long arithmetic (the reach rule of <see cref="RunCampSites.InReach"/>).
+    /// </summary>
+    internal static bool InReach(RunWorld world, Clearing clearing, long reachSubunits, RunPopulation.Survivor survivor)
+    {
+        ArgumentNullException.ThrowIfNull(argument: world);
+        ArgumentNullException.ThrowIfNull(argument: clearing);
+        ArgumentNullException.ThrowIfNull(argument: survivor);
+        RunWorld.Point contact = world.ActorContact(survivor: survivor);
+        long dx = checked(contact.X - clearing.X);
+        long dy = checked(contact.Y - (world.Origin.Y + world.GroundContactSubunits));
+        return checked((dx * dx) + (dy * dy)) <= checked(reachSubunits * reachSubunits);
+    }
+
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
@@ -228,6 +287,12 @@ internal static class RunCampTerritory
         internal long X { get; }
         internal bool Cleared { get; }
         internal RunCampSites.Order? Order { get; }
+
+        /// <summary>Returns a copy with the order replaced and every other member kept.</summary>
+        internal Clearing WithOrder(RunCampSites.Order? order)
+        {
+            return new Clearing(id: Id, side: Side, x: X, cleared: Cleared, order: order);
+        }
     }
 
     internal sealed record State

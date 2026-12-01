@@ -529,11 +529,11 @@ public sealed class Phase07CampSeamTests
                 .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
         Receipts(data: session.CaptureRunSnapshot()).Count.ShouldBe(expected: 0);
         Submit(session: session, sequence: 1, kind: "camp-clear")
-                .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
+                .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
         Submit(session: session, sequence: 2, kind: "camp-bogus")
                 .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
         Submit(session: session, sequence: 2, kind: "camp-clear")
-                .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
+                .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
         using var request = JsonDocument.Parse(json: "{}");
         RunCampActions.Submit(session: session, controller: guest, sequence: 3, kind: "camp-clear",
                 request: request.RootElement).ShouldBe(expected: (RunCamp.Status.AccessLost, false));
@@ -566,14 +566,14 @@ public sealed class Phase07CampSeamTests
     {
         FoundationSession session = Phase06MeleeTests.Start();
         Submit(session: session, sequence: 4, kind: "camp-clear")
-                .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
+                .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
         byte[] data = session.CaptureRunSnapshot();
         JsonNode receipt = Receipts(data: data).Single().ShouldNotBeNull();
         receipt["Kind"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: "camp-clear");
         receipt["Sequence"].ShouldNotBeNull().GetValue<long>().ShouldBe(expected: 4);
         FoundationSession restored = Load(data: data);
         Submit(session: restored, sequence: 4, kind: "camp-clear")
-                .ShouldBe(expected: (RunCamp.Status.Unavailable, true));
+                .ShouldBe(expected: (RunCamp.Status.InvalidAction, true));
         Submit(session: restored, sequence: 3, kind: "camp-clear")
                 .ShouldBe(expected: (RunCamp.Status.StaleRequest, false));
         restored.CaptureRunSnapshot().ShouldBe(expected: data);
@@ -683,11 +683,12 @@ public sealed class Phase07CampSeamTests
 
     /// <summary>
     /// Gets the camp kinds whose handlers are still stubs; the economy tests own the economy kinds, the order
-    /// tests own camp-build and the repair, upgrade and rebuild tests own the structure care kinds.
+    /// tests own camp-build, the repair, upgrade and rebuild tests own the structure care kinds and the clearing
+    /// tests own camp-clear, so no stub kind remains.
     /// </summary>
     private static ImmutableArray<string> StubKinds { get; } = [.. RunCamp.ActionKinds.Where(predicate: kind =>
             kind is not ("camp-sell" or "camp-recruit" or "camp-role" or "camp-build" or "camp-upgrade"
-                    or "camp-repair" or "camp-rebuild"))];
+                    or "camp-repair" or "camp-rebuild" or "camp-clear"))];
 
     private static (RunCamp.Status, bool) Submit(FoundationSession session, long sequence, string kind,
             string request = "{}")

@@ -48,12 +48,12 @@ public sealed class Phase07CampWireTests
         FoundationSession session = Phase06PublicationTests.Session(coordinator: solo);
         long revision = session.Snapshot.Revision;
         (long sequence, string status) = solo.SubmitRunAction(kind: "camp-clear", request: Empty()).ShouldNotBeNull();
-        status.ShouldBe(expected: "Unavailable");
-        solo.RunActionFeedback.ShouldBe(expected: (sequence, "camp-clear", "Unavailable", false));
+        status.ShouldBe(expected: "InvalidAction");
+        solo.RunActionFeedback.ShouldBe(expected: (sequence, "camp-clear", "InvalidAction", false));
         (string survivor, long generation, long _) = solo.ReadBoundRunControl(sender: 0).ShouldNotBeNull();
         (string again, bool replayed, long after) = solo.DispatchBoundRunAction(sender: 0,
                 key: (survivor, generation, sequence), kind: "camp-clear", request: Empty());
-        (again, replayed).ShouldBe(expected: ("Unavailable", true));
+        (again, replayed).ShouldBe(expected: ("InvalidAction", true));
         after.ShouldBe(expected: revision);
         session.Snapshot.Revision.ShouldBe(expected: revision);
     }
@@ -232,12 +232,6 @@ public sealed class Phase07CampWireTests
         view.rows.Select(selector: Eligibility).ShouldBe(expected: [.. RunCampActions.Eligibilities(root: root,
                 actor: owner).Where(predicate: row => row.Status != RunCamp.Status.OutOfReach).Select(
                         selector: row => (row.Kind, row.TargetId, row.Price, row.Status.ToString()))]);
-        foreach (string kind in new[] { "camp-clear" })
-        {
-            view.rows.Where(predicate: row => StringComparer.Ordinal.Equals(x: Text(row: row, name: "Kind"), y: kind))
-                    .Select(selector: row => Text(row: row, name: "Status")).ShouldBe(expected: ["Unavailable"]);
-        }
-
         view.rows.Select(selector: Eligibility).Select(selector: row => (row.kind, row.target)).Distinct().Count()
                 .ShouldBe(expected: view.rows.Length);
         NoWhitespace(value: view.header);
