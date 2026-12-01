@@ -83,6 +83,7 @@ internal sealed class RunSnapshotDocument
         public required bool Living { get; init; }
         public required bool IsWall { get; init; }
         public required decimal Health { get; init; }
+        public required decimal? Maximum { get; init; }
     }
 
     internal sealed class BlockerData

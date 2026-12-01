@@ -209,7 +209,8 @@ internal static class RunCampSites
         var frame = new RunWorld.Defense(id: structure.Id,
                 contact: new RunWorld.Point(x: structure.X, y: world.Origin.Y + world.GroundContactSubunits),
                 completed: false, living: true, isWall: structure.Kind == SiteKind.Wall,
-                health: FrameHealth(definitions: definitions, kind: structure.Kind, tier: tier));
+                health: FrameHealth(definitions: definitions, kind: structure.Kind, tier: tier),
+                maximum: TierOf(definitions: definitions, kind: structure.Kind, tier: tier).MaximumHealth);
         RunWorld framed = world.WithDefenses(defenses: [.. world.Defenses.Where(predicate: defense =>
                 !StringComparer.Ordinal.Equals(x: defense.Id, y: structure.Id)).Append(element: frame)]);
         var order = new Order(kind: kind, targetTier: tier, paid: paid, workTotal: workTotal, workDone: 0,
@@ -322,14 +323,15 @@ internal static class RunCampSites
                     };
                     return OrderRow(id: structure.Id, kind: structure.Kind, side: structure.Side, x: structure.X,
                             tier: structure.CompletedTier, state: state, health: defense?.Health,
-                            order: structure.Order);
+                            order: structure.Order, maximum: defense?.Maximum);
                 })];
     }
 
+    /// <summary>Builds one public site row; Workers counts the order's latest contributors.</summary>
     internal static Row OrderRow(string id, SiteKind kind, Side side, long x, int tier, SiteState state,
-            decimal? health, Order? order)
+            decimal? health, Order? order, decimal? maximum = null)
     {
-        return new Row(id: id, kind: kind, side: side, x: x, tier: tier, state: state, health: health, maximum: null,
+        return new Row(id: id, kind: kind, side: side, x: x, tier: tier, state: state, health: health, maximum: maximum,
                 order: order?.Kind, orderTier: order?.TargetTier, workDone: order?.WorkDone,
                 workTotal: order?.WorkTotal, workers: order?.Contributors.Length ?? 0, waiting: null);
     }

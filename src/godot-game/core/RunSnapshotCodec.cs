@@ -796,13 +796,14 @@ internal static class RunSnapshotCodec
             Living = row.Living,
             IsWall = row.IsWall,
             Health = row.Health,
+            Maximum = row.Maximum,
         };
     }
 
     private static RunWorld.Defense Restore(DefenseData row)
     {
         return new RunWorld.Defense(id: row.Id, contact: Restore(row: row.Contact), completed: row.Completed,
-                living: row.Living, isWall: row.IsWall, health: row.Health);
+                living: row.Living, isWall: row.IsWall, health: row.Health, maximum: row.Maximum);
     }
 
     private static BlockerData Capture(RunWorld.Blocker row)
