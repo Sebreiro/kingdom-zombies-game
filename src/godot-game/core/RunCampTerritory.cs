@@ -41,6 +41,31 @@ internal static class RunCampTerritory
                                 cleared: false, order: null))]);
     }
 
+    /// <summary>Is true when the territory holds the authored portals; only then do NPCs act on their own.</summary>
+    internal static bool Authored(State state)
+    {
+        return !state.Portals.IsEmpty;
+    }
+
+    /// <summary>
+    /// Is true when a survivor route from fromX to toX stays within the travel limit and does not pass the near face
+    /// of the first active barrier in its direction (the movement face rule); a zero-length route is passable.
+    /// </summary>
+    internal static bool Passable(RunWorld world, decimal fromX, decimal toX)
+    {
+        decimal low = world.Origin.X - RunWorld.TravelLimitSubunits;
+        decimal high = world.Origin.X + RunWorld.TravelLimitSubunits;
+        if (fromX < low || fromX > high || toX < low || toX > high)
+        {
+            return false;
+        }
+
+        int direction = Math.Sign(value: toX - fromX);
+        decimal? face = RunLocomotion.BarrierFace(barriers: world.SurvivorBarriers, contactX: fromX,
+                direction: direction);
+        return face is not { } stop || (direction > 0 ? toX <= stop : toX >= stop);
+    }
+
     /// <summary>Returns the survivor blocker rect every authored portal shares, in authored orientation.</summary>
     internal static RunCampDefinitions.SubunitRect BarrierShape(RunCampDefinitions.SiteMap map)
     {

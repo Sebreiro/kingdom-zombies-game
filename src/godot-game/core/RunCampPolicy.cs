@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.Linq;
 
 namespace KingdomZombies.Core;
@@ -22,7 +23,7 @@ internal static class RunCampPolicy
     /// </summary>
     internal static RunCamp.Bundle Decide(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
-        if (candidate.Camp.Territory.Portals.IsEmpty)
+        if (!RunCampTerritory.Authored(state: candidate.Camp.Territory))
         {
             return candidate;
         }
@@ -43,6 +44,99 @@ internal static class RunCampPolicy
         }
 
         return bundle;
+    }
+
+    /// <summary>
+    /// Gives the walking direction toward targetX: 0 within reach or when the route is not passable, otherwise its
+    /// sign. Duties pass a reach of at least one step's walk so that an NPC never oscillates around its target.
+    /// </summary>
+    internal static int Walk(Context context, RunPopulation.Survivor survivor, long targetX, long reachSubunits)
+    {
+        RunWorld world = context.Candidate.World;
+        decimal x = RunCampSafety.ContactX(world: world, survivor: survivor);
+        decimal offset = targetX - x;
+        return Math.Abs(value: offset) <= reachSubunits
+                || !RunCampTerritory.Passable(world: world, fromX: x, toX: targetX) ? 0 : Math.Sign(value: offset);
+    }
+
+    /// <summary>
+    /// Deposits the cargo the survivor still carries into the stash, stack-first, only within stash reach: items go
+    /// in ascending ID order, a deposited or no-longer-carried ID leaves the cargo and an unfit item stays carried
+    /// and listed. The same instances come back when nothing changes.
+    /// </summary>
+    internal static (RunCamp.Bundle candidate, RunCampPeople.Activity activity) Deposit(RunCamp.Bundle candidate,
+            RunDefinitions definitions, RunCampPeople.Activity activity)
+    {
+        RunPopulation.Survivor? survivor = candidate.Population.Survivors.FirstOrDefault(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.Id, y: activity.SurvivorId));
+        if (survivor is null || !candidate.World.Reachable(actor: candidate.World.ActorContact(survivor: survivor),
+                kind: RunWorld.Access.Stash, id: RunWorld.StashId))
+        {
+            return (candidate, activity);
+        }
+
+        RunInventory inventory = candidate.Inventory;
+        ImmutableArray<long>.Builder kept = ImmutableArray.CreateBuilder<long>();
+        foreach (long id in activity.Cargo.Order())
+        {
+            RunInventory.ItemPath? path = inventory.PathTo(itemId: id);
+            if (path is null || !path.IsCarriedBy(survivorId: survivor.Id))
+            {
+                continue;
+            }
+
+            RunInventory? deposited = RunStash.Deposit(inventory: inventory, definitions: definitions, expected: path);
+            if (deposited is null)
+            {
+                kept.Add(item: id);
+            }
+            else
+            {
+                inventory = deposited;
+            }
+        }
+
+        RunCampPeople.Activity next = kept.Count == activity.Cargo.Length ? activity : new RunCampPeople.Activity(
+                survivorId: activity.SurvivorId, kind: activity.Kind, targetId: activity.TargetId,
+                stage: activity.Stage, reason: activity.Reason, cargo: kept.ToImmutable(),
+                decidedAt: activity.DecidedAt);
+        return (ReferenceEquals(objA: inventory, objB: candidate.Inventory) ? candidate
+                : candidate.WithInventory(inventory: inventory), next);
+    }
+
+    /// <summary>
+    /// Applies a duty outcome: its bundle and activity, plus a camp intent toward its target. A target outside
+    /// Guarding and Defending is gated by <see cref="RunCampSafety.Permit"/>: a refusal gives Idle with the outcome's
+    /// cargo, no intent and released reservations. Duties also call Permit before committing effects at a spot.
+    /// </summary>
+    internal static RunCamp.Bundle Apply(Context context, RunPopulation.Survivor survivor, Outcome outcome)
+    {
+        RunCamp.Bundle bundle = outcome.Candidate;
+        RunCampPeople.Activity activity = outcome.Activity;
+        RunCampPeople.State people = bundle.Camp.People;
+        int direction = 0;
+        if (outcome.TargetX is { } target)
+        {
+            decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
+            bool gated = activity.Kind is not (RunCampPeople.ActivityKind.Guarding
+                    or RunCampPeople.ActivityKind.Defending);
+            if (gated && RunCampSafety.Permit(camp: bundle.Camp, world: bundle.World, fromX: x, toX: target)
+                    is not null)
+            {
+                activity = new RunCampPeople.Activity(survivorId: survivor.Id, kind: RunCampPeople.ActivityKind.Idle,
+                        targetId: null, stage: 0, reason: null, cargo: activity.Cargo, decidedAt: activity.DecidedAt);
+                people = people.Release(survivorId: survivor.Id);
+            }
+            else
+            {
+                direction = Walk(context: context with { Candidate = bundle }, survivor: survivor, targetX: target,
+                        reachSubunits: outcome.ReachSubunits);
+            }
+        }
+
+        people = people.WithActivity(activity: activity).WithIntent(survivorId: survivor.Id, direction: direction);
+        RunCamp camp = bundle.Camp.WithPeople(people: people);
+        return ReferenceEquals(objA: camp, objB: bundle.Camp) ? bundle : bundle.WithCamp(camp: camp);
     }
 
     private static RunCamp.Bundle DecideOne(Context context, RunPopulation.Survivor survivor)
@@ -109,18 +203,10 @@ internal static class RunCampPolicy
             return turn;
         }
 
-        RunCampPeople.State people = outcome.Candidate.Camp.People.WithActivity(activity: outcome.Activity);
-        int direction = outcome.TargetX is not { } target ? 0 : Step(world: outcome.Candidate.World,
-                survivor: survivor, targetX: target, reachSubunits: outcome.ReachSubunits);
-        people = people.WithIntent(survivorId: survivor.Id, direction: direction);
-        return new Turn(candidate: outcome.Candidate.WithCamp(camp: outcome.Candidate.Camp.WithPeople(people: people)),
-                activity: outcome.Activity, original: turn.Original, done: true);
-    }
-
-    private static int Step(RunWorld world, RunPopulation.Survivor survivor, long targetX, long reachSubunits)
-    {
-        decimal offset = targetX - RunCampSafety.ContactX(world: world, survivor: survivor);
-        return Math.Abs(value: offset) <= reachSubunits ? 0 : Math.Sign(value: offset);
+        RunCamp.Bundle applied = Apply(context: context with { Candidate = turn.Candidate }, survivor: survivor,
+                outcome: outcome);
+        return new Turn(candidate: applied, activity: applied.Camp.People.ActivityOf(survivorId: survivor.Id)
+                ?? outcome.Activity, original: turn.Original, done: true);
     }
 
     private static Turn Change(Context context, RunPopulation.Survivor survivor, Turn turn,

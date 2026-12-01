@@ -96,6 +96,27 @@ internal static class RunCampSafety
                 high: world.Origin.X + RunWorld.TravelLimitSubunits);
     }
 
+    /// <summary>
+    /// Permits survivor work at toX reached from fromX in the DT-07 exteriorRequirements order and returns the first
+    /// failure: Night for an exterior spot at night, Route for a route that leaves the travel limit or passes an
+    /// active barrier face, Danger for a hostile at or within 12 u of any route point or the spot; null permits.
+    /// These are the site waiting reasons 07-22 publishes (D-18); permission never grants natural recovery.
+    /// </summary>
+    internal static RunCampSites.Waiting? Permit(RunCamp camp, RunWorld world, decimal fromX, decimal toX)
+    {
+        if (camp.Clock.Night && !Interior(world: world, x: toX))
+        {
+            return RunCampSites.Waiting.Night;
+        }
+
+        if (!RunCampTerritory.Passable(world: world, fromX: fromX, toX: toX))
+        {
+            return RunCampSites.Waiting.Route;
+        }
+
+        return RouteClear(world: world, from: fromX, to: toX) ? null : RunCampSites.Waiting.Danger;
+    }
+
     private const long CoordinateLimit = 1_000_000_000;
 
     private static Flight? Toward(RunWorld world, decimal x, int direction, long low, long high)
@@ -104,6 +125,7 @@ internal static class RunCampSafety
                 : Math.Min(val1: Math.Floor(d: x), val2: high);
         long? destination = NearestClear(world: world, start: start, direction: direction);
         if (destination is not { } found || found < low || found > high
+                || !RunCampTerritory.Passable(world: world, fromX: x, toX: found)
                 || !RouteClear(world: world, from: x, to: found, ahead: direction))
         {
             return null;
