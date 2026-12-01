@@ -930,6 +930,9 @@ public sealed class FoundationSession
             RunCampDefinitions.SiteMap map = definitions.Camp.Sites;
             camp = camp.WithTerritory(territory: RunCampTerritory.Authored(map: map, destroyedPortals: destroyed))
                     .WithSites(sites: RunCampSites.Authored(map: map));
+            (RunCampSites.State sites, world) = RunCampSites.SeedMain(state: camp.Sites, world: world,
+                    definitions: definitions);
+            camp = camp.WithSites(sites: sites);
         }
 
         RunWorld derived = RunCampTerritory.WithBarriers(world: world, state: camp.Territory,

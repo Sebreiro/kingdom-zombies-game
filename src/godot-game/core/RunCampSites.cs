@@ -31,6 +31,32 @@ internal static class RunCampSites
                         lastCompletedTier: 0, order: null))]);
     }
 
+    /// <summary>
+    /// Seeds the starting main building once: the Main structure at the main-building point with the initial
+    /// completed tier and no order, and its completed, living, non-wall Defense row at that tier's full health. The
+    /// main building is never a wall, so the refuge borders stay unchanged.
+    /// </summary>
+    internal static (State state, RunWorld world) SeedMain(State state, RunWorld world, RunDefinitions definitions)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        ArgumentNullException.ThrowIfNull(argument: world);
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        if (state.Structures.Any(predicate: structure => structure.Kind == SiteKind.Main)
+                || world.OccupiesId(id: MainId))
+        {
+            throw new InvalidDataException(message: "RUN_CAMP_MAIN");
+        }
+
+        int tier = definitions.Camp.Opening.InitialMainTier;
+        decimal health = TierOf(definitions: definitions, kind: SiteKind.Main, tier: tier).MaximumHealth;
+        var main = new Structure(id: MainId, kind: SiteKind.Main, side: Side.Center, x: world.MainBuilding.X,
+                completedTier: tier, lastCompletedTier: tier, order: null);
+        var body = new RunWorld.Defense(id: MainId, contact: world.MainBuilding, completed: true, living: true,
+                isWall: false, health: health, maximum: health);
+        return (WithStructure(state: state, structure: main), world.WithDefenses(defenses: world.Defenses.Add(
+                item: body)));
+    }
+
     /// <summary>Maps an authored DT-09 side onto the camp site side of the same name.</summary>
     internal static Side SideOf(RunCampDefinitions.Side side)
     {

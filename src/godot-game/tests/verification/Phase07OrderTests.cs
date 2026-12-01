@@ -695,6 +695,14 @@ public sealed class Phase07OrderTests
         return StringComparer.Ordinal.Equals(x: left, y: right);
     }
 
+    /// <summary>Describes every structure except one: tier, order terms and Defense health and state.</summary>
+    internal static string Others(FoundationSession session, string except)
+    {
+        FoundationSession.RunPublication root = Root(session: session);
+        return string.Join(separator: ';', values: root.Camp.Sites.Structures.Where(predicate: item =>
+                !Same(left: item.Id, right: except)).Select(selector: item => Describe(root: root, structure: item)));
+    }
+
     private static (string status, bool replayed, long revision) Dispatch(FoundationSession session, long sequence,
             JsonElement request)
     {
@@ -823,13 +831,6 @@ public sealed class Phase07OrderTests
     {
         long last = seen.Count == 0 ? 0 : seen[^1].Sequence;
         seen.AddRange(collection: Events(session: session).Where(predicate: item => item.Sequence > last));
-    }
-
-    private static string Others(FoundationSession session, string except)
-    {
-        FoundationSession.RunPublication root = Root(session: session);
-        return string.Join(separator: ';', values: root.Camp.Sites.Structures.Where(predicate: item =>
-                !Same(left: item.Id, right: except)).Select(selector: item => Describe(root: root, structure: item)));
     }
 
     private static string Describe(FoundationSession.RunPublication root, RunCampSites.Structure structure)

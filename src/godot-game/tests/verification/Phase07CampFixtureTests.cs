@@ -280,7 +280,7 @@ public sealed class Phase07CampFixtureTests
         FoundationSession.RunPublication root = Root(session: ordinary);
         root.Population.Survivors.ShouldNotContain(elementPredicate: row => row.Hostile);
         root.World.Hostiles.ShouldBeEmpty();
-        root.World.Defenses.ShouldBeEmpty();
+        root.World.Defenses.Select(selector: row => row.Id).ShouldBe(expected: [RunCampSites.MainId]);
         string[] ids =
         [
             .. root.Population.Survivors.Select(selector: row => row.Id),
