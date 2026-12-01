@@ -1,5 +1,4 @@
 #if DEBUG
-using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
@@ -9,8 +8,12 @@ using System.Text.Json;
 
 namespace KingdomZombies.Core;
 
-/// <summary>Builds independent stationary combat runs for owned Phase 6 observation scenarios.</summary>
-internal static class RunCombatFixture
+/// <summary>
+/// Builds independent stationary combat runs: the Phase 6 observation modes in this file and the Phase 7 camp family
+/// in RunCombatFixture.Camp.cs. Fixture hostiles act only on a local DEBUG trigger, through production combat rules,
+/// so their results count for rule acceptance, while zombie behavior belongs to Phase 8.
+/// </summary>
+internal static partial class RunCombatFixture
 {
     internal const string Owner = "survivor-01";
     internal const string First = "fixture.melee-a";
@@ -23,6 +26,12 @@ internal static class RunCombatFixture
     internal static FoundationSession Create(string mode, string sessionId, string playerId, string actorId,
             RunDefinitions definitions)
     {
+        if (IsCamp(mode: mode))
+        {
+            return CreateCamp(mode: mode, sessionId: sessionId, playerId: playerId, actorId: actorId,
+                    definitions: definitions);
+        }
+
         if (mode is not ("field" or "bow" or "life" or "far" or "wire"))
         {
             throw new InvalidDataException(message: "FIXTURE_MODE");
@@ -70,25 +79,6 @@ internal static class RunCombatFixture
         RunCombat.Aim? aim = name is Bowman ? Aim(root: root) : null;
         RunCombat.Outcome outcome = session.AttackUncontrolled(survivorId: name, sequence: sequence, aim: aim);
         return (outcome.Status.ToString(), outcome.Replayed);
-    }
-
-    /// <summary>
-    /// Reserves the fixture route for a stationary stand-in attack on a camp structure under the production combat
-    /// rules; the structure-damage plan implements it. Until then it applies Trigger's access guard and reports
-    /// Unavailable without reading the request or changing the run.
-    /// </summary>
-    internal static (string status, bool replayed) TriggerStructure(FoundationSession session,
-            FoundationSession.RunPublication root, RunItemActions.Controller controller, long sequence,
-            JsonElement request)
-    {
-        ArgumentNullException.ThrowIfNull(argument: root);
-        _ = request.ValueKind;
-        if (session.FixtureMode is null || controller.BindingId is not "local" || sequence <= 0)
-        {
-            return ("AccessLost", false);
-        }
-
-        return ("Unavailable", false);
     }
 
     private const int WireExtraLooseItems = 4096;
