@@ -4,18 +4,18 @@ milestone: v0.1
 milestone_name: Complete playable LAN campaign
 current_phase: 07
 current_phase_name: Camp economy and development
-current_plan: 3 (07-01 complete; 07-02 next)
+current_plan: 4 (07-01 to 07-03 complete; 07-04 next)
 status: executing
-stopped_at: Completed 07-02-PLAN.md
-last_updated: "2026-12-01T11:12:00.347Z"
+stopped_at: Completed 07-03-PLAN.md
+last_updated: "2026-12-01T11:37:12.583Z"
 last_activity: 2026-12-01
 last_activity_desc: Executed 07-01 (camp root seam); draft PR
-state_head: e6d8da653d622ca14a8fc03adcbc481e0b000023
+state_head: 6de20e7ee6cc637895964312a281b0d1eb9aa8b9
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 124
-  completed_plans: 94
+  completed_plans: 95
   percent: 50
 ---
 
@@ -34,7 +34,7 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 ## Current Position
 
 Phase: 07 (Camp economy and development) — EXECUTING
-Current Plan: 3 (07-01 complete; 07-02 next)
+Current Plan: 4 (07-01 to 07-03 complete; 07-04 next)
 Total Plans in Phase: 32
 Status: 07-01 complete on feature/07-camp-economy-and-development (fd67431); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev; next action: execute 07-02
 Last activity: 2026-12-01 — 07-01 camp root seam: RunCamp on every publication, one static tick per Step, receipt-fenced ApplyCampAction, six camp sections and the eight-kind action router; Step 0 baseline `--pr` d9838c4d passed 4/4 with no failures.
@@ -109,6 +109,7 @@ Milestone progress: 6 of 12 phases, 90 of 124 planned plans complete with two Ph
 | Phase 06 P26 | 808min | 4 tasks | 17 files |
 | Phase 07 P01 | 30min | 4 tasks | 15 files |
 | Phase 07 P02 | 25min | 4 tasks | 7 files |
+| Phase 07 P03 | 22min | 4 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -238,6 +239,8 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 07]: 07-01: camp activity cargo and reservations use long RunInventory item IDs
 - [Phase 07]: 07-02: every Phase 7 tunable is read from RunDefinitions.Camp (RunCampDefinitions); duplicates are equality-checked at load and never exposed; the opening record type is OpeningSettings
 - [Phase 07]: 07-02: camp documents are read after the delivered six (time, jobs, map-sites, structures, towers), so delivered diagnostics and the 600 s / 64 KiB limits are unchanged
+- [Phase 07]: 07-03: camp copy is served by FoundationCampCopy (Parse/Load/Text/Format/SurvivorName) over 165 TXT-01 camp.* rows; Argument exposes Whole/Real/Content because the factory names cannot be property names
+- [Phase 07]: 07-03: R-67.positive fails on the phase1-baseline-mtp proof-project hash after the FoundationCampCopy.cs link until 07-30 C2 rebinds it; --pr passes
 
 ### Pending Todos
 
@@ -296,8 +299,8 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-12-01T11:11:59.422Z
-Stopped at: Completed 07-02-PLAN.md
+Last session: 2026-12-01T11:37:11.626Z
+Stopped at: Completed 07-03-PLAN.md
 Resume file: None
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
