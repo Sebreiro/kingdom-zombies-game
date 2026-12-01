@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
@@ -113,17 +115,7 @@ public sealed class Phase07WorkerTests
     [Fact]
     public void WorkerTracer_NoOrder_LeavesEveryoneAlone()
     {
-        FoundationSession session = Phase07SafetyTests.Camp();
-        string before = People(session: session);
-        for (int step = 0; step < 10; step++)
-        {
-            session.Step(elapsedMilliseconds: 1000);
-            People(session: session).ShouldBe(expected: before);
-        }
-
-        Sites(session: session).Where(predicate: row => !Same(left: Text(row: row, name: "Kind"), right: "Clearing"))
-                .ShouldAllBe(elementPredicate: row =>
-                        row.GetProperty(propertyName: "Waiting").ValueKind == JsonValueKind.Null);
+        Quiet(steps: 10);
     }
 
     /// <summary>Seeded orders are taken in the configured DT-07 rank order, whatever their distance.</summary>
@@ -164,28 +156,8 @@ public sealed class Phase07WorkerTests
     [Fact]
     public void Priority_EqualRank_NearestThenTargetId()
     {
-        FoundationSession towers = Phase07SafetyTests.Camp();
-        Phase07SafetyTests.Seed(session: towers, edit: root => Phase07SafetyTests.Move(root: root, id: Worker, x: 0));
-        towers.Step(elapsedMilliseconds: 1000);
-        Phase07SafetyTests.Seed(session: towers, edit: root =>
-        {
-            SeedFrame(root: root, id: Tower);
-            SeedFrame(root: root, id: "right.tower.1");
-        });
-        towers.Step(elapsedMilliseconds: 1000);
-        Decision(session: towers, id: Worker).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, Tower));
-        Decision(session: towers, id: "survivor-05").ShouldBe(expected: (RunCampPeople.ActivityKind.Building,
-                "right.tower.1"));
-        FoundationSession probes = Phase07SafetyTests.Camp();
-        Phase07SafetyTests.Seed(session: probes, edit: root =>
-        {
-            Probe(root: root, id: "probe.b", x: -18_000);
-            Probe(root: root, id: "probe.a", x: 2_001);
-        });
-        probes.Step(elapsedMilliseconds: 1000);
-        Decision(session: probes, id: Worker).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, "probe.b"));
-        Decision(session: probes, id: "survivor-05").ShouldBe(expected: (RunCampPeople.ActivityKind.Building,
-                "probe.a"));
+        Towers();
+        Probes();
     }
 
     /// <summary>Paid work outranks corpse hauling: a hauling worker keeps its cargo when taking a paid task.</summary>
@@ -220,23 +192,7 @@ public sealed class Phase07WorkerTests
     [Fact]
     public void Claims_IncumbentsAndOverSubscribedSeed_KeepLowestThree()
     {
-        FoundationSession held = Phase07SafetyTests.Camp();
-        Phase07SafetyTests.Seed(session: held, edit: root =>
-        {
-            SeedFrame(root: root, id: RightWall);
-            foreach (string id in (string[])["survivor-05", "survivor-06", "survivor-07"])
-            {
-                Phase07OrderTests.Work(root: root, survivor: id, position: 25_000, target: RightWall);
-            }
-        });
-        held.Step(elapsedMilliseconds: 1000);
-        foreach (string id in (string[])["survivor-05", "survivor-06", "survivor-07"])
-        {
-            Decision(session: held, id: id).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, RightWall));
-        }
-
-        Record(session: held, id: Worker).ShouldBe(expected: ("Idle", null, 0, -8_000m));
-        Site(session: held, id: RightWall).ShouldBe(expected: ("Construction", 3, null));
+        Held();
         FoundationSession crowded = Phase07SafetyTests.Camp();
         Phase07SafetyTests.Seed(session: crowded, edit: root =>
         {
@@ -298,37 +254,316 @@ public sealed class Phase07WorkerTests
     [Fact]
     public void Reassignment_JobChange_FreesTheSlot()
     {
-        FoundationSession session = Upgrading();
-        RunCampSites.Order order = Order(session: session, id: RunCampSites.MainId);
-        Phase07RecruitTests.Place(session: session, id: Phase07SafetyTests.Owner, position: 0);
-        _ = Phase07RecruitTests.Fund(session: session, amount: 8);
-        FoundationSession.RunPublication changed = Phase07SafetyTests.Root(session: session);
-        Phase07RoleChangeTests.Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer",
-                price: 8, controller: Phase07SafetyTests.Control())
-                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
-        decimal done = Order(session: session, id: RunCampSites.MainId).WorkDone;
-        session.Step(elapsedMilliseconds: 1000);
-        Decision(session: session, id: "survivor-05").ShouldBe(expected: (RunCampPeople.ActivityKind.Building,
-                RunCampSites.MainId));
-        Record(session: session, id: "survivor-03").ShouldBe(expected: ("Idle", null, 0,
-                Position(session: session, id: "survivor-03")));
-        Order(session: session, id: RunCampSites.MainId).Contributors.Contains(item: "survivor-03",
-                equalityComparer: StringComparer.Ordinal).ShouldBeFalse();
-        bool gathering = false;
-        for (int step = 0; step < 8; step++)
+        Reassign();
+    }
+
+    /// <summary>E089: zero to three claims, inclusive arrival reach, the 12 u danger split, no worker.</summary>
+    [Fact]
+    public void Phase07_E089_ZeroToThreeClaimsAndInclusiveReach()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: session, edit: root =>
         {
-            RunCampSites.Order current = Order(session: session, id: RunCampSites.MainId);
-            (current.Paid, current.AcceptedAt, current.WorkTotal).ShouldBe(expected: (200, order.AcceptedAt,
-                    (decimal?)90m));
-            current.WorkDone.ShouldBeGreaterThanOrEqualTo(expected: done);
-            done = current.WorkDone;
-            session.Step(elapsedMilliseconds: 1000);
-            gathering |= Decision(session: session, id: "survivor-03").kind == RunCampPeople.ActivityKind.Gathering;
+            Assign(root: root, role: "gatherer", ids: ["survivor-06", "survivor-07", "survivor-08"]);
+            SeedFrame(root: root, id: Wall);
+        });
+        session.Step(elapsedMilliseconds: 1000);
+        foreach (string id in Crew)
+        {
+            Decision(session: session, id: id).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, Wall));
         }
 
-        gathering.ShouldBeTrue();
-        Phase07RecruitTests.NewEvents(before: changed, after: Phase07SafetyTests.Root(session: session))
-                .ShouldNotContain(expected: (RunCamp.EventKind.OrderAccepted, RunCampSites.MainId));
+        Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0, -8_000m));
+        Phase07SafetyTests.Seed(session: session, edit: root => Move(root: root, ids: Crew, x: -25_000));
+        decimal done = Order(session: session).WorkDone;
+        for (int step = 0; step < 2; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            done += 3;
+            Order(session: session).WorkDone.ShouldBe(expected: done);
+            Site(session: session, id: Wall).ShouldBe(expected: ("Construction", 3, null));
+            Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0, -8_000m));
+        }
+
+        Arrive(order: root => SeedFrame(root: root, id: Wall), x: -22_000).ShouldBe(expected: (1, 0));
+        Arrive(order: root => SeedFrame(root: root, id: Wall), x: -21_999).ShouldBe(expected: (0, -1));
+        Arrive(order: Upgrade, x: -4_000).ShouldBe(expected: (1, 0));
+        Arrive(order: Upgrade, x: -4_001).ShouldBe(expected: (0, 1));
+        Arrive(order: root => Phase07SafetyTests.Clearing(root: root, id: RightClearing)["Order"] =
+                ClearingOrder(ordinal: 1), x: 44_000).ShouldBe(expected: (1, 0));
+        Arrive(order: root => Phase07SafetyTests.Clearing(root: root, id: RightClearing)["Order"] =
+                ClearingOrder(ordinal: 1), x: 43_999).ShouldBe(expected: (0, 1));
+        Danger(threat: 37_000).ShouldBe(expected: ("Danger", "Danger"));
+        Danger(threat: 37_001).ShouldBe(expected: ("Worker", "Worker"));
+        FoundationSession none = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: none, edit: root =>
+        {
+            Assign(root: root, role: "gatherer", ids: [.. Crew, .. Idlers]);
+            SeedFrame(root: root, id: Wall);
+        });
+        none.Step(elapsedMilliseconds: 1000);
+        none.Step(elapsedMilliseconds: 1000);
+        Order(session: none).WorkDone.ShouldBe(expected: 0);
+        Site(session: none, id: Wall).ShouldBe(expected: ("Construction", 0, "Worker"));
+    }
+
+    /// <summary>E090: neighbouring ranks split regardless of distance and only unassigned survivors work.</summary>
+    [Fact]
+    public void Phase07_E090_AdjacentRanksAndRolesSplit()
+    {
+        FoundationSession ranks = RankCamp();
+        Next(session: ranks).ShouldBe(expected: (RunCampPeople.ActivityKind.Repairing, RunCampSites.MainId));
+        Phase07SafetyTests.Seed(session: ranks, edit: root => Structure(root: root, id: RunCampSites.MainId)
+                ["Order"] = null);
+        Next(session: ranks).ShouldBe(expected: (RunCampPeople.ActivityKind.Repairing, OuterWall));
+        Phase07SafetyTests.Seed(session: ranks, edit: root => Defense(root: root, id: OuterWall)["Living"] = false);
+        Next(session: ranks).ShouldBe(expected: (RunCampPeople.ActivityKind.Repairing, Wall));
+        Phase07SafetyTests.Seed(session: ranks, edit: root =>
+        {
+            Structure(root: root, id: Wall)["Order"] = null;
+            Structure(root: root, id: Tower)["Order"] = null;
+        });
+        Next(session: ranks).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, RightWall));
+        Phase07SafetyTests.Seed(session: ranks, edit: root => Structure(root: root, id: RightWall)["Order"] = null);
+        Next(session: ranks).ShouldBe(expected: (RunCampPeople.ActivityKind.Clearing, RightClearing));
+        FoundationSession roles = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: roles, edit: root =>
+        {
+            SeedFrame(root: root, id: RightWall);
+            Assign(root: root, role: "gatherer", ids: ["survivor-03", .. Idlers]);
+            Assign(root: root, role: "melee-warrior", ids: ["survivor-04"]);
+            Move(root: root, ids: Crew, x: 25_000);
+        });
+        for (int step = 0; step < 3; step++)
+        {
+            roles.Step(elapsedMilliseconds: 1000);
+            Decision(session: roles, id: Worker).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, RightWall));
+            Decision(session: roles, id: "survivor-03").kind.ShouldNotBe(expected: RunCampPeople.ActivityKind.Building);
+            Decision(session: roles, id: "survivor-04").kind.ShouldNotBe(expected: RunCampPeople.ActivityKind.Building);
+            Order(session: roles, id: RightWall).Contributors.ShouldBe(expected: step == 0 ? [] : [Worker]);
+        }
+
+        FoundationSession leased = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: leased, edit: root =>
+        {
+            SeedFrame(root: root, id: RightWall);
+            Phase07OrderTests.Work(root: root, survivor: Phase07SafetyTests.Owner, position: 25_000,
+                    target: RightWall);
+        });
+        leased.Step(elapsedMilliseconds: 1000);
+        foreach (string id in (string[])[Phase07SafetyTests.Owner, .. Crew])
+        {
+            Decision(session: leased, id: id).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, RightWall));
+        }
+
+        Record(session: leased, id: "survivor-05").activity.ShouldBe(expected: "Idle");
+        Order(session: leased, id: RightWall).Contributors.ShouldBeEmpty();
+    }
+
+    /// <summary>E091: empty camps keep orders, finished workers go home, plain sessions never dispatch.</summary>
+    [Fact]
+    public void Phase07_E091_EmptyCampsKeepTheirOrders()
+    {
+        Quiet(steps: 3);
+        Stalled(session: Phase07SafetyTests.Camp(), gatherers: [.. Crew, .. Idlers]);
+        Stalled(session: Phase07SafetyTests.Small(count: 1), gatherers: []);
+        FoundationSession session = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            SeedFrame(root: root, id: Wall, done: 19);
+            foreach (string id in Crew)
+            {
+                Phase07OrderTests.Work(root: root, survivor: id, position: -25_000, target: Wall);
+            }
+        });
+        FoundationSession.RunPublication before = Phase07SafetyTests.Root(session: session);
+        session.Step(elapsedMilliseconds: 1000);
+        Phase07OrderTests.Structure(session: session, id: Wall).Order.ShouldBeNull();
+        foreach (string id in Crew)
+        {
+            Record(session: session, id: id).ShouldBe(expected: ("Returning", null, 1, -25_000m));
+        }
+
+        int steps = 0;
+        while (Crew.Any(predicate: id => Record(session: session, id: id).intent != 0))
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            steps++;
+            steps.ShouldBeLessThanOrEqualTo(expected: 10);
+            Crew.Select(selector: id => Decision(session: session, id: id).target).ShouldAllBe(
+                    elementPredicate: target => target == null);
+            Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0, -8_000m));
+        }
+
+        foreach (string id in Crew)
+        {
+            Record(session: session, id: id).activity.ShouldBe(expected: "Idle");
+            Position(session: session, id: id).ShouldBeGreaterThanOrEqualTo(expected: -4_000);
+        }
+
+        string home = People(session: session);
+        session.Step(elapsedMilliseconds: 1000);
+        People(session: session).ShouldBe(expected: home);
+        Phase07RecruitTests.NewEvents(before: before, after: Phase07SafetyTests.Root(session: session))
+                .ShouldBe(expected: [(RunCamp.EventKind.OrderCompleted, Wall)]);
+        FoundationSession plain = Phase07OrderTests.Plain(contactX: -25_000);
+        Phase07SafetyTests.Seed(session: plain, edit: root => Phase07OrderTests.Frame(root: root, id: Wall,
+                x: -25_000, health: 62.5m, maximum: 250, done: 0));
+        string still = People(session: plain);
+        plain.Step(elapsedMilliseconds: 1000);
+        People(session: plain).ShouldBe(expected: still);
+    }
+
+    /// <summary>E092: rank, distance and ID order work, and every override decides before it.</summary>
+    [Fact]
+    public void Phase07_E092_RankDistanceIdAndOverridesOrderWork()
+    {
+        Towers();
+        Held();
+        FoundationSession danger = Staffed();
+        RunCampSites.Order order = Order(session: danger, id: RightWall);
+        Phase07SafetyTests.Threat(session: danger, id: "hostile-1", x: 37_000);
+        for (int step = 0; step < 2; step++)
+        {
+            danger.Step(elapsedMilliseconds: 1000);
+            Decision(session: danger, id: Worker).kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+            Phase07SafetyTests.Events(session: danger).Count(predicate: row =>
+                    Same(left: Phase07SafetyTests.Kind(row: row), right: "InterruptedDanger")).ShouldBe(expected: 1);
+            Same(left: Site(session: danger, id: RightWall).waiting, right: "Danger").ShouldBeTrue();
+            Kept(order: Order(session: danger, id: RightWall), terms: order);
+        }
+
+        FoundationSession hungry = Staffed();
+        order = Order(session: hungry, id: RightWall);
+        hungry.TryUpdateVitals(survivorId: Worker, health: 60, stamina: 100).ShouldBeTrue();
+        long berry = Phase07ReservesTests.Carry(session: hungry, survivorId: Worker,
+                definitionId: Phase07ReservesTests.Berries, quantity: 1);
+        Policy(session: hungry).Camp.People.ActivityOf(survivorId: Worker).ShouldNotBeNull().Kind
+                .ShouldBe(expected: RunCampPeople.ActivityKind.Eating);
+        hungry.Step(elapsedMilliseconds: 1000);
+        hungry.Inventory.Find(itemId: berry).ShouldBeNull();
+        Decision(session: hungry, id: Worker).kind.ShouldNotBe(expected: RunCampPeople.ActivityKind.Building);
+        int steps = 0;
+        while (Decision(session: hungry, id: Worker).kind != RunCampPeople.ActivityKind.Building)
+        {
+            hungry.Step(elapsedMilliseconds: 1000);
+            (++steps).ShouldBeLessThanOrEqualTo(expected: 10);
+        }
+
+        Decision(session: hungry, id: Worker).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, RightWall));
+        Kept(order: Order(session: hungry, id: RightWall), terms: order);
+        Nightfall();
+    }
+
+    /// <summary>E093: exact contact subunits choose tasks; credit is the exact sum of counted worker-seconds.</summary>
+    [Fact]
+    public void Phase07_E093_ExactDistancesAndWorkerSeconds()
+    {
+        Probes();
+        FoundationSession session = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            SeedFrame(root: root, id: Wall);
+            Phase07OrderTests.Work(root: root, survivor: Worker, position: -25_000, target: Wall);
+            Assign(root: root, role: "gatherer", ids: Idlers);
+        });
+        decimal expected = 0;
+        for (int step = 1; step <= 9; step++)
+        {
+            ImmutableArray<string> held = [.. Crew.Where(predicate: id => Decision(session: session, id: id)
+                    == (RunCampPeople.ActivityKind.Building, Wall))];
+            session.Step(elapsedMilliseconds: 1000);
+            int counted = held.Count(predicate: id => Math.Abs(value: Position(session: session, id: id) + 25_000)
+                    <= 3_000);
+            counted.ShouldBe(expected: step < 6 ? 1 : 3);
+            expected += counted;
+            Order(session: session).WorkDone.ShouldBe(expected: expected);
+        }
+
+        expected.ShouldBe(expected: 17);
+        RunCampSites.Order before = Order(session: session);
+        session.Step(elapsedMilliseconds: 0);
+        Phase07OrderTests.Terms(order: Order(session: session)).ShouldBe(expected: Phase07OrderTests.Terms(
+                order: before));
+        FoundationSession edge = Phase07SafetyTests.Camp();
+        edge.Step(elapsedMilliseconds: 599_500);
+        Phase07SafetyTests.Seed(session: edge, edit: root =>
+        {
+            SeedFrame(root: root, id: RightWall);
+            foreach (string id in Crew)
+            {
+                Phase07OrderTests.Work(root: root, survivor: id, position: 25_000, target: RightWall);
+            }
+        });
+        edge.Step(elapsedMilliseconds: 1000);
+        Order(session: edge, id: RightWall).WorkDone.ShouldBe(expected: 1.5m);
+        Crew.Select(selector: id => Decision(session: edge, id: id).kind).ShouldAllBe(elementPredicate: kind =>
+                kind == RunCampPeople.ActivityKind.Retreating);
+    }
+
+    /// <summary>E094: dispatch and completion commit once across reads, restores and a job change.</summary>
+    [Fact]
+    public void Phase07_E094_DispatchAndCompletionCommitOnce()
+    {
+        FoundationSession session = Walking();
+        string people = People(session: session);
+        string terms = Phase07OrderTests.Terms(order: Order(session: session)).ToString();
+        string row = Phase07OrderTests.Row(session: session, id: Wall).GetRawText();
+        session.Step(elapsedMilliseconds: 0);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 5);
+        for (int read = 0; read < 2; read++)
+        {
+            People(session: session).ShouldBe(expected: people);
+            Phase07OrderTests.Terms(order: Order(session: session)).ToString().ShouldBe(expected: terms);
+            Phase07OrderTests.Row(session: session, id: Wall).GetRawText().ShouldBe(expected: row);
+        }
+
+        FoundationSession twin = Walking();
+        _ = Phase07RecruitTests.Fund(session: twin, amount: 5);
+        Phase07OrderTests.RoundTrip(session: session);
+        People(session: session).ShouldBe(expected: people);
+        FoundationSession.RunPublication before = Phase07SafetyTests.Root(session: session);
+        int steps = 0;
+        while (Phase07OrderTests.Structure(session: twin, id: Wall).Order is not null)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            twin.Step(elapsedMilliseconds: 1000);
+            (++steps).ShouldBeLessThanOrEqualTo(expected: 20);
+            People(session: session).ShouldBe(expected: People(session: twin));
+            (Phase07OrderTests.Structure(session: session, id: Wall).Order?.WorkDone).ShouldBe(
+                    expected: Phase07OrderTests.Structure(session: twin, id: Wall).Order?.WorkDone);
+        }
+
+        Phase07OrderTests.Structure(session: session, id: Wall).Order.ShouldBeNull();
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            Crew.Select(selector: id => Decision(session: session, id: id).target).ShouldAllBe(
+                    elementPredicate: target => target == null);
+        }
+
+        Phase07RecruitTests.NewEvents(before: before, after: Phase07SafetyTests.Root(session: session))
+                .ShouldBe(expected: [(RunCamp.EventKind.OrderCompleted, Wall)]);
+        Reassign();
+    }
+
+    /// <summary>E095: claims, a worker's death and a Respawn lease converge in one host order.</summary>
+    [Fact]
+    public async Task Phase07_E095_ClaimsDeathAndLeasesConverge()
+    {
+        FoundationSession race = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: race, edit: root =>
+        {
+            Assign(root: root, role: "gatherer", ids: ["survivor-06", "survivor-07", "survivor-08"]);
+            SeedFrame(root: root, id: Wall);
+        });
+        race.Step(elapsedMilliseconds: 1000);
+        Order(session: race).Contributors.ShouldBeEmpty();
+        Phase07SafetyTests.Root(session: race).Camp.People.Activities.Count(predicate: activity =>
+                activity.Kind == RunCampPeople.ActivityKind.Building).ShouldBe(expected: 3);
+        Shot();
+        await Lease(stepFirst: true);
+        await Lease(stepFirst: false);
     }
 
     internal const string Wall = "left.wall.1";
@@ -578,13 +813,13 @@ public sealed class Phase07WorkerTests
     }
 
     /// <summary>Seeds a paid tier-1 Construction frame at a quarter of the maximum on an authored site.</summary>
-    private static void SeedFrame(JsonObject root, string id)
+    private static void SeedFrame(JsonObject root, string id, decimal done = 0)
     {
         JsonObject row = Structure(root: root, id: id);
         bool wall = row["Kind"].ShouldNotBeNull().GetValue<int>() == (int)RunCampSites.SiteKind.Wall;
         decimal maximum = wall ? 250 : 300;
         row["Order"] = JsonNode.Parse(json: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Construction,
-                tier: 1, paid: wall ? 20 : 40, total: wall ? 20 : 30, done: 0));
+                tier: 1, paid: wall ? 20 : 40, total: wall ? 20 : 30, done: done));
         Body(root: root, id: id, x: row["X"].ShouldNotBeNull().GetValue<long>(), completed: false, wall: wall,
                 health: maximum / 4, maximum: maximum);
     }
@@ -645,5 +880,402 @@ public sealed class Phase07WorkerTests
         };
         return JsonNode.Parse(json: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Clearing, tier: ordinal,
                 paid: paid, total: total, done: 0));
+    }
+
+    /// <summary>Steps a camp without any paid order and checks that nobody moves and no structure row waits.</summary>
+    private static void Quiet(int steps)
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        string before = People(session: session);
+        for (int step = 0; step < steps; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            People(session: session).ShouldBe(expected: before);
+        }
+
+        foreach (JsonElement row in Sites(session: session).Where(predicate: row =>
+                !Same(left: Text(row: row, name: "Kind"), right: "Clearing")))
+        {
+            row.GetProperty(propertyName: "Waiting").ValueKind.ShouldBe(expected: JsonValueKind.Null);
+        }
+    }
+
+    /// <summary>From contact 0 the equal-distance tower frames resolve to the ordinally smaller left.tower.1.</summary>
+    private static void Towers()
+    {
+        FoundationSession towers = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: towers, edit: root => Phase07SafetyTests.Move(root: root, id: Worker, x: 0));
+        towers.Step(elapsedMilliseconds: 1000);
+        Phase07SafetyTests.Seed(session: towers, edit: root =>
+        {
+            SeedFrame(root: root, id: Tower);
+            SeedFrame(root: root, id: "right.tower.1");
+        });
+        towers.Step(elapsedMilliseconds: 1000);
+        Decision(session: towers, id: Worker).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, Tower));
+        Decision(session: towers, id: "survivor-05").ShouldBe(expected: (RunCampPeople.ActivityKind.Building,
+                "right.tower.1"));
+    }
+
+    /// <summary>From −8 000 a frame 10 000 subunits away beats one 10 001 away despite its larger ID.</summary>
+    private static void Probes()
+    {
+        FoundationSession probes = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: probes, edit: root =>
+        {
+            Probe(root: root, id: "probe.b", x: -18_000);
+            Probe(root: root, id: "probe.a", x: 2_001);
+        });
+        probes.Step(elapsedMilliseconds: 1000);
+        Decision(session: probes, id: Worker).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, "probe.b"));
+        Decision(session: probes, id: "survivor-05").ShouldBe(expected: (RunCampPeople.ActivityKind.Building,
+                "probe.a"));
+    }
+
+    /// <summary>Three incumbents keep a frame against the lower newcomer survivor-02, which stays Idle.</summary>
+    private static void Held()
+    {
+        FoundationSession held = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: held, edit: root =>
+        {
+            SeedFrame(root: root, id: RightWall);
+            foreach (string id in (string[])["survivor-05", "survivor-06", "survivor-07"])
+            {
+                Phase07OrderTests.Work(root: root, survivor: id, position: 25_000, target: RightWall);
+            }
+        });
+        held.Step(elapsedMilliseconds: 1000);
+        foreach (string id in (string[])["survivor-05", "survivor-06", "survivor-07"])
+        {
+            Decision(session: held, id: id).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, RightWall));
+        }
+
+        Record(session: held, id: Worker).ShouldBe(expected: ("Idle", null, 0, -8_000m));
+        Site(session: held, id: RightWall).ShouldBe(expected: ("Construction", 3, null));
+    }
+
+    /// <summary>Gives each named survivor the role in a captured snapshot.</summary>
+    private static void Assign(JsonObject root, string role, IEnumerable<string> ids)
+    {
+        foreach (string id in ids)
+        {
+            Phase07SafetyTests.Survivor(root: root, id: id)["Role"] = role;
+        }
+    }
+
+    /// <summary>Moves each named survivor to the world x of an origin-0 camp in a captured snapshot.</summary>
+    private static void Move(JsonObject root, IEnumerable<string> ids, long x)
+    {
+        foreach (string id in ids)
+        {
+            Phase07SafetyTests.Move(root: root, id: id, x: x);
+        }
+    }
+
+    /// <summary>Seeds the paid main Upgrade to tier 2 (200 paid, 90 worker-seconds).</summary>
+    private static void Upgrade(JsonObject root)
+    {
+        Structure(root: root, id: RunCampSites.MainId)["Order"] = JsonNode.Parse(json: Phase07OrderTests.OrderJson(
+                kind: RunCampSites.OrderKind.Upgrade, tier: 2, paid: 200, total: 90, done: 0));
+    }
+
+    /// <summary>
+    /// Places survivor-02 at x, Steps once without an order (closing 07-15's stash equipment gate), seeds the order
+    /// and Steps once more; returns the decided Stage and camp intent.
+    /// </summary>
+    private static (int stage, int intent) Arrive(Action<JsonObject> order, long x)
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: session, edit: root => Phase07SafetyTests.Move(root: root, id: Worker, x: x));
+        session.Step(elapsedMilliseconds: 1000);
+        Phase07SafetyTests.Seed(session: session, edit: order);
+        session.Step(elapsedMilliseconds: 1000);
+        Position(session: session, id: Worker).ShouldBe(expected: x);
+        return (Phase07SafetyTests.Activity(session: session).Stage, Phase07SafetyTests.Intent(session: session,
+                id: Worker));
+    }
+
+    /// <summary>A camp whose eligible workers are all gatherers or leased keeps its order untouched.</summary>
+    private static void Stalled(FoundationSession session, IEnumerable<string> gatherers)
+    {
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            Assign(root: root, role: "gatherer", ids: gatherers);
+            SeedFrame(root: root, id: Wall);
+        });
+        string terms = Phase07OrderTests.Terms(order: Order(session: session)).ToString();
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            Phase07OrderTests.Terms(order: Order(session: session)).ToString().ShouldBe(expected: terms);
+            Site(session: session, id: Wall).ShouldBe(expected: ("Construction", 0, "Worker"));
+        }
+    }
+
+    /// <summary>Checks that the order kept its paid terms and that its work never decreased.</summary>
+    private static void Kept(RunCampSites.Order order, RunCampSites.Order terms)
+    {
+        (order.Kind, order.Paid, order.AcceptedAt, order.WorkTotal).ShouldBe(expected: (terms.Kind, terms.Paid,
+                terms.AcceptedAt, terms.WorkTotal));
+        order.WorkDone.ShouldBeGreaterThanOrEqualTo(expected: terms.WorkDone);
+    }
+
+    /// <summary>Starts a right.wall.1 frame worked by survivor-02 alone, every other NPC a gatherer.</summary>
+    private static FoundationSession Staffed()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            SeedFrame(root: root, id: RightWall);
+            Phase07OrderTests.Work(root: root, survivor: Worker, position: 25_000, target: RightWall);
+            Assign(root: root, role: "gatherer", ids: ["survivor-03", "survivor-04", .. Idlers]);
+        });
+        session.Step(elapsedMilliseconds: 1000);
+        Site(session: session, id: RightWall).workers.ShouldBe(expected: 1);
+        return session;
+    }
+
+    /// <summary>
+    /// Exterior right.wall.1 builders retreat at nightfall while interior main builders keep Building; after one long
+    /// Step to 899 000 and 1 000 ms Steps across the 900 000 dawn the frame is staffed again with its work unchanged.
+    /// </summary>
+    private static void Nightfall()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        session.Step(elapsedMilliseconds: 595_000);
+        ImmutableArray<string> main = ["survivor-05", "survivor-06", "survivor-07"];
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            SeedFrame(root: root, id: RightWall);
+            Upgrade(root: root);
+            Assign(root: root, role: "gatherer", ids: ["survivor-08"]);
+            foreach ((string id, long x, string target) in Crew.Select(selector: id => (id, 25_000L, RightWall))
+                    .Concat(second: main.Select(selector: id => (id, -2_000L, RunCampSites.MainId))))
+            {
+                Phase07OrderTests.Work(root: root, survivor: id, position: x, target: target);
+            }
+        });
+        while (Phase07SafetyTests.Root(session: session).ElapsedMilliseconds < 600_000)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        Phase07SafetyTests.ExpectInterruptions(session: session, kind: "InterruptedNightfall", at: 600_000,
+                subjects: Crew);
+        foreach (string id in main)
+        {
+            Decision(session: session, id: id).ShouldBe(expected: (RunCampPeople.ActivityKind.Building,
+                    RunCampSites.MainId));
+        }
+
+        decimal exterior = Order(session: session, id: RightWall).WorkDone;
+        int steps = 0;
+        while (!Phase07SafetyTests.Root(session: session).Camp.People.Intents.IsEmpty)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            (++steps).ShouldBeLessThanOrEqualTo(expected: 20);
+        }
+
+        Phase07SafetyTests.StepTo(session: session, elapsed: 899_000);
+        while (Phase07SafetyTests.Root(session: session).ElapsedMilliseconds < 900_000)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        foreach (string id in Crew)
+        {
+            Decision(session: session, id: id).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, RightWall));
+        }
+
+        Order(session: session, id: RightWall).WorkDone.ShouldBe(expected: exterior);
+    }
+
+    /// <summary>Starts a bought-frame camp with its crew three Steps into the walk to left.wall.1.</summary>
+    private static FoundationSession Walking()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            SeedFrame(root: root, id: Wall);
+            Assign(root: root, role: "gatherer", ids: Idlers);
+        });
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        return session;
+    }
+
+    /// <summary>
+    /// A job change at the main building frees survivor-03's claim on a staffed main Upgrade: survivor-05 takes it in
+    /// the next decision, survivor-03 turns Idle and then gathers, and the order keeps its terms with no new order.
+    /// </summary>
+    private static void Reassign()
+    {
+        FoundationSession session = Upgrading();
+        RunCampSites.Order order = Order(session: session, id: RunCampSites.MainId);
+        Phase07RecruitTests.Place(session: session, id: Phase07SafetyTests.Owner, position: 0);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 8);
+        FoundationSession.RunPublication changed = Phase07SafetyTests.Root(session: session);
+        Phase07RoleChangeTests.Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer",
+                price: 8, controller: Phase07SafetyTests.Control())
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        session.Step(elapsedMilliseconds: 1000);
+        Decision(session: session, id: "survivor-05").ShouldBe(expected: (RunCampPeople.ActivityKind.Building,
+                RunCampSites.MainId));
+        Record(session: session, id: "survivor-03").ShouldBe(expected: ("Idle", null, 0,
+                Position(session: session, id: "survivor-03")));
+        Order(session: session, id: RunCampSites.MainId).Contributors.Contains(item: "survivor-03",
+                equalityComparer: StringComparer.Ordinal).ShouldBeFalse();
+        bool gathering = false;
+        for (int step = 0; step < 8; step++)
+        {
+            Kept(order: Order(session: session, id: RunCampSites.MainId), terms: order);
+            order = Order(session: session, id: RunCampSites.MainId);
+            session.Step(elapsedMilliseconds: 1000);
+            gathering |= Decision(session: session, id: "survivor-03").kind == RunCampPeople.ActivityKind.Gathering;
+        }
+
+        gathering.ShouldBeTrue();
+        Phase07RecruitTests.NewEvents(before: changed, after: Phase07SafetyTests.Root(session: session))
+                .ShouldNotContain(expected: (RunCamp.EventKind.OrderAccepted, RunCampSites.MainId));
+    }
+
+    /// <summary>
+    /// A clearing worker killed between Steps by a hostile archer 13 u away loses its record and claim; the order
+    /// keeps its terms and work, and the idle fourth NPC takes the slot and resumes it with no new order or payment.
+    /// </summary>
+    private static void Shot()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            Phase07SafetyTests.Clearing(root: root, id: RightClearing)["Order"] = ClearingOrder(ordinal: 1);
+            ImmutableArray<(string id, long x)> crew = [(Worker, 50_000), ("survivor-03", 44_000),
+                ("survivor-04", 44_500)];
+            foreach ((string id, long x) in crew)
+            {
+                Phase07OrderTests.Work(root: root, survivor: id, position: x, target: RightClearing,
+                        kind: RunCampPeople.ActivityKind.Clearing);
+            }
+
+            Move(root: root, ids: ["survivor-05"], x: 30_000);
+            Assign(root: root, role: "gatherer", ids: ["survivor-06", "survivor-07", "survivor-08"]);
+        });
+        session.Step(elapsedMilliseconds: 1000);
+        RunCampSites.Order order = Cleared(session: session);
+        order.Contributors.ShouldBe(expected: [.. Crew]);
+        FoundationSession.RunPublication before = Phase07SafetyTests.Root(session: session);
+        session.TryUpdateVitals(survivorId: Worker, health: 22, stamina: 100).ShouldBeTrue();
+        Phase07OrderTests.Shoot(session: session, from: 63_000, at: 50_000);
+        session.Step(elapsedMilliseconds: 1000);
+        Phase07SafetyTests.Find(root: Phase07SafetyTests.Root(session: session), id: Worker).Health
+                .ShouldBeLessThanOrEqualTo(expected: 0);
+        Phase07SafetyTests.Root(session: session).Camp.People.ActivityOf(survivorId: Worker).ShouldBeNull();
+        Kept(order: Cleared(session: session), terms: order);
+        Decision(session: session, id: "survivor-05").ShouldBe(expected: (RunCampPeople.ActivityKind.Clearing,
+                RightClearing));
+        int steps = 0;
+        while (!Cleared(session: session).Contributors.Contains(item: "survivor-05",
+                equalityComparer: StringComparer.Ordinal))
+        {
+            order = Cleared(session: session);
+            session.Step(elapsedMilliseconds: 1000);
+            Kept(order: Cleared(session: session), terms: order);
+            (++steps).ShouldBeLessThanOrEqualTo(expected: 8);
+        }
+
+        Phase07RecruitTests.NewEvents(before: before, after: Phase07SafetyTests.Root(session: session))
+                .ShouldBeEmpty();
+    }
+
+    /// <summary>Reads the right.clearing.1 order.</summary>
+    private static RunCampSites.Order Cleared(FoundationSession session)
+    {
+        return RunCampTerritory.Find(state: Phase07SafetyTests.Root(session: session).Camp.Territory,
+                id: RightClearing).ShouldNotBeNull().Order.ShouldNotBeNull();
+    }
+
+    /// <summary>
+    /// Races a Respawn request that leases a main-upgrade builder against a Step, in the given task start order: the
+    /// leased survivor never counts after its lease, the next idle unassigned NPC takes its slot, and the order keeps
+    /// one acceptance, no new payment and a work total that never decreases.
+    /// </summary>
+    private static async Task Lease(bool stepFirst)
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        Phase07RecruitTests.Place(session: session, id: Phase07SafetyTests.Owner, position: -60_000);
+        Phase07RecruitTests.Kill(session: session);
+        session.Step(elapsedMilliseconds: 1000);
+        RunSuccession.View view = session.ReadSuccession(bindingId: "local").ShouldNotBeNull();
+        string leased = Drawn(session: session);
+        ImmutableArray<string> builders = [leased, .. session.Population.Candidates().Select(selector: row => row.Id)
+                .Where(predicate: id => !Same(left: id, right: leased)).Take(count: 2)];
+        string next = session.Population.Candidates().Select(selector: row => row.Id)
+                .First(predicate: id => !builders.Contains(item: id, equalityComparer: StringComparer.Ordinal));
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            Upgrade(root: root);
+            foreach (string id in builders)
+            {
+                Phase07OrderTests.Work(root: root, survivor: id, position: -2_000, target: RunCampSites.MainId);
+            }
+        });
+        session.Step(elapsedMilliseconds: 1000);
+        RunCampSites.Order order = Order(session: session, id: RunCampSites.MainId);
+        order.Contributors.Length.ShouldBe(expected: 3);
+        FoundationSession.RunPublication before = Phase07SafetyTests.Root(session: session);
+        var request = new RunSuccession.Request(sessionId: session.Snapshot.SessionId, bindingId: "local",
+                deathGeneration: view.DeathGeneration.GetValueOrDefault(), sequence: 1);
+        Task<ImmutableArray<RunSuccession.Outcome>> respawn;
+        Task step;
+        if (stepFirst)
+        {
+            step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
+                    cancellationToken: TestContext.Current.CancellationToken);
+            respawn = Task.Run(function: () => session.RequestRespawns(requests: [request]),
+                    cancellationToken: TestContext.Current.CancellationToken);
+        }
+        else
+        {
+            respawn = Task.Run(function: () => session.RequestRespawns(requests: [request]),
+                    cancellationToken: TestContext.Current.CancellationToken);
+            step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
+                    cancellationToken: TestContext.Current.CancellationToken);
+        }
+
+        await Task.WhenAll(step, respawn);
+        (await respawn).Single().View.ShouldNotBeNull().SurvivorId.ShouldBe(expected: leased);
+        Kept(order: Order(session: session, id: RunCampSites.MainId), terms: order);
+        order = Order(session: session, id: RunCampSites.MainId);
+        session.Step(elapsedMilliseconds: 1000);
+        Kept(order: Order(session: session, id: RunCampSites.MainId), terms: order);
+        Order(session: session, id: RunCampSites.MainId).Contributors.Contains(item: leased,
+                equalityComparer: StringComparer.Ordinal).ShouldBeFalse();
+        Decision(session: session, id: next).ShouldBe(expected: (RunCampPeople.ActivityKind.Building,
+                RunCampSites.MainId));
+        Phase07RecruitTests.NewEvents(before: before, after: Phase07SafetyTests.Root(session: session))
+                .ShouldBeEmpty();
+    }
+
+    /// <summary>Runs the camp policy's decisions over the current root for 1 000 ms without committing.</summary>
+    private static RunCamp.Bundle Policy(FoundationSession session)
+    {
+        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
+        long now = root.ElapsedMilliseconds;
+        return RunCampPolicy.Decide(candidate: RunCampPolicy.Of(root: root), interval: new RunCamp.Interval(
+                previous: now, now: checked(now + 1000), definitions: root.Definitions));
+    }
+
+    /// <summary>Predicts the survivor the next Respawn draw assigns (the Phase06SuccessionTests pattern).</summary>
+    private static string Drawn(FoundationSession session)
+    {
+        ImmutableArray<RunPopulation.Survivor> candidates = session.Population.Candidates();
+        RunSuccession.State state = session.UnderInventoryAuthority(action: current => current?.Succession)
+                .ShouldNotBeNull();
+        var random = new ReplayRandom(seed: state.Seed, runtimeContract: ReplayRandom.PinnedRuntimeContract,
+                drawPosition: state.DrawPosition);
+        return candidates[(int)(random.Draw() % candidates.Length)].Id;
     }
 }
