@@ -16,7 +16,10 @@ namespace KingdomZombies.Phase1.Tests;
 [Trait("Tier", "1")]
 public sealed class Phase07SafetyTests
 {
-    /// <summary>A threatened exterior worker flees home with its cargo, commits one event, ends idle inside.</summary>
+    /// <summary>
+    /// A threatened exterior worker flees home with its cargo, commits one event and ends its flight inside, where
+    /// 07-19 hauling carries the kept cargo on to the stash.
+    /// </summary>
     [Fact]
     public void SafetyTracer_ThreatenedExteriorWorker_FleesHomeWithCargo()
     {
@@ -46,12 +49,13 @@ public sealed class Phase07SafetyTests
 
         RunCampPeople.Activity ended = Root(session: session).Camp.People.ActivityOf(survivorId: Worker)
                 .ShouldNotBeNull();
-        ended.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Idle);
+        (ended.Kind, ended.TargetId, ended.Stage).ShouldBe(expected: (RunCampPeople.ActivityKind.Hauling,
+                RunWorld.StashId, 1));
         ended.Reason.ShouldBeNull();
         ended.Cargo.ShouldBe(expected: [cargo]);
-        Intent(session: session, id: Worker).ShouldBe(expected: 0);
+        Intent(session: session, id: Worker).ShouldBe(expected: -1);
         session.Step(elapsedMilliseconds: 1000);
-        Position(session: session, id: Worker).ShouldBe(expected: x);
+        Position(session: session, id: Worker).ShouldBe(expected: x - 3000);
         ExpectInterruptions(session: session, kind: "InterruptedDanger", at: 2000, subjects: [Worker]);
         Root(session: session).World.Hostiles.Single().Contact.ShouldBe(expected: hostile);
         Position(session: session, id: "hostile-1").ShouldBe(expected: 40_000);

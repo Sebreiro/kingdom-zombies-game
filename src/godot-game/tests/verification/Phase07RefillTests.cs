@@ -245,6 +245,7 @@ public sealed class Phase07RefillTests
         Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [null, null]);
         byte[] saved = session.CaptureRunSnapshot();
         session.TryRestoreRunSnapshot(data: saved, error: out string? error).ShouldBeTrue(customMessage: error);
+        Phase07SafetyTests.Threat(session: session, id: "hostile-2", x: -19_000);
         for (int step = 0; step < 60; step++)
         {
             session.Step(elapsedMilliseconds: 1000);

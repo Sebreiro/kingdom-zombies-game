@@ -455,6 +455,7 @@ public sealed class Phase07WildlifeTests
     public void WildlifeHits_EmptyOrRepeatedSteps_ApplyOnce()
     {
         FoundationSession session = Hunting();
+        Phase07HuntTests.Park(session: session);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
         Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
         session.Step(elapsedMilliseconds: 200);

@@ -313,10 +313,7 @@ public sealed class Phase07RolesTests
     {
         FoundationSession session = Camp();
         Withdraw(session: session, definitions: ["IT-07"]);
-        long reserved = Phase07SafetyTests.StashItem(session: session);
-        Seed(session: session, id: Third, role: "hunter", kind: RunCampPeople.ActivityKind.Hauling, cargo: []);
-        Phase07RecruitTests.Edit(session: session, edit: root => Phase07SafetyTests.People(root: root,
-                name: "Reservations").Add(item: Phase07SafetyTests.ReservationRow(item: reserved, id: Third)));
+        long reserved = HaulingTrip(session: session, id: Third, role: "hunter");
         for (int step = 0; step < 3; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
@@ -396,16 +393,18 @@ public sealed class Phase07RolesTests
     {
         FoundationSession session = Camp();
         Warrior(session: session, id: Third);
-        Seed(session: session, id: Third, role: "melee-warrior", kind: RunCampPeople.ActivityKind.Hauling, cargo: []);
+        _ = HaulingTrip(session: session, id: Third, role: "melee-warrior");
         Phase07RecruitTests.Assign(session: session, role: "gatherer", ids: Fourth);
         for (int step = 0; step < 3; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
             Activity(session: session, id: Third).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Hauling);
-            Phase07SafetyTests.Intent(session: session, id: Third).ShouldBe(expected: 0);
+            Phase07SafetyTests.Intent(session: session, id: Third).ShouldBe(expected: 1);
             Activity(session: session, id: Fourth).Kind.ShouldNotBe(expected: RunCampPeople.ActivityKind.Guarding);
         }
 
+        Phase07RecruitTests.Edit(session: session, edit: root => Phase07SafetyTests.People(root: root,
+                name: "Reservations").Clear());
         Seed(session: session, id: Third, role: "melee-warrior", kind: RunCampPeople.ActivityKind.Idle, cargo: []);
         session.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: session, id: Third, target: null);
@@ -878,6 +877,21 @@ public sealed class Phase07RolesTests
                 item.Location is RunInventory.StashCell && body.Contains(item: session.Definitions.Items[
                         item.DefinitionId].Slot ?? string.Empty, equalityComparer: StringComparer.Ordinal))
                 .Select(selector: item => item.DefinitionId).Distinct(comparer: StringComparer.Ordinal)]);
+    }
+
+    /// <summary>
+    /// Seeds a real Stage 0 hauling trip (07-19) toward a money pile at +60 000 whose stack the survivor reserves, so
+    /// real hauling keeps the record Hauling while it walks there; returns the reserved item ID.
+    /// </summary>
+    internal static long HaulingTrip(FoundationSession session, string id, string role)
+    {
+        const string Pile = "test.haul.pile";
+        long item = Phase07HaulTests.Pile(session: session, pileId: Pile, x: 60_000, items: [("IT-01", 5)])[0];
+        Seed(session: session, id: id, role: role, kind: RunCampPeople.ActivityKind.Hauling, cargo: [], target: Pile);
+        Phase07RecruitTests.Edit(session: session, edit: root => Phase07SafetyTests.People(root: root,
+                name: "Reservations").Add(item: JsonNode.Parse(json: FormattableString.Invariant(formattable:
+                        $$"""{"ItemId":{{item}},"SurvivorId":"{{id}}","Quantity":5}"""))));
+        return item;
     }
 
     /// <summary>Removes every direct stash food item so no survivor at the stash is topped up with food.</summary>
