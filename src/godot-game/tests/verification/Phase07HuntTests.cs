@@ -302,7 +302,7 @@ public sealed class Phase07HuntTests
         long carried = Phase07ReservesTests.Carry(session: session, survivorId: Third, definitionId: Meat, quantity: 2);
         long pile = CarcassPile(session: session, animalId: Rabbit, x: 60_000, quantity: 2);
         Record(session: session, survivorId: Third, kind: RunCampPeople.ActivityKind.Hunting, target: Carcass,
-                stage: 2, cargo: [carried], reserved: (pile, 2));
+                stage: 2, cargo: [carried], reserved: [(pile, 2)]);
         Phase07SafetyTests.StepTo(session: session, elapsed: 599_000);
         Root(session: session).Combat.Arrows.Single().LaunchedAt.ShouldBe(expected: 599_000);
         long last = Root(session: session).Combat.LastArrowId;
@@ -356,12 +356,12 @@ public sealed class Phase07HuntTests
     internal const string RunPath = "content/config/run.json";
 
     /// <summary>
-    /// Replaces the survivor's activity record by snapshot edit (stage and cargo as given) and optionally adds its
-    /// reservation of one item with the given quantity.
+    /// Replaces the survivor's activity record by snapshot edit (stage, cargo and DecidedAt as given) and adds its
+    /// reservations of the given items with the given quantities.
     /// </summary>
     internal static void Record(FoundationSession session, string survivorId, RunCampPeople.ActivityKind kind,
-            string? target, int stage = 0, IEnumerable<long>? cargo = null, (long item, int quantity)? reserved = null,
-            decimal? decidedAt = null)
+            string? target, int stage = 0, IEnumerable<long>? cargo = null,
+            IEnumerable<(long item, int quantity)>? reserved = null, decimal? decidedAt = null)
     {
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
@@ -378,13 +378,13 @@ public sealed class Phase07HuntTests
             row["Stage"] = stage;
             row["DecidedAt"] = decidedAt;
             activities.Add(item: row);
-            if (reserved is { } claim)
+            foreach ((long item, int quantity) in reserved ?? [])
             {
                 Phase07SafetyTests.People(root: root, name: "Reservations").Add(item: new JsonObject
                 {
-                    ["ItemId"] = claim.item,
+                    ["ItemId"] = item,
                     ["SurvivorId"] = survivorId,
-                    ["Quantity"] = claim.quantity,
+                    ["Quantity"] = quantity,
                 });
             }
         });

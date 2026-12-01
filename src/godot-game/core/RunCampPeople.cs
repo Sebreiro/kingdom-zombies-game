@@ -24,8 +24,8 @@ internal static class RunCampPeople
     /// <summary>
     /// Publish-time reconcile: a leased survivor loses its intent and reservations but keeps its activity, cargo and
     /// job-change marker, a dead survivor loses every row, the marker of a dead or vanished survivor is dropped,
-    /// vanished cargo is pruned and invalid reservations are released. The same instance comes back when no row
-    /// changes.
+    /// vanished cargo is pruned and invalid reservations are released, as are corpse and pile reservations of a
+    /// survivor that is no longer Hunting or Hauling. The same instance comes back when no row changes.
     /// </summary>
     internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
     {
@@ -46,7 +46,8 @@ internal static class RunCampPeople
                 .Select(selector: group => group.Key).ToHashSet();
         ImmutableArray<Reservation> reservations = [.. state.Reservations.Where(predicate: row =>
                 !dead.Contains(item: row.SurvivorId) && !leased.Contains(item: row.SurvivorId)
-                        && !overReserved.Contains(item: row.ItemId))];
+                        && !overReserved.Contains(item: row.ItemId) && !Orphan(row: row, activities: activities,
+                                inventory: inventory))];
         var living = population.Survivors.Where(predicate: survivor => survivor.Health > 0)
                 .Select(selector: survivor => survivor.Id).ToHashSet(comparer: StringComparer.Ordinal);
         ImmutableArray<string> changes = [.. state.JobChanges.Where(predicate: living.Contains)];
@@ -264,6 +265,17 @@ internal static class RunCampPeople
         RunCamp.Require(valid: state.Reservations.All(predicate: row => !RunCampLoot.InAnySource(inventory: inventory,
                 itemId: row.ItemId) || Loots(activity: state.ActivityOf(survivorId: row.SurvivorId))),
                 problem: "PEOPLE_RESERVATION_OWNER");
+    }
+
+    /// <summary>
+    /// Is true for a corpse or pile reservation whose holder is no longer Hunting or Hauling (it started eating, an
+    /// arrow restock or paid work took over); reservations of other items keep 07-10's rules.
+    /// </summary>
+    private static bool Orphan(Reservation row, ImmutableArray<Activity> activities, RunInventory inventory)
+    {
+        return RunCampLoot.InAnySource(inventory: inventory, itemId: row.ItemId) && !Loots(
+                activity: activities.FirstOrDefault(predicate: activity => StringComparer.Ordinal.Equals(
+                        x: activity.SurvivorId, y: row.SurvivorId)));
     }
 
     /// <summary>Is true for a Hunting or Hauling record, the only holders of corpse and pile reservations.</summary>
