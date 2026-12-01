@@ -139,6 +139,82 @@ internal static class RunCampPolicy
         return ReferenceEquals(objA: camp, objB: bundle.Camp) ? bundle : bundle.WithCamp(camp: camp);
     }
 
+    /// <summary>
+    /// Runs the post-tick action phase over one candidate root (C-03): each Defending survivor turns in place toward
+    /// the nearest living hostile and strikes with its real equipment or fists through RunCombat.Prepare, then the
+    /// duty actions run in order; nothing publishes, and an unauthored territory acts on nothing.
+    /// </summary>
+    internal static RunCamp.Bundle Act(FoundationSession.RunPublication root, RunCamp.Interval interval)
+    {
+        if (!RunCampTerritory.Authored(state: root.Camp.Territory))
+        {
+            return Of(root: root);
+        }
+
+        FoundationSession.RunPublication frame = root;
+        foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
+        {
+            if (!Leased(population: root.Population, survivorId: survivor.Id)
+                    && frame.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind
+                            == RunCampPeople.ActivityKind.Defending)
+            {
+                frame = Strike(frame: frame, survivorId: survivor.Id);
+            }
+        }
+
+        frame = Frame(root: frame, bundle: RunCampDuty.Upkeep.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: RunCampDuty.Roles.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: RunCampDuty.Build.Act(root: frame, interval: interval));
+        return Of(root: frame);
+    }
+
+    /// <summary>
+    /// Builds a read root from the bundle plus the root's snapshot, elapsed time, definitions, loot and succession;
+    /// it serves pure Prepare calls inside the step and is never published.
+    /// </summary>
+    internal static FoundationSession.RunPublication Frame(FoundationSession.RunPublication root, RunCamp.Bundle bundle)
+    {
+        if (ReferenceEquals(objA: bundle.Camp, objB: root.Camp)
+                && ReferenceEquals(objA: bundle.Population, objB: root.Population)
+                && ReferenceEquals(objA: bundle.Inventory, objB: root.Inventory)
+                && ReferenceEquals(objA: bundle.World, objB: root.World)
+                && ReferenceEquals(objA: bundle.Combat, objB: root.Combat))
+        {
+            return root;
+        }
+
+        return new FoundationSession.RunPublication(snapshot: root.Snapshot, world: bundle.World,
+                elapsedMilliseconds: root.ElapsedMilliseconds, definitions: root.Definitions,
+                population: bundle.Population, inventory: bundle.Inventory, combat: bundle.Combat, loot: root.Loot,
+                succession: root.Succession, camp: bundle.Camp);
+    }
+
+    private static FoundationSession.RunPublication Strike(FoundationSession.RunPublication frame, string survivorId)
+    {
+        RunPopulation.Survivor? attacker = frame.Population.Survivors.FirstOrDefault(predicate: row =>
+                row.Health > 0 && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));
+        RunCamp.Bundle bundle = Of(root: frame);
+        if (attacker is null || NearestHostile(bundle: bundle, survivor: attacker) is not { } target)
+        {
+            return frame;
+        }
+
+        (decimal x, decimal y) from = RunCombat.Contact(world: frame.World, survivor: attacker);
+        (decimal x, decimal y) to = RunCombat.Contact(world: frame.World, survivor: target);
+        RunPopulation.Survivor turned = attacker with
+        {
+            Facing = to.x > from.x ? 1 : to.x < from.x ? -1 : attacker.Facing,
+        };
+        frame = Frame(root: frame, bundle: new RunCamp.Bundle(camp: frame.Camp,
+                population: frame.Population.Replace(previous: attacker, current: turned), inventory: frame.Inventory,
+                world: frame.World, combat: frame.Combat));
+        (RunCombat.Status status, RunCombat.Candidate? candidate) = RunCombat.Prepare(current: frame, attacker: turned,
+                aim: new RunCombat.Aim(x: (double)to.x, y: (double)to.y));
+        return status != RunCombat.Status.Accepted || candidate is null ? frame : Frame(root: frame,
+                bundle: new RunCamp.Bundle(camp: frame.Camp, population: candidate.Population,
+                        inventory: candidate.Inventory, world: frame.World, combat: candidate.Combat));
+    }
+
     private static RunCamp.Bundle DecideOne(Context context, RunPopulation.Survivor survivor)
     {
         RunCampPeople.Activity activity = context.Candidate.Camp.People.ActivityOf(survivorId: survivor.Id)
@@ -146,12 +222,64 @@ internal static class RunCampPolicy
                         targetId: null, stage: 0, reason: null, cargo: [], decidedAt: null);
         var turn = new Turn(candidate: context.Candidate, activity: activity, original: activity.Kind, done: false);
         turn = EscapeSlot(context: context, survivor: survivor, turn: turn);
+        turn = turn.Done ? turn : DefenseSlot(context: context, survivor: survivor, turn: turn);
+        turn = turn.Done ? turn : NightfallSlot(context: context, survivor: survivor, turn: turn);
+        return Duties(context: context, survivor: survivor, turn: turn).Candidate;
+    }
+
+    private static Turn Duties(Context context, RunPopulation.Survivor survivor, Turn turn)
+    {
         if (!turn.Done)
         {
-            turn = DutySlot(context: context, survivor: survivor, turn: turn);
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Upkeep.NecessaryFood(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
-        return turn.Candidate;
+        if (!turn.Done)
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn,
+                    outcome: RunCampDuty.Upkeep.EssentialRestocking(context: At(context: context, turn: turn),
+                            survivor: survivor, activity: turn.Activity));
+        }
+
+        if (!turn.Done)
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Roles.Decide(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+        }
+
+        if (!turn.Done)
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Upkeep.Equipment(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+        }
+
+        if (!turn.Done && Works(context: context, survivor: survivor, work: "construction"))
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Build.Decide(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+        }
+
+        return turn;
+    }
+
+    private static Context At(Context context, Turn turn)
+    {
+        return ReferenceEquals(objA: context.Candidate, objB: turn.Candidate) ? context
+                : context with { Candidate = turn.Candidate };
+    }
+
+    private static Turn Hook(Context context, RunPopulation.Survivor survivor, Turn turn, Outcome? outcome)
+    {
+        if (outcome is null)
+        {
+            return turn;
+        }
+
+        RunCamp.Bundle applied = Apply(context: At(context: context, turn: turn), survivor: survivor,
+                outcome: outcome);
+        return new Turn(candidate: applied, activity: applied.Camp.People.ActivityOf(survivorId: survivor.Id)
+                ?? outcome.Activity, original: turn.Original, done: true);
     }
 
     private static Turn EscapeSlot(Context context, RunPopulation.Survivor survivor, Turn turn)
@@ -165,15 +293,9 @@ internal static class RunCampPolicy
         decimal x = RunCampSafety.ContactX(world: world, survivor: survivor);
         if (RunCampSafety.Threatened(world: world, survivor: survivor))
         {
-            RunCampSafety.Flight? flight = RunCampSafety.Escape(world: world, x: x);
-            return flight is null
-                    ? Change(context: context, survivor: survivor, turn: turn,
-                            kind: RunCampPeople.ActivityKind.Defending,
-                            targetId: NearestHostile(bundle: turn.Candidate, survivor: survivor)?.Id,
-                            reason: RunCampPeople.Interruption.Danger, direction: 0)
-                    : Change(context: context, survivor: survivor, turn: turn,
-                            kind: RunCampPeople.ActivityKind.Fleeing, targetId: null,
-                            reason: RunCampPeople.Interruption.Danger, direction: flight.Direction);
+            return RunCampSafety.Escape(world: world, x: x) is not { } flight ? turn : Change(context: context,
+                    survivor: survivor, turn: turn, kind: RunCampPeople.ActivityKind.Fleeing, targetId: null,
+                    reason: RunCampPeople.Interruption.Danger, direction: flight.Direction);
         }
 
         if (turn.Activity.Kind is not (RunCampPeople.ActivityKind.Fleeing or RunCampPeople.ActivityKind.Defending))
@@ -189,32 +311,59 @@ internal static class RunCampPolicy
                         targetId: null, reason: RunCampPeople.Interruption.Danger, direction: home.Direction);
     }
 
-    private static Turn DutySlot(Context context, RunPopulation.Survivor survivor, Turn turn)
+    private static Turn DefenseSlot(Context context, RunPopulation.Survivor survivor, Turn turn)
     {
-        if (!Works(context: context, survivor: survivor, work: "construction"))
+        RunWorld world = turn.Candidate.World;
+        bool civilian = RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role);
+        if (RunCampSafety.Threatened(world: world, survivor: survivor) && (!civilian || RunCampSafety.Escape(
+                world: world, x: RunCampSafety.ContactX(world: world, survivor: survivor)) is null))
         {
-            return turn;
+            return Change(context: context, survivor: survivor, turn: turn, kind: RunCampPeople.ActivityKind.Defending,
+                    targetId: NearestHostile(bundle: turn.Candidate, survivor: survivor)?.Id,
+                    reason: RunCampPeople.Interruption.Danger, direction: 0);
         }
 
-        Outcome? outcome = RunCampDuty.Build.Decide(context: context with { Candidate = turn.Candidate },
-                survivor: survivor, activity: turn.Activity);
-        if (outcome is null)
+        return !civilian && turn.Activity.Kind == RunCampPeople.ActivityKind.Defending
+                ? Change(context: context, survivor: survivor, turn: turn, kind: RunCampPeople.ActivityKind.Idle,
+                        targetId: null, reason: null, direction: 0, done: false)
+                : turn;
+    }
+
+    private static Turn NightfallSlot(Context context, RunPopulation.Survivor survivor, Turn turn)
+    {
+        RunWorld world = turn.Candidate.World;
+        decimal x = RunCampSafety.ContactX(world: world, survivor: survivor);
+        bool outside = !RunCampSafety.Interior(world: world, x: x);
+        if (!RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role))
         {
-            return turn;
+            return context.Night && outside && turn.Activity.Kind is RunCampPeople.ActivityKind.Gathering
+                    or RunCampPeople.ActivityKind.Hunting or RunCampPeople.ActivityKind.Delivering
+                    or RunCampPeople.ActivityKind.Hauling or RunCampPeople.ActivityKind.Building
+                    or RunCampPeople.ActivityKind.Repairing or RunCampPeople.ActivityKind.Clearing
+                    ? Change(context: context, survivor: survivor, turn: turn, kind: RunCampPeople.ActivityKind.Idle,
+                            targetId: null, reason: null, direction: 0, done: false, release: true)
+                    : turn;
         }
 
-        RunCamp.Bundle applied = Apply(context: context with { Candidate = turn.Candidate }, survivor: survivor,
-                outcome: outcome);
-        return new Turn(candidate: applied, activity: applied.Camp.People.ActivityOf(survivorId: survivor.Id)
-                ?? outcome.Activity, original: turn.Original, done: true);
+        if (context.Night && outside)
+        {
+            return Change(context: context, survivor: survivor, turn: turn, kind: RunCampPeople.ActivityKind.Retreating,
+                    targetId: null, reason: RunCampPeople.Interruption.Nightfall,
+                    direction: RunCampSafety.Home(world: world, x: x)?.Direction ?? 0);
+        }
+
+        return turn.Activity.Kind == RunCampPeople.ActivityKind.Retreating
+                ? Change(context: context, survivor: survivor, turn: turn, kind: RunCampPeople.ActivityKind.Idle,
+                        targetId: null, reason: null, direction: 0, done: false)
+                : turn;
     }
 
     private static Turn Change(Context context, RunPopulation.Survivor survivor, Turn turn,
             RunCampPeople.ActivityKind kind, string? targetId, RunCampPeople.Interruption? reason, int direction,
-            bool done = true)
+            bool done = true, bool release = false)
     {
         RunCamp camp = turn.Candidate.Camp;
-        RunCampPeople.State people = camp.People;
+        RunCampPeople.State people = release ? camp.People.Release(survivorId: survivor.Id) : camp.People;
         if (Safety(kind: kind) && !Safety(kind: turn.Original) && !Safety(kind: turn.Activity.Kind))
         {
             people = people.Release(survivorId: survivor.Id);

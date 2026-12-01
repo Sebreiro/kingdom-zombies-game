@@ -952,9 +952,10 @@ public sealed class FoundationSession
             inventory = RunQuickReferences.Invalidate(inventory: inventory, definitions: current.Definitions);
         }
 
-        RunCamp.Bundle tick = AdvanceCamp(current: current, flight: flight, inventory: inventory, elapsed: elapsed);
+        (RunCamp.Bundle tick, RunDeathAndLoot.State acted) = AdvanceCamp(current: current, snapshot: snapshot,
+                flight: flight, inventory: inventory, elapsed: elapsed);
         (RunWorld world, RunDeathAndLoot.State loot) = RunDeathAndLoot.Reconcile(world: tick.World,
-                inventory: tick.Inventory, loot: flight.Loot, now: elapsed, delay: current.Definitions.LootEmptyDelay);
+                inventory: tick.Inventory, loot: acted, now: elapsed, delay: current.Definitions.LootEmptyDelay);
         RunPopulation population = ReferenceEquals(objA: world, objB: current.World) ? tick.Population
                 : RefreshRest(population: tick.Population, world: world);
         RunSuccession.Frame assigned = RunSuccession.Settle(population: population, participants: snapshot.Participants,
@@ -972,13 +973,15 @@ public sealed class FoundationSession
                 combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp);
     }
 
-    private static RunCamp.Bundle AdvanceCamp(RunPublication current, RunProjectiles.Frame flight,
-            RunInventory inventory, long elapsed)
+    private static (RunCamp.Bundle tick, RunDeathAndLoot.State loot) AdvanceCamp(RunPublication current,
+            FoundationSnapshot snapshot, RunProjectiles.Frame flight, RunInventory inventory, long elapsed)
     {
         var candidate = new RunCamp.Bundle(camp: current.Camp, population: flight.Population, inventory: inventory,
                 world: flight.World, combat: flight.Combat);
-        RunCamp.Bundle tick = RunCamp.Advance(candidate: candidate, interval: new RunCamp.Interval(
-                previous: current.ElapsedMilliseconds, now: elapsed, definitions: current.Definitions));
+        var interval = new RunCamp.Interval(previous: current.ElapsedMilliseconds, now: elapsed,
+                definitions: current.Definitions);
+        (RunCamp.Bundle tick, RunDeathAndLoot.State loot) = ActCamp(current: current, snapshot: snapshot,
+                loot: flight.Loot, tick: RunCamp.Advance(candidate: candidate, interval: interval), interval: interval);
         if (!ReferenceEquals(objA: tick.Inventory, objB: candidate.Inventory))
         {
             if (!ValidInventory(current: current, candidate: tick.Inventory, population: tick.Population))
@@ -995,7 +998,30 @@ public sealed class FoundationSession
             tick.World.Validate();
         }
 
-        return tick;
+        return (tick, loot);
+    }
+
+    /// <summary>
+    /// Runs the camp's post-tick action phase over one candidate root and applies deaths for the fatal hits it adds;
+    /// when it changes nothing, every instance stays the same and no death is applied.
+    /// </summary>
+    private static (RunCamp.Bundle tick, RunDeathAndLoot.State loot) ActCamp(RunPublication current,
+            FoundationSnapshot snapshot, RunDeathAndLoot.State loot, RunCamp.Bundle tick, RunCamp.Interval interval)
+    {
+        var root = new RunPublication(snapshot: snapshot, world: tick.World, elapsedMilliseconds: interval.Now,
+                definitions: current.Definitions, population: tick.Population, inventory: tick.Inventory,
+                combat: tick.Combat, loot: loot, succession: current.Succession, camp: tick.Camp);
+        RunCamp.Bundle acted = RunCampPolicy.Act(root: root, interval: interval);
+        int known = tick.Combat.FatalHits.Length;
+        if (acted.Combat.FatalHits.Length <= known)
+        {
+            return (acted, loot);
+        }
+
+        RunDeathAndLoot.Frame deaths = RunDeathAndLoot.ApplyDeaths(world: acted.World, population: acted.Population,
+                inventory: acted.Inventory, state: loot, hits: [.. acted.Combat.FatalHits.Skip(count: known)]);
+        return (new RunCamp.Bundle(camp: acted.Camp, population: deaths.Population, inventory: deaths.Inventory,
+                world: deaths.World, combat: acted.Combat), deaths.Loot);
     }
 
     private static RunPopulation RefreshRest(RunPopulation population, RunWorld world)
