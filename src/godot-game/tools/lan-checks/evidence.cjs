@@ -4,6 +4,8 @@ const baseline=require('../verification/check.cjs');
 const {validate:decodePng}=require('./png.cjs');
 const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 function requireTrue(value,message){if(!value)throw new Error(message);}
+// The DT-09 travel limit in subunits; mirrors RunWorld.TravelLimitSubunits (±320 u x 1 000).
+const travelLimitSubunits=320000;
 function read(file){return JSON.parse(fs.readFileSync(file,'utf8'));}
 function inside(root,relative){
   const file=baseline.inside(root,relative),canonicalRoot=fs.realpathSync(root);
@@ -42,7 +44,7 @@ function stopped(row){
   requireTrue(row.clock==='coordinator-hrtime'&&row.actor===row.expectedActor&&row.session===row.expectedSession,'STOP_SUBJECT_CLOCK');
   requireTrue([row.positionSubunits,row.hostPositionSubunits,row.revision,row.minimumRevision].every(Number.isSafeInteger)&&row.revision>=row.minimumRevision,'STOP_POSITION_REVISION');
   requireTrue(['observedBefore','observedAfter','releaseBefore','releaseAfter','uncertaintyNanoseconds'].every(key=>typeof row[key]==='string'&&/^\d+$/.test(row[key])),'STOP_CLOCK_INTEGER');
-  requireTrue(Math.abs(row.positionSubunits)<=59000&&Math.abs(row.hostPositionSubunits)<=59000,'STOP_POSITION_BOUNDS');
+  requireTrue(Math.abs(row.positionSubunits)<=travelLimitSubunits&&Math.abs(row.hostPositionSubunits)<=travelLimitSubunits,'STOP_POSITION_BOUNDS');
   requireTrue(BigInt(row.releaseAfter)>=BigInt(row.releaseBefore)&&BigInt(row.observedBefore)>=BigInt(row.releaseAfter)&&BigInt(row.observedAfter)>=BigInt(row.observedBefore),'STOP_ORDER');
   requireTrue(BigInt(row.uncertaintyNanoseconds)<=1000000n,'STOP_UNCERTAINTY');
   requireTrue(row.observerDraw?.sha256&&row.hostDraw?.sha256&&row.releaseAcknowledgment?.nativeDrawFrame>0&&row.authorityDrawFrame>0,'STOP_REFERENCES');

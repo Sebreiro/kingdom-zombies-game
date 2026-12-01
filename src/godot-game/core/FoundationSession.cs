@@ -362,6 +362,12 @@ public sealed class FoundationSession
         ArgumentNullException.ThrowIfNull(argument: world);
         world.Validate();
         definitions ??= RunDefinitions.Default;
+        if (definitions.Camp.Sites.LeftEdgeSubunits != -RunWorld.TravelLimitSubunits
+                || definitions.Camp.Sites.RightEdgeSubunits != RunWorld.TravelLimitSubunits)
+        {
+            throw new InvalidDataException(message: "RUN_WORLD_EDGES");
+        }
+
         FixtureMode = fixtureMode;
         var population = RunPopulation.Create(definitions: definitions, sessionId: sessionId, playerId: playerId);
         var inventory = RunInventory.Create(definitions: definitions, population: population);
@@ -527,7 +533,8 @@ public sealed class FoundationSession
         lock (_gate)
         {
             RunPublication current = _publication;
-            if (!_active || position is < -59000 or > 59000 || facing is not (-1 or 1)
+            if (!_active || position < -RunWorld.TravelLimitSubunits || position > RunWorld.TravelLimitSubunits
+                    || facing is not (-1 or 1)
                     || health <= 0 || health > current.Definitions.MaximumHealth
                     || current.Population.Survivors.Any(predicate: item => StringComparer.Ordinal.Equals(
                             x: item.Id, y: id)))

@@ -173,7 +173,8 @@ internal static class RunSnapshotCodec
     {
         long now = root.ElapsedMilliseconds;
         return ValidId(id: survivor.Id) && ValidId(id: survivor.Role)
-                && survivor.PositionSubunitsExact is >= -59000 and <= 59000
+                && survivor.PositionSubunitsExact >= -RunWorld.TravelLimitSubunits
+                && survivor.PositionSubunitsExact <= RunWorld.TravelLimitSubunits
                 && survivor.Facing is -1 or 1 && survivor.Health >= 0
                 && survivor.Health <= root.Definitions.MaximumHealth && survivor.Stamina >= 0
                 && survivor.Stamina <= root.Definitions.MaximumStamina && survivor.HeightSubunits >= 0
