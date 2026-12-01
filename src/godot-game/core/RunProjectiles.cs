@@ -47,9 +47,12 @@ internal static class RunProjectiles
 
         var spent = new HashSet<long>();
         ImmutableArray<Impact>.Builder impacts = ImmutableArray.CreateBuilder<Impact>();
+        var wildlife = current.Camp.Resources.Animals.ToDictionary(
+                keySelector: animal => animal.Id, elementSelector: animal => animal.Health,
+                comparer: StringComparer.Ordinal);
         foreach (Contact contact in Contacts(current: current, now: now, control: control))
         {
-            if (spent.Contains(item: contact.Arrow.Id) || !CanApply(frame: frame, contact: contact))
+            if (spent.Contains(item: contact.Arrow.Id) || !CanApply(frame: frame, contact: contact, wildlife: wildlife))
             {
                 continue;
             }
@@ -60,7 +63,9 @@ internal static class RunProjectiles
                 cursor = contact.At;
             }
 
-            if (Apply(frame: frame, contact: contact, rules: current.Definitions.Combat) is { } impact)
+            Impact? applied = Apply(frame: frame, contact: contact, rules: current.Definitions.Combat,
+                    wildlife: wildlife);
+            if (applied is { } impact)
             {
                 _ = spent.Add(item: contact.Arrow.Id);
                 impacts.Add(item: impact);
@@ -81,7 +86,13 @@ internal static class RunProjectiles
         return frame;
     }
 
-    private static bool CanApply(Frame frame, Contact contact)
+    /// <summary>Gets whether an arrow can contact living wildlife; only non-hostile arrows can.</summary>
+    internal static bool HitsWildlife(Arrow arrow)
+    {
+        return !arrow.Hostile;
+    }
+
+    private static bool CanApply(Frame frame, Contact contact, Dictionary<string, decimal> wildlife)
     {
         return contact.Kind switch
         {
@@ -89,6 +100,7 @@ internal static class RunProjectiles
                     && StringComparer.Ordinal.Equals(x: defense.Id, y: contact.TargetId)),
             Kind.Survivor => frame.Population.Survivors.Any(predicate: survivor => survivor.Health > 0
                     && StringComparer.Ordinal.Equals(x: survivor.Id, y: contact.TargetId)),
+            Kind.Wildlife => wildlife.TryGetValue(key: contact.TargetId, value: out decimal health) && health > 0,
             _ => true,
         };
     }
@@ -115,7 +127,8 @@ internal static class RunProjectiles
         var motion = new Dictionary<string, RunLocomotion.Motion[]>(comparer: StringComparer.Ordinal);
         decimal until = Math.Min(val1: now, val2: state.Arrows.Max(selector: active => active.ExpiresAt));
         return state.Arrows.SelectMany(selector: arrow => Trace(arrow: arrow, world: current.World,
-                population: current.Population, previous: current.ElapsedMilliseconds, now: now,
+                population: current.Population, animals: current.Camp.Resources.Animals,
+                previous: current.ElapsedMilliseconds, now: now,
                 survivor: target =>
                 {
                     if (!motion.TryGetValue(key: target.Id, value: out RunLocomotion.Motion[]? slices))
@@ -137,7 +150,8 @@ internal static class RunProjectiles
     }
 
     private static IEnumerable<Contact> Trace(Arrow arrow, RunWorld world, RunPopulation population,
-            long previous, long now, Func<RunPopulation.Survivor, decimal?> survivor)
+            ImmutableArray<RunCampResources.Animal> animals, long previous, long now,
+            Func<RunPopulation.Survivor, decimal?> survivor)
     {
         decimal from = Math.Max(val1: previous, val2: arrow.LaunchedAt);
         decimal to = Math.Min(val1: now, val2: arrow.ExpiresAt);
@@ -177,13 +191,36 @@ internal static class RunProjectiles
                 yield return new Contact(arrow: arrow, targetId: target.Id, kind: Kind.Survivor, at: at);
             }
         }
+
+        if (!HitsWildlife(arrow: arrow))
+        {
+            yield break;
+        }
+
+        foreach (RunCampResources.Animal animal in animals)
+        {
+            if (span.Against(bounds: RunCampResources.Box(world: world, animal: animal), id: animal.Id,
+                    kind: Kind.Wildlife) is { } contact)
+            {
+                yield return contact;
+            }
+        }
     }
 
-    private static Impact? Apply(Frame frame, Contact contact, RunCombatDefinitions rules)
+    private static Impact? Apply(Frame frame, Contact contact, RunCombatDefinitions rules,
+            Dictionary<string, decimal> wildlife)
     {
         if (contact.Kind == Kind.Terrain)
         {
             return new Impact(contact: contact, damage: 0);
+        }
+
+        if (contact.Kind == Kind.Wildlife)
+        {
+            decimal remaining = wildlife[contact.TargetId];
+            decimal damage = Math.Min(val1: remaining, val2: contact.Arrow.Damage);
+            wildlife[contact.TargetId] = remaining - damage;
+            return new Impact(contact: contact, damage: damage);
         }
 
         if (contact.Kind == Kind.Defense)
@@ -221,7 +258,7 @@ internal static class RunProjectiles
         return new Impact(contact: contact, damage: receipt.Damage, hit: receipt);
     }
 
-    internal enum Kind { Terrain, Defense, Survivor }
+    internal enum Kind { Terrain, Defense, Survivor, Wildlife }
 
     internal sealed record Arrow
     {

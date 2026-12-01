@@ -357,6 +357,7 @@ internal static class RunSnapshotCodec
                     && (!hit.Lethal || root.Combat.FatalHits.Contains(item: hit)),
             RunProjectiles.Kind.Terrain => impact.Hit is null && impact.Damage == 0,
             RunProjectiles.Kind.Defense => impact.Hit is null && impact.Damage is >= 0 and <= 10000,
+            RunProjectiles.Kind.Wildlife => impact.Hit is null && impact.Damage is >= 0 and <= 10000,
             _ => false,
         };
     }

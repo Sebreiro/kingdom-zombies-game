@@ -19,10 +19,11 @@ internal static partial class RunCampResources
         return new State(plants: [], animals: [], wildlifeSeed: unchecked((int)hash), wildlifeDraw: 0, wildlifeDay: 0);
     }
 
+    /// <summary>Runs the resources slot of the camp tick: this step's wildlife hits, then wildlife flight.</summary>
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
-        return candidate;
+        return AdvanceWildlife(candidate: candidate, interval: interval);
     }
 
     internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)

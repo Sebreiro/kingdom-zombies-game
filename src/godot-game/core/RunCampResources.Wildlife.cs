@@ -9,6 +9,12 @@ namespace KingdomZombies.Core;
 /// <summary>Daily wildlife admission, animal-owned meat, friendly-arrow hits and flight from camp characters.</summary>
 internal static partial class RunCampResources
 {
+    /// <summary>Half the width of an animal's arrow contact box; DT-08 authors no size, so a character's.</summary>
+    internal const long AnimalHalfWidthSubunits = 250;
+
+    /// <summary>The height of an animal's arrow contact box above its ground contact.</summary>
+    internal const long AnimalHeightSubunits = 1000;
+
     /// <summary>Gets whether the camp holds the authored DT-09 map; only such a camp admits wildlife.</summary>
     internal static bool AuthoredMap(RunCamp camp)
     {
@@ -58,6 +64,158 @@ internal static partial class RunCampResources
         }
 
         return admission.Finish();
+    }
+
+    /// <summary>Returns an animal's arrow contact box: centred on its X, rising from the ground line.</summary>
+    internal static (decimal left, decimal bottom, decimal right, decimal top) Box(RunWorld world, Animal animal)
+    {
+        decimal x = world.Origin.X + animal.X;
+        decimal ground = world.Origin.Y + world.GroundContactSubunits;
+        return (x - AnimalHalfWidthSubunits, ground, x + AnimalHalfWidthSubunits, ground + AnimalHeightSubunits);
+    }
+
+    /// <summary>
+    /// Applies this step's wildlife arrow impacts once, only over a non-empty interval (a zero-length step keeps the
+    /// previous step's impacts), then moves animals away from camp characters. It never touches population or combat
+    /// and changes the world only to add a carcass pile; an unchanged camp keeps its instance.
+    /// </summary>
+    internal static RunCamp.Bundle AdvanceWildlife(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    {
+        bool hit = candidate.Combat.Impacts.Any(predicate: impact => impact.Kind == RunProjectiles.Kind.Wildlife);
+        if (candidate.Camp.Resources.Animals.IsEmpty && !hit)
+        {
+            return candidate;
+        }
+
+        RunCamp.Bundle result = hit && interval.Now > interval.Previous ? ApplyWildlifeHits(candidate: candidate)
+                : candidate;
+        return MoveWildlife(candidate: result, interval: interval);
+    }
+
+    /// <summary>
+    /// Lowers each struck animal's health by its impacts in (At, ArrowId) order; an animal at 0 leaves the
+    /// collection and its own items move unchanged to the pile <c>carcass.{id}</c> at its ground contact.
+    /// </summary>
+    private static RunCamp.Bundle ApplyWildlifeHits(RunCamp.Bundle candidate)
+    {
+        State state = candidate.Camp.Resources;
+        var health = state.Animals.ToDictionary(keySelector: animal => animal.Id, elementSelector: animal =>
+                animal.Health, comparer: StringComparer.Ordinal);
+        foreach (RunProjectiles.Impact impact in candidate.Combat.Impacts.Where(predicate: impact =>
+                impact.Kind == RunProjectiles.Kind.Wildlife).OrderBy(keySelector: impact => impact.At)
+                .ThenBy(keySelector: impact => impact.ArrowId))
+        {
+            if (health.TryGetValue(key: impact.TargetId, value: out decimal current) && current > 0)
+            {
+                health[impact.TargetId] = Math.Max(val1: 0, val2: current - impact.Damage);
+            }
+        }
+
+        if (state.Animals.All(predicate: animal => health[animal.Id] == animal.Health))
+        {
+            return candidate;
+        }
+
+        RunWorld world = candidate.World;
+        RunInventory inventory = candidate.Inventory;
+        ImmutableArray<Animal>.Builder living = ImmutableArray.CreateBuilder<Animal>();
+        foreach (Animal animal in state.Animals)
+        {
+            decimal left = health[animal.Id];
+            if (left > 0)
+            {
+                living.Add(item: Moved(animal: animal, x: animal.X, facing: animal.Facing, health: left));
+                continue;
+            }
+
+            (world, inventory) = Carcass(world: world, inventory: inventory, animal: animal);
+        }
+
+        return new RunCamp.Bundle(camp: candidate.Camp.WithResources(resources: state.WithAnimals(
+                animals: living.ToImmutable(), wildlifeDraw: state.WildlifeDraw)), population: candidate.Population,
+                inventory: inventory, world: world, combat: candidate.Combat);
+    }
+
+    /// <summary>Moves a dead animal's own items to its carcass pile, adding the anchor when the ID is free.</summary>
+    private static (RunWorld world, RunInventory inventory) Carcass(RunWorld world, RunInventory inventory,
+            Animal animal)
+    {
+        string id = CarcassId(animalId: animal.Id);
+        RunInventory moved = inventory.MoveAnimalRemains(animalId: animal.Id, pileId: id);
+        if (ReferenceEquals(objA: moved, objB: inventory))
+        {
+            return (world, inventory);
+        }
+
+        var contact = new RunWorld.Point(x: world.Origin.X + decimal.ToInt64(d: decimal.Truncate(d: animal.X)),
+                y: world.Origin.Y + world.GroundContactSubunits);
+        RunWorld placed = world.OccupiesId(id: id) ? world : world.WithAnchors(anchors: world.Anchors.Add(
+                item: new RunWorld.Anchor(id: id, contact: contact, kind: RunWorld.Access.Pile)));
+        return (placed, moved);
+    }
+
+    /// <summary>
+    /// Moves each animal away from the nearest living non-hostile camp character at or within the danger distance,
+    /// at its species speed over the part of the interval after its admission dawn, until one subunit past
+    /// detection and never beyond the travel limit. Portal barriers are ignored.
+    /// </summary>
+    private static RunCamp.Bundle MoveWildlife(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    {
+        State state = candidate.Camp.Resources;
+        if (state.Animals.IsEmpty || interval.Now <= interval.Previous)
+        {
+            return candidate;
+        }
+
+        RunPopulation.Survivor[] characters = [.. candidate.Population.Survivors.Where(predicate: survivor =>
+                survivor.Health > 0 && !survivor.Hostile).OrderBy(keySelector: survivor => survivor.Id,
+                        comparer: StringComparer.Ordinal)];
+        ImmutableArray<RunCampClock.Segment> segments = RunCampClock.Segments(state: candidate.Camp.Clock,
+                interval: interval);
+        ImmutableArray<Animal> animals = [.. state.Animals.Select(selector: animal => Flee(animal: animal,
+                characters: characters, segments: segments, interval: interval))];
+        return animals.SequenceEqual(second: state.Animals) ? candidate : candidate.WithCamp(
+                camp: candidate.Camp.WithResources(resources: state.WithAnimals(animals: animals,
+                        wildlifeDraw: state.WildlifeDraw)));
+    }
+
+    private static Animal Flee(Animal animal, RunPopulation.Survivor[] characters,
+            ImmutableArray<RunCampClock.Segment> segments, RunCamp.Interval interval)
+    {
+        RunCampDefinitions.WildlifeSettings wildlife = interval.Definitions.Camp.Wildlife;
+        RunPopulation.Survivor? nearest = null;
+        decimal distance = 0;
+        foreach (RunPopulation.Survivor character in characters)
+        {
+            decimal gap = Math.Abs(value: animal.X - character.PositionSubunitsExact);
+            if (nearest is null || gap < distance)
+            {
+                nearest = character;
+                distance = gap;
+            }
+        }
+
+        if (nearest is null || distance > wildlife.DangerDistanceSubunits
+                || !wildlife.Prey.TryGetValue(key: animal.Species, value: out RunCampDefinitions.Prey? prey))
+        {
+            return animal;
+        }
+
+        int direction = Math.Sign(value: animal.X - nearest.PositionSubunitsExact) is var sign and not 0 ? sign
+                : animal.Facing;
+        long start = segments.FirstOrDefault(predicate: segment => segment.Day == animal.Day)?.From
+                ?? interval.Previous;
+        decimal move = Math.Min(val1: prey.FleeSpeedUnitsPerSecond * (interval.Now - start),
+                val2: wildlife.DangerDistanceSubunits + 1 - distance);
+        decimal x = Math.Clamp(value: animal.X + (direction * Math.Max(val1: 0, val2: move)),
+                min: -RunWorld.TravelLimitSubunits, max: RunWorld.TravelLimitSubunits);
+        return x == animal.X ? animal : Moved(animal: animal, x: x, facing: direction, health: animal.Health);
+    }
+
+    private static Animal Moved(Animal animal, decimal x, int facing, decimal health)
+    {
+        return new Animal(id: animal.Id, species: animal.Species, zone: animal.Zone, day: animal.Day, x: x,
+                facing: facing, health: health);
     }
 
     /// <summary>Collects one dawn's admissions over a lazily created wildlife replay stream.</summary>
