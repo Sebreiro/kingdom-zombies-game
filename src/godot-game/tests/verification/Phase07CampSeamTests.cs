@@ -523,19 +523,19 @@ public sealed class Phase07CampSeamTests
         RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         FoundationSession.RunPublication before = Root(session: session);
-        Submit(session: session, sequence: 1, kind: "camp-repair", request: "[1]")
+        Submit(session: session, sequence: 1, kind: "camp-clear", request: "[1]")
                 .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
-        Submit(session: session, sequence: 1, kind: "camp-repair", request: "7")
+        Submit(session: session, sequence: 1, kind: "camp-clear", request: "7")
                 .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
         Receipts(data: session.CaptureRunSnapshot()).Count.ShouldBe(expected: 0);
-        Submit(session: session, sequence: 1, kind: "camp-repair")
+        Submit(session: session, sequence: 1, kind: "camp-clear")
                 .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
         Submit(session: session, sequence: 2, kind: "camp-bogus")
                 .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
-        Submit(session: session, sequence: 2, kind: "camp-repair")
+        Submit(session: session, sequence: 2, kind: "camp-clear")
                 .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
         using var request = JsonDocument.Parse(json: "{}");
-        RunCampActions.Submit(session: session, controller: guest, sequence: 3, kind: "camp-repair",
+        RunCampActions.Submit(session: session, controller: guest, sequence: 3, kind: "camp-clear",
                 request: request.RootElement).ShouldBe(expected: (RunCamp.Status.AccessLost, false));
         Root(session: session).ShouldBeSameAs(expected: before);
         Receipts(data: session.CaptureRunSnapshot()).Count.ShouldBe(expected: 1);
@@ -565,16 +565,16 @@ public sealed class Phase07CampSeamTests
     public void CampSeam_SubmittedReceipt_ReplaysAfterRestore()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        Submit(session: session, sequence: 4, kind: "camp-repair")
+        Submit(session: session, sequence: 4, kind: "camp-clear")
                 .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
         byte[] data = session.CaptureRunSnapshot();
         JsonNode receipt = Receipts(data: data).Single().ShouldNotBeNull();
-        receipt["Kind"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: "camp-repair");
+        receipt["Kind"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: "camp-clear");
         receipt["Sequence"].ShouldNotBeNull().GetValue<long>().ShouldBe(expected: 4);
         FoundationSession restored = Load(data: data);
-        Submit(session: restored, sequence: 4, kind: "camp-repair")
+        Submit(session: restored, sequence: 4, kind: "camp-clear")
                 .ShouldBe(expected: (RunCamp.Status.Unavailable, true));
-        Submit(session: restored, sequence: 3, kind: "camp-repair")
+        Submit(session: restored, sequence: 3, kind: "camp-clear")
                 .ShouldBe(expected: (RunCamp.Status.StaleRequest, false));
         restored.CaptureRunSnapshot().ShouldBe(expected: data);
     }
@@ -682,11 +682,12 @@ public sealed class Phase07CampSeamTests
     private static ImmutableArray<string> ClockPhaseEnd { get; } = ["Clock", "PhaseEndsAt"];
 
     /// <summary>
-    /// Gets the camp kinds whose handlers are still stubs; the economy tests own the economy kinds and the order
-    /// tests own camp-build.
+    /// Gets the camp kinds whose handlers are still stubs; the economy tests own the economy kinds, the order
+    /// tests own camp-build and the repair, upgrade and rebuild tests own the structure care kinds.
     /// </summary>
     private static ImmutableArray<string> StubKinds { get; } = [.. RunCamp.ActionKinds.Where(predicate: kind =>
-            kind is not ("camp-sell" or "camp-recruit" or "camp-role" or "camp-build"))];
+            kind is not ("camp-sell" or "camp-recruit" or "camp-role" or "camp-build" or "camp-upgrade"
+                    or "camp-repair" or "camp-rebuild"))];
 
     private static (RunCamp.Status, bool) Submit(FoundationSession session, long sequence, string kind,
             string request = "{}")

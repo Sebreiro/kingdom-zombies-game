@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
@@ -87,11 +88,93 @@ internal static partial class RunCampActions
         return NotImplemented(current: current, actor: actor, request: request);
     }
 
-    /// <summary>Pays for and orders a repair to full health; the structure care plan implements it.</summary>
+    /// <summary>
+    /// Buys a repair to full health with the visible flat fee of the completed tier (D-12): the paid Repair order, its
+    /// event and the payment commit in one candidate. The fee never depends on missing health, and workers restore
+    /// the health later in the tick; every block charges nothing.
+    /// </summary>
     private static RunCamp.Prepared Repair(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
-        return NotImplemented(current: current, actor: actor, request: request);
+        BuildData terms = Parse<BuildData>(request: request);
+        if (!RunCamp.ValidId(id: terms.Site))
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
+        }
+
+        if (RunCampSites.Find(state: current.Camp.Sites, id: terms.Site) is not { } structure)
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
+        }
+
+        RunCamp.Status status = RepairBlock(root: current, actor: actor, structure: structure);
+        if (status != RunCamp.Status.Accepted)
+        {
+            return new RunCamp.Prepared(status: status, candidate: null);
+        }
+
+        int fee = RunCampSites.TierOf(definitions: current.Definitions, kind: structure.Kind,
+                tier: structure.CompletedTier).RepairFee;
+        if (terms.Price != fee)
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.StaleQuote, candidate: null);
+        }
+
+        var order = new RunCampSites.Order(kind: RunCampSites.OrderKind.Repair, targetTier: structure.CompletedTier,
+                paid: fee, workTotal: null, workDone: 0, contributors: [], acceptedAt: current.ElapsedMilliseconds);
+        return Purchase(current: current, actor: actor, sites: RunCampSites.WithStructure(state: current.Camp.Sites,
+                structure: structure.WithOrder(order: order)), world: null, structureId: structure.Id, price: fee);
+    }
+
+    /// <summary>
+    /// Checks a repair in the handler's order, shared with the eligibility rows: reach first, then one order per
+    /// structure (repair and upgrade never run together), a missing Defense, a destroyed structure (never repaired,
+    /// the main building included), an unfinished or untiered structure without a maximum, and full health.
+    /// </summary>
+    private static RunCamp.Status RepairBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+            RunCampSites.Structure structure)
+    {
+        if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
+                structure: structure))
+        {
+            return RunCamp.Status.OutOfReach;
+        }
+
+        if (structure.Order is not null)
+        {
+            return RunCamp.Status.OrderInProgress;
+        }
+
+        if (RunCampSites.DefenseOf(world: root.World, id: structure.Id) is not { } defense)
+        {
+            return RunCamp.Status.NotEligible;
+        }
+
+        if (!defense.Living)
+        {
+            return RunCamp.Status.Destroyed;
+        }
+
+        if (!defense.Completed || structure.CompletedTier < 1 || defense.Maximum is not { } maximum)
+        {
+            return RunCamp.Status.NotEligible;
+        }
+
+        return defense.Health >= maximum ? RunCamp.Status.FullHealth : RunCamp.Status.Accepted;
+    }
+
+    /// <summary>
+    /// Commits a purchase that holds an accepted order: the new sites section and the OrderAccepted event join the
+    /// current camp, with an optional world change, and the payment charges the configured price last.
+    /// </summary>
+    private static RunCamp.Prepared Purchase(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+            RunCampSites.State sites, RunWorld? world, string structureId, int price)
+    {
+        RunCamp camp = current.Camp.WithSites(sites: sites).WithEvent(kind: RunCamp.EventKind.OrderAccepted,
+                at: current.ElapsedMilliseconds, subject: structureId);
+        return RunCampPayment.Charge(current: current, payer: actor, price: price,
+                prepared: new RunCamp.Prepared(status: RunCamp.Status.Accepted,
+                        candidate: new RunCamp.Candidate(camp: camp, world: world)));
     }
 
     /// <summary>Pays for and orders a destroyed structure's rebuild; the structure care plan implements it.</summary>
@@ -103,8 +186,8 @@ internal static partial class RunCampActions
 
     /// <summary>
     /// Lists one camp-build row per wall or tower structure without a Defense row, in ordinal ID order, with the
-    /// configured tier-1 price and the handler's status (the actor's carried money last), followed by the upgrade,
-    /// repair and rebuild stubs.
+    /// configured tier-1 price and the handler's status (the actor's carried money last), followed by the upgrade
+    /// stub, the repair rows and the rebuild stub.
     /// </summary>
     private static ImmutableArray<Eligibility> BuildEligibility(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
@@ -117,8 +200,44 @@ internal static partial class RunCampActions
                             && RunCampSites.DefenseOf(world: root.World, id: structure.Id) is null)
                     .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal)
                     .Select(selector: structure => BuildRow(root: root, actor: actor, structure: structure)),
-            Unavailable(kind: "camp-upgrade"), Unavailable(kind: "camp-repair"), Unavailable(kind: "camp-rebuild"),
+            Unavailable(kind: "camp-upgrade"), .. RepairRows(root: root, actor: actor),
+            Unavailable(kind: "camp-rebuild"),
         ];
+    }
+
+    /// <summary>
+    /// Lists one camp-repair row per structure whose Defense is living and completed with a completed tier, in
+    /// ordinal ID order, with the configured fee of that tier and the handler's status (carried money last).
+    /// </summary>
+    private static ImmutableArray<Eligibility> RepairRows(FoundationSession.RunPublication root,
+            RunPopulation.Survivor actor)
+    {
+        return [.. Serviced(root: root).Select(selector: structure =>
+        {
+            int fee = RunCampSites.TierOf(definitions: root.Definitions, kind: structure.Kind,
+                    tier: structure.CompletedTier).RepairFee;
+            RunCamp.Status status = RepairBlock(root: root, actor: actor, structure: structure);
+            return new Eligibility(kind: "camp-repair", targetId: structure.Id, price: fee,
+                    status: Funded(root: root, actor: actor, status: status, price: fee));
+        })];
+    }
+
+    /// <summary>Lists the structures with a living, completed Defense at tier 1 or above in ordinal ID order.</summary>
+    private static IEnumerable<RunCampSites.Structure> Serviced(FoundationSession.RunPublication root)
+    {
+        return root.Camp.Sites.Structures
+                .Where(predicate: structure => structure.CompletedTier >= 1
+                        && RunCampSites.DefenseOf(world: root.World, id: structure.Id) is { } defense
+                        && defense.Living && defense.Completed)
+                .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>Checks the actor's carried money for an accepted row with a price; other statuses stay.</summary>
+    private static RunCamp.Status Funded(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+            RunCamp.Status status, int? price)
+    {
+        return status == RunCamp.Status.Accepted && price is { } value ? RunCampPayment.Funds(
+                inventory: root.Inventory, definitions: root.Definitions, survivorId: actor.Id, price: value) : status;
     }
 
     private static Eligibility BuildRow(FoundationSession.RunPublication root, RunPopulation.Survivor actor,

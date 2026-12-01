@@ -289,7 +289,8 @@ internal static class RunCampSites
     /// <summary>
     /// Runs the order lifecycle of the sites slot over every structure in ordinal ID order: a dead Defense row ends
     /// the order first (destruction wins over completion in the same step), then working records accrue
-    /// worker-seconds and an order that reaches its work total completes once at full destination health.
+    /// worker-seconds and an order that reaches its work total completes once at full destination health, and paid
+    /// repairs restore health until they close at full health.
     /// </summary>
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
@@ -301,6 +302,7 @@ internal static class RunCampSites
         {
             result = Destroy(candidate: result, interval: interval, id: id);
             result = Accrue(candidate: result, interval: interval, id: id);
+            result = AccrueRepair(candidate: result, interval: interval, id: id);
         }
 
         return result;
@@ -522,6 +524,69 @@ internal static class RunCampSites
     }
 
     /// <summary>
+    /// Repairs a living, completed structure under a paid Repair order: the counted Repairing workers restore the
+    /// configured health per worker-second of working time up to the Defense maximum, WorkDone counts those
+    /// worker-seconds and Contributors the counted workers. Damage already applied in this step is covered by the
+    /// same fee, and the order closes once at full health with one OrderCompleted. The tick has no money path.
+    /// </summary>
+    private static RunCamp.Bundle AccrueRepair(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
+    {
+        if (Find(state: candidate.Camp.Sites, id: id) is not { Order: { Kind: OrderKind.Repair } order } structure
+                || DefenseOf(world: candidate.World, id: id) is not { Living: true, Completed: true } defense
+                || defense.Maximum is not { } maximum)
+        {
+            return candidate;
+        }
+
+        RunDefinitions definitions = interval.Definitions;
+        ImmutableArray<string> workers = Contributors(candidate: candidate, definitions: definitions, targetId: id,
+                kind: RunCampPeople.ActivityKind.Repairing, x: structure.X,
+                reachSubunits: ReachSubunits(definitions: definitions, world: candidate.World, structure: structure));
+        decimal seconds = workers.Length * WorkMilliseconds(candidate: candidate, interval: interval, x: structure.X)
+                / 1000;
+        decimal health = Math.Min(val1: maximum, val2: defense.Health
+                + (definitions.Camp.Structures.RepairHealthPerWorkerSecond * seconds));
+        if (health == maximum)
+        {
+            return CloseRepair(candidate: candidate, interval: interval, structure: structure, defense: defense);
+        }
+
+        if (seconds == 0 && workers.SequenceEqual(second: order.Contributors, comparer: StringComparer.Ordinal))
+        {
+            return candidate;
+        }
+
+        var next = new Order(kind: order.Kind, targetTier: order.TargetTier, paid: order.Paid, workTotal: null,
+                workDone: order.WorkDone + seconds, contributors: workers, acceptedAt: order.AcceptedAt);
+        RunCamp camp = candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites,
+                structure: structure.WithOrder(order: next)));
+        RunWorld world = health == defense.Health ? candidate.World : candidate.World.WithDefenses(defenses: [..
+                candidate.World.Defenses.Select(selector: row => StringComparer.Ordinal.Equals(x: row.Id, y: id)
+                        ? defense with { Health = health } : row)]);
+        return new RunCamp.Bundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
+                world: world, combat: candidate.Combat);
+    }
+
+    /// <summary>
+    /// Closes a paid repair at full health: the Defense health becomes its maximum with every other member kept, the
+    /// order clears with the completed tiers unchanged and one OrderCompleted is appended; later damage needs a new
+    /// purchase.
+    /// </summary>
+    private static RunCamp.Bundle CloseRepair(RunCamp.Bundle candidate, RunCamp.Interval interval,
+            Structure structure, RunWorld.Defense defense)
+    {
+        decimal maximum = defense.Maximum ?? throw new InvalidDataException(message: "RUN_CAMP_REPAIR");
+        RunWorld world = defense.Health == maximum ? candidate.World : candidate.World.WithDefenses(defenses: [..
+                candidate.World.Defenses.Select(selector: row => StringComparer.Ordinal.Equals(x: row.Id,
+                        y: defense.Id) ? defense with { Health = maximum } : row)]);
+        RunCamp camp = candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites,
+                structure: structure.WithOrder(order: null)))
+                .WithEvent(kind: RunCamp.EventKind.OrderCompleted, at: interval.Now, subject: structure.Id);
+        return new RunCamp.Bundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
+                world: world, combat: candidate.Combat);
+    }
+
+    /// <summary>
     /// Completes an order once: the Defense becomes completed at the destination tier's full health and maximum, the
     /// structure takes the target tier as its completed and last completed tier, and OrderCompleted is appended.
     /// </summary>
@@ -553,6 +618,11 @@ internal static class RunCampSites
 
     internal enum Waiting { Worker, Danger, Night, Route }
 
+    /// <summary>
+    /// The single paid order of a structure or clearing, with its terms captured at acceptance. Work quantities are
+    /// worker-seconds. For Repair, WorkTotal is null, the target is full health (the Defense maximum at each tick)
+    /// and WorkDone counts the worker-seconds actually worked; Contributors are the workers counted in the latest tick.
+    /// </summary>
     internal sealed record Order
     {
         internal Order(OrderKind kind, int targetTier, int paid, decimal? workTotal, decimal workDone,

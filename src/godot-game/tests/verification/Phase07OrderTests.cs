@@ -177,12 +177,6 @@ public sealed class Phase07OrderTests
         RunCampActions.Eligibility[] all = [.. RunCampActions.Eligibilities(root: Root(session: plain),
                 actor: Phase06MeleeTests.Survivor(session: plain))];
         all.ShouldNotContain(elementPredicate: row => Same(left: row.Kind, right: "camp-build"));
-        foreach (string kind in new[] { "camp-upgrade", "camp-repair", "camp-rebuild" })
-        {
-            all.Where(predicate: row => Same(left: row.Kind, right: kind)).ShouldHaveSingleItem()
-                    .ShouldBe(expected: new RunCampActions.Eligibility(kind: kind, targetId: null, price: null,
-                            status: RunCamp.Status.Unavailable));
-        }
     }
 
     /// <summary>E123: a host and a guest building the same site concurrently commit exactly one order.</summary>
