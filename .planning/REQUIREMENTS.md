@@ -181,8 +181,8 @@ Source: Spec §8; A-17–A-21.
 - [x] **BUILD-04**: An old tier remains functional during an upgrade; valid construction, rebuild, and upgrade completion restores full destination-tier health at the original price/work quantity, while destruction retains the specified last-completed-tier behavior.
 - [x] **BUILD-05**: One fixed repair fee of 50% of current-tier full build valuation, rounded up with a minimum of one and independent of missing health, buys worker repairs to full health including damage during that active order; no extra fee is charged, and damage after closure requires a new purchase.
 - [x] **BUILD-06**: Players can rebuild a destroyed defense at its last completed tier while retaining useful inner walls.
-- [ ] **BUILD-07**: Standalone tower tiers provide one, two, and three structural archers with no survivor inventory, population use, corpse, or transferable loot.
-- [ ] **BUILD-08**: The tier-three main building provides exactly two single-archer level-one attack profiles sharing the main building's health.
+- [x] **BUILD-07**: Standalone tower tiers provide one, two, and three structural archers with no survivor inventory, population use, corpse, or transferable loot.
+- [x] **BUILD-08**: The tier-three main building provides exactly two single-archer level-one attack profiles sharing the main building's health.
 
 ### Zombies, waves, and portal pressure
 
@@ -463,8 +463,8 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | BUILD-04 | Phase 7 | Complete |
 | BUILD-05 | Phase 7 | Complete |
 | BUILD-06 | Phase 7 | Complete |
-| BUILD-07 | Phase 7 | Pending |
-| BUILD-08 | Phase 7 | Pending |
+| BUILD-07 | Phase 7 | Complete |
+| BUILD-08 | Phase 7 | Complete |
 | ZOMB-01 | Phase 8 | Pending |
 | ZOMB-02 | Phase 8 | Pending |
 | ZOMB-03 | Phase 8 | Pending |
