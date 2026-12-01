@@ -218,10 +218,66 @@ internal static class RunCampSites
         return (framed, WithStructure(state: state, structure: structure.WithOrder(order: order)));
     }
 
+    /// <summary>
+    /// Lists the workers counted for one target: activity records of the kind on the target with no interruption,
+    /// from living, non-hostile, unleased survivors in the initial role whose contact lies within reach of the ground
+    /// point at x and who are not threatened, in ordinal ID order and at most the configured maximum workers.
+    /// </summary>
+    internal static ImmutableArray<string> Contributors(RunCamp.Bundle candidate, RunDefinitions definitions,
+            string targetId, RunCampPeople.ActivityKind kind, long x, long reachSubunits)
+    {
+        ArgumentNullException.ThrowIfNull(argument: candidate);
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        RunWorld world = candidate.World;
+        RunPopulation population = candidate.Population;
+        return [.. candidate.Camp.People.Activities
+                .Where(predicate: activity => activity.Kind == kind && activity.Reason is null
+                        && StringComparer.Ordinal.Equals(x: activity.TargetId, y: targetId))
+                .Select(selector: activity => population.Survivors.FirstOrDefault(predicate: survivor =>
+                        StringComparer.Ordinal.Equals(x: survivor.Id, y: activity.SurvivorId)))
+                .OfType<RunPopulation.Survivor>()
+                .Where(predicate: survivor => survivor.Health > 0 && !survivor.Hostile
+                        && StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.InitialRole)
+                        && !population.Leases.Any(predicate: lease =>
+                                StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivor.Id))
+                        && Within(world: world, contact: world.ActorContact(survivor: survivor), x: x,
+                                reach: reachSubunits)
+                        && !RunCampSafety.Threatened(world: world, survivor: survivor))
+                .Select(selector: survivor => survivor.Id).Order(comparer: StringComparer.Ordinal)
+                .Take(count: definitions.Camp.Jobs.Work.MaximumWorkers)];
+    }
+
+    /// <summary>
+    /// Gets the working milliseconds of the step at x: the summed clock segments, where night segments count only
+    /// inside the live camp borders, so exterior work stops at the nightfall instant (AC-22).
+    /// </summary>
+    internal static decimal WorkMilliseconds(RunCamp.Bundle candidate, RunCamp.Interval interval, long x)
+    {
+        ArgumentNullException.ThrowIfNull(argument: candidate);
+        bool interior = RunCampSafety.Interior(world: candidate.World, x: x);
+        return RunCampClock.Segments(state: candidate.Camp.Clock, interval: interval)
+                .Where(predicate: segment => interior || !segment.Night)
+                .Sum(selector: segment => (decimal)(segment.To - segment.From));
+    }
+
+    /// <summary>
+    /// Runs the order lifecycle of the sites slot over every structure in ordinal ID order: a dead Defense row ends
+    /// the order first (destruction wins over completion in the same step), then working records accrue
+    /// worker-seconds and an order that reaches its work total completes once at full destination health.
+    /// </summary>
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
+        ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: interval);
-        return candidate;
+        RunCamp.Bundle result = candidate;
+        foreach (string id in candidate.Camp.Sites.Structures.Select(selector: structure => structure.Id)
+                .Order(comparer: StringComparer.Ordinal))
+        {
+            result = Destroy(candidate: result, interval: interval, id: id);
+            result = Accrue(candidate: result, interval: interval, id: id);
+        }
+
+        return result;
     }
 
     internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
@@ -367,6 +423,98 @@ internal static class RunCampSites
         long dx = checked(contact.X - x);
         long dy = checked(contact.Y - (world.Origin.Y + world.GroundContactSubunits));
         return checked((dx * dx) + (dy * dy)) <= checked(reach * reach);
+    }
+
+    /// <summary>
+    /// Ends the order of a structure whose Defense row died, once and without refund; the completed tier drops to
+    /// 0 and the last completed tier stays. A dead frame that never completed loses its row, so the site is unbuilt
+    /// again; any other dead row stays as Destroyed.
+    /// </summary>
+    private static RunCamp.Bundle Destroy(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
+    {
+        if (Find(state: candidate.Camp.Sites, id: id) is not { } structure
+                || DefenseOf(world: candidate.World, id: id) is not { Living: false } defense)
+        {
+            return candidate;
+        }
+
+        bool lost = !defense.Completed && structure.LastCompletedTier == 0;
+        if (structure.Order is null && structure.CompletedTier == 0 && !lost)
+        {
+            return candidate;
+        }
+
+        var ended = new Structure(id: id, kind: structure.Kind, side: structure.Side, x: structure.X,
+                completedTier: 0, lastCompletedTier: structure.LastCompletedTier, order: null);
+        RunCamp camp = candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites, structure: ended));
+        if (structure.Order is not null)
+        {
+            camp = camp.WithEvent(kind: RunCamp.EventKind.OrderEnded, at: interval.Now, subject: id);
+        }
+
+        RunWorld world = !lost ? candidate.World : candidate.World.WithDefenses(defenses: [.. candidate.World.Defenses
+                .Where(predicate: row => !StringComparer.Ordinal.Equals(x: row.Id, y: id))]);
+        return new RunCamp.Bundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
+                world: world, combat: candidate.Combat);
+    }
+
+    /// <summary>
+    /// Accrues a living structure's Construction, Upgrade or Rebuild order from its counted workers, capped at the
+    /// work total, and completes it when the total is reached (an upgrade only on a completed structure).
+    /// </summary>
+    private static RunCamp.Bundle Accrue(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
+    {
+        if (Find(state: candidate.Camp.Sites, id: id) is not { Order: { WorkTotal: { } total } order } structure
+                || order.Kind is not (OrderKind.Construction or OrderKind.Upgrade or OrderKind.Rebuild)
+                || DefenseOf(world: candidate.World, id: id) is not { Living: true } defense)
+        {
+            return candidate;
+        }
+
+        RunDefinitions definitions = interval.Definitions;
+        ImmutableArray<string> workers = Contributors(candidate: candidate, definitions: definitions, targetId: id,
+                kind: RunCampPeople.ActivityKind.Building, x: structure.X,
+                reachSubunits: ReachSubunits(definitions: definitions, world: candidate.World, structure: structure));
+        decimal done = Math.Min(val1: total, val2: order.WorkDone
+                + (workers.Length * WorkMilliseconds(candidate: candidate, interval: interval, x: structure.X)
+                        / 1000));
+        if (done == total && (order.Kind != OrderKind.Upgrade || defense.Completed))
+        {
+            return Complete(candidate: candidate, interval: interval, structure: structure, defense: defense);
+        }
+
+        if (done == order.WorkDone && workers.SequenceEqual(second: order.Contributors,
+                comparer: StringComparer.Ordinal))
+        {
+            return candidate;
+        }
+
+        var next = new Order(kind: order.Kind, targetTier: order.TargetTier, paid: order.Paid, workTotal: total,
+                workDone: done, contributors: workers, acceptedAt: order.AcceptedAt);
+        return candidate.WithCamp(camp: candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites,
+                structure: structure.WithOrder(order: next))));
+    }
+
+    /// <summary>
+    /// Completes an order once: the Defense becomes completed at the destination tier's full health and maximum, the
+    /// structure takes the target tier as its completed and last completed tier, and OrderCompleted is appended.
+    /// </summary>
+    private static RunCamp.Bundle Complete(RunCamp.Bundle candidate, RunCamp.Interval interval, Structure structure,
+            RunWorld.Defense defense)
+    {
+        Order order = structure.Order ?? throw new InvalidDataException(message: "RUN_CAMP_ORDER");
+        decimal maximum = TierOf(definitions: interval.Definitions, kind: structure.Kind, tier: order.TargetTier)
+                .MaximumHealth;
+        var completed = new RunWorld.Defense(id: defense.Id, contact: defense.Contact, completed: true, living: true,
+                isWall: defense.IsWall, health: maximum, maximum: maximum);
+        RunWorld world = candidate.World.WithDefenses(defenses: [.. candidate.World.Defenses.Select(selector: row =>
+                StringComparer.Ordinal.Equals(x: row.Id, y: defense.Id) ? completed : row)]);
+        var finished = new Structure(id: structure.Id, kind: structure.Kind, side: structure.Side, x: structure.X,
+                completedTier: order.TargetTier, lastCompletedTier: order.TargetTier, order: null);
+        RunCamp camp = candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites, structure: finished))
+                .WithEvent(kind: RunCamp.EventKind.OrderCompleted, at: interval.Now, subject: structure.Id);
+        return new RunCamp.Bundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
+                world: world, combat: candidate.Combat);
     }
 
     internal enum Side { Left, Right, Center }

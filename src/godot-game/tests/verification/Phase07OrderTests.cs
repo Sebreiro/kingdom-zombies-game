@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -215,7 +216,346 @@ public sealed class Phase07OrderTests
         Text(row: Row(session: session, id: Wall), name: "State").ShouldBe(expected: "Frame");
     }
 
+    /// <summary>E117: frames start at a quarter of the tier-1 maximum and complete at exactly the work total.</summary>
+    [Fact]
+    public void Phase07_E117_FramesStartAtQuarterAndCompleteFull()
+    {
+        foreach ((long contact, string site, int price, decimal total, decimal health) in new[]
+        {
+            (-25_000L, Wall, 20, 20m, 62.5m), (-21_000L, "left.tower.1", 40, 30m, 75m),
+        })
+        {
+            Blocked(session: Authored(contactX: contact), site: site, price: price - 1,
+                    expected: RunCamp.Status.StaleQuote, money: price + 1);
+            Blocked(session: Authored(contactX: contact), site: site, price: price + 1,
+                    expected: RunCamp.Status.StaleQuote, money: price + 1);
+            FoundationSession session = Authored(contactX: contact);
+            _ = Phase07RecruitTests.Fund(session: session, amount: price);
+            Build(session: session, sequence: 1, site: site, price: price).ShouldBe(
+                    expected: (RunCamp.Status.Accepted, false));
+            Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
+            Terms(order: Structure(session: session, id: site).Order.ShouldNotBeNull()).ShouldBe(expected:
+                    (RunCampSites.OrderKind.Construction, 1, price, (decimal?)total, 0m, string.Empty, 0L));
+            Defense(session: session, id: site).ShouldNotBeNull().Health.ShouldBe(expected: health);
+        }
+
+        FoundationSession worked = Plain(contactX: -25_000);
+        Seed(session: worked, edit: root =>
+        {
+            Frame(root: root, id: Wall, x: -25_000, health: 62.5m, maximum: 250, done: 0);
+            foreach (string worker in Crew)
+            {
+                Work(root: root, survivor: worker, position: Relative(session: worked, x: -25_000), target: Wall);
+            }
+        });
+        for (int step = 0; step < 6; step++)
+        {
+            worked.Step(elapsedMilliseconds: 1000);
+        }
+
+        worked.Step(elapsedMilliseconds: 666);
+        Structure(session: worked, id: Wall).Order.ShouldNotBeNull().WorkDone.ShouldBe(expected: 19.998m);
+        Defense(session: worked, id: Wall).ShouldNotBeNull().Completed.ShouldBeFalse();
+        worked.Step(elapsedMilliseconds: 1);
+        RunWorld.Defense done = Defense(session: worked, id: Wall).ShouldNotBeNull();
+        (done.Completed, done.Living, done.Health, done.Maximum).ShouldBe(expected: (true, true, 250m, (decimal?)250m));
+        RunCampSites.Structure built = Structure(session: worked, id: Wall);
+        (built.CompletedTier, built.LastCompletedTier).ShouldBe(expected: (1, 1));
+        built.Order.ShouldBeNull();
+        Events(session: worked).Count(predicate: item => item.Kind == RunCamp.EventKind.OrderCompleted)
+                .ShouldBe(expected: 1);
+        FoundationSession zero = Plain();
+        Seed(session: zero, edit: root => Frame(root: root, id: RightWall, x: 25_000, health: 22, maximum: 250,
+                done: 3));
+        Shoot(session: zero, from: 35_000, at: 25_000);
+        zero.Step(elapsedMilliseconds: 1000);
+        Root(session: zero).Combat.Impacts.Single().Damage.ShouldBe(expected: 22);
+        Defense(session: zero, id: RightWall).ShouldBeNull();
+        Structure(session: zero, id: RightWall).Order.ShouldBeNull();
+        OrderEvents(session: zero).ShouldBe(expected:
+                [(RunCamp.EventKind.OrderEnded, RightWall)]);
+    }
+
+    /// <summary>E118: an unfinished frame grants nothing, takes hostile arrows and lets friendly arrows pass.</summary>
+    [Fact]
+    public void Phase07_E118_UnfinishedFramesGrantNothing()
+    {
+        FoundationSession session = Plain(contactX: -25_000);
+        Seed(session: session, edit: root =>
+        {
+            Frame(root: root, id: Wall, x: -25_000, health: 62.5m, maximum: 250, done: 19);
+            Frame(root: root, id: "left.tower.1", x: -21_000, health: 75, maximum: 300, done: 2, total: 30,
+                    kind: RunCampSites.SiteKind.Tower);
+            Frame(root: root, id: RightWall, x: 25_000, health: 62.5m, maximum: 250, done: 1);
+            Work(root: root, survivor: "survivor-02", position: Relative(session: session, x: -25_000), target: Wall);
+        });
+        string others = Others(session: session, except: Wall);
+        session.Step(elapsedMilliseconds: 500);
+        Borders(session: session).ShouldBe(expected: (-12_000L, 12_000L));
+        Defense(session: session, id: Wall).ShouldNotBeNull().Completed.ShouldBeFalse();
+        session.Step(elapsedMilliseconds: 500);
+        Borders(session: session).ShouldBe(expected: (-25_000L, 12_000L));
+        Defense(session: session, id: Wall).ShouldNotBeNull().Completed.ShouldBeTrue();
+        Others(session: session, except: Wall).ShouldBe(expected: others);
+        string unhit = Others(session: session, except: RightWall);
+        Shoot(session: session, from: 35_000, at: 25_000);
+        session.Step(elapsedMilliseconds: 1000);
+        RunProjectiles.Impact impact = Root(session: session).Combat.Impacts.Single();
+        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (RunProjectiles.Kind.Defense, RightWall,
+                22m));
+        Defense(session: session, id: RightWall).ShouldNotBeNull().Health.ShouldBe(expected: 40.5m);
+        Others(session: session, except: RightWall).ShouldBe(expected: unhit);
+        FoundationSession friendly = Plain(contactX: 15_000);
+        Seed(session: friendly, edit: root => Frame(root: root, id: RightWall, x: 25_000, health: 62.5m,
+                maximum: 250, done: 0));
+        Phase06MeleeTests.Enemy(session: friendly, id: "behind", x: Relative(session: friendly, x: 30_000));
+        _ = Phase06MeleeTests.Equip(session: friendly, id: "IT-07", slot: "left-hand");
+        _ = Phase06MeleeTests.Equip(session: friendly, id: "IT-02", slot: "right-hand");
+        friendly.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: new RunCombat.Aim(x: 30_000, y: 0))
+                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        friendly.Step(elapsedMilliseconds: 1000);
+        Root(session: friendly).Combat.Impacts.Single().TargetId.ShouldBe(expected: "behind");
+        Phase06MeleeTests.Survivor(session: friendly, id: "behind").Health.ShouldBe(expected: 78);
+        Defense(session: friendly, id: RightWall).ShouldNotBeNull().Health.ShouldBe(expected: 62.5m);
+    }
+
+    /// <summary>E119: an order without a counted worker keeps its payment, order and progress.</summary>
+    [Fact]
+    public void Phase07_E119_WorklessOrdersKeepTheirPayment()
+    {
+        Idle(seed: null).ShouldBe(expected: 4m);
+        Idle(seed: (session, root) => Work(root: root, survivor: "survivor-02",
+                position: Relative(session: session, x: -25_000 + 3_001), target: Wall)).ShouldBe(expected: 4m);
+        Idle(seed: (session, root) =>
+        {
+            Work(root: root, survivor: "survivor-02", position: Relative(session: session, x: -25_000), target: Wall);
+            Phase07SafetyTests.Survivor(root: root, id: "survivor-02")["Role"] = "gatherer";
+        }).ShouldBe(expected: 4m);
+        Idle(seed: (session, root) => Work(root: root, survivor: Phase06MeleeTests.Owner,
+                position: Relative(session: session, x: -25_000), target: Wall)).ShouldBe(expected: 4m);
+        Idle(seed: (session, root) => Work(root: root, survivor: "survivor-02",
+                position: Relative(session: session, x: -25_000), target: Wall,
+                reason: RunCampPeople.Interruption.Danger)).ShouldBe(expected: 4m);
+        Idle(seed: (session, root) => Work(root: root, survivor: "survivor-02",
+                position: Relative(session: session, x: -25_000), target: Wall), threat: -14_000)
+                .ShouldBe(expected: 4m);
+        Idle(seed: (session, root) => Work(root: root, survivor: "survivor-02",
+                position: Relative(session: session, x: -25_000 + 3_000), target: Wall)).ShouldBe(expected: 7m);
+        FoundationSession session = Authored(contactX: -25_000);
+        using var empty = JsonDocument.Parse(json: "{}");
+        _ = Phase07RecruitTests.Fund(session: session, amount: 20);
+        FoundationSession.RunPublication before = Root(session: session);
+        Submit(session: session, sequence: 1, request: empty.RootElement).ShouldBe(
+                expected: (RunCamp.Status.InvalidAction, false));
+        Build(session: session, sequence: 2, site: "left.wall.9", price: 20).ShouldBe(
+                expected: (RunCamp.Status.NotEligible, false));
+        Root(session: session).ShouldBeSameAs(expected: before);
+        Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 20);
+    }
+
+    /// <summary>E120: destruction before completion ends the order without refund; interruptions keep work.</summary>
+    [Fact]
+    public void Phase07_E120_DestructionBeforeCompletionEndsTheOrder()
+    {
+        FoundationSession session = Plain();
+        Seed(session: session, edit: root =>
+        {
+            Frame(root: root, id: RightWall, x: 25_000, health: 5, maximum: 250, done: 19.5m);
+            Work(root: root, survivor: "survivor-02", position: Relative(session: session, x: 22_500),
+                    target: RightWall);
+        });
+        _ = Phase07RecruitTests.Fund(session: session, amount: 20);
+        Shoot(session: session, from: 35_000, at: 25_000);
+        session.Step(elapsedMilliseconds: 1000);
+        OrderEvents(session: session).ShouldBe(expected: [(RunCamp.EventKind.OrderEnded, RightWall)]);
+        Defense(session: session, id: RightWall).ShouldBeNull();
+        RunCampSites.Structure ended = Structure(session: session, id: RightWall);
+        (ended.CompletedTier, ended.LastCompletedTier).ShouldBe(expected: (0, 0));
+        ended.Order.ShouldBeNull();
+        Text(row: Row(session: session, id: RightWall), name: "State").ShouldBe(expected: "Unbuilt");
+        Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 20);
+        Phase07RecruitTests.Place(session: session, id: Phase06MeleeTests.Owner,
+                position: Relative(session: session, x: 25_000));
+        Build(session: session, sequence: 1, site: RightWall, price: 20).ShouldBe(
+                expected: (RunCamp.Status.Accepted, false));
+        Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
+        Interrupted();
+    }
+
+    /// <summary>E121: frame health, damage and work stay exact decimals with no tolerance.</summary>
+    [Fact]
+    public void Phase07_E121_FrameHealthAndWorkStayExact()
+    {
+        FoundationSession hit = Plain();
+        Seed(session: hit, edit: root => Frame(root: root, id: RightWall, x: 25_000, health: 62.5m, maximum: 250,
+                done: 0));
+        Shoot(session: hit, from: 35_000, at: 25_000);
+        hit.Step(elapsedMilliseconds: 1000);
+        Defense(session: hit, id: RightWall).ShouldNotBeNull().Health.ShouldBe(expected: 62.5m - 22m);
+        Row(session: hit, id: RightWall).GetProperty(propertyName: "Health").GetDecimal().ShouldBe(expected: 40.5m);
+        FoundationSession work = Plain(contactX: -25_000);
+        Seed(session: work, edit: root =>
+        {
+            Frame(root: root, id: Wall, x: -25_000, health: 62.5m, maximum: 250, done: 0);
+            Work(root: root, survivor: "survivor-02", position: Relative(session: work, x: -25_000), target: Wall);
+        });
+        for (int step = 0; step < 7; step++)
+        {
+            work.Step(elapsedMilliseconds: 1000);
+        }
+
+        work.Step(elapsedMilliseconds: 333);
+        Structure(session: work, id: Wall).Order.ShouldNotBeNull().WorkDone.ShouldBe(expected: 7.333m);
+        RoundTrip(session: work);
+        Structure(session: work, id: Wall).Order.ShouldNotBeNull().WorkDone.ShouldBe(expected: 7.333m);
+        Row(session: work, id: Wall).GetProperty(propertyName: "WorkDone").GetDecimal().ShouldBe(expected: 7.333m);
+        FoundationSession near = Plain(contactX: -25_000);
+        Seed(session: near, edit: root => Frame(root: root, id: Wall, x: -25_000, health: 62.5m, maximum: 250,
+                done: 19.999m));
+        near.Step(elapsedMilliseconds: 1000);
+        Structure(session: near, id: Wall).Order.ShouldNotBeNull().WorkDone.ShouldBe(expected: 19.999m);
+        Defense(session: near, id: Wall).ShouldNotBeNull().Completed.ShouldBeFalse();
+    }
+
+    /// <summary>E122: a repeated accepted camp-build replays its receipt and commits nothing more.</summary>
+    [Fact]
+    public void Phase07_E122_RepeatedBuildsCommitOnce()
+    {
+        FoundationSession session = Authored(contactX: -25_000);
+        _ = Phase07RecruitTests.Fund(session: session, amount: 40);
+        Build(session: session, sequence: 1, site: Wall, price: 20).ShouldBe(expected: (RunCamp.Status.Accepted,
+                false));
+        FoundationSession.RunPublication committed = Root(session: session);
+        Build(session: session, sequence: 1, site: Wall, price: 20).ShouldBe(expected: (RunCamp.Status.Accepted,
+                true));
+        Root(session: session).ShouldBeSameAs(expected: committed);
+        string terms = Terms(order: Structure(session: session, id: Wall).Order.ShouldNotBeNull()).ToString();
+        RoundTrip(session: session);
+        FoundationSession.RunPublication restored = Root(session: session);
+        Build(session: session, sequence: 1, site: Wall, price: 20).ShouldBe(expected: (RunCamp.Status.Accepted,
+                true));
+        Build(session: session, sequence: 2, site: Wall, price: 20).ShouldBe(
+                expected: (RunCamp.Status.OrderInProgress, false));
+        Root(session: session).ShouldBeSameAs(expected: restored);
+        Terms(order: Structure(session: session, id: Wall).Order.ShouldNotBeNull()).ToString()
+                .ShouldBe(expected: terms);
+        Defense(session: session, id: Wall).ShouldNotBeNull().Health.ShouldBe(expected: 62.5m);
+        Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 20);
+        restored.World.Defenses.Count(predicate: defense => Same(left: defense.Id, right: Wall))
+                .ShouldBe(expected: 1);
+        OrderEvents(session: session).ShouldBe(expected: [(RunCamp.EventKind.OrderAccepted, Wall)]);
+        Events(session: session).Count(predicate: item => item.Kind == RunCamp.EventKind.Payment).ShouldBe(expected: 1);
+    }
+
     internal const string Wall = "left.wall.1";
+
+    internal const string RightWall = "right.wall.1";
+
+    /// <summary>Gets the three unassigned NPCs that the tick tests seed as workers.</summary>
+    internal static ImmutableArray<string> Crew { get; } = ["survivor-02", "survivor-03", "survivor-04"];
+
+    /// <summary>Edits the captured run snapshot and restores it into the same session.</summary>
+    internal static void Seed(FoundationSession session, Action<JsonObject> edit)
+    {
+        Phase07SafetyTests.Seed(session: session, edit: edit);
+    }
+
+    /// <summary>Converts a world contact x into the survivor position relative to the session's origin.</summary>
+    internal static long Relative(FoundationSession session, long x)
+    {
+        return x - Root(session: session).World.Origin.X;
+    }
+
+    /// <summary>Adds one structure record to a captured snapshot.</summary>
+    internal static void Place(JsonObject root, string id, RunCampSites.SiteKind kind, long x, int tier = 0,
+            int last = 0, string? order = null)
+    {
+        RunCampSites.Side side = x switch
+        {
+            < 0 => RunCampSites.Side.Left,
+            > 0 => RunCampSites.Side.Right,
+            _ => RunCampSites.Side.Center,
+        };
+        Phase07CampSeamTests.Rows(root: root, section: "Sites", name: "Structures").Add(item: new JsonObject
+        {
+            ["Id"] = id,
+            ["Kind"] = (int)kind,
+            ["Side"] = (int)side,
+            ["X"] = x,
+            ["CompletedTier"] = tier,
+            ["LastCompletedTier"] = last,
+            ["Order"] = order is null ? null : JsonNode.Parse(json: order),
+        });
+    }
+
+    /// <summary>Adds one living Defense row with a maximum to a captured snapshot.</summary>
+    internal static void Body(JsonObject root, string id, long x, bool completed, bool wall, decimal health,
+            decimal maximum)
+    {
+        root["World"].ShouldNotBeNull()["Defenses"].ShouldNotBeNull().AsArray().Add(item: new JsonObject
+        {
+            ["Id"] = id,
+            ["Contact"] = new JsonObject
+            {
+                ["X"] = x,
+                ["Y"] = 0,
+            },
+            ["Completed"] = completed,
+            ["Living"] = true,
+            ["IsWall"] = wall,
+            ["Health"] = health,
+            ["Maximum"] = maximum,
+        });
+    }
+
+    /// <summary>Formats one order row for a captured snapshot.</summary>
+    internal static string OrderJson(RunCampSites.OrderKind kind, int tier, int paid, decimal? total, decimal done,
+            long accepted = 0)
+    {
+        string work = total is { } value ? value.ToString(provider: CultureInfo.InvariantCulture) : "null";
+        return FormattableString.Invariant(formattable: $$"""
+                {"Kind":{{(int)kind}},"TargetTier":{{tier}},"Paid":{{paid}},"WorkTotal":{{work}},"WorkDone":{{done}},
+                "Contributors":[],"AcceptedAt":{{accepted}}}
+                """);
+    }
+
+    /// <summary>Seeds an unbuilt wall or tower with a frame and a paid Construction order.</summary>
+    internal static void Frame(JsonObject root, string id, long x, decimal health, decimal maximum, decimal done,
+            decimal total = 20, RunCampSites.SiteKind kind = RunCampSites.SiteKind.Wall)
+    {
+        Place(root: root, id: id, kind: kind, x: x, order: OrderJson(kind: RunCampSites.OrderKind.Construction,
+                tier: 1, paid: kind == RunCampSites.SiteKind.Wall ? 20 : 40, total: total, done: done));
+        Body(root: root, id: id, x: x, completed: false, wall: kind == RunCampSites.SiteKind.Wall, health: health,
+                maximum: maximum);
+    }
+
+    /// <summary>Moves a survivor and gives it one activity record of the kind on the target.</summary>
+    internal static void Work(JsonObject root, string survivor, long position, string target,
+            RunCampPeople.Interruption? reason = null,
+            RunCampPeople.ActivityKind kind = RunCampPeople.ActivityKind.Building)
+    {
+        Phase07SafetyTests.Move(root: root, id: survivor, x: position);
+        JsonArray activities = Phase07SafetyTests.Activities(root: root);
+        JsonNode? previous = activities.FirstOrDefault(predicate: row => Same(
+                left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: survivor));
+        if (previous is not null)
+        {
+            _ = activities.Remove(item: previous);
+        }
+
+        JsonNode row = Phase07SafetyTests.ActivityRow(id: survivor, kind: kind, target: target, cargo: []);
+        row["Reason"] = reason is { } value ? (int)value : null;
+        activities.Add(item: row);
+    }
+
+    /// <summary>Arms a hostile archer at the world x and fires one arrow at the ground point x.</summary>
+    internal static void Shoot(FoundationSession session, long from, long at, string id = "archer")
+    {
+        Phase07StructureTests.Archer(session: session, position: Relative(session: session, x: from), arrows: 1,
+                id: id);
+        session.AttackUncontrolled(survivorId: id, sequence: 1, aim: new RunCombat.Aim(x: at, y: 0)).Status
+                .ShouldBe(expected: RunCombat.Status.Accepted);
+    }
 
     /// <summary>
     /// Starts an authored camp whose world origin puts every starting survivor at the contact x; the host's local
@@ -288,6 +628,14 @@ public sealed class Phase07OrderTests
     internal static ImmutableArray<RunCamp.Event> Events(FoundationSession session)
     {
         return Root(session: session).Camp.Events;
+    }
+
+    /// <summary>Lists the committed order events with their subjects.</summary>
+    internal static (RunCamp.EventKind kind, string subject)[] OrderEvents(FoundationSession session)
+    {
+        return [.. Events(session: session).Where(predicate: item => item.Kind is RunCamp.EventKind.OrderAccepted
+                or RunCamp.EventKind.OrderCompleted or RunCamp.EventKind.OrderEnded)
+                .Select(selector: item => (item.Kind, item.Subject))];
     }
 
     /// <summary>Reads the current publication.</summary>
@@ -392,6 +740,104 @@ public sealed class Phase07OrderTests
         return BuildRows(session: session).Single(predicate: row =>
                 Math.Abs(value: Structure(session: session, id: row.TargetId.ShouldNotBeNull()).X - contact)
                         <= 3_000).Status;
+    }
+
+    /// <summary>
+    /// Runs a seeded left.wall.1 frame at 4 of 20 worker-seconds for three 1 000 ms Steps with one seeded worker
+    /// variant and returns the final work; the order, payment and frame stay otherwise unchanged.
+    /// </summary>
+    private static decimal Idle(Action<FoundationSession, JsonObject>? seed, long? threat = null)
+    {
+        FoundationSession session = Plain(contactX: -25_000);
+        Seed(session: session, edit: root =>
+        {
+            Frame(root: root, id: Wall, x: -25_000, health: 62.5m, maximum: 250, done: 4);
+            seed?.Invoke(arg1: session, arg2: root);
+        });
+        if (threat is { } x)
+        {
+            Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: Relative(session: session, x: x));
+        }
+
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        RunCampSites.Order order = Structure(session: session, id: Wall).Order.ShouldNotBeNull();
+        (order.Paid, order.AcceptedAt).ShouldBe(expected: (20, 0L));
+        Defense(session: session, id: Wall).ShouldNotBeNull().Health.ShouldBe(expected: 62.5m);
+        Row(session: session, id: Wall).GetProperty(propertyName: "Workers").GetInt32()
+                .ShouldBe(expected: order.Contributors.Length);
+        return order.WorkDone;
+    }
+
+    /// <summary>
+    /// A bought order passes from worker A, through A's danger interruption with no progress, to worker B, who
+    /// completes it without repurchase; the order events are OrderAccepted then OrderCompleted.
+    /// </summary>
+    private static void Interrupted()
+    {
+        FoundationSession session = Plain(contactX: 25_000);
+        Seed(session: session, edit: root => Place(root: root, id: RightWall, kind: RunCampSites.SiteKind.Wall,
+                x: 25_000));
+        _ = Phase07RecruitTests.Fund(session: session, amount: 20);
+        List<RunCamp.Event> seen = [];
+        Build(session: session, sequence: 1, site: RightWall, price: 20).ShouldBe(
+                expected: (RunCamp.Status.Accepted, false));
+        Collect(session: session, seen: seen);
+        long position = Relative(session: session, x: 25_000);
+        Seed(session: session, edit: root => Work(root: root, survivor: "survivor-02", position: position,
+                target: RightWall));
+        Run(session: session, steps: 2, seen: seen);
+        Structure(session: session, id: RightWall).Order.ShouldNotBeNull().WorkDone.ShouldBe(expected: 2);
+        Seed(session: session, edit: root => Work(root: root, survivor: "survivor-02", position: position,
+                target: RightWall, reason: RunCampPeople.Interruption.Danger,
+                kind: RunCampPeople.ActivityKind.Fleeing));
+        Run(session: session, steps: 1, seen: seen);
+        RunCampSites.Order paused = Structure(session: session, id: RightWall).Order.ShouldNotBeNull();
+        (paused.WorkDone, paused.Contributors.Length, paused.Paid, paused.AcceptedAt).ShouldBe(expected: (2m, 0, 20,
+                0L));
+        Seed(session: session, edit: root => Work(root: root, survivor: "survivor-03", position: position,
+                target: RightWall));
+        Run(session: session, steps: 17, seen: seen);
+        Structure(session: session, id: RightWall).Order.ShouldNotBeNull().WorkDone.ShouldBe(expected: 19);
+        Run(session: session, steps: 1, seen: seen);
+        Structure(session: session, id: RightWall).CompletedTier.ShouldBe(expected: 1);
+        seen.Where(predicate: item => item.Kind is RunCamp.EventKind.OrderAccepted or RunCamp.EventKind.OrderCompleted
+                or RunCamp.EventKind.OrderEnded).Select(selector: item => item.Kind).ShouldBe(expected:
+                        [RunCamp.EventKind.OrderAccepted, RunCamp.EventKind.OrderCompleted]);
+        seen.Count(predicate: item => item.Kind == RunCamp.EventKind.Payment).ShouldBe(expected: 1);
+    }
+
+    private static void Run(FoundationSession session, int steps, List<RunCamp.Event> seen)
+    {
+        for (int step = 0; step < steps; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            Collect(session: session, seen: seen);
+        }
+    }
+
+    private static void Collect(FoundationSession session, List<RunCamp.Event> seen)
+    {
+        long last = seen.Count == 0 ? 0 : seen[^1].Sequence;
+        seen.AddRange(collection: Events(session: session).Where(predicate: item => item.Sequence > last));
+    }
+
+    private static string Others(FoundationSession session, string except)
+    {
+        FoundationSession.RunPublication root = Root(session: session);
+        return string.Join(separator: ';', values: root.Camp.Sites.Structures.Where(predicate: item =>
+                !Same(left: item.Id, right: except)).Select(selector: item => Describe(root: root, structure: item)));
+    }
+
+    private static string Describe(FoundationSession.RunPublication root, RunCampSites.Structure structure)
+    {
+        RunWorld.Defense? defense = RunCampSites.DefenseOf(world: root.World, id: structure.Id);
+        string work = structure.Order is { } order ? Terms(order: order).ToString() : "none";
+        return FormattableString.Invariant(formattable:
+                $"{structure.Id}:{structure.CompletedTier}:{work}:{defense?.Health}:{defense?.Completed}");
     }
 
     private static FoundationSession Outer(bool destroyed)

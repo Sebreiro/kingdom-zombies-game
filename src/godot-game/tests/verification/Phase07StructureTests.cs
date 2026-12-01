@@ -113,12 +113,39 @@ public sealed class Phase07StructureTests
                 ["Id", "X", "Y", "Living", "Completed", "IsWall"]);
     }
 
+    /// <summary>A survivor held at an active portal face is traced where movement holds it, so arrows agree.</summary>
+    [Fact]
+    public void ArrowTrace_BarrierHeldTarget_MatchesStandingTarget()
+    {
+        (string target, decimal at, decimal damage, decimal position) held = FaceShot(held: true);
+        held.ShouldBe(expected: FaceShot(held: false));
+        (held.target, held.damage, held.position).ShouldBe(expected: (Phase06MeleeTests.Owner, 22m, 99_000m));
+    }
+
     /// <summary>Arms a hostile stand-in with the IT-07 bow and IT-02 arrows at the relative position.</summary>
     internal static void Archer(FoundationSession session, decimal position, int arrows, string id = "archer")
     {
         Phase06MeleeTests.Enemy(session: session, id: id, x: position);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: id);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: id, quantity: arrows);
+    }
+
+    private static (string target, decimal at, decimal damage, decimal position) FaceShot(bool held)
+    {
+        FoundationSession session = Phase07OrderTests.Authored(contactX: 99_000);
+        if (held)
+        {
+            session.TryAcceptMotion(controller: Phase06MeleeTests.Control(), sequence: 1,
+                    input: new RunLocomotion.Input(right: true)).accepted.ShouldBeTrue();
+        }
+
+        Phase07OrderTests.Shoot(session: session, from: 110_000, at: 99_000);
+        session.Step(elapsedMilliseconds: 1000);
+        FoundationSession.RunPublication root = Phase07OrderTests.Root(session: session);
+        RunProjectiles.Impact impact = root.Combat.Impacts.Single(predicate: item =>
+                item.Kind == RunProjectiles.Kind.Survivor);
+        decimal position = root.World.Origin.X + Phase06MeleeTests.Survivor(session: session).PositionSubunitsExact;
+        return (impact.TargetId, impact.At, impact.Damage, position);
     }
 
     private static FoundationSession Tower()

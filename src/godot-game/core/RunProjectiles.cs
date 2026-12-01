@@ -136,7 +136,7 @@ internal static class RunProjectiles
                         (FoundationHeldIntent? intent, long generation) = control(arg: target);
                         slices = [.. RunLocomotion.Trace(survivor: target, definitions: current.Definitions,
                                 inventory: current.Inventory, intent: intent, generation: generation,
-                                previous: current.ElapsedMilliseconds, until: until)];
+                                previous: current.ElapsedMilliseconds, until: until, world: current.World)];
                         motion.Add(key: target.Id, value: slices);
                     }
 
@@ -174,7 +174,7 @@ internal static class RunProjectiles
         {
             foreach (RunWorld.Defense defense in world.Defenses)
             {
-                if (defense is { Completed: true, Living: true } && span.Against(
+                if (defense.Living && span.Against(
                         bounds: (defense.Contact.X - 250, defense.Contact.Y, defense.Contact.X + 250,
                                 defense.Contact.Y + 2500), id: defense.Id, kind: Kind.Defense) is { } contact)
                 {
