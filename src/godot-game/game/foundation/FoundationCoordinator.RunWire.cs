@@ -79,10 +79,7 @@ internal sealed partial class FoundationCoordinator
             return null;
         }
 
-        if (ReadRunPublic() is not { } world || ReadBoundRunViews(sender: 0, ownGrid: _localOwnGrid,
-                externalGrid: _localExternalGrid, ownWindows: _localOwnWindows,
-                externalWindows: _localExternalWindows, nearbyPage: _localNearby.epoch == LocalRunControl?.generation
-                        ? _localNearby.page : 1, externalPage: _localExternalPage) is not { } local
+        if (ReadRunPublic() is not { } world || ReadLocalRunViews() is not { } local
                 || world.roster.Revision != local.revision)
         {
             return null;
@@ -159,6 +156,27 @@ internal sealed partial class FoundationCoordinator
                 value: new { Page = page })).HasValue;
     }
 
+    /// <summary>
+    /// Opens or closes the private camp scope for the local living controller: the camp window and the site panel
+    /// call it. A host keeps the request locally; a guest sends a camp-view action.
+    /// </summary>
+    internal bool RequestRunCamp(bool open)
+    {
+        if (!Ready || LocalRunControl is not { } control || open && control.generation <= 0)
+        {
+            return false;
+        }
+
+        if (IsHost)
+        {
+            _localCamp = open ? control.generation : 0;
+            return true;
+        }
+
+        return SubmitRunAction(kind: "camp-view", request: JsonSerializer.SerializeToElement(
+                value: new { Open = open })).HasValue;
+    }
+
     internal bool RequestExternalItemsPage(long token, int page)
     {
         if (!Ready || LocalRunControl is not { generation: > 0 } || token <= 0 || page < 1)
@@ -191,8 +209,20 @@ internal sealed partial class FoundationCoordinator
     private ImmutableArray<long> _localExternalWindows = [];
     private (long epoch, int page) _localNearby;
     private (long token, int page) _localExternalPage;
+    private long _localCamp;
     private (long sequence, string status, bool replayed)? RunReceipt => RunActionFeedback is { } receipt
             ? (receipt.sequence, receipt.status, receipt.replayed) : null;
+
+    private (long revision, ImmutableArray<(string scope, long generation, long token, JsonElement header,
+            ImmutableArray<JsonElement> rows)> views)? ReadLocalRunViews()
+    {
+        long? generation = LocalRunControl?.generation;
+        return RunIdentity(sender: 0) is { } identity ? _session?.ReadRunViews(identity: identity,
+                ownGrid: _localOwnGrid, externalGrid: _localExternalGrid, ownWindows: _localOwnWindows,
+                externalWindows: _localExternalWindows,
+                nearbyPage: _localNearby.epoch == generation ? _localNearby.page : 1,
+                externalPage: _localExternalPage, includeCamp: _localCamp > 0 && _localCamp == generation) : null;
+    }
 
     private void RememberHudFeedback(long epoch, string kind, string status, bool replayed)
     {
@@ -276,6 +306,7 @@ internal sealed partial class FoundationCoordinator
             "workspace" => (ChangeWorkspace(peer: peer, frame: frame), false),
             "nearby-page" => (ChangeNearbyPage(peer: peer, frame: frame), false),
             "external-items-page" => (ChangeExternalItemsPage(sender: sender, peer: peer, frame: frame), false),
+            "camp-view" => (ChangeCampView(sender: sender, peer: peer, frame: frame), false),
             _ => DispatchPeerAction(sender: sender, envelope: envelope, frame: frame),
         };
         CompleteRunAction(sender: sender, peer: peer, envelope: envelope, status: result.status,
@@ -307,6 +338,27 @@ internal sealed partial class FoundationCoordinator
         }
 
         peer.NearbyPage = page;
+        return "Ready";
+    }
+
+    private string ChangeCampView(int sender, FoundationPeerBinding peer, FoundationRunFrame frame)
+    {
+        if (frame.Body is not { } request || request.EnumerateObject().Count() != 1
+                || !request.TryGetProperty(propertyName: "Open", value: out JsonElement open)
+                || open.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            return "InvalidAction";
+        }
+
+        if (open.GetBoolean())
+        {
+            peer.CampEpoch = frame.Epoch;
+            return "Ready";
+        }
+
+        peer.CampEpoch = 0;
+        RevokeRunView(sender: sender, peer: peer, revision: _session?.Snapshot.Revision ?? 0,
+                serial: checked(++peer.RunViewSerial), correlation: 0, scope: "camp");
         return "Ready";
     }
 
@@ -463,7 +515,7 @@ internal sealed partial class FoundationCoordinator
                     Replayed = replayed
                 }));
         bool inventoryCorrection = !replayed && envelope.Game?.Action is not ("move" or "attack" or "food"
-                or "respawn" or "nearby-page" or "external-items-page");
+                or "respawn" or "nearby-page" or "external-items-page" or "camp-view");
         bool externalPage = !replayed && status is "Ready" && envelope.Game?.Action is "external-items-page";
         PublishPeerRunViews(sender: sender, peer: peer, force: inventoryCorrection,
                 correlation: envelope.Sequence, includeExternal: externalPage);
@@ -523,10 +575,12 @@ internal sealed partial class FoundationCoordinator
         }
 
         peer.NearbyPage = fence.epoch == peer.RunViewFence.epoch ? peer.NearbyPage : 1;
+        peer.CampEpoch = peer.CampEpoch == fence.epoch ? peer.CampEpoch : 0;
         if (session.ReadRunViews(identity: identity, ownGrid: peer.OwnGrid, externalGrid: peer.ExternalGrid,
                 includeItems: updateItems, ownWindows: peer.OwnWindows,
                 externalWindows: peer.ExternalWindows, nearbyPage: peer.NearbyPage,
-                externalPage: peer.ExternalItemsPage, includeExternal: includeExternal) is not { } capture)
+                externalPage: peer.ExternalItemsPage, includeExternal: includeExternal,
+                includeCamp: peer.CampEpoch > 0 && peer.CampEpoch == fence.epoch) is not { } capture)
         {
             return;
         }
@@ -572,7 +626,7 @@ internal sealed partial class FoundationCoordinator
                     ImmutableArray<JsonElement> rows)> views) capture, long correlation)
     {
         ImmutableDictionary<string, (long generation, long token, long? container, bool ground, string? target)>
-                current = capture.views.Where(predicate: view => view.scope is not ("status" or "nearby"))
+                current = capture.views.Where(predicate: view => view.scope is not ("status" or "nearby" or "camp"))
                         .ToImmutableDictionary(keySelector: view => view.scope, elementSelector: view =>
                                 (view.generation, view.token, SelectedContainer(header: view.header),
                                 view.header.TryGetProperty(propertyName: "Ground", value: out JsonElement ground)

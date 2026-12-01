@@ -444,6 +444,199 @@ public sealed class Phase07CampWireTests
         Structure(session: production, sequence: 1).ShouldBe(expected: ("AccessLost", false, before));
     }
 
+    /// <summary>The host-local camp scope appears only while requested by the current living controller.</summary>
+    [Fact]
+    public void CampScope_HostLocalRequest_AppearsOnlyWhileOpen()
+    {
+        var solo = new FoundationCoordinator(playerId: "p1", label: "Host");
+        solo.Start(host: false);
+        FoundationSession session = Phase06PublicationTests.Session(coordinator: solo);
+        string[] delivered = Keys(coordinator: solo);
+        delivered.Contains(value: "camp", comparer: StringComparer.Ordinal).ShouldBeFalse();
+        solo.RequestRunCamp(open: true).ShouldBeTrue();
+        Keys(coordinator: solo).ShouldBe(expected: [.. delivered.Append(element: "camp")
+                .Order(comparer: StringComparer.Ordinal)]);
+        FoundationRunView open = solo.ReadRunRender().ShouldNotBeNull().Views["camp"];
+        ViewScope expected = HostCamp(session: session, binding: solo.BindingId, player: solo.PlayerId);
+        (open.Epoch, open.Header.GetRawText()).ShouldBe(expected: (expected.generation, expected.header.GetRawText()));
+        Raw(rows: open.Rows).ShouldBe(expected: Raw(rows: expected.rows));
+        solo.RequestRunCamp(open: false).ShouldBeTrue();
+        Keys(coordinator: solo).ShouldBe(expected: delivered);
+        solo.RequestRunCamp(open: true).ShouldBeTrue();
+        (string survivor, long generation, long _) = solo.LocalRunControl.ShouldNotBeNull();
+        Kill(session: session, survivor: survivor);
+        Keys(coordinator: solo).Contains(value: "camp", comparer: StringComparer.Ordinal).ShouldBeFalse();
+        solo.RequestRunCamp(open: true).ShouldBeFalse();
+        solo.Update(elapsedMilliseconds: 1000);
+        _ = solo.SubmitRunAction(kind: "respawn", request: JsonSerializer.SerializeToElement(value: new object()))
+                .ShouldNotBeNull();
+        solo.Update(elapsedMilliseconds: 0);
+        solo.LocalRunControl.ShouldNotBeNull().generation.ShouldBeGreaterThan(expected: generation);
+        Keys(coordinator: solo).Contains(value: "camp", comparer: StringComparer.Ordinal).ShouldBeFalse();
+    }
+
+    /// <summary>A guest camp scope equals the host projection for that guest and reaches no other peer.</summary>
+    [Fact]
+    public void CampScope_GuestRequest_ConvergesWithHostProjection()
+    {
+        var room = new Phase06PublicationTests.Room();
+        FoundationCoordinator guest = OpenGuestCamp(room: room);
+        FoundationSession host = Phase06PublicationTests.Session(coordinator: room.Host);
+        FoundationRunReadback readback = guest.ReadRunRender().ShouldNotBeNull();
+        FoundationRunView view = readback.Views["camp"];
+        ViewScope expected = HostCamp(session: host, binding: guest.BindingId, player: guest.PlayerId);
+        (view.Epoch, view.Token, view.Header.GetRawText()).ShouldBe(
+                expected: (expected.generation, 0L, expected.header.GetRawText()));
+        Raw(rows: view.Rows).ShouldBe(expected: Raw(rows: expected.rows));
+        view.Revision.ShouldBeLessThanOrEqualTo(expected: host.Snapshot.Revision);
+        JsonElement world = readback.World.ShouldNotBeNull();
+        JsonElement authority = host.ReadRunPublic().ShouldNotBeNull().world;
+        foreach (string name in FoundationCampProtocol.Collections)
+        {
+            Raw(rows: world.GetProperty(propertyName: name).EnumerateArray()).ShouldBe(
+                    expected: Raw(rows: authority.GetProperty(propertyName: name).EnumerateArray()),
+                    customMessage: name);
+        }
+
+        room.Exchange(sender: 3, guest: room.Guest(sender: 3));
+        CampFrames(room: room, peer: 3, from: 0).ShouldBeEmpty();
+        CampFrames(room: room, peer: 2, from: 0).ShouldNotBeEmpty();
+    }
+
+    /// <summary>Closing the guest request revokes the guest's camp scope and stops its publication.</summary>
+    [Fact]
+    public void CampScope_GuestClose_RevokesStaleScope()
+    {
+        var room = new Phase06PublicationTests.Room();
+        FoundationCoordinator guest = OpenGuestCamp(room: room);
+        int mark = room.History.Count;
+        guest.RequestRunCamp(open: false).ShouldBeTrue();
+        room.Exchange(sender: 2, guest: guest);
+        room.History.Skip(count: mark).Where(predicate: row => row.Peer == 2).Select(selector: row =>
+                FoundationProtocol.Decode(bytes: row.Payload)).Any(predicate: envelope =>
+                        envelope is { Kind: "view-revoke", Game.Scope: "camp" }).ShouldBeTrue();
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "camp").ShouldBeFalse();
+        int closed = room.History.Count;
+        room.Exchange(sender: 2, guest: guest, elapsed: 200);
+        CampFrames(room: room, peer: 2, from: closed).ShouldBeEmpty();
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "camp").ShouldBeFalse();
+    }
+
+    /// <summary>Malformed requests change nothing, and death or a stale epoch leaves no camp scope.</summary>
+    [Fact]
+    public void CampScope_DeathOrForgedRequest_GivesNothing()
+    {
+        var room = new Phase06PublicationTests.Room();
+        FoundationCoordinator guest = OpenGuestCamp(room: room);
+        foreach (JsonElement body in new[]
+        {
+            JsonSerializer.SerializeToElement(value: new { Open = 1 }),
+            JsonSerializer.SerializeToElement(value: new { Open = true, Extra = 0 }),
+        })
+        {
+            (long sequence, _) = guest.SubmitRunAction(kind: "camp-view", request: body).ShouldNotBeNull();
+            room.Exchange(sender: 2, guest: guest);
+            guest.RunActionFeedback.ShouldBe(expected: (sequence, "camp-view", "InvalidAction", false));
+            guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "camp").ShouldBeTrue();
+        }
+
+        guest.Submit(direction: 1).ShouldBeTrue();
+        room.Exchange(sender: 2, guest: guest, elapsed: 2000);
+        guest.Submit(direction: 0).ShouldBeTrue();
+        room.Exchange(sender: 2, guest: guest);
+        (string survivor, long generation, long _) = guest.LocalRunControl.ShouldNotBeNull();
+        FoundationEnvelope sent = room.GuestPort(sender: 2).Sent.Last(predicate: row => row.Envelope.Kind is "action"
+                && row.Envelope.Game?.Action is "camp-view").Envelope;
+        Kill(session: Phase06PublicationTests.Session(coordinator: room.Host), survivor: survivor);
+        int mark = room.History.Count;
+        room.Exchange(sender: 2, guest: guest, elapsed: 1000);
+        guest.LocalRunControl.ShouldNotBeNull().generation.ShouldBe(expected: 0);
+        guest.ReadRunRender()?.Views.ContainsKey(key: "camp").ShouldBe(expected: false);
+        CampFrames(room: room, peer: 2, from: mark).ShouldBeEmpty();
+        guest.RequestRunCamp(open: true).ShouldBeFalse();
+        var stale = new FoundationEnvelope(kind: "action", sessionId: sent.SessionId, playerId: sent.PlayerId,
+                actorId: sent.ActorId, bindingId: sent.BindingId, attemptId: sent.AttemptId, sequence: 1000,
+                game: sent.Game.ShouldNotBeNull() with
+                {
+                    Survivor = survivor,
+                    Epoch = generation,
+                    Body = JsonSerializer.SerializeToElement(value: new { Open = true }),
+                });
+        room.HostPort.Enqueue(sender: 2, envelope: stale);
+        room.Exchange(sender: 2, guest: guest);
+        room.HostPort.Sent.Last(predicate: row => row.Envelope.Kind is "action-result").Envelope.Game.ShouldNotBeNull()
+                .Status.ShouldBe(expected: "AccessLost");
+        CampFrames(room: room, peer: 2, from: mark).ShouldBeEmpty();
+    }
+
+    /// <summary>The guest inbox rejects a camp scope whose parts repeat an eligibility pair.</summary>
+    [Fact]
+    public void CampInbox_DuplicateEligibilityRows_RejectsTheScope()
+    {
+        FoundationSession session = Phase06MeleeTests.Start(world: NearStash());
+        ViewScope status = session.ReadRunViews(identity: Identity(session: session), includeItems: false)
+                .ShouldNotBeNull().views.Single(predicate: view => view.scope is "status");
+        ViewScope near = View(session: session);
+        var inbox = new FoundationViewInbox();
+        inbox.Offer(envelope: Part(session: session, frame: Frame(view: status)), now: 0).ShouldBeTrue();
+        FoundationRunFrame split = Frame(view: near) with { View = 2, Parts = 2 };
+        inbox.Offer(envelope: Part(session: session, frame: split with { Part = 0, Rows = [near.rows[0]] }), now: 0)
+                .ShouldBeTrue();
+        inbox.Offer(envelope: Part(session: session, frame: split with { Part = 1, Rows = [near.rows[0]] }), now: 0)
+                .ShouldBeFalse();
+        inbox.Views.ContainsKey(key: "camp").ShouldBeFalse();
+        inbox.Offer(envelope: Part(session: session, frame: Frame(view: near) with { View = 3 }), now: 0)
+                .ShouldBeTrue();
+        Raw(rows: inbox.Views["camp"].Rows).ShouldBe(expected: Raw(rows: near.rows));
+    }
+
+    private static FoundationCoordinator OpenGuestCamp(Phase06PublicationTests.Room room)
+    {
+        FoundationCoordinator guest = room.Join(sender: 2);
+        _ = room.Join(sender: 3);
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "camp").ShouldBeFalse();
+        guest.RequestRunCamp(open: true).ShouldBeTrue();
+        room.Exchange(sender: 2, guest: guest);
+        guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Ready");
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "camp").ShouldBeTrue();
+        return guest;
+    }
+
+    private static FoundationRunFrame[] CampFrames(Phase06PublicationTests.Room room, int peer, int from)
+    {
+        return [.. room.History.Skip(count: from).Concat(second: room.HostPort.WireSent).Where(predicate: row =>
+                row.Peer == peer).Select(selector: row => FoundationProtocol.Decode(bytes: row.Payload))
+                .Where(predicate: envelope => envelope is { Kind: "view-part", Game.Scope: "camp" })
+                .Select(selector: envelope => envelope.Game.ShouldNotBeNull())];
+    }
+
+    private static ViewScope HostCamp(FoundationSession session, string binding, string player)
+    {
+        return session.ReadRunViews(identity: (session.Snapshot.SessionId, binding, player), includeCamp: true)
+                .ShouldNotBeNull().views.Single(predicate: view => view.scope is "camp");
+    }
+
+    private static string[] Keys(FoundationCoordinator coordinator)
+    {
+        return [.. coordinator.ReadRunRender().ShouldNotBeNull().Views.Keys.Order(comparer: StringComparer.Ordinal)];
+    }
+
+    private static void Kill(FoundationSession session, string survivor)
+    {
+        decimal x = Phase06MeleeTests.Survivor(session: session, id: survivor).PositionSubunitsExact + 1000;
+        Phase06MeleeTests.Enemy(session: session, id: "camp-killer", x: x);
+        session.TryUpdateVitals(survivorId: survivor, health: 5, stamina: 100).ShouldBeTrue();
+        session.AttackUncontrolled(survivorId: "camp-killer", sequence: 1).Hits.Any(predicate: hit => hit.Lethal)
+                .ShouldBeTrue();
+    }
+
+    private static FoundationEnvelope Part(FoundationSession session, FoundationRunFrame frame)
+    {
+        return FoundationProtocol.Decode(bytes: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
+                kind: "view-part", sessionId: session.Snapshot.SessionId, playerId: "host", actorId: "actor",
+                bindingId: "local", revision: session.Snapshot.Revision, attemptId: "visit", game: frame)));
+    }
+
     private static JsonElement Empty()
     {
         return JsonSerializer.SerializeToElement(value: new { });

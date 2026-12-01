@@ -60,18 +60,22 @@ public sealed class FoundationSession
         return UnderInventoryAuthority(action: RunProjections.Public);
     }
 
-    /// <summary>Captures the bound recipient status and requested permitted inventory windows.</summary>
+    /// <summary>
+    /// Captures the bound recipient status and requested permitted inventory windows, plus the private camp scope
+    /// when <paramref name="includeCamp"/> is set and the recipient holds living control.
+    /// </summary>
     public (long revision, ImmutableArray<(string scope, long generation, long token, JsonElement header,
             ImmutableArray<JsonElement> rows)> views)? ReadRunViews(
                     (string session, string binding, string player) identity, long? ownGrid = null,
                     long? externalGrid = null, bool includeItems = true, ImmutableArray<long> ownWindows = default,
                     ImmutableArray<long> externalWindows = default, int nearbyPage = 1,
-                    (long token, int page) externalPage = default, bool includeExternal = false)
+                    (long token, int page) externalPage = default, bool includeExternal = false,
+                    bool includeCamp = false)
     {
         return UnderInventoryAuthority(action: current => RunProjections.Private(session: this, root: current,
                 identity: identity, ownGrid: ownGrid, externalGrid: externalGrid, includeItems: includeItems,
                 ownWindows: ownWindows, externalWindows: externalWindows, nearbyPage: nearbyPage,
-                externalPage: externalPage, includeExternal: includeExternal));
+                externalPage: externalPage, includeExternal: includeExternal, includeCamp: includeCamp));
     }
 
     /// <summary>Reads the access fence and identifies immutable inventory changes for publication.</summary>
