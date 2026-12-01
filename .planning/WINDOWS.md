@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 14
+open_count: 15
 waived_count: 0
 fixed_count: 26
-total_count: 40
-last_updated: 2026-12-01T12:13:09.864Z
+total_count: 41
+last_updated: 2026-12-01T12:33:09.070Z
 ---
 
 # Broken Windows Ledger
@@ -55,6 +55,7 @@ last_updated: 2026-12-01T12:13:09.864Z
 | 38 | 07 | stub | src/godot-game/core/RunCombatFixture.cs |  | 07-05: DEBUG RunCombatFixture.TriggerStructure returns Unavailable after the fixture access guard; 07-11 implements the stationary structure attack. | open |  | 2026-12-01T12:13:08.084Z |  |
 | 39 | 07 | deviation | src/godot-game/core/RunProjections.Camp.cs |  | 07-05: RunStash.StashQuantity had not landed, so CampView uses a private StashStock fallback with 07-06's direct-stash rule; 07-26/07-29 fold it into RunStash.StashQuantity (B-10 single authority). | open |  | 2026-12-01T12:13:08.992Z |  |
 | 40 | 07 | deviation | src/godot-game/tests/verification/Phase07CampWireTests.cs |  | 07-05: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build); CampCommand_GuestBuild proves no-effect by unchanged camp/inventory instances and a revision raised only by the exchange's own host step. | open |  | 2026-12-01T12:13:09.864Z |  |
+| 41 | 07 | deviation | src/godot-game/tests/verification/Phase07SaleTests.cs |  | 07-06: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunStash.TakeInIdOrder added as a shared internal helper used by RemoveFromStash and RunCampPayment.Spend. | open |  | 2026-12-01T12:33:09.070Z |  |
 
 ````json
 [
@@ -575,6 +576,19 @@ last_updated: 2026-12-01T12:13:09.864Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T12:13:09.864Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 41,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/tests/verification/Phase07SaleTests.cs",
+    "line": null,
+    "description": "07-06: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunStash.TakeInIdOrder added as a shared internal helper used by RemoveFromStash and RunCampPayment.Spend.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T12:33:09.070Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
