@@ -375,6 +375,50 @@ internal static class EngineAccessPolicy
                 + "FoundationCampAudio|Reap()",
         "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
                 + "FoundationCampAudio|Stop(long)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Bounds(Control)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Surface(Control,string,Rect,float,Theme?)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Put(Control,Rect)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Flow(float,float,float,Control[])",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Width(Control)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Compact(Button)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Caption(Control,string,int)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Heading(Label)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|BoundedHeading(Control,string,float,float,float)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|ScrollFlow(Control,string,Rect)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|ButtonAt(Control,string,string,Rect,Action)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|LabelAt(Control,string,Rect,bool)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|TextLine(Control,string)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Retire(Control?)",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|Input(InputEvent)",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|StepEscape()",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|Editing()",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|EnsureLayer()",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|Draw()",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawHeader(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawContent(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ShowNotice(string)",
         "src/godot-game/game/foundation/FoundationAutomation.cs|KingdomZombies.Foundation.Foundation"
                 + "Automation|ClickWorld(Control,JsonElement,MainThreadGateway)",
         "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"

@@ -1,0 +1,213 @@
+using System;
+using Godot;
+using KingdomZombies.Proofs;
+using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
+
+namespace KingdomZombies.Foundation;
+
+/// <summary>
+/// Holds the one shared implementation of the workspace layout helpers: the delivered frame, wood surface, real-size
+/// row flow, unwrapped captions, headings, scrolling lists and buttons. The inventory workspace and the camp window
+/// (and the later camp tabs and site panel) place every control through it, so both surfaces measure alike.
+/// </summary>
+internal sealed class FoundationCampLayout
+{
+    internal const int RowGap = 8;
+
+    internal FoundationCampLayout(MainThreadGateway gateway)
+    {
+        _gateway = gateway;
+    }
+
+    /// <summary>Gets the delivered Phase 6 workspace frame: (24, 112, 1232, 528) at 1280x720.</summary>
+    internal Model.Rect Bounds(Control root)
+    {
+        _gateway.RequireThread();
+        Vector2 size = root.GetViewportRect().Size;
+        return new Model.Rect(x: 24, y: 112, width: Math.Max(val1: 320, val2: (int)size.X - 48),
+                height: Math.Max(val1: 240, val2: (int)size.Y - 192));
+    }
+
+    /// <summary>Builds the wood panel with its #18252B backing inset 8 px at the given opacity.</summary>
+    internal Panel Surface(Control parent, string name, Model.Rect frame, float opacity, Theme? theme)
+    {
+        _gateway.RequireThread();
+        var panel = new Panel { Name = name, MouseFilter = Control.MouseFilterEnum.Stop };
+        Put(control: panel, frame: frame);
+        if (theme is not null)
+        {
+            panel.AddThemeStyleboxOverride(name: "panel", stylebox: theme.GetStylebox(name: "panel",
+                    themeType: "PanelContainer"));
+        }
+        parent.AddChild(node: panel);
+        var backing = new ColorRect
+        {
+            Name = "PanelBacking",
+            Color = new Color(r: 0.094f, g: 0.145f, b: 0.169f, a: opacity),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Position = new Vector2(x: 8, y: 8),
+            Size = new Vector2(x: frame.Width - 16, y: frame.Height - 16),
+        };
+        panel.AddChild(node: backing);
+        return panel;
+    }
+
+    internal void Put(Control control, Model.Rect frame)
+    {
+        _gateway.RequireThread();
+        control.Position = new Vector2(x: frame.X, y: frame.Y);
+        control.Size = new Vector2(x: frame.Width, y: frame.Height);
+    }
+
+    /// <summary>
+    /// Places controls left to right from <paramref name="left"/> with an 8 px gap. Godot never draws a control below
+    /// its themed minimum size, so each takes the larger of its current and its minimum size and the next one starts
+    /// after it.
+    /// </summary>
+    internal void Flow(float left, float top, float height, Control[] controls)
+    {
+        _gateway.RequireThread();
+        float x = left;
+        foreach (Control control in controls)
+        {
+            Vector2 minimum = control.GetCombinedMinimumSize();
+            control.Position = new Vector2(x: x, y: top);
+            control.Size = new Vector2(x: Math.Max(val1: control.Size.X, val2: minimum.X),
+                    y: Math.Max(val1: height, val2: minimum.Y));
+            x += control.Size.X + RowGap;
+        }
+    }
+
+    /// <summary>Gets the width <see cref="Flow"/> gives a control: its current or minimum width, if larger.</summary>
+    internal float Width(Control control)
+    {
+        _gateway.RequireThread();
+        return Math.Max(val1: control.Size.X, val2: control.GetCombinedMinimumSize().X);
+    }
+
+    /// <summary>Gives a button of a compact row 8 px side padding instead of the theme's 16 px.</summary>
+    internal void Compact(Button button)
+    {
+        _gateway.RequireThread();
+        foreach (string name in _buttonBoxes)
+        {
+            if (button.GetThemeStylebox(name: name).Duplicate() is StyleBox box)
+            {
+                box.ContentMarginLeft = CompactPadding;
+                box.ContentMarginRight = CompactPadding;
+                button.AddThemeStyleboxOverride(name: name, stylebox: box);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A single-line label sized to its text, so a row can place it by its real width. It is created unwrapped: a
+    /// label that enters the tree wrapped keeps its wrapped minimum size (one word per line) for the frame.
+    /// </summary>
+    internal Label Caption(Control parent, string text, int height)
+    {
+        _gateway.RequireThread();
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.Off,
+            VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        parent.AddChild(node: label);
+        label.Size = new Vector2(x: 0, y: height);
+        return label;
+    }
+
+    /// <summary>Applies the delivered heading style: 24 px with an embolden variation of 0.5.</summary>
+    internal void Heading(Label label)
+    {
+        _gateway.RequireThread();
+        label.AddThemeFontSizeOverride(name: "font_size", fontSize: 24);
+        label.AddThemeFontOverride(name: "font", font: new FontVariation
+        {
+            BaseFont = label.GetThemeFont(name: "font"),
+            VariationEmbolden = 0.5f,
+        });
+    }
+
+    /// <summary>
+    /// Builds an unwrapped 36 px heading at its measured width that ends by <paramref name="limit"/>. A heading that
+    /// would cross it is ellipsized and carries its full text as a tooltip (UIC-22).
+    /// </summary>
+    internal Label BoundedHeading(Control parent, string text, float left, float top, float limit)
+    {
+        _gateway.RequireThread();
+        Label label = Caption(parent: parent, text: text, height: 36);
+        Heading(label: label);
+        (float width, bool cut) = FoundationCampInteraction.Fit(measured: label.GetCombinedMinimumSize().X,
+                available: limit - left);
+        if (cut)
+        {
+            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            label.TooltipText = text;
+            label.MouseFilter = Control.MouseFilterEnum.Pass;
+        }
+
+        label.Position = new Vector2(x: left, y: top);
+        label.Size = new Vector2(x: width, y: 36);
+        return label;
+    }
+
+    internal VBoxContainer ScrollFlow(Control parent, string name, Model.Rect at)
+    {
+        _gateway.RequireThread();
+        var scroll = new ScrollContainer { Name = name };
+        Put(control: scroll, frame: at);
+        parent.AddChild(node: scroll);
+        var flow = new VBoxContainer { Name = "Rows", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        scroll.AddChild(node: flow);
+        return flow;
+    }
+
+    internal Button ButtonAt(Control parent, string name, string text, Model.Rect at, Action action)
+    {
+        _gateway.RequireThread();
+        var button = new Button { Name = name, Text = text, TooltipText = text };
+        Put(control: button, frame: at);
+        parent.AddChild(node: button);
+        button.Pressed += action;
+        return button;
+    }
+
+    internal Label LabelAt(Control parent, string text, Model.Rect at, bool heading = false)
+    {
+        _gateway.RequireThread();
+        Label label = TextLine(parent: parent, text: text);
+        Put(control: label, frame: at);
+        if (heading)
+        {
+            Heading(label: label);
+        }
+
+        return label;
+    }
+
+    internal Label TextLine(Control parent, string text)
+    {
+        _gateway.RequireThread();
+        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Ignore };
+        parent.AddChild(node: label);
+        return label;
+    }
+
+    internal void Retire(Control? node)
+    {
+        _gateway.RequireThread();
+        if (node is not null && GodotObject.IsInstanceValid(instance: node))
+        {
+            node.GetParent()?.RemoveChild(node: node);
+            node.QueueFree();
+        }
+    }
+
+    private const int CompactPadding = 8;
+
+    /// <summary>Every button state box Godot measures for a button's minimum size, mirrored forms included.</summary>
+    private static readonly string[] _buttonBoxes = ["normal", "hover", "pressed", "disabled", "hover_pressed",
+        "focus", "normal_mirrored", "hover_mirrored", "pressed_mirrored", "disabled_mirrored",
+        "hover_pressed_mirrored"];
+
+    private readonly MainThreadGateway _gateway;
+}
