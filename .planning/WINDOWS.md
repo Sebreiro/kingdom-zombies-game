@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 28
+open_count: 29
 waived_count: 0
 fixed_count: 26
-total_count: 54
-last_updated: 2026-12-01T18:12:34.503Z
+total_count: 55
+last_updated: 2026-12-01T18:47:47.862Z
 ---
 
 # Broken Windows Ledger
@@ -69,6 +69,7 @@ last_updated: 2026-12-01T18:12:34.503Z
 | 52 | 07 | deviation | src/godot-game/tests/verification/Phase07RolesTests.cs |  | 07-14: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-13. | open |  | 2026-12-01T16:46:48.571Z |  |
 | 53 | 07 | deviation | src/godot-game/tests/verification/Phase07GatherTests.cs |  | 07-16: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-15. | open |  | 2026-12-01T18:12:34.140Z |  |
 | 54 | 07 | deviation | src/godot-game/core/RunCampResources.cs |  | 07-16: the PlantDay 0 half of PLANT_SET (no plant before the opening dawn on an authored map) is not enforced, because the 07-01 and 07-05 seam seeds hold plants at PlantDay 0 on a seeded portal territory; handed to 07-26. | open |  | 2026-12-01T18:12:34.503Z |  |
+| 55 | 07 | deviation | src/godot-game/tests/verification/Phase07OrderTests.cs |  | 07-17: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-16. The arrow-trace proof's RED was shown by removing the world argument (1 failure). | open |  | 2026-12-01T18:47:47.862Z |  |
 
 ````json
 [
@@ -771,6 +772,19 @@ last_updated: 2026-12-01T18:12:34.503Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T18:12:34.503Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 55,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/tests/verification/Phase07OrderTests.cs",
+    "line": null,
+    "description": "07-17: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-16. The arrow-trace proof's RED was shown by removing the world argument (1 failure).",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T18:47:47.862Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
