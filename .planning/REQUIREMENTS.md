@@ -155,7 +155,7 @@ Source: Spec §6; A-28–A-30.
 - [x] **ECON-01**: Players pay for actions using accessible physical money in their own carried inventory, with current-state validation and no charge on failed or duplicate actions.
 - [x] **ECON-02**: Players can sell only actual shared-stash food, receiving physical proceeds in that stash rather than an automatic carried wallet.
 - [x] **ECON-03**: Gatherers collect finite plant food into real inventories, with each plant refilled to its configured limit once per dawn.
-- [ ] **ECON-04**: Hunters consume real ammunition to hunt rabbits and deer and collect their existing meat inventory.
+- [x] **ECON-04**: Hunters consume real ammunition to hunt rabbits and deer and collect their existing meat inventory.
 - [x] **ECON-05**: Wildlife batches respect daily identities and living caps while preserving animals left from earlier days.
 
 ### Recruitment, roles, and logistics
@@ -169,7 +169,7 @@ Source: Spec §§6.4, 7.1–7.3; A-06, A-10–A-16, A-26, A-28.
 - [x] **NPC-05**: NPCs restock actual food/ammunition and safely stow or drop unusable gear without creating or deleting items.
 - [ ] **NPC-06**: Every civilian job may work outside camp in reachable, zombie-clear daylight territory; civilians abandon unsafe work and flee with cargo, fight only when escape is blocked, and retreat from exterior work at night.
 - [ ] **NPC-07**: Unassigned workers alone automatically select and perform shared paid construction, repair, and clearing under configured priorities; replacement builders preserve the same payment and completed progress.
-- [ ] **NPC-08**: Eligible non-busy ordinary NPCs can reserve, collect, and deliver loot within capacity while retaining their role; carrier death leaves cargo on the carrier's corpse.
+- [x] **NPC-08**: Eligible non-busy ordinary NPCs can reserve, collect, and deliver loot within capacity while retaining their role; carrier death leaves cargo on the carrier's corpse.
 
 ### Structures and paid work
 
@@ -447,7 +447,7 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | ECON-01 | Phase 7 | Complete |
 | ECON-02 | Phase 7 | Complete |
 | ECON-03 | Phase 7 | Complete |
-| ECON-04 | Phase 7 | Pending |
+| ECON-04 | Phase 7 | Complete |
 | ECON-05 | Phase 7 | Complete |
 | NPC-01 | Phase 7 | Pending |
 | NPC-02 | Phase 7 | Pending |
@@ -456,7 +456,7 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | NPC-05 | Phase 7 | Complete |
 | NPC-06 | Phase 7 | Pending |
 | NPC-07 | Phase 7 | Pending |
-| NPC-08 | Phase 7 | Pending |
+| NPC-08 | Phase 7 | Complete |
 | BUILD-01 | Phase 7 | Pending |
 | BUILD-02 | Phase 7 | Complete |
 | BUILD-03 | Phase 7 | Complete |

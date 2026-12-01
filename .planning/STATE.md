@@ -4,18 +4,18 @@ milestone: v0.1
 milestone_name: Complete playable LAN campaign
 current_phase: 07
 current_phase_name: Camp economy and development
-current_plan: 19 (07-01 to 07-18 complete; 07-19 next)
+current_plan: 20 (07-01 to 07-18 complete; 07-19 next)
 status: executing
-stopped_at: Completed 07-18-PLAN.md
-last_updated: "2026-12-01T19:34:08.915Z"
+stopped_at: Completed 07-19-PLAN.md
+last_updated: "2026-12-01T20:21:25.954Z"
 last_activity: 2026-12-01
 last_activity_desc: Executed 07-18 (People and Food sales tabs, request tracker and single Submit path)
-state_head: 68947ad3d3932056f8ab85909cb7cdb860258b7e
+state_head: 56ca1f27690f740162a44e277558e1dbe75eb2a0
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 124
-  completed_plans: 110
+  completed_plans: 111
   percent: 50
 ---
 
@@ -34,7 +34,7 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 ## Current Position
 
 Phase: 07 (Camp economy and development) — EXECUTING
-Current Plan: 19 (07-01 to 07-18 complete; 07-19 next)
+Current Plan: 20 (07-01 to 07-18 complete; 07-19 next)
 Total Plans in Phase: 32
 Status: 07-18 complete on feature/07-camp-economy-and-development (68947ad); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev; next action: 07-19
 Last activity: 2026-12-01 — 07-18 People and Food sales tabs: engine-free FoundationCampQuote (UA-9 default, steps, Max, ASCII digits, live clamp, visible camp-sell terms) and FoundationCampRoster (D-09 header, six job groups, detail with live job reasons, recruit naming and 2 s highlight, camp-recruit and camp-role terms); one request in flight per window and one Submit path; campWindow records the whole Observation; E153 and E154 pass; `--pr` 811dd181 passed 4/4 (596 tests) and phase06.headless be0c0b02 passed 6/6. Earlier: 07-16 finite plants and gathering: authored camps grow the six DT-09 plants at the opening dawn (berry 8, fruit 6) and each dawn refills them to the limit once (PlantDay guard); gatherers walk to the nearest open permitted plant, spend 3 s of their own work per unit into real carried storage (Harvest rows hold progress) and deliver through Deposit; exterior work stops at nightfall and danger discards progress; PLANT_DAY/SET/STOCK/HARVEST restore rules (PlantDay 0 half of PLANT_SET handed to 07-26); E026-E032 pass; seven earlier Safety/Roles/Reserves methods isolated from real gathering under the standing authorization (8f9f4b7); `--pr` 9c876fdd passed 4/4 (549 tests) and phase06.headless 929f55e4 passed 6/6. Earlier: 07-15 NPC upkeep: hungry NPCs eat real food with the 6 s NPC cooldown on FoodAvailableAt; RunCombatRefill refills an empty arrow hand and falls back to melee or fists in a fight (stow or drop pile); calm NPCs at the stash top up 3 food and their role arrows; RunCampEquipment acquires missing essentials at once and upgrades every 20 s with container-preserving swaps; E068-E081 pass; the orchestrator-authorized test-only fix 535bb6f isolated five earlier Roles/Safety methods from upkeep (outline deviation 3); `--pr` 63d7b560 passed 4/4. Earlier: 07-14 roles: an accepted camp-role change marks the survivor (people JobChanges, PEOPLE_JOB_CHANGE) and Roles deposits its collected cargo and obsolete role gear at the stash before any new duty (cargo first, ascending ID, identities, conditions and nesting kept); missing data-derived essentials the stash cannot supply give WaitingForEquipment (TargetId null) and Roles yields to Equipment when it can; warriors guard the nearest completed living camp wall site or the refuge, re-target on destruction and close on local hostiles to weapon reach (archers stand); E061-E067 pass; `--pr` c6317484 passed 4/4 (496 tests). Earlier: 07-13 camp window: E at the main building opens FoundationCampWindow (the WorkspaceInput slot, single camp scope requester) on Stash with the stash preselected, in the delivered frame (24, 112, 1232, 528) with four measured tabs and Close camp in the Stash header row; engine-free FoundationCampInteraction holds all view state; shared FoundationCampLayout; HUD capture reason, main-building hint and campWindow frames; E156 and E168 pass; `--pr` 137a8e45 passed 4/4 (470 tests) and phase06.headless c9a5d26f passed 6/6 with the updated drivers. Earlier: 07-12 persistent daily wildlife: authored camps admit 2 rabbits and 1 deer per zone each dawn within the living cap of 24, each animal owning real IT-10 meat in a hidden AnimalBody location; friendly arrows hit animals (Kind.Wildlife), a dead animal's meat moves once to a lootable carcass pile, and animals flee camp characters within 8 u; E040-E046 pass; `--pr` 554284d0 passed 4/4 (458 tests) and phase06.headless afbebe41 passed 6/6. Earlier: 07-11 camp DEBUG fixtures: camp, camp-breach and camp-portal start the authored camp with stationary melee and ranged stand-ins at content-derived positions; fixture-structure-attack fires one production hostile arrow at a living defense; `--pr` 2971d9ea passed 4/4 (439 tests) and phase06.headless 921b7b7b passed 6/6. Earlier: 07-10 camp NPC movement and safety: portal barrier collision, DT-07 dispatcher, flee/defend/retreat with committed interruption events and the post-tick action phase; `--pr` feb39154 passed 4/4 (397 tests) and phase06.headless 29832d31 passed 6/6. Earlier: 07-05 camp wire contract: protocol 3, eight camp kinds and camp-view, Clock plus seven public camp collections, private reach-gated camp scope via RequestRunCamp; `--pr` 874cf11a passed 4/4 and phase06.headless bab7f277 passed 6/6. (07-01 Step 0 baseline `--pr` d9838c4d passed 4/4 with no failures.)
@@ -124,6 +124,7 @@ Milestone progress: 6 of 12 phases, 90 of 124 planned plans complete with two Ph
 | Phase 07 P16 | 29min | 3 tasks | 7 files |
 | Phase 07 P17 | 31min | 4 tasks | 13 files |
 | Phase 07 P18 | 40min | 4 tasks | 11 files |
+| Phase 07 P19 | 3h | 4 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -292,6 +293,9 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 07]: 07-18: the People header reason shows the recruit result first, then the host's current status line
 - [Phase 07]: 07-18: FoundationCampInteraction.Observation members carry [JsonInclude] so frames.ndjson campWindow = camp serializes the record whole
 - [Phase 07]: 07-18: one Submit method in FoundationCampWindow is the only path to SubmitRunAction; one request is in flight per window; 07-24 reuses Submit, the tracker and FoundationCampRoster.SiteLabel
+- [Phase 07]: 07-19: hunters shoot from 12 u +/- 3 u on the camp side through RunCombat.Prepare with one arrow in flight; carcass meat is reserved by ID, collected under the hauling rules and delivered as Delivering
+- [Phase 07]: 07-19: idle NPCs of any role haul corpse and pile items by ID in configured DT-07 order below the inclusive 16 kg threshold; corpse/pile reservations are released at reconcile once their holder is no longer Hunting or Hauling, and restore rejects PEOPLE_HAUL_STAGE, PEOPLE_RESERVED_REMAINS, PEOPLE_RESERVED_CARGO and PEOPLE_RESERVATION_OWNER
+- [Phase 07]: 07-19: hunting and hauling decide and shoot nothing over a zero-length Step; six earlier-plan witnesses were isolated from real hauling under the standing authorization (07-26 hand-off)
 
 ### Pending Todos
 
@@ -351,8 +355,8 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-12-01T19:34:07.785Z
-Stopped at: Completed 07-18-PLAN.md
+Last session: 2026-12-01T20:21:24.803Z
+Stopped at: Completed 07-19-PLAN.md
 Resume file: None
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
