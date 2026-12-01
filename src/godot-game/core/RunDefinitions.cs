@@ -50,7 +50,9 @@ internal sealed class RunDefinitions
         "left-hand", "right-hand",
     ];
     internal static ImmutableArray<string> DocumentPaths { get; } =
-            [InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath];
+    [
+        InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath, JobsPath,
+    ];
     internal static RunDefinitions Default => _embedded.Value;
     internal int SurvivorCount { get; }
     internal int PlayerLimit { get; }
@@ -87,8 +89,11 @@ internal sealed class RunDefinitions
                 parse: root => ReadFood(root: root, items: items));
         RunCampDefinitions.TimeSettings time = Read(path: TimePath, id: "DT-02", read: read,
                 parse: RunCampDefinitions.ReadTime);
+        RunCampDefinitions.JobSettings jobs = Read(path: JobsPath, id: "DT-07", read: read,
+                parse: root => RunCampDefinitions.ReadJobs(root: root, opening: opening, start: start,
+                        survivors: survivors, inventory: inventory, items: items, combat: combat));
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,
-                food: food, combat: combat, camp: new RunCampDefinitions(opening: opening, time: time));
+                food: food, combat: combat, camp: new RunCampDefinitions(opening: opening, time: time, jobs: jobs));
     }
 
     internal static decimal Milliseconds(JsonElement root, string name, decimal minimum = 0)
@@ -198,6 +203,7 @@ internal sealed class RunDefinitions
     private const string CombatPath = "content/config/combat.json";
     private const string FoodPath = "content/config/food-wildlife.json";
     private const string TimePath = "content/config/time.json";
+    private const string JobsPath = "content/config/jobs.json";
     private static readonly Lazy<RunDefinitions> _embedded = new(valueFactory: () => Load(read: ReadEmbedded));
     private static readonly ImmutableArray<string?> _itemSlots = [null, "either-logical-hand",
         "either-logical-hand", "either-logical-hand", "either-logical-hand", "either-logical-hand",

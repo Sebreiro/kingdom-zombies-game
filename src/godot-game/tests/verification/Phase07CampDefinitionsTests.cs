@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using KingdomZombies.Core;
 using Shouldly;
@@ -37,7 +38,7 @@ public sealed class Phase07CampDefinitionsTests
         [
             "content/config/inventory.json", "content/config/survivors.json", "content/config/items.json",
             "content/config/run.json", "content/config/combat.json", "content/config/food-wildlife.json",
-            "content/config/time.json",
+            "content/config/time.json", "content/config/jobs.json",
         ]);
     }
 
@@ -72,6 +73,89 @@ public sealed class Phase07CampDefinitionsTests
                 field: "initialMainTier");
         RejectChange(path: run, original: "\"recruitedSurvivorCap\": 100", changed: "\"recruitedSurvivorCap\": 7",
                 field: "recruitedSurvivorCap");
+    }
+
+    /// <summary>The packaged DT-07 document yields typed recruitment, roles, equipment, work and hauling.</summary>
+    [Fact]
+    public void CampDefinitions_PackagedJobs_ExposeTypedValues()
+    {
+        RunDefinitions definitions = RunDefinitions.Default;
+        RunCampDefinitions.JobSettings jobs = definitions.Camp.Jobs;
+        jobs.MoneyItemId.ShouldBe(expected: "IT-01");
+        jobs.Recruitment.Price.ShouldBe(expected: 12);
+        jobs.Recruitment.FiresideCapByMainTier.ShouldBe(expected: [8, 12, 16]);
+        jobs.Recruitment.FiresideCapacity(completedMainTier: 2).ShouldBe(expected: 12);
+        jobs.Roles.Select(selector: role => (role.Id, role.Price)).ShouldBe(expected:
+        [
+            ("unassigned", 5), ("gatherer", 8), ("hunter", 15), ("melee-warrior", 15), ("warrior-archer", 15),
+        ]);
+        jobs.TryGetRole(id: "hunter", role: out RunCampDefinitions.Role? hunter).ShouldBeTrue();
+        hunter.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-07", "IT-02"]);
+        jobs.TryGetRole(id: "melee-warrior", role: out RunCampDefinitions.Role? melee).ShouldBeTrue();
+        melee.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-03", "IT-04", "IT-05", "IT-06"]);
+        jobs.TryGetRole(id: "warrior-archer", role: out RunCampDefinitions.Role? archer).ShouldBeTrue();
+        archer.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-07", "IT-02"]);
+        jobs.TryGetRole(id: "farmer", role: out _).ShouldBeFalse();
+        jobs.Equipment.DecisionIntervalMilliseconds.ShouldBe(expected: 20000m);
+        jobs.Equipment.MeleePreference.ShouldBe(expected: ["IT-06", "IT-05", "IT-04", "IT-03"]);
+        jobs.Equipment.BowPreference.ShouldBe(expected: ["IT-07"]);
+        (jobs.Equipment.HunterArrowReserve, jobs.Equipment.ArcherArrowReserve).ShouldBe(expected: (30, 60));
+        jobs.Equipment.RestockCalmMilliseconds.ShouldBe(expected: 5000m);
+        jobs.Work.OverridePriority.ShouldBe(expected: ["safety-escape", "immediate-self-defense", "necessary-food",
+            "essential-restocking"]);
+        jobs.Work.UnassignedPriority.ShouldBe(expected: ["paid-main-repair", "paid-outer-wall-repair",
+            "other-paid-repair", "paid-construction-upgrade", "paid-clearing", "corpse-hauling", "fireside-idle"]);
+        (jobs.Work.MaximumWorkers, jobs.Work.WorkerRole).ShouldBe(expected: (3, "unassigned"));
+        jobs.Hauling.ReturnKilograms.ShouldBe(expected: definitions.Locomotion.Load.Soft * 0.8m);
+        jobs.Hauling.ReturnKilograms.ShouldBe(expected: 16m);
+        jobs.Hauling.Priority.ShouldBe(expected: ["money", "ammunition", "usable-combat-gear", "food", "containers",
+            "clothing", "broken-gear"]);
+    }
+
+    /// <summary>Each DT-07 copy of a DT-01, DT-03 or DT-06 value must equal its authority.</summary>
+    [Fact]
+    public void CampDefinitions_DuplicatedJobValues_RequireEquality()
+    {
+        string jobs = "content/config/jobs.json";
+        RejectChange(path: jobs, original: "\"populationCap\": 100", changed: "\"populationCap\": 99",
+                field: "recruitment.populationCap != content/config/run.json recruitedSurvivorCap");
+        RejectChange(path: jobs, original: "\"initialRole\": \"unassigned\"",
+                changed: "\"initialRole\": \"gatherer\"", field: "recruitment.initialRole");
+        RejectChange(path: jobs, original: "\"IT-17\"", changed: "\"IT-16\"", field: "recruitment.outfitRefs");
+        RejectChange(path: jobs, original: "\"softLoadKilograms\": 20", changed: "\"softLoadKilograms\": 21",
+                field: "hauling.softLoadKilograms != content/config/survivors.json load.softKilograms");
+        RejectChange(path: jobs, original: "\"returnKilograms\": 16", changed: "\"returnKilograms\": 15",
+                field: "hauling.returnKilograms");
+        RejectChange(path: jobs, original: "\"enemyClearanceUnits\": 12", changed: "\"enemyClearanceUnits\": 11",
+                field: "safety.enemyClearanceUnits != content/config/survivors.json safeEnemyDistanceUnits");
+        RejectChange(path: jobs, original: "\"noWallRefugeUnits\": 12", changed: "\"noWallRefugeUnits\": 13",
+                field: "safety.noWallRefugeUnits");
+        RejectChange(path: jobs, original: "\"restockEnemyClearanceUnits\": 12",
+                changed: "\"restockEnemyClearanceUnits\": 13", field: "equipment.restockEnemyClearanceUnits");
+        RejectChange(path: jobs, original: "\"emptyDelaySeconds\": 180", changed: "\"emptyDelaySeconds\": 179",
+                field: "hauling.emptyDelaySeconds != content/config/inventory.json cleanup.emptyDelaySeconds");
+    }
+
+    /// <summary>Out-of-range DT-07 values and broken role or priority relationships stop run creation.</summary>
+    [Fact]
+    public void CampDefinitions_InvalidJobValues_Reject()
+    {
+        string jobs = "content/config/jobs.json";
+        RejectChange(path: jobs, original: "\"price\": 12", changed: "\"price\": 0", field: "price");
+        RejectChange(path: jobs, original: "\"price\": 8", changed: "\"price\": 0", field: "price");
+        RejectChange(path: jobs, original: "\"roleId\": \"gatherer\"", changed: "\"roleId\": \"farmer\"",
+                field: "roleId");
+        RejectChange(path: jobs, original: "\"IT-03\",", changed: "\"IT-99\",", field: "requiredItems");
+        RejectChange(path: jobs, original: "\"IT-06\",", changed: "\"IT-07\",", field: "meleePreference");
+        RejectChange(path: jobs, original: "\"fireside-idle\"", changed: "\"nap\"", field: "unassignedPriority");
+        RejectChange(path: jobs, original: "\"maximumWorkers\": 3", changed: "\"maximumWorkers\": 0",
+                field: "maximumWorkers");
+        RejectChange(path: jobs, original: "\"decisionIntervalSeconds\": 20",
+                changed: "\"decisionIntervalSeconds\": 601", field: "decisionIntervalSeconds");
+        RejectChange(path: jobs, original: "\"returnSoftLoadFraction\": 0.8",
+                changed: "\"returnSoftLoadFraction\": 1.5", field: "returnSoftLoadFraction");
+        RejectChange(path: jobs, original: "\"sameRoleCharge\": 0", changed: "\"sameRoleCharge\": 1",
+                field: "sameRoleCharge");
     }
 
     private static void RejectChange(string path, string original, string changed, string field)

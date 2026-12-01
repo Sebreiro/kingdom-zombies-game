@@ -12,10 +12,11 @@ namespace KingdomZombies.Core;
 /// </summary>
 internal sealed partial class RunCampDefinitions
 {
-    internal RunCampDefinitions(OpeningSettings opening, TimeSettings time)
+    internal RunCampDefinitions(OpeningSettings opening, TimeSettings time, JobSettings jobs)
     {
         Opening = opening;
         Time = time;
+        Jobs = jobs;
     }
 
     internal static ImmutableArray<string> KnownDawnEvents { get; } =
@@ -24,6 +25,7 @@ internal sealed partial class RunCampDefinitions
     ];
     internal OpeningSettings Opening { get; }
     internal TimeSettings Time { get; }
+    internal JobSettings Jobs { get; }
 
     internal static OpeningSettings ReadOpening(JsonElement root, int survivorCount)
     {
@@ -64,6 +66,11 @@ internal sealed partial class RunCampDefinitions
     private static void RequireFlag(JsonElement parent, string field, bool expected)
     {
         Require(condition: Flag(parent: parent, field: field) == expected, field: field);
+    }
+
+    private static void RequireSame(bool condition, string field, string authority)
+    {
+        Require(condition: condition, field: field + " != " + authority);
     }
 
     /// <summary>The DT-01 opening state and the run-wide population and wildlife caps.</summary>
