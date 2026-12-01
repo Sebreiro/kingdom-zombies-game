@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 
 namespace KingdomZombies.Core;
@@ -164,6 +165,9 @@ internal static class RunCampPolicy
 
         frame = Frame(root: frame, bundle: RunCampDuty.Upkeep.Act(root: frame, interval: interval));
         frame = Frame(root: frame, bundle: RunCampDuty.Roles.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: RunCampDuty.Gather.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: RunCampDuty.Hunt.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: RunCampDuty.Haul.Act(root: frame, interval: interval));
         frame = Frame(root: frame, bundle: RunCampDuty.Build.Act(root: frame, interval: interval));
         return Of(root: frame);
     }
@@ -221,27 +225,43 @@ internal static class RunCampPolicy
                 ?? new RunCampPeople.Activity(survivorId: survivor.Id, kind: RunCampPeople.ActivityKind.Idle,
                         targetId: null, stage: 0, reason: null, cargo: [], decidedAt: null);
         var turn = new Turn(candidate: context.Candidate, activity: activity, original: activity.Kind, done: false);
-        turn = EscapeSlot(context: context, survivor: survivor, turn: turn);
-        turn = turn.Done ? turn : DefenseSlot(context: context, survivor: survivor, turn: turn);
-        turn = turn.Done ? turn : NightfallSlot(context: context, survivor: survivor, turn: turn);
+        foreach (string slot in context.Interval.Definitions.Camp.Jobs.Work.OverridePriority)
+        {
+            if (turn.Done)
+            {
+                break;
+            }
+
+            turn = Override(context: context, survivor: survivor, turn: turn, slot: slot);
+        }
+
         return Duties(context: context, survivor: survivor, turn: turn).Candidate;
+    }
+
+    private static Turn Override(Context context, RunPopulation.Survivor survivor, Turn turn, string slot)
+    {
+        return slot switch
+        {
+            "safety-escape" => EscapeSlot(context: context, survivor: survivor, turn: turn),
+            "immediate-self-defense" => DefendThenRetreat(context: context, survivor: survivor, turn: turn),
+            "necessary-food" => Hook(context: context, survivor: survivor, turn: turn,
+                    outcome: RunCampDuty.Upkeep.NecessaryFood(context: At(context: context, turn: turn),
+                            survivor: survivor, activity: turn.Activity)),
+            "essential-restocking" => Hook(context: context, survivor: survivor, turn: turn,
+                    outcome: RunCampDuty.Upkeep.EssentialRestocking(context: At(context: context, turn: turn),
+                            survivor: survivor, activity: turn.Activity)),
+            _ => throw new InvalidDataException(message: "RUN_CAMP_OVERRIDE"),
+        };
+    }
+
+    private static Turn DefendThenRetreat(Context context, RunPopulation.Survivor survivor, Turn turn)
+    {
+        Turn defended = DefenseSlot(context: context, survivor: survivor, turn: turn);
+        return defended.Done ? defended : NightfallSlot(context: context, survivor: survivor, turn: defended);
     }
 
     private static Turn Duties(Context context, RunPopulation.Survivor survivor, Turn turn)
     {
-        if (!turn.Done)
-        {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Upkeep.NecessaryFood(
-                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
-        }
-
-        if (!turn.Done)
-        {
-            turn = Hook(context: context, survivor: survivor, turn: turn,
-                    outcome: RunCampDuty.Upkeep.EssentialRestocking(context: At(context: context, turn: turn),
-                            survivor: survivor, activity: turn.Activity));
-        }
-
         if (!turn.Done)
         {
             turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Roles.Decide(
@@ -254,9 +274,27 @@ internal static class RunCampPolicy
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
+        if (!turn.Done && Works(context: context, survivor: survivor, work: "gather-food"))
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Gather.Decide(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+        }
+
+        if (!turn.Done && Works(context: context, survivor: survivor, work: "hunt"))
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Hunt.Decide(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+        }
+
         if (!turn.Done && Works(context: context, survivor: survivor, work: "construction"))
         {
             turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Build.Decide(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+        }
+
+        if (!turn.Done)
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Haul.Decide(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 

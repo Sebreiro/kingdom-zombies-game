@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -393,6 +394,302 @@ public sealed class Phase07SafetyTests
                 survivor.PositionSubunitsExact == RunPopulation.StartingPosition);
     }
 
+    /// <summary>E082: 12 000 against 12 001 subunits, a 12 u work spot, the nightfall instant and the faces.</summary>
+    [Fact]
+    public void Phase07_E082_TwelveUnitsNightfallAndFacesAreInclusive()
+    {
+        FoundationSession near = Gatherer(threat: 42_000);
+        near.Step(elapsedMilliseconds: 1000);
+        Activity(session: near).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+        Activity(session: near).Reason.ShouldBe(expected: RunCampPeople.Interruption.Danger);
+        ExpectInterruptions(session: near, kind: "InterruptedDanger",
+                at: Root(session: near).ElapsedMilliseconds, subjects: [Worker]);
+        FoundationSession far = Gatherer(threat: 42_001);
+        RunCampPeople.State kept = Root(session: far).Camp.People;
+        far.Step(elapsedMilliseconds: 1000);
+        Root(session: far).Camp.People.ShouldBeSameAs(expected: kept);
+        Position(session: far, id: Worker).ShouldBe(expected: 30_000);
+        FoundationSession.RunPublication root = Root(session: far);
+        RunWorld spot = root.World.WithHostiles(hostiles: [new RunWorld.Hostile(id: "spot",
+                contact: new RunWorld.Point(x: 42_000, y: 0))]);
+        RunCampSafety.Permit(camp: root.Camp, world: spot, fromX: 0, toX: 30_000)
+                .ShouldBe(expected: RunCampSites.Waiting.Danger);
+        RunCampSafety.Permit(camp: root.Camp, world: spot, fromX: 0, toX: 29_999).ShouldBeNull();
+        StepTo(session: far, elapsed: 599_999);
+        Activity(session: far).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Gathering);
+        far.Step(elapsedMilliseconds: 1);
+        Activity(session: far).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Retreating);
+        Activity(session: far).Reason.ShouldBe(expected: RunCampPeople.Interruption.Nightfall);
+        ExpectInterruptions(session: far, kind: "InterruptedNightfall", at: 600_000, subjects: [Worker]);
+        FaceStop(root: root, from: 98_999, direction: 1, expected: 99_000);
+        FaceStop(root: root, from: 99_000, direction: 1, expected: 99_000);
+        FaceStop(root: root, from: -98_999, direction: -1, expected: -99_000);
+        FaceStop(root: root, from: -99_000, direction: -1, expected: -99_000);
+    }
+
+    /// <summary>E083: neighbours split at the 12 u limit, the spot, the face, the border and the rest rule.</summary>
+    [Fact]
+    public void Phase07_E083_NeighboursSplitAtTheirOwnLimits()
+    {
+        FoundationSession pair = Gatherer(threat: 42_000, neighbour: 29_999);
+        pair.Step(elapsedMilliseconds: 1000);
+        Activity(session: pair).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+        Activity(session: pair, id: "survivor-03").Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Gathering);
+        FoundationSession spot = Gatherer(threat: 43_000);
+        spot.Step(elapsedMilliseconds: 1000);
+        Activity(session: spot).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Gathering);
+        FoundationSession.RunPublication root = Root(session: spot);
+        RunCampSafety.Permit(camp: root.Camp, world: root.World, fromX: 30_000, toX: 31_000)
+                .ShouldBe(expected: RunCampSites.Waiting.Danger);
+        RunWorld world = Root(session: Camp()).World;
+        RunCampTerritory.Passable(world: world, fromX: 98_000, toX: 99_000).ShouldBeTrue();
+        RunCampSafety.Permit(camp: root.Camp, world: world, fromX: 98_000, toX: 99_001)
+                .ShouldBe(expected: RunCampSites.Waiting.Route);
+        RunWorld open = Root(session: Camp(destroyedPortals: ["right.portal.1"])).World;
+        RunCampSafety.Permit(camp: root.Camp, world: open, fromX: 98_000, toX: 99_001).ShouldBeNull();
+        FoundationSession border = Gatherer(threat: null, x: 12_000, neighbour: 12_001);
+        StepTo(session: border, elapsed: 600_000);
+        Activity(session: border).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Gathering);
+        Activity(session: border, id: "survivor-03").Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Retreating);
+        RunCampSafety.Permit(camp: Root(session: Camp()).Camp, world: world, fromX: 0, toX: 30_000).ShouldBeNull();
+        world.SafeGroundRest(x: 30_000).ShouldBeFalse();
+    }
+
+    /// <summary>E084: no hostile, empty claims, no barrier, no wall, no civilian and plain sessions.</summary>
+    [Fact]
+    public void Phase07_E084_EmptyThreatsCargoAndPortalsStayValid()
+    {
+        FoundationSession quiet = Gatherer(threat: null);
+        RunCamp camp = Root(session: quiet).Camp;
+        for (int step = 0; step < 3; step++)
+        {
+            quiet.Step(elapsedMilliseconds: 1000);
+            Root(session: quiet).Camp.People.ShouldBeSameAs(expected: camp.People);
+            Root(session: quiet).Camp.Events.ShouldBe(expected: camp.Events);
+        }
+
+        FoundationSession empty = Camp();
+        empty.Step(elapsedMilliseconds: 1000);
+        long reserved = StashItem(session: empty);
+        Seed(session: empty, edit: root =>
+        {
+            SeedRole(root: root, id: Worker, x: 30_000, role: "gatherer", kind: RunCampPeople.ActivityKind.Gathering);
+            People(root: root, name: "Reservations").Add(item: ReservationRow(item: reserved, id: "survivor-03"));
+        });
+        Threat(session: empty, id: "hostile-1", x: 40_000);
+        empty.Step(elapsedMilliseconds: 1000);
+        Activity(session: empty).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+        Activity(session: empty).Cargo.ShouldBeEmpty();
+        Root(session: empty).Camp.People.Reservations.Single().SurvivorId.ShouldBe(expected: "survivor-03");
+        RunCampTerritory.Passable(world: RunWorld.Foundation, fromX: -RunWorld.TravelLimitSubunits,
+                toX: RunWorld.TravelLimitSubunits).ShouldBeTrue();
+        RunCampTerritory.Passable(world: RunWorld.Foundation, fromX: 0, toX: RunWorld.TravelLimitSubunits + 1)
+                .ShouldBeFalse();
+        RunWorld authored = Root(session: Camp()).World;
+        authored.CampBorders.ShouldBe(expected: (-12_000L, 12_000L));
+        RunCampSafety.Interior(world: authored, x: 12_000).ShouldBeTrue();
+        RunCampSafety.Interior(world: authored, x: 12_001).ShouldBeFalse();
+        NoInterruptions(session: Warriors(), threat: -3000);
+        NoInterruptions(session: Small(count: 1), threat: -3000);
+        FoundationSession plain = Plain();
+        Seed(session: plain, edit: root => SeedRole(root: root, id: Worker, x: 30_000, role: "gatherer",
+                kind: RunCampPeople.ActivityKind.Defending));
+        Threat(session: plain, id: "hostile-1", x: 30_500);
+        RunCamp before = Root(session: plain).Camp;
+        plain.Step(elapsedMilliseconds: 1000);
+        Root(session: plain).Camp.People.ShouldBeSameAs(expected: before.People);
+        Find(root: Root(session: plain), id: Worker).StrikeAt.ShouldBeNull();
+        Find(root: Root(session: plain), id: "hostile-1").Health.ShouldBe(expected: 100);
+    }
+
+    /// <summary>E085: escape before defense, danger before nightfall, home first, event and permit order.</summary>
+    [Fact]
+    public void Phase07_E085_EscapeBeforeFightAndDangerBeforeNightfall()
+    {
+        RunDefinitions.Default.Camp.Jobs.Work.OverridePriority.ShouldBe(expected:
+                ["safety-escape", "immediate-self-defense", "necessary-food", "essential-restocking"]);
+        FoundationSession open = Gatherer(threat: 40_000);
+        open.Step(elapsedMilliseconds: 1000);
+        Activity(session: open).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+        Find(root: Root(session: open), id: Worker).StrikeAt.ShouldBeNull();
+        FoundationSession blocked = Gatherer(threat: 97_800, x: 98_500);
+        blocked.Step(elapsedMilliseconds: 1000);
+        Activity(session: blocked).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Defending);
+        Find(root: Root(session: blocked), id: Worker).StrikeAt.ShouldBe(
+                expected: Root(session: blocked).ElapsedMilliseconds);
+        FoundationSession dusk = Gatherer(threat: null);
+        StepTo(session: dusk, elapsed: 599_000);
+        Threat(session: dusk, id: "hostile-1", x: 40_000);
+        dusk.Step(elapsedMilliseconds: 1000);
+        Activity(session: dusk).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+        ExpectInterruptions(session: dusk, kind: "InterruptedDanger", at: 600_000, subjects: [Worker]);
+        RunWorld world = Root(session: Camp()).World;
+        RunCampSafety.Escape(world: world.WithHostiles(hostiles: [Stand(x: 40_000)]), x: 30_000).ShouldNotBeNull()
+                .Direction.ShouldBe(expected: -1);
+        RunCampSafety.Escape(world: world.WithHostiles(hostiles: [Stand(x: 20_000)]), x: 30_000).ShouldNotBeNull()
+                .Direction.ShouldBe(expected: 1);
+        FoundationSession pair = Gatherer(threat: 40_000, neighbour: 31_000);
+        pair.Step(elapsedMilliseconds: 1000);
+        ImmutableArray<JsonElement> rows = Events(session: pair);
+        rows.Select(selector: row => row.GetProperty(propertyName: "Subject").GetString() ?? string.Empty)
+                .ShouldBe(expected: [Worker, "survivor-03"]);
+        (rows[1].GetProperty(propertyName: "Id").GetInt64() - rows[0].GetProperty(propertyName: "Id").GetInt64())
+                .ShouldBe(expected: 1);
+        RunCamp night = Night(camp: Root(session: pair).Camp);
+        RunWorld everything = world.WithHostiles(hostiles: [Stand(x: 100_000)]);
+        RunCampSafety.Permit(camp: night, world: everything, fromX: 0, toX: 100_000)
+                .ShouldBe(expected: RunCampSites.Waiting.Night);
+        RunCampSafety.Permit(camp: Root(session: pair).Camp, world: everything, fromX: 0, toX: 100_000)
+                .ShouldBe(expected: RunCampSites.Waiting.Route);
+        RunCampSafety.Permit(camp: Root(session: pair).Camp, world: everything, fromX: 0, toX: 90_000)
+                .ShouldBe(expected: RunCampSites.Waiting.Danger);
+    }
+
+    /// <summary>E086: exact distances, the −10 001 refuge, the 600 000 instant and the live walk speed.</summary>
+    [Fact]
+    public void Phase07_E086_ExactDistancesInstantsAndWalkSpeed()
+    {
+        RunWorld origin = RunWorld.Foundation.WithHostiles(hostiles: [Stand(x: 0)]);
+        RunCampSafety.Clear(world: origin, x: 12_000).ShouldBeFalse();
+        RunCampSafety.Clear(world: origin, x: 12_000.0001m).ShouldBeTrue();
+        RunWorld breach = Root(session: Camp()).World.WithHostiles(hostiles: [Stand(x: 2000)]);
+        RunCampSafety.Escape(world: breach, x: -8000)
+                .ShouldBe(expected: new RunCampSafety.Flight(direction: -1, destination: -10_001));
+        FoundationSession span = Gatherer(threat: null);
+        StepTo(session: span, elapsed: 599_500);
+        span.Step(elapsedMilliseconds: 1000);
+        ExpectInterruptions(session: span, kind: "InterruptedNightfall", at: 600_000, subjects: [Worker]);
+        ExpectWalk(session: span, steps: 3);
+        FoundationSession flee = Gatherer(threat: 40_000);
+        flee.Step(elapsedMilliseconds: 1000);
+        ExpectWalk(session: flee, steps: 3);
+    }
+
+    /// <summary>E087: an interruption commits once through Step(0), publishes and restore; work is kept.</summary>
+    [Fact]
+    public void Phase07_E087_InterruptionsCommitOnce()
+    {
+        FoundationSession session = Gatherer(threat: 40_000, neighbourReservation: true);
+        session.Step(elapsedMilliseconds: 1000);
+        RunCampPeople.State people = Root(session: session).Camp.People;
+        ImmutableArray<RunCamp.Event> events = Root(session: session).Camp.Events;
+        session.Step(elapsedMilliseconds: 0);
+        session.TryUpdateVitals(survivorId: Owner, health: 50, stamina: 50).ShouldBeTrue();
+        Root(session: session).Camp.People.ShouldBeSameAs(expected: people);
+        Root(session: session).Camp.Events.ShouldBe(expected: events);
+        byte[] data = session.CaptureRunSnapshot();
+        FoundationSession twin = Camp();
+        twin.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: error);
+        twin.CaptureRunSnapshot().ShouldBe(expected: data);
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            twin.Step(elapsedMilliseconds: 1000);
+            twin.CaptureRunSnapshot().ShouldBe(expected: session.CaptureRunSnapshot());
+        }
+
+        Root(session: session).Camp.Events.ShouldBe(expected: events);
+        Root(session: session).Camp.People.Reservations.Single().SurvivorId.ShouldBe(expected: "survivor-03");
+        FoundationSession blocked = Gatherer(threat: 97_800, x: 98_500);
+        ExpectSingleInterruption(session: blocked, kind: RunCampPeople.ActivityKind.Defending);
+        FoundationSession dusk = Gatherer(threat: null);
+        StepTo(session: dusk, elapsed: 599_000);
+        ExpectSingleInterruption(session: dusk, kind: RunCampPeople.ActivityKind.Retreating);
+        FoundationSession order = Camp();
+        _ = SeedWorker(session: order, x: 50_000, order: true);
+        Threat(session: order, id: "hostile-1", x: 55_000);
+        order.Step(elapsedMilliseconds: 1000);
+        Activity(session: order).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+        RunCampSites.Order kept = Root(session: order).Camp.Territory.Clearings.Single(predicate: row =>
+                Same(left: row.Id, right: "right.clearing.1")).Order.ShouldNotBeNull();
+        kept.WorkDone.ShouldBe(expected: 2.5m);
+        kept.Contributors.ShouldBe(expected: [Worker]);
+    }
+
+    /// <summary>E088: both host orders of respawn and threat converge; two civilians get one event each.</summary>
+    [Fact]
+    public void Phase07_E088_ControlRacesAndSimultaneousThreatsConverge()
+    {
+        FoundationSession threatFirst = Small(count: 2);
+        long cargo = SeedWorker(session: threatFirst, x: 30_000, kind: RunCampPeople.ActivityKind.Gathering,
+                role: "gatherer").cargo;
+        Threat(session: threatFirst, id: "hostile-1", x: 40_000);
+        threatFirst.Step(elapsedMilliseconds: 1000);
+        Activity(session: threatFirst).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+        Respawn(session: threatFirst);
+        RunCampPeople.Activity leased = Activity(session: threatFirst);
+        leased.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
+        leased.Cargo.ShouldBe(expected: [cargo]);
+        decimal held = Position(session: threatFirst, id: Worker);
+        threatFirst.Step(elapsedMilliseconds: 1000);
+        Position(session: threatFirst, id: Worker).ShouldBe(expected: held);
+        FoundationSession leaseFirst = Small(count: 2);
+        _ = SeedWorker(session: leaseFirst, x: 30_000, kind: RunCampPeople.ActivityKind.Gathering, role: "gatherer");
+        Respawn(session: leaseFirst);
+        Threat(session: leaseFirst, id: "hostile-1", x: 40_000);
+        leaseFirst.Step(elapsedMilliseconds: 1000);
+        Activity(session: leaseFirst).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Gathering);
+        ExpectInterruptions(session: leaseFirst, kind: "InterruptedDanger", at: 0, subjects: []);
+        foreach (FoundationSession session in new[] { threatFirst, leaseFirst })
+        {
+            FoundationSession.RunPublication root = Root(session: session);
+            root.Population.FindLease(bindingId: "local").ShouldNotBeNull().SurvivorId.ShouldBe(expected: Worker);
+            root.Inventory.CarriedBy(survivorId: Worker).Select(selector: item => item.Id).Order()
+                    .ShouldBe(expected: Root(session: leaseFirst).Inventory.CarriedBy(survivorId: Worker)
+                            .Select(selector: item => item.Id).Order());
+            root.Camp.People.Reservations.ShouldBeEmpty();
+            root.Camp.People.Intents.ShouldBeEmpty();
+        }
+
+        FoundationSession pair = Gatherer(threat: 40_000, neighbour: 31_000);
+        pair.Step(elapsedMilliseconds: 1000);
+        ExpectInterruptions(session: pair, kind: "InterruptedDanger", at: Root(session: pair).ElapsedMilliseconds,
+                subjects: [Worker, "survivor-03"]);
+    }
+
+    /// <summary>Stand-ins are never decided and stay put through night and dawn; plain NPCs never move.</summary>
+    [Fact]
+    public void Dispatcher_PlainAndHostile_RunNothing()
+    {
+        FoundationSession session = Camp();
+        session.Step(elapsedMilliseconds: 1000);
+        Seed(session: session, edit: root =>
+        {
+            Move(root: root, id: Worker, x: 25_000);
+            Move(root: root, id: "survivor-03", x: -25_000);
+        });
+        Threat(session: session, id: "fixture.camp.melee", x: 30_000);
+        Threat(session: session, id: "fixture.camp.ranged", x: -30_000, facing: 1);
+        FoundationSession.RunPublication start = Root(session: session);
+        foreach (long step in new long[] { 1000, 1000, 600_000, 300_000, 1000 })
+        {
+            session.Step(elapsedMilliseconds: step);
+            FoundationSession.RunPublication root = Root(session: session);
+            foreach (string id in new[] { "fixture.camp.melee", "fixture.camp.ranged" })
+            {
+                Find(root: root, id: id).PositionSubunitsExact.ShouldBe(
+                        expected: Find(root: start, id: id).PositionSubunitsExact);
+                Find(root: root, id: id).Facing.ShouldBe(expected: Find(root: start, id: id).Facing);
+                root.Camp.People.ActivityOf(survivorId: id).ShouldBeNull();
+                root.Camp.IntentFor(survivorId: id).ShouldBeNull();
+                root.Camp.People.Reservations.ShouldNotContain(elementPredicate: row => Same(left: row.SurvivorId,
+                        right: id));
+            }
+
+            root.World.Hostiles.ShouldBe(expected: start.World.Hostiles);
+            World(session: session).GetProperty(propertyName: "People").EnumerateArray().ShouldNotContain(
+                    elementPredicate: row => (row.GetProperty(propertyName: "Id").GetString() ?? string.Empty)
+                            .StartsWith(value: "fixture", comparisonType: StringComparison.Ordinal));
+        }
+
+        Root(session: session).Camp.Clock.Day.ShouldBe(expected: 2);
+        FoundationSession plain = Plain();
+        Threat(session: plain, id: "hostile-1", x: -5000);
+        plain.Step(elapsedMilliseconds: 5000);
+        Root(session: plain).Population.Ordinary().ShouldAllBe(elementPredicate: survivor =>
+                survivor.PositionSubunitsExact == RunPopulation.StartingPosition);
+    }
+
     internal const string Owner = "survivor-01";
     internal const string Worker = "survivor-02";
 
@@ -558,6 +855,92 @@ public sealed class Phase07SafetyTests
                 $$"""{"ItemId":{{item}},"SurvivorId":"{{id}}","Quantity":1}""")).ShouldNotBeNull();
     }
 
+    /// <summary>Starts an authored camp with a gathering worker and, optionally, a stand-in and a neighbour.</summary>
+    internal static FoundationSession Gatherer(long? threat, decimal x = 30_000, decimal? neighbour = null,
+            bool neighbourReservation = false)
+    {
+        FoundationSession session = Camp();
+        session.Step(elapsedMilliseconds: 1000);
+        long reserved = neighbourReservation
+                ? Phase06InventoryTests.Seed(session: session, definitionId: "IT-09", quantity: 2).Id : 0;
+        _ = SeedWorker(session: session, x: x, step: false, kind: RunCampPeople.ActivityKind.Gathering,
+                role: "gatherer");
+        Seed(session: session, edit: root =>
+        {
+            if (neighbour is { } other)
+            {
+                SeedRole(root: root, id: "survivor-03", x: other, role: "gatherer",
+                        kind: RunCampPeople.ActivityKind.Gathering);
+            }
+
+            if (neighbourReservation)
+            {
+                People(root: root, name: "Reservations").Add(item: ReservationRow(item: reserved, id: "survivor-03"));
+            }
+        });
+        if (threat is { } hostile)
+        {
+            Threat(session: session, id: "hostile-1", x: hostile);
+        }
+
+        return session;
+    }
+
+    internal static FoundationSession Plain()
+    {
+        var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
+                world: RunWorld.Foundation);
+        session.Step(elapsedMilliseconds: 1000);
+        return session;
+    }
+
+    /// <summary>Starts an authored camp with a custom survivor count; survivor-01 is the local player's.</summary>
+    internal static FoundationSession Small(int count)
+    {
+        RunDefinitions baseline = RunDefinitions.Default;
+        var start = new RunDefinitions.Start(survivorCount: count, playerLimit: 4, role: baseline.InitialRole,
+                outfit: baseline.StartingOutfit, stash: []);
+        var vitals = new RunDefinitions.SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
+                refugeUnits: 12, dangerUnits: 12);
+        var inventory = new RunDefinitions.InventorySettings(stashGrid: baseline.StashGrid,
+                maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
+        var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
+                items: baseline.Items, food: baseline.Food, combat: baseline.Combat);
+        return new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
+                world: RunWorld.Foundation, definitions: definitions, authoredCamp: true);
+    }
+
+    internal static FoundationSession Warriors()
+    {
+        FoundationSession session = Camp();
+        session.Step(elapsedMilliseconds: 1000);
+        Seed(session: session, edit: root =>
+        {
+            foreach (int ordinal in Enumerable.Range(start: 2, count: 7))
+            {
+                Survivor(root: root, id: RunPopulation.SurvivorId(ordinal: ordinal))["Role"] = "melee-warrior";
+            }
+        });
+        return session;
+    }
+
+    internal static RunCampPeople.Activity Activity(FoundationSession session, string id = Worker)
+    {
+        return Root(session: session).Camp.People.ActivityOf(survivorId: id).ShouldNotBeNull();
+    }
+
+    internal static RunWorld.Hostile Stand(long x)
+    {
+        return new RunWorld.Hostile(id: "stand-" + x.ToString(provider: CultureInfo.InvariantCulture),
+                contact: new RunWorld.Point(x: x, y: 0));
+    }
+
+    internal static RunCamp Night(RunCamp camp)
+    {
+        return camp.WithClock(clock: new RunCampClock.State(day: 1, night: true, phaseStartedAt: 0, phaseEndsAt: null,
+                processed: []));
+    }
+
     internal static RunPopulation.Survivor Find(FoundationSession.RunPublication root, string id)
     {
         return root.Population.Survivors.Single(predicate: row => Same(left: row.Id, right: id));
@@ -590,6 +973,71 @@ public sealed class Phase07SafetyTests
     internal static bool Same(string? left, string? right)
     {
         return StringComparer.Ordinal.Equals(x: left, y: right);
+    }
+
+    private static void FaceStop(FoundationSession.RunPublication root, decimal from, int direction, decimal expected)
+    {
+        var walker = new RunPopulation.Survivor(id: "walker", positionSubunits: 0, facing: direction, health: 100,
+                stamina: 100, role: "unassigned")
+        {
+            PositionSubunitsExact = from,
+        };
+        RunLocomotion.Advance(survivor: walker, definitions: root.Definitions, inventory: root.Inventory,
+                world: root.World, intent: new FoundationHeldIntent(sequence: 1, direction: direction), generation: 0,
+                previous: 0, current: 1000).PositionSubunitsExact.ShouldBe(expected: expected);
+    }
+
+    private static void NoInterruptions(FoundationSession session, long threat)
+    {
+        Threat(session: session, id: "hostile-1", x: threat);
+        session.Step(elapsedMilliseconds: 1000);
+        session.Step(elapsedMilliseconds: 1000);
+        ExpectInterruptions(session: session, kind: "InterruptedDanger", at: 0, subjects: []);
+    }
+
+    private static void ExpectWalk(FoundationSession session, int steps)
+    {
+        for (int step = 0; step < steps; step++)
+        {
+            FoundationSession.RunPublication before = Root(session: session);
+            decimal speed = before.Definitions.Locomotion.WalkSpeed * RunLocomotion.Load(inventory: before.Inventory,
+                    definitions: before.Definitions, survivorId: Worker).Speed;
+            session.Step(elapsedMilliseconds: 1000);
+            RunPopulation.Survivor after = Find(root: Root(session: session), id: Worker);
+            (Find(root: before, id: Worker).PositionSubunitsExact - after.PositionSubunitsExact)
+                    .ShouldBe(expected: speed * 1000);
+            after.SprintFence.ShouldBeNull();
+            after.MovementPose.ShouldBeOneOf(expected: ["walk", "idle"]);
+        }
+    }
+
+    private static void ExpectSingleInterruption(FoundationSession session, RunCampPeople.ActivityKind kind)
+    {
+        session.Step(elapsedMilliseconds: 1000);
+        Activity(session: session).Kind.ShouldBe(expected: kind);
+        RunCamp.Event[] first = [.. Root(session: session).Camp.Events.Where(predicate: item =>
+                item.Kind is RunCamp.EventKind.InterruptedDanger or RunCamp.EventKind.InterruptedNightfall)];
+        first.Length.ShouldBe(expected: 1);
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            Root(session: session).Camp.Events.Count(predicate: item => item.Kind
+                    is RunCamp.EventKind.InterruptedDanger or RunCamp.EventKind.InterruptedNightfall)
+                    .ShouldBe(expected: 1);
+        }
+    }
+
+    private static void Respawn(FoundationSession session)
+    {
+        RunPopulation.Survivor owner = Find(root: Root(session: session), id: Owner);
+        Threat(session: session, id: "killer", x: owner.PositionSubunitsExact + 500);
+        session.TryUpdateVitals(survivorId: Owner, health: 1, stamina: 100).ShouldBeTrue();
+        session.AttackUncontrolled(survivorId: "killer", sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1000);
+        RunSuccession.View view = session.ReadSuccession(bindingId: "local").ShouldNotBeNull();
+        var request = new RunSuccession.Request(sessionId: "safety", bindingId: "local",
+                deathGeneration: view.DeathGeneration.GetValueOrDefault(), sequence: 1);
+        session.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: RunSuccession.Status.Assigned);
     }
 
     private static void RunPublicationCheck(FoundationSession session)
