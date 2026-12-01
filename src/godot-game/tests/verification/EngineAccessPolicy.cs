@@ -459,6 +459,18 @@ internal static class EngineAccessPolicy
                 + "FoundationCampWindow|ShowJobs(DetailControls,bool)",
         "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
                 + "FoundationCampWindow|PlaceJob(JobControls,JobLine,float)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawMain(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyMainStatus(MainControls,View?)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyMainOrders(MainControls,View?)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|MainBar(Control,string,Rect)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|FillBar(ColorRect,double,bool)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|Optional(MainControls,Label?,string,string?,Rect)",
         "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
                 + "FoundationSitePanel|Open(Theme?)",
         "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."

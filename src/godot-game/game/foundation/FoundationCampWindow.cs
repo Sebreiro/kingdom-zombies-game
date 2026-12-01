@@ -109,6 +109,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
                 Model.Tab.Food => _model.Snapshot(food: _quote.Food, quantity: _quote.Quantity,
                         feedback: _foodView?.FeedbackId),
                 Model.Tab.People => _model.Snapshot(selected: _roster.Selected, feedback: _peopleView?.FeedbackId),
+                Model.Tab.Main => _model.Snapshot(feedback: _mainView?.FeedbackId),
                 _ => _model.Snapshot(),
             };
 
@@ -203,6 +204,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _model.Reset();
         _quote.Reset();
         _roster.Reset();
+        _main.Reset();
         RemoveLayer();
         RemoveNotice();
     }
@@ -218,6 +220,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     private readonly FoundationCampRoster _roster = new();
     private readonly FoundationSitePanel _site;
     private readonly FoundationCampSites _sites = new();
+    private readonly FoundationCampSites _main = new();
     private FoundationCampSites.View? _siteView;
     private string? _siteLabel;
     private FoundationRunReadback? _readback;
@@ -255,6 +258,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _model.Close();
         _quote.Reset();
         _roster.Reset();
+        _main.Reset();
         if (notice is not null)
         {
             ShowNotice(text: notice);
@@ -277,6 +281,11 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     {
         Model.Tab before = _model.Active;
         (bool leave, bool enter) = _model.Select(tab: tab);
+        if (before is Model.Tab.Main && _model.Active != before)
+        {
+            _main.Reset();
+        }
+
         if (leave)
         {
             _inventory.CloseCamp();
@@ -439,14 +448,15 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
     /// <summary>
     /// Draws the active non-Stash tab's content. Before the current epoch's camp scope arrives it shows only the
-    /// opening line and reuses no earlier content (UIC-04). The People and Food sales arms draw through their partial
-    /// files; the Main building content belongs to 07-24.
+    /// opening line and reuses no earlier content (UIC-04). The People, Food sales and Main building arms draw through
+    /// their partial files.
     /// </summary>
     private void DrawContent(Control content)
     {
         _gateway.RequireThread();
         _food = null;
         _people = null;
+        _mainControls = null;
         if (_model.Pending)
         {
             Label opening = _layout.LabelAt(parent: content, text: _copy.Text(id: Model.PendingCopy),
@@ -460,6 +470,10 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         else if (_model.Active is Model.Tab.People)
         {
             DrawPeople(content: content);
+        }
+        else if (_model.Active is Model.Tab.Main)
+        {
+            DrawMain(content: content);
         }
     }
 
@@ -528,6 +542,10 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         else if (_model.Active is Model.Tab.People)
         {
             UpdatePeople();
+        }
+        else if (_model.Active is Model.Tab.Main)
+        {
+            UpdateMain();
         }
     }
 
@@ -724,6 +742,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _activeTab = null;
         _food = null;
         _people = null;
+        _mainControls = null;
     }
 
     /// <summary>Shows a camp notice in the HUD notice slot (24, 76, 580, 36, z 52) for two seconds.</summary>
