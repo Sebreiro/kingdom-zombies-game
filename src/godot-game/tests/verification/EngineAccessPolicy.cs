@@ -419,6 +419,22 @@ internal static class EngineAccessPolicy
                 + "FoundationCampWindow|DrawContent(Control)",
         "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
                 + "FoundationCampWindow|ShowNotice(string)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawFoodRows(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|TextAt(Control,string,Rect,bool)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|QuantityCaption(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|QuantityField(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyFoodList(FoodControls,View)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyQuote(FoodControls,View)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyStepper(Button,Stepper,int)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|TypeQuantity(string)",
         "src/godot-game/game/foundation/FoundationAutomation.cs|KingdomZombies.Foundation.Foundation"
                 + "Automation|ClickWorld(Control,JsonElement,MainThreadGateway)",
         "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"

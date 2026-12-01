@@ -70,7 +70,10 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     /// <summary>Gets the world hint reach line while the window is closed at the main building (UA-6).</summary>
     internal string? ReachHint => _model.ReachId is { } id ? _copy.Text(id: id) : null;
 
-    internal Model.Observation Observation => _model.Snapshot();
+    /// <summary>Gets the campWindow observation with the active tab's selection, quantity and feedback ID.</summary>
+    internal Model.Observation Observation => _model.Active is Model.Tab.Food
+            ? _model.Snapshot(food: _quote.Food, quantity: _quote.Quantity, feedback: _foodView?.FeedbackId)
+            : _model.Snapshot();
 
     /// <summary>
     /// Takes every raw event before world input. On Stash the delivered workspace steps it, and the window closes when
@@ -104,6 +107,8 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     {
         _gateway.RequireThread();
         _now = now;
+        _readback = readback;
+        _epoch = epoch;
         bool pending = _model.Pending;
         Model.Closing closing = _model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch,
                 connected: connected);
@@ -128,6 +133,11 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             {
                 Project();
             }
+
+            if (_model.Open)
+            {
+                Refresh();
+            }
         }
 
         UpdateNotice(now: now);
@@ -137,6 +147,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     {
         _gateway.RequireThread();
         _model.Reset();
+        _quote.Reset();
         RemoveLayer();
         RemoveNotice();
     }
@@ -148,6 +159,9 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     private readonly FoundationCampCopy _copy;
     private readonly FoundationCampLayout _layout;
     private readonly Model _model = new();
+    private readonly FoundationCampQuote _quote = new();
+    private FoundationRunReadback? _readback;
+    private long _epoch;
     private FoundationInventoryArt? _art;
     private Control? _layer;
     private Control? _panels;
@@ -174,6 +188,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _inventory.CloseCamp();
         RemoveLayer();
         _model.Close();
+        _quote.Reset();
         if (notice is not null)
         {
             ShowNotice(text: notice);
@@ -222,7 +237,15 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         Model.EscapeStep step = Model.Step(drag: false, menu: false, list: false, bags: 0, editing: Editing());
         if (step is Model.EscapeStep.LeaveField)
         {
-            _root.GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
+            Control? focused = _root.GetViewport().GuiGetFocusOwner();
+            if (_food is { } food && ReferenceEquals(objA: focused, objB: food.Field))
+            {
+                _quote.Restore();
+                food.Field.Text = _quote.Text;
+                UpdateFood();
+            }
+
+            focused?.ReleaseFocus();
             _activeTab?.GrabFocus();
             return;
         }
@@ -350,17 +373,77 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
     /// <summary>
     /// Draws the active non-Stash tab's content. Before the current epoch's camp scope arrives it shows only the
-    /// opening line and reuses no earlier content (UIC-04). The People and Food sales content belongs to 07-18 and the
-    /// Main building content to 07-24; they add their arms here through their partial files.
+    /// opening line and reuses no earlier content (UIC-04). The Food sales arm draws through its partial file; the
+    /// Main building content belongs to 07-24.
     /// </summary>
     private void DrawContent(Control content)
     {
         _gateway.RequireThread();
+        _food = null;
         if (_model.Pending)
         {
             Label opening = _layout.LabelAt(parent: content, text: _copy.Text(id: Model.PendingCopy),
                     at: new Rect(x: 16, y: 0, width: 1200, height: 48));
             opening.Name = "CampPending";
+        }
+        else if (_model.Active is Model.Tab.Food)
+        {
+            DrawFood(content: content);
+        }
+    }
+
+    /// <summary>
+    /// The single way out of the camp window (C-02; D-12: priced buttons submit directly, with no confirmation). It
+    /// submits only the visible terms of an accepting tab, tracks the receipt and refreshes the tab.
+    /// </summary>
+    private void Submit(Model.Tab tab, Model.Terms? terms)
+    {
+        if (terms is null || !_model.Accepts(tab: tab))
+        {
+            return;
+        }
+
+        (long sequence, string status)? receipt = _coordinator()?.SubmitRunAction(kind: terms.Kind,
+                request: terms.Request);
+        Settle(outcome: _model.Track(tab: tab, terms: terms, receipt: receipt, watermark: 0, now: _now));
+        UpdateTab();
+    }
+
+    /// <summary>An accepted sale resets the quantity, so the stock drop it causes is not shown as a clamp.</summary>
+    private void Settle(Model.Outcome? outcome)
+    {
+        if (outcome is { Accepted: true, Submission.Terms.Kind: FoundationCampQuote.SellKind })
+        {
+            _quote.Sold();
+        }
+    }
+
+    /// <summary>
+    /// Resolves a guest request from the readback feedback, then updates the active tab in place. A malformed scope
+    /// closes the window with the recoverable-failure line (UIC-09).
+    /// </summary>
+    private void Refresh()
+    {
+        try
+        {
+            Settle(outcome: _model.Resolve(feedback: _readback?.Feedback, now: _now));
+            if (!_model.Pending)
+            {
+                UpdateTab();
+            }
+        }
+        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
+                or InvalidOperationException)
+        {
+            Close(notice: _copy.Text(id: Model.UnavailableCopy));
+        }
+    }
+
+    private void UpdateTab()
+    {
+        if (_model.Active is Model.Tab.Food)
+        {
+            UpdateFood();
         }
     }
 
@@ -375,6 +458,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _layer = null;
         _panels = null;
         _activeTab = null;
+        _food = null;
     }
 
     /// <summary>Shows a camp notice in the HUD notice slot (24, 76, 580, 36, z 52) for two seconds.</summary>
