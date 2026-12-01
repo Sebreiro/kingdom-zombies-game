@@ -26,6 +26,11 @@ const formsFile = 'src/godot-game/game/content/ui/settings-errors.json';
 // IdentityKit.UiSampleMatches: UI-25 lists the settings samples and UI-27 the diagnostics samples.
 const surfaceResources = {settings: 'UI-25', diagnostics: 'UI-27'};
 
+// Each allowance is at least 1.4 times the measured duration of its Phase 6 analog in the last Phase 6 run
+// (06-RENDERED-EVIDENCE.md:1165): the two-step UI-COLLECTIONS cases took up to 60 054 ms, so the two-step 85 000 ms
+// allowance covers 1.4 × 60 054 ms; the three-step UI-COLLECTIONS.overflow took 98 711 ms, so the three-step
+// 140 000 ms allowance covers 1.4 × 98 711 ms. Rendered runs wait for 07-31, which records the first Phase 7
+// durations and recalibrates. The session allowance covers the launch, and each case adds one reset.
 const caseAllowanceMs = {[family + 'overflow']: 140_000, [family + 'long-text']: 140_000};
 const familyAllowanceMs = {[family]: 85_000};
 const sessionAllowanceMs = 60_000;
@@ -106,7 +111,10 @@ const collection = libraryScroll + '/Surface';
 const localScroll = collection + '/Settings/Frame/Viewport/Extent/Canvas/LocalScroll';
 const content = localScroll + '/Content';
 const check = (node, property, value) => ({node, property, value, match: 'equal'});
-const text = (node, value) => check(node, 'text', value);
+const exists = node => ({node, property: null, match: 'present'});
+const absent = node => ({node, property: null, match: 'absent'});
+const positive = (node, property) => ({node, property, match: 'positive-count'});
+const text =(node, value) => check(node, 'text', value);
 const subject = id => text(summary + '/ResourceId', id);
 const sample = (key, value, node, property) => ({node, property, key, value, match: 'field'});
 const view = (key, value) => sample(key, value, resource, 'metadata/resource_view');
@@ -192,17 +200,56 @@ function formsSample(root, backstop) {
 const openForms = resourceId => resourceStep('open-forms-resource', 'UI', resourceId,
   [library('controller', 'SessionLayouts'), library('fixture', 'settings-errors'), library('id', resourceId)]);
 
+// SessionLayouts.Diagnostics: one Label per authored diagnostic, composed exactly as the presenter writes it.
+const diagnosticCount = sample => ({node: content + '/Diagnostics', property: null, childClass: 'Label',
+  value: sample.diagnostics.length, match: 'child-count'});
+const diagnosticLine = row => row.id + ': ' + row.file + ', field ' + row.field + ', value ' + row.value + ' — '
+  + row.reason + ' · Unavailable · Pack incomplete';
+const firstDiagnostic = sample => text(content + '/Diagnostics/Diagnostic0', diagnosticLine(sample.diagnostics[0]));
+
+// The declared state of each 04-SCENARIOS procedure, derived from the authored sample at recipe time.
+const declaredChecks = {
+  empty: sample => [text(content + '/Bindings/Empty', 'No input actions available — 0 results.'),
+    absent(content + '/Bindings/Binding1'), diagnosticCount(sample)],
+  loading: () => [text(content + '/Loading', 'Loading local preferences — wait; World continues.'),
+    check(content + '/Preferences/Fullscreen', 'disabled', true),
+    check(content + '/Preferences/Resolution', 'disabled', true)],
+  error: sample => [diagnosticCount(sample), firstDiagnostic(sample), check(content + '/Recheck', 'disabled', false),
+    exists(content + '/CopyDetails'), exists(content + '/Return')],
+  // Bindings child 0 is the caption, so the k-th authored binding is the row named Binding<k>.
+  partial: sample => [...sample.bindings.map((binding, index) =>
+    text(content + '/Bindings/Binding' + (index + 1) + '/Action', binding.action)),
+  diagnosticCount(sample), firstDiagnostic(sample)],
+  overflow: sample => [diagnosticCount(sample)],
+  // TextServer.AutowrapMode.WordSmart is 3.
+  'long-text': sample => [text(content + '/Title', sample.title), text(content + '/Expanded', sample.expanded),
+    check(content + '/Expanded', 'autowrap_mode', 3)],
+};
+
 function showState(suffix, sample) {
   return columnOption('show-' + suffix, sample.id, [view('state', sample.id), text(content + '/Identity', sample.id),
-    text(content + '/Status', sample.status), text(content + '/World', 'World continues')], {library: true});
+    text(content + '/Status', sample.status), text(content + '/World', 'World continues'),
+    ...declaredChecks[suffix](sample)], {library: true});
 }
+
+// Pages the form's local scroll, revealed through the outer library scroll as UI-COLLECTIONS.overflow does.
+const pageForm = (id, checks) => ({id, control: localScroll, checks: [positive(localScroll, 'scroll_vertical'),
+  ...checks], drive: driver => driver.click(localScroll + '/_v_scroll', {scrollPage: 1, scroll: libraryScroll})});
+
+// overflow scrolls its overflowed diagnostics; long-text proves the Phase 4 ui-kit observation
+// last-control-reachable for UI-FORMS-CONTROLS/long-text.
+const reachSteps = {
+  overflow: sample => [pageForm('scroll-overflowed-form', [view('state', sample.id)])],
+  'long-text': () => [pageForm('reach-last-control', [exists(content + '/Return')])],
+};
 
 for (const legacyId of handoff) {
   const suffix = legacyId.slice(family.length);
+  assert(Object.hasOwn(declaredChecks, suffix), 'INSPECTION_FORMS_BACKSTOP ' + suffix);
   recipes.set(legacyId, async state => {
     const {sample, resource, bytes} = formsSample(state.root, suffix);
     return {stimulus: {path: 'content/ui/settings-errors.json', sha256: hash(bytes), sample: sample.id, resource},
-      steps: [openForms(resource), showState(suffix, sample)]};
+      steps: [openForms(resource), showState(suffix, sample), ...(reachSteps[suffix]?.(sample) ?? [])]};
   });
 }
 
