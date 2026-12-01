@@ -94,6 +94,123 @@ internal static class RunStash
                 morePages: cells.Select(selector: cell => cell.id).Distinct().Count() - 1);
     }
 
+    /// <summary>Counts one definition in direct stash cells; container contents are not stash stock.</summary>
+    internal static int StashQuantity(RunInventory inventory, string definitionId)
+    {
+        int total = 0;
+        foreach (RunInventory.Item item in DirectStash(inventory: inventory, definitionId: definitionId))
+        {
+            total = checked(total + item.Quantity);
+        }
+
+        return total;
+    }
+
+    /// <summary>Takes an exact quantity from direct stash stacks in ascending item-ID order.</summary>
+    internal static RunInventory? RemoveFromStash(RunInventory inventory, string definitionId, int quantity)
+    {
+        return quantity < 1 || StashQuantity(inventory: inventory, definitionId: definitionId) < quantity ? null
+                : TakeInIdOrder(inventory: inventory,
+                        sources: DirectStash(inventory: inventory, definitionId: definitionId), quantity: quantity);
+    }
+
+    /// <summary>Takes an exact quantity from stacks in ascending ID order, reducing the last in place.</summary>
+    internal static RunInventory? TakeInIdOrder(RunInventory inventory, IEnumerable<RunInventory.Item> sources,
+            int quantity)
+    {
+        ImmutableArray<RunInventory.Item> items = inventory.Items;
+        int remaining = quantity;
+        foreach (RunInventory.Item source in sources.OrderBy(keySelector: item => item.Id))
+        {
+            if (remaining <= 0)
+            {
+                break;
+            }
+
+            int taken = Math.Min(val1: source.Quantity, val2: remaining);
+            items = taken == source.Quantity ? items.Remove(item: source)
+                    : items.Replace(oldValue: source, newValue: source with { Quantity = source.Quantity - taken });
+            remaining -= taken;
+        }
+
+        return quantity >= 1 && remaining == 0 ? inventory.WithItems(items: items) : null;
+    }
+
+    /// <summary>Creates new stash items, topping up compatible stacks before free cells and new pages.</summary>
+    internal static RunInventory? DepositNew(RunInventory inventory, RunDefinitions definitions, string definitionId,
+            int quantity)
+    {
+        if (quantity < 1 || !definitions.Items.TryGetValue(key: definitionId, value: out RunDefinitions.Item? rule))
+        {
+            return null;
+        }
+
+        IEnumerable<RunInventory.Item> targets = DirectStash(inventory: inventory, definitionId: definitionId)
+                .OrderBy(keySelector: item =>
+                {
+                    var cell = (RunInventory.StashCell)item.Location;
+                    return (cell.Page, cell.Y, cell.X, item.Id);
+                });
+        (RunInventory current, int remainder) = TopUp(inventory: inventory, rule: rule, targets: targets,
+                quantity: quantity);
+        while (remainder > 0)
+        {
+            RunInventory.StashCell? cell = FindStashCell(inventory: current, definition: rule);
+            if (cell is null || current.NextItemId == long.MaxValue)
+            {
+                return null;
+            }
+
+            int amount = Math.Min(val1: remainder, val2: rule.MaxStack);
+            current = Store(inventory: current, items: current.Items.Add(item: Mint(rule: rule,
+                    id: current.NextItemId, quantity: amount, location: cell)), cell: cell,
+                    nextItemId: current.NextItemId + 1);
+            remainder -= amount;
+        }
+
+        return current;
+    }
+
+    private static IEnumerable<RunInventory.Item> DirectStash(RunInventory inventory, string definitionId)
+    {
+        return inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell
+                && StringComparer.Ordinal.Equals(x: item.DefinitionId, y: definitionId));
+    }
+
+    private static (RunInventory inventory, int remainder) TopUp(RunInventory inventory, RunDefinitions.Item rule,
+            IEnumerable<RunInventory.Item> targets, int quantity)
+    {
+        ImmutableArray<RunInventory.Item> items = inventory.Items;
+        int remainder = quantity;
+        foreach (RunInventory.Item target in targets)
+        {
+            if (remainder <= 0)
+            {
+                break;
+            }
+
+            if (target.StorageGrid.HasValue || target.Condition != rule.MaximumCondition
+                    || !StringComparer.Ordinal.Equals(x: target.DefinitionId, y: rule.Id)
+                    || target.Quantity >= rule.MaxStack)
+            {
+                continue;
+            }
+
+            int added = Math.Min(val1: rule.MaxStack - target.Quantity, val2: remainder);
+            items = items.Replace(oldValue: target, newValue: target with { Quantity = target.Quantity + added });
+            remainder -= added;
+        }
+
+        return (remainder == quantity ? inventory : inventory.WithItems(items: items), remainder);
+    }
+
+    private static RunInventory.Item Mint(RunDefinitions.Item rule, long id, int quantity,
+            RunInventory.Location location)
+    {
+        return new RunInventory.Item(id: id, definitionId: rule.Id, quantity: quantity,
+                condition: rule.MaximumCondition, location: location, storageGrid: rule.Storage);
+    }
+
     private static RunInventory MergeInto(RunInventory inventory, RunDefinitions definitions,
             RunInventory.Item source, IEnumerable<RunInventory.Item> targets)
     {

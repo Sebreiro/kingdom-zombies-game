@@ -476,14 +476,14 @@ public sealed class Phase07CampSeamTests
         }
     }
 
-    /// <summary>Every camp kind routes to its handler and reports Unavailable without effect.</summary>
+    /// <summary>Every stub camp kind routes to its handler and reports Unavailable without effect.</summary>
     [Fact]
     public void CampSeam_EveryActionKind_ReportsUnavailableWithoutEffect()
     {
         FoundationSession session = Phase06MeleeTests.Start();
         FoundationSession.RunPublication before = Root(session: session);
         long sequence = 0;
-        foreach (string kind in RunCamp.ActionKinds)
+        foreach (string kind in StubKinds)
         {
             sequence++;
             Submit(session: session, sequence: sequence, kind: kind)
@@ -505,25 +505,25 @@ public sealed class Phase07CampSeamTests
         RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         FoundationSession.RunPublication before = Root(session: session);
-        Submit(session: session, sequence: 1, kind: "camp-sell", request: "[1]")
+        Submit(session: session, sequence: 1, kind: "camp-repair", request: "[1]")
                 .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
-        Submit(session: session, sequence: 1, kind: "camp-sell", request: "7")
+        Submit(session: session, sequence: 1, kind: "camp-repair", request: "7")
                 .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
         Receipts(data: session.CaptureRunSnapshot()).Count.ShouldBe(expected: 0);
-        Submit(session: session, sequence: 1, kind: "camp-sell")
+        Submit(session: session, sequence: 1, kind: "camp-repair")
                 .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
         Submit(session: session, sequence: 2, kind: "camp-bogus")
                 .ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
-        Submit(session: session, sequence: 2, kind: "camp-sell")
+        Submit(session: session, sequence: 2, kind: "camp-repair")
                 .ShouldBe(expected: (RunCamp.Status.Unavailable, false));
         using var request = JsonDocument.Parse(json: "{}");
-        RunCampActions.Submit(session: session, controller: guest, sequence: 3, kind: "camp-sell",
+        RunCampActions.Submit(session: session, controller: guest, sequence: 3, kind: "camp-repair",
                 request: request.RootElement).ShouldBe(expected: (RunCamp.Status.AccessLost, false));
         Root(session: session).ShouldBeSameAs(expected: before);
         Receipts(data: session.CaptureRunSnapshot()).Count.ShouldBe(expected: 1);
     }
 
-    /// <summary>The eligibility stubs list one Unavailable row per camp kind in kind order.</summary>
+    /// <summary>The eligibility stubs list one Unavailable row per stub camp kind in kind order.</summary>
     [Fact]
     public void CampSeam_Eligibilities_ListEveryKindUnavailable()
     {
@@ -531,8 +531,10 @@ public sealed class Phase07CampSeamTests
         FoundationSession.RunPublication root = Root(session: session);
         ImmutableArray<RunCampActions.Eligibility> rows = RunCampActions.Eligibilities(root: root,
                 actor: Phase06MeleeTests.Survivor(session: session));
-        rows.Select(selector: row => row.Kind).ShouldBe(expected: RunCamp.ActionKinds);
-        foreach (RunCampActions.Eligibility row in rows)
+        RunCampActions.Eligibility[] stubs = [.. rows.Where(predicate: row => StubKinds.Contains(item: row.Kind,
+                equalityComparer: StringComparer.Ordinal))];
+        stubs.Select(selector: row => row.Kind).ShouldBe(expected: StubKinds);
+        foreach (RunCampActions.Eligibility row in stubs)
         {
             row.TargetId.ShouldBeNull();
             row.Price.ShouldBeNull();
@@ -656,6 +658,10 @@ public sealed class Phase07CampSeamTests
         return session.ApplyCampAction(controller: Phase06MeleeTests.Control(), sequence: sequence, kind: kind,
                 prepare: prepare);
     }
+
+    /// <summary>Gets the camp kinds whose handlers are still stubs; the sale tests own camp-sell.</summary>
+    private static ImmutableArray<string> StubKinds { get; } = [.. RunCamp.ActionKinds.Where(predicate: kind =>
+            !StringComparer.Ordinal.Equals(x: kind, y: "camp-sell"))];
 
     private static (RunCamp.Status, bool) Submit(FoundationSession session, long sequence, string kind,
             string request = "{}")
