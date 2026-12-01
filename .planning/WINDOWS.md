@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 10
+open_count: 11
 waived_count: 0
 fixed_count: 26
-total_count: 36
-last_updated: 2026-12-01T11:10:33.752Z
+total_count: 37
+last_updated: 2026-12-01T11:35:39.798Z
 ---
 
 # Broken Windows Ledger
@@ -51,6 +51,7 @@ last_updated: 2026-12-01T11:10:33.752Z
 | 34 | 07 | deviation | .planning/phases/07-camp-economy-and-development/07-01-PLAN.md |  | 07-01 Tasks 2-4 (tdd=true) committed tests with implementation in one commit per task; no separate RED commit, because the hooked strict build rejects a non-compiling test commit. | open |  | 2026-12-01T10:45:36.740Z |  |
 | 35 | 07 | deviation | .planning/phases/07-camp-economy-and-development/07-02-PLAN.md |  | 07-02 Tasks 2-4 (tdd=true) committed tests with implementation in one commit per task; no separate RED commit, because the hooked strict build rejects a non-compiling test commit. | open |  | 2026-12-01T11:10:30.519Z |  |
 | 36 | 07 | deviation | src/godot-game/core/RunCampDefinitions.cs |  | 07-02: the DT-01 opening record is named OpeningSettings (property Opening) because a nested type cannot share its containing class's property name; Tree.OffsetSubunits holds the authored x offset only, the y offset is range-checked and left untyped as presentation. | open |  | 2026-12-01T11:10:33.752Z |  |
+| 37 | 07 | deviation | src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj |  | 07-03: the FoundationCampCopy.cs link changes the proof-project bytes, so R-67.positive (SuppressionTests.Scan_ActualRepository_AcceptsExactPermissions, verification case, not Tier 1) fails on docs/code/generated-callsite-adaptations.json phase1-baseline-mtp sourceInputs[0].sha256 (5ced3273... expected) until 07-30 commit C2 rebinds the proof project; --pr and basic.pure pass. | open |  | 2026-12-01T11:35:39.798Z |  |
 
 ````json
 [
@@ -519,6 +520,19 @@ last_updated: 2026-12-01T11:10:33.752Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T11:10:33.752Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 37,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj",
+    "line": null,
+    "description": "07-03: the FoundationCampCopy.cs link changes the proof-project bytes, so R-67.positive (SuppressionTests.Scan_ActualRepository_AcceptsExactPermissions, verification case, not Tier 1) fails on docs/code/generated-callsite-adaptations.json phase1-baseline-mtp sourceInputs[0].sha256 (5ced3273... expected) until 07-30 commit C2 rebinds the proof project; --pr and basic.pure pass.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T11:35:39.798Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
