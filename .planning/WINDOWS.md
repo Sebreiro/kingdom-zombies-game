@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 11
+open_count: 14
 waived_count: 0
 fixed_count: 26
-total_count: 37
-last_updated: 2026-12-01T11:35:39.798Z
+total_count: 40
+last_updated: 2026-12-01T12:13:09.864Z
 ---
 
 # Broken Windows Ledger
@@ -52,6 +52,9 @@ last_updated: 2026-12-01T11:35:39.798Z
 | 35 | 07 | deviation | .planning/phases/07-camp-economy-and-development/07-02-PLAN.md |  | 07-02 Tasks 2-4 (tdd=true) committed tests with implementation in one commit per task; no separate RED commit, because the hooked strict build rejects a non-compiling test commit. | open |  | 2026-12-01T11:10:30.519Z |  |
 | 36 | 07 | deviation | src/godot-game/core/RunCampDefinitions.cs |  | 07-02: the DT-01 opening record is named OpeningSettings (property Opening) because a nested type cannot share its containing class's property name; Tree.OffsetSubunits holds the authored x offset only, the y offset is range-checked and left untyped as presentation. | open |  | 2026-12-01T11:10:33.752Z |  |
 | 37 | 07 | deviation | src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj |  | 07-03: the FoundationCampCopy.cs link changes the proof-project bytes, so R-67.positive (SuppressionTests.Scan_ActualRepository_AcceptsExactPermissions, verification case, not Tier 1) fails on docs/code/generated-callsite-adaptations.json phase1-baseline-mtp sourceInputs[0].sha256 (5ced3273... expected) until 07-30 commit C2 rebinds the proof project; --pr and basic.pure pass. | open |  | 2026-12-01T11:35:39.798Z |  |
+| 38 | 07 | stub | src/godot-game/core/RunCombatFixture.cs |  | 07-05: DEBUG RunCombatFixture.TriggerStructure returns Unavailable after the fixture access guard; 07-11 implements the stationary structure attack. | open |  | 2026-12-01T12:13:08.084Z |  |
+| 39 | 07 | deviation | src/godot-game/core/RunProjections.Camp.cs |  | 07-05: RunStash.StashQuantity had not landed, so CampView uses a private StashStock fallback with 07-06's direct-stash rule; 07-26/07-29 fold it into RunStash.StashQuantity (B-10 single authority). | open |  | 2026-12-01T12:13:08.992Z |  |
+| 40 | 07 | deviation | src/godot-game/tests/verification/Phase07CampWireTests.cs |  | 07-05: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build); CampCommand_GuestBuild proves no-effect by unchanged camp/inventory instances and a revision raised only by the exchange's own host step. | open |  | 2026-12-01T12:13:09.864Z |  |
 
 ````json
 [
@@ -533,6 +536,45 @@ last_updated: 2026-12-01T11:35:39.798Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T11:35:39.798Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 38,
+    "kind": "stub",
+    "phase": "07",
+    "file": "src/godot-game/core/RunCombatFixture.cs",
+    "line": null,
+    "description": "07-05: DEBUG RunCombatFixture.TriggerStructure returns Unavailable after the fixture access guard; 07-11 implements the stationary structure attack.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T12:13:08.084Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 39,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/core/RunProjections.Camp.cs",
+    "line": null,
+    "description": "07-05: RunStash.StashQuantity had not landed, so CampView uses a private StashStock fallback with 07-06's direct-stash rule; 07-26/07-29 fold it into RunStash.StashQuantity (B-10 single authority).",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T12:13:08.992Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 40,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/tests/verification/Phase07CampWireTests.cs",
+    "line": null,
+    "description": "07-05: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build); CampCommand_GuestBuild proves no-effect by unchanged camp/inventory instances and a revision raised only by the exchange's own host step.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T12:13:09.864Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
