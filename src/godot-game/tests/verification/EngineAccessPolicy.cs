@@ -435,6 +435,30 @@ internal static class EngineAccessPolicy
                 + "FoundationCampWindow|ApplyStepper(Button,Stepper,int)",
         "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
                 + "FoundationCampWindow|TypeQuantity(string)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawPeople(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|HeaderCaption(Control,string)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawGroups(Control,ScrollContainer,VBoxContainer)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawDetail(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|JobRowControls(Control,string)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyHeader(PeopleControls,Header)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyRoster(PeopleControls,View)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|SurvivorRowControls(PeopleControls,string)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|RowLabel(Button,int,int,int)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyDetail(DetailControls,View)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ShowJobs(DetailControls,bool)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|PlaceJob(JobControls,JobLine,float)",
         "src/godot-game/game/foundation/FoundationAutomation.cs|KingdomZombies.Foundation.Foundation"
                 + "Automation|ClickWorld(Control,JsonElement,MainThreadGateway)",
         "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"

@@ -102,8 +102,7 @@ internal sealed class FoundationDiagnostics
             campClock = clock is null ? null : new { clock.Day, clock.Night, clock.RemainingMilliseconds,
                 clock.Warning, clock.Text },
             campCues = cues,
-            campWindow = camp is null ? null : new { camp.Open, camp.Tab, camp.Pending, camp.AtMainBuilding,
-                camp.RequestedEpoch },
+            campWindow = camp,
         });
         File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
                 contents: record + Environment.NewLine);

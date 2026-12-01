@@ -71,9 +71,13 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     internal string? ReachHint => _model.ReachId is { } id ? _copy.Text(id: id) : null;
 
     /// <summary>Gets the campWindow observation with the active tab's selection, quantity and feedback ID.</summary>
-    internal Model.Observation Observation => _model.Active is Model.Tab.Food
-            ? _model.Snapshot(food: _quote.Food, quantity: _quote.Quantity, feedback: _foodView?.FeedbackId)
-            : _model.Snapshot();
+    internal Model.Observation Observation => _model.Active switch
+    {
+        Model.Tab.Food => _model.Snapshot(food: _quote.Food, quantity: _quote.Quantity,
+                feedback: _foodView?.FeedbackId),
+        Model.Tab.People => _model.Snapshot(selected: _roster.Selected, feedback: _peopleView?.FeedbackId),
+        _ => _model.Snapshot(),
+    };
 
     /// <summary>
     /// Takes every raw event before world input. On Stash the delivered workspace steps it, and the window closes when
@@ -148,6 +152,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _gateway.RequireThread();
         _model.Reset();
         _quote.Reset();
+        _roster.Reset();
         RemoveLayer();
         RemoveNotice();
     }
@@ -160,6 +165,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     private readonly FoundationCampLayout _layout;
     private readonly Model _model = new();
     private readonly FoundationCampQuote _quote = new();
+    private readonly FoundationCampRoster _roster = new();
     private FoundationRunReadback? _readback;
     private long _epoch;
     private FoundationInventoryArt? _art;
@@ -189,6 +195,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         RemoveLayer();
         _model.Close();
         _quote.Reset();
+        _roster.Reset();
         if (notice is not null)
         {
             ShowNotice(text: notice);
@@ -373,13 +380,14 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
     /// <summary>
     /// Draws the active non-Stash tab's content. Before the current epoch's camp scope arrives it shows only the
-    /// opening line and reuses no earlier content (UIC-04). The Food sales arm draws through its partial file; the
-    /// Main building content belongs to 07-24.
+    /// opening line and reuses no earlier content (UIC-04). The People and Food sales arms draw through their partial
+    /// files; the Main building content belongs to 07-24.
     /// </summary>
     private void DrawContent(Control content)
     {
         _gateway.RequireThread();
         _food = null;
+        _people = null;
         if (_model.Pending)
         {
             Label opening = _layout.LabelAt(parent: content, text: _copy.Text(id: Model.PendingCopy),
@@ -389,6 +397,10 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         else if (_model.Active is Model.Tab.Food)
         {
             DrawFood(content: content);
+        }
+        else if (_model.Active is Model.Tab.People)
+        {
+            DrawPeople(content: content);
         }
     }
 
@@ -405,7 +417,8 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
         (long sequence, string status)? receipt = _coordinator()?.SubmitRunAction(kind: terms.Kind,
                 request: terms.Request);
-        Settle(outcome: _model.Track(tab: tab, terms: terms, receipt: receipt, watermark: 0, now: _now));
+        Settle(outcome: _model.Track(tab: tab, terms: terms, receipt: receipt,
+                watermark: FoundationCampRoster.LastEvent(world: _readback?.World), now: _now));
         UpdateTab();
     }
 
@@ -445,6 +458,10 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         {
             UpdateFood();
         }
+        else if (_model.Active is Model.Tab.People)
+        {
+            UpdatePeople();
+        }
     }
 
     private void CloseFromHeader()
@@ -459,6 +476,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _panels = null;
         _activeTab = null;
         _food = null;
+        _people = null;
     }
 
     /// <summary>Shows a camp notice in the HUD notice slot (24, 76, 580, 36, z 52) for two seconds.</summary>
