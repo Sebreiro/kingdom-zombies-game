@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Text.Json;
 
 namespace KingdomZombies.Core;
@@ -93,8 +95,36 @@ internal static partial class RunCampActions
     private static ImmutableArray<Eligibility> EconomyEligibility(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
     {
-        _ = (root, actor);
-        return [Unavailable(kind: "camp-recruit"), Unavailable(kind: "camp-role"), Unavailable(kind: "camp-sell")];
+        return
+        [
+            Unavailable(kind: "camp-recruit"), Unavailable(kind: "camp-role"),
+            .. SaleEligibility(root: root, actor: actor),
+        ];
+    }
+
+    /// <summary>Lists one camp-sell row per sale food in ordinal order; reach is checked before stock.</summary>
+    private static ImmutableArray<Eligibility> SaleEligibility(FoundationSession.RunPublication root,
+            RunPopulation.Survivor actor)
+    {
+        bool near = AtMainBuilding(root: root, survivor: actor);
+        return
+        [
+            .. root.Definitions.Camp.Food.SalePrices
+                    .OrderBy(keySelector: pair => pair.Key, comparer: StringComparer.Ordinal)
+                    .Select(selector: pair => new Eligibility(kind: "camp-sell", targetId: pair.Key,
+                            price: pair.Value, status: SaleStatus(root: root, near: near, food: pair.Key))),
+        ];
+    }
+
+    private static RunCamp.Status SaleStatus(FoundationSession.RunPublication root, bool near, string food)
+    {
+        if (!near)
+        {
+            return RunCamp.Status.OutOfReach;
+        }
+
+        return RunStash.StashQuantity(inventory: root.Inventory, definitionId: food) < 1
+                ? RunCamp.Status.NotEligible : RunCamp.Status.Accepted;
     }
 
     /// <summary>The exact camp-sell request: food ID, whole quantity and the unit price the seller saw.</summary>

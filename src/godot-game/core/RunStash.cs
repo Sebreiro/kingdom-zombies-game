@@ -171,6 +171,86 @@ internal static class RunStash
         return current;
     }
 
+    /// <summary>Creates new items in a living survivor's carried storage, topping up carried stacks first.</summary>
+    internal static RunInventory? PlaceNewCarried(RunInventory inventory, RunDefinitions definitions,
+            RunPopulation population, string survivorId, string definitionId, int quantity)
+    {
+        if (quantity < 1 || !definitions.Items.TryGetValue(key: definitionId, value: out RunDefinitions.Item? rule)
+                || !Living(population: population, survivorId: survivorId))
+        {
+            return null;
+        }
+
+        RunInventory.Item[] carried = [.. inventory.CarriedBy(survivorId: survivorId)
+                .OrderBy(keySelector: item => item.Id)];
+        (RunInventory current, int remainder) = TopUp(inventory: inventory, rule: rule,
+                targets: carried.Where(predicate: item => item.Location is RunInventory.ContainerCell),
+                quantity: quantity);
+        RunInventory.Item[] containers = [.. carried.Where(predicate: item => item.StorageGrid.HasValue)];
+        while (remainder > 0)
+        {
+            RunInventory.ContainerCell? cell = FindCarriedCell(inventory: current, containers: containers,
+                    definition: rule);
+            if (cell is null || current.NextItemId == long.MaxValue)
+            {
+                return null;
+            }
+
+            int amount = Math.Min(val1: remainder, val2: rule.MaxStack);
+            current = current.WithItems(items: current.Items.Add(item: Mint(rule: rule, id: current.NextItemId,
+                    quantity: amount, location: cell)), nextItemId: current.NextItemId + 1);
+            remainder -= amount;
+        }
+
+        return RunInventoryRules.IsValid(inventory: current, definitions: definitions, population: population)
+                ? current : null;
+    }
+
+    /// <summary>Creates one item in an empty slot of a living survivor that accepts it.</summary>
+    internal static RunInventory? EquipNew(RunInventory inventory, RunDefinitions definitions,
+            RunPopulation population, string survivorId, string slot, string definitionId)
+    {
+        var location = new RunInventory.Equipment(survivorId: survivorId, slot: slot);
+        if (!definitions.Items.TryGetValue(key: definitionId, value: out RunDefinitions.Item? rule)
+                || inventory.Equipped(survivorId: survivorId, slot: slot) is not null
+                || !RunInventoryRules.SlotAccepts(location: location, definition: rule, population: population)
+                || inventory.NextItemId == long.MaxValue)
+        {
+            return null;
+        }
+
+        RunInventory equipped = inventory.WithItems(items: inventory.Items.Add(item: Mint(rule: rule,
+                id: inventory.NextItemId, quantity: 1, location: location)), nextItemId: inventory.NextItemId + 1);
+        return RunInventoryRules.IsValid(inventory: equipped, definitions: definitions, population: population)
+                ? equipped : null;
+    }
+
+    private static bool Living(RunPopulation population, string survivorId)
+    {
+        return population.Survivors.Any(predicate: survivor => survivor.Health > 0
+                && StringComparer.Ordinal.Equals(x: survivor.Id, y: survivorId));
+    }
+
+    private static RunInventory.ContainerCell? FindCarriedCell(RunInventory inventory,
+            IEnumerable<RunInventory.Item> containers, RunDefinitions.Item definition)
+    {
+        ILookup<long, RunInventory.ContainerCell> grids = inventory.Items
+                .Select(selector: item => item.Location).OfType<RunInventory.ContainerCell>()
+                .ToLookup(keySelector: cell => cell.ContainerId);
+        foreach (RunInventory.Item container in containers)
+        {
+            if (container.StorageGrid is { } bounds && FindCell(bounds: bounds, occupied: grids[container.Id],
+                    definition: definition, cellAt: (x, y, rotated) => RunItemTransfer.Container(
+                            definition: definition, containerId: container.Id, x: x, y: y, rotated: rotated))
+                    is RunInventory.ContainerCell cell)
+            {
+                return cell;
+            }
+        }
+
+        return null;
+    }
+
     private static IEnumerable<RunInventory.Item> DirectStash(RunInventory inventory, string definitionId)
     {
         return inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell

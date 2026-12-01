@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
@@ -150,6 +151,130 @@ public sealed class Phase07SaleTests
                 .ShouldBe(expected: 2);
     }
 
+    /// <summary>A sale changes only the selected stash food and stash money, and never sells out of reach.</summary>
+    [Fact]
+    public void Phase07_E020_SaleTouchesOnlySelectedStashFood()
+    {
+        FoundationSession session = Start();
+        _ = Carry(session: session, definitionId: "IT-08", quantity: 5);
+        _ = Carry(session: session, definitionId: "IT-01", quantity: 9, x: 1);
+        _ = Carry(session: session, definitionId: "IT-08", quantity: 6, owner: "survivor-03");
+        RunInventory.Item[] carried = NonStash(session: session);
+        RunInventory.Item[] others = OtherStash(session: session);
+        int money = StashMoney(session: session);
+        Sell(session: session, sequence: 1, food: "IT-08", quantity: 3, unitPrice: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        (Stock(session: session, food: "IT-08"), StashMoney(session: session)).ShouldBe(expected: (17, money + 3));
+        NonStash(session: session).ShouldBe(expected: carried);
+        OtherStash(session: session).ShouldBe(expected: others);
+        (Phase07PaymentTests.Carried(session: session), Phase07PaymentTests.HudMoney(session: session))
+                .ShouldBe(expected: (9L, 9L));
+        long sequence = 1;
+        foreach (string food in new[] { "IT-01", "IT-02", "IT-11" })
+        {
+            sequence++;
+            Sell(session: session, sequence: sequence, food: food, quantity: 1, unitPrice: 1)
+                    .ShouldBe(expected: (RunCamp.Status.NotEligible, false), customMessage: food);
+        }
+
+        Away(session: session);
+        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: session);
+        Sell(session: session, sequence: 9, food: "IT-08", quantity: 1, unitPrice: 1)
+                .ShouldBe(expected: (RunCamp.Status.OutOfReach, false));
+        Phase07CampSeamTests.Root(session: session).ShouldBeSameAs(expected: before);
+    }
+
+    /// <summary>Inexact or malformed terms are rejected; accepted sales add exactly quantity times price.</summary>
+    [Fact]
+    public void Phase07_E023_SaleTermsAreExactIntegers()
+    {
+        FoundationSession session = Start();
+        RunInventory inventory = session.Inventory;
+        long sequence = 0;
+        foreach (decimal quantity in new[] { 2.5m, 0m, -1m, 2147483648m })
+        {
+            sequence++;
+            Sell(session: session, sequence: sequence, food: "IT-08", quantity: quantity, unitPrice: 1)
+                    .ShouldBe(expected: (RunCamp.Status.InvalidQuantity, false));
+        }
+
+        string overlong = string.Empty.PadRight(totalWidth: 129, paddingChar: 'F');
+        foreach (string json in new[]
+        {
+            """{"Food":"IT-08","Quantity":1,"UnitPrice":1.5}""", """{"Food":"IT-08","Quantity":1,"UnitPrice":"1"}""",
+            """{"Food":"IT-08","Quantity":1}""", """{"Food":"IT-08","Quantity":1,"UnitPrice":1,"Extra":0}""",
+            """{"Food":"IT-08","Food":"IT-09","Quantity":1,"UnitPrice":1}""",
+            """{"Food":"","Quantity":1,"UnitPrice":1}""", """{"Food":null,"Quantity":1,"UnitPrice":1}""",
+            $$"""{"Food":"{{overlong}}","Quantity":1,"UnitPrice":1}""",
+        })
+        {
+            sequence++;
+            SellRaw(session: session, sequence: sequence, json: json)
+                    .ShouldBe(expected: (RunCamp.Status.InvalidAction, false), customMessage: json);
+        }
+
+        Sell(session: session, sequence: ++sequence, food: "IT-08", quantity: 1, unitPrice: 2)
+                .ShouldBe(expected: (RunCamp.Status.StaleQuote, false));
+        Sell(session: session, sequence: ++sequence, food: "it-08", quantity: 1, unitPrice: 1)
+                .ShouldBe(expected: (RunCamp.Status.NotEligible, false));
+        session.Inventory.ShouldBeSameAs(expected: inventory);
+        foreach ((string food, int quantity, int price) in new[] { ("IT-08", 7, 1), ("IT-09", 3, 2), ("IT-10", 2, 4) })
+        {
+            int money = StashMoney(session: session);
+            Sell(session: session, sequence: ++sequence, food: food, quantity: quantity, unitPrice: price)
+                    .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+            StashMoney(session: session).ShouldBe(expected: money + quantity * price);
+        }
+    }
+
+    /// <summary>Last stash stock raced by two sellers, or by a seller and a withdrawal, moves once.</summary>
+    [Fact]
+    public async Task Phase07_E025_CompetingSaleAndWithdrawalCommitOnce()
+    {
+        FoundationSession session = LastStack();
+        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
+        Task<(RunCamp.Status, bool)> host = Task.Run(function: () => Sell(session: session, sequence: 2,
+                food: "IT-08", quantity: 10, unitPrice: 1));
+        Task<(RunCamp.Status, bool)> other = Task.Run(function: () => Sell(session: session, sequence: 1,
+                food: "IT-08", quantity: 10, unitPrice: 1, controller: guest));
+        (RunCamp.Status, bool)[] results = await Task.WhenAll(tasks: [host, other]);
+        results.Select(selector: result => result.Item1).ShouldBe(
+                expected: [RunCamp.Status.Accepted, RunCamp.Status.StaleQuote], ignoreOrder: true);
+        (Stock(session: session, food: "IT-08"), StashMoney(session: session)).ShouldBe(expected: (0, 220));
+        await SaleRacesWithdrawal();
+    }
+
+    /// <summary>Sale rows list each food with its price; stock and reach decide the status.</summary>
+    [Fact]
+    public void SaleEligibility_StockAndReach_ReportEachFood()
+    {
+        FoundationSession session = Start();
+        SaleRows(session: session).ShouldBe(expected:
+        [
+            ("IT-08", 1, RunCamp.Status.Accepted), ("IT-09", 2, RunCamp.Status.Accepted),
+            ("IT-10", 4, RunCamp.Status.Accepted),
+        ]);
+        Sell(session: session, sequence: 1, food: "IT-08", quantity: 20, unitPrice: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        SaleRows(session: session).Select(selector: row => row.status).ShouldBe(expected:
+                [RunCamp.Status.NotEligible, RunCamp.Status.Accepted, RunCamp.Status.Accepted]);
+        Away(session: session);
+        SaleRows(session: session).ShouldBe(expected:
+        [
+            ("IT-08", 1, RunCamp.Status.OutOfReach), ("IT-09", 2, RunCamp.Status.OutOfReach),
+            ("IT-10", 4, RunCamp.Status.OutOfReach),
+        ]);
+        RunCampActions.Eligibility[] economy = [.. RunCampActions.Eligibilities(
+                root: Phase07CampSeamTests.Root(session: session), actor: Phase06MeleeTests.Survivor(session: session))
+                .Where(predicate: row => row.Kind is "camp-recruit" or "camp-role")];
+        economy.Select(selector: row => (row.Kind, row.TargetId, row.Price, row.Status)).ShouldBe(expected:
+        [
+            ("camp-recruit", null, null, RunCamp.Status.Unavailable),
+            ("camp-role", null, null, RunCamp.Status.Unavailable),
+        ]);
+    }
+
     /// <summary>Starts a combat session with every starting survivor at the main building.</summary>
     internal static FoundationSession Start()
     {
@@ -236,6 +361,76 @@ public sealed class Phase07SaleTests
     {
         return [.. session.Inventory.Items.Where(predicate: item => item.Location is not RunInventory.StashCell)
                 .OrderBy(keySelector: item => item.Id)];
+    }
+
+    private static (RunCamp.Status, bool) SellRaw(FoundationSession session, long sequence, string json)
+    {
+        using var request = JsonDocument.Parse(json: json);
+        return RunCampActions.Submit(session: session, controller: Phase06MeleeTests.Control(), sequence: sequence,
+                kind: "camp-sell", request: request.RootElement);
+    }
+
+    private static RunInventory.Item[] OtherStash(FoundationSession session)
+    {
+        return [.. session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell
+                && item.DefinitionId is not "IT-08" and not "IT-01").OrderBy(keySelector: item => item.Id)];
+    }
+
+    private static (string? target, int? price, RunCamp.Status status)[] SaleRows(FoundationSession session)
+    {
+        return [.. RunCampActions.Eligibilities(root: Phase07CampSeamTests.Root(session: session),
+                actor: Phase06MeleeTests.Survivor(session: session)).Where(predicate: row => row.Kind is "camp-sell")
+                .Select(selector: row => (row.TargetId, row.Price, row.Status))];
+    }
+
+    private static FoundationSession LastStack()
+    {
+        FoundationSession session = Start();
+        Sell(session: session, sequence: 1, food: "IT-08", quantity: 10, unitPrice: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        DirectStash(session: session, definitionId: "IT-08").Single().Quantity.ShouldBe(expected: 10);
+        return session;
+    }
+
+    private static int AllBerries(FoundationSession session)
+    {
+        return session.Inventory.Items.Where(predicate: item => item.DefinitionId is "IT-08")
+                .Sum(selector: item => item.Quantity);
+    }
+
+    private static async Task SaleRacesWithdrawal()
+    {
+        FoundationSession session = LastStack();
+        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
+        var stash = new RunExternalAccess.Target(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        session.ItemActions.Submit(controller: guest, sequence: 1, request: new RunItemActions.Select(target: stash))
+                .Status.ShouldBe(expected: RunItemActions.Status.Ready);
+        RunInventory.ItemPath source = session.Inventory.PathTo(itemId: DirectStash(session: session,
+                definitionId: "IT-08").Single().Id).ShouldNotBeNull();
+        long revision = session.Snapshot.Revision;
+        Task<(RunCamp.Status, bool)> sale = Task.Run(function: () => Sell(session: session, sequence: 2,
+                food: "IT-08", quantity: 10, unitPrice: 1));
+        Task<RunItemActions.Outcome> withdrawal = Task.Run(function: () => session.ItemActions.Submit(
+                controller: guest, sequence: 2, request: new RunItemActions.QuickTransfer(expected: source, token: 1,
+                        direction: RunItemActions.QuickDirection.Withdraw)));
+        (RunCamp.Status status, _) = await sale;
+        RunItemActions.Outcome transfer = await withdrawal;
+        bool sold = status == RunCamp.Status.Accepted;
+        bool withdrew = transfer.Status == RunItemActions.Status.Applied;
+        sold.ShouldNotBe(expected: withdrew);
+        if (sold)
+        {
+            transfer.Status.ShouldBe(expected: RunItemActions.Status.StaleItem);
+        }
+        else
+        {
+            status.ShouldBe(expected: RunCamp.Status.StaleQuote);
+        }
+
+        session.Snapshot.Revision.ShouldBe(expected: revision + 1);
+        (AllBerries(session: session) + (sold ? 10 : 0)).ShouldBe(expected: 10);
+        StashMoney(session: session).ShouldBe(expected: sold ? 220 : 210);
     }
 
     private static void MoveStash(FoundationSession session, RunWorld.Point contact)
