@@ -30,6 +30,11 @@ internal sealed class FoundationCampInteraction
     internal const string AccessCopy = "camp.access.main";
     internal const string CaptureCopy = "camp.hud.close-camp-first";
     internal const string HintCopy = "camp.hint.main";
+    internal const string SiteHintCopy = "camp.hint.site";
+    internal const string SiteCaptureCopy = "camp.hud.close-site-first";
+    internal const string SiteAccessCopy = "camp.access.site";
+    internal const string SiteCloseCopy = "camp.site.close";
+    internal const string OrderPendingCopy = "camp.pending.order";
 
     /// <summary>Gets the four tabs in their fixed order (D-01).</summary>
     internal static ImmutableArray<Tab> Tabs { get; } = [Tab.Stash, Tab.People, Tab.Food, Tab.Main];
@@ -46,11 +51,27 @@ internal sealed class FoundationCampInteraction
     /// <summary>Gets the last main-building signal of the current control epoch, or null without one.</summary>
     internal Signal? Current { get; private set; }
 
-    /// <summary>Gets the HUD Open inventory reason row while the window captures input (UIC-12).</summary>
-    internal string? CaptureId => Open ? CaptureCopy : null;
+    /// <summary>Gets the HUD Open inventory reason while the window or site panel captures input (UIC-12).</summary>
+    internal string? CaptureId => Site is not null ? SiteCaptureCopy : Open ? CaptureCopy : null;
 
-    /// <summary>Gets the world hint reach row while the window is closed at the main building (UA-6).</summary>
-    internal string? ReachId => !Open && Current is { AtMainBuilding: true } ? HintCopy : null;
+    /// <summary>
+    /// Gets the world hint reach row while every panel is closed: the main building first, then the nearest site in
+    /// reach (UA-3, UA-6).
+    /// </summary>
+    internal string? ReachId => Open || Site is not null ? null : Current is { AtMainBuilding: true } ? HintCopy
+            : !Sites.IsEmpty ? SiteHintCopy : null;
+
+    /// <summary>Gets the sites in reach for the current control epoch, nearest first (empty without it).</summary>
+    internal ImmutableArray<string> Sites { get; private set; } = [];
+
+    /// <summary>Gets the site the open site panel shows, or null while the panel is closed.</summary>
+    internal string? Site { get; private set; }
+
+    /// <summary>Gets whether the site panel's in-reach site list is open.</summary>
+    internal bool SiteList { get; private set; }
+
+    /// <summary>Gets whether the open site panel waits for the current epoch's camp scope (UIC-04).</summary>
+    internal bool SitePending { get; private set; }
 
     /// <summary>Gets the one guest request still waiting for its action result (UIC-05; one per window).</summary>
     internal Submission? InFlight { get; private set; }
@@ -191,6 +212,107 @@ internal sealed class FoundationCampInteraction
         };
     }
 
+    /// <summary>
+    /// Routes E, I and Escape for the site panel before <see cref="Decide"/> (UA-3). Open, the panel answers every
+    /// command: E is consumed, I closes and Escape steps. Closed, E opens it only away from the main building, with
+    /// the camp window and the own workspace closed and at least one site in reach; every other case gives None, so
+    /// the window's route (main building, then the Phase 6 nearby workspace) keeps the rest.
+    /// </summary>
+    internal SiteRoute DecideSite(FoundationInput.WorkspaceCommand command, bool workspaceOpen)
+    {
+        if (Site is not null)
+        {
+            return command switch
+            {
+                FoundationInput.WorkspaceCommand.Inventory => SiteRoute.Close,
+                FoundationInput.WorkspaceCommand.Escape => SiteRoute.Escape,
+                _ => SiteRoute.Consume,
+            };
+        }
+
+        return command is FoundationInput.WorkspaceCommand.Interact && !Open && !workspaceOpen
+                && Current is { AtMainBuilding: false } && !Sites.IsEmpty ? SiteRoute.Open : SiteRoute.None;
+    }
+
+    /// <summary>
+    /// Stores the in-reach list and returns how an open site panel must close (AC-41): another epoch, epoch 0 or a
+    /// lost connection closes silently; an absent scope keeps it pending; a cleared clearing closes silently; the
+    /// site leaving the list closes with access lost. Only the list, the epoch and the connection are inputs, so
+    /// nonlethal damage never closes the panel.
+    /// </summary>
+    internal Closing ObserveSites(ImmutableArray<string>? sites, bool cleared, long epoch, bool connected)
+    {
+        Sites = connected && sites is { } list ? list : [];
+        if (Site is null)
+        {
+            SitePending = false;
+            return Closing.None;
+        }
+
+        if (!connected || epoch <= 0 || epoch != _siteEpoch)
+        {
+            return Closing.Silent;
+        }
+
+        SitePending = sites is null;
+        if (SitePending)
+        {
+            return Closing.None;
+        }
+
+        return cleared ? Closing.Silent : Sites.Contains(item: Site, equalityComparer: StringComparer.Ordinal)
+                ? Closing.None : Closing.AccessLost;
+    }
+
+    /// <summary>Opens the site panel on the nearest site in reach; false without one or with the window open.</summary>
+    internal bool ShowSite(long epoch)
+    {
+        if (Sites.IsEmpty || Open || epoch <= 0)
+        {
+            return false;
+        }
+
+        Site = Sites[0];
+        SiteList = false;
+        SitePending = false;
+        _siteEpoch = epoch;
+        return true;
+    }
+
+    /// <summary>Switches the open site panel to a site in reach and closes the list (UIC-19).</summary>
+    internal void ChooseSite(string id)
+    {
+        if (Site is null || !Sites.Contains(item: id, equalityComparer: StringComparer.Ordinal))
+        {
+            throw new ArgumentOutOfRangeException(paramName: nameof(id), message: "CAMP_SITE_CHOICE: " + id);
+        }
+
+        Site = id;
+        SiteList = false;
+    }
+
+    internal void ToggleSiteList()
+    {
+        SiteList = Site is not null && !SiteList;
+    }
+
+    /// <summary>Closes the site panel and clears its request tracker, as the window close does.</summary>
+    internal void CloseSite()
+    {
+        Site = null;
+        SiteList = false;
+        SitePending = false;
+        _siteEpoch = 0;
+        InFlight = null;
+        _results.Clear();
+    }
+
+    /// <summary>Gets the site panel's Escape step: leave the site list first, then close the panel (E168).</summary>
+    internal EscapeStep SiteStep()
+    {
+        return Step(drag: false, menu: false, list: SiteList, bags: 0, editing: false);
+    }
+
     /// <summary>Opens the window for the epoch on Stash, every time (D-01).</summary>
     internal void Show(long epoch)
     {
@@ -226,6 +348,8 @@ internal sealed class FoundationCampInteraction
     internal void Reset()
     {
         Close();
+        CloseSite();
+        Sites = [];
         Current = null;
         _requestedEpoch = 0;
         _requestedAt = 0;
@@ -249,10 +373,17 @@ internal sealed class FoundationCampInteraction
 
     /// <summary>
     /// Gets whether a control of the tab may submit: open, not pending, active tab only, and no request in flight
-    /// (E168; UIC-05: one press submits one request).
+    /// (E168; UIC-05: one press submits one request). The Main building tab and the site panel are the two
+    /// structure-order surfaces and never coexist, so while the panel is open it submits under
+    /// <see cref="Tab.Main"/> and every other tab is refused.
     /// </summary>
     internal bool Accepts(Tab tab)
     {
+        if (Site is not null)
+        {
+            return tab is Tab.Main && !SitePending && InFlight is null;
+        }
+
         return Open && !Pending && tab == Active && InFlight is null;
     }
 
@@ -315,7 +446,8 @@ internal sealed class FoundationCampInteraction
         return new Observation(open: Open, tab: Active.ToString(), pending: Pending,
                 atMainBuilding: Current?.AtMainBuilding, requestedEpoch: _requestedEpoch,
                 inFlight: InFlight?.Terms.Kind, selected: selected, food: food, quantity: quantity,
-                feedback: feedback);
+                feedback: feedback, site: Site, siteList: Site is null ? null : SiteList,
+                reach: Sites.IsEmpty ? null : Sites);
     }
 
     private const string PendingStatus = "Pending";
@@ -323,6 +455,7 @@ internal sealed class FoundationCampInteraction
     private long _epoch;
     private long _requestedEpoch;
     private long _requestedAt;
+    private long _siteEpoch;
 
     private static bool Valid(float value)
     {
@@ -363,6 +496,15 @@ internal sealed class FoundationCampInteraction
         CloseWindow,
     }
 
+    internal enum SiteRoute
+    {
+        None,
+        Open,
+        Consume,
+        Close,
+        Escape,
+    }
+
     internal enum Closing
     {
         None,
@@ -400,14 +542,16 @@ internal sealed class FoundationCampInteraction
 
     /// <summary>
     /// Holds the AI-readable camp window state that frames.ndjson records whole as campWindow: the in-flight request
-    /// kind, the selected survivor and food IDs, the quantity and a feedback copy ID. It never holds stash money,
-    /// stock or carried money (T-07-88).
+    /// kind, the selected survivor and food IDs, the quantity, a feedback copy ID, and the open site, its list flag
+    /// and the public site IDs in reach (written only when set). It never holds stash money, stock or carried money
+    /// (T-07-88, T-07-120).
     /// </summary>
     internal sealed record Observation
     {
         internal Observation(bool open, string tab, bool pending, bool? atMainBuilding, long requestedEpoch,
                 string? inFlight = null, string? selected = null, string? food = null, int? quantity = null,
-                string? feedback = null)
+                string? feedback = null, string? site = null, bool? siteList = null,
+                ImmutableArray<string>? reach = null)
         {
             Open = open;
             Tab = tab;
@@ -419,6 +563,9 @@ internal sealed class FoundationCampInteraction
             Food = food;
             Quantity = quantity;
             Feedback = feedback;
+            Site = site;
+            SiteList = siteList;
+            Reach = reach;
         }
 
         [JsonInclude]
@@ -441,6 +588,15 @@ internal sealed class FoundationCampInteraction
         internal int? Quantity { get; init; }
         [JsonInclude]
         internal string? Feedback { get; init; }
+        [JsonInclude]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        internal string? Site { get; init; }
+        [JsonInclude]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        internal bool? SiteList { get; init; }
+        [JsonInclude]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        internal ImmutableArray<string>? Reach { get; init; }
     }
 
     /// <summary>Holds the exact visible terms of one camp purchase or sale (D-11, D-14: never revised).</summary>

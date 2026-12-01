@@ -29,6 +29,7 @@
     <Compile Include="../../game/foundation/FoundationCampInteraction.cs" Link="FoundationCampInteraction.cs" />
     <Compile Include="../../game/foundation/FoundationCampQuote.cs" Link="FoundationCampQuote.cs" />
     <Compile Include="../../game/foundation/FoundationCampRoster.cs" Link="FoundationCampRoster.cs" />
+    <Compile Include="../../game/foundation/FoundationCampSites.cs" Link="FoundationCampSites.cs" />
     <Compile Include="../../game/foundation/FoundationHudState.cs" Link="FoundationHudState.cs" />
     <Compile Include="../../game/foundation/FoundationCampCopy.cs" Link="FoundationCampCopy.cs" />
     <Compile Include="../../game/foundation/FoundationCampAudio.cs" Link="FoundationCampAudio.cs" />

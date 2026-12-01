@@ -30,6 +30,7 @@ internal static class FoundationLinkedSources
         "src/godot-game/game/foundation/FoundationCampInteraction.cs",
         "src/godot-game/game/foundation/FoundationCampQuote.cs",
         "src/godot-game/game/foundation/FoundationCampRoster.cs",
+        "src/godot-game/game/foundation/FoundationCampSites.cs",
         "src/godot-game/game/foundation/FoundationHudState.cs",
         "src/godot-game/game/foundation/FoundationCampCopy.cs",
         "src/godot-game/game/foundation/FoundationCampAudio.cs",
