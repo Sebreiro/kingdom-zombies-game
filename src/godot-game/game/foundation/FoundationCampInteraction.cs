@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
 
 namespace KingdomZombies.Foundation;
@@ -49,6 +51,9 @@ internal sealed class FoundationCampInteraction
 
     /// <summary>Gets the world hint reach row while the window is closed at the main building (UA-6).</summary>
     internal string? ReachId => !Open && Current is { AtMainBuilding: true } ? HintCopy : null;
+
+    /// <summary>Gets the one guest request still waiting for its action result (UIC-05; one per window).</summary>
+    internal Submission? InFlight { get; private set; }
 
     internal static string TabCopy(Tab tab)
     {
@@ -214,6 +219,8 @@ internal sealed class FoundationCampInteraction
         Active = Tab.Stash;
         Pending = false;
         _epoch = 0;
+        InFlight = null;
+        _results.Clear();
     }
 
     internal void Reset()
@@ -240,18 +247,79 @@ internal sealed class FoundationCampInteraction
         _requestedAt = now;
     }
 
-    /// <summary>Gets whether a control of the tab may submit: open, not pending, active tab only (E168).</summary>
+    /// <summary>
+    /// Gets whether a control of the tab may submit: open, not pending, active tab only, and no request in flight
+    /// (E168; UIC-05: one press submits one request).
+    /// </summary>
     internal bool Accepts(Tab tab)
     {
-        return Open && !Pending && tab == Active;
+        return Open && !Pending && tab == Active && InFlight is null;
     }
 
-    internal Observation Snapshot()
+    /// <summary>
+    /// Tracks one submitted request. Without a receipt nothing was sent. A guest receipt (Pending) waits in flight
+    /// for its action result; any other status is the host's own result, stored and returned at once.
+    /// </summary>
+    internal Outcome? Track(Tab tab, Terms terms, (long sequence, string status)? receipt, long watermark, long now)
+    {
+        if (receipt is not { } sent)
+        {
+            return null;
+        }
+
+        var submission = new Submission(sequence: sent.sequence, tab: tab, terms: terms, watermark: watermark);
+        if (StringComparer.Ordinal.Equals(x: sent.status, y: PendingStatus))
+        {
+            InFlight = submission;
+            return null;
+        }
+
+        return Store(outcome: new Outcome(submission: submission, status: sent.status, at: now));
+    }
+
+    /// <summary>
+    /// Resolves the request in flight from the readback feedback: its own sequence gives its outcome; a newer sequence
+    /// means the result was superseded, so the request clears without a feedback line; anything else changes nothing.
+    /// </summary>
+    internal Outcome? Resolve((long sequence, string status, bool replayed)? feedback, long now)
+    {
+        if (InFlight is not { } submission || feedback is not { } result || result.sequence < submission.Sequence)
+        {
+            return null;
+        }
+
+        InFlight = null;
+        return result.sequence == submission.Sequence
+                ? Store(outcome: new Outcome(submission: submission, status: result.status, at: now)) : null;
+    }
+
+    /// <summary>
+    /// Gets the tab's last result: a success until its time plus <see cref="NoticeMilliseconds"/>, a rejection until
+    /// <see cref="Dismiss"/> or the window closes.
+    /// </summary>
+    internal Outcome? Result(Tab tab, long now)
+    {
+        return _results.TryGetValue(key: tab, value: out Outcome? outcome)
+                && (!outcome.Accepted || now < outcome.At + NoticeMilliseconds) ? outcome : null;
+    }
+
+    /// <summary>Clears the tab's result: every interaction in that tab calls it first.</summary>
+    internal void Dismiss(Tab tab)
+    {
+        _ = _results.Remove(key: tab);
+    }
+
+    internal Observation Snapshot(string? selected = null, string? food = null, int? quantity = null,
+            string? feedback = null)
     {
         return new Observation(open: Open, tab: Active.ToString(), pending: Pending,
-                atMainBuilding: Current?.AtMainBuilding, requestedEpoch: _requestedEpoch);
+                atMainBuilding: Current?.AtMainBuilding, requestedEpoch: _requestedEpoch,
+                inFlight: InFlight?.Terms.Kind, selected: selected, food: food, quantity: quantity,
+                feedback: feedback);
     }
 
+    private const string PendingStatus = "Pending";
+    private readonly Dictionary<Tab, Outcome> _results = [];
     private long _epoch;
     private long _requestedEpoch;
     private long _requestedAt;
@@ -259,6 +327,12 @@ internal sealed class FoundationCampInteraction
     private static bool Valid(float value)
     {
         return float.IsFinite(f: value) && value >= 0;
+    }
+
+    private Outcome Store(Outcome outcome)
+    {
+        _results[outcome.Submission.Tab] = outcome;
+        return outcome;
     }
 
     internal enum Tab
@@ -324,22 +398,100 @@ internal sealed class FoundationCampInteraction
         internal ImmutableArray<float> TabLefts { get; init; }
     }
 
-    /// <summary>Holds the AI-readable camp window state that frames.ndjson records as campWindow.</summary>
+    /// <summary>
+    /// Holds the AI-readable camp window state that frames.ndjson records whole as campWindow: the in-flight request
+    /// kind, the selected survivor and food IDs, the quantity and a feedback copy ID. It never holds stash money,
+    /// stock or carried money (T-07-88).
+    /// </summary>
     internal sealed record Observation
     {
-        internal Observation(bool open, string tab, bool pending, bool? atMainBuilding, long requestedEpoch)
+        internal Observation(bool open, string tab, bool pending, bool? atMainBuilding, long requestedEpoch,
+                string? inFlight = null, string? selected = null, string? food = null, int? quantity = null,
+                string? feedback = null)
         {
             Open = open;
             Tab = tab;
             Pending = pending;
             AtMainBuilding = atMainBuilding;
             RequestedEpoch = requestedEpoch;
+            InFlight = inFlight;
+            Selected = selected;
+            Food = food;
+            Quantity = quantity;
+            Feedback = feedback;
         }
 
+        [JsonInclude]
         internal bool Open { get; init; }
+        [JsonInclude]
         internal string Tab { get; init; }
+        [JsonInclude]
         internal bool Pending { get; init; }
+        [JsonInclude]
         internal bool? AtMainBuilding { get; init; }
+        [JsonInclude]
         internal long RequestedEpoch { get; init; }
+        [JsonInclude]
+        internal string? InFlight { get; init; }
+        [JsonInclude]
+        internal string? Selected { get; init; }
+        [JsonInclude]
+        internal string? Food { get; init; }
+        [JsonInclude]
+        internal int? Quantity { get; init; }
+        [JsonInclude]
+        internal string? Feedback { get; init; }
+    }
+
+    /// <summary>Holds the exact visible terms of one camp purchase or sale (D-11, D-14: never revised).</summary>
+    internal sealed record Terms
+    {
+        internal Terms(string kind, JsonElement request, string subject, long quantity, long price)
+        {
+            Kind = kind;
+            Request = request;
+            Subject = subject;
+            Quantity = quantity;
+            Price = price;
+        }
+
+        internal string Kind { get; init; }
+        internal JsonElement Request { get; init; }
+        internal string Subject { get; init; }
+        internal long Quantity { get; init; }
+        internal long Price { get; init; }
+    }
+
+    /// <summary>Holds one sent request: its sequence, tab, terms and the camp event watermark at submit time.</summary>
+    internal sealed record Submission
+    {
+        internal Submission(long sequence, Tab tab, Terms terms, long watermark)
+        {
+            Sequence = sequence;
+            Tab = tab;
+            Terms = terms;
+            Watermark = watermark;
+        }
+
+        internal long Sequence { get; init; }
+        internal Tab Tab { get; init; }
+        internal Terms Terms { get; init; }
+        internal long Watermark { get; init; }
+    }
+
+    /// <summary>Holds the host status of one submission and the time it was resolved.</summary>
+    internal sealed record Outcome
+    {
+        internal Outcome(Submission submission, string status, long at)
+        {
+            Submission = submission;
+            Status = status;
+            At = at;
+        }
+
+        internal Submission Submission { get; init; }
+        internal string Status { get; init; }
+        internal long At { get; init; }
+        internal bool Accepted => StringComparer.Ordinal.Equals(x: Status, y: "Accepted");
     }
 }
