@@ -480,7 +480,8 @@ public sealed class Phase07WildlifeTests
         Animals(session: deer).Single(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id, y: FirstDeer))
                 .Health.ShouldBe(expected: 18);
         var lethal = new RunProjectiles.Impact(arrowId: 1, targetId: FirstDeer, kind: RunProjectiles.Kind.Wildlife,
-                at: root.ElapsedMilliseconds, damage: 18, hit: null);
+                at: root.ElapsedMilliseconds, damage: 18, hit: null, sourceId: Phase06MeleeTests.Owner,
+                sourceKind: RunDamage.SourceKind.Survivor);
         var candidate = new RunCamp.Bundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat.WithFlight(arrows: [], impacts: [lethal]));
         RunCampResources.Advance(candidate: candidate, interval: new RunCamp.Interval(

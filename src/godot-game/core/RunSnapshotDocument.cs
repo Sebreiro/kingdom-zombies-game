@@ -222,6 +222,7 @@ internal sealed class RunSnapshotDocument
     internal sealed class HitData
     {
         public required string SourceId { get; init; }
+        public required RunDamage.SourceKind SourceKind { get; init; }
         public required string TargetId { get; init; }
         public required decimal Raw { get; init; }
         public required decimal Damage { get; init; }
@@ -234,6 +235,7 @@ internal sealed class RunSnapshotDocument
     {
         public required long Id { get; init; }
         public required string SourceId { get; init; }
+        public required RunDamage.SourceKind SourceKind { get; init; }
         public required bool Hostile { get; init; }
         public required decimal Damage { get; init; }
         public required decimal LaunchedAt { get; init; }
@@ -252,6 +254,8 @@ internal sealed class RunSnapshotDocument
     internal sealed class ImpactData
     {
         public required long ArrowId { get; init; }
+        public required string SourceId { get; init; }
+        public required RunDamage.SourceKind SourceKind { get; init; }
         public required string TargetId { get; init; }
         public required RunProjectiles.Kind Kind { get; init; }
         public required decimal At { get; init; }

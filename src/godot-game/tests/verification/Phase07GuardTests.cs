@@ -154,6 +154,115 @@ public sealed class Phase07GuardTests
         RunProjectiles.HitsWildlife(arrow: Arrows(session: tower).ShouldHaveSingleItem()).ShouldBeFalse();
     }
 
+    /// <summary>Structure arrows, hits and kills round-trip byte-identically, also after their tower falls.</summary>
+    [Fact]
+    public void GuardSnapshot_StructureShots_RoundTripByteIdentical()
+    {
+        FoundationSession session = Tracer();
+        session.Step(elapsedMilliseconds: 1000);
+        Kind(node: Combat(session: session, name: "Arrows").Single()).ShouldBe(expected: 1);
+        Phase07OrderTests.RoundTrip(session: session);
+        session.Step(elapsedMilliseconds: 1000);
+        JsonObject impact = Combat(session: session, name: "Impacts").Single().ShouldNotBeNull().AsObject();
+        (impact["SourceId"].ShouldNotBeNull().GetValue<string>(), Kind(node: impact),
+                Kind(node: impact["Hit"])).ShouldBe(expected: (Slot0, 1, 1));
+        Phase07OrderTests.RoundTrip(session: session);
+        FoundationSession lethal = Tracer(health: 10);
+        lethal.Step(elapsedMilliseconds: 1000);
+        lethal.Step(elapsedMilliseconds: 1000);
+        RunDamage.Hit fatal = Root(session: lethal).Combat.FatalHits.ShouldHaveSingleItem();
+        (fatal.SourceKind, fatal.SourceId, fatal.TargetId, fatal.HealthAfter).ShouldBe(
+                expected: (RunDamage.SourceKind.Structure, Slot0, "hostile-a", 0m));
+        Root(session: lethal).Loot.Deaths.Count.ShouldBe(expected: 1);
+        Kind(node: Combat(session: lethal, name: "FatalHits").Single()).ShouldBe(expected: 1);
+        Phase07OrderTests.RoundTrip(session: lethal);
+        FoundationSession fallen = Tracer();
+        fallen.Step(elapsedMilliseconds: 1000);
+        Phase07SafetyTests.Seed(session: fallen, edit: root => Fall(root: root, id: TowerId));
+        Phase07OrderTests.RoundTrip(session: fallen);
+        fallen.Step(elapsedMilliseconds: 100);
+        Slots(session: fallen).ShouldBeEmpty();
+        Arrows(session: fallen).ShouldHaveSingleItem().SourceId.ShouldBe(expected: Slot0);
+        Phase07OrderTests.RoundTrip(session: fallen);
+    }
+
+    /// <summary>Forged arrow, hit and impact sources each reject atomically, while valid kinds restore.</summary>
+    [Fact]
+    public void GuardSnapshot_ForgedSources_RejectAtomically()
+    {
+        FoundationSession session = Tracer();
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: -15_000);
+            Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: RunCampSites.SiteKind.Main, x: 0,
+                    tier: 1, last: 1);
+        });
+        session.Step(elapsedMilliseconds: 1000);
+        byte[] flying = session.CaptureRunSnapshot();
+        Accept(session: session, baseline: flying, edit: root => Arrow(root: root)["SourceId"] = "main.guard-left");
+        Accept(session: session, baseline: flying, edit: root => Arrow(root: root)["SourceId"] = TowerId + ".guard-2");
+        foreach (string forged in new[]
+                {
+                    "left.tower.9.guard-0", "left.wall.1.guard-0", "left.tower.1.guard-9", "left.tower.1.guard-left",
+                    "main.guard-0", "guard0", ".guard-0", "left.tower.1.", Phase06MeleeTests.Owner,
+                })
+        {
+            Phase07CampSeamTests.RejectEdit(session: session, baseline: flying, edit: root =>
+                    Arrow(root: root)["SourceId"] = forged);
+        }
+
+        Action<JsonObject>[] arrows =
+        [
+            root => Arrow(root: root)["Hostile"] = true,
+            root => Arrow(root: root)["SourceKind"] = 0,
+            root => Arrow(root: root)["SourceKind"] = 2,
+            root => Arrow(root: root).Remove(propertyName: "SourceKind"),
+            root => Arrow(root: root)["SourceKind"] = null,
+        ];
+        foreach (Action<JsonObject> edit in arrows)
+        {
+            Phase07CampSeamTests.RejectEdit(session: session, baseline: flying, edit: edit);
+        }
+
+        session.Step(elapsedMilliseconds: 1000);
+        RejectForgedImpacts(session: session);
+    }
+
+    /// <summary>A hostile's Defense impact and a Phase 6 bow shot name their survivor source and round-trip.</summary>
+    [Fact]
+    public void GuardSnapshot_SurvivorImpacts_NameTheirSource()
+    {
+        FoundationSession session = Phase07OrderTests.Plain();
+        Tower(session: session, id: TowerId, x: TowerX, tier: 1);
+        Hostile(session: session, id: "archer", contactX: -30_000, bow: true);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: TowerX, y: 0))
+                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        long spent = Arrows(session: session).ShouldHaveSingleItem().Id;
+        session.Step(elapsedMilliseconds: 1000);
+        RunProjectiles.Impact impact = Impacts(session: session).ShouldHaveSingleItem();
+        (impact.ArrowId, impact.Kind, impact.TargetId, impact.SourceKind, impact.SourceId).ShouldBe(expected:
+                (spent, RunProjectiles.Kind.Defense, TowerId, RunDamage.SourceKind.Survivor, "archer"));
+        Arrows(session: session).Any(predicate: arrow => arrow.Id == spent).ShouldBeFalse();
+        Phase07OrderTests.RoundTrip(session: session);
+        FoundationSession bow = Phase07OrderTests.Plain();
+        Hostile(session: bow, id: "first", contactX: -5000);
+        _ = Phase06MeleeTests.Equip(session: bow, id: "IT-07", slot: "left-hand");
+        _ = Phase06MeleeTests.Equip(session: bow, id: "IT-02", slot: "right-hand", quantity: 3);
+        bow.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: new RunCombat.Aim(x: 10000, y: 0))
+                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Kind(node: Combat(session: bow, name: "Arrows").Single()).ShouldBe(expected: 0);
+        Phase07OrderTests.RoundTrip(session: bow);
+        bow.Step(elapsedMilliseconds: 200);
+        RunProjectiles.Impact shot = Impacts(session: bow).ShouldHaveSingleItem();
+        RunDamage.Hit hit = shot.Hit.ShouldNotBeNull();
+        (shot.Kind, shot.SourceKind, shot.SourceId, hit.SourceKind, hit.SourceId).ShouldBe(expected:
+                (RunProjectiles.Kind.Survivor, RunDamage.SourceKind.Survivor, Phase06MeleeTests.Owner,
+                        RunDamage.SourceKind.Survivor, Phase06MeleeTests.Owner));
+        JsonNode? row = Combat(session: bow, name: "Impacts").Single();
+        (Kind(node: row), Kind(node: row?["Hit"])).ShouldBe(expected: (0, 0));
+        Phase07OrderTests.RoundTrip(session: bow);
+    }
+
     internal const string TowerId = "left.tower.1";
 
     internal const string Slot0 = "left.tower.1.guard-0";
@@ -240,6 +349,100 @@ public sealed class Phase07GuardTests
         RunInventory inventory = Root(session: session).Inventory;
         return inventory.NextItemId.ToString(provider: System.Globalization.CultureInfo.InvariantCulture) + "|"
                 + string.Join(separator: '|', values: inventory.Items.Select(selector: item => item.ToString()));
+    }
+
+    /// <summary>Reads one combat array of the captured snapshot.</summary>
+    internal static JsonArray Combat(FoundationSession session, string name)
+    {
+        return JsonNode.Parse(utf8Json: session.CaptureRunSnapshot()).ShouldNotBeNull()["Combat"].ShouldNotBeNull()
+                [name].ShouldNotBeNull().AsArray();
+    }
+
+    /// <summary>Reads the numeric SourceKind member of a captured arrow, hit or impact row.</summary>
+    internal static int Kind(JsonNode? node)
+    {
+        return node.ShouldNotBeNull()["SourceKind"].ShouldNotBeNull().GetValue<int>();
+    }
+
+    /// <summary>Gets the first captured arrow row.</summary>
+    internal static JsonObject Arrow(JsonObject root)
+    {
+        return root["Combat"].ShouldNotBeNull()["Arrows"].ShouldNotBeNull()[0].ShouldNotBeNull().AsObject();
+    }
+
+    /// <summary>Gets the first captured impact row.</summary>
+    internal static JsonObject Impact(JsonObject root)
+    {
+        return root["Combat"].ShouldNotBeNull()["Impacts"].ShouldNotBeNull()[0].ShouldNotBeNull().AsObject();
+    }
+
+    /// <summary>Destroys a completed structure in a captured snapshot: CompletedTier 0, a dead Defense row.</summary>
+    internal static void Fall(JsonObject root, string id)
+    {
+        JsonObject defense = root["World"].ShouldNotBeNull()["Defenses"].ShouldNotBeNull().AsArray()
+                .Select(selector: row => row.ShouldNotBeNull().AsObject()).Single(predicate: row =>
+                        StringComparer.Ordinal.Equals(x: row["Id"].ShouldNotBeNull().GetValue<string>(), y: id));
+        defense["Living"] = false;
+        defense["Health"] = 0;
+        Phase07CampSeamTests.Rows(root: root, section: "Sites", name: "Structures")
+                .Select(selector: row => row.ShouldNotBeNull().AsObject()).Single(predicate: row =>
+                        StringComparer.Ordinal.Equals(x: row["Id"].ShouldNotBeNull().GetValue<string>(), y: id))
+                ["CompletedTier"] = 0;
+    }
+
+    /// <summary>Restores an edited snapshot successfully, then restores the baseline again.</summary>
+    internal static void Accept(FoundationSession session, byte[] baseline, Action<JsonObject> edit)
+    {
+        JsonObject changed = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
+        edit(obj: changed);
+        session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: changed.ToJsonString()),
+                error: out string? error).ShouldBeTrue(customMessage: error);
+        session.TryRestoreRunSnapshot(data: baseline, error: out error).ShouldBeTrue(customMessage: error);
+        session.CaptureRunSnapshot().ShouldBe(expected: baseline);
+    }
+
+    private static void RejectForgedImpacts(FoundationSession session)
+    {
+        byte[] struck = session.CaptureRunSnapshot();
+        Accept(session: session, baseline: struck, edit: root => Retarget(impact: Impact(root: root),
+                kind: RunProjectiles.Kind.Defense, sourceKind: 0, sourceId: "hostile-a"));
+        Accept(session: session, baseline: struck, edit: root => Retarget(impact: Impact(root: root),
+                kind: RunProjectiles.Kind.Wildlife, sourceKind: 0, sourceId: Phase06MeleeTests.Owner));
+        Action<JsonObject>[] edits =
+        [
+            root =>
+            {
+                Impact(root: root)["TargetId"] = "survivor-02";
+                Impact(root: root)["Hit"].ShouldNotBeNull()["TargetId"] = "survivor-02";
+            },
+            root => Impact(root: root)["SourceId"] = TowerId + ".guard-1",
+            root => Impact(root: root)["SourceKind"] = 0,
+            root => Retarget(impact: Impact(root: root), kind: RunProjectiles.Kind.Defense, sourceKind: 1,
+                    sourceId: Slot0),
+            root => Retarget(impact: Impact(root: root), kind: RunProjectiles.Kind.Defense, sourceKind: 0,
+                    sourceId: Phase06MeleeTests.Owner),
+            root => Retarget(impact: Impact(root: root), kind: RunProjectiles.Kind.Wildlife, sourceKind: 1,
+                    sourceId: Slot0),
+            root => Impact(root: root)["Hit"].ShouldNotBeNull().AsObject().Remove(propertyName: "SourceKind"),
+            root => Impact(root: root)["Hit"].ShouldNotBeNull()["SourceKind"] = null,
+            root => Impact(root: root).Remove(propertyName: "SourceKind"),
+            root => Impact(root: root)["SourceKind"] = null,
+            root => Impact(root: root).Remove(propertyName: "SourceId"),
+            root => Impact(root: root)["SourceId"] = null,
+        ];
+        foreach (Action<JsonObject> edit in edits)
+        {
+            Phase07CampSeamTests.RejectEdit(session: session, baseline: struck, edit: edit);
+        }
+    }
+
+    private static void Retarget(JsonObject impact, RunProjectiles.Kind kind, int sourceKind, string sourceId)
+    {
+        impact["Kind"] = (int)kind;
+        impact["Hit"] = null;
+        impact["TargetId"] = kind == RunProjectiles.Kind.Defense ? TowerId : "animal.1";
+        impact["SourceKind"] = sourceKind;
+        impact["SourceId"] = sourceId;
     }
 
     private static string Rect(int x, int height)

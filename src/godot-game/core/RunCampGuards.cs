@@ -181,14 +181,59 @@ internal static class RunCampGuards
                 structureId: row.StructureId, readyAt: row.ReadyAt, targetId: row.TargetId))]);
     }
 
+    /// <summary>
+    /// Validates the restored guard slots: unique valid IDs on camp structures with a non-negative ReadyAt, and
+    /// (problem GUARD_SLOT_SOURCE) a target that names a hostile population survivor, alive or dead, and a ReadyAt no
+    /// later than one longest DT-11 interval after the root's elapsed time.
+    /// </summary>
     internal static void Validate(FoundationSession.RunPublication root, State state)
     {
+        ArgumentNullException.ThrowIfNull(argument: root);
+        ArgumentNullException.ThrowIfNull(argument: state);
         var ids = new HashSet<string>(comparer: StringComparer.Ordinal);
         RunCamp.Require(valid: state.Slots.All(predicate: slot => RunCamp.ValidId(id: slot.Id) && ids.Add(item: slot.Id)
                 && root.Camp.Sites.Structures.Any(predicate: structure =>
                         StringComparer.Ordinal.Equals(x: structure.Id, y: slot.StructureId))
                 && slot.ReadyAt >= 0 && (slot.TargetId is null || RunCamp.ValidId(id: slot.TargetId))),
                 problem: "GUARD");
+        decimal latest = root.ElapsedMilliseconds + root.Definitions.Camp.Guards.Profiles.Max(selector: profile =>
+                profile.IntervalMilliseconds);
+        RunCamp.Require(valid: state.Slots.All(predicate: slot => slot.ReadyAt <= latest
+                && (slot.TargetId is null || root.Population.Survivors.Any(predicate: survivor => survivor.Hostile
+                        && StringComparer.Ordinal.Equals(x: survivor.Id, y: slot.TargetId)))),
+                problem: "GUARD_SLOT_SOURCE");
+    }
+
+    /// <summary>
+    /// Is true when a structure source ID names a guard slot that the camp structure can host: a valid ID that splits
+    /// at its last dot into a structure ID and a socket ID, where the structure is a Tower and the socket a DT-11
+    /// tower socket of any tier, or the structure is Main and the socket a DT-11 main attachment. Validity depends on
+    /// the structure record, which persists through destruction, so in-flight arrows and old kills stay valid after
+    /// the tower falls. It never throws.
+    /// </summary>
+    internal static bool ValidSource(FoundationSession.RunPublication root, string sourceId)
+    {
+        if (root is null || sourceId is null || !RunCamp.ValidId(id: sourceId))
+        {
+            return false;
+        }
+
+        int dot = sourceId.LastIndexOf(value: '.');
+        if (dot <= 0 || dot == sourceId.Length - 1)
+        {
+            return false;
+        }
+
+        string socket = sourceId[(dot + 1)..];
+        RunCampDefinitions.GuardSettings guards = root.Definitions.Camp.Guards;
+        return RunCampSites.Find(state: root.Camp.Sites, id: sourceId[..dot])?.Kind switch
+        {
+            RunCampSites.SiteKind.Tower => guards.Sockets.Values.Any(predicate: row => row.Any(predicate: item =>
+                    StringComparer.Ordinal.Equals(x: item.Id, y: socket))),
+            RunCampSites.SiteKind.Main => guards.MainAttachments.Attachments.Any(predicate: item =>
+                    StringComparer.Ordinal.Equals(x: item.Id, y: socket)),
+            _ => false,
+        };
     }
 
     internal static ImmutableArray<GuardRow> Rows(FoundationSession.RunPublication root)

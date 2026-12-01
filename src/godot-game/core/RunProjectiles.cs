@@ -359,12 +359,16 @@ internal static class RunProjectiles
     {
         internal Impact(Contact contact, decimal damage, RunDamage.Hit? hit = null)
                 : this(arrowId: contact.Arrow.Id, targetId: contact.TargetId, kind: contact.Kind, at: contact.At,
-                        damage: damage, hit: hit)
+                        damage: damage, hit: hit, sourceId: contact.Arrow.SourceId,
+                        sourceKind: contact.Arrow.SourceKind)
         {
         }
 
-        internal Impact(long arrowId, string targetId, Kind kind, decimal at, decimal damage, RunDamage.Hit? hit)
+        internal Impact(long arrowId, string targetId, Kind kind, decimal at, decimal damage, RunDamage.Hit? hit,
+                string sourceId, RunDamage.SourceKind sourceKind)
         {
+            SourceId = sourceId;
+            SourceKind = sourceKind;
             ArrowId = arrowId;
             TargetId = targetId;
             Kind = kind;
@@ -374,6 +378,16 @@ internal static class RunProjectiles
         }
 
         internal long ArrowId { get; }
+
+        /// <summary>
+        /// Gets the source of the spent arrow (a survivor ID or a guard slot ID); the arrow leaves combat before the
+        /// camp tick, so the impact itself names its source.
+        /// </summary>
+        internal string SourceId { get; }
+
+        /// <summary>Gets whether <see cref="SourceId"/> names a survivor or a structural guard slot.</summary>
+        internal RunDamage.SourceKind SourceKind { get; }
+
         internal string TargetId { get; }
         internal Kind Kind { get; }
         internal decimal At { get; }
