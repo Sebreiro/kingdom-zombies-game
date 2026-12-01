@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 25
+open_count: 26
 waived_count: 0
 fixed_count: 26
-total_count: 51
-last_updated: 2026-12-01T16:14:59.471Z
+total_count: 52
+last_updated: 2026-12-01T16:46:48.571Z
 ---
 
 # Broken Windows Ledger
@@ -66,6 +66,7 @@ last_updated: 2026-12-01T16:14:59.471Z
 | 49 | 07 | deviation | src/godot-game/tests/verification/Phase07WildlifeTests.cs |  | 07-12: tdd=true Tasks 2 and 3 committed their tests with the implementation (no separate RED commit; the hooked strict build rejects tests that do not compile); MintStacks mints before drawing X, so an overflow-skipped addition consumes no wildlife draw; the animal arrow box (±250 x 1 000 subunits) is assumed from the character box because DT-08 authors no animal size. | open |  | 2026-12-01T15:39:02.876Z |  |
 | 50 | 07 | stub | src/godot-game/game/foundation/FoundationCampWindow.cs |  | 07-13: FoundationCampWindow.DrawContent draws only the camp.pending.opening line; the People and Food sales arms belong to 07-18 and the Main building arm to 07-24 (frame, header, capture and focus order delivered here). | open |  | 2026-12-01T16:14:59.089Z |  |
 | 51 | 07 | deviation | src/godot-game/tests/scenarios/phase06-drivers.test.cjs |  | 07-13: CampHeader_RightAligned_UsesFlowWidth accepts Model.Layout( (FoundationCampWindow aliases Model = FoundationCampInteraction) besides the literal FoundationCampInteraction.Layout(, so the Task 2 file was not edited in Task 4; the alias line is pinned too. | open |  | 2026-12-01T16:14:59.471Z |  |
+| 52 | 07 | deviation | src/godot-game/tests/verification/Phase07RolesTests.cs |  | 07-14: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-13. | open |  | 2026-12-01T16:46:48.571Z |  |
 
 ````json
 [
@@ -729,6 +730,19 @@ last_updated: 2026-12-01T16:14:59.471Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T16:14:59.471Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 52,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/tests/verification/Phase07RolesTests.cs",
+    "line": null,
+    "description": "07-14: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-13.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T16:46:48.571Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
