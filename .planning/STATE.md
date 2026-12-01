@@ -4,18 +4,18 @@ milestone: v0.1
 milestone_name: Complete playable LAN campaign
 current_phase: 07
 current_phase_name: Camp economy and development
-current_plan: 15 (07-01 to 07-14 complete; 07-15 next)
+current_plan: 16 (07-01 to 07-15 complete; 07-16 next)
 status: executing
-stopped_at: 07-15 executed (4 tasks, SUMMARY committed); stopped for the orchestrator by outline deviation 3
-last_updated: "2026-12-01T17:31:55.277Z"
+stopped_at: Completed 07-15-PLAN.md (orchestrator-authorized test fix 535bb6f; --pr 63d7b560 exit 0)
+last_updated: "2026-12-01T17:42:52.856Z"
 last_activity: 2026-12-01
-last_activity_desc: Executed 07-14 (roles, cargo-first job change, waiting for equipment and basic guarding)
-state_head: 80879cb5d2a23056a6384daee3ad39a466560144
+last_activity_desc: Executed 07-15 (NPC meals, arrow refill and fallback, food and arrow restocking, equipment upgrades)
+state_head: 535bb6fbe6e808ebd01f9502fb36ae78dce159f9
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 124
-  completed_plans: 106
+  completed_plans: 107
   percent: 50
 ---
 
@@ -34,10 +34,10 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 ## Current Position
 
 Phase: 07 (Camp economy and development) — EXECUTING
-Current Plan: 15 (07-01 to 07-14 complete; 07-15 next)
+Current Plan: 16 (07-01 to 07-15 complete; 07-16 next)
 Total Plans in Phase: 32
-Status: 07-14 complete on feature/07-camp-economy-and-development (7a22c75); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev; next action: 07-15
-Last activity: 2026-12-01 — 07-14 roles: an accepted camp-role change marks the survivor (people JobChanges, PEOPLE_JOB_CHANGE) and Roles deposits its collected cargo and obsolete role gear at the stash before any new duty (cargo first, ascending ID, identities, conditions and nesting kept); missing data-derived essentials the stash cannot supply give WaitingForEquipment (TargetId null) and Roles yields to Equipment when it can; warriors guard the nearest completed living camp wall site or the refuge, re-target on destruction and close on local hostiles to weapon reach (archers stand); E061-E067 pass; `--pr` c6317484 passed 4/4 (496 tests). Earlier: 07-13 camp window: E at the main building opens FoundationCampWindow (the WorkspaceInput slot, single camp scope requester) on Stash with the stash preselected, in the delivered frame (24, 112, 1232, 528) with four measured tabs and Close camp in the Stash header row; engine-free FoundationCampInteraction holds all view state; shared FoundationCampLayout; HUD capture reason, main-building hint and campWindow frames; E156 and E168 pass; `--pr` 137a8e45 passed 4/4 (470 tests) and phase06.headless c9a5d26f passed 6/6 with the updated drivers. Earlier: 07-12 persistent daily wildlife: authored camps admit 2 rabbits and 1 deer per zone each dawn within the living cap of 24, each animal owning real IT-10 meat in a hidden AnimalBody location; friendly arrows hit animals (Kind.Wildlife), a dead animal's meat moves once to a lootable carcass pile, and animals flee camp characters within 8 u; E040-E046 pass; `--pr` 554284d0 passed 4/4 (458 tests) and phase06.headless afbebe41 passed 6/6. Earlier: 07-11 camp DEBUG fixtures: camp, camp-breach and camp-portal start the authored camp with stationary melee and ranged stand-ins at content-derived positions; fixture-structure-attack fires one production hostile arrow at a living defense; `--pr` 2971d9ea passed 4/4 (439 tests) and phase06.headless 921b7b7b passed 6/6. Earlier: 07-10 camp NPC movement and safety: portal barrier collision, DT-07 dispatcher, flee/defend/retreat with committed interruption events and the post-tick action phase; `--pr` feb39154 passed 4/4 (397 tests) and phase06.headless 29832d31 passed 6/6. Earlier: 07-05 camp wire contract: protocol 3, eight camp kinds and camp-view, Clock plus seven public camp collections, private reach-gated camp scope via RequestRunCamp; `--pr` 874cf11a passed 4/4 and phase06.headless bab7f277 passed 6/6. (07-01 Step 0 baseline `--pr` d9838c4d passed 4/4 with no failures.)
+Status: 07-15 complete on feature/07-camp-economy-and-development (535bb6f); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev; next action: 07-16
+Last activity: 2026-12-01 — 07-15 NPC upkeep: hungry NPCs eat real food with the 6 s NPC cooldown on FoodAvailableAt; RunCombatRefill refills an empty arrow hand and falls back to melee or fists in a fight (stow or drop pile); calm NPCs at the stash top up 3 food and their role arrows; RunCampEquipment acquires missing essentials at once and upgrades every 20 s with container-preserving swaps; E068-E081 pass; the orchestrator-authorized test-only fix 535bb6f isolated five earlier Roles/Safety methods from upkeep (outline deviation 3); `--pr` 63d7b560 passed 4/4. Earlier: 07-14 roles: an accepted camp-role change marks the survivor (people JobChanges, PEOPLE_JOB_CHANGE) and Roles deposits its collected cargo and obsolete role gear at the stash before any new duty (cargo first, ascending ID, identities, conditions and nesting kept); missing data-derived essentials the stash cannot supply give WaitingForEquipment (TargetId null) and Roles yields to Equipment when it can; warriors guard the nearest completed living camp wall site or the refuge, re-target on destruction and close on local hostiles to weapon reach (archers stand); E061-E067 pass; `--pr` c6317484 passed 4/4 (496 tests). Earlier: 07-13 camp window: E at the main building opens FoundationCampWindow (the WorkspaceInput slot, single camp scope requester) on Stash with the stash preselected, in the delivered frame (24, 112, 1232, 528) with four measured tabs and Close camp in the Stash header row; engine-free FoundationCampInteraction holds all view state; shared FoundationCampLayout; HUD capture reason, main-building hint and campWindow frames; E156 and E168 pass; `--pr` 137a8e45 passed 4/4 (470 tests) and phase06.headless c9a5d26f passed 6/6 with the updated drivers. Earlier: 07-12 persistent daily wildlife: authored camps admit 2 rabbits and 1 deer per zone each dawn within the living cap of 24, each animal owning real IT-10 meat in a hidden AnimalBody location; friendly arrows hit animals (Kind.Wildlife), a dead animal's meat moves once to a lootable carcass pile, and animals flee camp characters within 8 u; E040-E046 pass; `--pr` 554284d0 passed 4/4 (458 tests) and phase06.headless afbebe41 passed 6/6. Earlier: 07-11 camp DEBUG fixtures: camp, camp-breach and camp-portal start the authored camp with stationary melee and ranged stand-ins at content-derived positions; fixture-structure-attack fires one production hostile arrow at a living defense; `--pr` 2971d9ea passed 4/4 (439 tests) and phase06.headless 921b7b7b passed 6/6. Earlier: 07-10 camp NPC movement and safety: portal barrier collision, DT-07 dispatcher, flee/defend/retreat with committed interruption events and the post-tick action phase; `--pr` feb39154 passed 4/4 (397 tests) and phase06.headless 29832d31 passed 6/6. Earlier: 07-05 camp wire contract: protocol 3, eight camp kinds and camp-view, Clock plus seven public camp collections, private reach-gated camp scope via RequestRunCamp; `--pr` 874cf11a passed 4/4 and phase06.headless bab7f277 passed 6/6. (07-01 Step 0 baseline `--pr` d9838c4d passed 4/4 with no failures.)
 
 Progress: [█████░░░░░] 50%
 
@@ -275,6 +275,11 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 07]: 07-14: a pending job change is the people-state marker JobChanges (ordinal survivor IDs), written only by the accepted ChangeRole commit and cleared only by Roles.Act; Survivor.Role stays the single role authority (B-10)
 - [Phase 07]: 07-14: a completed deposit turns the record Idle in the same Step, so Depositing is published only while a deposit cannot complete; Returning, Depositing, WaitingForEquipment and Idle carry TargetId null and Guarding carries a camp wall site ID or null for the refuge
 - [Phase 07]: 07-14: outside a pending change Roles claims only Idle, WaitingForEquipment and Guarding records and yields to 07-15's Equipment hook when the stash can supply every missing essential group
+- [Phase 07]: 07-15: Survivor.FoodAvailableAt stays the single food-cooldown authority; NPC meals pass the DT-08 6 000 ms through RunFood.Prepare, controlled meals keep 2 000 ms
+- [Phase 07]: 07-15: the calm rule reuses RestStartedAt and FlinchAt (5 s each); top-ups serve any calm NPC at the stash
+- [Phase 07]: 07-15: a RestockingArrows trip starts only for a bow-role NPC that carries a usable bow; a missing bow stays with Roles (Waiting) or the Equipment acquisition
+- [Phase 07]: 07-15: Upkeep.Equipment claims only Idle, WaitingForEquipment, Guarding and CollectingEquipment records, so it never interrupts a work duty
+- [Phase 07]: 07-15: earlier Roles/Safety tests are isolated from upkeep test-side (NoUpgrades, NoFood, SeedWorker replaces rows); the weaponless nightfall warrior asserts the CollectingEquipment acquisition trip
 
 ### Pending Todos
 
@@ -303,7 +308,6 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 - [Phase 3 diagnostics] The completion CLI reports six supposed missing file references in 03-01-SUMMARY: four are executable command strings, and two are phase-relative `tdd/03-01-task*-red.json` paths. Both actual phase-local RED files exist. Independent verification checked the real artifacts and source links; the generic summary-path diagnostic remains disclosed without changing immutable summary metadata.
 - 06-26 complete: the phase-end run `85473c2c` on the reviewed `71fe736` passed 155 of 164; the 9 others are specifically blocked (D-46 and the eight deferred Phase 4 recipe cases). The creator accepted all 31 judgment items and recorded D-50. Open but not blocking: GR-01 gate hardening and the other items carried in [06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md). Next: phase 6 verification re-run.
 - 07-09 --pr 11b0e347 basic.pure 361/363: Phase07CampSeamTests CampSeam_EveryPublication_CarriesTheCamp (line 28) and CampSeam_MalformedCampData_RejectsAtomically (null PhaseEndsAt now valid) contradict the live clock; 07-09 may not edit that file; orchestrator decision / 07-26 hand-off (WINDOWS 45)
-- 07-15 stopped for the orchestrator (outline deviation 3): check.cjs --pr basic.pure fails 5 earlier-plan Tier-1 methods only because NPCs now restock and fetch gear by design (Phase07SafetyTests.Warriors_DangerAndNightfall_KeepCombatDuty; Phase07RolesTests.Waiting_EmptyStash_KeepsRoleAndWaits, Phase07_E063_EmptyCargoGearStashAndWallsStayValid, RolesTracer_NothingToDeposit_ClearsTheMarker, Engage_BlockedOrCivilian_NeverCloses); see 07-15-SUMMARY.md
 
 ### Quick Tasks Completed
 
@@ -335,9 +339,9 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-12-01T17:31:54.206Z
-Stopped at: 07-15 executed (4 tasks, SUMMARY committed); stopped for the orchestrator by outline deviation 3
-Resume file: .planning/phases/07-camp-economy-and-development/07-15-SUMMARY.md
+Last session: 2026-12-01T17:42:15.297Z
+Stopped at: Completed 07-15-PLAN.md (orchestrator-authorized test fix 535bb6f; --pr 63d7b560 exit 0)
+Resume file: None
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
 

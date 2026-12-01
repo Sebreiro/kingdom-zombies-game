@@ -165,8 +165,8 @@ Source: Spec §§6.4, 7.1–7.3; A-06, A-10–A-16, A-26, A-28.
 - [ ] **NPC-01**: Players can buy recruits only at the main building, receiving the basic outfit without replenishing money, food, weapons, or starting supplies.
 - [ ] **NPC-02**: Recruitment obeys separate fireside and total-population limits, completed-tier capacity, and non-destructive temporary-control overflow rules.
 - [x] **NPC-03**: Players can assign gatherer, hunter, melee-warrior, and warrior-archer roles to living uncontrolled NPCs returned to the main building, with specified costs, same-role behavior, cargo/obsolete-gear deposit before new duties, and visible missing-equipment waiting.
-- [ ] **NPC-04**: NPCs safely acquire and upgrade real equipment from the stash while preserving replaced gear and container contents.
-- [ ] **NPC-05**: NPCs restock actual food/ammunition and safely stow or drop unusable gear without creating or deleting items.
+- [x] **NPC-04**: NPCs safely acquire and upgrade real equipment from the stash while preserving replaced gear and container contents.
+- [x] **NPC-05**: NPCs restock actual food/ammunition and safely stow or drop unusable gear without creating or deleting items.
 - [ ] **NPC-06**: Every civilian job may work outside camp in reachable, zombie-clear daylight territory; civilians abandon unsafe work and flee with cargo, fight only when escape is blocked, and retreat from exterior work at night.
 - [ ] **NPC-07**: Unassigned workers alone automatically select and perform shared paid construction, repair, and clearing under configured priorities; replacement builders preserve the same payment and completed progress.
 - [ ] **NPC-08**: Eligible non-busy ordinary NPCs can reserve, collect, and deliver loot within capacity while retaining their role; carrier death leaves cargo on the carrier's corpse.
@@ -452,8 +452,8 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | NPC-01 | Phase 7 | Pending |
 | NPC-02 | Phase 7 | Pending |
 | NPC-03 | Phase 7 | Complete |
-| NPC-04 | Phase 7 | Pending |
-| NPC-05 | Phase 7 | Pending |
+| NPC-04 | Phase 7 | Complete |
+| NPC-05 | Phase 7 | Complete |
 | NPC-06 | Phase 7 | Pending |
 | NPC-07 | Phase 7 | Pending |
 | NPC-08 | Phase 7 | Pending |

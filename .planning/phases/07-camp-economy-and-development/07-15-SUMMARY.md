@@ -49,7 +49,7 @@ key-decisions:
   - "Upkeep.Equipment claims only Idle, WaitingForEquipment, Guarding and CollectingEquipment records, so it never interrupts a work duty"
   - "An at-stash equipment decision holds position (TargetX null); a decision is also made at the stash when carried broken gear needs depositing"
 
-requirements-completed: []
+requirements-completed: [NPC-04, NPC-05]
 
 coverage:
   - id: D1
@@ -87,14 +87,14 @@ coverage:
 
 duration: 41min
 completed: 2026-12-01
-status: blocked
+status: complete
 ---
 
 # Phase 7 Plan 15: NPC Food, Arrows and Gear Upkeep Summary
 
 **Camp NPCs now look after themselves with real items. A hungry NPC (Health at most 60 % or Stamina at most 30 %) eats its carried food where it stands, with the 6 s NPC cooldown written to the same `FoodAvailableAt` the player's 2 s meal uses, and walks to the stash for food when it carries none. A calm NPC at the stash keeps 3 food items and its role's 30 or 60 arrows. An empty arrow hand beside a held bow refills from carried arrows every Step. In a fight, an NPC whose loadout cannot attack switches to its best carried melee weapon or fists, stowing the unusable item first or dropping it into a persistent loot pile. NPCs fetch missing role weapons at once and upgrade weapons, protection and storage at most every 20 s outside danger. Replaced and broken gear goes back to the stash with every container descendant, and nothing is created or deleted.**
 
-## STOP FOR THE ORCHESTRATOR: outline deviation 3
+## Outline deviation 3 (resolved: see "Orchestrator-authorized fix" at the end)
 
 `check.cjs --pr` fails `basic.pure` with exactly five earlier-plan Tier-1 methods (list below). Each fails only because NPCs now restock or fetch gear by design. Per the plan's verification rule, this blocks the plan: these methods are not a pass, and the plan stops here. No other plan's test class was edited. The common cause is 07-14's `Phase07RolesTests.Camp()` fixture, which moves the stash anchor onto the start position (−8 000) shared by every NPC. Every NPC therefore stands at the stash: it takes stash backpacks and belts in its first Step, and after 5 s of calm it is topped up with food and, for bow roles, arrows. The 07-10 warrior case is the one the plan predicted.
 
@@ -285,3 +285,27 @@ node src/godot-game/tools/game-tests/edge-check.cjs 7
 ## Self-Check: PASSED
 
 All six created files exist. Commits 1b2b914, d8acd32, 44bf91d and 41f61ed are ancestors of HEAD. The plan is complete in code and tests, but it is stopped for the orchestrator by outline deviation 3. `requirements-completed` stays empty until the orchestrator resolves the five methods.
+
+## Orchestrator-authorized fix
+
+The orchestrator authorized a scoped, test-only fix for outline deviation 3. Under 07-26's move rules, only `Phase07RolesTests.cs` and `Phase07SafetyTests.cs` changed, and no production code changed. Commit 535bb6f (`test(07-15): isolate roles and safety tests from NPC upkeep`).
+
+| Method | Resolution |
+|---|---|
+| `Phase07RolesTests.RolesTracer_NothingToDeposit_ClearsTheMarker` | Isolated. The new `NoUpgrades` helper withdraws the stash's body gear (protection and storage), so the gatherer at the stash has no upgrade to take. The claim (marker cleared in one Step, no record, nothing moved) is unchanged. |
+| `Phase07RolesTests.Phase07_E063_EmptyCargoGearStashAndWallsStayValid` | Isolated. `NoUpgrades` runs in the main case and in its `EmptyStashWaitsWithoutCreating` and `VanishedCargoIsDropped` helpers. After the first fix, these helpers failed the same way: the other NPCs at the stash took its backpack and belt. The stash-unchanged checks still compare the remaining stash. |
+| `Phase07RolesTests.Waiting_EmptyStash_KeepsRoleAndWaits` | Isolated. The new `NoFood` helper withdraws the stash food. The waiting hunter carries its full `HunterArrowReserve` of arrows, so no calm top-up applies. The stash arrows, the hunter's carried items, the item count and `NextItemId` are still pinned. A new check pins the hunter's missing group to the bow alone (`[["IT-07"]]`). |
+| `Phase07RolesTests.Engage_BlockedOrCivilian_NeverCloses` | `Phase07SafetyTests.SeedWorker` now replaces the survivor's existing activity row instead of appending a duplicate, which was the `RUN_SNAPSHOT_CAMP_ACTIVITY` rejection. |
+| `Phase07SafetyTests.Warriors_DangerAndNightfall_KeepCombatDuty` | Asserts the final behavior. In this scenario a weaponless melee warrior does not stay Idle: Roles yields when the stash has clubs, and a club in hand would make Roles send it to guard. After the nightfall stop, the record is `CollectingEquipment` with `TargetId` `foundation.stash` and `Reason` null, so it is an equipment trip and not a nightfall return. Intent −1 toward the stash. The cargo, the empty reservations and the nightfall event are still pinned. The day/danger half is unchanged. |
+
+Every test method and every `Phase07_E###` method keeps its name and its claim. Each class's assertion count went up: three new assertions in the warrior case and one in the waiting case.
+
+Verification (the test DLL ran with `PHASE1_ROOT` set):
+
+- Strict build: `266e914e-9757-46e2-a69f-6059496b919e`, PASS.
+- Phase07RolesTests: 26/26.
+- Phase07SafetyTests: 22/22.
+- Phase07MovementTests: 12/12. This class also calls `SeedWorker`.
+- `node src/godot-game/tools/game-tests/check.cjs --pr` on the clean tree at 535bb6f: `63d7b560-4f30-4ab3-91cb-ae40401e966b`. Exit 0, PASS 4/4 (basic.strict-build, basic.repository, basic.pure and basic.headless).
+
+07-15 is complete. `requirements-completed` is NPC-04 and NPC-05, the requirements this plan owns. The STATE blocker is cleared.
