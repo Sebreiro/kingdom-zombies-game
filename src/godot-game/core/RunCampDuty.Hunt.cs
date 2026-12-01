@@ -55,12 +55,12 @@ internal static partial class RunCampDuty
         /// Shoots in the post-tick action phase: each living, unleased ordinary survivor in ordinal order that is
         /// Hunting at Stage 1 within its stance, not threatened and without an arrow of its own in flight turns toward
         /// its living target and fires at the centre of the target's contact box through RunCombat.Prepare. A refused
-        /// shot keeps only the turn; the arrow resolves in the next Step's sweep.
+        /// shot keeps only the turn; the arrow resolves in the next Step's sweep. A zero-length Step shoots nothing.
         /// </summary>
         internal static RunCamp.Bundle Act(FoundationSession.RunPublication root, RunCamp.Interval interval)
         {
             ArgumentNullException.ThrowIfNull(argument: interval);
-            if (!RunCampTerritory.Authored(state: root.Camp.Territory))
+            if (!RunCampTerritory.Authored(state: root.Camp.Territory) || interval.Now <= interval.Previous)
             {
                 return RunCampPolicy.Of(root: root);
             }
