@@ -133,14 +133,31 @@ internal static partial class RunCampDuty
                 }
             }
 
-            /// <summary>Picks the nearest permitted plant with stock that fits; ties by ordinal ID.</summary>
+            /// <summary>
+            /// Picks the nearest open, permitted plant that fits, ties by ordinal ID. A plant is open when its stock
+            /// minus the other gatherers already targeting it is above 0; earlier survivors in ordinal ID order have
+            /// already written their targets into the bundle, so a lower ID claims first.
+            /// </summary>
             private RunCampResources.Plant? Choose()
             {
                 return _bundle.Camp.Resources.Plants
-                        .Where(predicate: plant => plant.Stock > 0)
+                        .Where(predicate: plant => plant.Stock - Claims(plantId: plant.Id) > 0)
                         .OrderBy(keySelector: plant => Math.Abs(value: plant.X - _x))
                         .ThenBy(keySelector: plant => plant.Id, comparer: StringComparer.Ordinal)
                         .FirstOrDefault(predicate: plant => Fits(food: plant.Food) && Allowed(targetX: plant.X));
+            }
+
+            /// <summary>Counts the other survivors whose activity is Gathering at the plant.</summary>
+            private int Claims(string plantId)
+            {
+                return _bundle.Camp.People.Activities.Count(predicate: row => Claimed(row: row, plantId: plantId));
+            }
+
+            private bool Claimed(RunCampPeople.Activity row, string plantId)
+            {
+                return row.Kind == RunCampPeople.ActivityKind.Gathering
+                        && !StringComparer.Ordinal.Equals(x: row.SurvivorId, y: _survivor.Id)
+                        && StringComparer.Ordinal.Equals(x: row.TargetId, y: plantId);
             }
 
             /// <summary>Is true when one unit of the food fits the survivor's carried storage now.</summary>

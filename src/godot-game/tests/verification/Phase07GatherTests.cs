@@ -228,6 +228,227 @@ public sealed class Phase07GatherTests
         DangerDiscardsProgress();
     }
 
+    /// <summary>E027: collection touches only the worked plant and own storage; reach and refills are exact.</summary>
+    [Fact]
+    public void Phase07_E027_NeighbouringPlantsAndReachStayDistinct()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        Gatherer(session: session, survivorId: Third, x: 16_000);
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+        Working(session: session, survivorId: Third, plantId: RightFruit, workMilliseconds: 0);
+        RunInventory before = session.Inventory;
+        session.Step(elapsedMilliseconds: 3000);
+        (Carried(session: session, food: Berry), Carried(session: session, food: Fruit)).ShouldBe(expected: (1, 0));
+        (Carried(session: session, food: Berry, survivorId: Third), Carried(session: session, food: Fruit,
+                survivorId: Third)).ShouldBe(expected: (0, 1));
+        Plants(session: session).ShouldBe(expected: [.. _opening.Select(selector: row => row.id is RightBerry
+                or RightFruit ? row with { stock = row.stock - 1 } : row)]);
+        Untouched(before: before, after: session.Inventory, gatherers: [Worker, Third]);
+        int berries = StashStock(session: session, food: Berry);
+        int fruit = StashStock(session: session, food: Fruit);
+        Barren(session: session);
+        for (int step = 0; step < 8; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        (StashStock(session: session, food: Berry), StashStock(session: session, food: Fruit))
+                .ShouldBe(expected: (berries + 1, fruit + 1));
+        (Carried(session: session, food: Berry), Carried(session: session, food: Fruit, survivorId: Third))
+                .ShouldBe(expected: (0, 0));
+        ReachIsInclusive();
+        FoundationSession dawn = Opened();
+        dawn.Step(elapsedMilliseconds: 899_000);
+        Stocks(session: dawn, edits: new Dictionary<string, int>(comparer: StringComparer.Ordinal)
+        {
+            [RightBerry] = 3,
+            [RightFruit] = 2,
+        });
+        dawn.Step(elapsedMilliseconds: 1000);
+        (Stock(session: dawn, plantId: RightBerry), Stock(session: dawn, plantId: RightFruit))
+                .ShouldBe(expected: (8, 6));
+    }
+
+    /// <summary>E028: empty stock, storage and cargo produce nothing; plain sessions grow no plants.</summary>
+    [Fact]
+    public void Phase07_E028_EmptyStockAndStorageYieldNothing()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        Stocks(session: session, edits: new Dictionary<string, int>(comparer: StringComparer.Ordinal)
+        {
+            [RightBerry] = 0,
+        });
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+        long next = session.Inventory.NextItemId;
+        session.Step(elapsedMilliseconds: 9000);
+        session.Inventory.NextItemId.ShouldBe(expected: next);
+        ExpectActivity(session: session, kind: "Gathering", target: RightFruit, intent: 1);
+        EmptyPlantsEndTheTrip(cargo: true, kind: "Delivering");
+        EmptyPlantsEndTheTrip(cargo: false, kind: "Idle");
+        NoRoomTargetsNothing();
+        EmptyDeliveryKeepsTheStash();
+        FoundationSession full = Opened();
+        full.Step(elapsedMilliseconds: 899_000);
+        full.Step(elapsedMilliseconds: 1000);
+        Plants(session: full).ShouldBe(expected: _opening);
+        Resources(session: full).PlantDay.ShouldBe(expected: 2);
+        PlainSessionsGrowNothing();
+    }
+
+    /// <summary>E029: the dawn refill precedes collection, which precedes decisions; ties and claims use IDs.</summary>
+    [Fact]
+    public void Phase07_E029_RefillPrecedesCollectionAndTiesUseIds()
+    {
+        FoundationSession across = Dawning();
+        across.Step(elapsedMilliseconds: 2000);
+        FoundationSession split = Dawning();
+        split.Step(elapsedMilliseconds: 1000);
+        split.Step(elapsedMilliseconds: 1000);
+        foreach (FoundationSession session in new[] { across, split })
+        {
+            (Stock(session: session, plantId: RightBerry), Carried(session: session, food: Berry)).ShouldBe(
+                    expected: (7, 1));
+            Resources(session: session).Harvests.Single().WorkMilliseconds.ShouldBe(expected: 1500m);
+        }
+
+        Resources(session: across).Plants.ShouldBe(expected: Resources(session: split).Plants);
+        Resources(session: across).Harvests.ShouldBe(expected: Resources(session: split).Harvests);
+        across.Inventory.Items.ShouldBe(expected: split.Inventory.Items);
+        FoundationSession early = Dawning();
+        early.Step(elapsedMilliseconds: 500);
+        (Stock(session: early, plantId: RightBerry), Carried(session: early, food: Berry)).ShouldBe(expected: (2, 1));
+        Resources(session: early).Harvests.ShouldBeEmpty();
+        early.Step(elapsedMilliseconds: 1500);
+        Stock(session: early, plantId: RightBerry).ShouldBe(expected: 8);
+        Resources(session: early).Harvests.Single().WorkMilliseconds.ShouldBe(expected: 1500m);
+        FoundationSession tie = Opened();
+        Gatherer(session: tie, survivorId: Worker, x: 0);
+        tie.Step(elapsedMilliseconds: 0);
+        ExpectActivity(session: tie, kind: "Gathering", target: LeftBerry, intent: -1);
+        FoundationSession order = Opened();
+        Gatherer(session: order, survivorId: Worker, x: 10_000);
+        Gatherer(session: order, survivorId: Third, x: 10_000);
+        Stocks(session: order, edits: new Dictionary<string, int>(comparer: StringComparer.Ordinal)
+        {
+            [RightBerry] = 1,
+        });
+        order.Step(elapsedMilliseconds: 0);
+        ExpectActivity(session: order, kind: "Gathering", target: RightBerry, intent: 0);
+        ExpectActivity(session: order, kind: "Gathering", target: RightFruit, intent: 1, survivorId: Third);
+        DeliveryAscendsById();
+    }
+
+    /// <summary>E032: simultaneous completions, spreading claims and lease races never duplicate food.</summary>
+    [Fact]
+    public void Phase07_E032_ConcurrentGatherersCollectOnce()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        Gatherer(session: session, survivorId: Third, x: 10_000);
+        Stocks(session: session, edits: new Dictionary<string, int>(comparer: StringComparer.Ordinal)
+        {
+            [RightBerry] = 1,
+        });
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 2000);
+        Working(session: session, survivorId: Third, plantId: RightBerry, workMilliseconds: 2000);
+        session.Step(elapsedMilliseconds: 1000);
+        (Carried(session: session, food: Berry), Carried(session: session, food: Berry, survivorId: Third))
+                .ShouldBe(expected: (1, 0));
+        Stock(session: session, plantId: RightBerry).ShouldBe(expected: 0);
+        Resources(session: session).Harvests.ShouldBeEmpty();
+        FoundationSession spread = Opened();
+        Gatherer(session: spread, survivorId: Worker, x: 10_000);
+        Gatherer(session: spread, survivorId: Third, x: 10_000);
+        Gatherer(session: spread, survivorId: Fourth, x: 10_000);
+        Stocks(session: spread, edits: new Dictionary<string, int>(comparer: StringComparer.Ordinal)
+        {
+            [RightBerry] = 2,
+        });
+        spread.Step(elapsedMilliseconds: 0);
+        ExpectActivity(session: spread, kind: "Gathering", target: RightBerry, intent: 0);
+        ExpectActivity(session: spread, kind: "Gathering", target: RightBerry, intent: 0, survivorId: Third);
+        ExpectActivity(session: spread, kind: "Gathering", target: RightFruit, intent: 1, survivorId: Fourth);
+        LeaseRace(work: 1000, collected: 0);
+        LeaseRace(work: 2000, collected: 1);
+    }
+
+    /// <summary>AC-04 for real gathering: danger near a target, the night rule and interior night work.</summary>
+    [Fact]
+    public void GatherPermit_RealGathering_FollowsNightAndDanger()
+    {
+        foreach ((long threat, string target, int intent) in new[]
+                { (28_000L, LeftBerry, -1), (28_001L, RightFruit, 1) })
+        {
+            FoundationSession session = Opened();
+            Gatherer(session: session, survivorId: Worker, x: 12_000);
+            Stocks(session: session, edits: new Dictionary<string, int>(comparer: StringComparer.Ordinal)
+            {
+                [RightBerry] = 0,
+            });
+            Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: threat);
+            session.Step(elapsedMilliseconds: 0);
+            ExpectActivity(session: session, kind: "Gathering", target: target, intent: intent);
+        }
+
+        FoundationSession night = Opened();
+        night.Step(elapsedMilliseconds: 600_000);
+        Gatherer(session: night, survivorId: Worker, x: 10_000);
+        long cargo = night.Inventory.NextItemId;
+        Place(session: night, food: Berry, quantity: 2).ShouldBeTrue();
+        Idle(session: night, cargo: cargo);
+        for (int step = 0; step < 3; step++)
+        {
+            night.Step(elapsedMilliseconds: 99_000);
+            RunCampPeople.Activity waiting = Phase07SafetyTests.Activity(session: night);
+            (waiting.Kind, waiting.Cargo.Single()).ShouldBe(expected: (RunCampPeople.ActivityKind.Idle, cargo));
+        }
+
+        night.Step(elapsedMilliseconds: 3000);
+        Phase07CampSeamTests.Root(session: night).Camp.Clock.Night.ShouldBeFalse();
+        ExpectActivity(session: night, kind: "Delivering", target: RunWorld.StashId, intent: -1);
+        FoundationSession interior = Opened();
+        interior.Step(elapsedMilliseconds: 600_000);
+        Gatherer(session: interior, survivorId: Worker, x: 10_000);
+        Working(session: interior, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+        interior.Step(elapsedMilliseconds: 3000);
+        interior.Step(elapsedMilliseconds: 3000);
+        Phase07CampSeamTests.Root(session: interior).Camp.Clock.Night.ShouldBeTrue();
+        (Carried(session: interior, food: Berry), Stock(session: interior, plantId: RightBerry))
+                .ShouldBe(expected: (2, 6));
+        ExpectActivity(session: interior, kind: "Gathering", target: RightBerry, intent: 0);
+    }
+
+    /// <summary>The gather duty never decides another duty's record and starts no new trip at night.</summary>
+    [Fact]
+    public void GatherOwnership_ForeignActivities_StayWithTheirOwners()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 4000);
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPopulation.Survivor survivor = Phase07SafetyTests.Find(root: root, id: Worker);
+        foreach (RunCampPeople.ActivityKind kind in new[]
+                {
+                    RunCampPeople.ActivityKind.Hauling, RunCampPeople.ActivityKind.Eating,
+                    RunCampPeople.ActivityKind.Returning, RunCampPeople.ActivityKind.Fleeing,
+                    RunCampPeople.ActivityKind.Retreating,
+                })
+        {
+            RunCampDuty.Gather.Decide(context: Context(root: root, night: false), survivor: survivor,
+                    activity: Record(kind: kind)).ShouldBeNull(customMessage: kind.ToString());
+        }
+
+        RunCampDuty.Gather.Decide(context: Context(root: root, night: true), survivor: survivor,
+                activity: Record(kind: RunCampPeople.ActivityKind.Idle)).ShouldBeNull();
+        RunCampPolicy.Context daylight = Context(root: root, night: false);
+        RunCampPolicy.Outcome day = RunCampDuty.Gather.Decide(context: daylight, survivor: survivor,
+                activity: Record(kind: RunCampPeople.ActivityKind.Idle)).ShouldNotBeNull();
+        (day.Activity.Kind, day.Activity.TargetId, day.TargetX, day.ReachSubunits).ShouldBe(
+                expected: (RunCampPeople.ActivityKind.Gathering, RightBerry, (long?)10_000, 3000L));
+        day.Candidate.ShouldBeSameAs(expected: daylight.Candidate);
+    }
+
     /// <summary>Sets plant stocks through a snapshot edit; plants not named keep their stock.</summary>
     internal static void Stocks(FoundationSession session, Dictionary<string, int> edits)
     {
@@ -257,6 +478,7 @@ public sealed class Phase07GatherTests
 
     private const string Worker = Phase07SafetyTests.Worker;
     private const string Third = "survivor-03";
+    private const string Fourth = "survivor-04";
     private const string FoodPath = "content/config/food-wildlife.json";
     private const string Berry = "IT-08";
     private const string Fruit = "IT-09";
@@ -494,6 +716,240 @@ public sealed class Phase07GatherTests
             session.Step(elapsedMilliseconds: 1000);
             Resources(session: session).Harvests.ShouldBeEmpty();
         }
+    }
+
+    /// <summary>E027: a Stage-1 gatherer exactly 3 000 subunits away works; one 3 001 away walks closer.</summary>
+    private static void ReachIsInclusive()
+    {
+        foreach ((decimal x, bool works) in new[] { (7000m, true), (6999m, false) })
+        {
+            FoundationSession session = Opened();
+            Gatherer(session: session, survivorId: Worker, x: x);
+            Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+            session.Step(elapsedMilliseconds: 1000);
+            Resources(session: session).Harvests.Select(selector: row => row.WorkMilliseconds)
+                    .ShouldBe(expected: works ? [1000m] : []);
+            Phase07SafetyTests.Intent(session: session, id: Worker).ShouldBe(expected: works ? 0 : 1);
+            session.Step(elapsedMilliseconds: 1000);
+            Phase07SafetyTests.Position(session: session, id: Worker).ShouldBe(expected: works ? x : x + 3000);
+        }
+    }
+
+    /// <summary>
+    /// E028: with every plant at 0 an exhausted gatherer delivers its cargo, or ends Idle holding none; nothing is
+    /// minted.
+    /// </summary>
+    private static void EmptyPlantsEndTheTrip(bool cargo, string kind)
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        long carried = session.Inventory.NextItemId;
+        if (cargo)
+        {
+            Place(session: session, food: Berry, quantity: 1).ShouldBeTrue();
+        }
+
+        Barren(session: session);
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0,
+                cargo: cargo ? [carried] : []);
+        long next = session.Inventory.NextItemId;
+        session.Step(elapsedMilliseconds: 9000);
+        session.Inventory.NextItemId.ShouldBe(expected: next);
+        ExpectActivity(session: session, kind: kind, target: cargo ? RunWorld.StashId : null,
+                intent: cargo ? -1 : 0);
+        Plants(session: session).ShouldAllBe(elementPredicate: row => row.stock == 0);
+    }
+
+    /// <summary>E028: a gatherer with no carried room for plant food targets nothing, stock unchanged.</summary>
+    private static void NoRoomTargetsNothing()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        while (Place(session: session, food: "IT-16", quantity: 1))
+        {
+            session.Inventory.CarriedBy(survivorId: Worker).Length.ShouldBeLessThan(expected: 64);
+        }
+
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 3000);
+            Phase07CampSeamTests.Root(session: session).Camp.People.ActivityOf(survivorId: Worker).ShouldBeNull();
+            Plants(session: session).ShouldBe(expected: _opening);
+        }
+    }
+
+    /// <summary>E028: a Delivering gatherer with empty cargo at the stash leaves the stash unchanged.</summary>
+    private static void EmptyDeliveryKeepsTheStash()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 2000);
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            JsonArray activities = Phase07SafetyTests.Activities(root: root);
+            Drop(rows: activities, survivorId: Worker);
+            activities.Add(item: Phase07SafetyTests.ActivityRow(id: Worker,
+                    kind: RunCampPeople.ActivityKind.Delivering, target: RunWorld.StashId, cargo: []));
+        });
+        RunInventory.Item[] stash = Stash(session: session);
+        session.Step(elapsedMilliseconds: 1000);
+        Stash(session: session).ShouldBe(expected: stash);
+        Phase07SafetyTests.Activity(session: session).Kind.ShouldNotBe(expected: RunCampPeople.ActivityKind.Delivering);
+    }
+
+    /// <summary>E028: a plain session never grows plants, and a gatherer there never moves or mints.</summary>
+    private static void PlainSessionsGrowNothing()
+    {
+        FoundationSession plain = Phase06InventoryTests.Start();
+        Phase07SafetyTests.Seed(session: plain, edit: root =>
+        {
+            Phase07SafetyTests.Move(root: root, id: Worker, x: 10_000);
+            Phase07SafetyTests.Survivor(root: root, id: Worker)["Role"] = "gatherer";
+        });
+        long next = plain.Inventory.NextItemId;
+        foreach (long step in new[] { 0L, 900_000L, 900_001L })
+        {
+            plain.Step(elapsedMilliseconds: step);
+            Plants(session: plain).ShouldBeEmpty();
+            Resources(session: plain).PlantDay.ShouldBe(expected: 0);
+            Phase07SafetyTests.Position(session: plain, id: Worker).ShouldBe(expected: 10_000);
+            plain.Inventory.NextItemId.ShouldBe(expected: next);
+        }
+
+        Phase07CampSeamTests.Root(session: plain).Camp.Clock.Day.ShouldBe(expected: 3);
+    }
+
+    /// <summary>
+    /// E029: an authored camp without wildlife stepped to 899 000 ms with an interior gatherer at right.berry.1 holding
+    /// 2 500 ms of work against stock 3.
+    /// </summary>
+    private static FoundationSession Dawning()
+    {
+        FoundationSession session = Phase07WildlifeTests.Authored(definitions: Phase07WildlifeTests.Configured(
+                edits: Phase07WildlifeTests.Cap(cap: 0)));
+        session.Step(elapsedMilliseconds: 899_000);
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        Stocks(session: session, edits: new Dictionary<string, int>(comparer: StringComparer.Ordinal)
+        {
+            [RightBerry] = 3,
+        });
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 2500);
+        return session;
+    }
+
+    /// <summary>E029: delivery deposits cargo in ascending item ID, whatever order the cargo lists.</summary>
+    private static void DeliveryAscendsById()
+    {
+        FoundationSession session = Opened();
+        Gatherer(session: session, survivorId: Worker, x: 2000);
+        long first = session.Inventory.NextItemId;
+        Place(session: session, food: Berry, quantity: 10).ShouldBeTrue();
+        long second = session.Inventory.NextItemId;
+        Place(session: session, food: Berry, quantity: 1).ShouldBeTrue();
+        session.TryEditInventory(edit: (inventory, _, _) => inventory.Find(itemId: first) is { } item
+                ? inventory.WithItems(items: inventory.Items.Replace(oldValue: item,
+                        newValue: item with { Quantity = 1 }))
+                : null).ShouldBeTrue();
+        session.TryEditInventory(edit: (inventory, _, _) => RunStash.RemoveFromStash(inventory: inventory,
+                definitionId: Berry, quantity: 1)).ShouldBeTrue();
+        int stash = StashStock(session: session, food: Berry);
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            JsonArray activities = Phase07SafetyTests.Activities(root: root);
+            Drop(rows: activities, survivorId: Worker);
+            activities.Add(item: Phase07SafetyTests.ActivityRow(id: Worker,
+                    kind: RunCampPeople.ActivityKind.Delivering, target: RunWorld.StashId, cargo: [second, first]));
+        });
+        session.Step(elapsedMilliseconds: 1000);
+        StashStock(session: session, food: Berry).ShouldBe(expected: stash + 2);
+        session.Inventory.Find(itemId: first).ShouldBeNull();
+        RunInventory.Item kept = session.Inventory.Find(itemId: second).ShouldNotBeNull();
+        (kept.Quantity, kept.Location is RunInventory.StashCell).ShouldBe(expected: (1, true));
+    }
+
+    /// <summary>
+    /// E032: a Respawn lease of a working gatherer either precedes the completing Step (no credit, row dropped, cargo
+    /// kept) or follows it (the unit stays carried); plant stock plus gathered units is conserved.
+    /// </summary>
+    private static void LeaseRace(decimal work, int collected)
+    {
+        FoundationSession session = Phase07SafetyTests.Small(count: 2);
+        session.Step(elapsedMilliseconds: 1000);
+        Gatherer(session: session, survivorId: Worker, x: 10_000);
+        long cargo = session.Inventory.NextItemId;
+        Place(session: session, food: Berry, quantity: 2).ShouldBeTrue();
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: work, cargo: [cargo]);
+        Respawn(session: session);
+        Phase07CampSeamTests.Root(session: session).Population.FindLease(bindingId: "local").ShouldNotBeNull()
+                .SurvivorId.ShouldBe(expected: Worker);
+        (Carried(session: session, food: Berry), Stock(session: session, plantId: RightBerry))
+                .ShouldBe(expected: (2 + collected, 8 - collected));
+        session.Step(elapsedMilliseconds: 1000);
+        session.Step(elapsedMilliseconds: 3000);
+        (Carried(session: session, food: Berry), Stock(session: session, plantId: RightBerry))
+                .ShouldBe(expected: (2 + collected, 8 - collected));
+        Resources(session: session).Harvests.ShouldBeEmpty();
+        Phase07SafetyTests.Activity(session: session).Cargo.ShouldContain(expected: cargo);
+    }
+
+    /// <summary>Kills the local player's survivor and assigns its Respawn to survivor-02, the only candidate.</summary>
+    private static void Respawn(FoundationSession session)
+    {
+        RunPopulation.Survivor owner = Phase07SafetyTests.Find(root: Phase07CampSeamTests.Root(session: session),
+                id: Phase07SafetyTests.Owner);
+        Phase07SafetyTests.Threat(session: session, id: "killer", x: owner.PositionSubunitsExact + 500);
+        session.TryUpdateVitals(survivorId: Phase07SafetyTests.Owner, health: 1, stamina: 100).ShouldBeTrue();
+        session.AttackUncontrolled(survivorId: "killer", sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1000);
+        RunSuccession.View view = session.ReadSuccession(bindingId: "local").ShouldNotBeNull();
+        var request = new RunSuccession.Request(sessionId: "safety", bindingId: "local",
+                deathGeneration: view.DeathGeneration.GetValueOrDefault(), sequence: 1);
+        session.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+    }
+
+    /// <summary>Seeds an Idle record holding the cargo item for the worker.</summary>
+    private static void Idle(FoundationSession session, long cargo)
+    {
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            JsonArray activities = Phase07SafetyTests.Activities(root: root);
+            Drop(rows: activities, survivorId: Worker);
+            activities.Add(item: Phase07SafetyTests.ActivityRow(id: Worker, kind: RunCampPeople.ActivityKind.Idle,
+                    target: null, cargo: [cargo]));
+        });
+    }
+
+    /// <summary>Asserts that no item outside the gatherers' carried storage changed.</summary>
+    private static void Untouched(RunInventory before, RunInventory after, IEnumerable<string> gatherers)
+    {
+        string[] owners = [.. gatherers];
+        RunInventory.Item[] kept = [.. before.Items.Where(predicate: item => Outside(inventory: before, item: item,
+                owners: owners))];
+        after.Items.Where(predicate: item => Outside(inventory: after, item: item, owners: owners)).ShouldBe(
+                expected: kept);
+    }
+
+    private static bool Outside(RunInventory inventory, RunInventory.Item item, string[] owners)
+    {
+        return !owners.Any(predicate: owner => inventory.PathTo(itemId: item.Id)?.IsCarriedBy(survivorId: owner)
+                == true);
+    }
+
+    private static RunInventory.Item[] Stash(FoundationSession session)
+    {
+        return [.. session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell)];
+    }
+
+    private static RunCampPolicy.Context Context(FoundationSession.RunPublication root, bool night)
+    {
+        return new RunCampPolicy.Context(candidate: RunCampPolicy.Of(root: root), interval: new RunCamp.Interval(
+                previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions),
+                night: night, nightfallAt: null);
+    }
+
+    private static RunCampPeople.Activity Record(RunCampPeople.ActivityKind kind)
+    {
+        return new RunCampPeople.Activity(survivorId: Worker, kind: kind, targetId: null, stage: 0, reason: null,
+                cargo: [], decidedAt: null);
     }
 
     /// <summary>Creates carried units of the food for the worker; false when they do not fit.</summary>
