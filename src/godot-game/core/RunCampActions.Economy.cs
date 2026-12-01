@@ -102,7 +102,9 @@ internal static partial class RunCampActions
 
     /// <summary>
     /// Changes the job of a survivor who stands at the main building with the actor, charging the destination
-    /// role's price once; the current job is free and has no effect (AC-14, D-08, D-12).
+    /// role's price once; the current job is free and has no effect (AC-14, D-08, D-12). The accepted change also
+    /// marks the survivor's job change in the same commit, so that Roles deposits its cargo and obsolete role gear
+    /// before any new duty (AC-15).
     /// </summary>
     private static RunCamp.Prepared ChangeRole(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
@@ -122,8 +124,9 @@ internal static partial class RunCampActions
 
         RunPopulation.Survivor target = current.Population.Survivors.First(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: terms.Survivor));
-        RunCamp camp = current.Camp.WithEvent(kind: RunCamp.EventKind.JobAssigned, at: current.ElapsedMilliseconds,
-                subject: target.Id);
+        RunCampPeople.State people = RunCampPeople.WithJobChange(state: current.Camp.People, survivorId: target.Id);
+        RunCamp camp = current.Camp.WithPeople(people: people).WithEvent(kind: RunCamp.EventKind.JobAssigned,
+                at: current.ElapsedMilliseconds, subject: target.Id);
         RunPopulation population = current.Population.Replace(previous: target, current: target with
         {
             Role = role.Id,

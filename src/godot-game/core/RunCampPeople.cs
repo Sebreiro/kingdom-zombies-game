@@ -12,7 +12,7 @@ internal static class RunCampPeople
     internal static State Initial(RunDefinitions definitions)
     {
         return new State(nextRecruitOrdinal: checked(definitions.SurvivorCount + 1), activities: [], intents: [],
-                reservations: []);
+                reservations: [], jobChanges: []);
     }
 
     /// <summary>The people slot, last in the tick: the camp policy decides every unleased ordinary survivor.</summary>
@@ -22,9 +22,10 @@ internal static class RunCampPeople
     }
 
     /// <summary>
-    /// Publish-time reconcile: a leased survivor loses its intent and reservations but keeps its activity and cargo,
-    /// a dead survivor loses every row, vanished cargo is pruned and invalid reservations are released. The same
-    /// instance comes back when no row changes.
+    /// Publish-time reconcile: a leased survivor loses its intent and reservations but keeps its activity, cargo and
+    /// job-change marker, a dead survivor loses every row, the marker of a dead or vanished survivor is dropped,
+    /// vanished cargo is pruned and invalid reservations are released. The same instance comes back when no row
+    /// changes.
     /// </summary>
     internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
     {
@@ -46,12 +47,16 @@ internal static class RunCampPeople
         ImmutableArray<Reservation> reservations = [.. state.Reservations.Where(predicate: row =>
                 !dead.Contains(item: row.SurvivorId) && !leased.Contains(item: row.SurvivorId)
                         && !overReserved.Contains(item: row.ItemId))];
+        var living = population.Survivors.Where(predicate: survivor => survivor.Health > 0)
+                .Select(selector: survivor => survivor.Id).ToHashSet(comparer: StringComparer.Ordinal);
+        ImmutableArray<string> changes = [.. state.JobChanges.Where(predicate: living.Contains)];
         bool same = activities.Length == state.Activities.Length
                 && activities.Zip(second: state.Activities).All(predicate: pair =>
                         ReferenceEquals(objA: pair.First, objB: pair.Second))
-                && intents.Length == state.Intents.Length && reservations.Length == state.Reservations.Length;
+                && intents.Length == state.Intents.Length && reservations.Length == state.Reservations.Length
+                && changes.Length == state.JobChanges.Length;
         return same ? state : new State(nextRecruitOrdinal: state.NextRecruitOrdinal, activities: activities,
-                intents: intents, reservations: reservations);
+                intents: intents, reservations: reservations, jobChanges: changes);
     }
 
     internal static FoundationHeldIntent? IntentFor(State state, string survivorId)
@@ -83,6 +88,7 @@ internal static class RunCampPeople
                     {
                         ItemId = row.ItemId, SurvivorId = row.SurvivorId, Quantity = row.Quantity,
                     })],
+            JobChanges = [.. state.JobChanges.Order(comparer: StringComparer.Ordinal)],
         };
     }
 
@@ -95,7 +101,8 @@ internal static class RunCampPeople
                 intents: [.. data.Intents.Select(selector: row => new Intent(survivorId: row.SurvivorId,
                         direction: row.Direction))],
                 reservations: [.. data.Reservations.Select(selector: row => new Reservation(itemId: row.ItemId,
-                        survivorId: row.SurvivorId, quantity: row.Quantity))]);
+                        survivorId: row.SurvivorId, quantity: row.Quantity))],
+                jobChanges: data.JobChanges is null ? default : [.. data.JobChanges]);
     }
 
     internal static void Validate(FoundationSession.RunPublication root, State state)
@@ -106,8 +113,10 @@ internal static class RunCampPeople
                 .Select(selector: survivor => survivor.Id).ToHashSet(comparer: StringComparer.Ordinal);
         RunCamp.Require(valid: !state.Activities.Any(predicate: row => hostile.Contains(item: row.SurvivorId))
                 && !state.Intents.Any(predicate: row => hostile.Contains(item: row.SurvivorId))
-                && !state.Reservations.Any(predicate: row => hostile.Contains(item: row.SurvivorId)),
+                && !state.Reservations.Any(predicate: row => hostile.Contains(item: row.SurvivorId))
+                && (state.JobChanges.IsDefault || !state.JobChanges.Any(predicate: hostile.Contains)),
                 problem: "PEOPLE_HOSTILE");
+        ValidateJobChanges(root: root, state: state);
         RunCamp.Require(valid: survivors.All(predicate: id => Ordinal(id: id) is not { } ordinal
                 || ordinal < state.NextRecruitOrdinal), problem: "RECRUIT_ORDINAL");
         var active = new HashSet<string>(comparer: StringComparer.Ordinal);
@@ -162,7 +171,7 @@ internal static class RunCampPeople
     {
         return (RunPopulation.SurvivorId(ordinal: state.NextRecruitOrdinal), new State(
                 nextRecruitOrdinal: checked(state.NextRecruitOrdinal + 1), activities: state.Activities,
-                intents: state.Intents, reservations: state.Reservations));
+                intents: state.Intents, reservations: state.Reservations, jobChanges: state.JobChanges));
     }
 
     /// <summary>Reads the lowest-ID Main structure's completed tier, or the initial tier while none exists.</summary>
@@ -188,6 +197,48 @@ internal static class RunCampPeople
         int limit = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.FiresideCapacity(completedMainTier: tier);
         return new Limits(fireside: fireside, firesideLimit: limit, population: ordinary.Length,
                 populationCap: root.Definitions.Camp.Opening.PopulationCap);
+    }
+
+    /// <summary>
+    /// Is true while the survivor's accepted job change still owes the stash its collected cargo and obsolete role
+    /// gear (DT-07 <c>assignment.beforeDuties</c>); the marker is a pending flag, never a role copy (B-10).
+    /// </summary>
+    internal static bool Changing(State state, string survivorId)
+    {
+        return state.JobChanges.Contains(item: survivorId, equalityComparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>Marks the survivor's job change in ordinal order; the same state when it is already marked.</summary>
+    internal static State WithJobChange(State state, string survivorId)
+    {
+        return Changing(state: state, survivorId: survivorId) ? state : state.WithJobChanges(jobChanges: [..
+                state.JobChanges.Add(item: survivorId).Order(comparer: StringComparer.Ordinal)]);
+    }
+
+    /// <summary>Clears the survivor's job-change marker; the same state when it holds none.</summary>
+    internal static State WithoutJobChange(State state, string survivorId)
+    {
+        return !Changing(state: state, survivorId: survivorId) ? state : state.WithJobChanges(jobChanges: [..
+                state.JobChanges.Where(predicate: id => !StringComparer.Ordinal.Equals(x: id, y: survivorId))]);
+    }
+
+    /// <summary>
+    /// Rejects a restored marker list that is missing, unsorted, duplicated, or names an invalid, unknown or dead
+    /// survivor (<c>PEOPLE_JOB_CHANGE</c>); a Hostile entry has already failed <c>PEOPLE_HOSTILE</c>.
+    /// </summary>
+    private static void ValidateJobChanges(FoundationSession.RunPublication root, State state)
+    {
+        RunCamp.Require(valid: !state.JobChanges.IsDefault, problem: "PEOPLE_JOB_CHANGE");
+        string? previous = null;
+        foreach (string id in state.JobChanges)
+        {
+            RunCamp.Require(valid: RunCamp.ValidId(id: id)
+                    && root.Population.Survivors.Any(predicate: survivor => survivor.Health > 0
+                            && StringComparer.Ordinal.Equals(x: survivor.Id, y: id))
+                    && (previous is null || StringComparer.Ordinal.Compare(x: previous, y: id) < 0),
+                    problem: "PEOPLE_JOB_CHANGE");
+            previous = id;
+        }
     }
 
     private static Activity Pruned(Activity activity, RunInventory inventory, bool strict)
@@ -268,12 +319,13 @@ internal static class RunCampPeople
     internal sealed record State
     {
         internal State(long nextRecruitOrdinal, ImmutableArray<Activity> activities, ImmutableArray<Intent> intents,
-                ImmutableArray<Reservation> reservations)
+                ImmutableArray<Reservation> reservations, ImmutableArray<string> jobChanges)
         {
             NextRecruitOrdinal = nextRecruitOrdinal;
             Activities = activities;
             Intents = intents;
             Reservations = reservations;
+            JobChanges = jobChanges;
         }
 
         internal long NextRecruitOrdinal { get; }
@@ -281,16 +333,29 @@ internal static class RunCampPeople
         internal ImmutableArray<Intent> Intents { get; }
         internal ImmutableArray<Reservation> Reservations { get; }
 
+        /// <summary>
+        /// Gets the survivors, in ordinal ID order, whose accepted job change still owes the stash their collected
+        /// cargo and obsolete role gear; only the ChangeRole commit writes an entry and only Roles clears one.
+        /// </summary>
+        internal ImmutableArray<string> JobChanges { get; }
+
         internal State WithActivities(ImmutableArray<Activity> activities)
         {
             return new State(nextRecruitOrdinal: NextRecruitOrdinal, activities: activities, intents: Intents,
-                    reservations: Reservations);
+                    reservations: Reservations, jobChanges: JobChanges);
         }
 
         internal State WithIntents(ImmutableArray<Intent> intents)
         {
             return new State(nextRecruitOrdinal: NextRecruitOrdinal, activities: Activities, intents: intents,
-                    reservations: Reservations);
+                    reservations: Reservations, jobChanges: JobChanges);
+        }
+
+        /// <summary>Replaces the job-change marker list.</summary>
+        internal State WithJobChanges(ImmutableArray<string> jobChanges)
+        {
+            return new State(nextRecruitOrdinal: NextRecruitOrdinal, activities: Activities, intents: Intents,
+                    reservations: Reservations, jobChanges: jobChanges);
         }
 
         /// <summary>Finds the survivor's single activity record, or null.</summary>
@@ -345,7 +410,7 @@ internal static class RunCampPeople
 
             return new State(nextRecruitOrdinal: NextRecruitOrdinal, activities: Activities, intents: Intents,
                     reservations: Reservations.RemoveAll(match: row => StringComparer.Ordinal.Equals(
-                            x: row.SurvivorId, y: survivorId)));
+                            x: row.SurvivorId, y: survivorId)), jobChanges: JobChanges);
         }
     }
 
@@ -394,6 +459,7 @@ internal static class RunCampPeople
         public required ActivityData[] Activities { get; init; }
         public required IntentData[] Intents { get; init; }
         public required ReservationData[] Reservations { get; init; }
+        public required string[] JobChanges { get; init; }
     }
 
     internal sealed class ActivityData
