@@ -82,13 +82,65 @@ internal static partial class RunCampDuty
                     : null;
         }
 
-        /// <summary>Decides a stash equipment visit; null keeps the current activity.</summary>
+        /// <summary>
+        /// Decides equipment (AC-17) for an Idle, WaitingForEquipment, Guarding or CollectingEquipment survivor, after
+        /// 07-14's Roles yields: a CollectingEquipment stash trip continues while the stash still supplies a missing
+        /// group or a stash plan exists, else becomes Idle; outside danger, missing essentials the stash supplies start
+        /// a trip at once (an acquisition, not delayed by the interval); with the 20 s upgrade gate open, a survivor
+        /// at the stash with a stash plan or carried broken gear decides there (Stage 0), and one away from it with a
+        /// plan over gear it already carries decides in place (Stage 1). Every decision stamps DecidedAt with Now.
+        /// </summary>
         internal static RunCampPolicy.Outcome? Equipment(RunCampPolicy.Context context,
                 RunPopulation.Survivor survivor, RunCampPeople.Activity activity)
         {
             ArgumentNullException.ThrowIfNull(argument: context);
             ArgumentNullException.ThrowIfNull(argument: survivor);
             ArgumentNullException.ThrowIfNull(argument: activity);
+            if (activity.Kind is not (RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.WaitingForEquipment
+                    or RunCampPeople.ActivityKind.Guarding or RunCampPeople.ActivityKind.CollectingEquipment))
+            {
+                return null;
+            }
+
+            RunCamp.Bundle bundle = context.Candidate;
+            RunDefinitions definitions = context.Interval.Definitions;
+            bool here = RunCampSupplies.AtStash(world: bundle.World, survivor: survivor);
+            ImmutableArray<ImmutableArray<string>> missing = RunCampEquipment.MissingEssentials(
+                    inventory: bundle.Inventory, definitions: definitions, survivor: survivor);
+            bool supplies = !missing.IsEmpty && RunCampEquipment.StashSupplies(inventory: bundle.Inventory,
+                    missing: missing);
+            if (activity.Kind == RunCampPeople.ActivityKind.CollectingEquipment && activity.Stage == 0)
+            {
+                return supplies || Worth(bundle: bundle, definitions: definitions, survivor: survivor,
+                        activity: activity, stash: true) ? Collect(bundle: bundle, activity: activity, here: here,
+                                decidedAt: activity.DecidedAt) : Become(bundle: bundle, activity: activity,
+                                        kind: RunCampPeople.ActivityKind.Idle, targetId: null);
+            }
+
+            long now = context.Interval.Now;
+            if (RunCampSafety.Threatened(world: bundle.World, survivor: survivor))
+            {
+                return null;
+            }
+
+            if (supplies)
+            {
+                return Collect(bundle: bundle, activity: activity, here: here, decidedAt: now);
+            }
+
+            if (!Open(activity: activity, definitions: definitions, now: now))
+            {
+                return null;
+            }
+
+            if (Worth(bundle: bundle, definitions: definitions, survivor: survivor, activity: activity, stash: here))
+            {
+                return here ? Collect(bundle: bundle, activity: activity, here: true, decidedAt: now)
+                        : Become(bundle: bundle, activity: activity,
+                                kind: RunCampPeople.ActivityKind.CollectingEquipment,
+                                targetId: null, stage: 1, decidedAt: now);
+            }
+
             return null;
         }
 
@@ -112,6 +164,7 @@ internal static partial class RunCampDuty
                 {
                     frame = Arm(frame: frame, survivorId: survivor.Id);
                     frame = Eat(frame: frame, survivorId: survivor.Id);
+                    frame = Equip(frame: frame, survivorId: survivor.Id);
                     frame = Stock(frame: frame, survivorId: survivor.Id);
                 }
             }
@@ -214,6 +267,77 @@ internal static partial class RunCampDuty
                             cargo: activity.Cargo)).WithIntent(survivorId: survivorId, direction: 0) : null;
             return ReferenceEquals(objA: stocked, objB: frame.Inventory) && people is null ? frame
                     : Update(frame: frame, inventory: stocked, people: people);
+        }
+
+        /// <summary>
+        /// Executes equipment decisions (AC-17, AC-18): CollectingEquipment Stage 0 at the stash outside danger runs
+        /// the stash plan and deposits carried broken gear, Stage 1 runs the plan over carried gear in place, both end
+        /// Idle and standing; a restock trip ending calm at the stash with the upgrade gate open also runs the stash
+        /// plan and deposit, stamping DecidedAt when anything changed (07-15 interpretation).
+        /// </summary>
+        private static FoundationSession.RunPublication Equip(FoundationSession.RunPublication frame,
+                string survivorId)
+        {
+            RunDefinitions definitions = frame.Definitions;
+            RunCampPeople.Activity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
+            if (Find(frame: frame, survivorId: survivorId) is not { } survivor || activity is null)
+            {
+                return frame;
+            }
+
+            bool stash = activity.Kind != RunCampPeople.ActivityKind.CollectingEquipment || activity.Stage == 0;
+            bool safe = RunCampSupplies.AtStash(world: frame.World, survivor: survivor)
+                    && !RunCampSafety.Threatened(world: frame.World, survivor: survivor);
+            bool collect = activity.Kind == RunCampPeople.ActivityKind.CollectingEquipment && (!stash || safe);
+            bool restock = activity.Kind is RunCampPeople.ActivityKind.RestockingFood
+                    or RunCampPeople.ActivityKind.RestockingArrows && safe
+                    && RunCampSupplies.Calm(survivor: survivor, definitions: definitions,
+                            now: frame.ElapsedMilliseconds)
+                    && Open(activity: activity, definitions: definitions, now: frame.ElapsedMilliseconds);
+            if (!collect && !restock)
+            {
+                return frame;
+            }
+
+            ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
+            RunInventory inventory = RunCampEquipment.Execute(inventory: frame.Inventory, definitions: definitions,
+                    population: frame.Population, survivor: survivor, plan: RunCampEquipment.Plan(
+                            inventory: frame.Inventory, definitions: definitions, survivor: survivor, cargo: cargo,
+                            includeStash: stash), cargo: cargo, atStash: stash);
+            inventory = stash ? RunCampEquipment.DepositBroken(inventory: inventory, definitions: definitions,
+                    population: frame.Population, survivorId: survivorId, cargo: cargo) : inventory;
+            bool changed = !ReferenceEquals(objA: inventory, objB: frame.Inventory);
+            RunCampPeople.State? people = collect ? frame.Camp.People.WithActivity(activity: Record(activity: activity,
+                    kind: RunCampPeople.ActivityKind.Idle, targetId: null, cargo: activity.Cargo))
+                    .WithIntent(survivorId: survivorId, direction: 0) : changed ? frame.Camp.People.WithActivity(
+                            activity: Record(activity: activity, kind: activity.Kind, targetId: activity.TargetId,
+                                    cargo: activity.Cargo, stage: activity.Stage,
+                                    decidedAt: frame.ElapsedMilliseconds)) : null;
+            return !changed && people is null ? frame : Update(frame: frame, inventory: inventory, people: people);
+        }
+
+        private static bool Worth(RunCamp.Bundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
+                RunCampPeople.Activity activity, bool stash)
+        {
+            ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
+            return !RunCampEquipment.Plan(inventory: bundle.Inventory, definitions: definitions, survivor: survivor,
+                    cargo: cargo, includeStash: stash).IsEmpty || stash && !RunCampEquipment.Broken(
+                            inventory: bundle.Inventory, survivorId: survivor.Id, cargo: cargo).IsEmpty;
+        }
+
+        private static RunCampPolicy.Outcome Collect(RunCamp.Bundle bundle, RunCampPeople.Activity activity, bool here,
+                decimal? decidedAt)
+        {
+            return here ? Become(bundle: bundle, activity: activity,
+                    kind: RunCampPeople.ActivityKind.CollectingEquipment,
+                    targetId: RunWorld.StashId, decidedAt: decidedAt) : Trip(bundle: bundle, activity: activity,
+                            kind: RunCampPeople.ActivityKind.CollectingEquipment, decidedAt: decidedAt);
+        }
+
+        private static bool Open(RunCampPeople.Activity activity, RunDefinitions definitions, long now)
+        {
+            return activity.DecidedAt is not { } decided
+                    || now - decided >= definitions.Camp.Jobs.Equipment.DecisionIntervalMilliseconds;
         }
 
         private static bool Purpose(RunCamp.Bundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
