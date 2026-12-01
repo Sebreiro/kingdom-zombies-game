@@ -276,3 +276,16 @@ Note on K-17: the 07-21 branch ran, so the clearing reach already has a single a
 
 - FOUND: src/godot-game/core/RunCampDuty.Build.cs, src/godot-game/core/RunProjections.Camp.cs, src/godot-game/tests/verification/Phase07WorkerTests.cs.
 - FOUND commits: 05f6520, 90e65c8 and 9c5701d, all ancestors of HEAD.
+
+## Orchestrator-authorized fix
+
+The orchestrator resolved the declared watch-list failure with a test-only fix in commit `98c27a2`. No production code or other test changed.
+
+- **Cause.** `Phase07SafetyTests.SafetyTracer_DistantThreat_LeavesTheWorkerAlone` seeds survivor-02 at 50 000 subunits, inside the 6 u reach of `right.clearing.1`, with a Stage 0 (walking) Clearing record. The 07-22 dispatcher correctly writes Stage 1 (working) for a worker already in reach (edge E089). It keeps the task, target, cargo, reservation and position.
+- **Fix.** The test now seeds that worker's record at Stage 1, the true steady state that the test claims the distant stand-in leaves alone. `SeedWorker` and every assertion in the method are unchanged. The comparison still covers the whole record, including Stage.
+- **Gates at revision `98c27a2`:**
+  - The strict build (`dotnet build KingdomZombies.slnx ...` from `src/godot-game`) passed with 0 warnings and 0 errors.
+  - The DLL run `--filter-class *Phase07SafetyTests`, with `PHASE1_ROOT` set, passed 22 of 22 tests.
+  - `node src/godot-game/tools/game-tests/check.cjs --pr` on a clean tree used invocation `220c1474-abba-4417-aef7-7fd4ef74704c`. It **exited 0** and passed 4 of 4 checks: basic.strict-build, basic.repository, basic.pure (677 of 677 tests) and basic.headless.
+- **Cleanup.** The `imported-game` folder of that run was deleted with `workspace-cleanup.cjs --apply --path`. Reports were kept.
+- **07-29 (K-07).** This stale seed is now fixed, so the 07-29 hand-off above no longer applies to it.

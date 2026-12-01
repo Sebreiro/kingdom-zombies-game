@@ -6,7 +6,7 @@ current_phase: 07
 current_phase_name: Camp economy and development
 current_plan: 23 (07-01 to 07-21 complete; 07-22 next)
 status: executing
-stopped_at: Completed 07-22-PLAN.md (declared watch-list failure blocks --pr)
+stopped_at: Completed 07-22-PLAN.md (watch-list failure fixed in 98c27a2; --pr 220c1474 passed 4/4)
 last_updated: "2026-12-01T21:48:22.151Z"
 last_activity: 2026-12-01
 last_activity_desc: Executed 07-21 (paid tree clearing and site unlocks)
@@ -334,7 +334,6 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 - [Phase 3 diagnostics] The completion CLI reports six supposed missing file references in 03-01-SUMMARY: four are executable command strings, and two are phase-relative `tdd/03-01-task*-red.json` paths. Both actual phase-local RED files exist. Independent verification checked the real artifacts and source links; the generic summary-path diagnostic remains disclosed without changing immutable summary metadata.
 - 06-26 complete: the phase-end run `85473c2c` on the reviewed `71fe736` passed 155 of 164; the 9 others are specifically blocked (D-46 and the eight deferred Phase 4 recipe cases). The creator accepted all 31 judgment items and recorded D-50. Open but not blocking: GR-01 gate hardening and the other items carried in [06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md). Next: phase 6 verification re-run.
 - 07-09 --pr 11b0e347 basic.pure 361/363: Phase07CampSeamTests CampSeam_EveryPublication_CarriesTheCamp (line 28) and CampSeam_MalformedCampData_RejectsAtomically (null PhaseEndsAt now valid) contradict the live clock; 07-09 may not edit that file; orchestrator decision / 07-26 hand-off (WINDOWS 45)
-- 07-22 declared watch-list failure blocks --pr: Phase07SafetyTests.SafetyTracer_DistantThreat_LeavesTheWorkerAlone (line 76) seeds an in-reach Clearing record with Stage 0; the 07-22 dispatcher writes Stage 1. Fix the seed or the comparison in Phase07SafetyTests (reserved file; orchestrator decision, K-07)
 
 ### Quick Tasks Completed
 
@@ -367,7 +366,7 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 ## Session Continuity
 
 Last session: 2026-12-01T21:48:20.985Z
-Stopped at: Completed 07-22-PLAN.md (declared watch-list failure blocks --pr)
+Stopped at: Completed 07-22-PLAN.md (watch-list failure fixed in 98c27a2; --pr 220c1474 passed 4/4)
 Resume file: None
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
