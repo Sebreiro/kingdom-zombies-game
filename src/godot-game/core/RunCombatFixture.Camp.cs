@@ -1,5 +1,6 @@
 #if DEBUG
 using System;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 
@@ -7,9 +8,10 @@ namespace KingdomZombies.Core;
 
 /// <summary>
 /// The Phase 7 camp fixture family: the authored production camp with two stationary hostile stand-ins. camp places
-/// the threats on the left exterior and leaves the right side clear. Every authored wall and tower site stays
-/// unbuilt; structures come from production construction or a test-added RunWorld.Defense, and
-/// fixture-structure-attack targets any living defense through a production hostile arrow.
+/// the threats on the left exterior with the right side clear; camp-breach places them inside the refuge; camp-portal
+/// destroys the first left portal, keeps the left side clear and mirrors the threats on the right. All three keep
+/// every authored wall and tower site unbuilt. Structures come from production construction or a test-added
+/// RunWorld.Defense, and fixture-structure-attack targets any living defense through a production hostile arrow.
 /// </summary>
 internal static partial class RunCombatFixture
 {
@@ -25,7 +27,7 @@ internal static partial class RunCombatFixture
     /// <summary>Reports whether a fixture name selects the camp family; names compare ordinally.</summary>
     internal static bool IsCamp(string? mode)
     {
-        return StringComparer.Ordinal.Equals(x: mode, y: "camp");
+        return mode is "camp" or "camp-breach" or "camp-portal";
     }
 
     /// <summary>
@@ -81,7 +83,8 @@ internal static partial class RunCombatFixture
                 mainBuilding: world.MainBuilding, ranges: definitions.Ranges, defenses: world.Defenses,
                 blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors);
         var session = new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                world: configuredWorld, definitions: definitions, fixtureMode: mode, authoredCamp: true);
+                world: configuredWorld, definitions: definitions, fixtureMode: mode, authoredCamp: true,
+                destroyedPortals: DestroyedPortals(mode: mode, definitions: definitions));
         (long x, int facing) = CampThreat(mode: mode, definitions: definitions);
         Require(applied: session.TryAddHostile(id: CampMelee, position: x, facing: facing,
                 health: definitions.MaximumHealth));
@@ -93,17 +96,38 @@ internal static partial class RunCombatFixture
     }
 
     /// <summary>
-    /// Places the stand-in pair from packaged content: 1 u inside the tier-1 guard range of the first left tower,
-    /// beyond the 12 u danger reach of the first wall and tower sites, and inside the danger reach of the first left
-    /// clearing.
+    /// Places the stand-in pair from packaged content. camp and camp-portal stand 1 u inside the tier-1 guard range of
+    /// the first tower on their side, beyond the 12 u danger reach of the first wall and tower sites and inside the
+    /// danger reach of the first clearing. camp-breach stands half a refuge from the main building: already inside
+    /// the refuge and within the 12 u danger reach of the main building and stash, while the starting survivors stand
+    /// 14 u away. A content change that pushes the pair beyond the travel limit fails setup with FIXTURE_SETUP.
     /// </summary>
     private static (long x, int facing) CampThreat(string mode, RunDefinitions definitions)
     {
-        _ = mode;
+        if (mode is "camp-breach")
+        {
+            return (checked(RunWorld.Foundation.MainBuilding.X
+                    + definitions.Ranges.RefugeUnits * RunWorld.SubunitsPerUnit / 2), -1);
+        }
+
         long reach = checked(definitions.Camp.Guards.Profile(tier: 1).RangeSubunits - RunWorld.SubunitsPerUnit);
+        bool right = mode is "camp-portal";
+        RunCampDefinitions.Side side = right ? RunCampDefinitions.Side.Right : RunCampDefinitions.Side.Left;
         RunCampDefinitions.Site tower = definitions.Camp.Sites.Towers.Single(predicate: site =>
-                site is { Side: RunCampDefinitions.Side.Left, Ordinal: 1 });
-        return (checked(tower.XSubunits - reach), 1);
+                site.Side == side && site.Ordinal == 1);
+        return right ? (checked(tower.XSubunits + reach), -1) : (checked(tower.XSubunits - reach), 1);
+    }
+
+    /// <summary>
+    /// Names the destroyed portals: camp-portal destroys the first left portal, every other camp mode none. The
+    /// session constructor validates the list, derives the barriers and marks the portal inactive.
+    /// </summary>
+    private static ImmutableArray<string> DestroyedPortals(string mode, RunDefinitions definitions)
+    {
+        return mode is "camp-portal"
+                ? [definitions.Camp.Sites.Portals.Single(predicate: portal =>
+                        portal is { Side: RunCampDefinitions.Side.Left, Ordinal: 1 }).Id]
+                : [];
     }
 
     private static RunInventory CampKit(RunInventory inventory, RunDefinitions definitions)
