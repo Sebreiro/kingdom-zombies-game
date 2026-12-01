@@ -141,7 +141,32 @@ internal sealed partial class RunCampDefinitions
                 workerMilliseconds: work, rebuildPrice: rebuildPrice, rebuildWorkerMilliseconds: rebuildWork,
                 fullValuation: valuation, repairFee: fee, requiredCompletedMainTier: required,
                 previousTierId: previous?.Id, socketIds: ReadOutfit(parent: row, field: "socketRefs"),
-                guardProfileId: guard is "none" ? null : guard);
+                guardProfileId: guard is "none" ? null : guard, collisionPixels: ReadCollision(row: row, kind: kind));
+    }
+
+    /// <summary>
+    /// Reads the DT-10 <c>collision.rect</c> of a wall or tower tier as four authored-pixel integers (X, Y, Width,
+    /// Height); a main tier has no independent gameplay shape and must not carry one.
+    /// </summary>
+    private static PixelRect? ReadCollision(JsonElement row, StructureKind kind)
+    {
+        const string Name = "collision";
+        JsonElement collision = Field(parent: row, field: Name);
+        bool present = collision.ValueKind is JsonValueKind.Object
+                && collision.TryGetProperty(propertyName: "rect", value: out _);
+        if (kind is StructureKind.Main)
+        {
+            Require(condition: !present, field: Name);
+            return null;
+        }
+
+        Require(condition: present, field: Name);
+        JsonElement rect = collision.GetProperty(propertyName: "rect");
+        Require(condition: rect.ValueKind is JsonValueKind.Array && rect.GetArrayLength() == 4, field: Name);
+        return new PixelRect(x: ReadInteger(value: rect[0], field: Name, minimum: 0, maximum: 4096),
+                y: ReadInteger(value: rect[1], field: Name, minimum: 0, maximum: 4096),
+                width: ReadInteger(value: rect[2], field: Name, minimum: 1, maximum: 4096),
+                height: ReadInteger(value: rect[3], field: Name, minimum: 1, maximum: 4096));
     }
 
     private static void ReadRebuild(JsonElement row, bool main, int valuation, decimal work, out int? price,
@@ -383,6 +408,31 @@ internal sealed partial class RunCampDefinitions
         internal int Y { get; }
     }
 
+    /// <summary>An authored DT-10 rectangle in art-frame pixels: X and Y from the top-left, y grows downward.</summary>
+    [StructLayout(layoutKind: LayoutKind.Auto)]
+    internal readonly record struct PixelRect
+    {
+        internal PixelRect(int x, int y, int width, int height)
+        {
+            X = x;
+            Y = y;
+            Width = width;
+            Height = height;
+        }
+
+        /// <summary>Gets the left edge in authored pixels.</summary>
+        internal int X { get; }
+
+        /// <summary>Gets the top edge in authored pixels (y grows downward).</summary>
+        internal int Y { get; }
+
+        /// <summary>Gets the width in authored pixels.</summary>
+        internal int Width { get; }
+
+        /// <summary>Gets the height in authored pixels.</summary>
+        internal int Height { get; }
+    }
+
     /// <summary>DT-10 tiers, clearing prices and the construction and repair rules.</summary>
     internal sealed record StructureSettings
     {
@@ -420,7 +470,7 @@ internal sealed partial class RunCampDefinitions
         internal StructureTier(string id, StructureKind kind, int tier, decimal maximumHealth, int price,
                 decimal workerMilliseconds, int? rebuildPrice, decimal? rebuildWorkerMilliseconds, int fullValuation,
                 int repairFee, int requiredCompletedMainTier, string? previousTierId, ImmutableArray<string> socketIds,
-                string? guardProfileId)
+                string? guardProfileId, PixelRect? collisionPixels = null)
         {
             Id = id;
             Kind = kind;
@@ -436,6 +486,7 @@ internal sealed partial class RunCampDefinitions
             PreviousTierId = previousTierId;
             SocketIds = socketIds;
             GuardProfileId = guardProfileId;
+            CollisionPixels = collisionPixels;
         }
 
         internal string Id { get; }
@@ -452,6 +503,13 @@ internal sealed partial class RunCampDefinitions
         internal string? PreviousTierId { get; }
         internal ImmutableArray<string> SocketIds { get; }
         internal string? GuardProfileId { get; }
+
+        /// <summary>
+        /// Gets the gameplay body of the tier in its authored art frame (DT-10 <c>collision.rect</c>; walls and
+        /// towers only). Its bottom-centre stands on the structure contact; RunCampGuards uses it for the C-07
+        /// socket conversion.
+        /// </summary>
+        internal PixelRect? CollisionPixels { get; }
     }
 
     /// <summary>The price and worker time of the clearing at one ordinal from the main building.</summary>

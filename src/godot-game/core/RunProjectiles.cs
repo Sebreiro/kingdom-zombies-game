@@ -12,24 +12,36 @@ internal static class RunProjectiles
             RunCombat.Aim aim, decimal damage)
     {
         (decimal x, decimal y) origin = RunCombat.Contact(world: current.World, survivor: shooter);
-        decimal dx = (decimal)aim.X - origin.x;
-        decimal dy = (decimal)aim.Y - origin.y;
-        decimal scale = Math.Max(val1: Math.Abs(value: dx), val2: Math.Abs(value: dy));
-        if (scale == 0)
+        RunCombatDefinitions.Projectile rule = current.Definitions.Combat.Arrow;
+        if (Velocity(origin: origin, aim: aim, rule: rule) is not { } velocity)
         {
             return null;
         }
 
-        dx /= scale;
-        dy /= scale;
-        decimal square = dx * dx + dy * dy;
-        decimal distance = (decimal)Math.Sqrt(d: (double)square);
-        distance = (distance + square / distance) / 2;
-        RunCombatDefinitions.Projectile rule = current.Definitions.Combat.Arrow;
         return new Arrow(id: checked(current.Combat.LastArrowId + 1), sourceId: shooter.Id, hostile: shooter.Hostile,
                 damage: damage, launchedAt: current.ElapsedMilliseconds,
-                expiresAt: current.ElapsedMilliseconds + rule.Lifetime, position: origin,
-                velocity: (dx * rule.Speed / distance, dy * rule.Speed / distance), aim: aim);
+                expiresAt: current.ElapsedMilliseconds + rule.Lifetime, position: origin, velocity: velocity, aim: aim);
+    }
+
+    /// <summary>
+    /// Builds an intrinsic structural shot that spends and creates no item: a friendly arrow of kind Structure named
+    /// by the guard slot, released from the origin toward the aim with the common arrow speed and lifetime, or null
+    /// for a zero-length aim. Only the guards slot of the camp tick calls it.
+    /// </summary>
+    internal static Arrow? LaunchFrom(RunCombat.State combat, RunDefinitions definitions, long now, string sourceId,
+            (decimal x, decimal y) origin, RunCombat.Aim aim, decimal damage)
+    {
+        ArgumentNullException.ThrowIfNull(argument: combat);
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        RunCombatDefinitions.Projectile rule = definitions.Combat.Arrow;
+        if (Velocity(origin: origin, aim: aim, rule: rule) is not { } velocity)
+        {
+            return null;
+        }
+
+        return new Arrow(id: checked(combat.LastArrowId + 1), sourceId: sourceId, hostile: false, damage: damage,
+                launchedAt: now, expiresAt: now + rule.Lifetime, position: origin, velocity: velocity, aim: aim,
+                sourceKind: RunDamage.SourceKind.Structure);
     }
 
     internal static Frame Advance(FoundationSession.RunPublication current, long now,
@@ -86,10 +98,32 @@ internal static class RunProjectiles
         return frame;
     }
 
-    /// <summary>Gets whether an arrow can contact living wildlife; only non-hostile arrows can.</summary>
+    /// <summary>
+    /// Gets whether an arrow can contact living wildlife; only non-hostile arrows released by a survivor can, so
+    /// tower and attachment arrows pass animals.
+    /// </summary>
     internal static bool HitsWildlife(Arrow arrow)
     {
-        return !arrow.Hostile;
+        return !arrow.Hostile && arrow.SourceKind == RunDamage.SourceKind.Survivor;
+    }
+
+    private static (decimal x, decimal y)? Velocity((decimal x, decimal y) origin, RunCombat.Aim aim,
+            RunCombatDefinitions.Projectile rule)
+    {
+        decimal dx = (decimal)aim.X - origin.x;
+        decimal dy = (decimal)aim.Y - origin.y;
+        decimal scale = Math.Max(val1: Math.Abs(value: dx), val2: Math.Abs(value: dy));
+        if (scale == 0)
+        {
+            return null;
+        }
+
+        dx /= scale;
+        dy /= scale;
+        decimal square = dx * dx + dy * dy;
+        decimal distance = (decimal)Math.Sqrt(d: (double)square);
+        distance = (distance + square / distance) / 2;
+        return (dx * rule.Speed / distance, dy * rule.Speed / distance);
     }
 
     private static bool CanApply(Frame frame, Contact contact, Dictionary<string, decimal> wildlife)
@@ -247,7 +281,8 @@ internal static class RunProjectiles
 
         (RunInventory inventory, RunPopulation.Survivor survivor, RunDamage.Hit? receipt) = RunDamage.Apply(
                 inventory: frame.Inventory, definitions: rules, survivor: target, sourceId: contact.Arrow.SourceId,
-                sourceHostile: contact.Arrow.Hostile, raw: contact.Arrow.Damage, at: contact.At);
+                sourceHostile: contact.Arrow.Hostile, raw: contact.Arrow.Damage, at: contact.At,
+                sourceKind: contact.Arrow.SourceKind);
         if (receipt is null)
         {
             return null;
@@ -263,10 +298,12 @@ internal static class RunProjectiles
     internal sealed record Arrow
     {
         internal Arrow(long id, string sourceId, bool hostile, decimal damage, decimal launchedAt,
-                decimal expiresAt, (decimal x, decimal y) position, (decimal x, decimal y) velocity, RunCombat.Aim aim)
+                decimal expiresAt, (decimal x, decimal y) position, (decimal x, decimal y) velocity, RunCombat.Aim aim,
+                RunDamage.SourceKind sourceKind = RunDamage.SourceKind.Survivor)
         {
             Id = id;
             SourceId = sourceId;
+            SourceKind = sourceKind;
             Hostile = hostile;
             Damage = damage;
             LaunchedAt = launchedAt;
@@ -277,7 +314,13 @@ internal static class RunProjectiles
         }
 
         internal long Id { get; }
+
+        /// <summary>Gets a survivor ID, or a guard slot ID when <see cref="SourceKind"/> is Structure.</summary>
         internal string SourceId { get; }
+
+        /// <summary>Gets whether a survivor or an intrinsic structural guard slot released the arrow.</summary>
+        internal RunDamage.SourceKind SourceKind { get; }
+
         internal bool Hostile { get; }
         internal decimal Damage { get; }
         internal decimal LaunchedAt { get; }
