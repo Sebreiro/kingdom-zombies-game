@@ -44,7 +44,8 @@ internal static partial class RunProjections
                     row.WorkDone,
                     row.WorkTotal,
                     row.Workers,
-                    Waiting = row.Waiting?.ToString(),
+                    Waiting = (row.Kind == RunCampSites.SiteKind.Clearing ? row.Waiting
+                            : RunCampDuty.Build.Waiting(root: root, row: row))?.ToString(),
                 }))];
     }
 
