@@ -76,15 +76,16 @@ internal static class RunCampGuards
 
     /// <summary>
     /// Chooses a mount's target among living hostile population survivors whose contact x lies within the profile
-    /// range of the post (inclusive, exact decimal): the smallest distance, then the ordinal survivor ID. It reads
-    /// only the population.
+    /// range of the post (inclusive, exact decimal): the smallest distance, then an attacker of the mount's defended
+    /// structure, then the ordinal survivor ID (DT-11 equalDistancePriority). It reads only the population.
     /// </summary>
-    internal static RunPopulation.Survivor? Target(Mount mount, RunPopulation population, RunWorld world)
+    internal static RunPopulation.Survivor? Target(Mount mount, RunPopulation population, RunWorld world,
+            ImmutableArray<Attacker> attackers)
     {
         ArgumentNullException.ThrowIfNull(argument: mount);
         ArgumentNullException.ThrowIfNull(argument: population);
         RunPopulation.Survivor? best = null;
-        decimal nearest = 0;
+        (decimal distance, int attacker) nearest = (0, 0);
         foreach (RunPopulation.Survivor survivor in population.Survivors)
         {
             if (!survivor.Hostile || survivor.Health <= 0)
@@ -98,11 +99,13 @@ internal static class RunCampGuards
                 continue;
             }
 
-            if (best is null || distance < nearest
-                    || (distance == nearest && string.CompareOrdinal(strA: survivor.Id, strB: best.Id) < 0))
+            int attacker = attackers.Any(predicate: pair => StringComparer.Ordinal.Equals(x: pair.StructureId,
+                    y: mount.StructureId) && StringComparer.Ordinal.Equals(x: pair.SurvivorId, y: survivor.Id)) ? 0 : 1;
+            if (best is null || (distance, attacker).CompareTo(other: nearest) < 0
+                    || ((distance, attacker) == nearest && string.CompareOrdinal(strA: survivor.Id, strB: best.Id) < 0))
             {
                 best = survivor;
-                nearest = distance;
+                nearest = (distance, attacker);
             }
         }
 
@@ -110,9 +113,11 @@ internal static class RunCampGuards
     }
 
     /// <summary>
-    /// Runs the guards slot of the camp tick: re-derives the slot set from the mounts (kept slots keep their ReadyAt
-    /// and target, new slots are ready at once), then visits the slots in ordinal ID order and fires each ready slot
-    /// that has a target once. An empty interval changes nothing; the population and inventory never change.
+    /// Runs the guards slot of the camp tick: records this step's hostile Defense impacts on towers and the main
+    /// building as attackers and prunes stale ones, re-derives the slot set from the mounts (kept slots keep their
+    /// ReadyAt and target, new slots are ready at once), then visits the slots in ordinal ID order and fires each
+    /// ready slot that has a target once. An empty interval changes nothing; the population and inventory never
+    /// change.
     /// </summary>
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
@@ -124,9 +129,10 @@ internal static class RunCampGuards
             return candidate;
         }
 
+        ImmutableArray<Attacker> attackers = Remember(known: state.Attackers, candidate: candidate);
         ImmutableArray<Mount> mounts = Mounts(sites: candidate.Camp.Sites, world: candidate.World,
                 definitions: interval.Definitions);
-        if (mounts.IsEmpty && state.Slots.IsEmpty)
+        if (mounts.IsEmpty && state.Slots.IsEmpty && attackers.IsEmpty && state.Attackers.IsEmpty)
         {
             return candidate;
         }
@@ -140,12 +146,13 @@ internal static class RunCampGuards
                     ?? new Slot(id: mount.SlotId, structureId: mount.StructureId, readyAt: interval.Now,
                             targetId: null);
             (Slot slot, combat) = Fire(slot: kept, mount: mount, candidate: candidate, combat: combat,
-                    interval: interval);
+                    interval: interval, attackers: attackers);
             slots.Add(item: slot);
         }
 
         ImmutableArray<Slot> derived = slots.MoveToImmutable();
-        State next = derived.SequenceEqual(second: state.Slots) ? state : new State(slots: derived);
+        State next = derived.SequenceEqual(second: state.Slots) && attackers.SequenceEqual(second: state.Attackers)
+                ? state : new State(slots: derived, attackers: attackers);
         if (ReferenceEquals(objA: next, objB: state) && ReferenceEquals(objA: combat, objB: candidate.Combat))
         {
             return candidate;
@@ -155,12 +162,19 @@ internal static class RunCampGuards
                 inventory: candidate.Inventory, world: candidate.World, combat: combat);
     }
 
+    /// <summary>
+    /// Applies the publish-time attacker pruning: a pair is dropped when its survivor is no longer a living hostile
+    /// or its structure has no living Defense row. Slots are re-derived by the next guards slot, so a slot row stays
+    /// until then; the same state is returned when nothing changes.
+    /// </summary>
     internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
     {
+        ArgumentNullException.ThrowIfNull(argument: state);
         ArgumentNullException.ThrowIfNull(argument: population);
         ArgumentNullException.ThrowIfNull(argument: inventory);
         ArgumentNullException.ThrowIfNull(argument: world);
-        return state;
+        ImmutableArray<Attacker> kept = Prune(pairs: state.Attackers, population: population, world: world);
+        return kept.SequenceEqual(second: state.Attackers) ? state : new State(slots: state.Slots, attackers: kept);
     }
 
     internal static Data Capture(State state)
@@ -172,13 +186,19 @@ internal static class RunCampGuards
                     {
                         Id = row.Id, StructureId = row.StructureId, ReadyAt = row.ReadyAt, TargetId = row.TargetId,
                     })],
+            Attackers = [.. Ordered(pairs: state.Attackers).Select(selector: row => new AttackerData
+            {
+                StructureId = row.StructureId, SurvivorId = row.SurvivorId, At = row.At,
+            })],
         };
     }
 
     internal static State Restore(Data data)
     {
         return new State(slots: [.. data.Slots.Select(selector: row => new Slot(id: row.Id,
-                structureId: row.StructureId, readyAt: row.ReadyAt, targetId: row.TargetId))]);
+                structureId: row.StructureId, readyAt: row.ReadyAt, targetId: row.TargetId))],
+                attackers: [.. Ordered(pairs: data.Attackers.Select(selector: row => new Attacker(
+                        structureId: row.StructureId, survivorId: row.SurvivorId, at: row.At)))]);
     }
 
     /// <summary>
@@ -202,6 +222,12 @@ internal static class RunCampGuards
                 && (slot.TargetId is null || root.Population.Survivors.Any(predicate: survivor => survivor.Hostile
                         && StringComparer.Ordinal.Equals(x: survivor.Id, y: slot.TargetId)))),
                 problem: "GUARD_SLOT_SOURCE");
+        var pairs = new HashSet<(string, string)>();
+        RunCamp.Require(valid: state.Attackers.All(predicate: pair => Defended(sites: root.Camp.Sites,
+                id: pair.StructureId) && root.Population.Survivors.Any(predicate: survivor => survivor.Hostile
+                        && StringComparer.Ordinal.Equals(x: survivor.Id, y: pair.SurvivorId))
+                && pair.At >= 0 && pair.At <= root.ElapsedMilliseconds
+                && pairs.Add(item: (pair.StructureId, pair.SurvivorId))), problem: "GUARD_ATTACKER");
     }
 
     /// <summary>
@@ -241,6 +267,68 @@ internal static class RunCampGuards
         return [.. root.Camp.Guards.Slots.OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: row => new GuardRow(id: row.Id, structureId: row.StructureId,
                         targetId: row.TargetId))];
+    }
+
+    /// <summary>
+    /// Records this step's Defense impacts from hostile survivor arrows on Tower or Main structures as attacker
+    /// pairs at the latest impact time, then prunes stale pairs; an unchanged list keeps its instance.
+    /// </summary>
+    private static ImmutableArray<Attacker> Remember(ImmutableArray<Attacker> known, RunCamp.Bundle candidate)
+    {
+        var pairs = new List<Attacker>(collection: known);
+        foreach (RunProjectiles.Impact impact in candidate.Combat.Impacts)
+        {
+            if (impact.Kind != RunProjectiles.Kind.Defense || impact.SourceKind != RunDamage.SourceKind.Survivor
+                    || !candidate.Population.Survivors.Any(predicate: survivor => survivor.Hostile
+                            && StringComparer.Ordinal.Equals(x: survivor.Id, y: impact.SourceId))
+                    || !Defended(sites: candidate.Camp.Sites, id: impact.TargetId))
+            {
+                continue;
+            }
+
+            int index = pairs.FindIndex(match: pair => StringComparer.Ordinal.Equals(x: pair.StructureId,
+                    y: impact.TargetId) && StringComparer.Ordinal.Equals(x: pair.SurvivorId, y: impact.SourceId));
+            if (index < 0 || pairs[index].At < impact.At)
+            {
+                var entry = new Attacker(structureId: impact.TargetId, survivorId: impact.SourceId, at: impact.At);
+                if (index < 0)
+                {
+                    pairs.Add(item: entry);
+                }
+                else
+                {
+                    pairs[index] = entry;
+                }
+            }
+        }
+
+        ImmutableArray<Attacker> kept = Prune(pairs: Ordered(pairs: pairs), population: candidate.Population,
+                world: candidate.World);
+        return kept.SequenceEqual(second: known) ? known : kept;
+    }
+
+    /// <summary>Keeps the pairs whose survivor is a living hostile and whose structure Defense is living.</summary>
+    private static ImmutableArray<Attacker> Prune(IEnumerable<Attacker> pairs, RunPopulation population,
+            RunWorld world)
+    {
+        return [.. pairs.Where(predicate: pair => population.Survivors.Any(predicate: survivor => survivor.Hostile
+                && survivor.Health > 0 && StringComparer.Ordinal.Equals(x: survivor.Id, y: pair.SurvivorId))
+                && RunCampSites.DefenseOf(world: world, id: pair.StructureId) is { Living: true })];
+    }
+
+    /// <summary>Is true when the ID names a camp structure that can host guards: a Tower or Main.</summary>
+    private static bool Defended(RunCampSites.State sites, string id)
+    {
+        return RunCampSites.Find(state: sites, id: id) is
+        {
+            Kind: RunCampSites.SiteKind.Tower or RunCampSites.SiteKind.Main,
+        };
+    }
+
+    private static ImmutableArray<Attacker> Ordered(IEnumerable<Attacker> pairs)
+    {
+        return [.. pairs.OrderBy(keySelector: pair => pair.StructureId, comparer: StringComparer.Ordinal)
+                .ThenBy(keySelector: pair => pair.SurvivorId, comparer: StringComparer.Ordinal)];
     }
 
     private static bool Standing(RunWorld world, string id)
@@ -287,10 +375,10 @@ internal static class RunCampGuards
     }
 
     private static (Slot slot, RunCombat.State combat) Fire(Slot slot, Mount mount, RunCamp.Bundle candidate,
-            RunCombat.State combat, RunCamp.Interval interval)
+            RunCombat.State combat, RunCamp.Interval interval, ImmutableArray<Attacker> attackers)
     {
         RunPopulation.Survivor? target = Target(mount: mount, population: candidate.Population,
-                world: candidate.World);
+                world: candidate.World, attackers: attackers);
         if (target is null || slot.ReadyAt > interval.Now || combat.LastArrowId == long.MaxValue)
         {
             return (Aimed(slot: slot, targetId: target?.Id), combat);
@@ -377,14 +465,41 @@ internal static class RunCampGuards
         internal RunCampDefinitions.GuardProfile Profile { get; }
     }
 
+    /// <summary>
+    /// One remembered attack: a hostile survivor whose arrow hit the Defense of a Tower or Main structure, at the
+    /// latest such impact. The defended structure of a slot is the structure that hosts it.
+    /// </summary>
+    internal sealed record Attacker
+    {
+        internal Attacker(string structureId, string survivorId, decimal at)
+        {
+            StructureId = structureId;
+            SurvivorId = survivorId;
+            At = at;
+        }
+
+        /// <summary>Gets the attacked Tower or Main structure.</summary>
+        internal string StructureId { get; }
+
+        /// <summary>Gets the hostile survivor whose arrow hit it.</summary>
+        internal string SurvivorId { get; }
+
+        /// <summary>Gets the time of the latest such impact.</summary>
+        internal decimal At { get; }
+    }
+
     internal sealed record State
     {
-        internal State(ImmutableArray<Slot> slots)
+        internal State(ImmutableArray<Slot> slots, ImmutableArray<Attacker> attackers = default)
         {
             Slots = slots;
+            Attackers = attackers.IsDefault ? [] : attackers;
         }
 
         internal ImmutableArray<Slot> Slots { get; }
+
+        /// <summary>Gets the remembered attackers in ordinal structure and survivor ID order.</summary>
+        internal ImmutableArray<Attacker> Attackers { get; }
     }
 
     internal sealed record GuardRow
@@ -404,6 +519,14 @@ internal static class RunCampGuards
     internal sealed class Data
     {
         public required SlotData[] Slots { get; init; }
+        public required AttackerData[] Attackers { get; init; }
+    }
+
+    internal sealed class AttackerData
+    {
+        public required string StructureId { get; init; }
+        public required string SurvivorId { get; init; }
+        public required decimal At { get; init; }
     }
 
     internal sealed class SlotData
