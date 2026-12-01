@@ -16,14 +16,19 @@ internal static partial class RunCampResources
             hash = unchecked((hash ^ unit) * 16777619);
         }
 
-        return new State(plants: [], animals: [], wildlifeSeed: unchecked((int)hash), wildlifeDraw: 0, wildlifeDay: 0);
+        return new State(plants: [], animals: [], wildlifeSeed: unchecked((int)hash), wildlifeDraw: 0, wildlifeDay: 0,
+                plantDay: 0, harvests: []);
     }
 
-    /// <summary>Runs the resources slot of the camp tick: this step's wildlife hits, then wildlife flight.</summary>
+    /// <summary>
+    /// Runs the resources slot of the camp tick: the opening plants, gathering work and collection, then this step's
+    /// wildlife hits and wildlife flight.
+    /// </summary>
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
-        return AdvanceWildlife(candidate: candidate, interval: interval);
+        return AdvanceWildlife(candidate: AdvanceGathering(candidate: SeedPlants(candidate: candidate,
+                definitions: interval.Definitions), interval: interval), interval: interval);
     }
 
     internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
@@ -34,12 +39,11 @@ internal static partial class RunCampResources
         return state;
     }
 
-    /// <summary>Refills plant stock at dawn of the given day; the plants plan implements it.</summary>
+    /// <summary>Refills every plant to its dawn stock once at dawn of the given day through the plant refill.</summary>
     internal static RunCamp.Bundle RefillPlants(RunCamp.Bundle candidate, int day, RunDefinitions definitions)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(value: day, other: 1);
-        ArgumentNullException.ThrowIfNull(argument: definitions);
-        return candidate;
+        return RefillToLimit(candidate: candidate, day: day, definitions: definitions);
     }
 
     /// <summary>Introduces the day's wildlife batch at dawn through the wildlife admission.</summary>
@@ -67,6 +71,12 @@ internal static partial class RunCampResources
             WildlifeSeed = state.WildlifeSeed,
             WildlifeDraw = state.WildlifeDraw,
             WildlifeDay = state.WildlifeDay,
+            PlantDay = state.PlantDay,
+            Harvests = [.. state.Harvests.OrderBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)
+                    .Select(selector: row => new HarvestData
+                    {
+                        SurvivorId = row.SurvivorId, PlantId = row.PlantId, WorkMilliseconds = row.WorkMilliseconds,
+                    })],
             RuntimeContract = ReplayRandom.PinnedRuntimeContract,
         };
     }
@@ -80,7 +90,9 @@ internal static partial class RunCampResources
                         stock: row.Stock))],
                 animals: [.. data.Animals.Select(selector: row => new Animal(id: row.Id, species: row.Species,
                         zone: row.Zone, day: row.Day, x: row.X, facing: row.Facing, health: row.Health))],
-                wildlifeSeed: data.WildlifeSeed, wildlifeDraw: data.WildlifeDraw, wildlifeDay: data.WildlifeDay);
+                wildlifeSeed: data.WildlifeSeed, wildlifeDraw: data.WildlifeDraw, wildlifeDay: data.WildlifeDay,
+                plantDay: data.PlantDay, harvests: [.. data.Harvests.Select(selector: row => new Harvest(
+                        survivorId: row.SurvivorId, plantId: row.PlantId, workMilliseconds: row.WorkMilliseconds))]);
     }
 
     internal static void Validate(FoundationSession.RunPublication root, State state)
@@ -164,16 +176,42 @@ internal static partial class RunCampResources
         internal decimal Health { get; }
     }
 
+    /// <summary>
+    /// One gatherer's uncollected work at one plant. Work progress lives with the work target, like an order's
+    /// WorkDone; the survivor's activity record stays its single activity record (C-14).
+    /// </summary>
+    internal sealed record Harvest
+    {
+        /// <summary>Creates a harvest row.</summary>
+        internal Harvest(string survivorId, string plantId, decimal workMilliseconds)
+        {
+            SurvivorId = survivorId;
+            PlantId = plantId;
+            WorkMilliseconds = workMilliseconds;
+        }
+
+        /// <summary>Gets the gatherer's survivor ID.</summary>
+        internal string SurvivorId { get; }
+
+        /// <summary>Gets the worked plant's ID.</summary>
+        internal string PlantId { get; }
+
+        /// <summary>Gets the work done toward the next unit, in exact milliseconds.</summary>
+        internal decimal WorkMilliseconds { get; }
+    }
+
     internal sealed record State
     {
         internal State(ImmutableArray<Plant> plants, ImmutableArray<Animal> animals, int wildlifeSeed,
-                long wildlifeDraw, int wildlifeDay)
+                long wildlifeDraw, int wildlifeDay, int plantDay, ImmutableArray<Harvest> harvests)
         {
             Plants = plants;
             Animals = animals;
             WildlifeSeed = wildlifeSeed;
             WildlifeDraw = wildlifeDraw;
             WildlifeDay = wildlifeDay;
+            PlantDay = plantDay;
+            Harvests = harvests;
         }
 
         internal ImmutableArray<Plant> Plants { get; }
@@ -184,22 +222,46 @@ internal static partial class RunCampResources
         /// <summary>Gets the last dawn day whose wildlife batch this section applied; 0 before the first.</summary>
         internal int WildlifeDay { get; }
 
+        /// <summary>Gets the last dawn day whose plant refill this section applied; 0 before the first.</summary>
+        internal int PlantDay { get; }
+
+        /// <summary>Gets the uncollected gathering work, one row per gatherer at most, by survivor ID.</summary>
+        internal ImmutableArray<Harvest> Harvests { get; }
+
         internal State WithPlants(ImmutableArray<Plant> plants)
         {
-            return new State(plants: plants, animals: Animals, wildlifeSeed: WildlifeSeed, wildlifeDraw: WildlifeDraw,
-                    wildlifeDay: WildlifeDay);
+            return Copy(plants: plants);
         }
 
         internal State WithAnimals(ImmutableArray<Animal> animals, long wildlifeDraw)
         {
-            return new State(plants: Plants, animals: animals, wildlifeSeed: WildlifeSeed, wildlifeDraw: wildlifeDraw,
-                    wildlifeDay: WildlifeDay);
+            return Copy(animals: animals, wildlifeDraw: wildlifeDraw);
         }
 
         internal State WithWildlifeDay(int wildlifeDay)
         {
-            return new State(plants: Plants, animals: Animals, wildlifeSeed: WildlifeSeed, wildlifeDraw: WildlifeDraw,
-                    wildlifeDay: wildlifeDay);
+            return Copy(wildlifeDay: wildlifeDay);
+        }
+
+        /// <summary>Returns this state with the given applied plant refill day.</summary>
+        internal State WithPlantDay(int plantDay)
+        {
+            return Copy(plantDay: plantDay);
+        }
+
+        /// <summary>Returns this state with the given harvest rows.</summary>
+        internal State WithHarvests(ImmutableArray<Harvest> harvests)
+        {
+            return Copy(harvests: harvests);
+        }
+
+        private State Copy(ImmutableArray<Plant>? plants = null, ImmutableArray<Animal>? animals = null,
+                long? wildlifeDraw = null, int? wildlifeDay = null, int? plantDay = null,
+                ImmutableArray<Harvest>? harvests = null)
+        {
+            return new State(plants: plants ?? Plants, animals: animals ?? Animals, wildlifeSeed: WildlifeSeed,
+                    wildlifeDraw: wildlifeDraw ?? WildlifeDraw, wildlifeDay: wildlifeDay ?? WildlifeDay,
+                    plantDay: plantDay ?? PlantDay, harvests: harvests ?? Harvests);
         }
     }
 
@@ -242,7 +304,27 @@ internal static partial class RunCampResources
         public required int WildlifeSeed { get; init; }
         public required long WildlifeDraw { get; init; }
         public required int WildlifeDay { get; init; }
+
+        /// <summary>Gets the last applied plant refill day.</summary>
+        public required int PlantDay { get; init; }
+
+        /// <summary>Gets the uncollected gathering work rows.</summary>
+        public required HarvestData[] Harvests { get; init; }
+
         public required string RuntimeContract { get; init; }
+    }
+
+    /// <summary>The detached form of one harvest row.</summary>
+    internal sealed class HarvestData
+    {
+        /// <summary>Gets the gatherer's survivor ID.</summary>
+        public required string SurvivorId { get; init; }
+
+        /// <summary>Gets the worked plant's ID.</summary>
+        public required string PlantId { get; init; }
+
+        /// <summary>Gets the work toward the next unit, in milliseconds.</summary>
+        public required decimal WorkMilliseconds { get; init; }
     }
 
     internal sealed class PlantData
