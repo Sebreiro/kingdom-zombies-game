@@ -285,6 +285,83 @@ test('HandoffActivation_Owner7_RunsSixExactHubRowsInPhase07Inspection', () => {
   assert.deepEqual(ids(select(catalog, {mode: 'group', value: 'phase07.inspection'}).selected), formsIds);
 });
 
+test('HandoffActivation_PhaseEnd_SelectsOwner7RowsAndLaterPhasesOnlyWhenAffected', () => {
+  const catalog = loadCatalog(root);
+  const forms = (value, changes) => select(catalog, {mode: 'phase-end', value, changes}).selected
+    .filter(row => formsIds.includes(row.id));
+  const reasons = rows => rows.map(row => row.reason);
+  const phase7 = forms(7, []);
+  assert.deepEqual(ids(phase7), formsIds);
+  assert(phase7.every(row => row.reason === 'due in this phase'), reasons(phase7).join());
+  assert.deepEqual(forms(8, []), []);
+  for (const file of ['src/godot-game/tests/scenarios/phase07-inspection.cjs',
+    'src/godot-game/tests/scenarios/phase06-inspection.cjs']) {
+    const rows = forms(8, [file]);
+    assert.deepEqual(ids(rows), formsIds, file);
+    assert(rows.every(row => row.reason === 'declared input changed'), file + ' ' + reasons(rows).join());
+  }
+  for (const [file, named] of [['src/godot-game/game/inspection/SessionLayouts.cs', 'inspection'],
+    ['src/godot-game/game/content/ui/settings-errors.json', null],
+    ['src/godot-game/tools/asset-pipeline/handoff.json', 'asset-rendered']]) {
+    const rows = forms(8, [file]);
+    assert.deepEqual(ids(rows), formsIds, file);
+    assert(rows.every(row => row.reason.startsWith('affected by') && (!named || row.reason.includes(named))),
+      file + ' ' + reasons(rows).join());
+  }
+  assert.deepEqual(forms(8, ['src/godot-game/core/RunCombat.cs']), []);
+  assert.deepEqual(ids(select(catalog, {mode: 'case', value: 'asset-pipeline.UIH.UI-FORMS-CONTROLS.error'}).selected),
+    ['asset-pipeline.UIH.UI-FORMS-CONTROLS.error']);
+});
+
+test('HandoffActivation_OtherOwners_KeepTheirRowsAndGroups', () => {
+  const catalog = loadCatalog(root);
+  const byId = new Map(catalog.cases.map(row => [row.id, row]));
+  const phase06 = handoffRegister['6'].map(id => byId.get('asset-pipeline.' + id));
+  assert.equal(phase06.length, 18);
+  for (const row of phase06) {
+    assert.deepEqual([row.owner, row.status, row.adapter], [6, 'required', 'scenario'], row.id);
+    assert.deepEqual([row.group, row.runGroup, row.driver, row.phaseEnd], ['phase06.inspection', 'phase06.inspection',
+      'src/godot-game/tests/scenarios/phase06-inspection.cjs', true], row.id);
+    assert.deepEqual(row.tags, ['phase06', 'inspection', 'asset-rendered'], row.id);
+    assert(!Object.hasOwn(row, 'inputs'), row.id);
+  }
+  // Each keeps its original native run group: G1-hub, except the owner-5 packaged H29, H30 and H32 in G2-packaged.
+  const original = new Map(require('../asset-pipeline/required-cases.json').renderedCases
+    .map(item => [item.id, 'asset-pipeline.' + (item.runGroup ?? item.group)]));
+  const hubRows = [];
+  for (const owner of ['5', '8', '9']) {
+    for (const id of handoffRegister[owner].filter(legacyId => legacyId !== 'rendered.hub-navigation')) {
+      const rows = catalog.cases.filter(row => row.id === 'asset-pipeline.' + id);
+      assert.equal(rows.length, 1, id);
+      assert.deepEqual([rows[0].owner, rows[0].status, rows[0].adapter, rows[0].runGroup],
+        [Number(owner), 'planned', 'asset-pipeline', original.get(id)], id);
+      if (rows[0].runGroup === 'asset-pipeline.G1-hub') hubRows.push(id);
+    }
+  }
+  assert.deepEqual(handoffRegister['5'].filter(id => !hubRows.includes(id)),
+    ['heldout.H29', 'heldout.H30', 'heldout.H32']);
+  assert.equal(hubRows.length, handoffRegister['5'].length - 3 + handoffRegister['8'].length
+    + handoffRegister['9'].length);
+  const forms = catalog.cases.filter(row => row.id.includes('UI-FORMS-CONTROLS'));
+  assert.equal(forms.length, 6);
+  assert.equal(new Set(ids(forms)).size, 6);
+  const hub = catalog.runGroups.find(group => group.id === 'asset-pipeline.G1-hub');
+  assert(hub, 'asset-pipeline.G1-hub run group');
+  assert(!hub.cases.some(id => id.includes('UI-FORMS-CONTROLS')));
+});
+
+test('HandoffActivation_BrokenRow_FailsValidation', () => {
+  const error = 'asset-pipeline.UIH.UI-FORMS-CONTROLS.error';
+  for (const [change, message] of [
+    [row => row.driver = 'src/godot-game/tests/scenarios/missing-phase07.cjs', /CATALOG_SCENARIO_DRIVER/],
+    [row => row.group = 'asset-pipeline.rendered', /CATALOG_DANGLING_GROUP/]
+  ]) {
+    const catalog = loadCatalog(root);
+    change(catalog.cases.find(row => row.id === error));
+    assert.throws(() => validateCatalog(catalog), message);
+  }
+});
+
 test('a rule input triggers its legacy group and gameplay-only change triggers none', () => {
   const catalog = loadCatalog(root);
   assert(select(catalog, {mode: 'phase-end', changes: ['src/godot-game/tools/code-rules/DeclarationAnalyzer.cs']})
