@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 5
+open_count: 8
 waived_count: 0
 fixed_count: 26
-total_count: 31
-last_updated: 2026-11-17T03:31:25.883Z
+total_count: 34
+last_updated: 2026-12-01T10:45:36.740Z
 ---
 
 # Broken Windows Ledger
@@ -46,6 +46,9 @@ last_updated: 2026-11-17T03:31:25.883Z
 | 29 | 04 | deviation | src/godot-game/content/pack-index.json |  | 04-04 extra source.provenance adb38f27-592b-4700-880c-3fa1d65d0c15 on committed1ffe807 failed PARTIAL_PACK_REQUIRED: common.bow has a stale Inspection.tscn hash binding. Upstream snapshot/index/tracer inputs are unchanged across5533fff..1ffe807; new media conversion/scale/discovery gates pass independently. Active within-phase repair owner04-23 for current shard/index/provenance adoption and04-31 for current-hub tracer/export reconciliation, required before final review and acceptance. Preserve historical hashes and failed evidence; authenticate current bindings and publish metadata atomically. Common/scale-pilot remain pending runtime adoption. | open |  | 2026-11-16T23:33:25.806Z |  |
 | 30 | 04 | deviation | tests/phase1/EngineAccessPolicy.cs |  | 04-06 fresh source-policy cc21a87b fails 290 actual operations:166 BuildingPreview/17 methods and124 CharacterPreview/11 methods. Exact operations recorded in04-06-r4-policy-observation; final exact native permissions/positive-negative guard controls belong04-23 per04-06 plan. Required open phase integration failure before independent review, no waiver or policy pass. | open |  | 2026-11-17T03:31:20.745Z |  |
 | 31 | 04 | deviation | tests/phase1/EngineGeneratedTests.cs | 751 | 04-06 generated-boundary ae38be89 fails CurrentProducer Single(no matching current source-path/hash cohort),102s not timeout. Original cohorts/controls unchanged; generated-origin and hub current capture pass. Final04-23 must authenticate final actual producer inputs/output and retain historical replay/negative controls before independent review; no test/permission relaxation or inferred pass. | open |  | 2026-11-17T03:31:25.883Z |  |
+| 32 | 07 | stub | src/godot-game/core/RunCampActions.cs |  | 07-01 seam: the eight camp handlers and three eligibility stubs return Unavailable by design until owners 07-06, 07-07, 07-17, 07-20 and 07-21 implement them. | open |  | 2026-12-01T10:45:31.937Z |  |
+| 33 | 07 | deviation | src/godot-game/core/RunCampPeople.cs |  | 07-01: activity Cargo and Reservation ItemId use long item IDs (the RunInventory identity type) instead of the planned string; Header and Capacity rows are named HeaderRow and Limits because a C# type cannot share its builder method's name. | open |  | 2026-12-01T10:45:36.352Z |  |
+| 34 | 07 | deviation | .planning/phases/07-camp-economy-and-development/07-01-PLAN.md |  | 07-01 Tasks 2-4 (tdd=true) committed tests with implementation in one commit per task; no separate RED commit, because the hooked strict build rejects a non-compiling test commit. | open |  | 2026-12-01T10:45:36.740Z |  |
 
 ````json
 [
@@ -449,6 +452,45 @@ last_updated: 2026-11-17T03:31:25.883Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-11-17T03:31:25.883Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 32,
+    "kind": "stub",
+    "phase": "07",
+    "file": "src/godot-game/core/RunCampActions.cs",
+    "line": null,
+    "description": "07-01 seam: the eight camp handlers and three eligibility stubs return Unavailable by design until owners 07-06, 07-07, 07-17, 07-20 and 07-21 implement them.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T10:45:31.937Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 33,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/core/RunCampPeople.cs",
+    "line": null,
+    "description": "07-01: activity Cargo and Reservation ItemId use long item IDs (the RunInventory identity type) instead of the planned string; Header and Capacity rows are named HeaderRow and Limits because a C# type cannot share its builder method's name.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T10:45:36.352Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 34,
+    "kind": "deviation",
+    "phase": "07",
+    "file": ".planning/phases/07-camp-economy-and-development/07-01-PLAN.md",
+    "line": null,
+    "description": "07-01 Tasks 2-4 (tdd=true) committed tests with implementation in one commit per task; no separate RED commit, because the hooked strict build rejects a non-compiling test commit.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T10:45:36.740Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }

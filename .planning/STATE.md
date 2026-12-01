@@ -4,19 +4,19 @@ milestone: v0.1
 milestone_name: Complete playable LAN campaign
 current_phase: 07
 current_phase_name: Camp economy and development
-current_plan: 0
-status: planning
-stopped_at: "Phase 7 replanned into 32 plans; plan check passed 2026-12-01; next: execute Phase 7"
-last_updated: "2026-12-01T05:50:51.376Z"
+current_plan: 2 (07-01 complete; 07-02 next)
+status: executing
+stopped_at: Completed 07-01-PLAN.md
+last_updated: "2026-12-01T10:47:19.343Z"
 last_activity: 2026-12-01
-last_activity_desc: Phase 7 replanned (D-19) into 32 plans in 11 waves; validation, roadmap and state updated; plan check passed 2026-12-01; next action is executing Phase 7
-state_head: 32e795252c615e7dbeb52c4a5a1d71bafac2a4ca
+last_activity_desc: Executed 07-01 (camp root seam); draft PR #18 to dev opened; next action is 07-02
+state_head: fd674319195f80f8bdd1a5f8a3b24c565ca7bca7
 progress:
-  total_phases: 13
+  total_phases: 12
   completed_phases: 6
   total_plans: 124
-  completed_plans: 92
-  percent: 46
+  completed_plans: 93
+  percent: 50
 ---
 
 # Project State
@@ -33,13 +33,13 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 
 ## Current Position
 
-Phase: 07 (Camp economy and development) — PLANNED (replanned)
-Current Plan: 0 (none executed; 07-01 is first)
+Phase: 07 (Camp economy and development) — EXECUTING
+Current Plan: 2 (07-01 complete; 07-02 next)
 Total Plans in Phase: 32
-Status: Phase 7 replanned on 2026-12-01 (D-19) into 32 plans in 11 waves; plan check passed 2026-12-01; next action: execute Phase 7 on feature/07-camp-economy-and-development
-Last activity: 2026-12-01 — Phase 7 replanned: 32 plans (07-01–07-32), regenerated 07-VALIDATION, retired 07-COVERAGE, fixed the ROADMAP Phase 7 section (A-16, A-18).
+Status: 07-01 complete on feature/07-camp-economy-and-development (fd67431); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev; next action: execute 07-02
+Last activity: 2026-12-01 — 07-01 camp root seam: RunCamp on every publication, one static tick per Step, receipt-fenced ApplyCampAction, six camp sections and the eight-kind action router; Step 0 baseline `--pr` d9838c4d passed 4/4 with no failures.
 
-Progress: [█████░░░░░] 46%
+Progress: [█████░░░░░] 50%
 
 Milestone progress: 6 of 12 phases, 90 of 124 planned plans complete with two Phase 4 plans waived, and 58 of 136 requirements complete.
 
@@ -107,6 +107,7 @@ Milestone progress: 6 of 12 phases, 90 of 124 planned plans complete with two Ph
 | Phase 06 P24 | 2688min | 2 tasks | 35 files |
 | Phase 06 P15 | 330min | 2 tasks | 5 files |
 | Phase 06 P26 | 808min | 4 tasks | 17 files |
+| Phase 07 P01 | 30min | 4 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -231,6 +232,9 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 06]: 06-15 complete (2026-11-29): Run 3 `31e62718` on `aa5682b` passed 155 of 164 (the 9 others are the D-46 and deferred Phase 4 rows scoped out before the run); recorded as specifically blocked, not passed; no repair followed. D-49 rows (admission, two-player timing, eleven `.four-player` variants) were omitted as Phase 11-owned with no Phase 6 credit. Hosted Linux basic failed on `aa5682b` with an intermittent runner test; see [06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md)
 - [Phase 06]: 06-26 D-50 (creator, 2026-11-30): A-05, A-22, A-23 and A-27 are carried by Phase 10 release acceptance with no Phase 6 credit; the catalog owner stays 6 because `acceptanceRows` derives it
 - [Phase 06]: 06-26 complete (2026-11-30): the pager, spectator row, Close inventory and bag headers lay out from real control sizes; `settledView` rejects covered, escaping and unbuilt-appearance views; the review is clean after the re-review, with GR-01 (P3) carried forward as gate hardening; phase-end run `85473c2c` on `71fe736` passed 155 of 164 with the 9 expected failures; the creator accepted all 31 judgment items and keeps the inspection hub after release. See [06-26-SUMMARY](phases/06-survivors-inventory-and-combat/06-26-SUMMARY.md)
+- [Phase 07]: 07-01: run snapshot stays Version 1 with required Camp and CampReceipts members; Phase06_E122 still rejects Version 2
+- [Phase 07]: 07-01: camp commands commit only through FoundationSession.ApplyCampAction (per-binding receipt of generation, sequence, kind and status); feature plans edit only their section and action partial files
+- [Phase 07]: 07-01: camp activity cargo and reservations use long RunInventory item IDs
 
 ### Pending Todos
 
@@ -289,8 +293,8 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-12-01T05:50:50.472Z
-Stopped at: Phase 7 replanned into 32 plans; plan check passed 2026-12-01; next: execute Phase 7
+Last session: 2026-12-01T10:47:18.427Z
+Stopped at: Completed 07-01-PLAN.md
 Resume file: None
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
