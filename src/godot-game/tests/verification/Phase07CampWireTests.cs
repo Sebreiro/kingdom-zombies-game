@@ -186,11 +186,12 @@ public sealed class Phase07CampWireTests
         FoundationSession away = Phase06MeleeTests.Start();
         JsonElement far = View(session: away).header;
         far.GetProperty(propertyName: "AtMainBuilding").GetBoolean().ShouldBeFalse();
-        foreach (string name in new[] { "StashMoney", "Foods", "Fireside", "FiresideLimit", "Population",
-            "PopulationCap" })
+        foreach (string name in new[] { "StashMoney", "Foods" })
         {
             far.GetProperty(propertyName: name).ValueKind.ShouldBe(expected: JsonValueKind.Null, customMessage: name);
         }
+
+        Counts(header: far).ShouldBe(expected: RunCampPeople.Capacity(root: Phase07CampSeamTests.Root(session: away)));
 
         FoundationSession near = Phase06MeleeTests.Start(world: NearStash());
         JsonElement header = View(session: near).header;
@@ -198,7 +199,8 @@ public sealed class Phase07CampWireTests
         header.GetProperty(propertyName: "StashMoney").GetInt64().ShouldBe(expected: 200);
         header.GetProperty(propertyName: "StashMoney").GetInt64().ShouldBe(expected: Direct(session: near,
                 definitionId: near.Definitions.Camp.Jobs.MoneyItemId));
-        header.GetProperty(propertyName: "Fireside").ValueKind.ShouldBe(expected: JsonValueKind.Null);
+        Counts(header: header).ShouldBe(expected: RunCampPeople.Capacity(
+                root: Phase07CampSeamTests.Root(session: near)));
         Foods(header: header).ShouldBe(expected:
         [
             ("IT-08", Direct(session: near, definitionId: "IT-08")),
@@ -752,7 +754,7 @@ public sealed class Phase07CampWireTests
             Rows = [Edit(source: row, change: node => node["Kind"] = "camp-bogus")],
         }, body: near.header));
         Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
-                body: Edit(source: near.header, change: node => node["Fireside"] = 1)));
+                body: Edit(source: near.header, change: node => node["Fireside"] = null)));
         Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
                 body: Edit(source: near.header, change: node => _ = node.Remove(propertyName: "Foods"))));
     }
@@ -806,6 +808,14 @@ public sealed class Phase07CampWireTests
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [],
                 anchors: [new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: -6100, y: 0),
                         kind: RunWorld.Access.Stash)]);
+    }
+
+    private static RunCampPeople.Limits Counts(JsonElement header)
+    {
+        return new RunCampPeople.Limits(fireside: header.GetProperty(propertyName: "Fireside").GetInt32(),
+                firesideLimit: header.GetProperty(propertyName: "FiresideLimit").GetInt32(),
+                population: header.GetProperty(propertyName: "Population").GetInt32(),
+                populationCap: header.GetProperty(propertyName: "PopulationCap").GetInt32());
     }
 
     private static ViewScope View(FoundationSession session)

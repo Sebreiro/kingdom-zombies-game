@@ -120,10 +120,10 @@ internal static class RunCampPeople
                 })];
     }
 
+    /// <summary>Exposes the derived header counts (D-09); an overflowing fireside is reported unclamped.</summary>
     internal static Limits? Capacity(FoundationSession.RunPublication root)
     {
-        ArgumentNullException.ThrowIfNull(argument: root);
-        return null;
+        return Counts(root: root);
     }
 
     /// <summary>Takes the next canonical recruit ID and advances the persisted counter (checked).</summary>

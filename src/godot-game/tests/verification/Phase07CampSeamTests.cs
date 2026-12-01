@@ -381,7 +381,8 @@ public sealed class Phase07CampSeamTests
         camp.Resources.WildlifeDraw.ShouldBe(expected: 0);
         camp.Resources.WildlifeSeed.ShouldNotBe(expected: root.Succession.Seed);
         camp.Guards.Slots.ShouldBeEmpty();
-        RunCampPeople.Capacity(root: root).ShouldBeNull();
+        RunCampPeople.Capacity(root: root).ShouldBe(expected: new RunCampPeople.Limits(fireside: 7, firesideLimit: 8,
+                population: 8, populationCap: 100));
         RunCampResources.PlantRows(root: root).ShouldBeEmpty();
         RunCampResources.WildlifeRows(root: root).ShouldBeEmpty();
         RunCampGuards.Rows(root: root).ShouldBeEmpty();
@@ -432,7 +433,8 @@ public sealed class Phase07CampSeamTests
             row.Reason.ShouldBeNull();
         }
 
-        RunCampPeople.Capacity(root: root).ShouldBeNull();
+        RunCampPeople.Capacity(root: root).ShouldBe(expected: new RunCampPeople.Limits(fireside: 7, firesideLimit: 8,
+                population: 8, populationCap: 100));
     }
 
     /// <summary>Malformed people, resource and guard data each reject atomically.</summary>

@@ -264,9 +264,27 @@ internal static partial class RunCampActions
     {
         return
         [
-            Unavailable(kind: "camp-recruit"), .. RoleEligibility(root: root, actor: actor),
+            RecruitEligibility(root: root, actor: actor), .. RoleEligibility(root: root, actor: actor),
             .. SaleEligibility(root: root, actor: actor),
         ];
+    }
+
+    /// <summary>
+    /// Reports the recruit purchase in the handler's order: reach, population cap, fireside limit, then the actor's
+    /// carried money; it is the fixed People header's blocking reason (D-09).
+    /// </summary>
+    private static Eligibility RecruitEligibility(FoundationSession.RunPublication root, RunPopulation.Survivor actor)
+    {
+        int price = root.Definitions.Camp.Jobs.Recruitment.Price;
+        RunCamp.Status status = AtMainBuilding(root: root, survivor: actor) ? Admission(root: root)
+                : RunCamp.Status.OutOfReach;
+        if (status == RunCamp.Status.Accepted)
+        {
+            status = RunCampPayment.Funds(inventory: root.Inventory, definitions: root.Definitions,
+                    survivorId: actor.Id, price: price);
+        }
+
+        return new Eligibility(kind: "camp-recruit", targetId: null, price: price, status: status);
     }
 
     /// <summary>

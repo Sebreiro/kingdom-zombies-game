@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
@@ -191,10 +192,117 @@ public sealed class Phase07RecruitTests
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
     }
 
+    /// <summary>Recruit IDs follow the persisted counter in commit order; waiting players take them in turn.</summary>
+    [Fact]
+    public void Phase07_E050_RecruitIdsAndRespawnsFollowOneOrder()
+    {
+        FoundationSession session = Start();
+        Assign(session: session, role: "gatherer", ids: ["survivor-03", "survivor-04", "survivor-05"]);
+        _ = Fund(session: session, amount: 36);
+        for (long sequence = 1; sequence <= 3; sequence++)
+        {
+            FoundationSession.RunPublication before = Root(session: session);
+            Recruit(session: session, sequence: sequence).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+            NewEvents(before: before, after: Root(session: session))[0].ShouldBe(expected:
+                    (RunCamp.EventKind.Recruited, RunPopulation.SurvivorId(ordinal: 8 + sequence)));
+        }
+
+        FoundationSession seeded = Start();
+        Edit(session: seeded, edit: root =>
+                Phase07CampSeamTests.Section(root: root, name: "People")["NextRecruitOrdinal"] = 99);
+        Assign(session: seeded, role: "gatherer", ids: ["survivor-03", "survivor-04"]);
+        _ = Fund(session: seeded, amount: 24);
+        Recruit(session: seeded, sequence: 1).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Recruit(session: seeded, sequence: 2).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        string[] order = [.. seeded.Population.Survivors.Select(selector: survivor => survivor.Id)];
+        order[^3..].ShouldBe(expected: ["survivor-08", "survivor-100", "survivor-99"]);
+        byte[] data = seeded.CaptureRunSnapshot();
+        FoundationSession restored = Phase07CampSeamTests.Load(data: data);
+        restored.Population.Survivors.Select(selector: survivor => survivor.Id).ShouldBe(expected: order);
+        restored.CaptureRunSnapshot().ShouldBe(expected: data);
+        RunProjections.SurvivorOrdinal(survivorId: "survivor-100").ShouldBe(expected: 100);
+        People(session: seeded).NextRecruitOrdinal.ShouldBe(expected: 101);
+        CheckRespawnOrder();
+    }
+
+    /// <summary>Host and guest racing for the last fireside or population place admit exactly one recruit.</summary>
+    [Fact]
+    public async Task Phase07_E053_LastPlaceRaceAdmitsOneRecruit()
+    {
+        FoundationSession fireside = Start();
+        Grow(session: fireside, count: 1, role: "unassigned");
+        await Race(session: fireside, blocked: RunCamp.Status.FiresideFull);
+        FoundationSession population = Start();
+        Grow(session: population, count: 91, role: "gatherer");
+        await Race(session: population, blocked: RunCamp.Status.PopulationLimit);
+    }
+
     /// <summary>Starts a combat session with every starting survivor at the main building.</summary>
     internal static FoundationSession Start()
     {
         return Phase07SaleTests.Start();
+    }
+
+    /// <summary>Starts a combat session of the given survivor count with the initial role, at camp.</summary>
+    internal static FoundationSession Small(int count)
+    {
+        RunDefinitions baseline = RunDefinitions.Default;
+        var start = new RunDefinitions.Start(survivorCount: count, playerLimit: 4, role: baseline.InitialRole,
+                outfit: baseline.StartingOutfit, stash: []);
+        var vitals = new RunDefinitions.SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
+                refugeUnits: 12, dangerUnits: 12);
+        var inventory = new RunDefinitions.InventorySettings(stashGrid: baseline.StashGrid,
+                maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
+        var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
+                items: baseline.Items, food: baseline.Food, combat: baseline.Combat);
+        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+                world: RunWorld.Foundation, definitions: definitions);
+        AtCamp(session: session);
+        return session;
+    }
+
+    /// <summary>Starts a combat session from the packaged content with a lower population cap, at camp.</summary>
+    internal static FoundationSession Capped(int cap)
+    {
+        string text = cap.ToString(provider: System.Globalization.CultureInfo.InvariantCulture);
+        var session = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host",
+                actorId: "actor", read: (path, limit) =>
+                {
+                    string content = Encoding.UTF8.GetString(bytes: Phase06LoadTests.Resource(path: path,
+                            limit: limit));
+                    string capped = content.Replace(oldValue: "\"recruitedSurvivorCap\": 100",
+                            newValue: "\"recruitedSurvivorCap\": " + text, comparisonType: StringComparison.Ordinal)
+                            .Replace(oldValue: "\"populationCap\": 100", newValue: "\"populationCap\": " + text,
+                                    comparisonType: StringComparison.Ordinal);
+                    return Encoding.UTF8.GetBytes(s: capped);
+                });
+        AtCamp(session: session);
+        return session;
+    }
+
+    /// <summary>Seeds the completed tier of the camp Main structure, optionally with a pending upgrade.</summary>
+    internal static void MainTier(FoundationSession session, int tier, int? upgradeTo = null)
+    {
+        Edit(session: session, edit: root =>
+        {
+            JsonArray structures = Phase07CampSeamTests.Rows(root: root, section: "Sites", name: "Structures");
+            JsonNode? main = structures.FirstOrDefault(predicate: row =>
+                    row.ShouldNotBeNull()["Kind"].ShouldNotBeNull().GetValue<int>() == (int)RunCampSites.SiteKind.Main);
+            if (main is null)
+            {
+                main = JsonNode.Parse(json: """{"Id":"main","Kind":0,"Side":2,"X":0,"Order":null}""")
+                        .ShouldNotBeNull();
+                structures.Add(item: main);
+            }
+
+            main["CompletedTier"] = tier;
+            main["LastCompletedTier"] = tier;
+            main["Order"] = upgradeTo is not { } target ? null : JsonNode.Parse(json: FormattableString.Invariant(
+                    formattable: $$"""
+                            {"Kind":1,"TargetTier":{{target}},"Paid":0,"WorkTotal":null,"WorkDone":0,
+                            "Contributors":[],"AcceptedAt":0}
+                            """));
+        });
     }
 
     /// <summary>Places the stash anchor exactly at the local survivor's contact point.</summary>
@@ -366,6 +474,66 @@ public sealed class Phase07RecruitTests
         Phase07SaleTests.Events(session: session).Select(selector: item => item.Kind).ShouldBe(expected:
                 [RunCamp.EventKind.Recruited, RunCamp.EventKind.Payment]);
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 12);
+    }
+
+    private static void CheckRespawnOrder()
+    {
+        FoundationSession session = Small(count: 3);
+        _ = Phase06DeathTests.Join(session: session);
+        RunItemActions.Controller third = Phase06DeathTests.Join(session: session, binding: "third");
+        _ = Fund(session: session, amount: 24, owner: "survivor-03");
+        Kill(session: session, victims: [Phase06MeleeTests.Owner, "survivor-02"]);
+        session.Step(elapsedMilliseconds: 1000);
+        Respawn(session: session, binding: "guest").Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        session.Step(elapsedMilliseconds: 1);
+        Respawn(session: session, binding: "local").Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        long generation = session.Population.LastControlGeneration;
+        Recruit(session: session, sequence: 1, controller: third).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Control(session: session, binding: "guest").ShouldBe(expected: ("survivor-04", (long?)(generation + 1)));
+        session.ReadSuccession(bindingId: "local").ShouldNotBeNull().Status
+                .ShouldBe(expected: RunSuccession.Status.Waiting);
+        Recruit(session: session, sequence: 2, controller: third).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Control(session: session, binding: "local").ShouldBe(expected: ("survivor-05", (long?)(generation + 2)));
+        Control(session: session, binding: "guest").ShouldBe(expected: ("survivor-04", (long?)(generation + 1)));
+        session.UnderInventoryAuthority(action: current => current?.Succession).ShouldNotBeNull().Waiting
+                .ShouldBeEmpty();
+    }
+
+    private static (string? survivor, long? generation) Control(FoundationSession session, string binding)
+    {
+        RunSuccession.View view = session.ReadSuccession(bindingId: binding).ShouldNotBeNull();
+        return (view.SurvivorId, view.Generation);
+    }
+
+    private static RunSuccession.Outcome Respawn(FoundationSession session, string binding)
+    {
+        long death = session.ReadSuccession(bindingId: binding).ShouldNotBeNull().DeathGeneration
+                .GetValueOrDefault();
+        return session.RequestRespawns(requests: [new RunSuccession.Request(sessionId: "combat", bindingId: binding,
+                deathGeneration: death, sequence: 1)]).Single();
+    }
+
+    private static async Task Race(FoundationSession session, RunCamp.Status blocked)
+    {
+        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        _ = Fund(session: session, amount: 12);
+        _ = Fund(session: session, amount: 12, owner: "survivor-02");
+        session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
+        FoundationSession.RunPublication before = Root(session: session);
+        Task<(RunCamp.Status, bool)> host = Task.Run(function: () => Recruit(session: session, sequence: 1));
+        Task<(RunCamp.Status, bool)> other = Task.Run(function: () => Recruit(session: session, sequence: 1,
+                controller: guest));
+        (RunCamp.Status, bool)[] results = await Task.WhenAll(tasks: [host, other]);
+        results.Select(selector: result => result.Item1).ShouldBe(expected: [RunCamp.Status.Accepted, blocked],
+                ignoreOrder: true);
+        bool hostWon = results[0].Item1 == RunCamp.Status.Accepted;
+        Phase07PaymentTests.Carried(session: session, survivorId: hostWon ? "survivor-02" : Phase06MeleeTests.Owner)
+                .ShouldBe(expected: 12);
+        Phase07PaymentTests.Carried(session: session, survivorId: hostWon ? Phase06MeleeTests.Owner : "survivor-02")
+                .ShouldBe(expected: 0);
+        session.Population.Survivors.Length.ShouldBe(expected: before.Population.Survivors.Length + 1);
+        NewEvents(before: before, after: Root(session: session)).Select(selector: item => item.kind)
+                .ShouldBe(expected: [RunCamp.EventKind.Recruited, RunCamp.EventKind.Payment]);
     }
 
     private static (RunCamp.Status, bool) Raw(FoundationSession session, long sequence, string json)
