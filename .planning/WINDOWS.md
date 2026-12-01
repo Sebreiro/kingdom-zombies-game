@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 8
+open_count: 10
 waived_count: 0
 fixed_count: 26
-total_count: 34
-last_updated: 2026-12-01T10:45:36.740Z
+total_count: 36
+last_updated: 2026-12-01T11:10:33.752Z
 ---
 
 # Broken Windows Ledger
@@ -49,6 +49,8 @@ last_updated: 2026-12-01T10:45:36.740Z
 | 32 | 07 | stub | src/godot-game/core/RunCampActions.cs |  | 07-01 seam: the eight camp handlers and three eligibility stubs return Unavailable by design until owners 07-06, 07-07, 07-17, 07-20 and 07-21 implement them. | open |  | 2026-12-01T10:45:31.937Z |  |
 | 33 | 07 | deviation | src/godot-game/core/RunCampPeople.cs |  | 07-01: activity Cargo and Reservation ItemId use long item IDs (the RunInventory identity type) instead of the planned string; Header and Capacity rows are named HeaderRow and Limits because a C# type cannot share its builder method's name. | open |  | 2026-12-01T10:45:36.352Z |  |
 | 34 | 07 | deviation | .planning/phases/07-camp-economy-and-development/07-01-PLAN.md |  | 07-01 Tasks 2-4 (tdd=true) committed tests with implementation in one commit per task; no separate RED commit, because the hooked strict build rejects a non-compiling test commit. | open |  | 2026-12-01T10:45:36.740Z |  |
+| 35 | 07 | deviation | .planning/phases/07-camp-economy-and-development/07-02-PLAN.md |  | 07-02 Tasks 2-4 (tdd=true) committed tests with implementation in one commit per task; no separate RED commit, because the hooked strict build rejects a non-compiling test commit. | open |  | 2026-12-01T11:10:30.519Z |  |
+| 36 | 07 | deviation | src/godot-game/core/RunCampDefinitions.cs |  | 07-02: the DT-01 opening record is named OpeningSettings (property Opening) because a nested type cannot share its containing class's property name; Tree.OffsetSubunits holds the authored x offset only, the y offset is range-checked and left untyped as presentation. | open |  | 2026-12-01T11:10:33.752Z |  |
 
 ````json
 [
@@ -491,6 +493,32 @@ last_updated: 2026-12-01T10:45:36.740Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T10:45:36.740Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 35,
+    "kind": "deviation",
+    "phase": "07",
+    "file": ".planning/phases/07-camp-economy-and-development/07-02-PLAN.md",
+    "line": null,
+    "description": "07-02 Tasks 2-4 (tdd=true) committed tests with implementation in one commit per task; no separate RED commit, because the hooked strict build rejects a non-compiling test commit.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T11:10:30.519Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 36,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/core/RunCampDefinitions.cs",
+    "line": null,
+    "description": "07-02: the DT-01 opening record is named OpeningSettings (property Opening) because a nested type cannot share its containing class's property name; Tree.OffsetSubunits holds the authored x offset only, the y offset is range-checked and left untyped as presentation.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T11:10:33.752Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
