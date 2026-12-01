@@ -261,6 +261,9 @@ internal static class RunSnapshotCodec
                         kind: RunWorld.Access.Corpse),
                 _ => true,
             }, problem: "LOOT_OWNERSHIP");
+            Require(valid: item.Location is not RunInventory.AnimalBody body
+                    || root.Camp.Resources.Animals.Any(predicate: animal => StringComparer.Ordinal.Equals(
+                            x: animal.Id, y: body.AnimalId)), problem: "ANIMAL_OWNERSHIP");
         }
 
         Require(valid: root.World.Anchors.All(predicate: anchor => anchor.Kind is not
@@ -617,6 +620,7 @@ internal static class RunSnapshotCodec
             RunInventory.Equipment held => (LocationKind.Equipment, held.SurvivorId, held.Slot),
             RunInventory.CorpseEquipment corpse => (LocationKind.CorpseEquipment, corpse.CorpseId, corpse.Slot),
             RunInventory.Ground pile => (LocationKind.Ground, pile.PileId, null),
+            RunInventory.AnimalBody body => (LocationKind.AnimalBody, body.AnimalId, null),
             RunInventory.StashCell => (LocationKind.Stash, null, null),
             RunInventory.ContainerCell => (LocationKind.Container, null, null),
             _ => throw new InvalidDataException(message: "RUN_SNAPSHOT_LOCATION"),
@@ -661,6 +665,7 @@ internal static class RunSnapshotCodec
                 LocationKind.CorpseEquipment when row.Slot is { } slot =>
                     new RunInventory.CorpseEquipment(corpseId: target, slot: slot),
                 LocationKind.Ground when row.Slot is null => new RunInventory.Ground(pileId: target),
+                LocationKind.AnimalBody when row.Slot is null => new RunInventory.AnimalBody(animalId: target),
                 _ => throw new InvalidDataException(message: "RUN_SNAPSHOT_LOCATION"),
             };
         }

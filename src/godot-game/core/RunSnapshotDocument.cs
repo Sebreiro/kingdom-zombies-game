@@ -22,7 +22,7 @@ internal sealed class RunSnapshotDocument
     public required RunCamp.Data Camp { get; init; }
     public required CampReceiptData[] CampReceipts { get; init; }
 
-    internal enum LocationKind { Equipment, CorpseEquipment, Ground, Stash, Container }
+    internal enum LocationKind { Equipment, CorpseEquipment, Ground, Stash, Container, AnimalBody }
 
     internal sealed class ParticipantData
     {
