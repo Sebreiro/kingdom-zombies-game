@@ -326,3 +326,12 @@ Every edge is one Tier-1 `Phase07_E###_<Description>` method in a `[Trait("Tier"
 - The asset rows reselected by the D-23 content chain.
 
 ## OUTLINE COMPLETE
+
+## Orchestrator amendment (2026-12-01): 07-26 split
+
+The 07-26 planner found the hardening work needs about eight tasks. It is split without adding a wave:
+
+- **07-26 (wave 7)** — restore-time tightening and moving earlier test classes to the final intended behavior (the planner's "26a"): four tasks over RunCampClock.cs, RunCampResources.cs, RunCampGuards.cs, RunCampPeople.cs and the earlier Phase 7 test classes it names. Threats T-07-126 to T-07-130.
+- **07-32 (wave 8, with 07-28)** — whole-camp coherence (AC-43, E157–E163), changed configuration (AC-44), guest convergence (B-18), the E164 races, measured sizes and per-frame cost (C-10), the StashStock fold, and the last test classes; ends with `check.cjs --pr` fully green (the planner's "26b"). Depends on 07-26 and 07-24. Threats T-07-156 to T-07-160 (plan number 32 under the 5p−4 rule). 07-29 now depends on 07-32 and 07-28.
+- 07-14's "Waiting for equipment: {requirement}" stays as 07-18 renders it from the role's gear requirements; no new wire field (D-07).
+- 07-22's restore-time contributor cap uses the configuration-independent DT-07 ceiling, and the claim rule trims to the current cap on the next Step (AC-44).
