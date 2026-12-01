@@ -171,8 +171,9 @@ internal static class RunCampClock
 
             result = dawnEvent switch
             {
-                "refill-plants" => RunCampResources.RefillPlants(candidate: result, day: day),
-                "introduce-wildlife" => RunCampResources.IntroduceWildlife(candidate: result, day: day),
+                "refill-plants" => RunCampResources.RefillPlants(candidate: result, day: day, definitions: definitions),
+                "introduce-wildlife" => RunCampResources.IntroduceWildlife(candidate: result, day: day,
+                        definitions: definitions),
                 _ => result,
             };
             result = Store(candidate: result, clock: clock.WithProcessed(

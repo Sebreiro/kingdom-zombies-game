@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -143,6 +144,278 @@ public sealed class Phase07WildlifeTests
                 "ghost").ShouldContain(expected: "RUN_SNAPSHOT_ANIMAL_OWNERSHIP");
     }
 
+    /// <summary>The opening dawn of an authored camp admits every zone batch, each animal owning its meat.</summary>
+    [Fact]
+    public void WildlifeDawn_AuthoredCamp_AdmitsBatchWithOwnMeat()
+    {
+        FoundationSession session = Authored();
+        FoundationSession.RunPublication start = Phase07CampSeamTests.Root(session: session);
+        start.Camp.Resources.Animals.ShouldBeEmpty();
+        session.Step(elapsedMilliseconds: 0);
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunCampResources.State resources = root.Camp.Resources;
+        (resources.Animals.Length, resources.WildlifeDay, resources.WildlifeDraw).ShouldBe(expected: (18, 1, 18L));
+        Dawned(session: session, day: 1);
+        foreach (RunCampResources.Animal animal in resources.Animals)
+        {
+            RunInventory.Item meat = Meat(session: session, animalId: animal.Id).ShouldHaveSingleItem();
+            (meat.DefinitionId, meat.Quantity).ShouldBe(expected: ("IT-10", animal.Species is "rabbit" ? 2 : 5));
+            animal.Facing.ShouldBe(expected: animal.Zone.StartsWith(value: "left.", comparisonType:
+                    StringComparison.Ordinal) ? 1 : -1);
+        }
+
+        session.Inventory.NextItemId.ShouldBe(expected: start.Inventory.NextItemId + 18);
+        WildlifeRows(session: session).ShouldBe(expected: [.. resources.Animals.OrderBy(keySelector: animal =>
+                animal.Id, comparer: StringComparer.Ordinal).Select(selector: animal => (animal.Id, animal.Species,
+                        animal.X, animal.Facing))]);
+        root.World.ShouldBeSameAs(expected: start.World);
+        root.Combat.ShouldBeSameAs(expected: start.Combat);
+        (root.Succession.Seed, root.Succession.DrawPosition).ShouldBe(expected: (start.Succession.Seed,
+                start.Succession.DrawPosition));
+        FoundationSession empty = Authored(definitions: Configured(edits: Cap(cap: 0)));
+        empty.Step(elapsedMilliseconds: 0);
+        FoundationSession.RunPublication other = Phase07CampSeamTests.Root(session: empty);
+        root.Population.Survivors.ShouldBe(expected: other.Population.Survivors);
+        root.Population.Leases.ShouldBe(expected: other.Population.Leases);
+    }
+
+    /// <summary>E040: the living cap skips additions at the day-2 dawn and never deletes earlier animals.</summary>
+    [Fact]
+    public void Phase07_E040_LivingCapSkipsAdditionsAndKeepsAnimals()
+    {
+        FoundationSession session = Authored();
+        session.Step(elapsedMilliseconds: 0);
+        Dawned(session: session, day: 1);
+        string[] opening = [.. Animals(session: session).Select(selector: animal => animal.Id)];
+        opening.Length.ShouldBe(expected: 18);
+        session.Step(elapsedMilliseconds: 900_000);
+        Dawned(session: session, day: 2);
+        string[] added = [.. Animals(session: session).Select(selector: animal => animal.Id).Except(second: opening,
+                comparer: StringComparer.Ordinal)];
+        string[] expected = [.. Batch(zone: "left.wildlife.1", day: 2), .. Batch(zone: "left.wildlife.2", day: 2)];
+        added.ShouldBe(expected: expected);
+        Animals(session: session).Length.ShouldBe(expected: 24);
+        (string, decimal, int, decimal, string)[] kept = Snapshot(session: session);
+        session.Step(elapsedMilliseconds: 900_000);
+        Dawned(session: session, day: 3);
+        Snapshot(session: session).ShouldBe(expected: kept);
+    }
+
+    /// <summary>E041: caps of 4, 5 and 6 fill the first zone and then part of the second in species order.</summary>
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void Phase07_E041_PartialBatchesFollowRemainingPlaces(int cap)
+    {
+        FoundationSession session = Authored(definitions: Configured(edits: Cap(cap: cap)));
+        session.Step(elapsedMilliseconds: 0);
+        Dawned(session: session, day: 1);
+        string[] expected = [.. Batch(zone: "left.wildlife.1", day: 1), .. Batch(zone: "left.wildlife.2", day: 1)
+                .Take(count: cap - 3)];
+        Animals(session: session).Select(selector: animal => animal.Id).ShouldBe(expected: expected);
+        (string, decimal, int, decimal, string)[] admitted = Snapshot(session: session);
+        long next = session.Inventory.NextItemId;
+        long draw = Phase07CampSeamTests.Root(session: session).Camp.Resources.WildlifeDraw;
+        session.Step(elapsedMilliseconds: 1000);
+        Snapshot(session: session).ShouldBe(expected: admitted);
+        session.Inventory.NextItemId.ShouldBe(expected: next);
+        Phase07CampSeamTests.Root(session: session).Camp.Resources.WildlifeDraw.ShouldBe(expected: draw);
+    }
+
+    /// <summary>E042: a dawn with nothing to admit changes nothing but counts; plain sessions never admit.</summary>
+    [Fact]
+    public void Phase07_E042_EmptyBatchCreatesNothingButCounts()
+    {
+        (string path, string oldValue, string newValue)[] zero =
+        [
+            (FoodPath, "\"rabbit\": 2,", "\"rabbit\": 0,"), (FoodPath, "\"deer\": 1", "\"deer\": 0"),
+            (SitesPath, "\"rabbit\": 2,", "\"rabbit\": 0,"), (SitesPath, "\"deer\": 1", "\"deer\": 0"),
+        ];
+        foreach (RunDefinitions definitions in new[] { Configured(edits: Cap(cap: 0)), Configured(edits: zero) })
+        {
+            FoundationSession session = Authored(definitions: definitions);
+            RunInventory items = session.Inventory;
+            session.Step(elapsedMilliseconds: 0);
+            Dawned(session: session, day: 1);
+            RunCampResources.State resources = Phase07CampSeamTests.Root(session: session).Camp.Resources;
+            (resources.Animals.Length, resources.WildlifeDraw).ShouldBe(expected: (0, 0L));
+            session.Inventory.NextItemId.ShouldBe(expected: items.NextItemId);
+            session.Inventory.Items.ShouldBe(expected: items.Items);
+            WildlifeRows(session: session).ShouldBeEmpty();
+        }
+
+        FoundationSession plain = Phase06MeleeTests.Start();
+        RunCampResources.State initial = Phase07CampSeamTests.Root(session: plain).Camp.Resources;
+        foreach (long step in new long[] { 900_000, 900_000, 1 })
+        {
+            plain.Step(elapsedMilliseconds: step);
+        }
+
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: plain);
+        root.Camp.Clock.Day.ShouldBe(expected: 3);
+        root.Camp.Resources.ShouldBeSameAs(expected: initial);
+        (initial.WildlifeDay, initial.WildlifeDraw, initial.Animals.Length).ShouldBe(expected: (0, 0L, 0));
+    }
+
+    /// <summary>E043: zones and species admit in stable order with placements from the wildlife stream.</summary>
+    [Fact]
+    public void Phase07_E043_ZonesAndSpeciesAdmitInStableOrder()
+    {
+        FoundationSession session = Authored();
+        RunSuccession.State succession = Phase07CampSeamTests.Root(session: session).Succession;
+        session.Step(elapsedMilliseconds: 0);
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunCampDefinitions.Zone[] zones = [.. root.Definitions.Camp.Sites.WildlifeZones.OrderBy(keySelector: zone =>
+                zone.Id, comparer: StringComparer.Ordinal)];
+        string[] ids = [.. zones.SelectMany(selector: zone => Batch(zone: zone.Id, day: 1))];
+        ids.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 18);
+        RunCampResources.Animal[] animals = [.. root.Camp.Resources.Animals];
+        animals.Select(selector: animal => animal.Id).ShouldBe(expected: ids);
+        var random = new ReplayRandom(seed: root.Camp.Resources.WildlifeSeed,
+                runtimeContract: ReplayRandom.PinnedRuntimeContract, drawPosition: 0);
+        for (int index = 0; index < animals.Length; index++)
+        {
+            RunCampDefinitions.Zone zone = zones[index / 3];
+            decimal low = zone.CenterSubunits - (zone.WidthSubunits / 2);
+            animals[index].X.ShouldBe(expected: low + (random.Draw() % (zone.WidthSubunits + 1)));
+            animals[index].X.ShouldBeInRange(from: low, to: zone.CenterSubunits + (zone.WidthSubunits / 2));
+            decimal.Truncate(d: animals[index].X).ShouldBe(expected: animals[index].X);
+        }
+
+        WildlifeRows(session: session).Select(selector: row => row.id).ShouldBe(expected: [.. ids.Order(
+                comparer: StringComparer.Ordinal)]);
+        (root.Succession.Seed, root.Succession.DrawPosition).ShouldBe(expected: (succession.Seed,
+                succession.DrawPosition));
+        (string path, string oldValue, string newValue)[] swap =
+        [
+            .. Cap(cap: 4), (FoodPath, "\"rabbit\": 2,", "\"@R@\""), (FoodPath, "\"deer\": 1", "\"rabbit\": 2"),
+            (FoodPath, "\"@R@\"", "\"deer\": 1,"), (SitesPath, "\"rabbit\": 2,", "\"@R@\""),
+            (SitesPath, "\"deer\": 1", "\"rabbit\": 2"), (SitesPath, "\"@R@\"", "\"deer\": 1,"),
+        ];
+        FoundationSession deerFirst = Authored(definitions: Configured(edits: swap));
+        deerFirst.Step(elapsedMilliseconds: 0);
+        string[] expected =
+        [
+            "left.wildlife.1.d1.deer.1", "left.wildlife.1.d1.rabbit.1", "left.wildlife.1.d1.rabbit.2",
+            "left.wildlife.2.d1.deer.1",
+        ];
+        Animals(session: deerFirst).Select(selector: animal => animal.Id).ShouldBe(expected: expected);
+    }
+
+    /// <summary>E045: loading is not dawn, and each dawn's batch is applied exactly once across restores.</summary>
+    [Fact]
+    public void Phase07_E045_RestoredDawnAdmitsOnce()
+    {
+        FoundationSession original = Authored();
+        original.Step(elapsedMilliseconds: 0);
+        original.Step(elapsedMilliseconds: 899_999);
+        byte[] before = original.CaptureRunSnapshot();
+        FoundationSession restored = Restored(data: before);
+        restored.CaptureRunSnapshot().ShouldBe(expected: before);
+        original.Step(elapsedMilliseconds: 1);
+        restored.Step(elapsedMilliseconds: 1);
+        Dawned(session: restored, day: 2);
+        Animals(session: restored).Length.ShouldBe(expected: 24);
+        Snapshot(session: restored).ShouldBe(expected: Snapshot(session: original));
+        byte[] after = restored.CaptureRunSnapshot();
+        FoundationSession again = Restored(data: after);
+        again.CaptureRunSnapshot().ShouldBe(expected: after);
+        long next = again.Inventory.NextItemId;
+        long draw = Phase07CampSeamTests.Root(session: again).Camp.Resources.WildlifeDraw;
+        again.Step(elapsedMilliseconds: 1);
+        Animals(session: again).Length.ShouldBe(expected: 24);
+        again.Inventory.NextItemId.ShouldBe(expected: next);
+        Phase07CampSeamTests.Root(session: again).Camp.Resources.WildlifeDraw.ShouldBe(expected: draw);
+        const string Removed = "left.wildlife.1.d2.rabbit.1";
+        JsonObject edited = JsonNode.Parse(utf8Json: after).ShouldNotBeNull().AsObject();
+        JsonArray processed = Phase07CampSeamTests.Section(root: edited, name: "Clock")["Processed"].ShouldNotBeNull()
+                .AsArray();
+        processed.Remove(item: processed.Single(predicate: node => node?.GetValue<string>() is
+                "dawn.2.introduce-wildlife"));
+        JsonArray animals = Phase07CampSeamTests.Rows(root: edited, section: "Resources", name: "Animals");
+        animals.Remove(item: animals.Single(predicate: node => node?["Id"]?.GetValue<string>() is Removed));
+        long meat = Meat(session: restored, animalId: Removed).Single().Id;
+        Items(root: edited).Remove(item: Item(root: edited, id: meat));
+        FoundationSession partial = Restored(data: Encoding.UTF8.GetBytes(s: edited.ToJsonString()));
+        next = partial.Inventory.NextItemId;
+        partial.Step(elapsedMilliseconds: 1);
+        Dawned(session: partial, day: 2);
+        Animals(session: partial).Any(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id, y: Removed))
+                .ShouldBeFalse();
+        Animals(session: partial).Length.ShouldBe(expected: 23);
+        partial.Inventory.NextItemId.ShouldBe(expected: next);
+    }
+
+    /// <summary>Admitted animals never join the population, People rows, ordinals, targets or succession.</summary>
+    [Fact]
+    public void WildlifeExclusion_AdmittedAnimals_StayOutOfSurvivorSystems()
+    {
+        FoundationSession session = Authored();
+        FoundationSession empty = Authored(definitions: Configured(edits: Cap(cap: 0)));
+        RunWorld world = Phase07CampSeamTests.Root(session: session).World;
+        session.Step(elapsedMilliseconds: 0);
+        empty.Step(elapsedMilliseconds: 0);
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        FoundationSession.RunPublication other = Phase07CampSeamTests.Root(session: empty);
+        root.Camp.Resources.Animals.Length.ShouldBe(expected: 18);
+        root.Population.Survivors.ShouldBe(expected: other.Population.Survivors);
+        root.Population.Leases.ShouldBe(expected: other.Population.Leases);
+        RunCampPeople.Rows(root: root).ShouldBe(expected: RunCampPeople.Rows(root: other));
+        RunCampPeople.Capacity(root: root).ShouldBe(expected: RunCampPeople.Capacity(root: other));
+        root.World.ShouldBeSameAs(expected: world);
+        root.World.Hostiles.ShouldBe(expected: other.World.Hostiles);
+        (root.Succession.Seed, root.Succession.DrawPosition).ShouldBe(expected: (other.Succession.Seed,
+                other.Succession.DrawPosition));
+        (_, JsonElement published) = session.ReadRunPublic().ShouldNotBeNull();
+        string[] actors = [.. published.GetProperty(propertyName: "Actors").EnumerateArray().Select(selector: actor =>
+                actor.GetProperty(propertyName: "Id").GetString() ?? "")];
+        string[] nearby = [.. Model.Nearby(rows: Scope(session: session, scope: "nearby").rows)
+                .Select(selector: target => target.id)];
+        foreach (RunCampResources.Animal animal in root.Camp.Resources.Animals)
+        {
+            actors.Contains(value: animal.Id, comparer: StringComparer.Ordinal).ShouldBeFalse();
+            nearby.Contains(value: animal.Id, comparer: StringComparer.Ordinal).ShouldBeFalse();
+            Should.Throw<System.IO.InvalidDataException>(actual: () => RunProjections.SurvivorOrdinal(
+                    survivorId: animal.Id)).Message.ShouldBe(expected: "RUN_CAMP_ORDINAL");
+        }
+    }
+
+    /// <summary>Forged animals and wildlife days reject at restore and keep the previous publication.</summary>
+    [Fact]
+    public void WildlifeSnapshot_ForgedAnimals_RejectAtomically()
+    {
+        FoundationSession session = Authored();
+        session.Step(elapsedMilliseconds: 0);
+        byte[] baseline = session.CaptureRunSnapshot();
+        const string Target = "left.wildlife.1.d1.rabbit.1";
+        long meat = Meat(session: session, animalId: Target).Single().Id;
+        string longId = string.Empty.PadRight(totalWidth: 121, paddingChar: 'w');
+        (Action<JsonObject> edit, string problem)[] cases =
+        [
+            (root => Animal(root: root, id: Target)["Species"] = "wolf", "WILDLIFE_SPECIES"),
+            (root => Animal(root: root, id: Target)["Health"] = 15.001m, "WILDLIFE_HEALTH"),
+            (root => Animal(root: root, id: Target)["X"] = 320_001, "WILDLIFE_POSITION"),
+            (root => Phase07CampSeamTests.Section(root: root, name: "Resources")["WildlifeDay"] = -1, "WILDLIFE_DAY"),
+            (root => Phase07CampSeamTests.Section(root: root, name: "Resources")["WildlifeDay"] = 2, "WILDLIFE_DAY"),
+            (root => root["World"].ShouldNotBeNull()["Blockers"].ShouldNotBeNull().AsArray().Add(item: JsonNode.Parse(
+                    json: """
+                    {"Id":"carcass.left.wildlife.1.d1.rabbit.1","Minimum":{"X":200000,"Y":0},
+                    "Maximum":{"X":200100,"Y":100}}
+                    """)), "WILDLIFE_CARCASS"),
+            (root =>
+            {
+                Animal(root: root, id: Target)["Id"] = longId;
+                Location(root: root, id: meat)["TargetId"] = longId;
+            }, "WILDLIFE_CARCASS"),
+        ];
+        foreach ((Action<JsonObject> edit, string problem) in cases)
+        {
+            Reject(session: session, baseline: baseline, edit: edit).ShouldContain(
+                    expected: "RUN_SNAPSHOT_CAMP_" + problem);
+        }
+    }
+
     internal static RunWorld.Point Ground(FoundationSession session)
     {
         FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
@@ -174,8 +447,89 @@ public sealed class Phase07WildlifeTests
                 .Single(predicate: node => node["Id"].ShouldNotBeNull().GetValue<long>() == id);
     }
 
+    internal static FoundationSession Authored(RunDefinitions? definitions = null)
+    {
+        return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+                world: RunWorld.Foundation, definitions: definitions, authoredCamp: true);
+    }
+
+    internal static RunDefinitions Configured(params (string path, string oldValue, string newValue)[] edits)
+    {
+        return RunDefinitions.Load(read: Phase07ClockTests.Read(edits: edits));
+    }
+
+    internal static (string path, string oldValue, string newValue)[] Cap(int cap)
+    {
+        string text = cap.ToString(provider: CultureInfo.InvariantCulture);
+        return
+        [
+            (RunPath, "\"livingWildlifeCap\": 24,", "\"livingWildlifeCap\": " + text + ","),
+            (FoodPath, "\"livingCap\": 24,", "\"livingCap\": " + text + ","),
+        ];
+    }
+
+    internal static ImmutableArray<RunCampResources.Animal> Animals(FoundationSession session)
+    {
+        return Phase07CampSeamTests.Root(session: session).Camp.Resources.Animals;
+    }
+
+    internal static RunInventory.Item[] Meat(FoundationSession session, string animalId)
+    {
+        var body = new RunInventory.AnimalBody(animalId: animalId);
+        return [.. session.Inventory.Items.Where(predicate: item => item.Location == body)];
+    }
+
+    internal static (string id, string species, decimal x, int facing)[] WildlifeRows(FoundationSession session)
+    {
+        (_, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
+        return [.. world.GetProperty(propertyName: "Wildlife").EnumerateArray().Select(selector: row => (
+                row.GetProperty(propertyName: "Id").GetString() ?? "",
+                row.GetProperty(propertyName: "Species").GetString() ?? "",
+                row.GetProperty(propertyName: "X").GetDecimal(), row.GetProperty(propertyName: "Facing").GetInt32()))];
+    }
+
     private const string Rabbit = "right.wildlife.1.d1.rabbit.1";
     private const string Remains = "tracer.remains";
+    private const string RunPath = "content/config/run.json";
+    private const string FoodPath = "content/config/food-wildlife.json";
+    private const string SitesPath = "content/config/map-sites.json";
+
+    private static string[] Batch(string zone, int day)
+    {
+        return [.. new[] { ("rabbit", 1), ("rabbit", 2), ("deer", 1) }.Select(selector: entry =>
+                RunCampResources.AnimalId(zone: zone, day: day, species: entry.Item1, ordinal: entry.Item2))];
+    }
+
+    private static void Dawned(FoundationSession session, int day)
+    {
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        root.Camp.Clock.Day.ShouldBe(expected: day);
+        root.Camp.Clock.Processed.Contains(value: RunCampClock.DawnEventId(day: day, dawnEvent: "introduce-wildlife"),
+                comparer: StringComparer.Ordinal).ShouldBeTrue();
+        root.Camp.Resources.WildlifeDay.ShouldBe(expected: day);
+    }
+
+    private static (string, decimal, int, decimal, string)[] Snapshot(FoundationSession session)
+    {
+        return [.. Animals(session: session).OrderBy(keySelector: animal => animal.Id, comparer: StringComparer.Ordinal)
+                .Select(selector: animal => (animal.Id, animal.X, animal.Facing, animal.Health, string.Join(
+                        separator: ",", values: Meat(session: session, animalId: animal.Id).Select(selector: item =>
+                                FormattableString.Invariant(formattable: $"{item.Id}:{item.Quantity}")))))];
+    }
+
+    private static FoundationSession Restored(byte[] data)
+    {
+        FoundationSession session = Authored();
+        session.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: error);
+        return session;
+    }
+
+    private static JsonObject Animal(JsonObject root, string id)
+    {
+        return Phase07CampSeamTests.Rows(root: root, section: "Resources", name: "Animals")
+                .Select(selector: node => node.ShouldNotBeNull().AsObject())
+                .Single(predicate: node => StringComparer.Ordinal.Equals(x: node["Id"]?.GetValue<string>(), y: id));
+    }
 
     private static void SeedRabbit(FoundationSession session)
     {
