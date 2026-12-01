@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 
 namespace KingdomZombies.Core;
@@ -10,10 +11,15 @@ internal static partial class RunCampDuty
     /// <summary>
     /// Unassigned paid-work dispatch (owner 07-22, spec R14, DT-07 <c>work</c>): every unleased, unmarked survivor
     /// in the initial role chooses, in 07-10's people slot, the best permitted paid task, walks to the accrual reach
-    /// of its target and leaves progress to the sites and territory ticks. A task holds at most the configured
-    /// maximum workers; an incumbent keeps its claim against a newcomer. A worker without a task walks back to the
-    /// fireside. The duty never builds or edits an order, structure, clearing, Defense row, payment or camp event,
-    /// and nothing here publishes.
+    /// of its target and leaves progress to the sites and territory ticks. Ranks follow DT-07
+    /// <c>unassignedPriority</c>: paid main repair, paid outer-wall repair (the border wall of its side), other paid
+    /// repair, paid construction and upgrade (rebuild included), then paid clearing; corpse hauling is 07-19's later
+    /// hook and fireside idle is the return home. Within a rank the nearest task wins, then the ordinal target ID.
+    /// A task holds at most the configured maximum workers; an incumbent counts only holders with a smaller ordinal
+    /// ID, so it keeps its claim against a newcomer. Reaches: 3 u walls and towers, 4 u main
+    /// (<see cref="RunCampSites.ReachSubunits"/>), the 6 u DT-09 clearing extent
+    /// (<see cref="RunCampTerritory.ReachSubunits"/>). The duty never builds or edits an order, structure, clearing,
+    /// Defense row, payment or camp event, and nothing here publishes.
     /// </summary>
     internal static class Build
     {
@@ -52,11 +58,38 @@ internal static partial class RunCampDuty
                     reachSubunits: choice.ReachSubunits);
         }
 
-        /// <summary>Applies the work effects in the post-tick action phase; returns the frame unchanged.</summary>
+        /// <summary>
+        /// Clears stale work records in the post-tick action phase on an authored territory: an unleased survivor that
+        /// holds a Building, Repairing or Clearing record but is no longer in the initial role (a paid job change)
+        /// becomes Idle with its cargo kept and its camp intent removed, so its new role's duty decides it next. A
+        /// leased survivor keeps its record for resumption. The same instances come back when nothing changes.
+        /// </summary>
         internal static RunCamp.Bundle Act(FoundationSession.RunPublication root, RunCamp.Interval interval)
         {
+            ArgumentNullException.ThrowIfNull(argument: root);
             ArgumentNullException.ThrowIfNull(argument: interval);
-            return RunCampPolicy.Of(root: root);
+            RunCamp.Bundle bundle = RunCampPolicy.Of(root: root);
+            if (!RunCampTerritory.Authored(state: root.Camp.Territory))
+            {
+                return bundle;
+            }
+
+            RunCampPeople.State people = root.Camp.People;
+            foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
+            {
+                if (Leased(population: root.Population, survivorId: survivor.Id)
+                        || Worker(definitions: root.Definitions, survivor: survivor)
+                        || people.ActivityOf(survivorId: survivor.Id) is not { } stale || !Work(kind: stale.Kind))
+                {
+                    continue;
+                }
+
+                people = people.WithActivity(activity: Rest(activity: stale, kind: RunCampPeople.ActivityKind.Idle))
+                        .WithIntent(survivorId: survivor.Id, direction: 0);
+            }
+
+            return ReferenceEquals(objA: people, objB: root.Camp.People) ? bundle
+                    : bundle.WithCamp(camp: root.Camp.WithPeople(people: people));
         }
 
         /// <summary>Is true when the survivor holds the initial role, the role the accrual counts (AC-23).</summary>
@@ -68,8 +101,11 @@ internal static partial class RunCampDuty
         }
 
         /// <summary>
-        /// Lists every paid task: a living structure's Construction, Upgrade or Rebuild order with a work total gives a
-        /// Building task at the structure within its accrual reach; tasks come in rank, then ordinal ID order.
+        /// Lists every paid task in rank, then ordinal ID order: a living structure's Construction, Upgrade or Rebuild
+        /// order with a work total gives a Building task and a living, completed structure's Repair order a Repairing
+        /// task, both at the structure within <see cref="RunCampSites.ReachSubunits"/>; an uncleared clearing's
+        /// Clearing order with a work total gives a Clearing task within the DT-09 extent
+        /// (<see cref="RunCampTerritory.ReachSubunits"/>). Ranks come from DT-07 <c>unassignedPriority</c>.
         /// </summary>
         internal static ImmutableArray<PaidWork> Tasks(RunCamp.Bundle candidate, RunDefinitions definitions)
         {
@@ -78,9 +114,23 @@ internal static partial class RunCampDuty
             return [.. candidate.Camp.Sites.Structures
                     .Select(selector: structure => StructureWork(candidate: candidate, definitions: definitions,
                             structure: structure))
+                    .Concat(second: candidate.Camp.Territory.Clearings.Select(selector: clearing =>
+                            ClearingWork(definitions: definitions, clearing: clearing)))
                     .OfType<PaidWork>()
                     .OrderBy(keySelector: work => work.Rank)
                     .ThenBy(keySelector: work => work.TargetId, comparer: StringComparer.Ordinal)];
+        }
+
+        /// <summary>
+        /// Gets the index of the entry in DT-07 <c>unassignedPriority</c> (ordinal); an absent entry is invalid
+        /// content (<c>RUN_CAMP_WORK</c>), unreachable after 07-02's exact validation.
+        /// </summary>
+        internal static int Rank(RunDefinitions definitions, string entry)
+        {
+            ArgumentNullException.ThrowIfNull(argument: definitions);
+            int rank = definitions.Camp.Jobs.Work.UnassignedPriority.IndexOf(item: entry,
+                    equalityComparer: StringComparer.Ordinal);
+            return rank >= 0 ? rank : throw new InvalidDataException(message: "RUN_CAMP_WORK");
         }
 
         /// <summary>
@@ -125,8 +175,13 @@ internal static partial class RunCampDuty
         private static bool Owned(RunCampPeople.ActivityKind kind)
         {
             return kind is RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Returning
-                    or RunCampPeople.ActivityKind.Hauling or RunCampPeople.ActivityKind.Building
-                    or RunCampPeople.ActivityKind.Repairing or RunCampPeople.ActivityKind.Clearing;
+                    or RunCampPeople.ActivityKind.Hauling || Work(kind: kind);
+        }
+
+        private static bool Work(RunCampPeople.ActivityKind kind)
+        {
+            return kind is RunCampPeople.ActivityKind.Building or RunCampPeople.ActivityKind.Repairing
+                    or RunCampPeople.ActivityKind.Clearing;
         }
 
         private static PaidWork? Choose(RunCamp.Bundle candidate, RunDefinitions definitions,
@@ -147,17 +202,66 @@ internal static partial class RunCampDuty
                 RunCampSites.Structure structure)
         {
             RunWorld world = candidate.World;
-            if (structure.Order is not { WorkTotal: not null } order
-                    || order.Kind is not (RunCampSites.OrderKind.Construction or RunCampSites.OrderKind.Upgrade
-                            or RunCampSites.OrderKind.Rebuild)
-                    || RunCampSites.DefenseOf(world: world, id: structure.Id) is not { Living: true })
+            if (structure.Order is not { } order
+                    || RunCampSites.DefenseOf(world: world, id: structure.Id) is not { Living: true } defense)
             {
                 return null;
             }
 
-            return new PaidWork(targetId: structure.Id, kind: RunCampPeople.ActivityKind.Building, x: structure.X,
-                    reachSubunits: RunCampSites.ReachSubunits(definitions: definitions, world: world,
-                            structure: structure), rank: 0);
+            bool repair = order.Kind == RunCampSites.OrderKind.Repair;
+            bool build = order.WorkTotal is not null && order.Kind is RunCampSites.OrderKind.Construction
+                    or RunCampSites.OrderKind.Upgrade or RunCampSites.OrderKind.Rebuild;
+            if (!(repair && defense.Completed) && !build)
+            {
+                return null;
+            }
+
+            return new PaidWork(targetId: structure.Id,
+                    kind: repair ? RunCampPeople.ActivityKind.Repairing : RunCampPeople.ActivityKind.Building,
+                    x: structure.X, reachSubunits: RunCampSites.ReachSubunits(definitions: definitions, world: world,
+                            structure: structure),
+                    rank: Rank(definitions: definitions, entry: Category(candidate: candidate, structure: structure,
+                            defense: defense)));
+        }
+
+        private static PaidWork? ClearingWork(RunDefinitions definitions, RunCampTerritory.Clearing clearing)
+        {
+            if (clearing is not { Cleared: false, Order: { WorkTotal: not null } order }
+                    || order.Kind != RunCampSites.OrderKind.Clearing
+                    || RunCampTerritory.Definition(definitions: definitions, id: clearing.Id) is not { } site)
+            {
+                return null;
+            }
+
+            return new PaidWork(targetId: clearing.Id, kind: RunCampPeople.ActivityKind.Clearing, x: clearing.X,
+                    reachSubunits: RunCampTerritory.ReachSubunits(site: site),
+                    rank: Rank(definitions: definitions, entry: "paid-clearing"));
+        }
+
+        /// <summary>
+        /// Maps a structure order onto its DT-07 entry: main repair; outer-wall repair for a completed, living wall
+        /// whose contact is the camp border on its side (the single border authority, so a lost outer wall promotes
+        /// the next inner wall); every other repair; construction, upgrade and rebuild.
+        /// </summary>
+        private static string Category(RunCamp.Bundle candidate, RunCampSites.Structure structure,
+                RunWorld.Defense defense)
+        {
+            if (structure.Order?.Kind != RunCampSites.OrderKind.Repair)
+            {
+                return "paid-construction-upgrade";
+            }
+
+            if (structure.Kind == RunCampSites.SiteKind.Main)
+            {
+                return "paid-main-repair";
+            }
+
+            RunWorld world = candidate.World;
+            (long left, long right) = world.CampBorders;
+            long x = defense.Contact.X;
+            bool border = x < world.MainBuilding.X ? x == left : x > world.MainBuilding.X && x == right;
+            return structure.Kind == RunCampSites.SiteKind.Wall && defense is { Completed: true, Living: true }
+                    && border ? "paid-outer-wall-repair" : "other-paid-repair";
         }
 
         /// <summary>
