@@ -260,3 +260,7 @@ node src/godot-game/tools/game-tests/check.cjs --group phase06.headless
 ## Self-Check: PASSED
 
 All four created files exist. Commits 857ac8e, 8419458, 6ffd141 and 3b97912 are on HEAD, and `git rev-list --count a8a6541..HEAD` is 4. The plan-close `--pr` gate is not passed; see Hand-offs.
+
+## Orchestrator-authorized fix
+
+Commit b86fd38 (`test(07-09): align camp seam tests with the real clock`) closes the `--pr` hand-off. It changes only `Phase07CampSeamTests.cs`. `CampSeam_EveryPublication_CarriesTheCamp` now asserts that the first step keeps Territory, Sites, People, Resources and Guards by reference. It also asserts no events, NextEventSequence 1, the header (day 1, daylight, 0, 600 000) and the day-1 dawn identities as processed. `RejectEveryCampMember` drops only the `Clock.PhaseEndsAt = null` case, which is now a valid open phase; 07-26 re-adds it with CLOCK_PHASE_END. `basic.strict-build` passed. `--filter-class *Phase07CampSeamTests` passed 21/21. `check.cjs --pr` on clean b86fd38 passed 4/4 (invocation `5a8aa67e-9921-4e35-8aab-8b4bdca32938`); basic.pure ran 363 tests and none failed.
