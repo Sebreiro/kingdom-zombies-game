@@ -409,7 +409,7 @@ public sealed class Phase07SafetyTests
         Activity(session: near).Reason.ShouldBe(expected: RunCampPeople.Interruption.Danger);
         ExpectInterruptions(session: near, kind: "InterruptedDanger",
                 at: Root(session: near).ElapsedMilliseconds, subjects: [Worker]);
-        FoundationSession far = Gatherer(threat: 42_001);
+        FoundationSession far = Gatherer(threat: 42_001, role: Inert);
         RunCampPeople.State kept = Root(session: far).Camp.People;
         far.Step(elapsedMilliseconds: 1000);
         Root(session: far).Camp.People.ShouldBeSameAs(expected: kept);
@@ -464,7 +464,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void Phase07_E084_EmptyThreatsCargoAndPortalsStayValid()
     {
-        FoundationSession quiet = Gatherer(threat: null);
+        FoundationSession quiet = Gatherer(threat: null, role: Inert);
         RunCamp camp = Root(session: quiet).Camp;
         for (int step = 0; step < 3; step++)
         {
@@ -522,7 +522,7 @@ public sealed class Phase07SafetyTests
         Activity(session: blocked).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Defending);
         Find(root: Root(session: blocked), id: Worker).StrikeAt.ShouldBe(
                 expected: Root(session: blocked).ElapsedMilliseconds);
-        FoundationSession dusk = Gatherer(threat: null);
+        FoundationSession dusk = Gatherer(threat: null, role: Inert);
         StepTo(session: dusk, elapsed: 599_000);
         Threat(session: dusk, id: "hostile-1", x: 40_000);
         dusk.Step(elapsedMilliseconds: 1000);
@@ -698,6 +698,9 @@ public sealed class Phase07SafetyTests
     internal const string Owner = "survivor-01";
     internal const string Worker = "survivor-02";
 
+    /// <summary>A civilian role without gather-food work, which leaves a seeded Gathering record unchanged.</summary>
+    internal const string Inert = "unassigned";
+
     internal static FoundationSession Camp(RunWorld? world = null, IEnumerable<string>? destroyedPortals = null)
     {
         return new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
@@ -871,16 +874,20 @@ public sealed class Phase07SafetyTests
                 $$"""{"ItemId":{{item}},"SurvivorId":"{{id}}","Quantity":1}""")).ShouldNotBeNull();
     }
 
-    /// <summary>Starts an authored camp with a gathering worker and, optionally, a stand-in and a neighbour.</summary>
+    /// <summary>
+    /// Starts an authored camp with a gathering worker and, optionally, a stand-in and a neighbour. A worker seeded
+    /// with <see cref="Inert"/> is a civilian whose DT-07 work list has no gather-food, so its seeded Gathering record
+    /// stays put for the safety witnesses instead of following 07-16's real gathering.
+    /// </summary>
     internal static FoundationSession Gatherer(long? threat, decimal x = 30_000, decimal? neighbour = null,
-            bool neighbourReservation = false)
+            bool neighbourReservation = false, string role = "gatherer")
     {
         FoundationSession session = Camp();
         session.Step(elapsedMilliseconds: 1000);
         long reserved = neighbourReservation
                 ? Phase06InventoryTests.Seed(session: session, definitionId: "IT-09", quantity: 2).Id : 0;
         _ = SeedWorker(session: session, x: x, step: false, kind: RunCampPeople.ActivityKind.Gathering,
-                role: "gatherer");
+                role: role);
         Seed(session: session, edit: root =>
         {
             if (neighbour is { } other)

@@ -91,6 +91,7 @@ public sealed class Phase07RolesTests
     public void RolesTracer_NothingToDeposit_ClearsTheMarker()
     {
         FoundationSession session = Camp();
+        Phase07GatherTests.Barren(session: session);
         NoUpgrades(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 8);
         Change(session: session, survivor: Fourth, role: "gatherer", price: 8, sequence: 1)
@@ -409,6 +410,7 @@ public sealed class Phase07RolesTests
         session.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: session, id: Third, target: null);
         FoundationSession changed = Camp();
+        Phase07GatherTests.Barren(session: changed);
         long club = Warrior(session: changed, id: Third);
         Seed(session: changed, id: Third, role: "melee-warrior", kind: RunCampPeople.ActivityKind.Guarding,
                 cargo: []);
@@ -569,6 +571,7 @@ public sealed class Phase07RolesTests
     public void Phase07_E063_EmptyCargoGearStashAndWallsStayValid()
     {
         FoundationSession session = Camp();
+        Phase07GatherTests.Barren(session: session);
         NoUpgrades(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 8);
         Change(session: session, survivor: Fourth, role: "gatherer", price: 8, sequence: 1)
@@ -1154,6 +1157,7 @@ public sealed class Phase07RolesTests
     private static void VanishedCargoIsDropped()
     {
         FoundationSession session = Camp();
+        Phase07GatherTests.Barren(session: session);
         NoUpgrades(session: session);
         long money = Phase07RecruitTests.Fund(session: session, amount: 5).Id;
         Seed(session: session, id: Third, role: "gatherer", kind: RunCampPeople.ActivityKind.Depositing,

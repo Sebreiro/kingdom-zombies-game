@@ -315,6 +315,7 @@ public sealed class Phase07ReservesTests
     public void Phase07_E077_EmptyFoodArrowsAndStorageStayValid()
     {
         FoundationSession session = Start(stash: []);
+        Phase07GatherTests.Barren(session: session);
         Place(session: session, survivorId: Worker, x: Outside, role: "gatherer");
         session.TryUpdateVitals(survivorId: Worker, health: 10, stamina: 100).ShouldBeTrue();
         Place(session: session, survivorId: Third, x: 6000, role: "hunter");
