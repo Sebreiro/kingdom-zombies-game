@@ -248,6 +248,15 @@ function fourPlayerRow(row, item) {
   };
 }
 
+// Handoff owners whose rendered rows run as required hub scenarios in their owning phase (D-24, A-05).
+const handoffActivations = Object.freeze(new Map([
+  [6, Object.freeze({group: 'phase06.inspection', driver: 'src/godot-game/tests/scenarios/phase06-inspection.cjs',
+    tags: ['phase06', 'inspection', 'asset-rendered'], phaseEnd: true})],
+  [7, Object.freeze({group: 'phase07.inspection', driver: 'src/godot-game/tests/scenarios/phase07-inspection.cjs',
+    tags: ['phase4-handoff', 'inspection', 'asset-rendered'],
+    inputs: ['src/godot-game/tests/scenarios/phase06-inspection.cjs']})]
+]));
+
 function assetRows(manifest, handoff) {
   const handoffPhases = new Map(Object.entries(handoff).flatMap(([phase, ids]) =>
     ids.map(id => [id, Number(phase)])));
@@ -255,10 +264,10 @@ function assetRows(manifest, handoff) {
     const originalOwner = handoffPhases.get(item.id);
     requireValue(originalOwner, 'CATALOG_MISSING_ASSET_HANDOFF ' + item.id);
     const smoke = item.id === 'rendered.hub-navigation';
-    const phase06 = originalOwner === 6;
+    const activation = handoffActivations.get(originalOwner);
     const owner = smoke ? 5 : originalOwner === 4 ? 11 : originalOwner;
     return legacy('asset-pipeline', owner, item, {
-      status: smoke || phase06 ? 'required' : 'planned',
+      status: smoke || activation ? 'required' : 'planned',
       acceptancePhase: smoke ? 5 : undefined,
       tier: 3, needsGameWindow: true, order: item.order,
       importance: smoke ? 'High' : item.importance === 'Critical' ? 'High' : item.importance,
@@ -269,10 +278,12 @@ function assetRows(manifest, handoff) {
       actions: smoke ? ['Visit all eight categories using real input.', 'Read resource and category state and capture each category.'] : item.actions,
       expected: smoke ? 'Every category is reachable, has current observed state and supplies a decoded screenshot for P1–P4 review.' : item.expected,
       freshProcessReason: 'The inspection hub or packaged subject needs its own scene, profile and process.',
-      ...(phase06 ? {
-        adapter: 'scenario', group: 'phase06.inspection', runGroup: 'phase06.inspection',
-        driver: 'src/godot-game/tests/scenarios/phase06-inspection.cjs', phaseEnd: true,
-        tags: ['phase06', 'inspection', 'asset-rendered']
+      ...(activation ? {
+        adapter: 'scenario', group: activation.group, runGroup: activation.group,
+        driver: activation.driver,
+        ...(activation.phaseEnd ? {phaseEnd: true} : {}),
+        tags: [...activation.tags],
+        ...(activation.inputs ? {inputs: [...activation.inputs]} : {})
       } : {})
     });
   });

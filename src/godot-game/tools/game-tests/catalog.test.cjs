@@ -251,6 +251,40 @@ test('changed native character sources select only their real active appearance 
   assert.equal(select(catalog, {mode: 'group', value: 'phase06.inspection'}).selected.length, 18);
 });
 
+// Phase 4 handoff rows activated in the kept inspection hub (07-04, D-24, A-05). This hosted --pr file never requires
+// a hub driver module: the drivers load Windows desktop tooling.
+const handoffRegister = require('../asset-pipeline/handoff.json');
+const formsIds = handoffRegister['7'].map(id => 'asset-pipeline.' + id);
+
+test('HandoffActivation_Owner7_RunsSixExactHubRowsInPhase07Inspection', () => {
+  const catalog = loadCatalog(root);
+  const rows = catalog.cases.filter(row => row.id.includes('UI-FORMS-CONTROLS'));
+  assert.equal(formsIds.length, 6);
+  assert.deepEqual(ids(rows), formsIds);
+  const order = new Map(require('../asset-pipeline/required-cases.json').renderedCases
+    .map(item => [item.id, item.order]));
+  for (const [index, row] of rows.entries()) {
+    const legacyId = handoffRegister['7'][index];
+    assert.equal(row.legacyId, legacyId);
+    assert.deepEqual([row.owner, row.status, row.adapter], [7, 'required', 'scenario'], row.id);
+    assert.deepEqual([row.group, row.runGroup, row.driver], ['phase07.inspection', 'phase07.inspection',
+      'src/godot-game/tests/scenarios/phase07-inspection.cjs'], row.id);
+    assert.deepEqual([row.tier, row.needsGameWindow, row.importance], [3, true, 'High'], row.id);
+    assert.equal(row.order, order.get(legacyId));
+    assert.equal(row.order, 1061 + index);
+    assert.equal(row.scenario, '.planning/phases/04-asset-production/04-SCENARIOS.md');
+    assert.equal(row.procedure, 'src/godot-game/tools/asset-pipeline/check.cjs');
+    assert.deepEqual(row.requirements, ['ASSET-04']);
+    assert.deepEqual(row.roles, ['inspection-hub']);
+    assert.deepEqual(row.tags, ['phase4-handoff', 'inspection', 'asset-rendered']);
+    assert.deepEqual(row.inputs, ['src/godot-game/tests/scenarios/phase06-inspection.cjs']);
+    assert.equal(row.phaseEnd, undefined, row.id);
+    assert.equal(row.sourceIds, undefined, row.id);
+    assert(typeof row.freshProcessReason === 'string' && row.freshProcessReason.length > 0, row.id);
+  }
+  assert.deepEqual(ids(select(catalog, {mode: 'group', value: 'phase07.inspection'}).selected), formsIds);
+});
+
 test('a rule input triggers its legacy group and gameplay-only change triggers none', () => {
   const catalog = loadCatalog(root);
   assert(select(catalog, {mode: 'phase-end', changes: ['src/godot-game/tools/code-rules/DeclarationAnalyzer.cs']})

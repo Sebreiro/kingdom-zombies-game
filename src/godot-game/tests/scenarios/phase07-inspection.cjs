@@ -1,0 +1,212 @@
+'use strict';
+
+// Phase 7 inspection hub driver for the six Phase 4 UI-FORMS-CONTROLS handoff rows owned by Phase 7 (D-24, A-05).
+// It follows phase06-inspection.cjs: the session lifecycle is the same, close and reset are the Phase 6 exports,
+// and each recipe opens the kept hub UI resource whose authored settings-errors.json sample carries the row's
+// backstop, then selects that sample through the State choice and asserts its authored observations.
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const handoff = require('../../tools/asset-pipeline/handoff.json')['7'];
+const scenarios = require('../../tools/asset-pipeline/scenarios.cjs');
+const evidence = require('../../tools/asset-pipeline/evidence.cjs');
+// evidence.cjs has no hash export; it uses this content.cjs function internally.
+const {hash} = require('../../tools/asset-pipeline/content.cjs');
+const contracts = require('../../tools/asset-pipeline/rendered-contracts.cjs');
+const processes = require('../../tools/asset-pipeline/rendered-process.cjs');
+const desktop = require('../../tools/gameplay-checks/rendered.cjs');
+// Generic over driver state, and they carry the Phase 6 repair history.
+const {close, reset, requireColumn} = require('./phase06-inspection.cjs');
+
+const recipes = new Map();
+const recordName = 'inspection-cleanup.json';
+const family = 'UIH.UI-FORMS-CONTROLS.';
+const formsFile = 'src/godot-game/game/content/ui/settings-errors.json';
+// IdentityKit.UiSampleMatches: UI-25 lists the settings samples and UI-27 the diagnostics samples.
+const surfaceResources = {settings: 'UI-25', diagnostics: 'UI-27'};
+
+const caseAllowanceMs = {[family + 'overflow']: 140_000, [family + 'long-text']: 140_000};
+const familyAllowanceMs = {[family]: 85_000};
+const sessionAllowanceMs = 60_000;
+const resetAllowanceMs = 10_000;
+
+function budgetMs(ids) {
+  assert(Array.isArray(ids) && ids.length > 0, 'INSPECTION_BUDGET_SELECTION');
+  return ids.reduce((total, id) => {
+    const legacyId = id.replace(/^asset-pipeline\./, '');
+    assert(handoff.includes(legacyId), 'INSPECTION_BUDGET_CASE ' + id);
+    const prefix = Object.keys(familyAllowanceMs).find(name => legacyId.startsWith(name));
+    const allowance = caseAllowanceMs[legacyId] ?? familyAllowanceMs[prefix];
+    assert(Number.isSafeInteger(allowance), 'INSPECTION_BUDGET_CASE ' + id);
+    return total + allowance + resetAllowanceMs;
+  }, sessionAllowanceMs);
+}
+
+async function open(context) {
+  assert.equal(process.platform + '-' + process.arch, 'win32-x64');
+  assert.equal(evidence.git(context.root, ['rev-parse', 'HEAD']).trim(), context.revision);
+  assert.equal(evidence.git(context.root, ['status', '--porcelain']).trim(), '');
+  const options = {restoreProject: true};
+  const preparation = await scenarios.prepareSource(context.root, context.revision, options);
+  const build = evidence.document(context.root, preparation);
+  build.sourceManaged = scenarios.validateSourceProject(context.root, build,
+    evidence.identifySource(context.root, context.revision), options);
+  const controller = new AbortController();
+  const budget = processes.timeBudget(budgetMs(context.selectedCases), controller.signal);
+  const relative = path.relative(context.root, context.directory).replaceAll(path.sep, '/');
+  const session = await scenarios.inspectionSession(context.root, relative + '/inspection', 'G1-hub', build,
+    {physical: desktop.ownedInput, decodePng: desktop.decodePng, dpiAwareInput: true}, budget, controller.signal);
+  return {...context, relative, build, preparation, session, controller, budget, evidence: [], resets: [], launches: []};
+}
+
+async function perform(state, legacyId) {
+  assert(state.session.usable, 'original inspection session unavailable');
+  const item = {id: 'asset-pipeline.' + legacyId};
+  state.currentItem = item;
+  const checkpoints = [];
+  const {steps, stimulus, cleanup} = await recipes.get(legacyId)(state);
+  // Recorded until it succeeds, so reset can restore a fixture this case left edited.
+  state.cleanup = cleanup ?? null;
+  try {
+    for (const step of steps) {
+      state.budget();
+      checkpoints.push(await state.session.checkpoint(item, {...step, owner: state.session}, state.invocation));
+    }
+  } finally {
+    await cleanup?.();
+    state.cleanup = null;
+  }
+  assert.deepEqual(checkpoints.map(point => point.id), steps.map(step => step.id));
+  assert(checkpoints.length);
+  const recovery = await restore(state, item);
+  state.currentItem = null;
+  const result = evidence.writeExclusive(state.root, state.relative + '/' + item.id + '.json',
+    {id: item.id, revision: state.revision, stimulus, expected: steps.map(({id, checks}) => ({id, checks})),
+      checkpoints, reset: recovery});
+  state.evidence.push(result);
+  return [result, ...checkpoints.flatMap(point => [point.input, point.draw, point.image])].map(file =>
+    path.join(state.root, file.path)).concat(recordName, 'inspection/terminal.json');
+}
+
+const hub = '/root/Inspection';
+const summary = hub + '/Summary';
+const work = hub + '/Shell/Workspace';
+const browser = work + '/Controls/Browser';
+const resources = browser + '/Resources';
+const search = browser + '/Search';
+const category = work + '/Navigation/Category';
+const preview = work + '/Preview';
+const current = preview + '/Surface/Current';
+const resource = current + '/ResourcePreview';
+const choices = resource + '/Controls/State';
+const libraryScroll = resource + '/Art/LibraryScroll';
+const collection = libraryScroll + '/Surface';
+// SessionLayouts.ProjectSettings: the Settings panel the presenter adds to the library surface.
+const localScroll = collection + '/Settings/Frame/Viewport/Extent/Canvas/LocalScroll';
+const content = localScroll + '/Content';
+const check = (node, property, value) => ({node, property, value, match: 'equal'});
+const text = (node, value) => check(node, 'text', value);
+const subject = id => text(summary + '/ResourceId', id);
+const sample = (key, value, node, property) => ({node, property, key, value, match: 'field'});
+const view = (key, value) => sample(key, value, resource, 'metadata/resource_view');
+const library = (key, value) => sample(key, value, collection, 'metadata/ui_library');
+const option = (id, node, label, checks = [], scroll) => ({
+  id, control: node, checks, async drive(driver) {
+    await choose(driver, this.owner, node, label, scroll);
+  },
+});
+
+const columnOption = (id, label, checks, art) => {
+  const step = option(id, choices, label, checks);
+  return {...step, async drive(driver) {
+    await requireColumn(this.owner, art);
+    await step.drive.call(this, driver);
+  }};
+};
+
+async function choose(driver, owner, node, label, scroll) {
+  const items = await owner.inspect(Array.from({length: 128}, (_, index) =>
+    ({node, property: 'popup/item_' + index + '/text'})));
+  const index = items.values.findIndex(entry => entry.value === label);
+  assert(index >= 0, node + ' does not offer ' + label);
+  // Diagnostic run 905d4778: all 12 Down taps for UI-COLLECTIONS.loading were acknowledged, yet the menu chose the
+  // row 7 taps down. A menu that missed taps is opened and walked once more; a second miss fails the step.
+  let selected;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    await driver.click(node, {scroll});
+    for (let row = 0; row <= index; row++) await driver.tap(40);
+    await driver.tap(13);
+    selected = (await owner.inspect([{node, property: 'selected'}])).values[0]?.value;
+    if (selected === index) return;
+  }
+  assert.fail('INSPECTION_MENU_SELECTION ' + node + ' expected=' + index + ' ' + label + ' selected='
+    + JSON.stringify(selected));
+}
+
+async function typeSearch(driver, value) {
+  await driver.click(search);
+  await driver.hold(17);
+  try { await driver.tap(65); }
+  finally { await driver.release(17); }
+  await driver.tap(8);
+  for (const character of value) {
+    const key = character === '-' ? 0xbd : character === ' ' ? 32 : character.toUpperCase().charCodeAt(0);
+    assert((key >= 48 && key <= 90) || key === 0xbd || key === 32);
+    await driver.tap(key);
+  }
+}
+
+function resourceStep(id, kind, identity, checks = []) {
+  return {id, control: resources, checks: [subject(identity), ...checks], async drive(driver) {
+    await choose(driver, this.owner, category, kind);
+    await typeSearch(driver, identity);
+    await driver.click(resources, {firstRow: true});
+  }};
+}
+
+// The Items/IT-07 authored baseline, as the Phase 6 driver restores it after every case.
+async function restore(state, item, lifetime = 1) {
+  const step = {id: 'reset-' + lifetime, control: resources, checks: contracts.baseline, async drive(driver) {
+    await choose(driver, state.session, category, 'Items');
+    await typeSearch(driver, 'IT-07');
+    await driver.click(resources, {firstRow: true});
+    await typeSearch(driver, '');
+    const shown = (await state.session.inspect([{node: preview + '/Metadata', property: 'visible'}])).values[0].value;
+    if (shown) await driver.click(preview + '/Actions/Details');
+  }};
+  return state.session.restore(item, [step], state.invocation, lifetime);
+}
+
+// The one authored sample whose backstop is the row's state, and the hub resource that lists its surface.
+function formsSample(root, backstop) {
+  const bytes = fs.readFileSync(path.join(root, formsFile));
+  const matches = JSON.parse(bytes.toString('utf8')).samples.filter(entry => entry.backstop === backstop);
+  assert.equal(matches.length, 1, 'INSPECTION_FORMS_BACKSTOP ' + backstop);
+  const [sample] = matches;
+  const resource = Object.hasOwn(surfaceResources, sample.surface) ? surfaceResources[sample.surface] : null;
+  assert(resource, 'INSPECTION_FORMS_SURFACE ' + sample.id);
+  return {sample, resource, bytes};
+}
+
+const openForms = resourceId => resourceStep('open-forms-resource', 'UI', resourceId,
+  [library('controller', 'SessionLayouts'), library('fixture', 'settings-errors'), library('id', resourceId)]);
+
+function showState(suffix, sample) {
+  return columnOption('show-' + suffix, sample.id, [view('state', sample.id), text(content + '/Identity', sample.id),
+    text(content + '/Status', sample.status), text(content + '/World', 'World continues')], {library: true});
+}
+
+for (const legacyId of handoff) {
+  const suffix = legacyId.slice(family.length);
+  recipes.set(legacyId, async state => {
+    const {sample, resource, bytes} = formsSample(state.root, suffix);
+    return {stimulus: {path: 'content/ui/settings-errors.json', sha256: hash(bytes), sample: sample.id, resource},
+      steps: [openForms(resource), showState(suffix, sample)]};
+  });
+}
+
+assert.deepEqual([...recipes.keys()], [...handoff], 'exact Phase 7 asset handoff recipes');
+
+module.exports = {open, close, reset, budgetMs, recipes, formsSample,
+  cases: Object.fromEntries(handoff.map(id => ['asset-pipeline.' + id, state => perform(state, id)]))};
