@@ -355,6 +355,8 @@ internal static class EngineAccessPolicy
                 + "dationAppearanceAssets|Read(string)",
         "src/godot-game/game/foundation/FoundationAppearanceAssets.cs|KingdomZombies.Foundation.Foun"
                 + "dationAppearanceAssets|SpriteTexture(JsonElement,string,string,string,string)",
+        "src/godot-game/game/foundation/FoundationCampCopy.Load.cs|KingdomZombies.Foundation."
+                + "FoundationCampCopy|Load(MainThreadGateway)",
         "src/godot-game/game/foundation/FoundationAutomation.cs|KingdomZombies.Foundation.Foundation"
                 + "Automation|ClickWorld(Control,JsonElement,MainThreadGateway)",
         "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"

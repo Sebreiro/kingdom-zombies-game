@@ -15,7 +15,52 @@ internal sealed partial class FoundationCampCopy
 {
     internal const int MaximumBytes = 2_097_152;
     internal const string CatalogPath = "content/text/en.json";
-    internal static readonly ImmutableArray<string> RequiredIds = ["camp.survivor.name"];
+    internal static readonly ImmutableArray<string> RequiredIds =
+    [
+        "camp.access.main", "camp.access.site", "camp.access.survivor", "camp.action.job", "camp.action.order",
+        "camp.action.recruit", "camp.activity.building", "camp.activity.clearing", "camp.activity.collecting-equipment",
+        "camp.activity.defending", "camp.activity.delivering", "camp.activity.depositing", "camp.activity.eating",
+        "camp.activity.fleeing", "camp.activity.gathering", "camp.activity.guarding", "camp.activity.hauling",
+        "camp.activity.hunting", "camp.activity.idle", "camp.activity.repairing", "camp.activity.restocking-arrows",
+        "camp.activity.restocking-food", "camp.activity.retreating", "camp.activity.returning",
+        "camp.activity.waiting-equipment", "camp.blocked.destroyed", "camp.blocked.full-health",
+        "camp.blocked.highest-tier", "camp.blocked.main-tier", "camp.blocked.order", "camp.blocked.portal",
+        "camp.blocked.trees", "camp.clock.day", "camp.clock.night", "camp.close", "camp.cue.building",
+        "camp.cue.clearing", "camp.cue.danger", "camp.cue.nightfall", "camp.cue.rebuilding", "camp.cue.repair",
+        "camp.cue.upgrading", "camp.cue.waiting", "camp.error.destroyed", "camp.error.not-completed",
+        "camp.error.unavailable", "camp.explain.clearing", "camp.explain.rebuild", "camp.explain.repair",
+        "camp.explain.upgrade", "camp.food.after", "camp.food.clamped", "camp.food.decrease",
+        "camp.food.decrease-symbol", "camp.food.empty.body", "camp.food.empty.heading", "camp.food.empty.selected",
+        "camp.food.heading", "camp.food.in-stash", "camp.food.increase", "camp.food.increase-symbol",
+        "camp.food.invalid", "camp.food.max", "camp.food.max-tooltip", "camp.food.note", "camp.food.proceeds",
+        "camp.food.quantity", "camp.food.row", "camp.food.sell", "camp.food.sell-heading", "camp.food.sold",
+        "camp.food.stale", "camp.food.stash-money", "camp.food.unit-price", "camp.guard.refuge", "camp.hint.main",
+        "camp.hint.site", "camp.hud.close-camp-first", "camp.hud.close-site-first", "camp.money.need",
+        "camp.order.build", "camp.order.clear", "camp.order.rebuild", "camp.order.repair", "camp.order.upgrade",
+        "camp.orders.heading", "camp.orders.none", "camp.pending.job", "camp.pending.opening", "camp.pending.order",
+        "camp.pending.recruiting", "camp.pending.selling", "camp.people.controlled", "camp.people.empty.body",
+        "camp.people.empty.heading", "camp.people.fireside", "camp.people.group-heading",
+        "camp.people.group.controlled", "camp.people.group.gatherer", "camp.people.group.hunter",
+        "camp.people.group.melee-warrior", "camp.people.group.warrior-archer", "camp.people.job",
+        "camp.people.job-blocked.away", "camp.people.job-blocked.controlled", "camp.people.job-blocked.fireside",
+        "camp.people.job-current", "camp.people.money", "camp.people.name-suffix", "camp.people.population",
+        "camp.people.recruit", "camp.people.recruit-blocked.fireside", "camp.people.recruit-blocked.money",
+        "camp.people.recruit-blocked.population", "camp.people.recruit-note", "camp.people.requirement-item.bow",
+        "camp.people.requirement-item.melee", "camp.people.requirement.bow", "camp.people.requirement.melee",
+        "camp.people.requirement.none", "camp.people.status.away", "camp.people.status.home",
+        "camp.people.waiting-detail", "camp.role.gatherer", "camp.role.hunter", "camp.role.melee-warrior",
+        "camp.role.unassigned", "camp.role.warrior-archer", "camp.side.left", "camp.side.right", "camp.site.archers",
+        "camp.site.attached", "camp.site.close", "camp.site.fireside", "camp.site.frame", "camp.site.health",
+        "camp.site.name", "camp.site.stash-pages", "camp.site.status", "camp.site.workers", "camp.structure.clearing",
+        "camp.structure.main", "camp.structure.tower", "camp.structure.wall", "camp.success.job", "camp.success.order",
+        "camp.success.recruit", "camp.success.repair", "camp.success.tier", "camp.survivor.name", "camp.tab.food",
+        "camp.tab.main", "camp.tab.people", "camp.tab.stash", "camp.wait.danger", "camp.wait.night", "camp.wait.route",
+        "camp.wait.worker", "camp.work.clearing", "camp.work.construction", "camp.work.heading", "camp.work.none",
+        "camp.work.rebuild", "camp.work.repair", "camp.work.upgrade", "item.IT-08.name", "item.IT-09.name",
+        "item.IT-10.name", "structure.main-1.name", "structure.main-2.name", "structure.main-3.name",
+        "structure.wall-1.name", "structure.wall-2.name", "structure.wall-3.name", "structure.tower-1.name",
+        "structure.tower-2.name", "structure.tower-3.name",
+    ];
 
     internal static FoundationCampCopy Parse(ReadOnlySpan<byte> catalog, string catalogId)
     {
@@ -53,11 +98,24 @@ internal sealed partial class FoundationCampCopy
         }
     }
 
+    internal string Text(string id)
+    {
+        Row row = Find(id: id);
+        if (row.Placeholders.Count > 0 || row.Plural is not null)
+        {
+            throw Fail(code: "CAMP_COPY_ARGUMENT", detail: id);
+        }
+
+        return row.Text;
+    }
+
     internal string Format(string id, params ReadOnlySpan<Argument> arguments)
     {
         Row row = Find(id: id);
         Dictionary<string, string> values = Render(id: id, row: row, arguments: arguments);
-        return Substitute(template: row.Text, values: values);
+        string template = row.Plural is { } forms ? forms[PluralIndex(id: id, row: row, arguments: arguments)]
+                : row.Text;
+        return Substitute(template: template, values: values);
     }
 
     internal string SurvivorName(long ordinal)
@@ -321,6 +379,10 @@ internal sealed partial class FoundationCampCopy
             string value = values[template.Substring(startIndex: at + 1, length: length - 2)];
             _ = output.Append(value: template, startIndex: index, count: at - index).Append(value: value);
             index = at + length;
+            if (value.EndsWith(value: '.') && index < template.Length && template[index] == '.')
+            {
+                index++;
+            }
         }
 
         return output.Append(value: template, startIndex: index, count: template.Length - index).ToString();
@@ -370,8 +432,61 @@ internal sealed partial class FoundationCampCopy
             throw Fail(code: "CAMP_COPY_ARGUMENT", detail: detail);
         }
 
-        return argument.Whole >= 0 ? argument.Whole.ToString(provider: CultureInfo.InvariantCulture)
-                : throw Fail(code: "CAMP_COPY_ARGUMENT", detail: detail);
+        return type switch
+        {
+            "integer" when argument.Whole >= 0 => argument.Whole.ToString(provider: CultureInfo.InvariantCulture),
+            "nonnegative-number" => Hundredths(detail: detail, value: argument.Real),
+            "text" when argument.Content is not null => argument.Content,
+            "countdown" when argument.Whole >= 0 => Countdown(milliseconds: argument.Whole),
+            _ => throw Fail(code: "CAMP_COPY_ARGUMENT", detail: detail),
+        };
+    }
+
+    private static string Hundredths(string detail, double value)
+    {
+        if (!double.IsFinite(d: value) || value < 0)
+        {
+            throw Fail(code: "CAMP_COPY_ARGUMENT", detail: detail);
+        }
+
+        try
+        {
+            decimal shown = decimal.Truncate(d: (decimal)value * 100) / 100;
+            return shown.ToString(format: "0.##", provider: CultureInfo.InvariantCulture);
+        }
+        catch (OverflowException error)
+        {
+            throw new InvalidDataException(message: "CAMP_COPY_ARGUMENT " + detail, innerException: error);
+        }
+    }
+
+    private static string Countdown(long milliseconds)
+    {
+        long seconds = (milliseconds / 1000) + (milliseconds % 1000 == 0 ? 0 : 1);
+        return (seconds / 60).ToString(provider: CultureInfo.InvariantCulture) + ":"
+                + (seconds % 60).ToString(format: "00", provider: CultureInfo.InvariantCulture);
+    }
+
+    private static int PluralIndex(string id, Row row, ReadOnlySpan<Argument> arguments)
+    {
+        if (row.Placeholders.TryGetValue(key: "count", value: out string? type)
+                && StringComparer.Ordinal.Equals(x: type, y: "integer"))
+        {
+            foreach (Argument argument in arguments)
+            {
+                if (StringComparer.Ordinal.Equals(x: argument.Name, y: "count"))
+                {
+                    return argument.Whole switch
+                    {
+                        0 => 0,
+                        1 => 1,
+                        _ => 2,
+                    };
+                }
+            }
+        }
+
+        throw Fail(code: "CAMP_COPY_ARGUMENT", detail: id + " count");
     }
 
     /// <summary>One typed format argument; each factory serves exactly one declared placeholder type.</summary>
@@ -381,17 +496,36 @@ internal sealed partial class FoundationCampCopy
         internal string Name { get; }
         internal string Kind { get; }
         internal long Whole { get; }
+        internal double Real { get; }
+        internal string? Content { get; }
 
         internal static Argument Integer(string name, long value)
         {
-            return new Argument(name: name, kind: "integer", whole: value);
+            return new Argument(name: name, kind: "integer", whole: value, real: 0, content: null);
         }
 
-        private Argument(string name, string kind, long whole)
+        internal static Argument Number(string name, double value)
+        {
+            return new Argument(name: name, kind: "nonnegative-number", whole: 0, real: value, content: null);
+        }
+
+        internal static Argument Label(string name, string value)
+        {
+            return new Argument(name: name, kind: "text", whole: 0, real: 0, content: value);
+        }
+
+        internal static Argument Countdown(string name, long milliseconds)
+        {
+            return new Argument(name: name, kind: "countdown", whole: milliseconds, real: 0, content: null);
+        }
+
+        private Argument(string name, string kind, long whole, double real, string? content)
         {
             Name = name;
             Kind = kind;
             Whole = whole;
+            Real = real;
+            Content = content;
         }
     }
 
