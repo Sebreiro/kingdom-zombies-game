@@ -45,6 +45,7 @@ internal static partial class RunProjections
             Ground = world.Origin.Y + world.GroundContactSubunits,
             CampLeft = world.CampBorders.left,
             CampRight = world.CampBorders.right,
+            Clock = CampClock(root: root),
             Actors = root.Population.Survivors.Where(predicate: actor => actor.Health > 0)
                     .Select(selector: actor => Actor(root: root, actor: actor, gear: gear)),
             Corpses = root.Loot.Deaths.Values.Where(predicate: death => root.Loot.Targets.ContainsKey(
@@ -73,6 +74,13 @@ internal static partial class RunProjections
                 (decimal x, decimal y) = arrow.At(now: root.ElapsedMilliseconds);
                 return new { arrow.Id, X = x, Y = y, VelocityX = arrow.Velocity.x, VelocityY = arrow.Velocity.y };
             }),
+            Sites = CampSites(root: root),
+            Portals = CampPortals(root: root),
+            Plants = CampPlants(root: root),
+            Wildlife = CampWildlife(root: root),
+            People = CampPeople(root: root),
+            Guards = CampGuards(root: root),
+            CampEvents = CampEvents(root: root),
         };
         return (root.Snapshot, JsonSerializer.SerializeToElement(value: data));
     }
@@ -82,34 +90,16 @@ internal static partial class RunProjections
                     FoundationSession.RunPublication? root, (string session, string binding, string player) identity,
                     long? ownGrid, long? externalGrid, bool includeItems, ImmutableArray<long> ownWindows,
                     ImmutableArray<long> externalWindows, int nearbyPage, (long token, int page) externalPage,
-                    bool includeExternal)
+                    bool includeExternal, bool includeCamp = false)
     {
         if (root is null || Control(root: root, identity: identity) is not { } control)
         {
             return null;
         }
 
-        RunSuccession.View? succession = RunSuccession.Read(current: root, binding: identity.binding);
         RunPopulation.Survivor? owner = root.Population.Survivors.FirstOrDefault(predicate: actor =>
                 StringComparer.Ordinal.Equals(x: actor.Id, y: control.survivorId));
-        JsonElement status = JsonSerializer.SerializeToElement(value: new
-        {
-            SurvivorId = control.survivorId,
-            Generation = control.generation,
-            DeathGeneration = control.deathGeneration,
-            Status = succession?.Status.ToString(),
-            OpensAt = succession?.OpensAt,
-            DeathX = succession?.DeathContact?.X,
-            DeathY = succession?.DeathContact?.Y,
-            Health = owner?.Health,
-            Stamina = owner?.Stamina,
-            root.Definitions.MaximumHealth,
-            root.Definitions.MaximumStamina,
-            RootTime = root.ElapsedMilliseconds,
-            Hud = owner is null ? (JsonElement?)null : LivingHud(root: root, owner: owner),
-            Teammates = succession?.Teammates.Select(selector: teammate =>
-                    new { teammate.BindingId, teammate.Slot, teammate.SurvivorId }),
-        });
+        JsonElement status = StatusView(root: root, binding: identity.binding, control: control, owner: owner);
         if (control.generation == 0)
         {
             return (root.Snapshot.Revision, [("status", control.generation, 0, status, [])]);
@@ -121,9 +111,11 @@ internal static partial class RunProjections
         {
             (ImmutableArray<RunExternalAccess.Target> targets, RunItemActions.Status availability,
                     long selectedToken) nearby = session.ItemActions.ReadNearby(controller: controller);
-            return (root.Snapshot.Revision, [("status", control.generation, 0, status, []),
-                NearbyView(generation: control.generation, targets: nearby.targets,
-                        availability: nearby.availability, selectedToken: nearby.selectedToken, page: nearbyPage)]);
+            return (root.Snapshot.Revision, WithCamp(root: root, owner: owner, generation: control.generation,
+                    include: includeCamp, views: [("status", control.generation, 0, status, []),
+                        NearbyView(generation: control.generation, targets: nearby.targets,
+                                availability: nearby.availability, selectedToken: nearby.selectedToken,
+                                page: nearbyPage)]));
         }
 
         RunItemActions.View? view = session.ItemActions.Read(controller: controller);
@@ -132,10 +124,11 @@ internal static partial class RunProjections
             return null;
         }
 
-        return (root.Snapshot.Revision, InventoryViews(root: root, view: view, generation: control.generation,
-                status: status, ownGrid: ownGrid, externalGrid: externalGrid,
-                ownWindows: ownWindows, externalWindows: externalWindows, nearbyPage: nearbyPage,
-                externalPage: externalPage, includeItems: includeItems));
+        return (root.Snapshot.Revision, WithCamp(root: root, owner: owner, generation: control.generation,
+                include: includeCamp, views: InventoryViews(root: root, view: view, generation: control.generation,
+                        status: status, ownGrid: ownGrid, externalGrid: externalGrid,
+                        ownWindows: ownWindows, externalWindows: externalWindows, nearbyPage: nearbyPage,
+                        externalPage: externalPage, includeItems: includeItems)));
     }
 
     internal static (string status, bool replayed) Dispatch(FoundationSession session,
@@ -164,6 +157,8 @@ internal static partial class RunProjections
                 "proof-lethal" => ProofLethal(session: session, root: root, controller: controller),
                 "fixture-attack" => RunCombatFixture.Trigger(session: session, root: root,
                         controller: controller, sequence: sequence, request: request),
+                "fixture-structure-attack" => RunCombatFixture.TriggerStructure(session: session, root: root,
+                        controller: controller, sequence: sequence, request: request),
 #endif
                 _ => ItemAction(session: session, controller: controller, sequence: sequence,
                         input: ReadItemAction(root: root, kind: kind, request: request)),
@@ -181,6 +176,40 @@ internal static partial class RunProjections
         RespectNullableAnnotations = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
+
+    private static JsonElement StatusView(FoundationSession.RunPublication root, string binding,
+            (string survivorId, long generation, long deathGeneration) control, RunPopulation.Survivor? owner)
+    {
+        RunSuccession.View? succession = RunSuccession.Read(current: root, binding: binding);
+        return JsonSerializer.SerializeToElement(value: new
+        {
+            SurvivorId = control.survivorId,
+            Generation = control.generation,
+            DeathGeneration = control.deathGeneration,
+            Status = succession?.Status.ToString(),
+            OpensAt = succession?.OpensAt,
+            DeathX = succession?.DeathContact?.X,
+            DeathY = succession?.DeathContact?.Y,
+            Health = owner?.Health,
+            Stamina = owner?.Stamina,
+            root.Definitions.MaximumHealth,
+            root.Definitions.MaximumStamina,
+            RootTime = root.ElapsedMilliseconds,
+            Hud = owner is null ? (JsonElement?)null : LivingHud(root: root, owner: owner),
+            Teammates = succession?.Teammates.Select(selector: teammate =>
+                    new { teammate.BindingId, teammate.Slot, teammate.SurvivorId }),
+        });
+    }
+
+    private static ImmutableArray<(string scope, long generation, long token, JsonElement header,
+            ImmutableArray<JsonElement> rows)> WithCamp(FoundationSession.RunPublication root,
+                    RunPopulation.Survivor? owner, long generation, bool include,
+                    ImmutableArray<(string scope, long generation, long token, JsonElement header,
+                            ImmutableArray<JsonElement> rows)> views)
+    {
+        return include && generation > 0 && owner is not null
+                ? views.Add(item: CampView(root: root, actor: owner, generation: generation)) : views;
+    }
 
     private static ImmutableArray<(string scope, long generation, long token, JsonElement header,
             ImmutableArray<JsonElement> rows)> InventoryViews(FoundationSession.RunPublication root,

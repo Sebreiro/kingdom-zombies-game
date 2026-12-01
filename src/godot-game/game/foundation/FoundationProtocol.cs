@@ -41,9 +41,10 @@ internal static class FoundationProtocol
 
     internal static bool ValidateWorld(JsonElement body)
     {
-        Shape(value: body, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Actors", "Defenses",
-            "Loot", "Arrows", "Corpses"]);
-        foreach (string collection in new[] { "Actors", "Corpses", "Defenses", "Loot", "Arrows" })
+        Shape(value: body, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Clock", "Actors",
+            "Defenses", "Loot", "Arrows", "Corpses", .. FoundationCampProtocol.Collections]);
+        FoundationCampProtocol.ValidateClock(clock: body.GetProperty(propertyName: "Clock"));
+        foreach (string collection in _publicCollections)
         {
             var identities = new HashSet<string>(comparer: StringComparer.Ordinal);
             foreach (JsonElement row in body.GetProperty(propertyName: collection).EnumerateArray())
@@ -189,6 +190,8 @@ internal static class FoundationProtocol
 
     private const int NativeHeaderBytes = 8;
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
+    private static readonly string[] _publicCollections =
+            ["Actors", "Corpses", "Defenses", "Loot", "Arrows", .. FoundationCampProtocol.Collections];
     private static readonly JsonSerializerOptions _gameOptions = new()
     {
         AllowDuplicateProperties = false,
@@ -319,14 +322,14 @@ internal static class FoundationProtocol
     {
         return action is "move" or "attack" or "food" or "select" or "browse" or "close" or "drop" or "quick"
                 or "place" or "merge" or "respawn" or "window" or "assign" or "workspace" or "nearby-page"
-                or "external-items-page" or "camp-recruit" or "camp-role" or "camp-sell" or "camp-build"
-                or "camp-upgrade" or "camp-repair" or "camp-rebuild" or "camp-clear";
+                or "external-items-page" or "camp-view"
+                || FoundationCampProtocol.ActionKinds.Contains(item: action, equalityComparer: StringComparer.Ordinal);
     }
 
     private static bool ValidScope(string scope)
     {
-        return scope is "status" or "nearby" or "own" or "external" || WindowScope(scope: scope, external: false)
-                || WindowScope(scope: scope, external: true);
+        return scope is "status" or "nearby" or "own" or "external" or "camp"
+                || WindowScope(scope: scope, external: false) || WindowScope(scope: scope, external: true);
     }
 
     private static bool ValidScopeBody(FoundationRunFrame frame)
@@ -354,6 +357,8 @@ internal static class FoundationProtocol
                         && frame.Rows.All(predicate: ValidPrivateItem);
             case "external":
                 return ValidExternal(frame: frame, body: body);
+            case "camp":
+                return FoundationCampProtocol.ValidCampScope(frame: frame, body: body);
             default:
                 Shape(value: body, names: ["ContainerId", "Width", "Height", "Ground"]);
                 bool ground = body.GetProperty(propertyName: "Ground").GetBoolean();
@@ -568,7 +573,8 @@ internal static class FoundationProtocol
             return false;
         }
 
-        Shape(value: header, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight"]);
+        Shape(value: header, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Clock"]);
+        FoundationCampProtocol.ValidateClock(clock: header.GetProperty(propertyName: "Clock"));
         foreach (JsonElement row in frame.Rows)
         {
             Shape(value: row, names: ["Collection", "Row"]);
@@ -581,6 +587,12 @@ internal static class FoundationProtocol
 
     private static void ValidatePublicRow(string collection, JsonElement row)
     {
+        if (FoundationCampProtocol.IsCollection(name: collection))
+        {
+            FoundationCampProtocol.ValidateRow(collection: collection, row: row);
+            return;
+        }
+
         string[] fields = collection switch
         {
             "Actors" => ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Equipment", "Movement",
