@@ -15,18 +15,43 @@ internal static class RunCampPeople
                 reservations: []);
     }
 
+    /// <summary>The people slot, last in the tick: the camp policy decides every unleased ordinary survivor.</summary>
     internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
-        ArgumentNullException.ThrowIfNull(argument: interval);
-        return candidate;
+        return RunCampPolicy.Decide(candidate: candidate, interval: interval);
     }
 
+    /// <summary>
+    /// Publish-time reconcile: a leased survivor loses its intent and reservations but keeps its activity and cargo,
+    /// a dead survivor loses every row, vanished cargo is pruned and invalid reservations are released. The same
+    /// instance comes back when no row changes.
+    /// </summary>
     internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
     {
-        ArgumentNullException.ThrowIfNull(argument: population);
-        ArgumentNullException.ThrowIfNull(argument: inventory);
         ArgumentNullException.ThrowIfNull(argument: world);
-        return state;
+        var leased = population.Leases.Select(selector: lease => lease.SurvivorId)
+                .ToHashSet(comparer: StringComparer.Ordinal);
+        var dead = population.Survivors.Where(predicate: survivor => survivor.Health <= 0)
+                .Select(selector: survivor => survivor.Id).ToHashSet(comparer: StringComparer.Ordinal);
+        ImmutableArray<Activity> activities = [.. state.Activities
+                .Where(predicate: row => !dead.Contains(item: row.SurvivorId))
+                .Select(selector: row => Pruned(activity: row, inventory: inventory,
+                        strict: leased.Contains(item: row.SurvivorId)))];
+        ImmutableArray<Intent> intents = [.. state.Intents.Where(predicate: row =>
+                !dead.Contains(item: row.SurvivorId) && !leased.Contains(item: row.SurvivorId))];
+        var overReserved = state.Reservations.GroupBy(keySelector: row => row.ItemId)
+                .Where(predicate: group => inventory.Find(itemId: group.Key) is not { } item
+                        || group.Sum(selector: row => (long)row.Quantity) > item.Quantity)
+                .Select(selector: group => group.Key).ToHashSet();
+        ImmutableArray<Reservation> reservations = [.. state.Reservations.Where(predicate: row =>
+                !dead.Contains(item: row.SurvivorId) && !leased.Contains(item: row.SurvivorId)
+                        && !overReserved.Contains(item: row.ItemId))];
+        bool same = activities.Length == state.Activities.Length
+                && activities.Zip(second: state.Activities).All(predicate: pair =>
+                        ReferenceEquals(objA: pair.First, objB: pair.Second))
+                && intents.Length == state.Intents.Length && reservations.Length == state.Reservations.Length;
+        return same ? state : new State(nextRecruitOrdinal: state.NextRecruitOrdinal, activities: activities,
+                intents: intents, reservations: reservations);
     }
 
     internal static FoundationHeldIntent? IntentFor(State state, string survivorId)
@@ -77,6 +102,12 @@ internal static class RunCampPeople
     {
         var survivors = root.Population.Survivors.Select(selector: survivor => survivor.Id)
                 .ToHashSet(comparer: StringComparer.Ordinal);
+        var hostile = root.Population.Survivors.Where(predicate: survivor => survivor.Hostile)
+                .Select(selector: survivor => survivor.Id).ToHashSet(comparer: StringComparer.Ordinal);
+        RunCamp.Require(valid: !state.Activities.Any(predicate: row => hostile.Contains(item: row.SurvivorId))
+                && !state.Intents.Any(predicate: row => hostile.Contains(item: row.SurvivorId))
+                && !state.Reservations.Any(predicate: row => hostile.Contains(item: row.SurvivorId)),
+                problem: "PEOPLE_HOSTILE");
         RunCamp.Require(valid: survivors.All(predicate: id => Ordinal(id: id) is not { } ordinal
                 || ordinal < state.NextRecruitOrdinal), problem: "RECRUIT_ORDINAL");
         var active = new HashSet<string>(comparer: StringComparer.Ordinal);
@@ -157,6 +188,15 @@ internal static class RunCampPeople
         int limit = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.FiresideCapacity(completedMainTier: tier);
         return new Limits(fireside: fireside, firesideLimit: limit, population: ordinary.Length,
                 populationCap: root.Definitions.Camp.Opening.PopulationCap);
+    }
+
+    private static Activity Pruned(Activity activity, RunInventory inventory, bool strict)
+    {
+        ImmutableArray<long> cargo = [.. activity.Cargo.Where(predicate: id => inventory.PathTo(itemId: id) is { } path
+                && (!strict || path.IsCarriedBy(survivorId: activity.SurvivorId)))];
+        return cargo.Length == activity.Cargo.Length ? activity : new Activity(survivorId: activity.SurvivorId,
+                kind: activity.Kind, targetId: activity.TargetId, stage: activity.Stage, reason: activity.Reason,
+                cargo: cargo, decidedAt: activity.DecidedAt);
     }
 
     private static long? Ordinal(string id)
@@ -251,6 +291,61 @@ internal static class RunCampPeople
         {
             return new State(nextRecruitOrdinal: NextRecruitOrdinal, activities: Activities, intents: intents,
                     reservations: Reservations);
+        }
+
+        /// <summary>Finds the survivor's single activity record, or null.</summary>
+        internal Activity? ActivityOf(string survivorId)
+        {
+            return Activities.FirstOrDefault(predicate: row => StringComparer.Ordinal.Equals(x: row.SurvivorId,
+                    y: survivorId));
+        }
+
+        /// <summary>Replaces or adds the survivor's activity record; the same state when nothing changes.</summary>
+        internal State WithActivity(Activity activity)
+        {
+            Activity? previous = ActivityOf(survivorId: activity.SurvivorId);
+            if (previous == activity)
+            {
+                return this;
+            }
+
+            ImmutableArray<Activity> rows = previous is null ? Activities.Add(item: activity)
+                    : Activities.Replace(oldValue: previous, newValue: activity);
+            return WithActivities(activities: [.. rows.OrderBy(keySelector: row => row.SurvivorId,
+                    comparer: StringComparer.Ordinal)]);
+        }
+
+        /// <summary>Sets the survivor's camp intent; direction 0 removes the row.</summary>
+        internal State WithIntent(string survivorId, int direction)
+        {
+            Intent? previous = Intents.FirstOrDefault(predicate: row => StringComparer.Ordinal.Equals(
+                    x: row.SurvivorId, y: survivorId));
+            if (previous?.Direction == direction || previous is null && direction == 0)
+            {
+                return this;
+            }
+
+            ImmutableArray<Intent> rows = previous is null ? Intents : Intents.Remove(item: previous);
+            if (direction != 0)
+            {
+                rows = [.. rows.Add(item: new Intent(survivorId: survivorId, direction: direction))
+                        .OrderBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)];
+            }
+
+            return WithIntents(intents: rows);
+        }
+
+        /// <summary>Releases every reservation the survivor holds; the same state when it holds none.</summary>
+        internal State Release(string survivorId)
+        {
+            if (!Reservations.Any(predicate: row => StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivorId)))
+            {
+                return this;
+            }
+
+            return new State(nextRecruitOrdinal: NextRecruitOrdinal, activities: Activities, intents: Intents,
+                    reservations: Reservations.RemoveAll(match: row => StringComparer.Ordinal.Equals(
+                            x: row.SurvivorId, y: survivorId)));
         }
     }
 

@@ -1,0 +1,259 @@
+using System;
+using System.Linq;
+
+namespace KingdomZombies.Core;
+
+/// <summary>
+/// Decides every unleased ordinary survivor once per step in DT-07 order over the step's candidate bundle (C-03): it
+/// never publishes, never edits sites, territory, resources or orders, and commits each civilian interruption once.
+/// </summary>
+internal static class RunCampPolicy
+{
+    /// <summary>Bundles the root's camp, population, inventory, world and combat.</summary>
+    internal static RunCamp.Bundle Of(FoundationSession.RunPublication root)
+    {
+        return new RunCamp.Bundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
+                world: root.World, combat: root.Combat);
+    }
+
+    /// <summary>
+    /// Decides every living, unleased, ordinary survivor in ordinal ID order; an unauthored territory keeps
+    /// stationary NPCs and returns the candidate itself.
+    /// </summary>
+    internal static RunCamp.Bundle Decide(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    {
+        if (candidate.Camp.Territory.Portals.IsEmpty)
+        {
+            return candidate;
+        }
+
+        bool night = candidate.Camp.Clock.Night;
+        long? nightfall = RunCampClock.Segments(state: candidate.Camp.Clock, interval: interval)
+                .FirstOrDefault(predicate: segment => segment.Night && segment.From > interval.Previous)?.From;
+        RunCamp.Bundle bundle = candidate;
+        foreach (RunPopulation.Survivor survivor in candidate.Population.Ordinary())
+        {
+            if (Leased(population: candidate.Population, survivorId: survivor.Id))
+            {
+                continue;
+            }
+
+            var context = new Context(candidate: bundle, interval: interval, night: night, nightfallAt: nightfall);
+            bundle = DecideOne(context: context, survivor: survivor);
+        }
+
+        return bundle;
+    }
+
+    private static RunCamp.Bundle DecideOne(Context context, RunPopulation.Survivor survivor)
+    {
+        RunCampPeople.Activity activity = context.Candidate.Camp.People.ActivityOf(survivorId: survivor.Id)
+                ?? new RunCampPeople.Activity(survivorId: survivor.Id, kind: RunCampPeople.ActivityKind.Idle,
+                        targetId: null, stage: 0, reason: null, cargo: [], decidedAt: null);
+        var turn = new Turn(candidate: context.Candidate, activity: activity, original: activity.Kind, done: false);
+        turn = EscapeSlot(context: context, survivor: survivor, turn: turn);
+        if (!turn.Done)
+        {
+            turn = DutySlot(context: context, survivor: survivor, turn: turn);
+        }
+
+        return turn.Candidate;
+    }
+
+    private static Turn EscapeSlot(Context context, RunPopulation.Survivor survivor, Turn turn)
+    {
+        RunWorld world = turn.Candidate.World;
+        if (!RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role))
+        {
+            return turn;
+        }
+
+        decimal x = RunCampSafety.ContactX(world: world, survivor: survivor);
+        if (RunCampSafety.Threatened(world: world, survivor: survivor))
+        {
+            RunCampSafety.Flight? flight = RunCampSafety.Escape(world: world, x: x);
+            return flight is null
+                    ? Change(context: context, survivor: survivor, turn: turn,
+                            kind: RunCampPeople.ActivityKind.Defending,
+                            targetId: NearestHostile(bundle: turn.Candidate, survivor: survivor)?.Id,
+                            reason: RunCampPeople.Interruption.Danger, direction: 0)
+                    : Change(context: context, survivor: survivor, turn: turn,
+                            kind: RunCampPeople.ActivityKind.Fleeing, targetId: null,
+                            reason: RunCampPeople.Interruption.Danger, direction: flight.Direction);
+        }
+
+        if (turn.Activity.Kind is not (RunCampPeople.ActivityKind.Fleeing or RunCampPeople.ActivityKind.Defending))
+        {
+            return turn;
+        }
+
+        RunCampSafety.Flight? home = RunCampSafety.Home(world: world, x: x);
+        return RunCampSafety.Interior(world: world, x: x) || home is null
+                ? Change(context: context, survivor: survivor, turn: turn, kind: RunCampPeople.ActivityKind.Idle,
+                        targetId: null, reason: null, direction: 0, done: false)
+                : Change(context: context, survivor: survivor, turn: turn, kind: RunCampPeople.ActivityKind.Fleeing,
+                        targetId: null, reason: RunCampPeople.Interruption.Danger, direction: home.Direction);
+    }
+
+    private static Turn DutySlot(Context context, RunPopulation.Survivor survivor, Turn turn)
+    {
+        if (!Works(context: context, survivor: survivor, work: "construction"))
+        {
+            return turn;
+        }
+
+        Outcome? outcome = RunCampDuty.Build.Decide(context: context with { Candidate = turn.Candidate },
+                survivor: survivor, activity: turn.Activity);
+        if (outcome is null)
+        {
+            return turn;
+        }
+
+        RunCampPeople.State people = outcome.Candidate.Camp.People.WithActivity(activity: outcome.Activity);
+        int direction = outcome.TargetX is not { } target ? 0 : Step(world: outcome.Candidate.World,
+                survivor: survivor, targetX: target, reachSubunits: outcome.ReachSubunits);
+        people = people.WithIntent(survivorId: survivor.Id, direction: direction);
+        return new Turn(candidate: outcome.Candidate.WithCamp(camp: outcome.Candidate.Camp.WithPeople(people: people)),
+                activity: outcome.Activity, original: turn.Original, done: true);
+    }
+
+    private static int Step(RunWorld world, RunPopulation.Survivor survivor, long targetX, long reachSubunits)
+    {
+        decimal offset = targetX - RunCampSafety.ContactX(world: world, survivor: survivor);
+        return Math.Abs(value: offset) <= reachSubunits ? 0 : Math.Sign(value: offset);
+    }
+
+    private static Turn Change(Context context, RunPopulation.Survivor survivor, Turn turn,
+            RunCampPeople.ActivityKind kind, string? targetId, RunCampPeople.Interruption? reason, int direction,
+            bool done = true)
+    {
+        RunCamp camp = turn.Candidate.Camp;
+        RunCampPeople.State people = camp.People;
+        if (Safety(kind: kind) && !Safety(kind: turn.Original) && !Safety(kind: turn.Activity.Kind))
+        {
+            people = people.Release(survivorId: survivor.Id);
+            if (RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role))
+            {
+                camp = kind == RunCampPeople.ActivityKind.Retreating
+                        ? camp.WithEvent(kind: RunCamp.EventKind.InterruptedNightfall,
+                                at: context.NightfallAt ?? context.Interval.Now, subject: survivor.Id)
+                        : camp.WithEvent(kind: RunCamp.EventKind.InterruptedDanger, at: context.Interval.Now,
+                                subject: survivor.Id);
+            }
+        }
+
+        var activity = new RunCampPeople.Activity(survivorId: survivor.Id, kind: kind, targetId: targetId, stage: 0,
+                reason: reason, cargo: turn.Activity.Cargo, decidedAt: turn.Activity.DecidedAt);
+        RunCampPeople.Activity? recorded = people.ActivityOf(survivorId: survivor.Id);
+        if (recorded is not null || kind != RunCampPeople.ActivityKind.Idle || !activity.Cargo.IsEmpty)
+        {
+            people = people.WithActivity(activity: activity);
+        }
+
+        people = people.WithIntent(survivorId: survivor.Id, direction: direction);
+        camp = camp.WithPeople(people: people);
+        RunCamp.Bundle candidate = ReferenceEquals(objA: camp, objB: turn.Candidate.Camp) ? turn.Candidate
+                : turn.Candidate.WithCamp(camp: camp);
+        return new Turn(candidate: candidate, activity: activity, original: turn.Original, done: done);
+    }
+
+    private static RunPopulation.Survivor? NearestHostile(RunCamp.Bundle bundle, RunPopulation.Survivor survivor)
+    {
+        (decimal x, decimal y) origin = RunCombat.Contact(world: bundle.World, survivor: survivor);
+        return bundle.Population.Survivors.Where(predicate: target => target.Hostile && target.Health > 0)
+                .OrderBy(keySelector: target =>
+                {
+                    (decimal x, decimal y) contact = RunCombat.Contact(world: bundle.World, survivor: target);
+                    decimal dx = contact.x - origin.x;
+                    decimal dy = contact.y - origin.y;
+                    return dx * dx + dy * dy;
+                })
+                .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal).FirstOrDefault();
+    }
+
+    private static bool Works(Context context, RunPopulation.Survivor survivor, string work)
+    {
+        return context.Interval.Definitions.Camp.Jobs.TryGetRole(id: survivor.Role,
+                role: out RunCampDefinitions.Role? role)
+                && role.Work.Contains(item: work, equalityComparer: StringComparer.Ordinal);
+    }
+
+    private static bool Leased(RunPopulation population, string survivorId)
+    {
+        return population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
+                y: survivorId));
+    }
+
+    private static bool Safety(RunCampPeople.ActivityKind kind)
+    {
+        return kind is RunCampPeople.ActivityKind.Fleeing or RunCampPeople.ActivityKind.Defending
+                or RunCampPeople.ActivityKind.Retreating;
+    }
+
+    /// <summary>The per-survivor decision context: the bundle updated by earlier survivors and the phase.</summary>
+    internal sealed record Context
+    {
+        /// <summary>Creates a context.</summary>
+        internal Context(RunCamp.Bundle candidate, RunCamp.Interval interval, bool night, long? nightfallAt)
+        {
+            Candidate = candidate;
+            Interval = interval;
+            Night = night;
+            NightfallAt = nightfallAt;
+        }
+
+        /// <summary>Gets the step's candidate bundle.</summary>
+        internal RunCamp.Bundle Candidate { get; init; }
+
+        /// <summary>Gets the step interval (Previous, Now].</summary>
+        internal RunCamp.Interval Interval { get; }
+
+        /// <summary>Gets whether the clock is in the night after the clock slot.</summary>
+        internal bool Night { get; }
+
+        /// <summary>Gets the Nightfall instant inside this step, or null.</summary>
+        internal long? NightfallAt { get; }
+    }
+
+    /// <summary>A duty hook's decision: the bundle, the new activity, an optional target and its reach.</summary>
+    internal sealed record Outcome
+    {
+        /// <summary>Creates an outcome.</summary>
+        internal Outcome(RunCamp.Bundle candidate, RunCampPeople.Activity activity, long? targetX, long reachSubunits)
+        {
+            Candidate = candidate;
+            Activity = activity;
+            TargetX = targetX;
+            ReachSubunits = reachSubunits;
+        }
+
+        /// <summary>Gets the bundle the duty prepared.</summary>
+        internal RunCamp.Bundle Candidate { get; }
+
+        /// <summary>Gets the survivor's new activity record.</summary>
+        internal RunCampPeople.Activity Activity { get; }
+
+        /// <summary>Gets the world x to walk toward, or null to stand.</summary>
+        internal long? TargetX { get; }
+
+        /// <summary>Gets the distance within which the survivor stops walking.</summary>
+        internal long ReachSubunits { get; }
+    }
+
+    private sealed record Turn
+    {
+        internal Turn(RunCamp.Bundle candidate, RunCampPeople.Activity activity, RunCampPeople.ActivityKind original,
+                bool done)
+        {
+            Candidate = candidate;
+            Activity = activity;
+            Original = original;
+            Done = done;
+        }
+
+        internal RunCamp.Bundle Candidate { get; }
+        internal RunCampPeople.Activity Activity { get; }
+        internal RunCampPeople.ActivityKind Original { get; }
+        internal bool Done { get; }
+    }
+}
