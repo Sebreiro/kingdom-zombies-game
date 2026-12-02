@@ -148,7 +148,7 @@ public sealed class Phase07WorkerTests
                 id: RightClearing)["Order"] = null);
         (RunCampPeople.ActivityKind kind, string? target) home = Next(session: session);
         FoundationSession.RunPublication current = Phase07SafetyTests.Root(session: session);
-        home.ShouldBe(expected: (RunCampDuty.Roles.AtStash(world: current.World,
+        home.ShouldBe(expected: (RunCampSupplies.AtStash(world: current.World,
                 survivor: Phase07SafetyTests.Find(root: current, id: Worker)) ? RunCampPeople.ActivityKind.Idle
                 : RunCampPeople.ActivityKind.Returning, null));
     }
@@ -599,7 +599,7 @@ public sealed class Phase07WorkerTests
         decimal owner = Position(session: session, id: Phase07SafetyTests.Owner);
         RunWorld.Hostile hostile = Hostile(session: session);
         int steps = 0;
-        while (!RunCampDuty.Roles.AtStash(world: Phase07SafetyTests.Root(session: session).World,
+        while (!RunCampSupplies.AtStash(world: Phase07SafetyTests.Root(session: session).World,
                 survivor: Phase07SafetyTests.Find(root: Phase07SafetyTests.Root(session: session), id: "survivor-05"))
                 || Record(session: session, id: "survivor-05").activity is not "Idle")
         {
@@ -647,7 +647,7 @@ public sealed class Phase07WorkerTests
         FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
         foreach (string id in opening)
         {
-            RunCampDuty.Roles.AtStash(world: root.World, survivor: Phase07SafetyTests.Find(root: root, id: id))
+            RunCampSupplies.AtStash(world: root.World, survivor: Phase07SafetyTests.Find(root: root, id: id))
                     .ShouldBeTrue(customMessage: id);
             Record(session: session, id: id).activity.ShouldBe(expected: "Idle", customMessage: id);
             Phase07ReservesTests.Food(session: session, survivorId: id).ShouldBe(expected: 0, customMessage: id);
@@ -666,7 +666,7 @@ public sealed class Phase07WorkerTests
         FoundationSession session = Phase07SafetyTests.Camp();
         const string Hurt = "survivor-05";
         int steps = 0;
-        while (!RunCampDuty.Roles.AtStash(world: Phase07SafetyTests.Root(session: session).World,
+        while (!RunCampSupplies.AtStash(world: Phase07SafetyTests.Root(session: session).World,
                 survivor: Phase07SafetyTests.Find(root: Phase07SafetyTests.Root(session: session), id: Hurt))
                 || Record(session: session, id: Hurt).activity is not "Idle")
         {

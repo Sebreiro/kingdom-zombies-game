@@ -67,9 +67,7 @@ internal static partial class RunCampDuty
                     return Next(activity: activity, continuing: false);
                 }
 
-                RunWorld world = _bundle.World;
-                if (world.Reachable(actor: world.ActorContact(survivor: _survivor), kind: RunWorld.Access.Stash,
-                        id: RunWorld.StashId))
+                if (RunCampSupplies.AtStash(world: _bundle.World, survivor: _survivor))
                 {
                     (RunCamp.Bundle deposited, RunCampPeople.Activity left) = RunCampPolicy.Deposit(candidate: _bundle,
                             definitions: _context.Interval.Definitions, activity: activity);
@@ -195,17 +193,7 @@ internal static partial class RunCampDuty
 
             private long StashX()
             {
-                RunWorld world = _bundle.World;
-                foreach (RunWorld.Anchor anchor in world.Anchors)
-                {
-                    if (anchor.Kind == RunWorld.Access.Stash && StringComparer.Ordinal.Equals(x: anchor.Id,
-                            y: RunWorld.StashId))
-                    {
-                        return anchor.Contact.X;
-                    }
-                }
-
-                return world.MainBuilding.X;
+                return RunCampSupplies.StashX(world: _bundle.World);
             }
 
             private RunCampPolicy.Outcome Gathering(RunCampPeople.Activity activity, RunCampResources.Plant plant)

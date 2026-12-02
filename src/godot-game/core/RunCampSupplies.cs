@@ -104,14 +104,28 @@ internal static class RunCampSupplies
                 && (survivor.FlinchAt is not { } flinch || now - flinch >= calm);
     }
 
-    /// <summary>Gets the stash anchor's contact x.</summary>
+    /// <summary>
+    /// Gets the stash anchor's contact x, or the main building's x when no stash anchor exists (the stash stands at
+    /// the main building): the one stash position every duty walks to (07-29 1B-IN-03).
+    /// </summary>
     internal static long StashX(RunWorld world)
     {
-        return world.Anchors.FirstOrDefault(predicate: anchor => anchor.Kind == RunWorld.Access.Stash
-                && StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId)).Contact.X;
+        foreach (RunWorld.Anchor anchor in world.Anchors)
+        {
+            if (anchor.Kind == RunWorld.Access.Stash && StringComparer.Ordinal.Equals(x: anchor.Id,
+                    y: RunWorld.StashId))
+            {
+                return anchor.Contact.X;
+            }
+        }
+
+        return world.MainBuilding.X;
     }
 
-    /// <summary>Is true when the survivor's contact reaches the stash anchor.</summary>
+    /// <summary>
+    /// Is true when the survivor's contact reaches the stash anchor (the research A6 rule): the one stash-reach test
+    /// of every duty (07-29 1B-IN-03).
+    /// </summary>
     internal static bool AtStash(RunWorld world, RunPopulation.Survivor survivor)
     {
         return world.Reachable(actor: world.ActorContact(survivor: survivor), kind: RunWorld.Access.Stash,

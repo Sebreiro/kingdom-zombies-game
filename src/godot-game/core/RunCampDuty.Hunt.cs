@@ -84,8 +84,7 @@ internal static partial class RunCampDuty
                     row.Health > 0 && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));
             RunCampPeople.Activity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
             if (shooter is null || activity is not { Kind: RunCampPeople.ActivityKind.Hunting, Stage: 1 }
-                    || frame.Population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(
-                            x: lease.SurvivorId, y: survivorId))
+                    || frame.Population.Leased(survivorId: survivorId)
                     || Living(state: frame.Camp.Resources, id: activity.TargetId) is not { } target
                     || RunCampSafety.Threatened(world: frame.World, survivor: shooter)
                     || frame.Combat.Arrows.Any(predicate: arrow => StringComparer.Ordinal.Equals(x: arrow.SourceId,

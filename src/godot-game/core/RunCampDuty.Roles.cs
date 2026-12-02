@@ -99,7 +99,7 @@ internal static partial class RunCampDuty
         {
             RunCombatDefinitions.Attack[] held = [.. _hands
                     .Select(selector: slot => inventory.Equipped(survivorId: survivor.Id, slot: slot))
-                    .OfType<RunInventory.Item>().Where(predicate: Usable)
+                    .OfType<RunInventory.Item>().Where(predicate: RunCombatRefill.Usable)
                     .Select(selector: item => definitions.Combat.Weapons.GetValueOrDefault(key: item.DefinitionId))
                     .OfType<RunCombatDefinitions.Attack>()];
             if (held.Any(predicate: attack => attack.Reach is null))
@@ -156,8 +156,9 @@ internal static partial class RunCampDuty
             }
 
             ImmutableArray<RunInventory.Item> carried = inventory.CarriedBy(survivorId: survivor.Id);
-            return [.. essentials.Where(predicate: group => !carried.Any(predicate: item => Usable(item: item)
-                    && group.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal)))];
+            return [.. essentials.Where(predicate: group => !carried.Any(predicate: item =>
+                    RunCombatRefill.Usable(item: item)
+                            && group.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal)))];
         }
 
         /// <summary>
@@ -167,7 +168,7 @@ internal static partial class RunCampDuty
         internal static bool Supplies(RunInventory inventory, ImmutableArray<ImmutableArray<string>> missing)
         {
             return missing.All(predicate: group => inventory.Items.Any(predicate: item =>
-                    item.Location is RunInventory.StashCell && Usable(item: item)
+                    item.Location is RunInventory.StashCell && RunCombatRefill.Usable(item: item)
                             && group.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal)));
         }
 
@@ -185,7 +186,7 @@ internal static partial class RunCampDuty
             RunCamp.Bundle bundle = RunCampPolicy.Of(root: root);
             foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
             {
-                if (!Leased(population: root.Population, survivorId: survivor.Id)
+                if (!root.Population.Leased(survivorId: survivor.Id)
                         && RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id))
                 {
                     bundle = Settle(bundle: bundle, definitions: root.Definitions, survivor: survivor);
@@ -194,7 +195,7 @@ internal static partial class RunCampDuty
 
             foreach (RunPopulation.Survivor survivor in bundle.Population.Ordinary())
             {
-                if (!Leased(population: bundle.Population, survivorId: survivor.Id)
+                if (!bundle.Population.Leased(survivorId: survivor.Id)
                         && !RunCampSafety.IsCivilian(definitions: root.Definitions, role: survivor.Role)
                         && bundle.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind
                                 == RunCampPeople.ActivityKind.Defending)
@@ -237,26 +238,19 @@ internal static partial class RunCampDuty
                             survivor: survivor, activity: activity).IsEmpty;
         }
 
-        /// <summary>Is true when the survivor's contact reaches the stash anchor (the research A6 rule).</summary>
-        internal static bool AtStash(RunWorld world, RunPopulation.Survivor survivor)
-        {
-            return world.Reachable(actor: world.ActorContact(survivor: survivor), kind: RunWorld.Access.Stash,
-                    id: RunWorld.StashId);
-        }
-
         private static readonly ImmutableArray<string> _hands = ["left-hand", "right-hand"];
 
         private static RunCampPolicy.Outcome CargoFirst(RunCamp.Bundle bundle, RunPopulation.Survivor survivor,
                 RunCampPeople.Activity activity)
         {
-            bool here = AtStash(world: bundle.World, survivor: survivor);
+            bool here = RunCampSupplies.AtStash(world: bundle.World, survivor: survivor);
             var next = new RunCampPeople.Activity(survivorId: survivor.Id,
                     kind: here ? RunCampPeople.ActivityKind.Depositing : RunCampPeople.ActivityKind.Returning,
                     targetId: null, stage: 0, reason: null, cargo: activity.Cargo, decidedAt: activity.DecidedAt);
             RunCamp.Bundle candidate = Claimed(kind: activity.Kind) ? bundle
                     : WithPeople(bundle: bundle, people: bundle.Camp.People.Release(survivorId: survivor.Id));
             return new RunCampPolicy.Outcome(candidate: candidate, activity: next,
-                    targetX: here ? null : StashX(world: bundle.World), reachSubunits: 0);
+                    targetX: here ? null : RunCampSupplies.StashX(world: bundle.World), reachSubunits: 0);
         }
 
         /// <summary>
@@ -267,12 +261,12 @@ internal static partial class RunCampDuty
         private static RunCampPolicy.Outcome Waiting(RunCamp.Bundle bundle, RunPopulation.Survivor survivor,
                 RunCampPeople.Activity activity)
         {
-            bool here = AtStash(world: bundle.World, survivor: survivor);
+            bool here = RunCampSupplies.AtStash(world: bundle.World, survivor: survivor);
             var next = new RunCampPeople.Activity(survivorId: survivor.Id,
                     kind: RunCampPeople.ActivityKind.WaitingForEquipment, targetId: null, stage: 0, reason: null,
                     cargo: activity.Cargo, decidedAt: activity.DecidedAt);
             return new RunCampPolicy.Outcome(candidate: bundle, activity: next,
-                    targetX: here ? null : StashX(world: bundle.World), reachSubunits: 0);
+                    targetX: here ? null : RunCampSupplies.StashX(world: bundle.World), reachSubunits: 0);
         }
 
         /// <summary>
@@ -310,7 +304,7 @@ internal static partial class RunCampDuty
                 RunPopulation.Survivor survivor)
         {
             int direction = 0;
-            if (Nearest(bundle: bundle, survivor: survivor) is { } target
+            if (RunCampPolicy.NearestHostile(bundle: bundle, survivor: survivor) is { } target
                     && StrikeReach(inventory: bundle.Inventory, definitions: definitions, survivor: survivor)
                             is { } reach)
             {
@@ -323,20 +317,6 @@ internal static partial class RunCampDuty
 
             return WithPeople(bundle: bundle, people: bundle.Camp.People.WithIntent(survivorId: survivor.Id,
                     direction: direction));
-        }
-
-        private static RunPopulation.Survivor? Nearest(RunCamp.Bundle bundle, RunPopulation.Survivor survivor)
-        {
-            (decimal x, decimal y) origin = RunCombat.Contact(world: bundle.World, survivor: survivor);
-            return bundle.Population.Survivors.Where(predicate: target => target.Hostile && target.Health > 0)
-                    .OrderBy(keySelector: target =>
-                    {
-                        (decimal x, decimal y) contact = RunCombat.Contact(world: bundle.World, survivor: target);
-                        decimal dx = contact.x - origin.x;
-                        decimal dy = contact.y - origin.y;
-                        return dx * dx + dy * dy;
-                    })
-                    .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal).FirstOrDefault();
         }
 
         private static RunCampPolicy.Outcome Become(RunCamp.Bundle bundle, RunCampPeople.Activity activity,
@@ -354,18 +334,13 @@ internal static partial class RunCampDuty
             return group;
         }
 
-        private static bool Usable(RunInventory.Item item)
-        {
-            return item.Quantity >= 1 && (item.Condition is not { } condition || condition > 0);
-        }
-
         private static RunCamp.Bundle Settle(RunCamp.Bundle bundle, RunDefinitions definitions,
                 RunPopulation.Survivor survivor)
         {
             RunCampPeople.Activity? recorded = bundle.Camp.People.ActivityOf(survivorId: survivor.Id);
             RunCampPeople.Activity activity = recorded ?? Idle(survivorId: survivor.Id);
             if (activity.Kind == RunCampPeople.ActivityKind.Depositing
-                    && AtStash(world: bundle.World, survivor: survivor))
+                    && RunCampSupplies.AtStash(world: bundle.World, survivor: survivor))
             {
                 (bundle, activity) = RunCampPolicy.Deposit(candidate: bundle, definitions: definitions,
                         activity: activity);
@@ -411,12 +386,6 @@ internal static partial class RunCampDuty
                     : bundle.WithInventory(inventory: inventory);
         }
 
-        private static long StashX(RunWorld world)
-        {
-            return world.Anchors.FirstOrDefault(predicate: anchor => anchor.Kind == RunWorld.Access.Stash
-                    && StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId)).Contact.X;
-        }
-
         private static bool Claimed(RunCampPeople.ActivityKind kind)
         {
             return kind is RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Returning
@@ -440,12 +409,6 @@ internal static partial class RunCampDuty
         private static bool Guardable(RunWorld.Defense defense, HashSet<string> walls)
         {
             return defense.IsWall && defense.Completed && defense.Living && walls.Contains(item: defense.Id);
-        }
-
-        private static bool Leased(RunPopulation population, string survivorId)
-        {
-            return population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
-                    y: survivorId));
         }
 
         /// <summary>A guard's post: the guarded camp wall site ID (null for the main refuge) and its spot x.</summary>
