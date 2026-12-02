@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "groups": ["basic.pr", "phase06.headless", "phase06.solo", "phase06.lan", "phase06.packaged", "phase11.certification", "release.environments"],
-  "runGroups": ["basic.pr", "phase06.headless", "phase06.solo", "phase06.lan", "phase06.lan.four-player", "phase06.packaged", "phase11.certification", "release.physical-lan", "release.reference-pc", "release.endurance"],
+  "groups": ["basic.pr", "phase06.headless", "phase06.solo", "phase06.lan", "phase06.packaged", "phase11.certification", "release.environments", "phase07.headless", "phase07.solo", "phase07.lan"],
+  "runGroups": ["basic.pr", "phase06.headless", "phase06.solo", "phase06.lan", "phase06.lan.four-player", "phase06.packaged", "phase11.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "phase07.headless", "phase07.headless.lan", "phase07.solo", "phase07.lan", "phase07.lan.four-player"],
   "cases": [
     {
       "id": "phase06.solo.world",
@@ -1002,10 +1002,51 @@
       "roles": ["player"],
       "freshProcessReason": "The saved game must survive exit and resume in a separate process, with the full session measured in real time.",
       "evidence": ["build and campaign configuration", "real elapsed-time and battle record", "save and resume observations", "nonempty corpse and loot-pile accounting", "inventory and progression checks"]
+    },
+    {
+      "id": "phase07.headless.clock",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 1,
+      "owner": 7,
+      "tier": 2,
+      "title": "Advance the camp clock through nightfall and the next dawn",
+      "requirements": [
+        "ECON-03",
+        "ECON-05"
+      ],
+      "sourceIds": [
+        "A-30"
+      ],
+      "importance": "High",
+      "rationale": "Duplicated or lost daily events corrupt food and wildlife: a replayed dawn refills plants and adds animals twice, and a missed one leaves the camp without them.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp fixture with ordinary Start in the solo process.",
+      "actions": [
+        "Advance host time to 905 000 ms with fixture-step, stepping at most 1 s within 5 s of each clock edge."
+      ],
+      "expected": "One opening dawn with three zoned animals per zone and dawn plant stocks, the night warning only in the last 30 s of daylight, one nightfall, one day-2 dawn that raises wildlife to the living cap and keeps every day-1 animal, and one AU-20 cue per dawn and nightfall.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
     }
   ],
   "impact": {
     "phase06": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
+    "phase07": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md"],
     "pure": ["src/godot-game/core/", "src/godot-game/tests/verification/", "src/godot-game/multiplayer-abstractions/"],
     "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg"],
     "solo-proof": ["src/godot-game/tools/gameplay-checks/"],

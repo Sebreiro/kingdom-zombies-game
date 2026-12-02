@@ -316,3 +316,79 @@ test('InspectionReset_AfterFailedFormsStep_ReleasesInputAndRestoresBaseline', as
   assert.deepEqual([record.id, record.completed, record.failures], [id, ['RELEASE', 'FIXTURE', 'BASELINE'], []]);
   assert.deepEqual(fs.readFileSync(state.file), original, 'no forms case edits its fixture');
 });
+
+// Window-free self-tests of the Phase 7 headless drivers (07-27): catalog order, step bounds, event ledger and budget.
+const headless = require('./phase07-headless.cjs');
+const {maximumBudgetMs} = require('../../tools/game-tests/scenario-group.cjs');
+
+const runGroupIds = group => loadCatalog(repository).cases.filter(row => row.runGroup === group)
+  .sort((a, b) => a.order - b.order).map(row => row.id);
+
+test('HeadlessDriver_Cases_FollowCatalogOrder', () => {
+  const expected = runGroupIds('phase07.headless');
+  assert(expected.length > 0);
+  assert.deepEqual(Object.keys(headless.cases), expected);
+  assert.deepEqual(select(loadCatalog(repository), {mode: 'case', value: expected}).selected.map(row => row.id),
+    expected);
+  assert.equal(typeof headless.open, 'function');
+  assert.equal(typeof headless.reset, 'function');
+  assert.equal(typeof headless.close, 'function');
+});
+
+test('StepPlan_Transitions_StayWithinBounds', async t => {
+  const {nextStep} = headless.helpers;
+  assert.deepEqual([headless.NearStepMs, headless.MeleeStepMs, headless.FarStepMs, headless.EdgeWindowMs],
+    [1000, 300, 180_000, 5000]);
+  await t.test('far from every edge a step is the far bound', () => {
+    assert.equal(nextStep(10_000, 905_000, [570_000, 600_000]), 180_000);
+  });
+  await t.test('a far step lands on edge minus window', () => {
+    assert.equal(nextStep(400_000, 905_000, [570_000, 600_000]), 165_000);
+    assert.equal(nextStep(564_000, 905_000, [570_000, 600_000]), 1000);
+  });
+  await t.test('inside the window a step is near', () => {
+    for (const elapsed of [565_000, 569_999, 570_000, 575_000, 595_000, 600_000, 605_000]) {
+      assert.equal(nextStep(elapsed, 905_000, [570_000, 600_000]), 1000, String(elapsed));
+    }
+    assert.equal(nextStep(605_001, 905_000, [570_000, 600_000]), 180_000);
+  });
+  await t.test('a step never passes the target', () => {
+    assert.equal(nextStep(904_500, 905_000, [900_000]), 500);
+    assert.equal(nextStep(100, 2000), 1900);
+    assert.equal(nextStep(0, 905_000, [], {far: 1000}), 1000);
+  });
+  await t.test('a melee near of 300 bounds the window', () => {
+    assert.equal(nextStep(599_000, 905_000, [600_000], {near: headless.MeleeStepMs}), 300);
+  });
+  await t.test('larger bounds and empty spans throw before any request', () => {
+    assert.throws(() => nextStep(0, 10_000, [], {near: 1001}), /STEP_BOUNDS/);
+    assert.throws(() => nextStep(0, 900_000, [], {far: 180_001}), /STEP_BOUNDS/);
+    assert.throws(() => nextStep(5000, 5000), /STEP_BOUNDS/);
+    assert.throws(() => nextStep(6000, 5000), /STEP_BOUNDS/);
+  });
+});
+
+test('CampLedger_RepeatedRows_CountEachEventOnce', () => {
+  const {ledger, cueEntries} = headless.helpers;
+  const dawn = {Id: 1, Kind: 'Dawn', At: 0, Subject: 'dawn.1'};
+  const night = {Id: 2, Kind: 'Nightfall', At: 600_000, Subject: 'night.1'};
+  const frame = (events, cues = []) => ({phase06: {World: {CampEvents: events}}, campCues: cues});
+  const rows = [frame([dawn]), frame([dawn]), frame([dawn, night], ['1:Dawn:day']), frame([night], ['1:Dawn:day',
+    '2:Nightfall:night'])];
+  assert.deepEqual([...ledger(rows).values()], [dawn, night]);
+  assert.deepEqual(cueEntries(rows), ['1:Dawn:day', '2:Nightfall:night']);
+  assert.throws(() => ledger([frame([dawn]), frame([{...dawn, At: 5}])]), /CAMP_EVENT_CONFLICT 1/);
+});
+
+test('HeadlessDriver_Budget_SumsSelectedCaseAllowances', () => {
+  const ids = Object.keys(headless.cases);
+  const allowances = headless.caseAllowanceMs;
+  assert.deepEqual(Object.keys(allowances), ids);
+  for (const id of ids) assert(allowances[id] >= 60_000, id);
+  assert.equal(headless.budgetMs(ids), headless.sessionAllowanceMs
+    + ids.reduce((total, id) => total + allowances[id] + headless.resetAllowanceMs, 0));
+  assert.equal(headless.budgetMs([ids[0]]), headless.sessionAllowanceMs + allowances[ids[0]] + headless.resetAllowanceMs);
+  assert(headless.budgetMs(ids) <= maximumBudgetMs);
+  assert.throws(() => headless.budgetMs([]), /HEADLESS_BUDGET_SELECTION/);
+  assert.throws(() => headless.budgetMs(['phase07.headless.unknown']), /HEADLESS_BUDGET_CASE/);
+});
