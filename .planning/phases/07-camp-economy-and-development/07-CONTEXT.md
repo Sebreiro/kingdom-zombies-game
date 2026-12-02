@@ -85,6 +85,8 @@ Research and planning can choose exact panel dimensions, responsive layout and s
 - **D-23:** All Phase 7 player-facing copy goes through the TXT-01 text catalog in this phase, not hard-coded English. Phase 7 accepts the asset binding chain and the reselected asset test rows this brings.
 - **D-24:** The six Phase 4 handoff rows `UIH.UI-FORMS-CONTROLS.*` assigned to Phase 7 are verified in the developer inspection hub, as Phase 6 verified its handoff rows. The production camp screens are verified by Phase 7's own scenarios.
 
+- **D-25 (creator, 2026-12-02):** Idle, unassigned, uncontrolled living survivors walk to the fire and wait there (within the 4 u main-building/fire area), so they can be given a job. This covers the opening survivors, workers whose paid work ended, and survivors released from control. It reverses 07-22 planning decision 3 (idle survivors that never worked stayed where they stood). Found by the 07-27 headless roles scenario.
+
 ## Canonical References
 
 Read the applicable references before planning or implementing. These are complete repository-relative paths.
