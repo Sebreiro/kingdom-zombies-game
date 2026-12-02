@@ -463,6 +463,8 @@ internal static class EngineAccessPolicy
         "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
                 + "FoundationCampLayout|ButtonAt(Control,string,string,Rect,Action)",
         "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Hovered(Button)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
                 + "FoundationCampLayout|LabelAt(Control,string,Rect,bool)",
         "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
                 + "FoundationCampLayout|TextLine(Control,string)",

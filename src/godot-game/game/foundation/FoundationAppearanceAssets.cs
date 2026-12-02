@@ -163,7 +163,7 @@ internal sealed class FoundationAppearanceAssets : IDisposable
                 "content/packs/defenses.json", "content/packs/main-buildings.json", "content/packs/world.json",
                 "content/world/map.json", "content/packs/guards.json", "content/packs/effects-portals.json",
                 "content/world/portal-assemblies.json", "content/animation/work-special.json",
-                "content/config/structures.json", "content/config/towers.json"],
+                "content/config/structures.json", "content/config/towers.json", "content/config/inventory.json"],
             comparer: StringComparer.Ordinal);
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, byte[]> _metadata = new(comparer: StringComparer.Ordinal);
