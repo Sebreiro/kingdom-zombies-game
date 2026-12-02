@@ -661,19 +661,28 @@ async function roles(state) {
   const bows = stashCount(opening, 'IT-07');
   const clubs = stashCount(opening, 'IT-04');
   const startMoney = money(current(peer));
-  // The opening survivors idle at their start, outside the main-building reach, so each role goes to a fresh
-  // recruit standing at the stash: recruit, assign (freeing the fireside place), recruit again.
+  // D-25: idle opening survivors walk from their start (-8 u) to the fire and wait inside the main-building reach,
+  // so the warrior's job goes to the lowest opening survivor waiting there. Each hunter's job goes to a fresh recruit
+  // standing at the stash: recruit, assign (freeing the fireside place), recruit again.
+  const openingIds = new Set(unassigned(first).map(entry => entry.Id));
   const accepted = [];
-  const assign = async role => {
-    const id = await recruitAtMain(state, peer, config);
+  let recruits = 0;
+  const assign = async (role, opening) => {
+    const id = opening ?? await recruitAtMain(state, peer, config);
+    recruits += opening ? 0 : 1;
     const result = await campAction(state, peer, 'camp-role', {Survivor: id, Role: role,
       Price: rolePrice(config, role)}, 'Accepted');
-    accepted.push({id, role, frame: result.frame});
+    accepted.push({id, role, frame: result.frame, opening: Boolean(opening)});
     return id;
   };
+  const fireside = await waitCamp(state, peer, row => unassigned(row).some(entry => openingIds.has(entry.Id)
+    && entry.AtMainBuilding && entry.Activity === 'Idle'), 'an opening survivor waits at the fire',
+  {limitMs: 30_000});
+  const veteran = unassigned(fireside).find(entry => openingIds.has(entry.Id) && entry.AtMainBuilding
+    && entry.Activity === 'Idle');
+  const warrior = await assign('melee-warrior', veteran.Id);
   const hunters = [];
   for (let index = 0; index <= bows; index++) hunters.push(await assign('hunter'));
-  const warrior = await assign('melee-warrior');
   const waiting = hunters.at(-1);
   const armed = hunters.slice(0, bows);
   const trip = kind => kind === 'CollectingEquipment' || kind === 'RestockingArrows';
@@ -737,11 +746,11 @@ async function roles(state) {
   const finalStash = await stashContents(state, peer);
   assert.equal(stashCount(finalStash, 'IT-07'), 0, 'the returned bow went to the waiting hunter');
   const spent = startMoney - money(current(peer));
-  assert.equal(spent, accepted.length * recruitPrice(config) + hunters.length * rolePrice(config, 'hunter')
+  assert.equal(spent, recruits * recruitPrice(config) + hunters.length * rolePrice(config, 'hunter')
     + rolePrice(config, 'melee-warrior') + rolePrice(config, 'unassigned'), 'exact charges');
   frames.stop();
   return evidence(state, 'phase07.headless.roles', [peer], {first, withdrawn, accepted, bows, allBows,
-    waiting, warrior, guarding: person(hunting.guarding, warrior), awayId, notAt: notAt.runAction,
+    waiting, warrior, veteran, recruits, guarding: person(hunting.guarding, warrior), awayId, notAt: notAt.runAction,
     same: same.runAction, returner, preReturn: {bows: stashCount(preReturn, 'IT-07'),
       arrows: stashCount(preReturn, 'IT-02'), meat: stashCount(preReturn, 'IT-10')},
     afterUnassign: Object.fromEntries(Object.entries(afterUnassign).map(([name, row]) => [name, row.frame])),

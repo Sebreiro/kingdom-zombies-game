@@ -566,6 +566,52 @@ public sealed class Phase07WorkerTests
         await Lease(stepFirst: false);
     }
 
+    /// <summary>
+    /// D-25: an opening unassigned survivor idle at −8 u walks to the fire, waits there without moving and accepts a
+    /// paid job from a player at the main building; assigned, controlled and hostile figures are never pulled home.
+    /// </summary>
+    [Fact]
+    public void IdleUnassigned_AwayFromFire_WalksToTheFire()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            Assign(root: root, role: "gatherer", ids: ["survivor-02"]);
+            Assign(root: root, role: "hunter", ids: ["survivor-03"]);
+            Assign(root: root, role: "melee-warrior", ids: ["survivor-04"]);
+        });
+        Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: 40_000);
+        Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0, -8_000m));
+        foreach (string id in (string[])["survivor-02", "survivor-03", "survivor-04"])
+        {
+            Fireside(session: session, id: id).ShouldBeNull(customMessage: id);
+        }
+
+        decimal owner = Position(session: session, id: Phase07SafetyTests.Owner);
+        RunWorld.Hostile hostile = Hostile(session: session);
+        int steps = 0;
+        while (!RunCampDuty.Roles.AtStash(world: Phase07SafetyTests.Root(session: session).World,
+                survivor: Phase07SafetyTests.Find(root: Phase07SafetyTests.Root(session: session), id: "survivor-05"))
+                || Record(session: session, id: "survivor-05").activity is not "Idle")
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            steps++;
+            steps.ShouldBeLessThanOrEqualTo(expected: 4, customMessage: "3 u per Step from −8 u into the 4 u reach");
+            Record(session: session, id: "survivor-05").target.ShouldBeNull();
+        }
+
+        Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0, -2_000m));
+        Position(session: session, id: Phase07SafetyTests.Owner).ShouldBe(expected: owner);
+        Hostile(session: session).ShouldBe(expected: hostile);
+        foreach (string id in (string[])["survivor-02", "survivor-03", "survivor-04"])
+        {
+            Same(left: Record(session: session, id: id).activity, right: "Returning").ShouldBeFalse(
+                    customMessage: id);
+        }
+
+        WaitsForAJob(session: session);
+    }
+
     internal const string Wall = "left.wall.1";
 
     internal const string OuterWall = "left.wall.2";
@@ -733,6 +779,67 @@ public sealed class Phase07WorkerTests
                 night: root.Camp.Clock.Night, nightfallAt: null);
         return RunCampDuty.Build.Decide(context: context, survivor: Phase07SafetyTests.Find(root: root, id: id),
                 activity: root.Camp.People.ActivityOf(survivorId: id).ShouldNotBeNull());
+    }
+
+    /// <summary>Runs the D-25 fireside hook for one survivor over the current root with a 1 000 ms interval.</summary>
+    private static RunCampPolicy.Outcome? Fireside(FoundationSession session, string id)
+    {
+        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
+        long now = root.ElapsedMilliseconds;
+        var context = new RunCampPolicy.Context(candidate: RunCampPolicy.Of(root: root),
+                interval: new RunCamp.Interval(previous: now, now: checked(now + 1000), definitions: root.Definitions),
+                night: root.Camp.Clock.Night, nightfallAt: null);
+        return RunCampDuty.Build.Fireside(context: context, survivor: Phase07SafetyTests.Find(root: root, id: id),
+                activity: root.Camp.People.ActivityOf(survivorId: id) ?? new RunCampPeople.Activity(survivorId: id,
+                        kind: RunCampPeople.ActivityKind.Idle, targetId: null, stage: 0, reason: null, cargo: [],
+                        decidedAt: null));
+    }
+
+    /// <summary>Reads the single hostile stand-in.</summary>
+    private static RunWorld.Hostile Hostile(FoundationSession session)
+    {
+        return Phase07SafetyTests.Root(session: session).World.Hostiles.Single();
+    }
+
+    /// <summary>
+    /// Steps until every idler waits at the fire, checks that further Steps keep the idlers' records and positions
+    /// (no jitter), then gives survivor-05 a paid job from the main building, charged once.
+    /// </summary>
+    private static void WaitsForAJob(FoundationSession session)
+    {
+        int steps = 0;
+        while (Idlers.Any(predicate: id => Record(session: session, id: id).activity is not "Idle"
+                || Record(session: session, id: id).intent != 0))
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            steps++;
+            steps.ShouldBeLessThanOrEqualTo(expected: 3);
+        }
+
+        string waiting = Idling(session: session);
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0, -2_000m));
+            Fireside(session: session, id: "survivor-05").ShouldBeNull();
+            Idling(session: session).ShouldBe(expected: waiting);
+        }
+
+        Phase07RecruitTests.Place(session: session, id: Phase07SafetyTests.Owner,
+                position: Phase07OrderTests.Relative(session: session, x: 0));
+        _ = Phase07RecruitTests.Fund(session: session, amount: 8);
+        Phase07RoleChangeTests.Role(session: session, sequence: 1, survivor: "survivor-05", role: "gatherer", price: 8,
+                controller: Phase07SafetyTests.Control()).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
+        Phase06MeleeTests.Survivor(session: session, id: "survivor-05").Role.ShouldBe(expected: "gatherer");
+    }
+
+    /// <summary>Lists the idlers' People rows, positions and camp intents as one comparable text.</summary>
+    private static string Idling(FoundationSession session)
+    {
+        return string.Join(separator: '\n', values: People(session: session).Split(separator: '\n').Where(
+                predicate: line => Idlers.Any(predicate: id => line.StartsWith(value: id + "|",
+                        comparisonType: StringComparison.Ordinal))));
     }
 
     private static bool Carried(FoundationSession session, long item)

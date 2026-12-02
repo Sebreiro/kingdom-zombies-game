@@ -298,6 +298,12 @@ internal static class RunCampPolicy
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
+        if (!turn.Done && Works(context: context, survivor: survivor, work: "construction"))
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Build.Fireside(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+        }
+
         return turn;
     }
 

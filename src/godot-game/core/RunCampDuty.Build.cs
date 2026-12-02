@@ -47,7 +47,8 @@ internal static partial class RunCampDuty
             PaidWork? choice = Choose(candidate: bundle, definitions: definitions, survivor: survivor, x: x);
             if (choice is null)
             {
-                return Home(candidate: bundle, survivor: survivor, activity: activity, x: x);
+                return activity.Kind is RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Hauling ? null
+                        : Home(candidate: bundle, survivor: survivor, activity: activity, x: x);
             }
 
             int stage = Math.Abs(value: choice.X - x) <= choice.ReachSubunits ? 1 : 0;
@@ -56,6 +57,28 @@ internal static partial class RunCampDuty
                     decidedAt: activity.DecidedAt);
             return new RunCampPolicy.Outcome(candidate: bundle, activity: next, targetX: choice.X,
                     reachSubunits: choice.ReachSubunits);
+        }
+
+        /// <summary>
+        /// Fireside idle for Idle records (DT-07 fireside-idle, the last unassigned priority; creator decision D-25):
+        /// the policy calls it after 07-19's Haul hook, so corpse hauling still comes first. An Idle unassigned worker
+        /// with no pending job change that stands outside the stash reach becomes Returning toward the stash anchor
+        /// through <see cref="Home"/>, the same fireside return that ended work uses; inside the reach it returns
+        /// null and the record stays as it is. Every other record, role or pending change returns null. Night,
+        /// danger and portal rules stay with 07-10's overrides and <see cref="RunCampPolicy.Walk"/>.
+        /// </summary>
+        internal static RunCampPolicy.Outcome? Fireside(RunCampPolicy.Context context, RunPopulation.Survivor survivor,
+                RunCampPeople.Activity activity)
+        {
+            ArgumentNullException.ThrowIfNull(argument: context);
+            ArgumentNullException.ThrowIfNull(argument: survivor);
+            ArgumentNullException.ThrowIfNull(argument: activity);
+            RunCamp.Bundle bundle = context.Candidate;
+            return activity.Kind != RunCampPeople.ActivityKind.Idle
+                    || !Worker(definitions: context.Interval.Definitions, survivor: survivor)
+                    || RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id)
+                    ? null : Home(candidate: bundle, survivor: survivor, activity: activity,
+                            x: RunCampSafety.ContactX(world: bundle.World, survivor: survivor));
         }
 
         /// <summary>
@@ -265,22 +288,19 @@ internal static partial class RunCampDuty
         }
 
         /// <summary>
-        /// The fireside return (DT-07 fireside-idle): Idle and Hauling records are left alone; within the stash reach a
-        /// work or Returning record becomes Idle; a Returning record already heading home keeps walking; anything else
-        /// becomes Returning toward the stash anchor.
+        /// The fireside return (DT-07 fireside-idle): within the stash reach an Idle record is left alone and a work or
+        /// Returning record becomes Idle; a Returning record already heading home keeps walking; anything else becomes
+        /// Returning toward the stash anchor. Decide yields Idle and Hauling records to 07-19's Haul hook before this
+        /// runs, and <see cref="Fireside"/> brings Idle records here after it (D-25).
         /// </summary>
         private static RunCampPolicy.Outcome? Home(RunCamp.Bundle candidate, RunPopulation.Survivor survivor,
                 RunCampPeople.Activity activity, decimal x)
         {
-            if (activity.Kind is RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Hauling)
-            {
-                return null;
-            }
-
             RunWorld world = candidate.World;
             if (Roles.AtStash(world: world, survivor: survivor))
             {
-                return new RunCampPolicy.Outcome(candidate: candidate,
+                return activity.Kind == RunCampPeople.ActivityKind.Idle ? null : new RunCampPolicy.Outcome(
+                        candidate: candidate,
                         activity: Rest(activity: activity, kind: RunCampPeople.ActivityKind.Idle), targetX: null,
                         reachSubunits: 0);
             }
