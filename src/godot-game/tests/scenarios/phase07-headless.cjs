@@ -806,11 +806,18 @@ async function gathering(state) {
   };
   const regathered = await waitCamp(state, peer, row => atPlant(row) && westmost(row, gatherer),
     'gathering at a left plant as the westmost survivor', {limitMs: 120_000});
-  const firstShot = await shoot(state, peer, gatherer);
-  await step(state, peer, NearStepMs, 'bow interval');
-  await step(state, peer, NearStepMs, 'bow interval');
-  assert(westmost(current(peer), gatherer), 'still westmost before the second shot');
-  const secondShot = await shoot(state, peer, gatherer);
+  // The gatherer rests safely inside the camp while it works and heals 2 HP/s through hits from beyond 12 u, so two
+  // 22-point arrows leave it above the 60 % threshold by its next decision (07-27 finding 3, Tier-1
+  // Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold); the third puts it below and it eats. Shots 3 s apart keep the
+  // second hit clearly above the threshold whichever step it lands in.
+  const shots = [await shoot(state, peer, gatherer)];
+  for (const label of ['second', 'third']) {
+    for (let index = 0; index < 3; index++) await step(state, peer, NearStepMs, 'bow interval and regeneration');
+    assert(westmost(current(peer), gatherer), 'still westmost before the ' + label + ' shot');
+    assert.equal(person(current(peer), gatherer)?.Activity, 'Gathering', 'gathering before the ' + label + ' shot');
+    shots.push(await shoot(state, peer, gatherer));
+  }
+  const firstHit = world(shots[0]).Elapsed;
   const delivered = await waitCamp(state, peer, row => person(row, gatherer)?.Activity === 'Delivering',
     'first delivery', {limitMs: 300_000});
   const unloaded = await waitCamp(state, peer, row => person(row, gatherer)?.Activity !== 'Delivering',
@@ -847,7 +854,7 @@ async function gathering(state) {
     }
   }
   assert(harvest.length > 0, 'the gatherer harvested');
-  // Delivery: the stash food stock rises by exactly the items harvested before the first delivery.
+  // Delivery: the stash food stock rises by at most the items harvested before the first delivery.
   const deliveryStart = rows.findIndex(row => row.frame >= delivered.frame);
   const deliveryEnd = rows.findIndex(row => row.frame >= unloaded.frame);
   const carried = new Map();
@@ -856,29 +863,37 @@ async function gathering(state) {
     carried.set(food, (carried.get(food) ?? 0) + entry.count);
   }
   const stock = (row, food) => row.camp?.Foods?.find(entry => entry.DefinitionId === food)?.Stock;
-  // A hurt gatherer eats a carried item within the same host step (no Eating row is published, 07-15), and reserve
-  // food it took from the stash returns with its cargo, so the meal shows in the conservation of harvested food:
-  // stash gain from the opening view to the end of the first delivery = harvested - eaten, per food.
+  // The hurt gatherer eats a harvested cargo item in place; it is still below the threshold after that bite, so the
+  // Eating row is published until it has healed above it (07-15). It has no reserve before its first delivery, so
+  // every meal consumes harvested food. At that delivery a calm gatherer also tops its reserve up from the stash
+  // (at most npcReserveItems), so per food stash gain = harvested - eaten - withdrawn.
   const opening = rows.find(row => row.camp?.Foods);
   const deliveries = {};
-  let eaten = 0;
+  let lost = 0;
   for (const [food, count] of carried) {
     deliveries[food] = {count, before: stock(opening, food), after: stock(rows[deliveryEnd], food)};
     const gain = deliveries[food].after - deliveries[food].before;
-    assert(gain >= 0 && gain <= count, food + ' stash gain at most what was harvested: ' + gain + '/' + count);
-    eaten += count - gain;
+    assert(gain <= count, food + ' stash gain at most what was harvested: ' + gain + '/' + count);
+    lost += count - gain;
   }
-  const hitAt = world(secondShot).Elapsed;
+  const hitAt = world(shots.at(-1)).Elapsed;
   const eatingStarts = rows.filter((row, index) => index > 0 && activity(row)?.Activity === 'Eating'
     && activity(rows[index - 1])?.Activity !== 'Eating').map(row => row.Elapsed);
-  const spanMs = world(delivered).Elapsed - hitAt;
-  assert(eaten <= 1 + Math.floor(spanMs / 6000), 'meals at least 6 s apart: ' + eaten + ' in ' + spanMs + ' ms');
+  const spanMs = world(delivered).Elapsed - firstHit;
+  const mealsMax = 1 + Math.floor(spanMs / 6000);
+  const reserve = config.food.consumption.npcReserveItems;
+  assert(eatingStarts.length >= 1, 'the gatherer below the threshold eats before its first delivery');
+  assert(eatingStarts[0] >= hitAt && eatingStarts[0] <= world(delivered).Elapsed,
+    'the meal follows the third shot: ' + eatingStarts[0] + ' after ' + hitAt);
+  assert(eatingStarts.length <= mealsMax, 'meals at least 6 s apart: ' + eatingStarts.length + ' in ' + spanMs);
+  assert(lost >= eatingStarts.length && lost <= mealsMax + reserve,
+    'harvested food is delivered, eaten or offset by the reserve top-up: ' + lost);
   for (let index = 1; index < eatingStarts.length; index++) {
     assert(eatingStarts[index] - eatingStarts[index - 1] >= 6000, 'meals at least 6 s apart');
   }
   return evidence(state, 'phase07.headless.gathering', [peer], {first, withdrawn, gatherer, harvest, deliveries,
-    eaten, delivered: delivered.frame, regathered: {frame: regathered.frame,
-      target: person(regathered, gatherer).TargetId}, shots: [firstShot.runAction, secondShot.runAction], hitAt,
+    lost, delivered: delivered.frame, regathered: {frame: regathered.frame,
+      target: person(regathered, gatherer).TargetId}, shots: shots.map(shot => shot.runAction), hitAt,
     eatingStarts, steps: state.steps});
 }
 
@@ -1040,14 +1055,39 @@ async function inventoryIds(state, peer, target) {
   } else {
     base = await sample(state, peer, row => own(row), 'own inventory');
   }
-  const rows = [...base.phase06.Views[scope].Rows];
+  return nestedIds(state, peer, scope, base.phase06.Views[scope].Rows);
+}
+
+// Every stash item Id on every page, nested windows included. A stash selection covers one page and its descendants,
+// so each page is browsed before its containers open (07-27 finding 2: hauled boots arrived in the pocket of a hauled
+// shirt on stash page 2, which a page-1 census never opened).
+async function stashIds(state, peer) {
+  await campAction(state, peer, 'select', stash, 'Ready');
+  let view = external(await sample(state, peer, row => external(row)?.Header.TargetId === stash.TargetId
+    && external(row).Header.Page === 1, 'stash page 1'));
+  const ids = [];
+  for (let page = 1; ; page++) {
+    for (const entry of await nestedIds(state, peer, 'external', view.Rows)) {
+      if (!ids.some(known => known.Id === entry.Id)) ids.push(entry);
+    }
+    if (page >= view.Header.PageCount) return ids;
+    await campAction(state, peer, 'browse', {Token: view.Token, Page: page + 1}, 'Ready');
+    view = external(await sample(state, peer, row => external(row)?.Header.Page === page + 1,
+      'stash page ' + (page + 1)));
+  }
+}
+
+// The rows plus every item up to three container levels below them, read through workspace windows of `scope`.
+async function nestedIds(state, peer, scope, top) {
+  const rows = [...top];
   let opened = [];
   for (let depth = 0; depth < 3; depth++) {
     const containers = rows.filter(entry => entry.StorageWidth > 0).map(entry => entry.Id)
       .filter(id => !opened.includes(id));
     if (!containers.length) break;
     opened = [...opened, ...containers];
-    await inject(state, peer, {action: 'phase06-workspace', own: target ? [] : opened, external: target ? opened : []});
+    const own = scope === 'own';
+    await inject(state, peer, {action: 'phase06-workspace', own: own ? opened : [], external: own ? [] : opened});
     const windows = await sample(state, peer, row => opened.every(id => Object.entries(row.phase06.Views)
       .some(([name, view]) => name.startsWith(scope + '.') && view.Header.ContainerId === id)), 'nested ' + scope);
     for (const [name, view] of Object.entries(windows.phase06.Views)) {
@@ -1110,23 +1150,24 @@ async function hauling(state) {
     own: await inventoryIds(state, peer, null),
   };
   await toMain(state, peer);
-  census.stash = (await stashContents(state, peer)).map(({Id, DefinitionId, Quantity}) => ({Id, DefinitionId, Quantity}));
-  for (const entry of await inventoryIds(state, peer, stash)) {
-    if (!census.stash.some(known => known.Id === entry.Id)) census.stash.push(entry);
-  }
+  census.stash = await stashIds(state, peer);
   for (const id of carriers) {
     const x = xOf(current(peer), id);
     await walkTo(state, peer, x, row => Math.abs(xOf(row) - xOf(row, id)) <= 1500, 'walk to hauler ' + id);
     census['npc:' + id] = await inventoryIds(state, peer, {TargetKind: 'Npc', TargetId: id});
   }
   frames.stop();
-  assert(original.some(item => census.stash.some(entry => entry.Id === item.Id)), 'corpse items reached the stash');
   const places = Object.fromEntries(original.map(item => [item.Id, Object.entries(census)
     .filter(([, list]) => list.some(entry => entry.Id === item.Id)).map(([place]) => place)]));
   for (const [id, where] of Object.entries(places)) {
     assert.equal(where.length, 1, 'item ' + id + ' is in exactly one place: ' + where.join() + ' '
       + JSON.stringify({original, census}).slice(0, 3000));
   }
+  // Every corpse item, the boots included (Tier-1 HaulCorpse_EquippedBoots_EveryItemReachesTheStash), is in the stash
+  // at some depth.
+  const boots = original.find(entry => entry.DefinitionId === 'IT-17');
+  assert(boots, 'the old survivor wore boots');
+  for (const item of original) assert.deepEqual(places[item.Id], ['stash'], 'corpse item ' + item.Id + ' in the stash');
   const sum = list => list.filter(entry => entry.DefinitionId === 'IT-01').reduce((total, entry) => total
     + entry.Quantity, 0);
   const final = await sample(state, peer, row => header(row)?.StashMoney !== undefined, 'final stash money');

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
 using Shouldly;
@@ -362,6 +363,49 @@ public sealed class Phase07HaulTests
         Phase07HuntTests.Reservations(session: session).ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// The 07-27 hauling row's corpse: the local survivor killed by the camp ranged stand-in 27 u west of the fire
+    /// with its shirt, trousers, boots and money. The haulers carry every item to the stash exactly once and mint
+    /// nothing; an item may arrive nested in a hauled garment (the boots ride in the shirt's pocket), so a census
+    /// must open every stash page's containers.
+    /// </summary>
+    [Fact]
+    public void HaulCorpse_EquippedBoots_EveryItemReachesTheStash()
+    {
+        var session = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
+                read: Phase06LoadTests.Resource, fixture: "camp");
+        session.Step(elapsedMilliseconds: 1000);
+        string owner = RunCombatFixture.Owner;
+        Phase07RecruitTests.Place(session: session, id: owner, position: -27_000);
+        long money = Phase07ReservesTests.Carry(session: session, survivorId: owner, definitionId: Money,
+                quantity: 25);
+        long boots = session.Inventory.Equipped(survivorId: owner, slot: "boots").ShouldNotBeNull().Id;
+        long[] corpse = [.. session.Inventory.CarriedBy(survivorId: owner).Select(selector: item => item.Id).Order()];
+        corpse.ShouldContain(expected: money);
+        (long next, int count) = (session.Inventory.NextItemId, session.Inventory.Items.Length);
+        long interval = decimal.ToInt64(d: session.Definitions.Combat.Weapons["IT-07"].Interval);
+        for (long sequence = 1; sequence <= 10
+                && Phase07HuntTests.Survivor(session: session, survivorId: owner).Health > 0; sequence++)
+        {
+            session.DispatchRunAction(identity: (session.Snapshot.SessionId, "local", "host"),
+                    key: (owner, 1, sequence), kind: "fixture-attack", request: JsonSerializer.SerializeToElement(
+                            value: new { Target = RunCombatFixture.CampRanged })).status
+                    .ShouldBe(expected: "Accepted");
+            session.Step(elapsedMilliseconds: interval);
+        }
+
+        for (int step = 0; step < 120 && !Delivered(session: session, items: corpse); step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        Delivered(session: session, items: corpse).ShouldBeTrue();
+        corpse.ShouldAllBe(elementPredicate: id =>
+                session.Inventory.Items.Count(predicate: item => item.Id == id) == 1);
+        session.Inventory.PathTo(itemId: boots).ShouldNotBeNull().Root.ShouldBeOfType<RunInventory.StashCell>();
+        (session.Inventory.NextItemId, session.Inventory.Items.Length).ShouldBe(expected: (next, count));
+    }
+
     internal const string Worker = Phase07SafetyTests.Worker;
     internal const string Third = "survivor-03";
     internal const string TestPile = "test.pile";
@@ -422,6 +466,14 @@ public sealed class Phase07HaulTests
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: item),
                 nextItemId: checked(item.Id + 1))).ShouldBeTrue();
         return item.Id;
+    }
+
+    /// <summary>Is true when every item lies at some depth of the stash and no NPC is still hauling.</summary>
+    private static bool Delivered(FoundationSession session, long[] items)
+    {
+        return items.All(predicate: id => RunCampLoot.Root(inventory: session.Inventory, itemId: id)
+                is RunInventory.StashCell) && !Phase07HuntTests.Root(session: session).Camp.People.Activities.Any(
+                        predicate: row => row.Kind == RunCampPeople.ActivityKind.Hauling);
     }
 
     /// <summary>Rejects one snapshot edit with the named people problem, keeping the publication and capture.</summary>

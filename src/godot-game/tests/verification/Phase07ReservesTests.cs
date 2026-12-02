@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
 using Shouldly;
@@ -261,6 +263,52 @@ public sealed class Phase07ReservesTests
         RunCampPeople.State people = Root(session: session).Camp.People;
         people.Activities.ShouldBeEmpty();
         people.Intents.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// The 07-27 gathering row's stimulus: a gatherer working its plant inside the camp keeps its safe rest through
+    /// the camp ranged stand-in's hits from beyond 12 u and heals 2 HP/s, so after two 22-point hits it is above
+    /// the 60 % threshold at the next step and gathers on; a third hit leaves it below, and it eats one harvested
+    /// cargo berry in place with the 6 s NPC cooldown (NPC-05).
+    /// </summary>
+    [Fact]
+    public void Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold()
+    {
+        var session = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
+                read: Phase06LoadTests.Resource, fixture: "camp");
+        session.Step(elapsedMilliseconds: 1000);
+        Place(session: session, survivorId: Third, x: 0, role: "gatherer");
+        for (int step = 0; step < 10 && !Working(activity: Activity(session: session, survivorId: Third)); step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        string plant = Activity(session: session, survivorId: Third).TargetId.ShouldNotBeNull();
+        int stock = PlantStock(session: session, plantId: plant);
+        Shot(session: session, sequence: 1);
+        Shot(session: session, sequence: 2);
+        RunPopulation.Survivor twice = Survivor(session: session, id: Third);
+        (twice.Health > 60, twice.Health < 78, twice.RestStartedAt.HasValue).ShouldBe(expected: (true, true, true));
+        Activity(session: session, survivorId: Third).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Gathering);
+        Shot(session: session, sequence: 3);
+        RunCampPeople.Activity meal = Activity(session: session, survivorId: Third);
+        meal.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Eating);
+        RunPopulation.Survivor fed = Survivor(session: session, id: Third);
+        fed.Health.ShouldBeLessThanOrEqualTo(expected: 60m);
+        fed.FoodAvailableAt.ShouldBe(expected: Now(session: session) + 6000m);
+        long berry = long.Parse(s: meal.TargetId.ShouldNotBeNull(), provider: CultureInfo.InvariantCulture);
+        meal.Cargo.ShouldContain(expected: berry);
+        int carried = session.Inventory.Find(itemId: berry).ShouldNotBeNull().Quantity;
+        (stock - PlantStock(session: session, plantId: plant)).ShouldBe(expected: carried + 1);
+        for (int step = 0; step < 10 && Activity(session: session, survivorId: Third).Kind
+                == RunCampPeople.ActivityKind.Eating; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        Survivor(session: session, id: Third).FoodAvailableAt.ShouldBe(expected: fed.FoodAvailableAt);
+        RunCampSupplies.Hungry(survivor: Survivor(session: session, id: Third), definitions: session.Definitions)
+                .ShouldBeFalse();
     }
 
     /// <summary>E075: thresholds, the 6 s cooldown, the reserve targets and the 5 s calm are inclusive.</summary>
@@ -618,6 +666,33 @@ public sealed class Phase07ReservesTests
     }
 
     private const string Fourth = "survivor-04";
+
+    /// <summary>Fires the camp ranged stand-in at survivor-03, then steps twice past the arrow's flight.</summary>
+    private static void Shot(FoundationSession session, long sequence)
+    {
+        session.DispatchRunAction(identity: (session.Snapshot.SessionId, "local", "host"),
+                key: (RunCombatFixture.Owner, 1, sequence), kind: "fixture-attack",
+                request: JsonSerializer.SerializeToElement(value: new
+                {
+                    Target = RunCombatFixture.CampRanged,
+                    Survivor = Third,
+                })).status.ShouldBe(expected: "Accepted");
+        session.Step(elapsedMilliseconds: 1000);
+        session.Step(elapsedMilliseconds: 1000);
+    }
+
+    /// <summary>Is true for a Gathering record at its plant (Stage 1).</summary>
+    private static bool Working(RunCampPeople.Activity activity)
+    {
+        return activity.Kind == RunCampPeople.ActivityKind.Gathering && activity.Stage == 1;
+    }
+
+    /// <summary>Reads one camp plant's stock.</summary>
+    private static int PlantStock(FoundationSession session, string plantId)
+    {
+        return Root(session: session).Camp.Resources.Plants.Single(predicate: row => Same(left: row.Id,
+                right: plantId)).Stock;
+    }
 
     private static bool EatsAt(decimal health, decimal stamina)
     {
