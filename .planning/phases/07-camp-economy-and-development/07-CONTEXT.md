@@ -89,6 +89,8 @@ Research and planning can choose exact panel dimensions, responsive layout and s
 
 - **D-26 (creator, 2026-12-02):** Idle unassigned survivors waiting at the fire take no automatic stash upkeep: no equipment acquisition or upgrades and no food or arrow restocking. They still eat when hurt below the eating threshold. Stash gear and food stay for the player and for working NPCs. This bounds D-25, whose walk to the fire would otherwise drain the opening stash within about 30 s.
 
+- **D-27 (creator, 2026-12-02):** Phase 7 tests two players only (host plus one guest). Four-player tests (three-guest convergence, four-participant races and the planned four-player scenario variants) are tested in Phase 10, with no Phase 7 credit.
+
 ## Canonical References
 
 Read the applicable references before planning or implementing. These are complete repository-relative paths.
