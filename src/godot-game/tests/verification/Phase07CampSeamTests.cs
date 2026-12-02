@@ -514,8 +514,10 @@ public sealed class Phase07CampSeamTests
     }
 
     /// <summary>
-    /// Every camp kind routes to its own handler (07-29 1A-IN-03: no stub remains): an empty request is refused by
-    /// that handler with a status other than Unavailable and Accepted, and nothing changes.
+    /// Every camp kind routes to its own handler (07-29 1A-IN-03: no stub remains; 2R2-IN-01): an empty request is
+    /// refused with a status other than Unavailable and Accepted, and each kind's well-formed request draws a
+    /// kind-specific refusal from that kind's handler only, so a deleted or swapped dispatch arm fails. Nothing
+    /// changes.
     /// </summary>
     [Fact]
     public void CampSeam_EveryActionKind_RoutesToItsHandler()
@@ -535,6 +537,7 @@ public sealed class Phase07CampSeamTests
 
         session.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision);
         RunCamp.ActionKinds.Length.ShouldBe(expected: 8);
+        RouteRequests();
     }
 
     /// <summary>Non-object requests and unknown kinds are invalid, and a removed binding has no access.</summary>
@@ -939,6 +942,53 @@ public sealed class Phase07CampSeamTests
                 prepare: prepare);
     }
 
+    /// <summary>
+    /// Submits each kind's distinguishing request under every camp kind: only the kind's own handler answers with its
+    /// expected status, and no submission replays or changes the publication (2R2-IN-01).
+    /// </summary>
+    private static void RouteRequests()
+    {
+        FoundationSession main = Phase07OrderTests.Authored(contactX: 0);
+        FoundationSession wall = Phase07OrderTests.Authored(contactX: -25_000);
+        FoundationSession ruin = Phase07OrderTests.Plain(contactX: -23_000);
+        Phase07RepairTests.Destroyed(session: ruin, id: Phase07RepairTests.Wall, lastTier: 1);
+        (FoundationSession session, string kind, string request, RunCamp.Status expected)[] routes =
+        [
+            (main, "camp-recruit", """{"Price":0}""", RunCamp.Status.StaleQuote),
+            (main, "camp-role", """{"Survivor":"survivor-999","Role":"gatherer","Price":8}""",
+                    RunCamp.Status.SurvivorGone),
+            (main, "camp-sell", """{"Food":"IT-08","Quantity":0,"UnitPrice":0}""", RunCamp.Status.InvalidQuantity),
+            (wall, "camp-build", SiteRequest(site: Phase07RepairTests.Wall), RunCamp.Status.StaleQuote),
+            (main, "camp-upgrade", SiteRequest(site: RunCampSites.MainId), RunCamp.Status.StaleQuote),
+            (main, "camp-repair", SiteRequest(site: RunCampSites.MainId), RunCamp.Status.FullHealth),
+            (ruin, "camp-rebuild", SiteRequest(site: Phase07RepairTests.Wall), RunCamp.Status.StaleQuote),
+            (main, "camp-clear", SiteRequest(site: "left.clearing.1"), RunCamp.Status.OutOfReach),
+        ];
+        routes.Select(selector: route => route.kind).Order(comparer: StringComparer.Ordinal).ShouldBe(
+                expected: RunCamp.ActionKinds.Order(comparer: StringComparer.Ordinal));
+        long sequence = 0;
+        foreach ((FoundationSession session, string own, string request, RunCamp.Status expected) in routes)
+        {
+            foreach (string kind in RunCamp.ActionKinds)
+            {
+                sequence++;
+                FoundationSession.RunPublication before = Root(session: session);
+                (RunCamp.Status status, bool replayed) = Submit(session: session, sequence: sequence, kind: kind,
+                        request: request);
+                (status == expected).ShouldBe(expected: StringComparer.Ordinal.Equals(x: kind, y: own),
+                        customMessage: own + " request under " + kind + ": " + status);
+                replayed.ShouldBeFalse(customMessage: own + " under " + kind);
+                Root(session: session).ShouldBeSameAs(expected: before);
+            }
+        }
+    }
+
+    /// <summary>Builds a site order request at price 0, which every in-reach eligible site refuses as stale.</summary>
+    private static string SiteRequest(string site)
+    {
+        return "{\"Site\":\"" + site + "\",\"Price\":0}";
+    }
+
     private static (RunCamp.Status, bool) Submit(FoundationSession session, long sequence, string kind,
             string request = "{}")
     {
@@ -1086,7 +1136,6 @@ public sealed class Phase07CampSeamTests
         return Receipts(root: JsonNode.Parse(utf8Json: data).ShouldNotBeNull().AsObject());
     }
 
-    /// <summary>Rejects the edit atomically like <see cref="RejectEdit"/>, naming the problem it reports.</summary>
     /// <summary>Spells a restore diagnostic: RUN_ plus a world code, or RUN_SNAPSHOT_CAMP_ plus a camp rule.</summary>
     private static string Problem(string code)
     {
@@ -1094,6 +1143,7 @@ public sealed class Phase07CampSeamTests
                 : "RUN_SNAPSHOT_CAMP_" + code;
     }
 
+    /// <summary>Rejects the edit atomically like <see cref="RejectEdit"/>, naming the problem it reports.</summary>
     private static void RejectFor(FoundationSession session, byte[] baseline, string problem,
             Action<JsonObject> edit)
     {
