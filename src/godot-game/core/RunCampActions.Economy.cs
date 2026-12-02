@@ -8,11 +8,14 @@ namespace KingdomZombies.Core;
 /// <summary>Holds the recruitment, job change and food sale camp handlers.</summary>
 internal static partial class RunCampActions
 {
-    /// <summary>Reports whether the survivor stands within the main building's stash range.</summary>
+    /// <summary>
+    /// Reports whether the survivor stands within the main building's stash range: the one main-building reach rule
+    /// of purchases, the People row and the camp scope header, which is the duties' stash reach
+    /// (<see cref="RunCampSupplies.AtStash"/>; 07-29 2R1-IN-02).
+    /// </summary>
     internal static bool AtMainBuilding(FoundationSession.RunPublication root, RunPopulation.Survivor survivor)
     {
-        return root.World.Reachable(actor: root.World.ActorContact(survivor: survivor), kind: RunWorld.Access.Stash,
-                id: RunWorld.StashId);
+        return RunCampSupplies.AtStash(world: root.World, survivor: survivor);
     }
 
     /// <summary>Encodes one survivor and role pair as the camp-role eligibility target.</summary>
@@ -172,8 +175,7 @@ internal static partial class RunCampActions
     private static RunCamp.Status TargetStatus(FoundationSession.RunPublication root, RunPopulation.Survivor target,
             RunCampDefinitions.Role role)
     {
-        if (root.Population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
-                y: target.Id)))
+        if (root.Population.Leased(survivorId: target.Id))
         {
             return RunCamp.Status.Controlled;
         }

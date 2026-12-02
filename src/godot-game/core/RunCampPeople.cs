@@ -158,8 +158,7 @@ internal static class RunCampPeople
                             StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivor.Id));
                     RunPopulation.Lease? lease = root.Population.Leases.FirstOrDefault(predicate: row =>
                             StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivor.Id));
-                    bool atMain = root.World.Reachable(actor: root.World.ActorContact(survivor: survivor),
-                            kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+                    bool atMain = RunCampActions.AtMainBuilding(root: root, survivor: survivor);
                     return new Row(survivorId: survivor.Id, role: survivor.Role,
                             activity: activity?.Kind ?? ActivityKind.Idle, targetId: activity?.TargetId,
                             reason: activity?.Reason, atMainBuilding: atMain, controllerSlot: lease?.Slot);
@@ -197,8 +196,7 @@ internal static class RunCampPeople
     {
         ImmutableArray<RunPopulation.Survivor> ordinary = root.Population.Ordinary();
         int fireside = ordinary.Count(predicate: survivor => StringComparer.Ordinal.Equals(x: survivor.Role,
-                y: root.Definitions.InitialRole) && !root.Population.Leases.Any(predicate: lease =>
-                        StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivor.Id)));
+                y: root.Definitions.InitialRole) && !root.Population.Leased(survivorId: survivor.Id));
         int tier = CompletedMainTier(root: root);
         int limit = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.FiresideCapacity(completedMainTier: tier);
         return new Limits(fireside: fireside, firesideLimit: limit, population: ordinary.Length,

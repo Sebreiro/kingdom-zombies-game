@@ -264,8 +264,7 @@ internal static class RunCampSites
                 .OfType<RunPopulation.Survivor>()
                 .Where(predicate: survivor => survivor.Health > 0 && !survivor.Hostile
                         && StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.InitialRole)
-                        && !population.Leases.Any(predicate: lease =>
-                                StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivor.Id))
+                        && !population.Leased(survivorId: survivor.Id)
                         && Within(world: world, contact: world.ActorContact(survivor: survivor), x: x,
                                 reach: reachSubunits)
                         && !RunCampSafety.Threatened(world: world, survivor: survivor))

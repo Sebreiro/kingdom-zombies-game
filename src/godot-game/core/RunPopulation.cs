@@ -180,8 +180,8 @@ internal sealed class RunPopulation
 
     internal ImmutableArray<Survivor> Candidates()
     {
-        return [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl && !Leases.Any(
-                predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivor.Id)))
+        return [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl
+                && !Leased(survivorId: survivor.Id))
                 .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)];
     }
 
