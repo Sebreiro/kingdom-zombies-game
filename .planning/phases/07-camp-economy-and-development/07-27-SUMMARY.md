@@ -108,3 +108,68 @@ Results were recorded first. Then `workspace-cleanup.cjs --apply --path` deleted
 ## Self-Check: PASSED
 
 Created files exist (07-SCENARIOS.md, phase07-headless.cjs, Phase07ScenarioFixtureTests.cs). Commits a742e1c, 5e18f6a, b53470a and 9bbd662 are ancestors of HEAD.
+
+## Defects found by headless scenarios
+
+A separate debug pass investigated the three findings (session `.planning/debug/phase07-headless-defects.md`). None of them is a product defect in the role, haul, loot or meal code. Findings 2 and 3 were scenario faults and are fixed in commit dd661ad. Finding 1 is a movement gap, and changing movement needs an orchestrator decision.
+
+### Finding 1: opening survivors cannot take a role (open, decision needed)
+
+- **Root cause.** The target check already uses the authored area. The handler (`RoleTerms`) and the eligibility rows (`RoleRow`) share `TargetStatus`, which calls `AtMainBuilding`. That is `Reachable(Stash, 4 u)` around the stash anchor, which is the fire. The same test is the authored main-building and fireside return area:
+  - DT-10 `workAnchor` "main-at-world-origin-shared-fire-interaction-radius-4u";
+  - DT-07 `recruitment.location` "main-building-fire" (recruits spawn on the stash anchor) and `assignment.eligible` "living-uncontrolled-npc-recruit-returned-to-main-fireside";
+  - 07-22's fireside return (`Build.Home`), which ends Idle at `Roles.AtStash`.
+
+  The opening survivors are outside that area. They start at `RunPopulation.StartingPosition` (−8 u), and 07-22 planning decision 3 leaves a never-worked Idle NPC where it stands. The game specification (lines 441 and 465) places idle unassigned NPCs at the fireside ("fireside idle" is the last unassigned priority).
+- **Fix.** None. Movement was not changed, as instructed. The options for the orchestrator are:
+  - **(A)** `Build.Home` walks Idle unassigned NPCs outside the 4 u reach to the fire (Returning, then Idle). This reverses 07-22 decision 3, and tests that pin an unchanged authored start need new baselines, for example `Phase07ReservesTests.Restock_StartPosition_ChangesNothing`.
+  - **(B)** Non-leased opening survivors start at the fire.
+- **Gate.** The roles row still uses recruits and passes (8c1d02ab).
+
+### Finding 2: hauled boots unaccounted (closed, census fault)
+
+- **Root cause.** The game neither loses nor duplicates any item. A Tier-1 reproduction of the row gave these steps:
+  1. A hauler placed the boots (Id 3) in the pocket of the hauled shirt (Id 1). `FreeCarriedCell` accepts any carried container.
+  2. Depositing the shirt carried the boots with it, giving the path 3 < 1 < stash.
+  3. `NextItemId` and the item count did not change.
+
+  The census missed the boots because it opened containers on stash page 1 only. The shirt and trousers were on page 2, and a stash selection covers one page and its descendants (`RunExternalAccess.Contains`). The stash census listing the haulers' Ids 4–9 did not recur: run 17d1d37f's stash list has none of them.
+- **Fix.** `stashIds` (with `nestedIds`) browses every stash page before it opens that page's containers. The row now asserts that every corpse item, the boots included, is in the stash.
+- **Test.** `Phase07HaulTests.HaulCorpse_EquippedBoots_EveryItemReachesTheStash` reuses the row's corpse (camp fixture, owner killed at −27 u). It asserts that every item is in the stash exactly once, that the boots are in the stash, and that nothing was minted. The test passes on current code; the RED evidence is the failing row 17d1d37f.
+- **Gate.** The hauling row passes (8c1d02ab): Ids 1, 2, 3 and 25 are each in the stash, and money totals 200.
+- **Not verified.** Personal reserve top-ups at the stash could also land inside a hauled container and then be deposited with it. That would move items, not lose them.
+
+### Finding 3: hurt gatherer does not eat (closed, stimulus fault)
+
+- **Root cause.** The gatherer was never at 56 health. A gatherer working inside the camp keeps its safe rest, because hits from beyond 12 u set only `FlinchAt`, so it heals 2 HP/s. A probe of the row's stimulus measured these values:
+
+  | Point | Health |
+  |---|---|
+  | Step after hit 1 | 79.5 |
+  | Instant of hit 2 | 60.0 |
+  | Step after hit 2 | 61.5, above the 60 % threshold at every decision |
+
+  The dispatcher order is correct: necessary-food runs before Gather.
+- **Fix.** The row fires a third shot 3 s after the second. It asserts that Eating follows the third shot and that harvested food is delivered, eaten or offset by the reserve top-up (at most `npcReserveItems`). It also asserts that meals are at least 6 s apart.
+- **Test.** `Phase07ReservesTests.Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold` checks both cases:
+  - After two hits the gatherer is above 60 and keeps gathering.
+  - After the third hit it eats one harvested cargo berry, with `FoodAvailableAt` set to Now + 6 000.
+
+  A mutant that skips necessary-food while Gathering fails only this test (17/18 otherwise). E068–E081 are unchanged and pass.
+- **Gate.** The gathering row passes (8c1d02ab): one Eating start at 13 592 ms after the third shot at 11 532 ms, and lost = 4 (one eaten plus three topped up).
+
+### Gates at dd661ad (clean tree)
+
+| Gate | Invocation | Result |
+|---|---|---|
+| Strict build (`dotnet build KingdomZombies.slnx`) | n/a | 0 warnings, 0 errors |
+| `Phase07HaulTests`, `Phase07ReservesTests` (DLL) | n/a | 14/14, 18/18 |
+| `node --test catalog.test.cjs phase07-drivers.test.cjs` | n/a | 71/71 |
+| `check.cjs --pr` | 8ff4eceb-cdb9-4a06-9dc5-003a117a118d | exit 0, 4/4 (basic.pure 763/763) |
+| `check.cjs --group phase06.headless` | d59b206b-fa94-4ae5-8587-65d4ab744771 | 6/6 |
+| `check.cjs --case` roles, hauling, gathering | 8c1d02ab-aed8-4b6e-a1d1-ca893f2302f5 | 3/3 |
+
+No game window opened.
+
+- **Hand-off to 07-30.** The changed test files `Phase07HaulTests.cs` and `Phase07ReservesTests.cs` join the binding chain.
+- **Cleanup.** `imported-game` payloads were deleted for 4a6db7c4, 78fbaf97, 8ff4eceb, d59b206b and 8c1d02ab. A temporary probe file was never committed.
