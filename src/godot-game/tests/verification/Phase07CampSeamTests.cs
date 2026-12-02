@@ -278,16 +278,23 @@ public sealed class Phase07CampSeamTests
         ]);
     }
 
-    /// <summary>Site rows take their state and health from the matching world defense.</summary>
+    /// <summary>
+    /// Site rows take their state and health from the matching world defense: the seeded ordered left.wall.1 frame
+    /// (07-29 1B-IN-01: an order needs its frame row) is a Frame and every unbodied row is Unbuilt.
+    /// </summary>
     [Fact]
     public void CampSeam_SiteRows_FollowWorldDefenses()
     {
         (FoundationSession session, _) = Seeded(seed: SeedSites);
-        foreach (RunCampSites.Row row in RunCampSites.Rows(root: Root(session: session)))
+        foreach (RunCampSites.Row row in RunCampSites.Rows(root: Root(session: session)).Where(predicate: row =>
+                !StringComparer.Ordinal.Equals(x: row.Id, y: "left.wall.1")))
         {
             row.State.ShouldBe(expected: RunCampSites.SiteState.Unbuilt);
             row.Health.ShouldBeNull();
         }
+
+        RunCampSites.Rows(root: Root(session: session)).Single(predicate: row => StringComparer.Ordinal.Equals(
+                x: row.Id, y: "left.wall.1")).State.ShouldBe(expected: RunCampSites.SiteState.Frame);
 
         RunWorld world = Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses:
@@ -888,6 +895,8 @@ public sealed class Phase07CampSeamTests
                 {"Id":"right.wall.1","Kind":1,"Side":1,"X":15000,"CompletedTier":0,"LastCompletedTier":0,
                 "Order":null}]}
                 """);
+        Phase07OrderTests.Body(root: root, id: "left.wall.1", x: -15_000, completed: false, wall: true, health: 62.5m,
+                maximum: 250);
     }
 
     /// <summary>

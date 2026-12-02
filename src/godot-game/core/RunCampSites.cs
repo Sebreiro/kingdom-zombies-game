@@ -358,6 +358,8 @@ internal static class RunCampSites
                     || Sited(definitions: root.Definitions, structure: structure), problem: "STRUCTURE_SITE");
             RunCamp.Require(valid: DefenseOf(world: root.World, id: structure.Id) is not { } defense
                     || defense.IsWall == (structure.Kind == SiteKind.Wall), problem: "STRUCTURE_DEFENSE");
+            RunCamp.Require(valid: !RunCampResources.AuthoredMap(camp: root.Camp) || Bodied(structure: structure,
+                    defense: DefenseOf(world: root.World, id: structure.Id)), problem: "STRUCTURE_STATE");
         }
     }
 
@@ -446,6 +448,24 @@ internal static class RunCampSites
     {
         return StringComparer.Ordinal.Equals(x: structure.Id, y: MainId)
                 || SiteOf(definitions: definitions, id: structure.Id) is not null;
+    }
+
+    /// <summary>
+    /// Is true when a structure record agrees with its Defense row (07-29 1B-IN-01), so a restored paid order is
+    /// always one the tick advances or ends: a Construction or Rebuild needs a frame row, an Upgrade or a Repair a
+    /// completed row with a maximum health, and a completed tier is never drawn by a living frame. A dead row is
+    /// always legal: the next Step ends its order once (<see cref="Destroy"/>). A record without a row and without
+    /// an order stays legal for the seeded witnesses that replace the world's rows.
+    /// </summary>
+    private static bool Bodied(Structure structure, RunWorld.Defense? defense)
+    {
+        bool order = defense is { Living: false } || structure.Order switch
+        {
+            null => true,
+            { Kind: OrderKind.Construction or OrderKind.Rebuild } => defense is { Completed: false },
+            _ => defense is { Completed: true, Maximum: not null },
+        };
+        return order && !(structure.CompletedTier >= 1 && defense is { Living: true, Completed: false });
     }
 
     /// <summary>

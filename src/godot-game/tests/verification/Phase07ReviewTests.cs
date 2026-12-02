@@ -232,7 +232,58 @@ public sealed class Phase07ReviewTests
         }
     }
 
+    /// <summary>
+    /// 1B-IN-01 (AC-43, AC-46): on an authored map restore cross-checks each structure record against its Defense
+    /// row, so a paid order the tick could never advance (a Construction on a site with no frame, an Upgrade or
+    /// Repair on a structure that is not a completed living one) and a completed tier drawn by a frame row reject as
+    /// STRUCTURE_STATE; the captured camp still restores.
+    /// </summary>
+    [Fact]
+    public void StructureRecords_WithoutTheirBody_RejectAtomically()
+    {
+        FoundationSession source = Phase07SafetyTests.Camp();
+        source.Step(elapsedMilliseconds: 1000);
+        byte[] captured = source.CaptureRunSnapshot();
+        Action<JsonObject>[] edits =
+        [
+            root => Structure(root: root, id: "right.wall.1")["Order"] = JsonNode.Parse(json: Phase07OrderTests
+                    .OrderJson(kind: RunCampSites.OrderKind.Construction, tier: 1, paid: 20, total: 20, done: 0)),
+            root =>
+            {
+                JsonObject wall = Structure(root: root, id: "right.wall.1");
+                (wall["CompletedTier"], wall["LastCompletedTier"]) = (1, 1);
+                wall["Order"] = JsonNode.Parse(json: Phase07OrderTests.OrderJson(
+                        kind: RunCampSites.OrderKind.Repair, tier: 1, paid: 5, total: null, done: 0));
+            },
+            root =>
+            {
+                JsonObject wall = Structure(root: root, id: "right.wall.1");
+                (wall["CompletedTier"], wall["LastCompletedTier"]) = (1, 1);
+                Phase07OrderTests.Body(root: root, id: "right.wall.1", x: wall["X"].ShouldNotBeNull().GetValue<long>(),
+                        completed: false, wall: true, health: 62.5m, maximum: 250);
+            },
+        ];
+        foreach (Action<JsonObject> edit in edits)
+        {
+            JsonObject root = JsonNode.Parse(utf8Json: captured).ShouldNotBeNull().AsObject();
+            edit(obj: root);
+            Phase07CoherenceTests.Rejects(session: Phase07SafetyTests.Camp(), data: Encoding.UTF8.GetBytes(
+                    s: root.ToJsonString())).ShouldBe(expected: "RUN_SNAPSHOT_CAMP_STRUCTURE_STATE");
+        }
+
+        Phase07SafetyTests.Camp().TryRestoreRunSnapshot(data: captured, error: out string? error).ShouldBeTrue(
+                customMessage: error);
+    }
+
     private const string Clearing = "left.clearing.1";
+
+    /// <summary>Finds one structure record of a parsed snapshot.</summary>
+    private static JsonObject Structure(JsonObject root, string id)
+    {
+        return Phase07CampSeamTests.Rows(root: root, section: "Sites", name: "Structures").Single(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.ShouldNotBeNull()["Id"].ShouldNotBeNull().GetValue<string>(),
+                        y: id)).ShouldNotBeNull().AsObject();
+    }
 
     /// <summary>Builds a public world: the main building at 0, left.wall.1 at -25 u and one working survivor.</summary>
     private static JsonElement Worked(string activity, string target, decimal x)
