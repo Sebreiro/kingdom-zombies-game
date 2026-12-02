@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 30
+open_count: 29
 waived_count: 0
-fixed_count: 27
-total_count: 57
-last_updated: 2026-12-02T00:27:49.635Z
+fixed_count: 29
+total_count: 58
+last_updated: 2026-12-02T00:50:17.762Z
 ---
 
 # Broken Windows Ledger
@@ -59,7 +59,7 @@ last_updated: 2026-12-02T00:27:49.635Z
 | 42 | 07 | deviation | src/godot-game/tests/verification/Phase07RecruitTests.cs |  | 07-07: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunPopulation.SurvivorId takes a long ordinal to match the persisted NextRecruitOrdinal; retired stub assertions also edited in Phase07CampSeamTests (null Capacity) and Phase07CampWireTests (partial-null header mutation). | open |  | 2026-12-01T13:01:32.845Z |  |
 | 43 | 07 | deviation | src/godot-game/core/RunCampTerritory.cs |  | 07-08: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunCampTerritory.WithBarriers validates the derived world when it adds or changes barriers, so a barrier ID clash rejects inside TryPublish (beyond the plan's codec-only check). | open |  | 2026-12-01T13:21:14.233Z |  |
 | 44 | 07 | deviation | src/godot-game/core/RunCampClock.cs |  | 07-09: tdd=true Task 2 committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); RunCampClock saturates instead of overflowing (a phase ending at long.MaxValue never ends; the clock stops in the night before day int.MaxValue+1) and replays at most 128 whole cycles per step one boundary at a time (older cycles skipped arithmetically without dawn effects), so Step(long.MaxValue) stays valid; FoundationCampAudio.ReadSample takes the Bank as a third parameter (tuple ReadSample(MainThreadGateway,Sample,Bank)) and the player adds Reap() and Stop(long) presenters. | open |  | 2026-12-01T14:00:04.632Z |  |
-| 45 | 07 | unmet-truth | src/godot-game/tests/verification/Phase07CampSeamTests.cs | 28 | 07-09 hand-off to 07-26: the live clock (first Step schedules PhaseEndsAt and records the opening dawn) breaks two 07-01 seam assertions that this plan may not edit: CampSeam_EveryPublication_CarriesTheCamp line 28 (Camp ShouldBeSameAs initial after Step(100)) and CampSeam_MalformedCampData_RejectsAtomically via RejectEveryCampMember (nulling Clock.PhaseEndsAt after Step(10) is a valid unscheduled clock, so the restore no longer rejects). --pr 11b0e347 fails basic.pure 361/363 on exactly these two. | open |  | 2026-12-01T14:00:09.275Z |  |
+| 45 | 07 | unmet-truth | src/godot-game/tests/verification/Phase07CampSeamTests.cs | 28 | 07-09 hand-off to 07-26: the live clock (first Step schedules PhaseEndsAt and records the opening dawn) breaks two 07-01 seam assertions that this plan may not edit: CampSeam_EveryPublication_CarriesTheCamp line 28 (Camp ShouldBeSameAs initial after Step(100)) and CampSeam_MalformedCampData_RejectsAtomically via RejectEveryCampMember (nulling Clock.PhaseEndsAt after Step(10) is a valid unscheduled clock, so the restore no longer rejects). --pr 11b0e347 fails basic.pure 361/363 on exactly these two. | fixed |  | 2026-12-01T14:00:09.275Z | 2026-12-02T00:50:07.918Z |
 | 46 | 07 | deviation | src/godot-game/core/RunCampPolicy.cs |  | 07-10: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); SafetyTracer_DistantThreat_LeavesTheWorkerAlone follows the 2026-12-01 orchestrator amendment (worker at +50 000 inside right.clearing.1 with a seeded Clearing order, stand-in at +62 001, 12.001 u from both) instead of the plan's +30 000/+42 001 seed; flee transitions keep a record only when needed (an Idle survivor without cargo or record gets none). | open |  | 2026-12-01T14:42:12.443Z |  |
 | 47 | 07 | stub | src/godot-game/core/RunCampDuty.Build.cs |  | 07-10: the six RunCampDuty hooks (Roles 07-14, Upkeep 07-15, Gather 07-16, Hunt and Haul 07-19, Build 07-22) decide null and Act returns the frame unchanged by design until their owner plans fill them. | open |  | 2026-12-01T14:42:16.324Z |  |
 | 48 | 07 | deviation | src/godot-game/tests/verification/Phase07CampFixtureTests.cs |  | 07-11: tdd=true tasks committed tests with implementation (no separate RED commit, hooked strict build rejects non-compiling tests); theory InlineData strings kept ASCII and at most 50 characters (xUnit truncates longer display arguments with a non-ASCII ellipsis and basic.pure TEST_RESULT_MEMBERSHIP then fails, --pr 88bce6cf), so malformed requests use @R/@W/@L tokens and the Cyrillic lookalike attacker is built at run time; StructureAttack_DuplicateDispatch_ResolvesOnce is async Task (Phase06_E130 pattern), so the plan's void-anchored Task 3 grep counts 6 of 7. | open |  | 2026-12-01T15:07:32.694Z |  |
@@ -68,10 +68,11 @@ last_updated: 2026-12-02T00:27:49.635Z
 | 51 | 07 | deviation | src/godot-game/tests/scenarios/phase06-drivers.test.cjs |  | 07-13: CampHeader_RightAligned_UsesFlowWidth accepts Model.Layout( (FoundationCampWindow aliases Model = FoundationCampInteraction) besides the literal FoundationCampInteraction.Layout(, so the Task 2 file was not edited in Task 4; the alias line is pinned too. | open |  | 2026-12-01T16:14:59.471Z |  |
 | 52 | 07 | deviation | src/godot-game/tests/verification/Phase07RolesTests.cs |  | 07-14: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-13. | open |  | 2026-12-01T16:46:48.571Z |  |
 | 53 | 07 | deviation | src/godot-game/tests/verification/Phase07GatherTests.cs |  | 07-16: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-15. | open |  | 2026-12-01T18:12:34.140Z |  |
-| 54 | 07 | deviation | src/godot-game/core/RunCampResources.cs |  | 07-16: the PlantDay 0 half of PLANT_SET (no plant before the opening dawn on an authored map) is not enforced, because the 07-01 and 07-05 seam seeds hold plants at PlantDay 0 on a seeded portal territory; handed to 07-26. | open |  | 2026-12-01T18:12:34.503Z |  |
+| 54 | 07 | deviation | src/godot-game/core/RunCampResources.cs |  | 07-16: the PlantDay 0 half of PLANT_SET (no plant before the opening dawn on an authored map) is not enforced, because the 07-01 and 07-05 seam seeds hold plants at PlantDay 0 on a seeded portal territory; handed to 07-26. | fixed |  | 2026-12-01T18:12:34.503Z | 2026-12-02T00:50:08.285Z |
 | 55 | 07 | deviation | src/godot-game/tests/verification/Phase07OrderTests.cs |  | 07-17: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-16. The arrow-trace proof's RED was shown by removing the world argument (1 failure). | open |  | 2026-12-01T18:47:47.862Z |  |
 | 56 | 07 | deviation | .planning/phases/07-camp-economy-and-development/07-25-PLAN.md |  | 07-25: tdd=true Tasks 1 and 2 on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-24. | open |  | 2026-12-02T00:27:49.274Z |  |
 | 57 | 07 | deviation | src/godot-game/game/foundation/FoundationCampAudio.cs |  | 07-25: E155 sound half keeps 07-09's ledger freshness (a play is skipped when Elapsed - At exceeds 2000 ms, so exactly 2000 ms still plays); the visual cue uses the 2000 ms-or-more rule. Phase07_E155 proves the sound half at 2001 ms. 07-26 may tighten the ledger only together with Phase07CampAudioTests. | open |  | 2026-12-02T00:27:49.635Z |  |
+| 58 | 07 | deviation | src/godot-game/core/RunCampClock.cs |  | 07-26: CLOCK_PHASE_END allows null only on the unstepped clock (elapsed 0, per the 07-09 amendment) and keeps the saturated long.MaxValue end; GUARD_SLOT_SOURCE rule (a) also broke Phase07PopulationTests E055's seed, renamed in the Task 1 commit under the standing authorization; refill-plants and introduce-wildlife are spelled again in RunCampResources (RunCampClock.Dawn literals are outside Validate); tests committed with implementation, RED shown by a temporary revert. | open |  | 2026-12-02T00:50:17.762Z |  |
 
 ````json
 [
@@ -654,10 +655,10 @@ last_updated: 2026-12-02T00:27:49.635Z
     "file": "src/godot-game/tests/verification/Phase07CampSeamTests.cs",
     "line": 28,
     "description": "07-09 hand-off to 07-26: the live clock (first Step schedules PhaseEndsAt and records the opening dawn) breaks two 07-01 seam assertions that this plan may not edit: CampSeam_EveryPublication_CarriesTheCamp line 28 (Camp ShouldBeSameAs initial after Step(100)) and CampSeam_MalformedCampData_RejectsAtomically via RejectEveryCampMember (nulling Clock.PhaseEndsAt after Step(10) is a valid unscheduled clock, so the restore no longer rejects). --pr 11b0e347 fails basic.pure 361/363 on exactly these two.",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-01T14:00:09.275Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-02T00:50:07.918Z",
     "milestone": "v0.1"
   },
   {
@@ -771,10 +772,10 @@ last_updated: 2026-12-02T00:27:49.635Z
     "file": "src/godot-game/core/RunCampResources.cs",
     "line": null,
     "description": "07-16: the PlantDay 0 half of PLANT_SET (no plant before the opening dawn on an authored map) is not enforced, because the 07-01 and 07-05 seam seeds hold plants at PlantDay 0 on a seeded portal territory; handed to 07-26.",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-01T18:12:34.503Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-02T00:50:08.285Z",
     "milestone": "v0.1"
   },
   {
@@ -813,6 +814,19 @@ last_updated: 2026-12-02T00:27:49.635Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-02T00:27:49.635Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 58,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/core/RunCampClock.cs",
+    "line": null,
+    "description": "07-26: CLOCK_PHASE_END allows null only on the unstepped clock (elapsed 0, per the 07-09 amendment) and keeps the saturated long.MaxValue end; GUARD_SLOT_SOURCE rule (a) also broke Phase07PopulationTests E055's seed, renamed in the Task 1 commit under the standing authorization; refill-plants and introduce-wildlife are spelled again in RunCampResources (RunCampClock.Dawn literals are outside Validate); tests committed with implementation, RED shown by a temporary revert.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-02T00:50:17.762Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
