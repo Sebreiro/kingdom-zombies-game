@@ -164,9 +164,9 @@
       "driver": "src/godot-game/tests/scenarios/phase06-solo.cjs",
       "setup": "Field seed with the stash within reach and two configured pages.",
       "actions": [
-        "Open E, select stash, move page forward/back, Ctrl-click money, close and leave reach."
+        "At the main building press E (the camp window opens on Stash with the stash selected), choose each overlapping NPC target through NearbyTarget and close with Close camp; press E again, move page forward/back, Ctrl-click money, close with Close camp and leave reach."
       ],
-      "expected": "Native page index follows committed pages. The real amount moves and remote scope disappears.",
+      "expected": "E at the main building opens the camp window on Stash with the stash selected. Native page index follows committed pages. The real amount moves, Close camp closes the window and remote scope disappears.",
       "reset": "Use ordinary Escape to return to the menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
@@ -346,9 +346,9 @@
       "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
       "setup": "Field seed with host and one guest near the same stash.",
       "actions": [
-        "Open nearby Stash on both roles, try the original cell from the host then the guest, test movement capture and leave reach."
+        "At the main building press E on both roles (the camp window opens on Stash with the stash selected), try the original cell from the host then the guest, test movement capture, close with Close camp and leave reach."
       ],
-      "expected": "One actual withdrawal, a corrected or denied losing action, preserved personal totals and revoked remote scope.",
+      "expected": "E opens the camp window on Stash for each opener. One actual withdrawal, a corrected or denied losing action, preserved personal totals, Close camp closing the window and revoked remote scope.",
       "reset": "Return the guests then host to normal menus, re-form the group on the same owned processes, then quit all roles.",
       "roles": [
         "host",
@@ -490,9 +490,9 @@
       "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
       "setup": "Field seed with host and three guests near the same stash.",
       "actions": [
-        "Open nearby Stash, try the original cell from two guests, test movement capture and leave reach."
+        "At the main building press E on the contesting guests (the camp window opens on Stash with the stash selected), try the original cell from two guests, test movement capture, close with Close camp and leave reach."
       ],
-      "expected": "One actual withdrawal, a corrected or denied losing action, preserved personal totals and revoked remote scope.",
+      "expected": "E opens the camp window on Stash for each opener. One actual withdrawal, a corrected or denied losing action, preserved personal totals, Close camp closing the window and revoked remote scope.",
       "reset": "Return the guests then host to normal menus, re-form the group on the same owned processes, then quit all roles.",
       "roles": [
         "host",

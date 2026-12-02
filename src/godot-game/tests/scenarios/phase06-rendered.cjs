@@ -308,10 +308,15 @@ const shown = (draw, pattern) => draw.controls.filter(entry => entry.visible && 
 const menuShown = draw => draw.controls.some(entry => entry.path === 'Menu/Start' && entry.visible);
 const dragging = /\/(?:PlacementPreview|QuantityToMove)$/;
 const browsing = draw => draw.input.inventoryOpen === true;
+const editing = draw => draw.controls.some(entry => entry.visible && entry.focused === true
+  && entry.path.endsWith('/QuantityField'));
+const campOpen = draw => draw.input.campWindow?.Open === true;
 
 // D-14: Escape cancels an active drag and leaves browsing open, then closes the active inventory window, and only
 // then reaches the in-run Escape action that returns to the menu. The workspace closes its item menu, nearby target
-// list and bag windows, in that order, before the workspace itself.
+// list and bag windows, in that order, before the workspace itself. E168 (07-13, 07-18, 07-24) then leaves a focused
+// Food sales quantity field, closes the site list, the site panel and the camp window (with its Stash tab workspace)
+// before the own inventory window opened with I.
 const escapeOrder = [
   {step: 'cancel drag or split preview', active: draw => browsing(draw) && shown(draw, dragging) > 0,
     done: draw => browsing(draw) && shown(draw, dragging) === 0},
@@ -322,6 +327,12 @@ const escapeOrder = [
     done: draw => browsing(draw) && shown(draw, /\/NearbyChoice_[^/]+$/) === 0},
   {step: 'close bag window', active: draw => browsing(draw) && shown(draw, /\/CloseBag_[^/]+$/) > 0,
     done: (draw, before) => browsing(draw) && shown(draw, /\/CloseBag_[^/]+$/) < shown(before, /\/CloseBag_[^/]+$/)},
+  {step: 'leave editing field', active: editing, done: draw => !editing(draw)},
+  {step: 'close site list', active: draw => shown(draw, /\/SiteChoices\//) > 0,
+    done: draw => shown(draw, /\/SiteChoices\//) === 0},
+  {step: 'close site panel', active: draw => shown(draw, /^SitePanel\//) > 0,
+    done: draw => shown(draw, /^SitePanel\//) === 0},
+  {step: 'close camp window', active: campOpen, done: draw => !campOpen(draw) && !browsing(draw)},
   {step: 'close inventory window', active: browsing, done: draw => !browsing(draw)},
   {step: 'return to ordinary menu', active: () => true, done: menuShown},
 ];
@@ -400,14 +411,19 @@ function finish(state, id, peers, start, observations, pictures) {
     inputs: interactions, images: pictures.map(({image}) => image)}, [...files, state.input.file]);
 }
 
+// The camp Stash tab id (FoundationCampInteraction.Tab.Stash).
+const stashTab = 'Stash';
+
+// UA-3, D-01 (07-13): E within the main building always opens the camp window on Stash with the stash selected, so
+// E is sent only once the camp scope reports the main building in reach.
 async function stash(state, peer) {
   if (last(peer).input.phase06.Views.external?.Header.Kind === 'Stash') return last(peer);
+  const reach = await committed(peer, row => row.campWindow?.AtMainBuilding === true,
+    'camp scope reports the main building in reach');
   await tap(state, peer, key.interact);
-  const show = await after(peer, draw => draw.input.nearby?.kind === 'Stash'
-    || draw.controls.some(entry => named('NearbyChoice_Stash')(entry) && entry.visible), 'nearby stash selector');
-  if (show.input.nearby.kind !== 'Stash') await choose(state, peer, named('NearbyChoice_Stash'));
-  return committed(peer, row => external(row)?.Header.Kind === 'Stash' && row.nearby?.kind === 'Stash',
-    'native and authoritative stash view');
+  return committed(peer, row => row.campWindow?.Open === true && row.campWindow.Tab === stashTab
+    && external(row)?.Header.Kind === 'Stash' && row.nearby?.kind === 'Stash',
+  'E at the main building opens the camp window on Stash with the stash selected', reach.drawFrame);
 }
 
 async function bagWindow(state, peer, selector, id, scope) {

@@ -19,7 +19,9 @@ function rolesFor(selected) {
   return wide.length ? four : pair;
 }
 
-const center = (row, id) => Math.max(-320, Math.min(320,
+// FoundationSpectator.CameraLimitPixels (07-08): the travel limit ±320 u in runtime pixels minus half the viewport.
+const cameraLimitPixels = 4480;
+const center = (row, id) => Math.max(-cameraLimitPixels, Math.min(cameraLimitPixels,
   (actor(row, id)?.X - row.phase06.World.OriginX) * 16 / 1000));
 const stableCamera = (frame, draw) => frame.input.spectator.Camera === draw.input.spectator.Camera
   && Math.abs(frame.cameraX - draw.cameraX) < 0.02;
@@ -194,8 +196,9 @@ async function conflicts(state, id) {
 
   const still = actor(corrected.input).X;
   await run.tap(state, second, key.right);
-  await run.committed(second, row => row.inventoryOpen && actor(row)?.X === still, 'panel captures movement');
-  await run.choose(state, second, named('CloseInventory'));
+  await run.committed(second, row => row.inventoryOpen && row.campWindow?.Open === true && actor(row)?.X === still,
+    'panel captures movement');
+  await run.choose(state, second, named('CloseCamp'));
   await run.moveUntil(state, second, key.left, row => !nearby(row).some(entry => entry.Kind === 'Stash'),
     'ordinary guest movement leaves stash reach');
   const denied = await shot(state, second, 'conflict-revoked', row => !external(row)

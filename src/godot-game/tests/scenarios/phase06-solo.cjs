@@ -178,8 +178,12 @@ async function stash(state) {
   const joined = await run.enter(state, peer, 'field');
   const selection = await overlappingSelection(state, peer, joined);
   await run.stash(state, peer);
-  const first = await shot(state, peer, 'stash-first', row => external(row)?.Header.Page === 1
-    && external(row).Header.PageCount > 1 && row.nearby.kind === 'Stash');
+  // The camp Stash tab (07-13): no Nearby inventories heading, and Choose a nearby inventory at y 158 on screen.
+  const first = await shot(state, peer, 'stash-first', (row, draw) => external(row)?.Header.Page === 1
+    && external(row).Header.PageCount > 1 && row.nearby.kind === 'Stash' && row.campWindow?.Open === true
+    && row.campWindow.Tab === 'Stash' && !draw.controls.some(entry => entry.visible && entry.text === 'Nearby inventories')
+    && draw.controls.some(entry => entry.visible && entry.text === 'Choose a nearby inventory'
+      && Math.abs(entry.y - entry.height / 2 - 158) <= 0.5));
   await run.choose(state, peer, named('NextStashPage'));
   const second = await shot(state, peer, 'stash-next', row => external(row)?.Header.Page === 2
     && row.nearby.page === 2, first.draw.drawFrame);
@@ -194,12 +198,12 @@ async function stash(state) {
     row.runAction?.status === 'Applied' && external(row)?.Rows.every(entry => entry.Id !== money.Id)
     && row.phase06.Views.status.Header.Hud.Money >= money.Quantity, back.drawFrame));
   const press = run.pressSince(peer, mark);
-  await run.choose(state, peer, named('CloseInventory'));
+  await run.choose(state, peer, named('CloseCamp'));
   await run.moveUntil(state, peer, key.left, row => !nearby(row).some(entry => entry.Kind === 'Stash'),
     'walk out of the stash access range');
   const revoked = await shot(state, peer, 'stash-out-of-range', row => !external(row)
     && !nearby(row).some(entry => entry.Kind === 'Stash'));
-  return saved(state, 'stash', peer, start, {back, money, press, cleared: selection.cleared},
+  return saved(state, 'stash', peer, start, {back, money, press, cleared: selection.cleared, camp: true},
     [...selection.pictures, first, second, committed, revoked]);
 }
 
@@ -209,18 +213,20 @@ async function overlappingSelection(state, peer, joined) {
   const [first, second] = candidates.slice(0, 2).map(row => row.Id);
   assert.equal(actor(joined.input, first).X, actor(joined.input, second).X);
   assert.equal(actor(joined.input, first).Y, actor(joined.input, second).Y);
+  // E within the main building opens the camp window on Stash (07-13), whose target list opens from NearbyTarget.
+  await run.committed(peer, row => row.campWindow?.AtMainBuilding === true, 'camp scope reports the main building');
   await run.tap(state, peer, key.interact);
   const pictures = [];
   for (const [index, id] of [first, second].entries()) {
-    if (index) await run.choose(state, peer, named('NearbyTarget'));
+    await run.choose(state, peer, named('NearbyTarget'));
     await run.choose(state, peer, named('NearbyChoice_Npc_' + Buffer.from(id).toString('hex').toUpperCase()));
     pictures.push(await shot(state, peer, 'nearby-outline-' + index, (row, draw) => {
       const marks = draw.appearance.filter(art => art.kind === 'NearbySelection' && art.visible);
       return external(row)?.Header.TargetId === id && marks.length === 1 && marks[0].id === id && marks[0].outlined;
     }));
   }
-  const before = await run.choose(state, peer, named('CloseInventory'));
-  const cleared = await run.committed(peer, (row, draw) => !row.inventoryOpen && !external(row)
+  const before = await run.choose(state, peer, named('CloseCamp'));
+  const cleared = await run.committed(peer, (row, draw) => !row.inventoryOpen && !row.campWindow?.Open && !external(row)
     && !draw.appearance.some(art => art.kind === 'NearbySelection'), 'dismissed target clears both visual cues', before);
   return {pictures, cleared};
 }
