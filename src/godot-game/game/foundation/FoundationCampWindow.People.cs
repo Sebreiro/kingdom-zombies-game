@@ -358,6 +358,7 @@ internal sealed partial class FoundationCampWindow
 
     private void SelectSurvivor(string id)
     {
+        Sounds.Add(key: "ui-confirm");
         _model.Dismiss(tab: Model.Tab.People);
         _roster.Select(id: id);
         UpdatePeople();

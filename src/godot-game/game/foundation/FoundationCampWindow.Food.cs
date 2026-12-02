@@ -237,6 +237,7 @@ internal sealed partial class FoundationCampWindow
 
     private void SelectFood(string food)
     {
+        Sounds.Add(key: "ui-confirm");
         _model.Dismiss(tab: Model.Tab.Food);
         _quote.Select(food: food);
         UpdateFood();
