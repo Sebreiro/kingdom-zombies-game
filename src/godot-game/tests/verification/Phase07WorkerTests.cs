@@ -612,6 +612,96 @@ public sealed class Phase07WorkerTests
         WaitsForAJob(session: session);
     }
 
+    /// <summary>
+    /// D-26: the seven opening unassigned survivors walk to the fire and wait there for 30 s without any stash upkeep:
+    /// every item (stash gear, stash food, carried outfit) stays exactly where it was.
+    /// </summary>
+    [Fact]
+    public void IdleUnassigned_AtTheFire_TakesNoStashUpkeep()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        ImmutableArray<string> opening = [.. Crew, .. Idlers];
+        FoundationSession.RunPublication start = Phase07SafetyTests.Root(session: session);
+        foreach (string id in opening)
+        {
+            Phase07SafetyTests.Find(root: start, id: id).Role.ShouldBe(expected: start.Definitions.InitialRole);
+        }
+
+        ImmutableArray<RunInventory.Item> items = Items(session: session);
+        int food = Phase07ReservesTests.StashFood(session: session);
+        for (int step = 0; step < 30; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            Changed(before: items, after: Items(session: session)).ShouldBeEmpty(customMessage: $"step {step}");
+        }
+
+        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
+        foreach (string id in opening)
+        {
+            RunCampDuty.Roles.AtStash(world: root.World, survivor: Phase07SafetyTests.Find(root: root, id: id))
+                    .ShouldBeTrue(customMessage: id);
+            Record(session: session, id: id).activity.ShouldBe(expected: "Idle", customMessage: id);
+            Phase07ReservesTests.Food(session: session, survivorId: id).ShouldBe(expected: 0, customMessage: id);
+        }
+
+        Phase07ReservesTests.StashFood(session: session).ShouldBe(expected: food);
+    }
+
+    /// <summary>
+    /// D-26: a hurt unassigned survivor waiting at the fire still eats below the threshold, one stash food item at a
+    /// time (a meal trip, RestockingFood Stage 1), keeps no reserve and takes no gear; once fed it waits Idle again.
+    /// </summary>
+    [Fact]
+    public void IdleUnassigned_HurtAtTheFire_StillEatsOneItemAtATime()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        const string Hurt = "survivor-05";
+        int steps = 0;
+        while (!RunCampDuty.Roles.AtStash(world: Phase07SafetyTests.Root(session: session).World,
+                survivor: Phase07SafetyTests.Find(root: Phase07SafetyTests.Root(session: session), id: Hurt))
+                || Record(session: session, id: Hurt).activity is not "Idle")
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            steps++;
+            steps.ShouldBeLessThanOrEqualTo(expected: 4);
+        }
+
+        session.TryUpdateVitals(survivorId: Hurt, health: 20, stamina: 100).ShouldBeTrue();
+        ImmutableArray<RunInventory.Item> gear = Items(session: session, food: false);
+        int food = Phase07ReservesTests.StashFood(session: session);
+        decimal health = 20;
+        bool ate = false;
+        bool meal = false;
+        string trace = "";
+        for (int step = 0; step < 120 && (!ate || RunCampSupplies.Hungry(survivor: Phase07SafetyTests.Find(
+                root: Phase07SafetyTests.Root(session: session), id: Hurt), definitions: session.Definitions)
+                || Record(session: session, id: Hurt).activity is not "Idle"); step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            RunCampPeople.Activity activity = Phase07ReservesTests.Activity(session: session, survivorId: Hurt);
+            meal |= activity is { Kind: RunCampPeople.ActivityKind.RestockingFood, Stage: 1 };
+            int carried = Phase07ReservesTests.Food(session: session, survivorId: Hurt);
+            trace += $" {step}:{activity.Kind}/{activity.Stage}/{carried}";
+            activity.Kind.ShouldNotBe(expected: RunCampPeople.ActivityKind.CollectingEquipment);
+            Phase07ReservesTests.Food(session: session, survivorId: Hurt).ShouldBeLessThanOrEqualTo(expected: 1,
+                    customMessage: trace);
+            Changed(before: gear, after: Items(session: session, food: false)).ShouldBeEmpty(
+                    customMessage: $"step {step}");
+            decimal now = Phase07SafetyTests.Find(root: Phase07SafetyTests.Root(session: session), id: Hurt).Health;
+            ate |= now >= health + 8;
+            health = now;
+        }
+
+        ate.ShouldBeTrue();
+        meal.ShouldBeTrue();
+        RunCampSupplies.Hungry(survivor: Phase07SafetyTests.Find(root: Phase07SafetyTests.Root(session: session),
+                id: Hurt), definitions: session.Definitions).ShouldBeFalse();
+        Record(session: session, id: Hurt).activity.ShouldBe(expected: "Idle");
+        int left = Phase07ReservesTests.Food(session: session, survivorId: Hurt);
+        left.ShouldBeLessThanOrEqualTo(expected: 1);
+        Phase07ReservesTests.StashFood(session: session).ShouldBeLessThan(expected: food - left);
+    }
+
     internal const string Wall = "left.wall.1";
 
     internal const string OuterWall = "left.wall.2";
@@ -832,6 +922,29 @@ public sealed class Phase07WorkerTests
                 controller: Phase07SafetyTests.Control()).ShouldBe(expected: (RunCamp.Status.Accepted, false));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
         Phase06MeleeTests.Survivor(session: session, id: "survivor-05").Role.ShouldBe(expected: "gatherer");
+    }
+
+    /// <summary>
+    /// Gets the direct stash items and every survivor's carried items in ascending ID order, without food when
+    /// <paramref name="food"/> is false; record equality compares every field (definition, quantity, condition,
+    /// location). Wildlife bodies, which move with their animals, are not upkeep and stay out.
+    /// </summary>
+    private static ImmutableArray<RunInventory.Item> Items(FoundationSession session, bool food = true)
+    {
+        RunInventory inventory = session.Inventory;
+        return [.. inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell)
+                .Concat(second: Phase07SafetyTests.Root(session: session).Population.Survivors.SelectMany(
+                        selector: survivor => inventory.CarriedBy(survivorId: survivor.Id)))
+                .Where(predicate: item => food || !session.Definitions.Food.ContainsKey(key: item.DefinitionId))
+                .OrderBy(keySelector: item => item.Id)];
+    }
+
+    /// <summary>Lists the ID, definition and quantity of every item added, removed or changed in between.</summary>
+    private static string Changed(ImmutableArray<RunInventory.Item> before, ImmutableArray<RunInventory.Item> after)
+    {
+        return string.Join(separator: ' ', values: before.Except(second: after).Concat(second: after.Except(
+                second: before)).Select(selector: item => FormattableString.Invariant(
+                        formattable: $"{item.Id}:{item.DefinitionId}x{item.Quantity}")));
     }
 
     /// <summary>Lists the idlers' People rows, positions and camp intents as one comparable text.</summary>

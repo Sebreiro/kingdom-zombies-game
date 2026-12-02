@@ -17,7 +17,9 @@ internal static partial class RunCampDuty
     {
         /// <summary>
         /// Decides the necessary-food override (DT-07): a hungry survivor carrying food eats where it stands (Eating,
-        /// TargetId the meal item ID, no target x), also while it waits for the cooldown between bites; an Eating
+        /// TargetId the meal item ID, no target x), also while it waits for the cooldown between bites; a hungry
+        /// survivor without carried food outside danger walks to stash food (RestockingFood), a meal trip (Stage 1)
+        /// when it waits at the fire (<see cref="Waits"/>, D-26) and a reserve trip (Stage 0) otherwise; an Eating
         /// survivor that is fed or out of food becomes Idle; otherwise null keeps the current activity.
         /// </summary>
         internal static RunCampPolicy.Outcome? NecessaryFood(RunCampPolicy.Context context,
@@ -41,7 +43,9 @@ internal static partial class RunCampDuty
             if (hungry && !RunCampSafety.Threatened(world: bundle.World, survivor: survivor)
                     && RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: definitions) > 0)
             {
-                return Trip(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.RestockingFood);
+                return Trip(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.RestockingFood,
+                        stage: activity.Kind == RunCampPeople.ActivityKind.RestockingFood ? activity.Stage
+                                : Waits(definitions: definitions, survivor: survivor, activity: activity) ? 1 : 0);
             }
 
             return activity.Kind == RunCampPeople.ActivityKind.Eating ? Become(bundle: bundle, activity: activity,
@@ -50,8 +54,9 @@ internal static partial class RunCampDuty
 
         /// <summary>
         /// Decides the essential-restocking override (DT-07): a RestockingFood or RestockingArrows trip continues
-        /// toward the stash while its purpose remains (reserve food below the NPC reserve or hunger, with stash food;
-        /// arrows below the role's target, with stash arrows) and otherwise becomes Idle; a bow-role survivor outside
+        /// toward the stash, keeping its Stage, while its purpose remains (reserve food below the NPC reserve or
+        /// hunger, with stash food, where a D-26 meal trip counts hunger only; arrows below the role's target, with
+        /// stash arrows) and otherwise becomes Idle; a bow-role survivor outside
         /// danger that carries a usable bow but no arrows starts a RestockingArrows trip when the stash has arrows (a
         /// missing bow stays with 07-14's Roles and the Equipment hook); otherwise null.
         /// </summary>
@@ -67,8 +72,9 @@ internal static partial class RunCampDuty
                     or RunCampPeople.ActivityKind.RestockingArrows)
             {
                 return Purpose(bundle: bundle, definitions: definitions, survivor: survivor, activity: activity)
-                        ? Trip(bundle: bundle, activity: activity, kind: activity.Kind) : Become(bundle: bundle,
-                                activity: activity, kind: RunCampPeople.ActivityKind.Idle, targetId: null);
+                        ? Trip(bundle: bundle, activity: activity, kind: activity.Kind, stage: activity.Stage)
+                        : Become(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.Idle,
+                                targetId: null);
             }
 
             return !RunCampSafety.Threatened(world: bundle.World, survivor: survivor)
@@ -89,6 +95,7 @@ internal static partial class RunCampDuty
         /// a trip at once (an acquisition, not delayed by the interval); with the 20 s upgrade gate open, a survivor
         /// at the stash with a stash plan or carried broken gear decides there (Stage 0), and one away from it with a
         /// plan over gear it already carries decides in place (Stage 1). Every decision stamps DecidedAt with Now.
+        /// A survivor that waits at the fire (<see cref="Waits"/>, D-26) gets no equipment decision.
         /// </summary>
         internal static RunCampPolicy.Outcome? Equipment(RunCampPolicy.Context context,
                 RunPopulation.Survivor survivor, RunCampPeople.Activity activity)
@@ -97,7 +104,8 @@ internal static partial class RunCampDuty
             ArgumentNullException.ThrowIfNull(argument: survivor);
             ArgumentNullException.ThrowIfNull(argument: activity);
             if (activity.Kind is not (RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.WaitingForEquipment
-                    or RunCampPeople.ActivityKind.Guarding or RunCampPeople.ActivityKind.CollectingEquipment))
+                    or RunCampPeople.ActivityKind.Guarding or RunCampPeople.ActivityKind.CollectingEquipment)
+                    || Waits(definitions: context.Interval.Definitions, survivor: survivor, activity: activity))
             {
                 return null;
             }
@@ -142,6 +150,23 @@ internal static partial class RunCampDuty
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Is true when the survivor waits at the fire without work (creator decision D-26, bounding D-25's walk): an
+        /// unassigned survivor (the initial role) that is Idle, Returning or Eating, or has no record. It takes
+        /// no automatic stash upkeep (no equipment decision or upgrade, no food or arrow top-up); it still eats when
+        /// hungry, through a meal trip that takes one food item at a time. Stash gear and food stay for the player
+        /// and for working survivors.
+        /// </summary>
+        internal static bool Waits(RunDefinitions definitions, RunPopulation.Survivor survivor,
+                RunCampPeople.Activity? activity)
+        {
+            ArgumentNullException.ThrowIfNull(argument: definitions);
+            ArgumentNullException.ThrowIfNull(argument: survivor);
+            return Build.Worker(definitions: definitions, survivor: survivor) && activity?.Kind is null
+                    or RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Returning
+                    or RunCampPeople.ActivityKind.Eating;
         }
 
         /// <summary>
@@ -243,7 +268,8 @@ internal static partial class RunCampDuty
         /// <summary>
         /// Tops up a calm survivor at the stash outside danger (AC-19 safe/local, any reason for being there): food to
         /// the NPC reserve and its role's arrows. A restocking trip ends Idle, standing, once calm and topped up, and
-        /// keeps waiting at the stash while it is not calm.
+        /// keeps waiting at the stash while it is not calm. A survivor waiting at the fire takes nothing (D-26), and a
+        /// meal trip (RestockingFood Stage 1) takes one food item only while hungry and carrying none.
         /// </summary>
         private static FoundationSession.RunPublication Stock(FoundationSession.RunPublication frame,
                 string survivorId)
@@ -259,8 +285,21 @@ internal static partial class RunCampDuty
             }
 
             RunCampPeople.Activity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
-            RunInventory stocked = RunCampSupplies.TopUp(inventory: frame.Inventory, definitions: definitions,
-                    population: frame.Population, survivor: survivor, cargo: RunCampSupplies.Cargo(activity: activity));
+            if (Waits(definitions: definitions, survivor: survivor, activity: activity))
+            {
+                return frame;
+            }
+
+            ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
+            RunInventory stocked = !Meal(activity: activity) ? RunCampSupplies.TopUp(inventory: frame.Inventory,
+                    definitions: definitions, population: frame.Population, survivor: survivor, cargo: cargo)
+                    : RunCampSupplies.Hungry(survivor: survivor, definitions: definitions)
+                            && RunCampSupplies.MealItem(inventory: frame.Inventory, definitions: definitions,
+                                    survivorId: survivorId, cargo: cargo) is null
+                            ? RunCampSupplies.Withdraw(inventory: frame.Inventory, definitions: definitions,
+                                    population: frame.Population, survivorId: survivorId,
+                                    definitionIds: [.. definitions.Food.Keys], quantity: 1, cargo: cargo).inventory
+                            : frame.Inventory;
             RunCampPeople.State? people = activity?.Kind is RunCampPeople.ActivityKind.RestockingFood
                     or RunCampPeople.ActivityKind.RestockingArrows ? frame.Camp.People.WithActivity(activity: Record(
                             activity: activity, kind: RunCampPeople.ActivityKind.Idle, targetId: null,
@@ -290,7 +329,7 @@ internal static partial class RunCampDuty
                     && !RunCampSafety.Threatened(world: frame.World, survivor: survivor);
             bool collect = activity.Kind == RunCampPeople.ActivityKind.CollectingEquipment && (!stash || safe);
             bool restock = activity.Kind is RunCampPeople.ActivityKind.RestockingFood
-                    or RunCampPeople.ActivityKind.RestockingArrows && safe
+                    or RunCampPeople.ActivityKind.RestockingArrows && safe && !Meal(activity: activity)
                     && RunCampSupplies.Calm(survivor: survivor, definitions: definitions,
                             now: frame.ElapsedMilliseconds)
                     && Open(activity: activity, definitions: definitions, now: frame.ElapsedMilliseconds);
@@ -325,6 +364,12 @@ internal static partial class RunCampDuty
                             inventory: bundle.Inventory, survivorId: survivor.Id, cargo: cargo).IsEmpty;
         }
 
+        /// <summary>Is true for a D-26 meal trip: RestockingFood at Stage 1.</summary>
+        private static bool Meal(RunCampPeople.Activity? activity)
+        {
+            return activity is { Kind: RunCampPeople.ActivityKind.RestockingFood, Stage: 1 };
+        }
+
         private static RunCampPolicy.Outcome Collect(RunCamp.Bundle bundle, RunCampPeople.Activity activity, bool here,
                 decimal? decidedAt)
         {
@@ -345,8 +390,9 @@ internal static partial class RunCampDuty
         {
             ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
             return activity.Kind == RunCampPeople.ActivityKind.RestockingFood
-                    ? (RunCampSupplies.ReserveFood(inventory: bundle.Inventory, definitions: definitions,
-                            survivorId: survivor.Id, cargo: cargo) < definitions.Camp.Food.NpcReserveItems
+                    ? (!Meal(activity: activity) && RunCampSupplies.ReserveFood(inventory: bundle.Inventory,
+                            definitions: definitions, survivorId: survivor.Id, cargo: cargo)
+                            < definitions.Camp.Food.NpcReserveItems
                             || RunCampSupplies.Hungry(survivor: survivor, definitions: definitions))
                             && RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: definitions) > 0
                     : RunCampSupplies.CarriedArrows(inventory: bundle.Inventory, survivorId: survivor.Id, cargo: cargo)
