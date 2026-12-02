@@ -9,9 +9,9 @@ provides: [07-REVIEW.md, Phase07ReviewTests, round-1 review request]
 affects: ["07-30", "07-31", "Phase 10"]
 ---
 
-# Phase 7 Plan 29: Whole-phase review and fixes (draft at the round-3 checkpoint)
+# Phase 7 Plan 29: Whole-phase review and fixes (draft at the round-4 checkpoint)
 
-**Draft.** Tasks 1 and 2 and Task 4 for rounds 1 and 2 (fix path) are complete; the plan stops again at Task 3 (`checkpoint:human-action`) so the orchestrator can spawn the round-3 reviewers. The close path of a later Task 4 completes this file.
+**Draft.** Tasks 1 and 2 and Task 4 for rounds 1, 2 and 3 (fix path) are complete; the plan stops again at Task 3 (`checkpoint:human-action`) so the orchestrator can spawn the round-4 reviewers. The close path of a later Task 4 completes this file.
 
 PLAN_START: 4047b237b428103db073f7d70991c1f59fa188ba
 BASE: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
@@ -285,6 +285,49 @@ Cleanup: `workspace-cleanup.cjs --apply --path` deleted the five `imported-game`
 ### Round 3 request
 
 One lane R with 16 paths, previous 27c8ef9, depth deep, agent gsd-code-reviewer. It adjudicates the 8 round-2 Dispositions rows and the round-2 question rulings. `.local/temp/phase07-review/round-3/request.json` is written after the request commit, whose id is its `revision`.
+
+## Round 3 (Task 4, fix path)
+
+Resume signal: `round 3 reviewed: lanes R; reviewer model claude-opus-5-5`. HEAD equalled the request revision d02cc8c at resume; LANES_WRITTEN 3 1.
+
+- **Merge (Step 0).** Lane R's body was appended verbatim under `### Round 3 — lane R (16 files, reviewer model claude-opus-5-5)`. Its front matter is valid: `status: issues_found`, info 1, total 1, matching the one heading `3R-IN-01`. MERGED_OK 3 1; DISPOSITIONS_OK 48.
+- **Adjudication.** Lane R accepted all 8 round-2 IDs, the D-30 fix ed944d4 and the three round-2 question rulings. The 8 Dispositions rows read "Accepted in round" 3.
+- **Findings.** 0 P0/P1/P2, 1 P3 (3R-IN-01), Fixed. No fix-only boundary issue.
+- **Review rows.** K-05, K-08, K-10, K-14 and K-16 stay Reviewed from round 1.
+
+### Round 3 fix
+
+| Commit | Files (`git show --name-only --format=`) |
+| --- | --- |
+| bf29554 | src/godot-game/tests/scenarios/phase07-drivers.test.cjs |
+
+### RED output (written and run before the fix)
+
+- 3R-IN-01 `RenderedDrivers_EvidenceReads_KeepTernaryConsequent`: over `{shots, kit: shots > 0 ? kits : null, steps: state.steps, [field]: value}` the reads were `['field', 'shots', 'state', 'value']`, missing `kits`. After the fix, `evidenceReads` removes only a key that directly follows `{` or `,` and then reads every free identifier, and the test passes. With the 27c8ef9 phase07-solo.cjs copied in temporarily (then restored with `git checkout --`), `RenderedDrivers_FinishEvidence_NamesDeclaredValues` still fails, so the 2R2-WR-01 shape is still caught.
+
+### Candidate gates before the round-4 request
+
+Tested revision bf29554 (the last source commit; later commits change only .planning/).
+
+| Command | Invocation | Exit | Outcome |
+| --- | --- | --- | --- |
+| `check.cjs --pr` | a117ba61-5744-489c-a9c0-7f9987c34de3 | 0 | PASS 4/4; no baseline-rule entry |
+| `check.cjs --group phase06.headless` | 3387a330-fe27-4a89-936c-15a131178327 | 0 | PASS 6/6 |
+| `check.cjs --group phase07.headless` | c3da1416-e640-42a0-ad97-fc3cac120c6e | 0 | PASS 15/15 |
+| `edge-check.cjs 7` | n/a | 0 | expected 168, no EDGE_ message |
+| `node --test` phase07-drivers, phase06-drivers, catalog | n/a | 0 | 314/314 |
+| `check.cjs --list` | n/a | 0 | listed |
+| MOVE_GUARD | n/a | 0 | MOVE_GUARD_OK 19 |
+
+Cleanup: `workspace-cleanup.cjs --apply --path` deleted the four `imported-game` payloads of a117ba61, 3387a330 and c3da1416 (two). Reports are kept. Free space after: 86.0 GiB checkout, 11.6 GiB profile.
+
+### Close-path note on round 2's lanes (deviation 10)
+
+The close path does not need front matter on earlier rounds' lanes. MERGED_OK (Task 4 `<verify>`) reads only the newest round: `const n=Math.max(...fs.readdirSync(root).map(x=>/^round-(\d+)$/.exec(x))...)` and then checks only `round-'+n+'/request.json'`'s lanes. REVIEW_BOUND reads 07-REVIEW.md's own front matter, and Step 2's close condition is "every lane of round N has status clean". The round-2 lane files R1.md and R2.md therefore need no rerun and stay unedited.
+
+### Round 4 request
+
+One lane R with 1 path (phase07-drivers.test.cjs), previous d02cc8c, depth deep, agent gsd-code-reviewer. It adjudicates 3R-IN-01. `.local/temp/phase07-review/round-4/request.json` is written after the request commit, whose id is its `revision`.
 
 ## Hand-offs so far
 

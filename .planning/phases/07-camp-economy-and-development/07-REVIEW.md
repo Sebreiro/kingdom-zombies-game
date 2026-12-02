@@ -1510,9 +1510,9 @@ Merge note (executor): neither round-2 lane file carries YAML front matter, so T
 
 | Lane | Question | Ruling |
 | --- | --- | --- |
-| R1 | 1. D-30 opens the camp window from the cached People row while the peer is disconnected, and the next Observe closes it | Defect within D-30's intent (orchestrator ruling, 2026-12-02): the window must not open while the peer has no live session. Fixed test-first in ed944d4: `FoundationCampInteraction.Model` keeps the last observation's connection state, and `Decide` takes the world path only while connected. Regression `Phase07ReviewTests.CampWindow_PeerDisconnected_KeepsTheWindowClosed` (RED: Route.Open while disconnected). Fix-only: no snapshot, protocol, wire, action, catalog row or public type. Open for round-3 adjudication. |
-| R2 | 1. 07-SCENARIOS.md rows 62 and 64 and note 71 still describe the pre-K-21 form | Updated in this plan (.planning only): a round-2 amendment under the D-27 amendment states that every contested purchase is a `campAction` wire request from both racers, that each race is judged on the loser's own status, unchanged loser money and one winner charge (no `camp.food.stale` copy judged headlessly), and where the single and contested panel presses are covered (phase07.headless.sales, guest-1's construction, rendered phase07.lan.sites). |
-| R2 | 2. 1A-WR-01's regression drives only the command commit point, not a policy step that interrupts a civilian | Covered by the production fix (executor): `RunCamp.WithEvent` is the only event append path, and `ActCamp`'s policy events go through it, so every append trims to `MaximumEvents` (lane R1's 1A-WR-01 adjudication confirms this by grep). No separate regression drives a 256-event camp through an interrupting step; the command-path regression fails on the same single append rule. Open for round-3 adjudication. |
+| R1 | 1. D-30 opens the camp window from the cached People row while the peer is disconnected, and the next Observe closes it | Defect within D-30's intent (orchestrator ruling, 2026-12-02): the window must not open while the peer has no live session. Fixed test-first in ed944d4: `FoundationCampInteraction.Model` keeps the last observation's connection state, and `Decide` takes the world path only while connected. Regression `Phase07ReviewTests.CampWindow_PeerDisconnected_KeepsTheWindowClosed` (RED: Route.Open while disconnected). Fix-only: no snapshot, protocol, wire, action, catalog row or public type. Open for round-3 adjudication. Accepted in round 3 (lane R adjudication). |
+| R2 | 1. 07-SCENARIOS.md rows 62 and 64 and note 71 still describe the pre-K-21 form | Updated in this plan (.planning only): a round-2 amendment under the D-27 amendment states that every contested purchase is a `campAction` wire request from both racers, that each race is judged on the loser's own status, unchanged loser money and one winner charge (no `camp.food.stale` copy judged headlessly), and where the single and contested panel presses are covered (phase07.headless.sales, guest-1's construction, rendered phase07.lan.sites). Accepted in round 3 (lane R adjudication). |
+| R2 | 2. 1A-WR-01's regression drives only the command commit point, not a policy step that interrupts a civilian | Covered by the production fix (executor): `RunCamp.WithEvent` is the only event append path, and `ActCamp`'s policy events go through it, so every append trims to `MaximumEvents` (lane R1's 1A-WR-01 adjudication confirms this by grep). No separate regression drives a 256-event camp through an interrupting step; the command-path regression fails on the same single append rule. Open for round-3 adjudication. Accepted in round 3 (lane R adjudication). |
 
 ### Round 3 request
 
@@ -1522,6 +1522,97 @@ Merge note (executor): neither round-2 lane file carries YAML front matter, so T
 - Candidate gates at a179421 (the last source revision; later commits change only .planning/): `check.cjs --pr` 2eccd29a-c254-4090-8540-32f0823d9e6b exit 0, PASS 4/4; `--group phase06.headless` 84d087e9-b477-45f9-8a5d-dd4e73e7cbdb PASS 6/6; `--group phase07.headless` 33c55ff7-8421-46da-8f5c-390bdc3938d8 PASS 15/15 (lan.races 27 096, lan.orders 41 367, lan.spectator 8 038 ms); `edge-check.cjs 7` exit 0, expected 168, no EDGE_ message; `node --test` phase07-drivers, phase06-drivers and catalog 313/313; `check.cjs --list` exit 0; MOVE_GUARD_OK 19. An earlier `--pr` ac4dcfae-936f-4ba7-a48a-1550877c6432 failed 0/4 with "Source changed during execution" because .planning/ files were edited while it ran; it carries no result.
 - Awaiting adjudication (lane R): 2R1-IN-01, 2R1-IN-02, 2R2-WR-01, 2R2-IN-01, 2R2-IN-02, 2R2-IN-03, 2R2-IN-04, 2R2-IN-05, plus the round-2 question rulings above (the D-30 live-session fix in ed944d4 and the 07-SCENARIOS.md amendment).
 - Request file: .local/temp/phase07-review/round-3/request.json (ignored), revision = the commit that records this request. Lane files are asked to carry the reviewer front matter (`status`, findings counts) again.
+
+### Round 3 — lane R (16 files, reviewer model claude-opus-5-5)
+
+# Phase 7 round 3, lane R: round-2 fixes
+
+**Scope.** The 16 lane-R paths of `.local/temp/phase07-review/round-3/request.json`, reviewed as `git diff 27c8ef9 d02cc8c -- <lane paths>` (8 fix commits, febfdec to a179421). Where a ruling depended on it, I read the current text at d02cc8c. I followed these callers, consumers and shared inputs read-only: `RunCampSupplies.AtStash`/`StashX`, every `AtMainBuilding(` caller, the remaining `Leases.*` and `Access.Stash` sites in core, `RunCamp.WithEvent` and its callers, `FoundationCampWindow.Handle`/`Observe`/`Release`, `FoundationRoot._Process`/`ShowWorld`/`ReturnToMenu`, `FoundationWorldInput.HandleWorkspace`, catalog `select()`, and 07-SCENARIOS.md (the round-2 amendment). D-01 to D-31 are settled. Two-player coverage follows D-27.
+
+## Summary
+
+- **Adjudication.** All 8 request IDs are accepted, and so are the D-30 live-session fix (ed944d4) and the three round-2 question rulings. Every Fixed row matches its commit. Each row that has a regression either passes or was shown to fail without its fix (details in the table).
+- **New defects.** None at P0, P1 or P2. One P3 (3R-IN-01): the new finish-evidence guard for 2R2-WR-01 misses an undeclared identifier that is followed by ` :`, for example a ternary consequent. A synthetic probe confirms this. The guard still catches the 2R2-WR-01 shape.
+- **Production code.** The production changes are behavior-preserving. The 2R1-IN-02 fold and the 2R1-IN-01 doc moves change no behavior. The D-30 change narrows exactly one path. I found no production defect.
+
+### Adjudication
+
+| ID | accepted or rejected | reason |
+| --- | --- | --- |
+| 2R1-IN-01 | accepted | 3309bf4 moves each displaced summary back onto its member. `Ordinary()` has its summary again (RunPopulation.cs:174) and `Leased` keeps one. `ValidateLoot` has its summary again (RunCampPeople.cs:265-271), so `MaximumStage` keeps only its own. `PlaceSiteOrder` has its summary again (FoundationCampWindow.cs:724), so `CampFeedback` keeps only its own. The Trip summary says "cached per food and cargo" (RunCampDuty.Gather.cs:51-53). My scratchpad scan of core, game and tests/verification for one `///` block with two `<summary>` elements finds nothing outside the string literals of ContinuationIndentAnalyzerTests, which are embedded test inputs. |
+| 2R1-IN-02 | accepted | c5389ef makes `RunCampActions.AtMainBuilding` delegate to `RunCampSupplies.AtStash`. The expression is identical, so the change is behavior-preserving. The People row (RunCampPeople.cs:161), the scope header (RunProjections.Camp.cs:122) and all eight purchase and eligibility checks in Economy now call it. `Contributors` (RunCampSites.cs:267), `Counts` (RunCampPeople.cs:199), `TargetStatus` (Economy.cs:178) and `Candidates` (RunPopulation.cs:183-184) call `RunPopulation.Leased`. A grep for `Leases.Any`/`Access.Stash` in core leaves only Phase 6 sites (FoundationSession, RunExternalAccess, RunItemActions) and lookups of the lease slot or binding (`FirstOrDefault`), which test no rule. `NewRecruit` (Economy.cs:97-99) still looks up the stash anchor with no main-building fallback, but `AtStash` already requires that anchor, so it cannot diverge. D-30's two reach copies are now one rule. |
+| 2R2-WR-01 | accepted | febfdec removes `kits` from the `repairsCase` evidence and the stand-in-kit claim from the step-5 comment. No `kits` remains in phase07-solo.cjs, and catalog.json makes no kit claim. The guard `RenderedDrivers_FinishEvidence_NamesDeclaredValues` can fail: I re-ran its logic in the scratchpad over `git show 27c8ef9:…/phase07-solo.cjs` and it reports `["repairsCase:kits"]`. The current phase07-solo.cjs (8 finishes) and phase07-lan.cjs (3) report none. The array-destructuring addition to `declaredNames` (0c9a442) adds real declarations only. One precision gap remains in the guard (3R-IN-01). It does not affect this row. |
+| 2R2-IN-01 | accepted | e949f4e adds `RouteRequests` (Phase07CampSeamTests.cs:949-984). It sends each kind's distinguishing request under all 8 kinds. It asserts that `status == expected` holds exactly when the kind is the request's own, with no replay, and that the publication is the same object. The route kinds must equal `RunCamp.ActionKinds`. A deleted arm turns the own kind's answer into InvalidAction. A swapped arm makes another kind return the own status, or the own kind return a different one. Either fails. This matches the recorded mutation (`camp-upgrade request under camp-repair: StaleQuote`). A lenient `Parse` would make recruit answer StaleQuote to the site requests, so the passing test also shows that the request records reject unknown members. Tier-1 run: passes. |
+| 2R2-IN-02 | accepted | 1bb83cd changes the fireside comment (phase07-headless-lan.cjs:141-143) to name `phase07.headless.sales`, whose `RecruitButton` presses are at phase07-headless.cjs:624, 650. The orders comment (290-294) keeps guest-1's construction, which is a panel `press` on `orderControl('camp-build')` at :270. The contested panel press is now attributed to the rendered `phase07.lan.sites` case (`sites()`, phase07-lan.cjs:307, `contest` at :345). |
+| 2R2-IN-03 | accepted | e949f4e moves `RejectFor`'s summary back above `RejectFor`, and `Problem` keeps one summary. 0c9a442 moves the resting-draw rule back above `contest` (phase07-lan.cjs:54-57), and `winnerIndexOf` keeps its own comment. |
+| 2R2-IN-04 | accepted | 1bb83cd removes the tautology and asserts `stashAfter - stashBefore === stock * meatPrice` (phase07-headless-lan.cjs:197-198). `stashBefore` is sampled before the host's first sale and `stashAfter` after both sales, so this can fail if either sale books the wrong quantity or price. No purchase between those samples moves stash money. `quantity` is still used by the increase loop, and `rest` by the wire requests. |
+| 2R2-IN-05 | accepted | a179421 adds `game/project.godot` and `game/KingdomZombies.csproj` to the owner-7 activation `inputs` (catalog.cjs:255-262), and the node tests pin both. Hub rows are generated at load time, so catalog.json holds no stale copy. My probe (`select` phase-end 8) picks 6/6 hub rows for each path, and for `game/inspection/*`, `content/pack-index.json` and `game/assets/*`. A change under `game/foundation/*` picks 0/6, which is consistent with the hub not running foundation code. |
+| D-30 fix ed944d4 (`CampWindow_PeerDisconnected_KeepsTheWindowClosed`) | accepted | `Observe` records `Connected` (FoundationCampInteraction.cs:210). `Decide` takes the world path only when `Current is null && Connected && worldAtMainBuilding` (:240). The window passes `connected = CanDrive && !WaitingForHost` (FoundationRoot.cs:406-407), so a disconnected, waiting or spectating peer never opens from the cached row. The regression (Phase07ReviewTests.cs:373-384) fails at its first `Decide` without `&& Connected`, which matches the recorded RED, and it checks that a reconnect restores the path. I checked one residue. `Reset` (via `Release` in `ReturnToMenu`) clears `Current` but not `Connected` or the window's `_readback`. This is unreachable: `Observe` runs in the same `_Process` in which the coordinator first reports Ready (FoundationRoot.cs:155, 175-178), and E reaches the window only after `ShowWorld` has attached the world (`_identity`, FoundationWorldInput.cs:221). So it is not raised. |
+| Round-2 R1 question 1 ruling (D-30 needs a live session) | accepted | Implemented exactly as the ruling states. Fix-only: no snapshot, protocol, wire, action, catalog row or public type changes (the diff touches only the model and one test). |
+| Round-2 R2 question 1 ruling (07-SCENARIOS.md amendment) | accepted | The round-2 amendment (07-SCENARIOS.md:60) matches the driver. Both racers send wire requests. Each race is judged on the loser's status, unchanged loser money and one winner charge. The stale-sale loser sees stock 0. No `camp.food.stale` copy is judged headlessly. It names the single and contested panel-press coverage that 2R2-IN-02 now names in the driver. |
+| Round-2 R2 question 2 ruling (1A-WR-01 policy path) | accepted | `RunCamp.WithEvent` (RunCamp.cs:155-162) is the only append path. Its private `WithEvents` is used only by the retention prune. The policy interruptions (RunCampPolicy.cs:434-436), the dawn events (RunCampClock.cs:242), the site, territory and payment events and every command go through it. So the command-path regression fails on the same single cap rule. |
+
+## Info
+
+### 3R-IN-01: [P3] The finish-evidence guard skips any identifier followed by ` :`, so a ternary consequent can still name an undeclared value
+
+- **File and line:** `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:751-756` (`evidenceReads`). The test is `RenderedDrivers_FinishEvidence_NamesDeclaredValues` (:759), added by febfdec for 2R2-WR-01.
+- **Triggering conditions:** `evidenceReads` keeps a free identifier only when it is not followed by optional whitespace and a colon (`(?![\w$])(?!\s*:)`). That rule is meant to drop object keys. It also drops a ternary consequent (`cond ? kits : null`), a `case` label and a nested key-value operand. Probe: in the scratchpad I re-ran the test's own `stripped`, `declaredNames`, `callArguments` and `evidenceReads` over a synthetic driver whose finish evidence is `{shots, kit: shots > 0 ? kits : null, steps: state.steps}`, with `kits` declared nowhere. The result was `missing []`.
+- **Consequence:** test quality only. The comment above the test (:757-758) says "every evidence identifier must be declared". A case that reintroduces the 2R2-WR-01 defect inside a conditional evidence value would pass `node --test` and the candidate gates. It would then throw a ReferenceError only at `run.finish`, after its full rendered run in 07-31. That is the cost 2R2-WR-01 described. The current drivers have no such instance, and the exact 2R2-WR-01 shape (a shorthand property) is caught.
+- **Rule:** O-11 (a guard asserts its claim and can fail), O-12 (driver checks have no false-positive pass), docs/workflow/code-review.md step 3.
+- **Status:** the false negative is confirmed by a synthetic probe. No current driver triggers it.
+- **Suggested correction:** drop only object keys. First remove each key that directly follows `{` or `,`, for example `text.replace(/([{,]\s*)[A-Za-z_$][\w$]*\s*:/g, '$1')`. Then match free identifiers without the `(?!\s*:)` lookahead. A ternary consequent (`? kits :`) is then kept, and so is a shorthand property. Add a node case with a ternary consequent to pin it.
+
+### Questions (not defect findings)
+
+None.
+
+### Checks actually run
+
+- Read `request.json`, 07-REVIEW.md (brief, the round-1 and round-2 rulings, the round-2 lane bodies, the round-3 request and the dispositions), code-review.md, review-checklist.md, review.md and 07-CONTEXT.md in full. I read 07-SCENARIOS.md's headless LAN section and amendments. I read the 07-29-SUMMARY "Round 2 fixes", RED outputs, mutation record and move record. I consulted the SPEC, UI-SPEC, REQUIREMENTS and the 07-26/28/32 SUMMARY files only where a ruling needed them; no ruling here depended on them beyond D-27 and D-30.
+- `git log 27c8ef9..d02cc8c`, `git diff --stat`, and the full `git diff 27c8ef9 d02cc8c` for the 16 lane paths and 07-SCENARIOS.md. I compared commit times with the test DLL time.
+- Greps over core and game:
+  - `Leases.(Any|FirstOrDefault|…)`, `Access.Stash` and `AtMainBuilding(`;
+  - `WithEvent(`/`WithEvents(`;
+  - `.Observe(`/`.Decide(`/`Connected`;
+  - `kits`/`own kit` in phase07-solo.cjs and catalog.json;
+  - `RecruitButton` in phase07-headless.cjs.
+- Scratchpad scripts:
+  - `stacked.cjs`: a scan for stacked `<summary>` elements;
+  - `red.cjs`: re-runs the finish-evidence guard logic, extracted from the test file, over the 27c8ef9 phase07-solo.cjs (`["repairsCase:kits"]`), the current solo and LAN drivers (none) and `probe-driver.cjs` (3R-IN-01: none, a false negative).
+- Catalog probes with `node -e` (`select` phase-end 8): hub-row selection for project.godot, the csproj, `game/inspection/InspectionHub.cs`, `content/pack-index.json`, `game/assets/*` and two `game/foundation/*.cs` paths.
+- `node --test tests/scenarios/phase07-drivers.test.cjs tests/scenarios/phase06-drivers.test.cjs tools/game-tests/catalog.test.cjs` (from src/godot-game): 313 tests, 313 pass, 0 fail.
+- Tier-1 from the existing Debug DLL, built 2026-12-02 17:27:28, after the last source commit a179421 at 17:21:32. `PHASE1_ROOT` was the worktree, the working directory was the scratchpad, and the options were `--filter-class *Phase07CampSeamTests --filter-class *Phase07ReviewTests --parallel none`. Result: 40 total, 40 succeeded, 0 failed, 0 skipped.
+- `git status --short` was empty after the checks.
+- Not run: the strict build, the full Tier-1 suite, `edge-check.cjs`, any headless, rendered or LAN group, and the recorded 2R2-IN-01 mutation (verified by reading only).
+
+### Evidence limits
+
+- This is an AI review of lane R at d02cc8c only. It supplies no rendered, LAN window, platform or human pass. The human qualitative components of docs/code/review.md stay Pending, and no merge is authorized.
+- The test DLL was matched to the source by timestamp, not by a fresh build.
+- I did not re-run 2R2-IN-04's headless run or the cited gates (`--pr` 2eccd29a…, `phase07.headless` 33c55ff7…); they are quoted from 07-REVIEW.md.
+- `phase07.solo.repairs` and the `phase07.lan.sites` contest that 2R2-IN-02 now cites remain unexecuted until 07-31.
+- The ruling that the `Reset`/`Connected` residue cannot be reached rests on reading the Godot frame order (`_Input` before `_Process`, coordinator Ready and `Observe` in the same `_Process`). It was not observed in a running game.
+- O-14 exclusions were respected.
+
+_Reviewed: 2026-12-02_
+_Reviewer: Claude (gsd-code-reviewer), lane R, round 3_
+_Depth: deep_
+
+### Round 3 merge record
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, matching its one `3R-IN-` heading. MERGED_OK 3 1; the body above is verbatim.
+- Adjudication copied into Dispositions: the 8 round-2 rows read "Accepted in round" 3. The D-30 live-session fix (ed944d4) and the three round-2 question rulings were accepted in round 3 (see "Answers to round 2 questions").
+- Lane R asked no questions. Review rows K-05, K-08, K-10, K-14 and K-16 stay Reviewed from round 1; no round-3 finding names them.
+- 3R-IN-01 (P3) is Fixed test-first in bf29554 (Dispositions).
+
+### Round 4 request
+
+- Previous revision: d02cc8c7a03e4d8d58ccc07ce2733ed71b22b6f8 (round 3). Scope: `git diff --name-only --no-renames --diff-filter=d d02cc8c HEAD` without .planning/ paths, 1 path, one lane R (src/godot-game/tests/scenarios/phase07-drivers.test.cjs).
+- Round-3 fix: bf29554 (3R-IN-01), RED-first node test RenderedDrivers_EvidenceReads_KeepTernaryConsequent.
+- Candidate gates at bf29554 (the last source revision; later commits change only .planning/): `check.cjs --pr` a117ba61-5744-489c-a9c0-7f9987c34de3 exit 0, PASS 4/4; `--group phase06.headless` 3387a330-fe27-4a89-936c-15a131178327 PASS 6/6; `--group phase07.headless` c3da1416-e640-42a0-ad97-fc3cac120c6e PASS 15/15; `edge-check.cjs 7` expected 168, no EDGE_ message; `node --test` phase07-drivers, phase06-drivers and catalog 314/314; `check.cjs --list` exit 0; MOVE_GUARD_OK 19.
+- Awaiting adjudication (lane R): 3R-IN-01.
+- Request file: .local/temp/phase07-review/round-4/request.json (ignored), revision = the commit that records this request. Lane files must carry the reviewer front matter (`status`, findings counts), which the close path reads.
 
 ## Dispositions
 
@@ -1568,14 +1659,15 @@ Merge note (executor): neither round-2 lane file carries YAML front matter, so T
 | 1E-IN-08 | P3 | Fixed | src/godot-game/tests/scenarios/phase06-rendered.cjs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs | 734c1fa | node test Phase06Rendered_CopyHundredths_TruncateLikeFoundationCampCopy (RED: Health 1 / 250) | 2 |
 | 1G-WR-01 | P2 | Fixed | src/godot-game/game/foundation/FoundationAppearanceAssets.cs | d0f6fc5 | Gate-raised by `check.cjs --pr` 0e00d3da-4162-451e-a39b-ef9affc942a3: basic.headless SUBJECT_TIMEOUT from RUN_APPEARANCE_RESOURCE content/config/inventory.json (the CampArt read added by 1C1-WR-01); --pr 33015012-16bc-440f-9170-c54c7ed9f46d PASS 4/4 | 2 |
 | 1G-WR-02 | P2 | Fixed | src/godot-game/tests/verification/EngineAccessPolicy.cs | d0f6fc5 | Gate-raised by `check.cjs --pr` 0e00d3da-4162-451e-a39b-ef9affc942a3: basic.repository GraphTests ENGINE_ACCESS FoundationCampLayout.cs(189,13) Godot.Control.MouseEntered (Hovered, 1C1-IN-01); --pr 33015012-16bc-440f-9170-c54c7ed9f46d PASS 4/4 | 2 |
-| 2R1-IN-01 | P3 | Fixed | src/godot-game/core/RunPopulation.cs, src/godot-game/core/RunCampPeople.cs, src/godot-game/game/foundation/FoundationCampWindow.cs, src/godot-game/core/RunCampDuty.Gather.cs | 3309bf4 | Documentation only (strict build); a scan finds no other member with two stacked summaries in core, game or tests/verification outside 2R2-IN-03 | |
-| 2R1-IN-02 | P3 | Fixed | src/godot-game/core/RunCampSites.cs, src/godot-game/core/RunCampPeople.cs, src/godot-game/core/RunCampActions.Economy.cs, src/godot-game/core/RunProjections.Camp.cs, src/godot-game/core/RunPopulation.cs | c5389ef | Refactor: Contributors, Counts, TargetStatus and Candidates call RunPopulation.Leased; RunCampActions.AtMainBuilding is RunCampSupplies.AtStash and the People row and scope header call it; Tier-1 806/806 | |
-| 2R2-WR-01 | P2 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | febfdec, 0c9a442 | node test RenderedDrivers_FinishEvidence_NamesDeclaredValues over every run.finish of phase07-solo.cjs and phase07-lan.cjs (RED: repairsCase:kits) | |
-| 2R2-IN-01 | P3 | Fixed | src/godot-game/tests/verification/Phase07CampSeamTests.cs | e949f4e | CampSeam_EveryActionKind_RoutesToItsHandler sends each kind's distinguishing request under every kind; mutation (camp-repair dispatched to Upgrade) fails it | |
-| 2R2-IN-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-headless-lan.cjs | 1bb83cd | Comments name phase07.headless.sales and the rendered phase07.lan.sites contest (no behavior) | |
-| 2R2-IN-03 | P3 | Fixed | src/godot-game/tests/verification/Phase07CampSeamTests.cs, src/godot-game/tests/scenarios/phase07-lan.cjs | e949f4e, 0c9a442 | Comments back on RejectFor and contest (no behavior) | |
-| 2R2-IN-04 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-headless-lan.cjs | 1bb83cd | Tautology removed; the stash money must rise by stock x meat price; phase07.headless.lan run of the round-3 candidate gates | |
-| 2R2-IN-05 | P3 | Fixed | src/godot-game/tools/game-tests/catalog.cjs, src/godot-game/tools/game-tests/catalog.test.cjs | a179421 | node test Phase07Catalog_RenderedInputs_ReselectRows covers project.godot and KingdomZombies.csproj for phase07.inspection (RED: game/project.godot phase07.inspection); no catalog row added | |
+| 2R1-IN-01 | P3 | Fixed | src/godot-game/core/RunPopulation.cs, src/godot-game/core/RunCampPeople.cs, src/godot-game/game/foundation/FoundationCampWindow.cs, src/godot-game/core/RunCampDuty.Gather.cs | 3309bf4 | Documentation only (strict build); a scan finds no other member with two stacked summaries in core, game or tests/verification outside 2R2-IN-03 | 3 |
+| 2R1-IN-02 | P3 | Fixed | src/godot-game/core/RunCampSites.cs, src/godot-game/core/RunCampPeople.cs, src/godot-game/core/RunCampActions.Economy.cs, src/godot-game/core/RunProjections.Camp.cs, src/godot-game/core/RunPopulation.cs | c5389ef | Refactor: Contributors, Counts, TargetStatus and Candidates call RunPopulation.Leased; RunCampActions.AtMainBuilding is RunCampSupplies.AtStash and the People row and scope header call it; Tier-1 806/806 | 3 |
+| 2R2-WR-01 | P2 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | febfdec, 0c9a442 | node test RenderedDrivers_FinishEvidence_NamesDeclaredValues over every run.finish of phase07-solo.cjs and phase07-lan.cjs (RED: repairsCase:kits) | 3 |
+| 2R2-IN-01 | P3 | Fixed | src/godot-game/tests/verification/Phase07CampSeamTests.cs | e949f4e | CampSeam_EveryActionKind_RoutesToItsHandler sends each kind's distinguishing request under every kind; mutation (camp-repair dispatched to Upgrade) fails it | 3 |
+| 2R2-IN-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-headless-lan.cjs | 1bb83cd | Comments name phase07.headless.sales and the rendered phase07.lan.sites contest (no behavior) | 3 |
+| 2R2-IN-03 | P3 | Fixed | src/godot-game/tests/verification/Phase07CampSeamTests.cs, src/godot-game/tests/scenarios/phase07-lan.cjs | e949f4e, 0c9a442 | Comments back on RejectFor and contest (no behavior) | 3 |
+| 2R2-IN-04 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-headless-lan.cjs | 1bb83cd | Tautology removed; the stash money must rise by stock x meat price; phase07.headless.lan run of the round-3 candidate gates | 3 |
+| 2R2-IN-05 | P3 | Fixed | src/godot-game/tools/game-tests/catalog.cjs, src/godot-game/tools/game-tests/catalog.test.cjs | a179421 | node test Phase07Catalog_RenderedInputs_ReselectRows covers project.godot and KingdomZombies.csproj for phase07.inspection (RED: game/project.godot phase07.inspection); no catalog row added | 3 |
+| 3R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | bf29554 | node test RenderedDrivers_EvidenceReads_KeepTernaryConsequent (RED: `kits` dropped from a ternary consequent); evidenceReads drops only keys after `{` or `,`; RenderedDrivers_FinishEvidence_NamesDeclaredValues still fails on the 27c8ef9 phase07-solo.cjs | |
 
 ## Final disposition
 
