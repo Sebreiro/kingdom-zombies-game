@@ -1351,7 +1351,7 @@ async function repairsCase(state) {
   const rebuilt = await nearUntil(state, peer, row => camp7.site(row, wall)?.State === 'Completed'
     && camp7.site(row, wall).Health === tier.maximumHealth, 'rebuilt at 250', 300_000);
 
-  // 5. The tower archer targets stand-ins, never wildlife; stand-in corpses hold only their own kit.
+  // 5. The tower archer targets stand-ins, never wildlife.
   await walkUntil(state, peer, siteX(first.input, tower), row => row.campWindow?.Reach?.includes(tower));
   await openSite(state, peer, tower);
   const towerBuild = await order(state, peer, sitePanels + 'SiteBody/SiteColumn/Order_camp-build', 'tower order');
@@ -1367,7 +1367,7 @@ async function repairsCase(state) {
   return run.finish(state, 'phase07.solo.repairs', [peer], start, {withdrawn, build: build.charged, shots, fee,
     quote: quoteDraw.drawFrame, repair: repair.charged, dip, closed: camp7.site(closed, wall), ruin,
     destroyed: {site: camp7.site(destroyed, wall), campRight: world(destroyed).CampRight}, rebuild: rebuild.charged,
-    rebuildPrice, rebuilt: camp7.site(rebuilt, wall), tower: towerBuild.charged, guard, kits, steps: state.steps},
+    rebuildPrice, rebuilt: camp7.site(rebuilt, wall), tower: towerBuild.charged, guard, steps: state.steps},
   [repairShot, ruinShot, archer]);
 }
 

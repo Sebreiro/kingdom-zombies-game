@@ -672,6 +672,7 @@ function declaredNames(source) {
     .filter(Boolean).forEach(name => names.add(name));
   for (const [, name] of source.matchAll(/\b(?:function\s*\*?\s*|(?:const|let|var)\s+)([A-Za-z_$][\w$]*)/g)) names.add(name);
   for (const [, list] of source.matchAll(/\b(?:const|let|var)\s*\{([^}]*)\}\s*=/g)) add(list);
+  for (const [, list] of source.matchAll(/\b(?:const|let|var)\s*\[([^\]]*)\]\s*=/g)) add(list);
   for (const [, list] of source.matchAll(/\blet\s+([\w$\s,]+);/g)) add(list);
   for (const [, name] of source.matchAll(/,\s*([A-Za-z_$][\w$]*)\s*=(?![=>])/g)) names.add(name);
   for (const [, list] of source.matchAll(/function\s*[\w$]*\s*\(([^)]*)\)/g)) add(list);
@@ -723,6 +724,57 @@ test('RenderedDrivers_AllCases_ReferenceDefinedHelpers', async t => {
         await assert.rejects(invoke(state, {}), error => error === stop, id);
         assert(calls.length > 0 && calls.every(entry => exported.has(entry)), id + ' ' + calls.join(','));
       }
+    });
+  }
+});
+
+// The text of the balanced call that opens at `open` (the index of its "("), and its top-level arguments.
+function callArguments(source, open) {
+  const parts = [];
+  let depth = 0;
+  let from = open + 1;
+  for (let index = open; index < source.length; index++) {
+    const char = source[index];
+    if ('([{'.includes(char)) depth++;
+    else if (')]}'.includes(char) && --depth === 0) return {end: index + 1, parts: [...parts, source.slice(from, index)]};
+    else if (char === ',' && depth === 1) {
+      parts.push(source.slice(from, index));
+      from = index + 1;
+    }
+  }
+  throw new Error('UNBALANCED_CALL ' + open);
+}
+
+// Names read by an evidence argument: every free identifier, without property names, object keys or literals.
+function evidenceReads(text) {
+  const literals = new Set(['true', 'false', 'null', 'undefined', 'this']);
+  return [...text.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)(?![\w$])(?!\s*:)/g)].map(match => match[1])
+    .filter(entry => !keywords.has(entry) && !literals.has(entry) && !(entry in globalThis));
+}
+
+// 07-29 2R2-WR-01: a case's run.finish evidence that names an undeclared identifier throws a ReferenceError only
+// after the whole rendered case has run, so every evidence identifier must be declared in its case or the module.
+test('RenderedDrivers_FinishEvidence_NamesDeclaredValues', async t => {
+  for (const file of renderedDrivers) {
+    const name = path.basename(file);
+    const source = stripped(fs.readFileSync(file, 'utf8'));
+    const topLevel = declaredNames(source.split(/\r?\n/).filter(line => /^(?:const|let|var|function|async)\b/
+      .test(line)).join('\n'));
+    const finishes = [...source.matchAll(/\brun\.finish\s*\(/g)];
+    await t.test(name + ': every finish evidence identifier is declared', () => {
+      assert(finishes.length > 0, name + ' has no run.finish');
+      const missing = [];
+      for (const match of finishes) {
+        const open = match.index + match[0].length - 1;
+        const heads = [...source.slice(0, open).matchAll(/^(?:async\s+)?function\s+([\w$]+)\s*\(/gm)];
+        const head = heads.at(-1);
+        const {end, parts} = callArguments(source, open);
+        const declared = new Set([...topLevel, ...declaredNames(source.slice(head.index, end))]);
+        for (const entry of parts.slice(1).flatMap(evidenceReads)) {
+          if (!declared.has(entry)) missing.push(head[1] + ':' + entry);
+        }
+      }
+      assert.deepEqual(missing, [], name + ' finish evidence names undeclared values');
     });
   }
 });
