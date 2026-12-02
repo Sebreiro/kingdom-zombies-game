@@ -28,6 +28,7 @@ const caseAllowanceMs = {
   'phase07.headless.hunting': 180_000,
   'phase07.headless.safety': 180_000,
   'phase07.headless.hauling': 180_000,
+  'phase07.headless.walls': 180_000,
 };
 
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
@@ -1196,6 +1197,278 @@ async function walkAndList(state, peer, corpse, x) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Structure rows (walls, repairs, main-tiers, guards, clearing).
+
+const siteX = (config, id) => [...config.map.walls, ...config.map.towers, ...config.map.clearings,
+  ...config.map.portals].find(entry => entry.id === id).x * SubunitsPerUnit;
+const tierOf = (config, id) => config.structures.tiers.find(entry => entry.structureId === id);
+const bowDamage = config => config.combat.attacks.find(entry => entry.itemRef === 'IT-07').damage;
+const orderControl = kind => siteBody + 'SiteBody/SiteColumn/Order_' + kind;
+// Godot replaces the characters a node name cannot hold (the dots of site IDs) with underscores.
+const nodeName = id => id.replace(/[.:@/"%]/g, '_');
+const living = row => world(row).Actors.filter(entry => !entry.Hostile && !world(row).Corpses
+  .some(corpse => corpse.SurvivorId === entry.Id));
+// Every living non-hostile survivor (the player included) stands on the far side of `x` from the stand-ins, so a
+// stand-in arrow reaches the structure contact at `x` first.
+const allWest = x => row => living(row).every(entry => entry.X < x);
+const allEast = x => row => living(row).every(entry => entry.X > x);
+const eventsOf = (rows, kind, subject) => [...ledger(rows).values()].filter(entry => entry.Kind === kind
+  && (subject === undefined || entry.Subject === subject));
+
+// Walks the controlled survivor into [lo, hi] (subunits), correcting any overshoot after the key is released.
+async function standAt(state, peer, lo, hi, label) {
+  const inside = row => xOf(row) >= lo && xOf(row) <= hi;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const x = xOf(current(peer));
+    if (!inside(current(peer))) await move(state, peer, x < lo ? key.right : key.left, inside, label);
+    const still = await sample(state, peer, row => actor(row)?.Movement === 'idle', label + ' settled');
+    if (inside(still)) return still;
+  }
+  throw new Error('CAMP_WAIT ' + label + ' x ' + xOf(current(peer)));
+}
+
+// Opens the site panel with E and, when the nearest site is another one, chooses `id` through the selector.
+async function openSite(state, peer, id) {
+  await sample(state, peer, row => row.campWindow?.Reach?.includes(id), id + ' in reach');
+  if (!current(peer).campWindow?.Site) {
+    await tap(state, peer, key.interact);
+    await sample(state, peer, row => row.campWindow?.Site, 'E opens a site panel');
+  }
+  if (current(peer).campWindow.Site !== id) return chooseSite(state, peer, id);
+  return sample(state, peer, row => row.campWindow?.Site === id && row.campWindow.SiteList === false,
+    'site panel of ' + id);
+}
+
+// The panel builds its selector and list on the frames after the model changes, so a control is activated only a
+// few committed frames after the observation that makes it appear.
+async function settled(state, peer, label) {
+  const base = current(peer).frame;
+  return sample(state, peer, row => row.frame >= base + 3, label + ' built');
+}
+
+async function toggleList(state, peer, open) {
+  await settled(state, peer, 'site selector');
+  await activate(state, peer, siteBody + 'SiteSelector');
+  const row = await sample(state, peer, entry => entry.campWindow?.SiteList === open, 'site list ' + open);
+  await settled(state, peer, 'site list');
+  return row;
+}
+
+async function chooseSite(state, peer, id) {
+  await toggleList(state, peer, true);
+  await activate(state, peer, siteBody + 'SiteChoices/Rows/SiteChoice_' + nodeName(id));
+  const chosen = await sample(state, peer, row => row.campWindow?.Site === id && row.campWindow.SiteList === false,
+    'site panel of ' + id);
+  await settled(state, peer, 'site panel ' + id);
+  return chosen;
+}
+
+async function closeSite(state, peer) {
+  if (!current(peer).campWindow?.Site) return current(peer);
+  await activate(state, peer, siteBody + 'CloseSite');
+  return sample(state, peer, row => !row.campWindow?.Site, 'site panel closed');
+}
+
+// Presses one priced order button of the open site panel; returns the press with the charged money.
+async function siteOrder(state, peer, kind, expected = 'Accepted') {
+  const before = money(current(peer));
+  const pressed = await press(state, peer, orderControl(kind), kind, 'site order ' + kind);
+  assert.equal(pressed.status, expected, 'site order ' + kind);
+  const after = await sample(state, peer, row => row.frame >= pressed.result.frame
+    && (expected !== 'Accepted' || row.campWindow?.Feedback === 'camp.success.order'), kind + ' settled');
+  return {...pressed, feedback: after.campWindow?.Feedback, charged: before - money(after)};
+}
+
+// Presses one Main building tab order with the camp window open at the main building.
+async function mainOrder(state, peer, kind) {
+  if (current(peer).campWindow?.Tab !== 'Main') await campTab(state, peer, 'Main');
+  const before = money(current(peer));
+  const pressed = await press(state, peer, campContent + 'MainOrder_' + kind, kind, 'main order ' + kind);
+  assert.equal(pressed.status, 'Accepted', 'main order ' + kind);
+  const after = await sample(state, peer, row => row.frame >= pressed.result.frame, kind + ' settled');
+  return {...pressed, charged: before - money(after)};
+}
+
+// One production arrow from the ranged stand-in at a structure, through fixture-structure-attack.
+async function strike(state, peer, target) {
+  const before = current(peer);
+  await inject(state, peer, {action: 'fixture-structure-attack', Attacker: 'fixture.camp.ranged', Target: target});
+  const result = await receipt(state, peer, 'fixture-structure-attack', before, 'structure attack receipt');
+  assert.equal(result.runAction.status, 'Accepted', 'fixture-structure-attack ' + target);
+  return result;
+}
+
+// Fires up to `count` arrows at a structure (or until `stop` holds), each only once `clear` holds on a committed
+// frame (no ordinary survivor between the stand-in and the target), stepping through flight and the bow interval.
+async function volley(state, peer, target, count, clear, label, stop = () => false) {
+  const shots = [];
+  for (let index = 0; index < count && !stop(current(peer)); index++) {
+    const ready = await waitCamp(state, peer, clear, label + ': nobody between the stand-in and ' + target,
+      {limitMs: 30_000});
+    shots.push({frame: ready.frame, Elapsed: elapsedOf(ready), health: site(ready, target)?.Health,
+      status: (await strike(state, peer, target)).runAction.status});
+    await step(state, peer, NearStepMs, 'arrow flight');
+    await step(state, peer, MeleeStepMs, 'bow interval');
+  }
+  return shots;
+}
+
+// Equips one stash backpack (IT-23) in the controlled survivor's backpack slot through Phase 6 place.
+async function equipBackpack(state, peer) {
+  if (own(current(peer))?.Rows.some(entry => entry.DefinitionId === 'IT-23')) return;
+  await campAction(state, peer, 'select', stash, 'Ready');
+  const open = await sample(state, peer, row => external(row)?.Header.TargetId === stash.TargetId
+    && external(row).Rows.some(entry => entry.DefinitionId === 'IT-23'), 'stash backpack');
+  const bag = external(open).Rows.find(entry => entry.DefinitionId === 'IT-23');
+  await campAction(state, peer, 'place', {Item: {Id: bag.Id, Stamp: bag.Stamp}, Token: external(open).Token,
+    Container: null, Amount: null, Destination: {Kind: 'equipment', TargetId: open.phase06.control,
+      Slot: 'backpack', GridId: null, X: null, Y: null, Rotated: null}}, 'Applied');
+  await sample(state, peer, row => own(row)?.Rows.some(entry => entry.Id === bag.Id), 'backpack equipped');
+}
+
+// The health series of one site across frames, one entry per change.
+function healthSeries(rows, id) {
+  const series = [];
+  for (const row of rows) {
+    const entry = row.Sites.find(item => item.Id === id);
+    const value = entry ? [entry.State, entry.Health] : null;
+    if (JSON.stringify(series.at(-1)?.value) !== JSON.stringify(value)) {
+      series.push({Elapsed: row.Elapsed, frame: row.frame, value});
+    }
+  }
+  return series;
+}
+
+// The distinct consecutive (Activity, TargetId) pairs of one survivor.
+function trail(rows, id) {
+  const pairs = [];
+  for (const row of rows) {
+    const entry = row.People.find(item => item.Id === id);
+    const pair = entry ? entry.Activity + ':' + entry.TargetId : 'absent';
+    if (pairs.at(-1) !== pair) pairs.push(pair);
+  }
+  return pairs;
+}
+
+async function walls(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const wallId = 'left.wall.1';
+  const towerId = 'left.tower.1';
+  const wall = siteX(config, wallId);
+  const tier = tierOf(config, 'wall-1');
+  const frameHealth = config.structures.construction.unfinishedHealthFraction * tier.maximumHealth;
+  const damage = bowDamage(config);
+  const walk = config.survivors.walkSpeedUnitsPerSecond;
+  const refuge = config.survivors.refugeDistanceUnits * SubunitsPerUnit;
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  const withdrawn = await withdraw(state, peer, 1);
+  // The frame is ordered from X in [-28, -24): within 3 u of the wall and out of the tower's reach.
+  await standAt(state, peer, wall - 1500, wall - 500, 'stand west of ' + wallId);
+  const reach = current(peer).campWindow.Reach;
+  await openSite(state, peer, wallId);
+  const build = await siteOrder(state, peer, 'camp-build');
+  assert.equal(build.charged, tier.price, 'construction price');
+  const framed = await waitCamp(state, peer, row => site(row, wallId)?.State === 'Frame', 'frame appears',
+    {limitMs: 10_000});
+  assert.deepEqual([site(framed, wallId).Health, site(framed, wallId).Maximum], [frameHealth, tier.maximumHealth],
+    'the frame starts at the unfinished fraction');
+  const completed = await waitCamp(state, peer, row => site(row, wallId)?.State === 'Completed', 'wall completed',
+    {limitMs: 120_000});
+  assert.deepEqual([site(completed, wallId).Tier, site(completed, wallId).Health], [1, tier.maximumHealth]);
+  const bordered = await waitCamp(state, peer, row => world(row).CampLeft === wall, 'border at the wall',
+    {limitMs: 5000});
+  // The warrior: recruit and assign at the main building, then guard the completed wall.
+  await closeSite(state, peer);
+  await toMain(state, peer);
+  await openCamp(state, peer);
+  const warrior = await recruitAndJob(state, peer, 'melee-warrior');
+  await closeCamp(state, peer);
+  const guarding = await waitCamp(state, peer, row => person(row, warrior)?.Activity === 'Guarding'
+    && person(row, warrior).TargetId === wallId, 'the warrior guards ' + wallId, {limitMs: 120_000});
+  // The player waits east of the wall contact and within its reach for the shots and the rebuild.
+  await standAt(state, peer, wall + 1500, wall + 2500, 'stand east of ' + wallId);
+  const shots = await volley(state, peer, wallId, 20, allEast(wall + 250), 'wall shots',
+    row => site(row, wallId)?.State === 'Destroyed');
+  const destroyed = await waitCamp(state, peer, row => site(row, wallId)?.State === 'Destroyed', 'wall destroyed',
+    {limitMs: 10_000});
+  const fallen = await waitCamp(state, peer, row => world(row).CampLeft === -refuge
+    && person(row, warrior)?.TargetId === null, 'border and guard fall back', {limitMs: 10_000});
+  const walked = await waitCamp(state, peer, row => person(row, warrior)?.Activity === 'Guarding'
+    && actor(row, warrior)?.Movement === 'idle', 'the warrior settles', {limitMs: 60_000});
+  await openSite(state, peer, wallId);
+  const rebuild = await siteOrder(state, peer, 'camp-rebuild');
+  assert.equal(rebuild.charged, tier.rebuildPrice, 'rebuild price');
+  const reframed = await waitCamp(state, peer, row => site(row, wallId)?.State === 'Frame', 'rebuild frame',
+    {limitMs: 10_000});
+  assert.equal(site(reframed, wallId).Health, frameHealth, 'the rebuild frame starts at the unfinished fraction');
+  const rebuilt = await waitCamp(state, peer, row => site(row, wallId)?.State === 'Completed'
+    && world(row).CampLeft === wall && person(row, warrior)?.TargetId === wallId, 'rebuilt and guarded',
+  {limitMs: 120_000});
+  assert.deepEqual([site(rebuilt, wallId).Tier, site(rebuilt, wallId).Health], [1, tier.maximumHealth]);
+  // The selector at -23 u and the Escape order: list, then panel, then the menu.
+  await closeSite(state, peer);
+  await standAt(state, peer, -23_300, -22_700, 'stand between the wall and the tower');
+  const both = await sample(state, peer, row => [wallId, towerId].every(id => row.campWindow?.Reach?.includes(id)),
+    'both sites in reach');
+  await tap(state, peer, key.interact);
+  const nearest = (await sample(state, peer, row => row.campWindow?.Site, 'E opens the nearest site')).campWindow.Site;
+  const other = nearest === wallId ? towerId : wallId;
+  const listed = await toggleList(state, peer, true);
+  await activate(state, peer, siteBody + 'SiteChoices/Rows/SiteChoice_' + nodeName(other));
+  const chosen = await sample(state, peer, row => row.campWindow?.Site === other && !row.campWindow.SiteList,
+    'the other site chosen');
+  await toggleList(state, peer, true);
+  frames();
+  const rows = frames.rows;
+  // Judgments over every committed frame.
+  const order = rows.filter(row => row.frame >= build.result.frame && row.frame <= completed.frame)
+    .map(row => row.Sites.find(entry => entry.Id === wallId)).filter(entry => entry.Order === 'Construction');
+  assert(order.length > 0 && order.every(entry => entry.Workers <= config.jobs.work.maximumWorkers),
+    'at most the maximum workers');
+  for (let index = 1; index < order.length; index++) assert(order[index].WorkDone >= order[index - 1].WorkDone);
+  assert(order.some(entry => entry.Workers > 0 && entry.WorkDone > 0), 'work done rises with workers');
+  assert.equal(eventsOf(rows.filter(row => row.frame <= destroyed.frame), 'OrderCompleted', wallId).length, 1,
+    'one OrderCompleted for the construction');
+  const assigned = rows.filter(row => row.frame >= guarding.frame);
+  assert(assigned.every(row => row.People.find(entry => entry.Id === warrior)?.Activity !== 'Defending'),
+    'the guarding warrior never engages the pair beyond the wall');
+  const series = healthSeries(rows.filter(row => row.frame >= completed.frame && row.frame <= destroyed.frame),
+    wallId);
+  for (let index = 1; index < series.length; index++) {
+    const [state0, before] = series[index - 1].value;
+    const [state1, after] = series[index].value;
+    if (state1 === 'Destroyed') { assert.equal(before <= damage, true, 'the last arrow destroys'); continue; }
+    assert.equal(state0, 'Completed');
+    assert.equal(before - after, damage, 'each arrow costs the bow damage');
+  }
+  noTeleport(rows.filter(row => row.frame >= destroyed.frame && row.frame <= walked.frame), warrior, walk,
+    'the warrior walks back from the destroyed wall');
+  const payments = eventsOf(rows.filter(row => row.frame > rebuild.before.frame && row.frame <= rebuilt.frame),
+    'Payment');
+  assert.equal(payments.length, 1, 'one rebuild payment');
+  frames.stop();
+  const evidenceRecord = {first, withdrawn, reach, build: {status: build.status, feedback: build.feedback,
+    charged: build.charged}, frame: site(framed, wallId), completed: site(completed, wallId),
+  border: world(bordered).CampLeft, warrior, guarding: person(guarding, warrior), shots,
+  destroyed: site(destroyed, wallId), fallen: {CampLeft: world(fallen).CampLeft, guard: person(fallen, warrior)},
+  rebuild: {status: rebuild.status, charged: rebuild.charged, payments}, reframed: site(reframed, wallId),
+  rebuilt: site(rebuilt, wallId), selector: {reach: both.campWindow.Reach, listed: listed.campWindow,
+    chosen: chosen.campWindow}, health: series};
+  // Escape: the list closes, then the panel, then the run returns to the menu.
+  await tap(state, peer, key.escape);
+  const unlisted = await sample(state, peer, row => row.campWindow?.Site === other && !row.campWindow.SiteList,
+    'Escape closes the site list');
+  await tap(state, peer, key.escape);
+  const unpanelled = await sample(state, peer, row => row.ready && !row.campWindow?.Site, 'Escape closes the panel');
+  await tap(state, peer, key.escape);
+  await wait(state, () => !current(peer)?.ready && !current(peer)?.phase06, 'Escape returns to the menu', 5000);
+  return evidence(state, 'phase07.headless.walls', [peer], {...evidenceRecord, escape: {list: unlisted.frame,
+    panel: unpanelled.frame}, steps: state.steps});
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
 async function reset(state) {
@@ -1244,6 +1517,7 @@ module.exports = {
     'phase07.headless.hunting': hunting,
     'phase07.headless.safety': safety,
     'phase07.headless.hauling': hauling,
+    'phase07.headless.walls': walls,
   }),
   NearStepMs, MeleeStepMs, FarStepMs, EdgeWindowMs, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {nextStep, advance, waitCamp, ledger, cueEntries, convergence, enter, join, campAction, withdraw, activate,

@@ -1291,6 +1291,50 @@
         "owned process and terminal records"
       ],
       "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.walls",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 8,
+      "owner": 7,
+      "tier": 2,
+      "title": "Build, lose and rebuild the first left wall with a guarding warrior",
+      "requirements": [
+        "WORLD-05",
+        "BUILD-03",
+        "BUILD-06",
+        "NPC-03"
+      ],
+      "sourceIds": [
+        "A-17",
+        "A-20",
+        "A-12"
+      ],
+      "importance": "High",
+      "rationale": "A frame, border or guard post that is wrong after construction, destruction or rebuild charges money for a defense the camp does not have.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Order left.wall.1 from its site panel, assign a melee warrior, destroy the wall with stand-in arrows, rebuild it, then use the site selector and leave with Escape."
+      ],
+      "expected": "The frame starts at 25 % health, completes at full health and moves the border; the warrior guards the wall without engaging; each arrow costs the bow damage; destruction returns the border and the guard; the paid rebuild restores both; Escape closes the list, the panel, then the run.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
     }
   ],
   "impact": {
