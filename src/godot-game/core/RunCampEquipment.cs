@@ -69,42 +69,23 @@ internal static class RunCampEquipment
     }
 
     /// <summary>
-    /// Lists the role's essential groups the survivor lacks, built exactly as 07-14's Roles.Essentials and
-    /// Roles.Missing: RequiredItems in authored order, combat weapons with reach in one melee group, combat weapons
-    /// without reach in one ranged group, every other item its own group; a group is missing when no carried item of
-    /// it has Quantity at least 1 and a null or positive Condition.
+    /// Lists the role's essential groups the survivor lacks through the single essentials derivation
+    /// <see cref="RunCampDuty.Roles.Missing"/> (07-14, D-07): Upkeep's Equipment hook and Roles' Waiting decision read
+    /// the same groups.
     /// </summary>
     internal static ImmutableArray<ImmutableArray<string>> MissingEssentials(RunInventory inventory,
             RunDefinitions definitions, RunPopulation.Survivor survivor)
     {
-        if (!definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out RunCampDefinitions.Role? role))
-        {
-            return [];
-        }
-
-        var groups = new List<List<string>>();
-        List<string>? melee = null;
-        List<string>? ranged = null;
-        foreach (string id in role.RequiredItems)
-        {
-            List<string> group = !definitions.Combat.Weapons.TryGetValue(key: id,
-                    value: out RunCombatDefinitions.Attack? attack) ? Open(groups: groups)
-                    : attack.Reach is null ? ranged ??= Open(groups: groups) : melee ??= Open(groups: groups);
-            group.Add(item: id);
-        }
-
-        ImmutableArray<RunInventory.Item> carried = inventory.CarriedBy(survivorId: survivor.Id);
-        return [.. groups.Where(predicate: group => !carried.Any(predicate: item => RunCombatRefill.Usable(item: item)
-                && group.Contains(value: item.DefinitionId, comparer: StringComparer.Ordinal)))
-                .Select(selector: group => group.ToImmutableArray())];
+        return RunCampDuty.Roles.Missing(inventory: inventory, definitions: definitions, survivor: survivor);
     }
 
-    /// <summary>Is true when every missing group has a usable item in a direct stash cell.</summary>
+    /// <summary>
+    /// Is true when every missing group has a usable item in a direct stash cell, through the single stash-supply
+    /// check <see cref="RunCampDuty.Roles.Supplies"/>.
+    /// </summary>
     internal static bool StashSupplies(RunInventory inventory, ImmutableArray<ImmutableArray<string>> missing)
     {
-        return missing.All(predicate: group => inventory.Items.Any(predicate: item =>
-                item.Location is RunInventory.StashCell && RunCombatRefill.Usable(item: item)
-                        && group.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal)));
+        return RunCampDuty.Roles.Supplies(inventory: inventory, missing: missing);
     }
 
     /// <summary>Lists, in ascending ID, the broken items (Condition 0) in the survivor's carried storage.</summary>
@@ -401,13 +382,6 @@ internal static class RunCampEquipment
         }
 
         return inventory;
-    }
-
-    private static List<string> Open(List<List<string>> groups)
-    {
-        var group = new List<string>();
-        groups.Add(item: group);
-        return group;
     }
 
     private static RunInventory? Checked(RunInventory? inventory, RunDefinitions definitions, RunPopulation population)
