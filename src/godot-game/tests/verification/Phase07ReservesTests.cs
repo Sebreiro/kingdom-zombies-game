@@ -248,7 +248,10 @@ public sealed class Phase07ReservesTests
         session.Inventory.CarriedBy(survivorId: Worker).ShouldBe(expected: carried);
     }
 
-    /// <summary>A fresh authored start stepped 30 s changes no stash item, NPC activity or camp intent.</summary>
+    /// <summary>
+    /// A fresh authored start stepped 30 s changes no stash item: the opening NPCs walk to the fire (D-25) and end
+    /// Idle there with no camp intent and no restock or equipment record, taking nothing from the stash (D-26).
+    /// </summary>
     [Fact]
     public void Restock_StartPosition_ChangesNothing()
     {
@@ -261,7 +264,8 @@ public sealed class Phase07ReservesTests
 
         Stashed(session: session).ShouldBe(expected: stash);
         RunCampPeople.State people = Root(session: session).Camp.People;
-        people.Activities.ShouldBeEmpty();
+        people.Activities.Select(selector: row => row.Kind).ShouldAllBe(
+                elementPredicate: kind => kind == RunCampPeople.ActivityKind.Idle);
         people.Intents.ShouldBeEmpty();
     }
 
@@ -535,7 +539,11 @@ public sealed class Phase07ReservesTests
         return id;
     }
 
-    /// <summary>Moves the survivor (and optionally sets its role) through a snapshot edit.</summary>
+    /// <summary>
+    /// Moves the survivor (and optionally sets its role) through a snapshot edit. Its walk home is dropped with the
+    /// move (<see cref="DropWalk"/>): since D-25 an opening survivor starts walking to the fire in the first Step, and
+    /// that walk belongs to the place it left, so the survivor arrives as if placed there from the start.
+    /// </summary>
     internal static void Place(FoundationSession session, string survivorId, decimal x, string? role = null)
     {
         Phase07SafetyTests.Seed(session: session, edit: root =>
@@ -545,7 +553,35 @@ public sealed class Phase07ReservesTests
             {
                 Phase07SafetyTests.Survivor(root: root, id: survivorId)["Role"] = role;
             }
+
+            DropWalk(root: root, survivorId: survivorId);
         });
+    }
+
+    /// <summary>
+    /// Removes the survivor's Returning record (or the Retreating record nightfall made of it) and its camp intent
+    /// from a captured snapshot, so a survivor moved or given a role there stops the D-25 walk to the fire that an
+    /// earlier Step started elsewhere.
+    /// </summary>
+    internal static void DropWalk(JsonObject root, string survivorId)
+    {
+        JsonArray activities = Phase07SafetyTests.Activities(root: root);
+        if (activities.FirstOrDefault(predicate: row => Phase07SafetyTests.Same(
+                left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: survivorId)
+                && row["Kind"].ShouldNotBeNull().GetValue<int>() is (int)RunCampPeople.ActivityKind.Returning
+                        or (int)RunCampPeople.ActivityKind.Retreating) is not { } walk)
+        {
+            return;
+        }
+
+        _ = activities.Remove(item: walk);
+        JsonArray intents = Phase07SafetyTests.People(root: root, name: "Intents");
+        foreach (JsonNode? intent in intents.Where(predicate: row => Phase07SafetyTests.Same(
+                left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: survivorId))
+                .ToArray())
+        {
+            _ = intents.Remove(item: intent);
+        }
     }
 
     /// <summary>Reads the survivor's camp people record, or an empty Idle record when it has none.</summary>

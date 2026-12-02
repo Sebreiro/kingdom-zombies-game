@@ -23,6 +23,7 @@ public sealed class Phase07WorkerTests
     public void WorkerTracer_PaidFrame_IsBuiltByThreeUnassigned()
     {
         FoundationSession session = Phase07SafetyTests.Camp();
+        Phase07SafetyTests.AtFire(session: session, keep: [.. Crew]);
         Buy(session: session, site: Wall, x: -25_000).ShouldBe(expected: RunCamp.Status.Accepted);
         FoundationSession.RunPublication bought = Phase07SafetyTests.Root(session: session);
         Site(session: session, id: Wall).ShouldBe(expected: ("Construction", 0, "Worker"));
@@ -167,8 +168,12 @@ public sealed class Phase07WorkerTests
         FoundationSession session = Phase07SafetyTests.Camp();
         (long cargo, _) = Phase07SafetyTests.SeedWorker(session: session, x: -8_000,
                 kind: RunCampPeople.ActivityKind.Hauling);
-        Phase07SafetyTests.Seed(session: session, edit: root => Phase07SafetyTests.SeedRole(root: root,
-                id: "survivor-03", x: -8_000, role: "melee-warrior", kind: RunCampPeople.ActivityKind.Hauling));
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            Phase07ReservesTests.DropWalk(root: root, survivorId: "survivor-03");
+            Phase07SafetyTests.SeedRole(root: root, id: "survivor-03", x: -8_000, role: "melee-warrior",
+                    kind: RunCampPeople.ActivityKind.Hauling);
+        });
         DecideNow(session: session, id: Worker).ShouldBeNull();
         DecideNow(session: session, id: "survivor-03").ShouldBeNull();
         session.Step(elapsedMilliseconds: 1000);
@@ -267,13 +272,14 @@ public sealed class Phase07WorkerTests
             Assign(root: root, role: "gatherer", ids: ["survivor-06", "survivor-07", "survivor-08"]);
             SeedFrame(root: root, id: Wall);
         });
+        Phase07SafetyTests.AtFire(session: session, keep: [.. Crew]);
         session.Step(elapsedMilliseconds: 1000);
         foreach (string id in Crew)
         {
             Decision(session: session, id: id).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, Wall));
         }
 
-        Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0, -8_000m));
+        Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0, Phase07SafetyTests.FireX));
         Phase07SafetyTests.Seed(session: session, edit: root => Move(root: root, ids: Crew, x: -25_000));
         decimal done = Order(session: session).WorkDone;
         for (int step = 0; step < 2; step++)
@@ -282,7 +288,8 @@ public sealed class Phase07WorkerTests
             done += 3;
             Order(session: session).WorkDone.ShouldBe(expected: done);
             Site(session: session, id: Wall).ShouldBe(expected: ("Construction", 3, null));
-            Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0, -8_000m));
+            Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0,
+                    Phase07SafetyTests.FireX));
         }
 
         Arrive(order: root => SeedFrame(root: root, id: Wall), x: -22_000).ShouldBe(expected: (1, 0));
@@ -356,7 +363,7 @@ public sealed class Phase07WorkerTests
             Decision(session: leased, id: id).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, RightWall));
         }
 
-        Record(session: leased, id: "survivor-05").activity.ShouldBe(expected: "Idle");
+        Record(session: leased, id: "survivor-05").ShouldBe(expected: ("Returning", null, 1, -8_000m));
         Order(session: leased, id: RightWall).Contributors.ShouldBeEmpty();
     }
 
@@ -376,6 +383,7 @@ public sealed class Phase07WorkerTests
                 Phase07OrderTests.Work(root: root, survivor: id, position: -25_000, target: Wall);
             }
         });
+        Phase07SafetyTests.AtFire(session: session, keep: [.. Crew]);
         FoundationSession.RunPublication before = Phase07SafetyTests.Root(session: session);
         session.Step(elapsedMilliseconds: 1000);
         Phase07OrderTests.Structure(session: session, id: Wall).Order.ShouldBeNull();
@@ -392,7 +400,8 @@ public sealed class Phase07WorkerTests
             steps.ShouldBeLessThanOrEqualTo(expected: 10);
             Crew.Select(selector: id => Decision(session: session, id: id).target).ShouldAllBe(
                     elementPredicate: target => target == null);
-            Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0, -8_000m));
+            Record(session: session, id: "survivor-05").ShouldBe(expected: ("Idle", null, 0,
+                    Phase07SafetyTests.FireX));
         }
 
         foreach (string id in Crew)
@@ -800,12 +809,15 @@ public sealed class Phase07WorkerTests
         Site(session: session, id: Wall).workers.ShouldBeLessThanOrEqualTo(expected: 3);
     }
 
-    /// <summary>Checks that every NPC beyond the claim cap is still Idle at its start with no camp intent.</summary>
+    /// <summary>
+    /// Checks that every NPC beyond the claim cap still waits Idle at the fire, where the test seated it
+    /// (<see cref="Phase07SafetyTests.AtFire"/>, D-25), with no camp intent.
+    /// </summary>
     private static void Untouched(FoundationSession session)
     {
         foreach (string id in Idlers)
         {
-            Record(session: session, id: id).ShouldBe(expected: ("Idle", null, 0, -8_000m));
+            Record(session: session, id: id).ShouldBe(expected: ("Idle", null, 0, Phase07SafetyTests.FireX));
         }
     }
 
@@ -1003,7 +1015,10 @@ public sealed class Phase07WorkerTests
         return session;
     }
 
-    /// <summary>Seeds a right.wall.1 frame and a stand-in and reads Waiting before and after a Step.</summary>
+    /// <summary>
+    /// Seeds a right.wall.1 frame and a stand-in and reads Waiting before and after a Step; a worker kept from the
+    /// frame walks to the fire (D-25).
+    /// </summary>
     private static (string? before, string? after) Danger(long threat)
     {
         FoundationSession session = Phase07SafetyTests.Camp();
@@ -1012,7 +1027,7 @@ public sealed class Phase07WorkerTests
         string? before = Site(session: session, id: RightWall).waiting;
         session.Step(elapsedMilliseconds: 1000);
         Decision(session: session, id: Worker).ShouldBe(expected: threat <= 37_000
-                ? (RunCampPeople.ActivityKind.Idle, null) : (RunCampPeople.ActivityKind.Building, RightWall));
+                ? (RunCampPeople.ActivityKind.Returning, null) : (RunCampPeople.ActivityKind.Building, RightWall));
         return (before, Site(session: session, id: RightWall).waiting);
     }
 
@@ -1102,10 +1117,13 @@ public sealed class Phase07WorkerTests
                 paid: paid, total: total, done: 0));
     }
 
-    /// <summary>Steps a camp without any paid order and checks that nobody moves and no structure row waits.</summary>
+    /// <summary>
+    /// Steps a camp without any paid order, its idle NPCs already waiting at the fire (D-25), and checks that nobody
+    /// moves and no structure row waits.
+    /// </summary>
     private static void Quiet(int steps)
     {
-        FoundationSession session = Phase07SafetyTests.Camp();
+        FoundationSession session = Phase07SafetyTests.Seated();
         string before = People(session: session);
         for (int step = 0; step < steps; step++)
         {
@@ -1152,7 +1170,10 @@ public sealed class Phase07WorkerTests
                 "probe.a"));
     }
 
-    /// <summary>Three incumbents keep a frame against the lower newcomer survivor-02, which stays Idle.</summary>
+    /// <summary>
+    /// Three incumbents keep a frame against the lower newcomer survivor-02, which takes no claim and walks to the fire
+    /// instead (D-25).
+    /// </summary>
     private static void Held()
     {
         FoundationSession held = Phase07SafetyTests.Camp();
@@ -1170,7 +1191,7 @@ public sealed class Phase07WorkerTests
             Decision(session: held, id: id).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, RightWall));
         }
 
-        Record(session: held, id: Worker).ShouldBe(expected: ("Idle", null, 0, -8_000m));
+        Record(session: held, id: Worker).ShouldBe(expected: ("Returning", null, 1, -8_000m));
         Site(session: held, id: RightWall).ShouldBe(expected: ("Construction", 3, null));
     }
 
@@ -1201,14 +1222,19 @@ public sealed class Phase07WorkerTests
 
     /// <summary>
     /// Places survivor-02 at x, Steps once without an order (closing 07-15's stash equipment gate), seeds the order
-    /// and Steps once more; returns the decided Stage and camp intent.
+    /// with that Step's D-25 walk to the fire dropped (<see cref="Phase07ReservesTests.DropWalk"/>) and Steps once
+    /// more; returns the decided Stage and camp intent.
     /// </summary>
     private static (int stage, int intent) Arrive(Action<JsonObject> order, long x)
     {
         FoundationSession session = Phase07SafetyTests.Camp();
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07SafetyTests.Move(root: root, id: Worker, x: x));
         session.Step(elapsedMilliseconds: 1000);
-        Phase07SafetyTests.Seed(session: session, edit: order);
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            Phase07ReservesTests.DropWalk(root: root, survivorId: Worker);
+            order(obj: root);
+        });
         session.Step(elapsedMilliseconds: 1000);
         Position(session: session, id: Worker).ShouldBe(expected: x);
         return (Phase07SafetyTests.Activity(session: session).Stage, Phase07SafetyTests.Intent(session: session,

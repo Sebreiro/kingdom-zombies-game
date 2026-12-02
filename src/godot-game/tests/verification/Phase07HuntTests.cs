@@ -30,8 +30,9 @@ public sealed class Phase07HuntTests
         ExpectRow(session: session, kind: "Hunting", target: Rabbit);
         Phase07SafetyTests.Intent(session: session, id: Worker).ShouldBe(expected: 1);
         decimal stamina = Phase07SafetyTests.Find(root: Root(session: session), id: Worker).Stamina;
-        while (Activity(session: session, survivorId: Worker).Stage == 0)
+        for (int step = 0; Activity(session: session, survivorId: Worker).Stage == 0; step++)
         {
+            step.ShouldBeLessThan(expected: 20, customMessage: "3 u per Step from 10 u into the 31 u stance");
             Stepped(session: session);
             ExpectRow(session: session, kind: "Hunting", target: Rabbit);
             Phase07WildlifeTests.Animals(session: session).Single().X.ShouldBe(expected: 40_000);
@@ -59,8 +60,9 @@ public sealed class Phase07HuntTests
     {
         (FoundationSession session, long meat) = Tracer();
         int stash = RunStash.StashQuantity(inventory: session.Inventory, definitionId: Meat);
-        while (Activity(session: session, survivorId: Worker).Stage != 2)
+        for (int step = 0; Activity(session: session, survivorId: Worker).Stage != 2; step++)
         {
+            step.ShouldBeLessThan(expected: 60, customMessage: "the hunter reaches Stage 2 within 60 Steps");
             Stepped(session: session);
         }
 
@@ -220,8 +222,9 @@ public sealed class Phase07HuntTests
         session.Inventory.Find(itemId: bow).ShouldNotBeNull().Condition.ShouldBe(
                 expected: condition - session.Definitions.Combat.BowWear);
         decimal? second = null;
-        while (second is null)
+        for (int step = 0; second is null; step++)
         {
+            step.ShouldBeLessThan(expected: 20, customMessage: "the second arrow within 4 s");
             Stepped(session: session, elapsed: 200);
             second = Root(session: session).Combat.Arrows.Where(predicate: arrow => arrow.Id != first.Id)
                     .Select(selector: arrow => (decimal?)arrow.LaunchedAt).FirstOrDefault();
@@ -240,9 +243,11 @@ public sealed class Phase07HuntTests
         (FoundationSession session, long meat) = Tracer();
         long next = session.Inventory.NextItemId;
         List<string> places = [];
+        int steps = 0;
         while (Activity(session: session, survivorId: Worker).Kind != RunCampPeople.ActivityKind.Idle
                 || places.Count == 0)
         {
+            (++steps).ShouldBeLessThanOrEqualTo(expected: 300);
             Stepped(session: session);
             string place = Place(session: session, itemId: meat);
             if (places.Count == 0 || !Phase07SafetyTests.Same(left: places[^1], right: place))
@@ -646,8 +651,10 @@ public sealed class Phase07HuntTests
     /// </summary>
     private static void CollectAndDeliver(FoundationSession session, long meat, int stash)
     {
-        while (Activity(session: session, survivorId: Worker).Kind == RunCampPeople.ActivityKind.Hunting)
+        for (int step = 0; Activity(session: session, survivorId: Worker).Kind == RunCampPeople.ActivityKind.Hunting;
+                step++)
         {
+            step.ShouldBeLessThan(expected: 60, customMessage: "the pickup within 60 Steps");
             Stepped(session: session);
         }
 
@@ -657,8 +664,10 @@ public sealed class Phase07HuntTests
         Activity(session: session, survivorId: Worker).Cargo.ToArray().ShouldBe(expected: [meat]);
         Reservations(session: session).ShouldBeEmpty();
         ExpectRow(session: session, kind: "Delivering", target: RunWorld.StashId);
-        while (Activity(session: session, survivorId: Worker).Kind == RunCampPeople.ActivityKind.Delivering)
+        for (int step = 0; Activity(session: session, survivorId: Worker).Kind
+                == RunCampPeople.ActivityKind.Delivering; step++)
         {
+            step.ShouldBeLessThan(expected: 60, customMessage: "the delivery within 60 Steps");
             RunStash.StashQuantity(inventory: session.Inventory, definitionId: Meat).ShouldBe(expected: stash);
             Stepped(session: session);
         }
@@ -999,13 +1008,15 @@ public sealed class Phase07HuntTests
     /// <summary>
     /// In the Step the rabbit dies, the first decider in ordinal survivor order claims its carcass meat (the hunter
     /// reserves it, or the idle hauler does while the hunter collects nothing and idles); the meat reaches the stash
-    /// exactly once.
+    /// exactly once. The hauler is an idle gatherer in a barren camp, since an idle unassigned NPC walks to the fire
+    /// (D-25).
     /// </summary>
     private static void FirstDecider(string hunter, string hauler)
     {
         FoundationSession session = Hunting();
         _ = Hunter(session: session, survivorId: hunter, x: 10_000);
-        Phase07ReservesTests.Place(session: session, survivorId: hauler, x: 30_000, role: "unassigned");
+        Phase07GatherTests.Barren(session: session);
+        Phase07ReservesTests.Place(session: session, survivorId: hauler, x: 30_000, role: "gatherer");
         Park(session: session, keep: [hunter, hauler]);
         long meat = Animal(session: session, id: Rabbit, species: "rabbit", x: 40_000);
         int stash = RunStash.StashQuantity(inventory: session.Inventory, definitionId: Meat);

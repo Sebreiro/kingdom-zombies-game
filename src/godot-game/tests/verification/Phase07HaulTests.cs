@@ -184,6 +184,7 @@ public sealed class Phase07HaulTests
     {
         FoundationSession session = Phase07HuntTests.Hunting();
         Phase07HuntTests.Stepped(session: session);
+        Phase07SafetyTests.AtFire(session: session);
         Phase07HuntTests.AddPile(session: session, pileId: TestPile, x: 30_000);
         ImmutableArray<RunCampPeople.Activity> before = Phase07HuntTests.Root(session: session).Camp.People
                 .Activities;

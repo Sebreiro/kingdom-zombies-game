@@ -759,6 +759,7 @@ public sealed class Phase07RolesTests
                 world: world ?? RunWorld.Foundation, authoredCamp: true);
         session.Step(elapsedMilliseconds: 1000);
         Phase07RecruitTests.AtCamp(session: session);
+        Phase07SafetyTests.DropWalks(session: session);
         return session;
     }
 

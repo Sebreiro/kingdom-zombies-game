@@ -608,6 +608,7 @@ public sealed class Phase07GatherTests
         session.Step(elapsedMilliseconds: 599_000);
         Gatherer(session: session, survivorId: Worker, x: 16_000);
         Gatherer(session: session, survivorId: Third, x: 10_000);
+        Phase07SafetyTests.AtFire(session: session);
         Working(session: session, survivorId: Worker, plantId: RightFruit, workMilliseconds: 2500);
         Working(session: session, survivorId: Third, plantId: RightBerry, workMilliseconds: 2500);
         long next = session.Inventory.NextItemId;
@@ -1008,6 +1009,7 @@ public sealed class Phase07GatherTests
         {
             Phase07SafetyTests.Move(root: root, id: survivorId, x: x);
             Phase07SafetyTests.Survivor(root: root, id: survivorId)["Role"] = "gatherer";
+            Phase07ReservesTests.DropWalk(root: root, survivorId: survivorId);
         });
         session.TryEditInventory(edit: (inventory, definitions, population) => RunStash.PlaceNewCarried(
                 inventory: inventory, definitions: definitions, population: population, survivorId: survivorId,

@@ -23,7 +23,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void SafetyTracer_ThreatenedExteriorWorker_FleesHomeWithCargo()
     {
-        FoundationSession session = Camp();
+        FoundationSession session = Seated();
         (long cargo, long reserved) = SeedWorker(session: session, x: 30_000);
         Threat(session: session, id: "hostile-1", x: 40_000);
         RunWorld.Point hostile = Root(session: session).World.Hostiles.Single().Contact;
@@ -68,7 +68,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void SafetyTracer_DistantThreat_LeavesTheWorkerAlone()
     {
-        FoundationSession session = Camp();
+        FoundationSession session = Seated();
         _ = SeedWorker(session: session, x: 50_000, order: true);
         Seed(session: session, edit: root => Activities(root: root).Single(predicate: row => Same(
                 left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: Worker))
@@ -112,7 +112,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void SafetyLease_LeasedSurvivor_IsNeverDecided()
     {
-        FoundationSession session = Camp();
+        FoundationSession session = Seated();
         session.Step(elapsedMilliseconds: 1000);
         long reserved = StashItem(session: session);
         Seed(session: session, edit: root =>
@@ -145,6 +145,7 @@ public sealed class Phase07SafetyTests
         RunInventory.Item first = Phase06InventoryTests.Seed(session: session, definitionId: "IT-10");
         RunInventory.Item second = Phase06InventoryTests.Seed(session: session, definitionId: "IT-10");
         long reserved = StashItem(session: session);
+        AtFire(session: session);
         Seed(session: session, edit: root =>
         {
             Activities(root: root).Add(item: ActivityRow(id: "survivor-03", kind: RunCampPeople.ActivityKind.Hauling,
@@ -179,7 +180,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void SafetyHostiles_StandInRows_AreRejected()
     {
-        FoundationSession session = Camp();
+        FoundationSession session = Seated();
         session.Step(elapsedMilliseconds: 1000);
         long reserved = StashItem(session: session);
         Threat(session: session, id: "hostile-1", x: 40_000);
@@ -199,7 +200,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void SafetyEscape_BlockedEitherWay_Defends()
     {
-        FoundationSession blocked = Camp();
+        FoundationSession blocked = Seated();
         _ = SeedWorker(session: blocked, x: 30_000);
         Threat(session: blocked, id: "hostile-2", x: 20_000);
         Threat(session: blocked, id: "hostile-1", x: 40_000);
@@ -210,7 +211,7 @@ public sealed class Phase07SafetyTests
         defending.Reason.ShouldBe(expected: RunCampPeople.Interruption.Danger);
         defending.TargetId.ShouldBe(expected: "hostile-1");
         Intent(session: blocked, id: Worker).ShouldBe(expected: 0);
-        FoundationSession open = Camp();
+        FoundationSession open = Seated();
         _ = SeedWorker(session: open, x: 30_000);
         Threat(session: open, id: "hostile-2", x: 20_000);
         RunCampSafety.Escape(world: Root(session: open).World, x: 30_000).ShouldBe(
@@ -225,7 +226,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void SelfDefense_EscapeBlocked_StrikesUntilTheEscapeOpens()
     {
-        FoundationSession session = Camp();
+        FoundationSession session = Seated();
         _ = SeedWorker(session: session, x: 98_500);
         Threat(session: session, id: "hostile-1", x: 97_800, health: 8, facing: 1);
         session.Step(elapsedMilliseconds: 1000);
@@ -256,7 +257,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void SelfDefense_EscapeOpen_NeverStrikes()
     {
-        FoundationSession session = Camp();
+        FoundationSession session = Seated();
         _ = SeedWorker(session: session, x: 30_000);
         Threat(session: session, id: "hostile-1", x: 40_000);
         for (int step = 0; step < 3; step++)
@@ -276,7 +277,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void SelfDefense_FleeingCivilian_StaysDamageable()
     {
-        FoundationSession session = Camp();
+        FoundationSession session = Seated();
         _ = SeedWorker(session: session, x: 30_000);
         Threat(session: session, id: "hostile-1", x: 30_500);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand", owner: "hostile-1");
@@ -298,7 +299,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void Nightfall_ExteriorCivilian_RetreatsWhileInteriorTaskContinues()
     {
-        FoundationSession session = Camp();
+        FoundationSession session = Seated();
         (long cargo, _) = SeedWorker(session: session, x: 30_000, kind: RunCampPeople.ActivityKind.Gathering,
                 role: "gatherer");
         Seed(session: session, edit: root => SeedRole(root: root, id: "survivor-03", x: 5000, role: "gatherer",
@@ -322,11 +323,18 @@ public sealed class Phase07SafetyTests
         ended.Reason.ShouldBeNull();
     }
 
-    /// <summary>At night a stand-in inside the borders still makes an interior civilian flee.</summary>
+    /// <summary>
+    /// At night a stand-in inside the borders still makes an interior civilian flee. The civilian is an idle gatherer
+    /// in a barren camp, which stays at its −8 u start (an idle unassigned NPC walks to the fire, D-25).
+    /// </summary>
     [Fact]
     public void Nightfall_Breach_InteriorCivilianStillFlees()
     {
         FoundationSession session = Camp();
+        session.Step(elapsedMilliseconds: 0);
+        Phase07GatherTests.Barren(session: session);
+        Phase07ReservesTests.Place(session: session, survivorId: Worker, x: -8000, role: "gatherer");
+        AtFire(session: session);
         StepTo(session: session, elapsed: 601_000);
         Root(session: session).Camp.Clock.Night.ShouldBeTrue();
         Threat(session: session, id: "hostile-1", x: 2000);
@@ -352,7 +360,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void Warriors_DangerAndNightfall_KeepCombatDuty()
     {
-        FoundationSession night = Camp();
+        FoundationSession night = Seated();
         (long cargo, _) = SeedWorker(session: night, x: 30_000, id: "survivor-04",
                 kind: RunCampPeople.ActivityKind.Hauling, role: "melee-warrior");
         StepTo(session: night, elapsed: 600_000);
@@ -365,7 +373,7 @@ public sealed class Phase07SafetyTests
         Root(session: night).Camp.People.Reservations.ShouldBeEmpty();
         Intent(session: night, id: "survivor-04").ShouldBe(expected: -1);
         ExpectInterruptions(session: night, kind: "InterruptedNightfall", at: 600_000, subjects: []);
-        FoundationSession day = Camp();
+        FoundationSession day = Seated();
         _ = SeedWorker(session: day, x: 30_000, id: "survivor-04", kind: RunCampPeople.ActivityKind.Hauling,
                 role: "melee-warrior");
         Threat(session: day, id: "hostile-1", x: 30_500);
@@ -385,7 +393,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void ActionPhase_NoDefender_KeepsStepShape()
     {
-        FoundationSession session = Camp();
+        FoundationSession session = Seated();
         session.Step(elapsedMilliseconds: 1000);
         FoundationSession.RunPublication root = Root(session: session);
         RunCamp.Bundle acted = RunCampPolicy.Act(root: root, interval: new RunCamp.Interval(
@@ -396,7 +404,7 @@ public sealed class Phase07SafetyTests
         acted.World.ShouldBeSameAs(expected: root.World);
         acted.Combat.ShouldBeSameAs(expected: root.Combat);
         RunPublicationCheck(session: session);
-        FoundationSession blocked = Camp();
+        FoundationSession blocked = Seated();
         _ = SeedWorker(session: blocked, x: 98_500);
         Threat(session: blocked, id: "hostile-1", x: 97_800, facing: 1);
         RunPublicationCheck(session: blocked);
@@ -483,7 +491,7 @@ public sealed class Phase07SafetyTests
             Root(session: quiet).Camp.Events.ShouldBe(expected: camp.Events);
         }
 
-        FoundationSession empty = Camp();
+        FoundationSession empty = Seated();
         empty.Step(elapsedMilliseconds: 1000);
         long reserved = StashItem(session: empty);
         Seed(session: empty, edit: root =>
@@ -593,7 +601,7 @@ public sealed class Phase07SafetyTests
         Root(session: session).Camp.People.ShouldBeSameAs(expected: people);
         Root(session: session).Camp.Events.ShouldBe(expected: events);
         byte[] data = session.CaptureRunSnapshot();
-        FoundationSession twin = Camp();
+        FoundationSession twin = Seated();
         twin.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: error);
         twin.CaptureRunSnapshot().ShouldBe(expected: data);
         for (int step = 0; step < 3; step++)
@@ -610,7 +618,7 @@ public sealed class Phase07SafetyTests
         FoundationSession dusk = Gatherer(threat: null);
         StepTo(session: dusk, elapsed: 599_000);
         ExpectSingleInterruption(session: dusk, kind: RunCampPeople.ActivityKind.Retreating);
-        FoundationSession order = Camp();
+        FoundationSession order = Seated();
         _ = SeedWorker(session: order, x: 50_000, order: true);
         Threat(session: order, id: "hostile-1", x: 55_000);
         order.Step(elapsedMilliseconds: 1000);
@@ -666,7 +674,7 @@ public sealed class Phase07SafetyTests
     [Fact]
     public void Dispatcher_PlainAndHostile_RunNothing()
     {
-        FoundationSession session = Camp();
+        FoundationSession session = Seated();
         session.Step(elapsedMilliseconds: 1000);
         Seed(session: session, edit: root =>
         {
@@ -711,10 +719,24 @@ public sealed class Phase07SafetyTests
     /// <summary>A civilian role without gather-food work, which leaves a seeded Gathering record unchanged.</summary>
     internal const string Inert = "unassigned";
 
+    /// <summary>Where an opening survivor's D-25 walk ends: −2 u, inside the 4 u stash reach.</summary>
+    internal const decimal FireX = -2000;
+
     internal static FoundationSession Camp(RunWorld? world = null, IEnumerable<string>? destroyedPortals = null)
     {
         return new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
                 world: world ?? RunWorld.Foundation, authoredCamp: true, destroyedPortals: destroyedPortals);
+    }
+
+    /// <summary>
+    /// Starts an authored camp whose unassigned bystanders already wait at the fire (<see cref="AtFire"/>), so a
+    /// safety test sees only the survivors it seeds; idle opening survivors otherwise walk there first (D-25).
+    /// </summary>
+    internal static FoundationSession Seated()
+    {
+        FoundationSession session = Camp();
+        AtFire(session: session);
+        return session;
     }
 
     internal static RunItemActions.Controller Control()
@@ -846,6 +868,45 @@ public sealed class Phase07SafetyTests
         Survivor(root: root, id: id)["Position"] = x;
     }
 
+    /// <summary>
+    /// Seats every unleased unassigned ordinary survivor except the kept ones at <see cref="FireX"/> without a walk
+    /// record or camp intent: where D-25 brings an idle opening survivor, so these bystanders wait at the fire and
+    /// take no part in what the test measures.
+    /// </summary>
+    internal static void AtFire(FoundationSession session, params string[] keep)
+    {
+        FoundationSession.RunPublication root = Root(session: session);
+        string[] seated = [.. root.Population.Ordinary().Where(predicate: survivor => Same(left: survivor.Role,
+                right: root.Definitions.InitialRole)
+                && !keep.Contains(value: survivor.Id, comparer: StringComparer.Ordinal)
+                && !root.Population.Leases.Any(predicate: lease => Same(left: lease.SurvivorId, right: survivor.Id)))
+                .Select(selector: survivor => survivor.Id)];
+        Seed(session: session, edit: json =>
+        {
+            foreach (string id in seated)
+            {
+                Move(root: json, id: id, x: FireX);
+                Phase07ReservesTests.DropWalk(root: json, survivorId: id);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Drops every survivor's D-25 walk to the fire (<see cref="Phase07ReservesTests.DropWalk"/>), for a test that
+    /// moves the stash to where the opening survivors stand: they are already at the fire and wait there.
+    /// </summary>
+    internal static void DropWalks(FoundationSession session)
+    {
+        string[] ids = [.. Root(session: session).Population.Ordinary().Select(selector: survivor => survivor.Id)];
+        Seed(session: session, edit: json =>
+        {
+            foreach (string id in ids)
+            {
+                Phase07ReservesTests.DropWalk(root: json, survivorId: id);
+            }
+        });
+    }
+
     internal static JsonArray People(JsonObject root, string name)
     {
         return Phase07CampSeamTests.Rows(root: root, section: "People", name: name);
@@ -896,6 +957,7 @@ public sealed class Phase07SafetyTests
         session.Step(elapsedMilliseconds: 1000);
         long reserved = neighbourReservation
                 ? Phase06InventoryTests.Seed(session: session, definitionId: "IT-09", quantity: 2).Id : 0;
+        AtFire(session: session);
         _ = SeedWorker(session: session, x: x, step: false, kind: RunCampPeople.ActivityKind.Gathering,
                 role: role);
         Seed(session: session, edit: root =>
