@@ -248,13 +248,6 @@ internal static class RunCampPeople
     }
 
     /// <summary>
-    /// Rejects restored hunting and hauling state (AC-43): Hunting stages outside 0 to 2 or Hauling stages outside 0 to
-    /// 1 (<c>PEOPLE_HAUL_STAGE</c>), any other kind's stage above the stages the host writes for it
-    /// (<c>PEOPLE_STAGE</c>, <see cref="MaximumStage"/>), a reservation of meat inside a living animal
-    /// (<c>PEOPLE_RESERVED_REMAINS</c>), of an item already listed in a cargo (<c>PEOPLE_RESERVED_CARGO</c>), or of a
-    /// corpse or pile item held by a survivor that is neither Hunting nor Hauling (<c>PEOPLE_RESERVATION_OWNER</c>).
-    /// </summary>
-    /// <summary>
     /// Gets the highest stage the host writes for an activity kind (07-29 1B-IN-02): a hunt's three stages, the
     /// walk-then-act stage of hauling, gathering, the D-26 meal trip, equipment collection and the three work kinds,
     /// and stage 0 for every other kind.
@@ -271,6 +264,13 @@ internal static class RunCampPeople
         };
     }
 
+    /// <summary>
+    /// Rejects restored hunting and hauling state (AC-43): Hunting stages outside 0 to 2 or Hauling stages outside 0 to
+    /// 1 (<c>PEOPLE_HAUL_STAGE</c>), any other kind's stage above the stages the host writes for it
+    /// (<c>PEOPLE_STAGE</c>, <see cref="MaximumStage"/>), a reservation of meat inside a living animal
+    /// (<c>PEOPLE_RESERVED_REMAINS</c>), of an item already listed in a cargo (<c>PEOPLE_RESERVED_CARGO</c>), or of a
+    /// corpse or pile item held by a survivor that is neither Hunting nor Hauling (<c>PEOPLE_RESERVATION_OWNER</c>).
+    /// </summary>
     private static void ValidateLoot(RunInventory inventory, State state)
     {
         RunCamp.Require(valid: state.Activities.All(predicate: row => row.Kind is not (ActivityKind.Hunting

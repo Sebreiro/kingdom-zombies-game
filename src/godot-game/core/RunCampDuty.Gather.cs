@@ -48,7 +48,9 @@ internal static partial class RunCampDuty
             return RunCampPolicy.Of(root: root);
         }
 
-        /// <summary>One gatherer's decision over the step candidate, with capacity checks cached per food.</summary>
+        /// <summary>
+        /// One gatherer's decision over the step candidate, with capacity checks cached per food and cargo.
+        /// </summary>
         private sealed class Trip
         {
             internal Trip(RunCampPolicy.Context context, RunPopulation.Survivor survivor)

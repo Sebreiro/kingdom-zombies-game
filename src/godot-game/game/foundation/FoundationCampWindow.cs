@@ -711,7 +711,6 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         UpdateSite();
     }
 
-    /// <summary>Submits exactly the visible priced block of the open site (D-12: no confirmation).</summary>
     /// <summary>
     /// Gets the newest priced camp command result of the coordinator (07-29 1C2-IN-01): a newer non-camp result in
     /// the same frame, such as the Stash tab's select, never supersedes the camp request in flight.
@@ -722,6 +721,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
                 : null;
     }
 
+    /// <summary>Submits exactly the visible priced block of the open site (D-12: no confirmation).</summary>
     private void PlaceSiteOrder(string kind)
     {
         _model.Dismiss(tab: Model.Tab.Main);
