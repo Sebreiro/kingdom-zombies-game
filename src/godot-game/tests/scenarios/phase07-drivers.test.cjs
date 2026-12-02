@@ -728,31 +728,166 @@ test('RenderedDrivers_AllCases_ReferenceDefinedHelpers', async t => {
   }
 });
 
-// The text of the balanced call that opens at `open` (the index of its "("), and its top-level arguments.
-function callArguments(source, open) {
+const operators = ['>>>=', '...', '===', '!==', '**=', '<<=', '>>=', '>>>', '&&=', '||=', '??=', '=>', '==', '!=', '<=',
+  '>=', '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '**', '<<', '>>'];
+const regexAfter = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'instanceof',
+  'do', 'else', 'yield', 'await']);
+const closers = new Set([')', ']', '}']);
+
+// 07-29 4R-IN-01: the JavaScript tokens of `text` (name, punct or literal, with the source index). Comments are
+// dropped; a string, number or regular expression is one literal; a template literal is "(" its interpolations'
+// tokens ")".
+function tokenize(text) {
+  let at = 0;
+  const fail = code => { throw new Error(code + ' ' + at); };
+  const regexAllowed = last => !last
+    || (last.type === 'name' ? regexAfter.has(last.value) : last.type === 'punct' && !closers.has(last.value));
+  const skipQuoted = quote => {
+    for (at++; text[at] !== quote; at++) {
+      if (at >= text.length || text[at] === '\n') fail('UNTERMINATED_STRING');
+      if (text[at] === '\\') at++;
+    }
+    at++;
+  };
+  const skipRegex = () => {
+    let inClass = false;
+    for (at++; inClass || text[at] !== '/'; at++) {
+      if (at >= text.length || text[at] === '\n') fail('UNTERMINATED_REGEX');
+      if (text[at] === '\\') at++;
+      else if (text[at] === '[') inClass = true;
+      else if (text[at] === ']') inClass = false;
+    }
+    at++;
+    while (/[a-z]/i.test(text[at] ?? '')) at++;
+  };
+  const template = tokens => {
+    tokens.push({type: 'punct', value: '(', index: at});
+    let first = true;
+    for (at++; text[at] !== '`';) {
+      if (at >= text.length) fail('UNTERMINATED_TEMPLATE');
+      if (text[at] === '\\') {
+        at += 2;
+      } else if (text.startsWith('${', at)) {
+        if (!first) tokens.push({type: 'punct', value: ',', index: at});
+        first = false;
+        at += 2;
+        tokens.push(...scan(true));
+      } else {
+        at++;
+      }
+    }
+    tokens.push({type: 'punct', value: ')', index: at++});
+  };
+  function scan(interpolation) {
+    const tokens = [];
+    let depth = 0;
+    while (at < text.length) {
+      const index = at;
+      const char = text[at];
+      const rest = text.slice(at, at + 4);
+      if (/\s/.test(char)) {
+        at++;
+      } else if (rest.startsWith('//')) {
+        const end = text.indexOf('\n', at);
+        at = end < 0 ? text.length : end;
+      } else if (rest.startsWith('/*')) {
+        const end = text.indexOf('*/', at + 2);
+        if (end < 0) fail('UNTERMINATED_COMMENT');
+        at = end + 2;
+      } else if (char === "'" || char === '"') {
+        skipQuoted(char);
+        tokens.push({type: 'literal', value: "''", index});
+      } else if (char === '`') {
+        template(tokens);
+      } else if (char === '/' && regexAllowed(tokens.at(-1))) {
+        skipRegex();
+        tokens.push({type: 'literal', value: "''", index});
+      } else if (/[A-Za-z_$]/.test(char)) {
+        const name = /^[A-Za-z_$][\w$]*/.exec(text.slice(at))[0];
+        at += name.length;
+        tokens.push({type: 'name', value: name, index});
+      } else if (/\d/.test(char) || (char === '.' && /\d/.test(text[at + 1] ?? ''))) {
+        at += /^(?:0[xXbBoO][\da-fA-F_]+|\d[\d_]*\.?[\d_]*(?:[eE][+-]?\d+)?|\.\d[\d_]*(?:[eE][+-]?\d+)?)n?/
+          .exec(text.slice(at))[0].length;
+        tokens.push({type: 'literal', value: "''", index});
+      } else if (interpolation && char === '}' && depth === 0) {
+        at++;
+        return tokens;
+      } else {
+        const value = operators.find(entry => rest.startsWith(entry)
+          && !(entry === '?.' && /\d/.test(text[at + 2] ?? ''))) ?? char;
+        if (value === '{') depth++;
+        else if (value === '}') depth--;
+        at += value.length;
+        tokens.push({type: 'punct', value, index});
+      }
+    }
+    if (interpolation) fail('UNTERMINATED_TEMPLATE');
+    return tokens;
+  }
+  return scan(false);
+}
+
+// The tokens of the balanced call that opens at token `open` (its "("): the closing token and the top-level arguments.
+function callArguments(tokens, open) {
   const parts = [];
   let depth = 0;
   let from = open + 1;
-  for (let index = open; index < source.length; index++) {
-    const char = source[index];
-    if ('([{'.includes(char)) {
+  for (let index = open; index < tokens.length; index++) {
+    const {type, value} = tokens[index];
+    if (type !== 'punct') continue;
+    if (value === '(' || value === '[' || value === '{') {
       depth++;
-    } else if (')]}'.includes(char) && --depth === 0) {
-      return {end: index + 1, parts: [...parts, source.slice(from, index)]};
-    } else if (char === ',' && depth === 1) {
-      parts.push(source.slice(from, index));
+    } else if (closers.has(value) && --depth === 0) {
+      return {close: index, parts: [...parts, tokens.slice(from, index)]};
+    } else if (value === ',' && depth === 1) {
+      parts.push(tokens.slice(from, index));
       from = index + 1;
     }
   }
   throw new Error('UNBALANCED_CALL ' + open);
 }
 
-// Names read by an evidence argument: every free identifier, without property names, object keys or literals.
+const notReads = new Set([...keywords, 'true', 'false', 'null', 'undefined', 'this', 'const', 'let', 'var',
+  'instanceof', 'yield', 'class', 'extends', 'break', 'continue', 'default', 'with', 'debugger']);
+const blockAfter = new Set(['=>', ')', 'else', 'try', 'finally', 'do']);
+
+// Names read by evidence tokens: every free identifier, which includes spread operands, template interpolations,
+// computed keys, shorthand properties, values, ternary branches, callees and arguments, member roots and arrow
+// bodies. Property names after "." or "?.", object keys, method names, labels and literals are not reads.
+function tokenReads(tokens) {
+  const scopes = [];
+  const reads = [];
+  tokens.forEach((token, at) => {
+    const previous = tokens[at - 1]?.value;
+    const next = tokens[at + 1];
+    const scope = scopes.at(-1);
+    const statementStart = previous === undefined || previous === ';' || previous === '{' || previous === '}';
+    if (token.type === 'punct') {
+      if (token.value === '{') {
+        scopes.push(blockAfter.has(previous) || (scope === 'block' && statementStart) ? 'block' : 'object');
+      } else if (token.value === '(' || token.value === '[') {
+        scopes.push(token.value);
+      } else if (closers.has(token.value)) {
+        scopes.pop();
+      }
+      return;
+    }
+    if (token.type !== 'name' || previous === '.' || previous === '?.') return;
+    const member = scope === 'object' && (previous === '{' || previous === ',');
+    if (member && next?.value === ':') return;
+    if (scope === 'object' && ['{', ',', '*', 'get', 'set', 'async'].includes(previous) && next?.value === '(') return;
+    if (member && ['get', 'set', 'async', 'static'].includes(token.value)
+      && (next?.type === 'name' || next?.value === '[' || next?.value === '*')) return;
+    if (scope === 'block' && statementStart && next?.value === ':') return;
+    if (!notReads.has(token.value) && !(token.value in globalThis)) reads.push(token.value);
+  });
+  return reads;
+}
+
+// Names read by an evidence argument's text.
 function evidenceReads(text) {
-  const literals = new Set(['true', 'false', 'null', 'undefined', 'this']);
-  const values = text.replace(/([{,]\s*)[A-Za-z_$][\w$]*\s*:/g, '$1');
-  return [...values.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)(?![\w$])/g)].map(match => match[1])
-    .filter(entry => !keywords.has(entry) && !literals.has(entry) && !(entry in globalThis));
+  return tokenReads(tokenize(text));
 }
 
 // 07-29 3R-IN-01: only object keys are dropped, so a value read in a ternary consequent is still checked.
@@ -762,29 +897,99 @@ test('RenderedDrivers_EvidenceReads_KeepTernaryConsequent', () => {
   assert.deepEqual(evidenceReads(' {first: a ? b : c,\n  second: d}'), ['a', 'b', 'c', 'd']);
 });
 
+// Every run.finish of a driver source, and each evidence identifier that its case or the module never declares.
+// A case is the top-level function (at a line start) that holds the call; its declarations are read from its tokens
+// up to the end of the call, so names declared inside template interpolations count too.
+function finishEvidence(raw) {
+  const topLevel = declaredNames(stripped(raw).split(/\r?\n/).filter(line => /^(?:const|let|var|function|async)\b/
+    .test(line)).join('\n'));
+  const tokens = tokenize(raw);
+  const value = at => tokens[at]?.value;
+  const code = (from, to) => tokens.slice(from, to).map(token => token.type === 'literal' ? '0' : token.value)
+    .join(' ');
+  const heads = tokens.flatMap((token, at) => {
+    const from = value(at - 1) === 'async' ? at - 1 : at;
+    const lineStart = tokens[from].index === 0 || raw[tokens[from].index - 1] === '\n';
+    return token.type === 'name' && token.value === 'function' && tokens[at + 1]?.type === 'name'
+      && value(at + 2) === '(' && lineStart ? [{at: from, name: value(at + 1)}] : [];
+  });
+  const finishes = tokens.flatMap((token, at) => token.type === 'name' && token.value === 'run' && value(at - 1) !== '.'
+    && value(at - 1) !== '?.' && value(at + 1) === '.' && value(at + 2) === 'finish' && value(at + 3) === '('
+    ? [at + 3] : []);
+  const missing = [];
+  for (const open of finishes) {
+    const head = heads.filter(entry => entry.at < open).at(-1);
+    const {close, parts} = callArguments(tokens, open);
+    const declared = new Set([...topLevel, ...declaredNames(code(head.at, close + 1))]);
+    for (const entry of parts.slice(1).flatMap(tokenReads)) {
+      if (!declared.has(entry)) missing.push(head.name + ':' + entry);
+    }
+  }
+  return {count: finishes.length, missing};
+}
+
 // 07-29 2R2-WR-01: a case's run.finish evidence that names an undeclared identifier throws a ReferenceError only
 // after the whole rendered case has run, so every evidence identifier must be declared in its case or the module.
 test('RenderedDrivers_FinishEvidence_NamesDeclaredValues', async t => {
   for (const file of renderedDrivers) {
     const name = path.basename(file);
-    const source = stripped(fs.readFileSync(file, 'utf8'));
-    const topLevel = declaredNames(source.split(/\r?\n/).filter(line => /^(?:const|let|var|function|async)\b/
-      .test(line)).join('\n'));
-    const finishes = [...source.matchAll(/\brun\.finish\s*\(/g)];
     await t.test(name + ': every finish evidence identifier is declared', () => {
-      assert(finishes.length > 0, name + ' has no run.finish');
-      const missing = [];
-      for (const match of finishes) {
-        const open = match.index + match[0].length - 1;
-        const heads = [...source.slice(0, open).matchAll(/^(?:async\s+)?function\s+([\w$]+)\s*\(/gm)];
-        const head = heads.at(-1);
-        const {end, parts} = callArguments(source, open);
-        const declared = new Set([...topLevel, ...declaredNames(source.slice(head.index, end))]);
-        for (const entry of parts.slice(1).flatMap(evidenceReads)) {
-          if (!declared.has(entry)) missing.push(head[1] + ':' + entry);
-        }
-      }
+      const {count, missing} = finishEvidence(fs.readFileSync(file, 'utf8'));
+      assert(count > 0, name + ' has no run.finish');
       assert.deepEqual(missing, [], name + ' finish evidence names undeclared values');
+    });
+  }
+});
+
+// 07-29 4R-IN-01: each form that reads an identifier in finish evidence is checked, so an undeclared `kits` is reported
+// in every one; strings, template text, comments, property names, object keys and method names are not reads.
+test('RenderedDrivers_FinishEvidence_ReadsEveryForm', async t => {
+  const driver = evidence => "'use strict';\nconst run = require('./phase06-rendered.cjs');\n\n"
+    + 'async function probeCase(state) {\n  const shot = 1, steps = [];\n'
+    + "  return run.finish(state, 'probe', [], 0, " + evidence + ');\n}\n';
+  const read = ['probeCase:kits'];
+  const rows = [
+    ['shorthand', '{shot, kits}', read],
+    ['key value', '{count: kits}', read],
+    ['computed key', '{[kits]: shot}', read],
+    ['computed key value', '{[shot]: kits}', read],
+    ['ternary consequent', '{kit: shot > 0 ? kits : null}', read],
+    ['ternary alternate', '{kit: shot > 0 ? null : kits}', read],
+    ['ternary in a sequence', '{kit: shot ? (steps, kits) : null}', read],
+    ['nested object', '{outer: {inner: kits}}', read],
+    ['callee', '{n: kits(shot)}', read],
+    ['call argument', '{n: Math.max(shot, kits)}', read],
+    ['member root', '{n: kits.length}', read],
+    ['optional member root', '{n: kits?.length ?? 0}', read],
+    ['element key', '{n: steps[kits]}', read],
+    ['arrow expression body', '{n: steps.map(step => step + kits)}', read],
+    ['arrow block body', '{n: steps.map(step => { const x = step; return x + kits; })}', read],
+    ['comparison', '{ok: kits > 0}', read],
+    ['typeof operand', "{ok: typeof kits === 'object'}", read],
+    ['pictures element', '{shot}, [shot, kits]', read],
+    ['spread in an array', '{shot}, [shot, ...kits]', read],
+    ['spread in an object', '{shot, ...kits}', read],
+    ['spread of a call', '{shot}, [...kits.map(x => x)]', read],
+    ['spread argument', '{n: Math.max(...kits)}', read],
+    ['template interpolation', '{label: `shot ${kits}`}', read],
+    ['nested template', '{label: `a ${`b ${kits}`}`}', read],
+    ['template brace in a string', "{label: `a ${'}' + kits}`}", read],
+    ['template object', '{label: `a ${({k: kits}).k}`}', read],
+    ['string', "{n: 'kits', m: \"kits\"}", []],
+    ['template text', '{n: `kits ${shot} kits`}', []],
+    ['block comment', '{n: shot /* kits */}', []],
+    ['line comment', '{n: shot // kits\n}', []],
+    ['regular expression', '{n: /kits/.test(shot)}', []],
+    ['property name', '{n: shot.kits, m: shot?.kits}', []],
+    ['object key', '{kits: shot, "x": shot}', []],
+    ['method name', '{kits() { return shot; }}', []],
+    ['arrow parameter', '{n: steps.map(kits => kits)}', []],
+    ['template arrow parameter', '{n: `${steps.map(kits => kits)}`}', []]];
+  for (const [form, evidence, expected] of rows) {
+    await t.test(form, () => {
+      const {count, missing} = finishEvidence(driver(evidence));
+      assert.equal(count, 1, form);
+      assert.deepEqual(missing, expected, form + ': ' + evidence);
     });
   }
 });
