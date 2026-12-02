@@ -393,7 +393,8 @@ test('HeadlessDriver_Budget_SumsSelectedCaseAllowances', () => {
   assert.throws(() => headless.budgetMs(['phase07.headless.unknown']), /HEADLESS_BUDGET_CASE/);
 });
 
-// The four-peer headless driver (07-27 Task 4): catalog order, convergence and race judgments on fake frames.
+// The two-peer headless driver (07-27 Task 4; the host and guest-1 since 07-29 K-21, D-27): catalog order,
+// convergence and race judgments on fake frames.
 const lan = require('./phase07-headless-lan.cjs');
 
 test('LanDriver_Cases_FollowCatalogOrder', () => {
@@ -412,7 +413,8 @@ test('LanDriver_Cases_FollowCatalogOrder', () => {
   for (const name of ['open', 'reset', 'close']) assert.equal(typeof lan[name], 'function', name);
 });
 
-// Four peers' frames at three host Elapsed values; `change` edits one role's copy of the camp collections.
+// Fake frames of up to four roles (the convergence judge accepts any peer count) at three host Elapsed values;
+// `change` edits one role's copy of the camp collections.
 function peerFrames(change = () => {}) {
   const wall = {Id: 'right.wall.1', Kind: 'Wall', Health: 184, State: 'Completed'};
   const frames = {};
@@ -912,4 +914,20 @@ test('LanRenderedBudget_SumsSelectedCaseAllowances', async t => {
     assert.throws(() => driver.budgetMs(['phase07.solo.window']), /RENDERED_BUDGET_CASE/);
     assert.throws(() => driver.budgetMs(['phase07.lan.unknown']), /RENDERED_BUDGET_CASE/);
   });
+});
+
+// 07-29 1E-WR-03: stopping the recorder clears a stream error, so a later case never rethrows an earlier failure.
+test('Phase07Drivers_StopRecording_ClearsTheStreamError', () => {
+  const {stopRecording} = solo.helpers;
+  const state = {pulling: null, streams: [], streamError: new Error('FRAME_SPAN_GAP from an earlier case')};
+  stopRecording(state);
+  assert.equal(state.streamError, null);
+});
+
+// 07-29 1E-IN-06: a contested click with no accepted receipt fails with CAMP_CONTEST before a loser is derived.
+test('Phase07Drivers_ContestWithoutWinner_FailsAsCampContest', () => {
+  const {winnerIndexOf} = lanRendered().helpers;
+  assert.throws(() => winnerIndexOf(['StaleQuote', null]), /^Error: CAMP_CONTEST 0 winners$/);
+  assert.throws(() => winnerIndexOf(['Accepted', 'Accepted']), /^Error: CAMP_CONTEST 2 winners$/);
+  assert.equal(winnerIndexOf(['OrderInProgress', 'Accepted']), 1);
 });

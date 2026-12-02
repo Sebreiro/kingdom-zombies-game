@@ -30,16 +30,30 @@ const textRows = () => copyRows ??= new Map(JSON.parse(fs.readFileSync(path.join
 function copyValue(id, type, value) {
   if (type === 'text' && typeof value === 'string') return value;
   if (type === 'integer' && Number.isSafeInteger(value) && value >= 0) return String(value);
-  if (type === 'nonnegative-number' && Number.isFinite(value) && value >= 0) {
-    const [whole, fraction = ''] = Number(value.toPrecision(15)).toFixed(8).split('.');
-    const kept = fraction.slice(0, 2).replace(/0+$/, '');
-    return kept ? whole + '.' + kept : whole;
-  }
+  if (type === 'nonnegative-number' && Number.isFinite(value) && value >= 0) return hundredths(value);
   if (type === 'countdown' && Number.isSafeInteger(value) && value >= 0) {
     const seconds = Math.floor(value / 1000) + (value % 1000 === 0 ? 0 : 1);
     return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   }
   throw new Error('CAMP_COPY ' + id);
+}
+
+// Truncates a nonnegative JSON number to hundredths from its own shortest decimal spelling, as
+// FoundationCampCopy.Hundredths truncates the decimal it parsed: no binary rounding moves a digit up, so 0.999999999
+// reads 0.99 (07-29 1E-IN-08). A JSON literal with more digits than a double keeps is still read as its double.
+function hundredths(value) {
+  const [mantissa, exponent = '0'] = String(value).split('e');
+  const [whole, fraction = ''] = mantissa.split('.');
+  let digits = whole + fraction;
+  let point = whole.length + Number(exponent);
+  if (point <= 0) {
+    digits = '0'.repeat(1 - point) + digits;
+    point = 1;
+  }
+  digits = digits.padEnd(point, '0');
+  const integer = digits.slice(0, point).replace(/^0+(?=\d)/, '');
+  const kept = digits.slice(point, point + 2).replace(/0+$/, '');
+  return kept ? integer + '.' + kept : integer;
 }
 
 // The production text of a TXT-01 row as FoundationCampCopy.Format writes it: a row with plural forms picks zero for

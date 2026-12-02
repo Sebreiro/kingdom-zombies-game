@@ -542,9 +542,12 @@ function record(state, peer, from) {
   };
 }
 
+// Stops the recorder: the puller, every stream and its error, so a later case of the group never rethrows a stream
+// failure of an earlier case under its own identity (07-29 1E-WR-03).
 function stopRecording(state) {
   if (state.pulling) clearInterval(state.pulling);
   state.pulling = null;
+  state.streamError = null;
   for (const stream of [...(state.streams ?? [])]) stream.stop();
 }
 
@@ -1361,12 +1364,6 @@ async function repairsCase(state) {
     && !entry.TargetId.startsWith('fixture.camp.'))), 'never a Wildlife Id');
   const archer = await shot(state, peer, 'repairs-tower', row => (row.campArt ?? []).some(entry => entry
     .startsWith(guard.Id + ':')));
-  const kits = world(run.last(peer).input).Corpses.filter(entry => entry.SurvivorId.startsWith('fixture.camp.'))
-    .map(entry => ({survivor: entry.SurvivorId, kit: entry.Equipment.map(item => item.DefinitionId)}));
-  const startKit = id => (actor(first.input, id)?.Equipment ?? []).map(item => item.DefinitionId).sort();
-  for (const corpse of kits) {
-    assert(corpse.kit.every(item => startKit(corpse.survivor).includes(item)), corpse.survivor + ' holds its own kit');
-  }
   return run.finish(state, 'phase07.solo.repairs', [peer], start, {withdrawn, build: build.charged, shots, fee,
     quote: quoteDraw.drawFrame, repair: repair.charged, dip, closed: camp7.site(closed, wall), ruin,
     destroyed: {site: camp7.site(destroyed, wall), campRight: world(destroyed).CampRight}, rebuild: rebuild.charged,

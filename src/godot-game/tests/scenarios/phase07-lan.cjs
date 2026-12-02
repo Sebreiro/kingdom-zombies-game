@@ -1,8 +1,8 @@
 'use strict';
 
 // Phase 7 rendered LAN scenarios (07-28): a host and one guest on the development PC, two owned 1280x720 windows on
-// one loopback port (06-CONTEXT D-49). Each case has a planned owner-11 `.four-player` variant run with a host and
-// three guests, never selected in Phase 7. Only the focused peer moves (FoundationInput.WorldAllowed), contested
+// one loopback port (06-CONTEXT D-49). Each case has a planned `.four-player` variant run with a host and three
+// guests, owned by Phase 10 (07-CONTEXT D-27: four-player testing is Phase 10) and never selected in Phase 7. Only the focused peer moves (FoundationInput.WorldAllowed), contested
 // clicks come from the same resting draws and are judged by the Phase 6 resting-draw rule, and cross-peer waits
 // assert no delivery latency (B-14).
 
@@ -46,6 +46,14 @@ function campPrivacy(rows) {
 // The Phase 6 resting-draw rule for one contested purchase (D-12, D-14, AC-07 two-player form): exactly one winner
 // charged once at the price, the loser uncharged; a sent losing request (its resting draw showed the control enabled)
 // has a denial receipt, an unsent one a corrected view. Anything else fails with CAMP_CONTEST.
+// Finds the one accepted click of a contest, or fails with CAMP_CONTEST before any loser is derived (07-29
+// 1E-IN-06: no accepted click once read clicks[2] and threw a TypeError with the wrong diagnosis).
+function winnerIndexOf(statuses) {
+  const winners = statuses.filter(status => status === 'Accepted').length;
+  if (winners !== 1) throw new Error('CAMP_CONTEST ' + winners + ' winners');
+  return statuses.indexOf('Accepted');
+}
+
 function contest({winner, loser, sent, receipt, before, after, price, accepted, denials, corrected}) {
   const fail = detail => { throw new Error('CAMP_CONTEST ' + detail); };
   if (accepted.length !== 1) fail(accepted.length + ' winners');
@@ -263,7 +271,7 @@ async function sales(state, id) {
   const receipts = await Promise.all(clicks.map(entry => receiptOf(state, entry, 'camp-sell')));
   const statuses = receipts.map(row => row?.runAction?.status ?? null);
   const accepted = clicks.filter((_, index) => statuses[index] === 'Accepted').map(entry => entry.peer.role);
-  const winnerIndex = statuses.indexOf('Accepted');
+  const winnerIndex = winnerIndexOf(statuses);
   const loserIndex = 1 - winnerIndex;
   const loser = clicks[loserIndex];
   const corrected = !loser.sent && !!await run.after(loser.peer, draw => camp7.foodStock(draw.input, food) === 0
@@ -327,7 +335,7 @@ async function sites(state, id) {
   const clicks = await contested(state, [one, other], sitePanels + 'SiteBody/SiteColumn/Order_camp-build');
   const receipts = await Promise.all(clicks.map(entry => receiptOf(state, entry, 'camp-build')));
   const statuses = receipts.map(row => row?.runAction?.status ?? null);
-  const winnerIndex = statuses.indexOf('Accepted');
+  const winnerIndex = winnerIndexOf(statuses);
   const loser = clicks[1 - winnerIndex];
   const corrected = !loser.sent && !!await run.after(loser.peer, draw => camp7.site(draw.input, wall)?.Order
     === 'Construction' && draw.input.campWindow?.Site === wall, 'the loser panel shows the order in progress');
@@ -403,5 +411,5 @@ module.exports = {open: context => run.open(context, rolesFor(context.selectedCa
     Object.entries(bodies).map(([name, body]) => ['phase07.lan.' + name + suffix, async state => {
       try { return await body(state, 'phase07.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),
-  helpers: {rolesFor, startCamp, contest, campPrivacy, converge, caseAllowanceMs, sessionAllowanceMs,
+  helpers: {rolesFor, startCamp, contest, winnerIndexOf, campPrivacy, converge, caseAllowanceMs, sessionAllowanceMs,
     resetAllowanceMs}};

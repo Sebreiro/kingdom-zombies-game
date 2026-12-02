@@ -1785,3 +1785,11 @@ test('InspectionDriver_Budget_SumsSelectedCaseAllowances', async t => {
     assert.doesNotMatch(source, /17 \* 60_000/);
   });
 });
+
+// 07-29 1E-IN-08: copy() truncates hundredths from the received number's own decimal spelling, as
+// FoundationCampCopy.Hundredths does, so a binary rounding step never moves a digit up.
+test('Phase06Rendered_CopyHundredths_TruncateLikeFoundationCampCopy', () => {
+  assert.equal(run.copy('camp.site.health', {current: 0.999999999, maximum: 249.999999996}), 'Health 0.99 / 249.99');
+  assert.equal(run.copy('camp.site.health', {current: 62.5, maximum: 250}), 'Health 62.5 / 250');
+  assert.equal(run.copy('camp.site.health', {current: 0.0000001, maximum: 1.009}), 'Health 0 / 1');
+});
