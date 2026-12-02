@@ -395,8 +395,9 @@ public sealed class Phase07RebuildTests
                 expected: [(RunCamp.EventKind.OrderAccepted, RightWall), (RunCamp.EventKind.Payment, winner)]);
         Phase07PaymentTests.Carried(session: session, survivorId: winner).ShouldBe(expected: 0);
         Phase07PaymentTests.Carried(session: session, survivorId: loser).ShouldBe(expected: 20);
-        Phase07OrderTests.Row(session: session, id: RightWall).GetRawText().ShouldBe(
-                expected: Phase07OrderTests.Row(session: session, id: RightWall).GetRawText());
+        string published = Phase07OrderTests.Row(session: session, id: RightWall).GetRawText();
+        Phase07OrderTests.RoundTrip(session: session);
+        Phase07OrderTests.Row(session: session, id: RightWall).GetRawText().ShouldBe(expected: published);
         Phase07RepairTests.Line(session: session, id: RightWall).state.ShouldBe(expected: "Frame");
     }
 

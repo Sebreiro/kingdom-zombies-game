@@ -205,8 +205,9 @@ public sealed class Phase07OrderTests
                 [(RunCamp.EventKind.OrderAccepted, Wall), (RunCamp.EventKind.Payment, winner)]);
         Phase07PaymentTests.Carried(session: session, survivorId: winner).ShouldBe(expected: 0);
         Phase07PaymentTests.Carried(session: session, survivorId: loser).ShouldBe(expected: 20);
-        Row(session: session, id: Wall).GetRawText().ShouldBe(expected: Row(session: session, id: Wall)
-                .GetRawText());
+        string published = Row(session: session, id: Wall).GetRawText();
+        RoundTrip(session: session);
+        Row(session: session, id: Wall).GetRawText().ShouldBe(expected: published);
         Text(row: Row(session: session, id: Wall), name: "State").ShouldBe(expected: "Frame");
     }
 

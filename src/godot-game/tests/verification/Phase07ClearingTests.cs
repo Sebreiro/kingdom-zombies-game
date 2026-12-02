@@ -600,8 +600,9 @@ public sealed class Phase07ClearingTests
                 [(RunCamp.EventKind.OrderAccepted, First), (RunCamp.EventKind.Payment, winner)]);
         Phase07PaymentTests.Carried(session: session, survivorId: winner).ShouldBe(expected: 0);
         Phase07PaymentTests.Carried(session: session, survivorId: loser).ShouldBe(expected: 15);
-        Phase07OrderTests.Row(session: session, id: First).GetRawText().ShouldBe(
-                expected: Phase07OrderTests.Row(session: session, id: First).GetRawText());
+        string published = Phase07OrderTests.Row(session: session, id: First).GetRawText();
+        Phase07OrderTests.RoundTrip(session: session);
+        Phase07OrderTests.Row(session: session, id: First).GetRawText().ShouldBe(expected: published);
         await BuildRace();
     }
 

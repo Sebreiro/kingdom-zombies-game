@@ -745,8 +745,9 @@ public sealed class Phase07RepairTests
         (ended.CompletedTier, ended.LastCompletedTier, ended.Order).ShouldBe(expected: (0, 1, null));
         RunWorld.Defense body = Phase07OrderTests.Defense(session: session, id: RightWall).ShouldNotBeNull();
         (body.Living, body.Health).ShouldBe(expected: (false, 0m));
-        Phase07OrderTests.Row(session: session, id: RightWall).GetRawText().ShouldBe(
-                expected: Phase07OrderTests.Row(session: session, id: RightWall).GetRawText());
+        string published = Phase07OrderTests.Row(session: session, id: RightWall).GetRawText();
+        Phase07OrderTests.RoundTrip(session: session);
+        Phase07OrderTests.Row(session: session, id: RightWall).GetRawText().ShouldBe(expected: published);
     }
 
     /// <summary>Starts a plain session 2.5 u left of a completed structure at the tier and health.</summary>

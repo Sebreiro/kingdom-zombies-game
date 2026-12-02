@@ -330,8 +330,9 @@ public sealed class Phase07UpgradeTests
         RunCampSites.Structure ended = Phase07OrderTests.Structure(session: session, id: RightWall);
         (ended.CompletedTier, ended.LastCompletedTier, ended.Order).ShouldBe(expected: (0, 1, null));
         Phase07OrderTests.Defense(session: session, id: RightWall).ShouldNotBeNull().Living.ShouldBeFalse();
-        Phase07OrderTests.Row(session: session, id: RightWall).GetRawText().ShouldBe(
-                expected: Phase07OrderTests.Row(session: session, id: RightWall).GetRawText());
+        string published = Phase07OrderTests.Row(session: session, id: RightWall).GetRawText();
+        Phase07OrderTests.RoundTrip(session: session);
+        Phase07OrderTests.Row(session: session, id: RightWall).GetRawText().ShouldBe(expected: published);
         Phase07OrderTests.Text(row: Phase07OrderTests.Row(session: session, id: RightWall), name: "State")
                 .ShouldBe(expected: "Destroyed");
     }
