@@ -681,7 +681,9 @@ function declaredNames(source) {
 
 const keywords = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'await', 'async',
   'new', 'super', 'import', 'delete', 'void', 'in', 'of', 'do', 'else', 'try', 'finally', 'throw', 'case']);
-const renderedDrivers = [soloFile];
+const lanRenderedFile = path.join(__dirname, 'phase07-lan.cjs');
+const lanRendered = () => require(lanRenderedFile);
+const renderedDrivers = [soloFile, lanRenderedFile];
 
 test('RenderedDrivers_AllCases_ReferenceDefinedHelpers', async t => {
   const exported = new Set(Object.keys(rendered));
@@ -725,6 +727,11 @@ test('RenderedDrivers_AllCases_ReferenceDefinedHelpers', async t => {
 
 test('RenderedPictures_UseSettledActionRowWrapper', () => {
   const source = fs.readFileSync(soloFile, 'utf8');
+  const lanSource = fs.readFileSync(lanRenderedFile, 'utf8');
+  assert.equal(lanSource.match(/run\.picture\(/g), null, 'the LAN driver takes pictures only through the solo shot');
+  assert.equal(stripped(lanSource).match(/\bpicture\(/g), null, 'no other LAN picture call');
+  assert.match(lanSource, /const \{[^}]*\bshot\b[^}]*\} = solo\.helpers;/);
+  assert(lanSource.match(/\bshot\(state, /g).length >= 6, 'LAN images go through the settled wrapper');
   assert.equal(source.match(/run\.picture\(/g).length, 1, 'only the settled wrapper calls run.picture');
   assert.match(source,
     /const shot = [^;]*run\.picture\([^;]*run\.settledView\(draw\)[^;]*actionRowUncovered\(draw\)[^;]*predicate\(row, draw\)/s);
@@ -808,5 +815,101 @@ test('EmptyPoint_InsideSurface_AvoidsControls', async t => {
   await t.test('a Surface covered at every grid point throws', () => {
     const cover = placedAt('CampWindow/CampPanels/Cover', 'Cover', 0, 0, 1280, 720);
     assert.throws(() => emptyPoint({controls: [cover]}, Surface), /CAMP_PRECONDITION empty point/);
+  });
+});
+
+// The rendered LAN driver (07-28 Task 4): a host and one guest (06-CONTEXT D-49), planned four-player variants.
+const lanBase = ['purchase', 'sales', 'sites'].map(name => 'phase07.lan.' + name);
+const lanVariants = lanBase.map(id => id + '.four-player');
+
+test('LanRenderedDriver_CasesAndVariants_FollowCatalogOrder', () => {
+  const driver = lanRendered();
+  const catalog = loadCatalog(repository);
+  assert.deepEqual(select(catalog, {mode: 'group', value: 'phase07.lan'}).selected.map(row => row.id), lanBase);
+  assert.deepEqual(runGroupIds('phase07.lan'), lanBase);
+  assert.deepEqual(runGroupIds('phase07.lan.four-player'), lanVariants);
+  assert.deepEqual(Object.keys(driver.cases), [...lanBase, ...lanVariants]);
+  const {rolesFor} = driver.helpers;
+  assert.deepEqual(rolesFor(lanBase), ['host', 'guest-1']);
+  assert.deepEqual(rolesFor(['phase07.lan.sites']), ['host', 'guest-1']);
+  assert.deepEqual(rolesFor(lanVariants), ['host', 'guest-1', 'guest-2', 'guest-3']);
+  assert.throws(() => rolesFor([lanBase[0], lanVariants[1]]), /four-player/);
+  assert.throws(() => rolesFor([]), /four-player/);
+  for (const name of ['open', 'reset', 'close', 'budgetMs']) assert.equal(typeof driver[name], 'function', name);
+  assert.equal(driver.reset, rendered.reset);
+  assert.equal(driver.close, rendered.close);
+});
+
+test('Contest_RestingDraw_DecidesSentOrCorrected', async t => {
+  const {contest} = lanRendered().helpers;
+  const base = {winner: 'host', loser: 'guest-1', price: 12, before: {host: 100, 'guest-1': 100},
+    after: {host: 88, 'guest-1': 100}, accepted: ['host'], denials: ['FiresideFull', 'StaleQuote']};
+  await t.test('a sent losing request is judged by its denial', () => {
+    assert.deepEqual(contest({...base, sent: true, receipt: 'FiresideFull'}),
+      {winner: 'host', loser: 'guest-1', price: 12, path: 'denied', receipt: 'FiresideFull'});
+  });
+  await t.test('an unsent losing request is judged by its corrected view', () => {
+    assert.equal(contest({...base, sent: false, receipt: null, corrected: true}).path, 'corrected');
+  });
+  const failures = [
+    ['two winners', {accepted: ['host', 'guest-1']}, /CAMP_CONTEST 2 winners/],
+    ['no winner', {accepted: []}, /CAMP_CONTEST 0 winners/],
+    ['another winner than the judged one', {accepted: ['guest-1']}, /CAMP_CONTEST winner/],
+    ['a charged loser', {after: {host: 88, 'guest-1': 88}}, /CAMP_CONTEST loser guest-1 charged 12/],
+    ['a wrong price', {after: {host: 90, 'guest-1': 100}}, /CAMP_CONTEST winner host charged 10/],
+    ['a sent loser without a denial', {sent: true, receipt: null}, /CAMP_CONTEST denial/],
+    ['a sent loser accepted', {sent: true, receipt: 'Accepted'}, /CAMP_CONTEST denial/],
+    ['an unsent loser left uncorrected', {sent: false, receipt: null, corrected: false}, /CAMP_CONTEST uncorrected/],
+  ];
+  for (const [name, change, message] of failures) {
+    await t.test(name + ' is rejected', () => {
+      assert.throws(() => contest({...base, sent: true, receipt: 'FiresideFull', ...change}), message);
+    });
+  }
+});
+
+test('CampPrivacy_PrivateFields_Rejected', async t => {
+  const {campPrivacy} = lanRendered().helpers;
+  const row = (world, camp, epoch = 3) => ({frame: 1, phase06: {epoch, World: world, Views: camp ? {camp} : {}}});
+  const world = (extra = {}) => ({Elapsed: 1, Sites: [{Id: 'left.wall.1', Health: 250}], Actors: [{Id: 'survivor-01',
+    Equipment: [{Slot: 'backpack', DefinitionId: 'IT-23'}]}], ...extra});
+  await t.test('a public world without private members and the frame\'s own camp view pass', () => {
+    assert.equal(campPrivacy([row(world(), {Epoch: 3, Header: {StashMoney: 400, Foods: []}}), row(world(), null)]), 2);
+    assert.equal(campPrivacy([{input: row(world(), {Epoch: 3, Header: {}})}]), 1);
+  });
+  for (const field of ['Stamp', 'StashMoney', 'Foods', 'ItemId', 'Quick']) {
+    await t.test('a public ' + field + ' is rejected', () => {
+      const leaked = world();
+      leaked.Actors[0].Equipment[0][field] = 1;
+      assert.throws(() => campPrivacy([row(leaked, null)]), new RegExp('CAMP_PRIVACY ' + field));
+    });
+  }
+  await t.test('a camp view of another epoch is rejected', () => {
+    assert.throws(() => campPrivacy([row(world(), {Epoch: 2, Header: {}})]), /CAMP_PRIVACY camp/);
+  });
+});
+
+test('LanRenderedBudget_SumsSelectedCaseAllowances', async t => {
+  const driver = lanRendered();
+  const {caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs} = driver.helpers;
+  await t.test('every case has its allowance', () => {
+    assert.deepEqual(Object.keys(caseAllowanceMs), [...lanBase, ...lanVariants]);
+    assert.deepEqual([sessionAllowanceMs, resetAllowanceMs], [180_000, 30_000]);
+    for (const id of lanBase) assert(caseAllowanceMs[id] >= 360_000, id);
+    for (const id of lanVariants) assert.equal(caseAllowanceMs[id], 480_000, id);
+  });
+  await t.test('each selection sums its allowances and resets under 60 minutes', () => {
+    for (const ids of [lanBase, lanVariants, [lanBase[1]]]) {
+      const budget = driver.budgetMs(ids);
+      assert.equal(budget, sessionAllowanceMs + ids.reduce((total, id) => total + caseAllowanceMs[id]
+        + resetAllowanceMs, 0));
+      assert(budget <= maximumBudgetMs, ids.join());
+      assert.equal(groupLimit(driver, ids), budget + limitMarginMs);
+    }
+  });
+  await t.test('an unknown or empty selection is rejected', () => {
+    assert.throws(() => driver.budgetMs([]), /RENDERED_BUDGET_SELECTION/);
+    assert.throws(() => driver.budgetMs(['phase07.solo.window']), /RENDERED_BUDGET_CASE/);
+    assert.throws(() => driver.budgetMs(['phase07.lan.unknown']), /RENDERED_BUDGET_CASE/);
   });
 });

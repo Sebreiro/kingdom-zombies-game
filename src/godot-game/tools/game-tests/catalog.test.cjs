@@ -485,6 +485,10 @@ test('Phase07Catalog_Requirements_CoverAllTwentyTwo', () => {
   assert.equal(owned.length, 22);
   const covered = [...new Set(phase07(catalog).flatMap(row => row.requirements))].sort();
   assert.deepEqual(covered, owned);
+  // The rendered rows (07-28) list contributing IDs inside the same 22-ID union.
+  const renderedRows = phase07(catalog).filter(row => row.tags.includes('rendered'));
+  assert(renderedRows.length > 0);
+  assert(renderedRows.every(row => row.requirements.every(id => owned.includes(id))), 'rendered IDs inside the union');
 });
 
 test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {
@@ -533,4 +537,92 @@ test('Phase07Catalog_Groups_DeclareRenderedGroups', () => {
     'phase07.lan.four-player']) {
     assert(declared.runGroups.includes(group), group);
   }
+  // 07-28: eight solo rows, three required LAN rows and their three planned four-player variants.
+  const catalog = loadCatalog(root);
+  const inRun = (group, status) => catalog.cases.filter(row => row.runGroup === group && row.status === status);
+  assert.equal(inRun('phase07.solo', 'required').length, 8);
+  assert.equal(inRun('phase07.lan', 'required').length, 3);
+  assert.equal(inRun('phase07.lan.four-player', 'planned').length, 3);
+  assert.equal(catalog.cases.filter(row => row.runGroup === 'phase07.lan.four-player').length, 3);
+});
+
+// Phase 7 rendered rows (07-28): owner 7, tier 3, no phaseEnd (OQ5), one driver per run group, A-IDs only as
+// sourceIds, a host and one guest on the development PC (06-CONTEXT D-49).
+const renderedDrivers = {
+  'phase07.solo': 'src/godot-game/tests/scenarios/phase07-solo.cjs',
+  'phase07.lan': 'src/godot-game/tests/scenarios/phase07-lan.cjs'
+};
+const phase07Rendered = catalog => catalog.cases.filter(row => row.tags.includes('phase07')
+  && row.tags.includes('rendered'));
+
+test('Phase07Catalog_RenderedRows_MatchDriversAndContract', () => {
+  const catalog = loadCatalog(root);
+  const {groupLimit} = require('./scenario-group.cjs');
+  const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 7).map(([id]) => id);
+  const solo = require(path.join(root, renderedDrivers['phase07.solo']));
+  const lan = require(path.join(root, renderedDrivers['phase07.lan']));
+  const soloIds = ids(select(catalog, {mode: 'group', value: 'phase07.solo'}).selected);
+  const lanIds = ids(select(catalog, {mode: 'group', value: 'phase07.lan'}).selected);
+  assert.deepEqual(soloIds, Object.keys(solo.cases));
+  assert.deepEqual(lanIds, Object.keys(lan.cases).slice(0, 3));
+  assert.deepEqual(Object.keys(lan.cases).slice(3), lanIds.map(id => id + '.four-player'));
+  const required = phase07Rendered(catalog).filter(row => row.status === 'required');
+  assert.deepEqual(ids(required), [...soloIds, ...lanIds]);
+  for (const row of required) {
+    assert.deepEqual([row.owner, row.adapter, row.tier, row.needsGameWindow, row.importance],
+      [7, 'scenario', 3, true, 'High'], row.id);
+    assert(typeof row.freshProcessReason === 'string' && row.freshProcessReason.length > 20, row.id);
+    assert.deepEqual(row.tags, ['phase07', 'rendered'], row.id);
+    assert.equal(row.phaseEnd, undefined, row.id + ' carries no phaseEnd (OQ5)');
+    assert.equal(row.procedure, phase07Procedure, row.id);
+    assert.equal(row.driver, renderedDrivers[row.runGroup], row.id);
+    assert(row.sourceIds.length > 0 && row.sourceIds.every(id => /^A-\d\d$/.test(id) && catalog.sources.has(id)), row.id);
+    assert(row.requirements.length > 0 && row.requirements.every(id => owned.includes(id)), row.id);
+    assert(!/A-\d\d/.test(row.id), row.id);
+    assert.deepEqual(row.roles, row.runGroup === 'phase07.solo' ? ['solo'] : ['host', 'guest-1'], row.id);
+  }
+  assert.equal(groupLimit(solo, soloIds), solo.budgetMs(soloIds) + 5 * 60_000);
+  assert.equal(groupLimit(lan, lanIds), lan.budgetMs(lanIds) + 5 * 60_000);
+  assert(solo.budgetMs(soloIds) <= 55 * 60_000, 'the eight solo rows fit 55 minutes');
+});
+
+test('Phase07Catalog_RenderedLan_HostAndOneGuestOnly', () => {
+  const catalog = loadCatalog(root);
+  const lan = catalog.cases.filter(row => row.group === 'phase07.lan');
+  const required = lan.filter(row => row.status === 'required');
+  const variants = lan.filter(row => row.status === 'planned');
+  assert.equal(required.length, 3);
+  for (const row of required) {
+    assert.deepEqual(row.roles, ['host', 'guest-1'], row.id);
+    assert(!row.runGroup.endsWith('.four-player') && row.variantOf === undefined && !row.id.endsWith('.four-player'),
+      row.id);
+  }
+  assert.deepEqual(ids(variants), ids(required).map(id => id + '.four-player'));
+  for (const row of variants) {
+    assert.deepEqual([row.owner, row.status, row.runGroup, row.variantOf, row.tier],
+      [11, 'planned', 'phase07.lan.four-player', row.id.replace(/\.four-player$/, ''), 3], row.id);
+    assert.deepEqual(row.roles, ['host', 'guest-1', 'guest-2', 'guest-3'], row.id);
+    assert.equal(row.phaseEnd, undefined, row.id);
+    assert(/D-49/.test(row.rationale), row.id);
+    assert.throws(() => select(catalog, {mode: 'case', value: row.id}), /SELECTION_PLANNED/);
+    assert(!select(catalog, {mode: 'full'}).selected.some(item => item.id === row.id), row.id);
+  }
+  const phaseEnd = select(catalog, {mode: 'phase-end', value: 7, changes: []}).selected;
+  assert(!phaseEnd.some(row => row.owner === 11), 'the Phase 7 phase end selects no owner-11 row');
+});
+
+test('Phase07Catalog_RenderedSelection_OwnerAndImpact', () => {
+  const catalog = loadCatalog(root);
+  const required = ids(phase07Rendered(catalog).filter(row => row.status === 'required'));
+  assert.equal(required.length, 11);
+  const pick = (phase, changes) => select(catalog, {mode: 'phase-end', value: phase, changes}).selected
+    .filter(row => required.includes(row.id));
+  const due = pick(7, []);
+  assert.deepEqual(ids(due), required);
+  assert(due.every(row => row.reason === 'due in this phase'), due.map(row => row.reason).join());
+  const affected = pick(8, ['src/godot-game/game/foundation/FoundationCampWindow.cs']);
+  assert.deepEqual(ids(affected), required);
+  assert(affected.every(row => row.reason === 'affected by phase07'), affected.map(row => row.reason).join());
+  // OQ5: without a phaseEnd baseline, a later phase end that touches no Phase 7 input runs none of them.
+  assert.deepEqual(pick(8, []), []);
 });
