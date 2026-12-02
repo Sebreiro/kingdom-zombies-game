@@ -471,3 +471,283 @@ test('RaceJudge_OneWinnerOneCharge_Accepted', () => {
     {'guest-2': 0, 'guest-3': 0}, {'guest-2': 0, 'guest-3': 0}).winner, 'guest-3');
   return concurrently([async () => 1, async () => 2]).then(values => assert.deepEqual(values, [1, 2]));
 });
+
+// Window-free self-tests of the Phase 7 rendered drivers (07-28): camp layers in the shared settled view, the HUD
+// action row, the UA-2 header, TXT-01 copy, the hint budget, catalog order, helper references, pictures and budgets.
+const Module = require('node:module');
+const rendered = require('./phase06-rendered.cjs');
+const solo = require('./phase07-solo.cjs');
+const soloFile = path.join(__dirname, 'phase07-solo.cjs');
+const {groupLimit, limitMarginMs} = require('../../tools/game-tests/scenario-group.cjs');
+
+const fullScreen = {left: 0, top: 0, right: 1280, bottom: 720};
+const surfaceBounds = {left: 24, top: 112, right: 1256, bottom: 640};
+const siteBounds = {left: 808, top: 112, right: 1256, bottom: 640};
+// A control placed by its rect edges, as FoundationDrawObserver reports it (center and size).
+const placedAt = (pathName, text, left, top, right, bottom, extra = {}) => ({path: pathName, text,
+  x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top, visible: true,
+  disabled: false, focused: false, clipped: false, interactive: false, bounds: null, tooltip: '', ...extra});
+const pressable = (pathName, text, left, top, right, bottom, bounds = surfaceBounds) => placedAt(pathName, text, left,
+  top, right, bottom, {interactive: true, bounds});
+const actionTiles = () => [placedAt('RunHud/Actions/Slot1/Value', 'Empty', 40, 656, 120, 688),
+  pressable('RunHud/Actions/OpenInventory', 'Inventory', 1100, 652, 1250, 692, fullScreen)];
+// The UA-2 header of one family: Close camp ends at 1 248 and the last tab 8 px before it, tops 116, bottoms 156.
+const headerOf = family => [pressable(family + 'CampTab_Stash', 'Stash', 700, 116, 780, 156),
+  pressable(family + 'CampTab_People', 'People', 788, 116, 868, 156),
+  pressable(family + 'CampTab_Food', 'Food sales', 876, 116, 986, 156),
+  pressable(family + 'CampTab_Main', 'Main building', 994, 116, 1124, 156),
+  pressable(family + 'CloseCamp', 'Close camp', 1132, 116, 1248, 156)];
+const campFamily = 'CampWindow/CampPanels/';
+const stashFamily = 'InventoryWorkspace/InventoryPanels/';
+const campDraw = (extra = []) => ({input: {inventoryOpen: false, hud: {Health: 100}, campWindow: {Open: true,
+  Tab: 'People', Pending: false}}, controls: [...actionTiles(), ...headerOf(campFamily),
+  placedAt(campFamily + 'CampContent/Header', 'Buy recruit · 12 money', 40, 170, 400, 200), ...extra]});
+
+test('RenderedSettledView_CampLayers_Judged', async t => {
+  await t.test('a settled camp window, site panel and cue draw is accepted', () => {
+    const draw = campDraw([pressable('SitePanel/SitePanels/CloseSite', 'Close site', 1120, 116, 1248, 156, siteBounds),
+      placedAt('CampCues/Cue_Work_left_wall_1/Label', 'Wall · 62.5 / 250', 300, 400, 460, 420)]);
+    assert.equal(rendered.settledView(draw), true);
+  });
+  const variants = [
+    ['a clipped CampWindow label', draw => { draw.controls.find(entry => entry.path.endsWith('/Header')).clipped = true; }],
+    ['a SitePanel button outside its reported bounds', draw => draw.controls.push(
+      pressable('SitePanel/SitePanels/CloseSite', 'Close site', 760, 116, 900, 156, siteBounds))],
+    ['two overlapping CampWindow/CampPanels buttons', draw => draw.controls.push(
+      pressable(campFamily + 'Extra', 'Extra', 1100, 116, 1200, 156))],
+    ['a clipped CampCues label', draw => draw.controls.push(placedAt('CampCues/Cue_Danger_survivor_09/Label',
+      'Danger', 300, 400, 460, 420, {clipped: true}))],
+    ['the camp.pending.opening text', draw => draw.controls.push(placedAt(campFamily + 'CampContent/CampPending',
+      rendered.copy('camp.pending.opening'), 40, 112, 1240, 160))],
+  ];
+  for (const [name, spoil] of variants) {
+    await t.test(name + ' is rejected and accepted once fixed', () => {
+      const draw = campDraw();
+      spoil(draw);
+      assert.equal(rendered.settledView(draw), false, name);
+      assert.equal(rendered.settledView(campDraw()), true, name + ' fixed');
+    });
+  }
+});
+
+test('ActionRow_CoveredOrClipped_Rejected', async t => {
+  const {actionRowUncovered} = solo.helpers;
+  await t.test('visible unclipped tiles inside the band with nothing over them are accepted', () => {
+    assert.equal(actionRowUncovered(campDraw()), true);
+  });
+  await t.test('a clipped tile or a tile outside the band is rejected', () => {
+    const clipped = campDraw();
+    clipped.controls.find(entry => entry.path === 'RunHud/Actions/Slot1/Value').clipped = true;
+    const outside = campDraw();
+    Object.assign(outside.controls.find(entry => entry.path === 'RunHud/Actions/Slot1/Value'), {y: 620});
+    assert.equal(actionRowUncovered(clipped), false);
+    assert.equal(actionRowUncovered(outside), false);
+  });
+  await t.test('a camp window, site panel, workspace or cue control over y 648-696 is rejected', () => {
+    for (const layer of [campFamily + 'CampContent/Low', 'SitePanel/SitePanels/Low', stashFamily + 'Low',
+      'CampCues/Cue_Work_main/Label']) {
+      const covered = campDraw([placedAt(layer, 'Low', 300, 630, 500, 650)]);
+      assert.equal(actionRowUncovered(covered), false, layer);
+      const touching = campDraw([placedAt(layer, 'Low', 300, 610, 500, 648.5)]);
+      assert.equal(actionRowUncovered(touching), true, layer + ' within half a pixel');
+    }
+  });
+  await t.test('a draw without a HUD is not judged', () => {
+    const dead = campDraw([placedAt(campFamily + 'CampContent/Low', 'Low', 300, 630, 500, 700)]);
+    delete dead.input.hud;
+    assert.equal(actionRowUncovered(dead), true);
+  });
+});
+
+test('CampHeader_Geometry_MatchesUa2', async t => {
+  const {campHeader, sameHeader} = solo.helpers;
+  const draw = family => ({input: {}, controls: headerOf(family)});
+  await t.test('both tab path families give the UA-2 rects', () => {
+    const camp = campHeader(draw(campFamily));
+    const stash = campHeader(draw(stashFamily));
+    assert.deepEqual([camp.family, stash.family], [campFamily, stashFamily]);
+    assert.deepEqual(Object.keys(camp.tabs), ['Stash', 'People', 'Food', 'Main']);
+    assert.deepEqual([camp.close.right, camp.tabs.Main.right, camp.close.top], [1248, 1124, 116]);
+    assert.equal(sameHeader(camp, stash), true);
+  });
+  await t.test('a moved Close camp, overlapping tabs or a low tab fail', () => {
+    const spoil = change => {
+      const shown = draw(campFamily);
+      change(shown.controls);
+      return campHeader(shown);
+    };
+    assert.equal(spoil(controls => Object.assign(controls[4], {x: 1192})), null, 'Close camp ending at 1 250');
+    assert.equal(spoil(controls => Object.assign(controls[1], {x: 760})), null, 'two overlapping tabs');
+    assert.equal(spoil(controls => Object.assign(controls[2], {y: 140})), null, 'a tab top at 120');
+  });
+  await t.test('sameHeader holds within half a pixel', () => {
+    const base = campHeader(draw(campFamily));
+    const moved = by => {
+      const shown = draw(campFamily);
+      shown.controls[0].x += by;
+      return campHeader(shown);
+    };
+    assert.equal(sameHeader(base, moved(0.4)), true);
+    assert.equal(sameHeader(base, moved(0.6)), false);
+    assert.equal(sameHeader(base, null), false);
+  });
+});
+
+test('CampCopy_CatalogRows_Formatted', async t => {
+  const rows = new Map(JSON.parse(fs.readFileSync(path.join(repository, 'src/godot-game/game/content/text/en.json'),
+    'utf8')).rows.map(row => [row.id, row]));
+  await t.test('a plain row equals its TXT-01 text', () => {
+    assert.equal(rendered.copy('camp.hint.main'), rows.get('camp.hint.main').text);
+    assert.equal(rendered.copy('camp.pending.opening'), rows.get('camp.pending.opening').text);
+  });
+  await t.test('placeholders take their typed values as FoundationCampCopy formats them', () => {
+    assert.equal(rendered.copy('camp.hint.site', {site: 'Left wall 1'}), 'Left wall 1 in reach (E).');
+    assert.equal(rendered.copy('camp.site.health', {current: 62.5, maximum: 250}), 'Health 62.5 / 250');
+    assert.equal(rendered.copy('camp.site.health', {current: 183.339, maximum: 0.29}), 'Health 183.33 / 0.29');
+    assert.equal(rendered.copy('camp.clock.day', {day: 1, remaining: 25_001}), 'Day 1 · Night in 0:26');
+    assert.equal(rendered.copy('camp.clock.day', {day: 2, remaining: 90_000}), 'Day 2 · Night in 1:30');
+    assert.equal(rendered.copy('camp.food.stale', {count: 7, food: 'Meat.'}), 'Sale not completed: the stash now has '
+      + '7 × Meat. No food or money moved. Check the new quote and press Sell again.');
+  });
+  await t.test('a plural row picks its form by count', () => {
+    assert.deepEqual([0, 1, 5].map(count => rendered.copy('count.items', {count})), ['0 items', '1 item', '5 items']);
+    assert.equal(rendered.copy('camp.food.invalid', {count: 10}), 'Enter a whole number from 1 to 10.');
+  });
+  await t.test('an unknown id, a missing or mistyped value is rejected', () => {
+    assert.throws(() => rendered.copy('camp.unknown'), /CAMP_COPY camp\.unknown/);
+    assert.throws(() => rendered.copy('camp.hint.site'), /CAMP_COPY camp\.hint\.site/);
+    assert.throws(() => rendered.copy('camp.people.recruit', {price: -1}), /CAMP_COPY camp\.people\.recruit/);
+    assert.throws(() => rendered.copy('camp.hint.main', {site: 'x'}), /CAMP_COPY camp\.hint\.main/);
+  });
+});
+
+test('HintFits_FourLineBudget_Judged', async t => {
+  const {hintFits, HintBudgetPx} = solo.helpers;
+  const main = rendered.copy('camp.hint.main');
+  const hint = (text, height, extra = {}) => ({input: {}, controls: [placedAt('Hint', text, 24, 24, 600, 24 + height,
+    extra)]});
+  const four = 'A/D move · Space jump · E interact · I inventory\n' + main + ' Safe to rest.';
+  await t.test('the host and solo line and the guest line fit at 97 px', () => {
+    assert.equal(HintBudgetPx, 97);
+    assert.equal(hintFits(hint(four, 97), main), true);
+    assert.equal(hintFits(hint('A/D move\nConnected\n' + main, 72), main), true);
+  });
+  await t.test('97.6 px, a clipped hint or an absent text fail', () => {
+    assert.equal(hintFits(hint(four, 97.6), main), false);
+    assert.equal(hintFits(hint(four, 72, {clipped: true}), main), false);
+    assert.equal(hintFits(hint('A/D move\nShared stash in reach. Safe to rest.', 72), main), false);
+    assert.equal(hintFits(hint('A/D move\nNot the ' + main, 72), main), false);
+    assert.equal(hintFits({input: {}, controls: []}, main), false);
+  });
+});
+
+test('SoloRenderedDriver_Cases_FollowCatalogOrder', () => {
+  const expected = select(loadCatalog(repository), {mode: 'group', value: 'phase07.solo'}).selected.map(row => row.id);
+  assert.deepEqual(expected, runGroupIds('phase07.solo'));
+  assert.deepEqual(Object.keys(solo.cases), expected);
+  for (const name of ['open', 'reset', 'close', 'budgetMs']) assert.equal(typeof solo[name], 'function', name);
+  assert.equal(solo.reset, rendered.reset);
+  assert.equal(solo.close, rendered.close);
+});
+
+function loadWith(file, stubs) {
+  const loaded = new Module(file, module);
+  loaded.filename = file;
+  loaded.paths = Module._nodeModulePaths(path.dirname(file));
+  const original = loaded.require.bind(loaded);
+  loaded.require = id => stubs[id] ?? original(id);
+  loaded._compile(fs.readFileSync(file, 'utf8'), file);
+  return loaded.exports;
+}
+
+function declaredNames(source) {
+  const names = new Set();
+  const add = text => text.split(',').map(part => part.split(':').pop().split('=')[0].replace(/[{}[\]().]/g, '').trim())
+    .filter(Boolean).forEach(name => names.add(name));
+  for (const [, name] of source.matchAll(/\b(?:function\s*\*?\s*|(?:const|let|var)\s+)([A-Za-z_$][\w$]*)/g)) names.add(name);
+  for (const [, list] of source.matchAll(/\b(?:const|let|var)\s*\{([^}]*)\}\s*=/g)) add(list);
+  for (const [, list] of source.matchAll(/\blet\s+([\w$\s,]+);/g)) add(list);
+  for (const [, name] of source.matchAll(/,\s*([A-Za-z_$][\w$]*)\s*=(?![=>])/g)) names.add(name);
+  for (const [, list] of source.matchAll(/function\s*[\w$]*\s*\(([^)]*)\)/g)) add(list);
+  for (const [, list] of source.matchAll(/\(([^()]*)\)\s*=>/g)) add(list);
+  for (const [, name] of source.matchAll(/([A-Za-z_$][\w$]*)\s*=>/g)) names.add(name);
+  for (const [, name] of source.matchAll(/catch\s*\(\s*([\w$]+)\s*\)/g)) names.add(name);
+  return names;
+}
+
+const keywords = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'await', 'async',
+  'new', 'super', 'import', 'delete', 'void', 'in', 'of', 'do', 'else', 'try', 'finally', 'throw', 'case']);
+const renderedDrivers = [soloFile];
+
+test('RenderedDrivers_AllCases_ReferenceDefinedHelpers', async t => {
+  const exported = new Set(Object.keys(rendered));
+  for (const file of renderedDrivers) {
+    const name = path.basename(file);
+    const source = stripped(fs.readFileSync(file, 'utf8'));
+    await t.test(name + ': every free call names a declared helper', () => {
+      const declared = declaredNames(source);
+      const called = [...source.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/g)].map(match => match[1])
+        .filter(entry => !keywords.has(entry));
+      assert.deepEqual([...new Set(called)].filter(entry => !declared.has(entry) && !(entry in globalThis)
+        && entry !== 'require'), [], name + ' calls undefined helpers');
+    });
+    await t.test(name + ': every run member and destructured helper is a rendered export', () => {
+      const members = [...source.matchAll(/(?<![\w$.])run\.([A-Za-z_$][\w$]*)/g)].map(match => match[1]);
+      const list = source.match(/const\s*\{([^}]*)\}\s*=\s*run\s*;/)?.[1] ?? '';
+      const unpacked = list.split(',').map(entry => entry.trim()).filter(Boolean);
+      assert.deepEqual([...new Set([...members, ...unpacked])].filter(entry => !exported.has(entry)), []);
+    });
+    await t.test(name + ': every case reaches a rendered export and stops at the first wait', async () => {
+      const calls = [];
+      const stop = new Error('STUB_WAIT');
+      const pure = new Set(['named', 'title', 'within', 'actor', 'own', 'nearby', 'external', 'item', 'motionInterval',
+        'settledView', 'copy']);
+      const stub = Object.fromEntries([...exported].map(entry => [entry, typeof rendered[entry] !== 'function'
+        ? rendered[entry] : (...args) => {
+          calls.push(entry);
+          return pure.has(entry) ? rendered[entry](...args) : Promise.reject(stop);
+        }]));
+      const driver = loadWith(file, {'./phase06-rendered.cjs': stub});
+      assert(Object.keys(driver.cases).length > 0, name);
+      for (const [id, invoke] of Object.entries(driver.cases)) {
+        calls.length = 0;
+        const state = {peers: [{role: 'solo'}, {role: 'guest-1'}], input: {records: []}};
+        await assert.rejects(invoke(state, {}), error => error === stop, id);
+        assert(calls.length > 0 && calls.every(entry => exported.has(entry)), id + ' ' + calls.join(','));
+      }
+    });
+  }
+});
+
+test('RenderedPictures_UseSettledActionRowWrapper', () => {
+  const source = fs.readFileSync(soloFile, 'utf8');
+  assert.equal(source.match(/run\.picture\(/g).length, 1, 'only the settled wrapper calls run.picture');
+  assert.match(source,
+    /const shot = [^;]*run\.picture\([^;]*run\.settledView\(draw\)[^;]*actionRowUncovered\(draw\)[^;]*predicate\(row, draw\)/s);
+  assert.equal(stripped(source).match(/\bpicture\(/g).length, 1, 'no other picture call');
+  assert(source.match(/await shot\(/g).length >= 5, 'the solo images go through the settled wrapper');
+  for (const label of ['window-stash', 'window-bag', 'window-people', 'window-food', 'window-main',
+    'window-night-warning']) assert(source.includes("'" + label + "'"), label);
+});
+
+test('SoloRenderedBudget_SumsSelectedCaseAllowances', async t => {
+  const ids = runGroupIds('phase07.solo');
+  const {caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs} = solo.helpers;
+  await t.test('every catalog case has an allowance of at least 120 000 ms', () => {
+    assert.deepEqual(Object.keys(caseAllowanceMs), ids);
+    for (const id of ids) assert(caseAllowanceMs[id] >= 120_000, id);
+    assert.deepEqual([sessionAllowanceMs, resetAllowanceMs], [120_000, 20_000]);
+  });
+  await t.test('the budget is the session plus each selected allowance and reset, under 55 minutes', () => {
+    assert.equal(solo.budgetMs(ids), sessionAllowanceMs
+      + ids.reduce((total, id) => total + caseAllowanceMs[id] + resetAllowanceMs, 0));
+    assert(solo.budgetMs(ids) <= 55 * 60_000);
+    assert.equal(solo.budgetMs(['phase07.solo.window']), 380_000);
+    assert.equal(groupLimit(solo, ids), solo.budgetMs(ids) + limitMarginMs);
+  });
+  await t.test('an unknown or empty selection is rejected', () => {
+    assert.throws(() => solo.budgetMs([]), /RENDERED_BUDGET_SELECTION/);
+    assert.throws(() => solo.budgetMs(['phase07.solo.unknown']), /RENDERED_BUDGET_CASE/);
+    assert.throws(() => solo.budgetMs(['phase07.headless.clock']), /RENDERED_BUDGET_CASE/);
+  });
+});

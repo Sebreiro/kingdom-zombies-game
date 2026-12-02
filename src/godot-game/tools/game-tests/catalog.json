@@ -1654,6 +1654,53 @@
         "owned process and terminal records"
       ],
       "phaseEnd": true
+    },
+    {
+      "id": "phase07.solo.window",
+      "adapter": "scenario",
+      "group": "phase07.solo",
+      "runGroup": "phase07.solo",
+      "order": 1,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Open the camp window at the main building and keep the HUD action row clear",
+      "requirements": [
+        "ECON-01",
+        "ECON-02",
+        "NPC-01"
+      ],
+      "sourceIds": [
+        "A-24",
+        "A-29"
+      ],
+      "importance": "High",
+      "rationale": "A camp window that covers the HUD action row, leaks world input or loses bag state blocks play at the main building.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "setup": "Start the camp fixture with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Read the main-building hint and press E; on Stash take berries, assign them to quick slot 1, open the equipped bag and right-click one of its items.",
+        "Hold D for 500 ms, click an empty Surface point, tap 1 and E, then press Escape three times.",
+        "Press E, activate People, Food sales, Main building and Stash, reopen the bag, step to 25 s before nightfall on People, press I and tap 1."
+      ],
+      "expected": "The hint fits its 97 px budget; E opens on Stash with focus on the active tab; the header, Stash layout, clamps and capture follow UA-2, D-03 and D-04; Escape closes the item menu, the bag and the window without the menu; the night warning and clock stay visible; Open inventory shows the close-camp-first reason until I.",
+      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     }
   ],
   "impact": {

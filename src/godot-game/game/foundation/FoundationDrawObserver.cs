@@ -181,7 +181,7 @@ internal sealed class FoundationDrawObserver
 
         var remaining = new Stack<Node>();
         foreach (string layer in new[] { "RunHud", "InventoryWorkspace", "SpectatorCard", "DamageTint",
-                "ControlTransferred" })
+                "ControlTransferred", "CampWindow", "SitePanel", "CampCues" })
         {
             if (_root.GetNodeOrNull<Control>(path: layer) is { } present)
             {
@@ -231,6 +231,7 @@ internal sealed class FoundationDrawObserver
             popupVisible = control is OptionButton popup ? popup.GetPopup().Visible : false,
             popupFocusedIndex = control is OptionButton highlight ? highlight.GetPopup().GetFocusedItem() : -1,
             focused = control.HasFocus(), disabled = control is BaseButton { Disabled: true },
+            tooltip = control.TooltipText,
             interactive = Interactive(node: control), text, clipped, bounds = enclosure is { } region
                     ? new { left = region.Position.X, top = region.Position.Y, right = region.End.X,
                         bottom = region.End.Y } : null });

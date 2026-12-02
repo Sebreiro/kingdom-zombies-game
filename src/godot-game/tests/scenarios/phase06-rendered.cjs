@@ -19,11 +19,58 @@ const own = native.own;
 const nearby = native.nearby;
 const external = native.external;
 const item = native.item;
-// Copy the workspace shows while an authorized view is still being installed.
-const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…']);
-// Every observed run text (FoundationDrawObserver): the HUD, workspace, spectator card and transfer notice layers,
-// the world help and each roster row.
-const textLayers = /^(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred)(?:\/|$)|Hint$|Roster\/[^/]+$)/;
+
+// The TXT-01 rows (07-03), read once: production loads only this catalog (D-23).
+let copyRows = null;
+const textRows = () => copyRows ??= new Map(JSON.parse(fs.readFileSync(path.join(__dirname,
+  '../../game/content/text/en.json'), 'utf8')).rows.map(row => [row.id, row]));
+
+// FoundationCampCopy.Value: integers in invariant digits, nonnegative numbers truncated to hundredths ("0.##"), a
+// countdown as m:ss rounded up to the next second, and text as given. Anything else is not a value of that type.
+function copyValue(id, type, value) {
+  if (type === 'text' && typeof value === 'string') return value;
+  if (type === 'integer' && Number.isSafeInteger(value) && value >= 0) return String(value);
+  if (type === 'nonnegative-number' && Number.isFinite(value) && value >= 0) {
+    const [whole, fraction = ''] = Number(value.toPrecision(15)).toFixed(8).split('.');
+    const kept = fraction.slice(0, 2).replace(/0+$/, '');
+    return kept ? whole + '.' + kept : whole;
+  }
+  if (type === 'countdown' && Number.isSafeInteger(value) && value >= 0) {
+    const seconds = Math.floor(value / 1000) + (value % 1000 === 0 ? 0 : 1);
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  }
+  throw new Error('CAMP_COPY ' + id);
+}
+
+// The production text of a TXT-01 row as FoundationCampCopy.Format writes it: a row with plural forms picks zero for
+// a count of 0, one for 1 and other otherwise; each {name} takes its typed value, and a value ending with a full stop
+// absorbs the template's following full stop (FoundationCampCopy.Substitute). An unknown id, a missing or mistyped
+// value, or a value for no placeholder throws CAMP_COPY <id>.
+function copy(id, values = {}) {
+  const row = textRows().get(id);
+  if (!row) throw new Error('CAMP_COPY ' + id);
+  const types = row.placeholders ?? {};
+  if (Object.keys(values).some(name => !Object.hasOwn(types, name))) throw new Error('CAMP_COPY ' + id);
+  const shown = Object.fromEntries(Object.entries(types).map(([name, type]) => {
+    if (!Object.hasOwn(values, name)) throw new Error('CAMP_COPY ' + id);
+    return [name, copyValue(id, type, values[name])];
+  }));
+  const count = values.count;
+  const template = !row.plural ? row.text : count === 0 && row.plural.zero !== undefined ? row.plural.zero
+    : count === 1 ? row.plural.one : row.plural.other;
+  return template.replace(/\{([A-Za-z]+)\}(\.?)/g, (token, name, stop) => {
+    if (!Object.hasOwn(shown, name)) throw new Error('CAMP_COPY ' + id);
+    return shown[name] + (stop && !shown[name].endsWith('.') ? stop : '');
+  });
+}
+
+// Copy the workspace shows while an authorized view is still being installed, and the camp window's opening line
+// before the current epoch's camp scope arrives (UIC-04).
+const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…', copy('camp.pending.opening')]);
+// Every observed run text (FoundationDrawObserver): the HUD, workspace, spectator card, transfer notice, camp window,
+// site panel and camp world cue layers, the world help and each roster row.
+const textLayers = new RegExp('^(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred|CampWindow|SitePanel'
+  + '|CampCues)(?:/|$)|Hint$|Roster/[^/]+$)');
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.
 const dragStart = 4;
 
@@ -388,6 +435,6 @@ async function drag(state, peer, from, to, held = async () => null) {
 
 module.exports = {open, close, reset, enter, join, menu, key, last, after, committed, focus, send, press, tap,
   pointer, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture, finish,
-  stash, bagWindow, drag, settledView, itemPress, pressMark, pressSince, explainPress, fixture: native.inject,
+  stash, bagWindow, drag, settledView, copy, itemPress, pressMark, pressSince, explainPress, fixture: native.inject,
   privacy: native.privacy, motionInterval: native.motionInterval, profileNames: native.profileNames};
 

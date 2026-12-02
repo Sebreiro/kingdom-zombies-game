@@ -475,7 +475,8 @@ test('Phase07Catalog_HeadlessRows_MatchDriversAndContract', () => {
     stored.push(...ids(rows));
   }
   assert.deepEqual(stored, phase07Rows);
-  assert.deepEqual(ids(phase07(catalog)), phase07Rows);
+  // The rendered rows (07-28) also carry the phase07 tag; this contract judges the headless ones.
+  assert.deepEqual(ids(phase07(catalog).filter(row => row.tags.includes('headless'))), phase07Rows);
 });
 
 test('Phase07Catalog_Requirements_CoverAllTwentyTwo', () => {
