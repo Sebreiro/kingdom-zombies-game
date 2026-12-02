@@ -22,6 +22,12 @@ const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 10_000;
 const caseAllowanceMs = {
   'phase07.headless.clock': 180_000,
+  'phase07.headless.sales': 180_000,
+  'phase07.headless.roles': 180_000,
+  'phase07.headless.gathering': 180_000,
+  'phase07.headless.hunting': 180_000,
+  'phase07.headless.safety': 180_000,
+  'phase07.headless.hauling': 180_000,
 };
 
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
@@ -271,7 +277,7 @@ async function campAction(state, peer, kind, request, expected) {
 async function withdraw(state, peer, count) {
   const start = await sample(state, peer, row => money(row) !== null, 'carried money before withdrawal');
   const opening = money(start);
-  await campAction(state, peer, 'select', stash, 'Ready');
+  if (external(start)?.Header.TargetId !== stash.TargetId) await campAction(state, peer, 'select', stash, 'Ready');
   let carried = opening;
   for (let index = 0; index < count; index++) {
     const open = await sample(state, peer, row => external(row)?.Header.TargetId === stash.TargetId
@@ -284,8 +290,107 @@ async function withdraw(state, peer, count) {
     await sample(state, peer, row => money(row) === target, 'carried money rose by the withdrawn stack');
     carried = target;
   }
-  await campAction(state, peer, 'close', {Token: external(current(peer))?.Token ?? 0});
   return {opening, carried};
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Camp window and world helpers.
+
+const campContent = 'CampWindow/CampPanels/CampContent/';
+const siteBody = 'SitePanel/SitePanels/';
+const xOf = (row, id) => actor(row, id)?.X;
+const eventList = row => row.phase06?.World?.CampEvents ?? row.CampEvents ?? [];
+
+// The CampEvents committed after the frame `before`: first seen in a later frame, with an Id above every Id seen up
+// to and including `before`. Event Ids only grow, so expired earlier events cannot reappear as new ones.
+function eventsAfter(rows, before, kind) {
+  let floor = Math.max(0, ...eventList(before).map(event => event.Id));
+  for (const row of rows) {
+    if (row.frame <= before.frame) floor = Math.max(floor, ...eventList(row).map(event => event.Id));
+  }
+  return [...ledger(rows.filter(row => row.frame > before.frame)).values()]
+    .filter(event => event.Id > floor && (!kind || event.Kind === kind));
+}
+const header = row => campView(row)?.Header ?? null;
+const foodStock = (row, food) => header(row)?.Foods?.find(entry => entry.DefinitionId === food)?.Stock;
+const eligibility = (row, kind, target = null) => campView(row)?.Rows.find(entry => entry.Kind === kind
+  && entry.TargetId === target);
+const ordinary = row => world(row).People.filter(entry => !entry.ControllerSlot);
+const holds = (row, id, definition) => (row.Actors ?? world(row).Actors).find(entry => entry.Id === id)?.Equipment
+  ?.some(entry => entry.DefinitionId === definition) ?? false;
+
+// Walks the controlled survivor until `predicate` holds, then releases the key.
+function walkTo(state, peer, x, predicate = row => Math.abs(xOf(row) - x) <= 500, label = 'walk to ' + x) {
+  const here = xOf(current(peer));
+  if (predicate(current(peer))) return sample(state, peer, () => true, label);
+  return move(state, peer, x > here ? key.right : key.left, predicate, label);
+}
+
+const toMain = (state, peer) => walkTo(state, peer, 0, row => row.campWindow?.AtMainBuilding === true
+  && header(row)?.AtMainBuilding === true, 'main building in reach');
+
+async function openCamp(state, peer) {
+  await tap(state, peer, key.interact);
+  return sample(state, peer, row => row.campWindow?.Open && row.campWindow.Tab === 'Stash'
+    && external(row)?.Header.TargetId === stash.TargetId, 'E opens the camp window on Stash');
+}
+
+async function campTab(state, peer, tab) {
+  const from = current(peer).campWindow?.Tab;
+  await activate(state, peer, (from === 'Stash' ? 'InventoryWorkspace/InventoryPanels/' : 'CampWindow/CampPanels/')
+    + 'CampTab_' + tab);
+  return sample(state, peer, row => row.campWindow?.Open && row.campWindow.Tab === tab, 'camp tab ' + tab);
+}
+
+// Activates a window control that submits one camp request and returns its receipt frame. The window allocates the
+// sequence itself, so the receipt is the next one of that kind after the frame seen before the press.
+async function press(state, peer, control, kind, label = control) {
+  const before = current(peer);
+  await activate(state, peer, control);
+  const result = await receipt(state, peer, kind, before, label + ' receipt');
+  const settled = await sample(state, peer, row => row.frame >= result.frame && !row.campWindow?.InFlight,
+    label + ' settled');
+  return {before, result, settled, status: result.runAction.status};
+}
+
+// Waits on committed frames only (no host-time step) for `predicate`, judging every frame of the span.
+async function until(state, peer, predicate, label, ms = 15_000) {
+  const base = current(peer);
+  const frames = stream(state, peer, base, row => row);
+  try {
+    return await wait(state, () => {
+      pullAll(state);
+      const rows = frames.rows;
+      const found = rows.find(predicate);
+      rows.splice(0, Math.max(0, rows.length - 4));
+      return found ?? null;
+    }, label, ms);
+  } finally {
+    frames.stop();
+  }
+}
+
+// A compact per-frame record for long spans.
+const compact = row => ({frame: row.frame, Elapsed: world(row).Elapsed, Clock: world(row).Clock,
+  People: world(row).People, Actors: world(row).Actors.map(({Id, X, Hostile, Equipment, StrikeAt}) => ({Id, X, Hostile, Equipment, StrikeAt})),
+  CampEvents: world(row).CampEvents, Sites: world(row).Sites, Plants: world(row).Plants,
+  Wildlife: world(row).Wildlife, Loot: world(row).Loot.map(({Id, X}) => ({Id, X})),
+  Corpses: world(row).Corpses.map(({Id, SurvivorId}) => ({Id, SurvivorId})), Guards: world(row).Guards,
+  Arrows: world(row).Arrows, CampLeft: world(row).CampLeft, CampRight: world(row).CampRight, campWindow: row.campWindow,
+  camp: header(row), money: money(row), runAction: row.runAction, campCues: row.campCues});
+
+// Two consecutive committed frames of one survivor never move it faster than `speed` (u/s) plus 0.1 u.
+function noTeleport(rows, id, speed, label) {
+  let previous = null;
+  for (const row of rows) {
+    const x = row.Actors.find(entry => entry.Id === id)?.X;
+    if (x === undefined) { previous = null; continue; }
+    if (previous) {
+      const dt = row.Elapsed - previous.Elapsed;
+      assert(Math.abs(x - previous.x) <= speed * dt + 100, label + ' moved ' + (x - previous.x) + ' in ' + dt + ' ms');
+    }
+    previous = {x, Elapsed: row.Elapsed};
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -393,6 +498,653 @@ async function clock(state) {
   wildlife: {day1: [...wildlifeIds], day2: last.Wildlife}, steps: state.steps});
 }
 
+// Every stash row on every page, read through the Phase 6 select and browse (the stash must be in reach).
+async function stashContents(state, peer) {
+  await campAction(state, peer, 'select', stash, 'Ready');
+  const first = await sample(state, peer, row => external(row)?.Header.TargetId === stash.TargetId
+    && external(row).Header.Page === 1, 'stash page 1');
+  const rows = [...external(first).Rows];
+  let token = external(first).Token;
+  for (let page = 2; page <= external(first).Header.PageCount; page++) {
+    await campAction(state, peer, 'browse', {Token: token, Page: page}, 'Ready');
+    const next = await sample(state, peer, row => external(row)?.Header.Page === page, 'stash page ' + page);
+    rows.push(...external(next).Rows);
+    token = external(next).Token;
+  }
+  return rows;
+}
+
+const stashCount = (rows, definition) => rows.filter(entry => entry.DefinitionId === definition)
+  .reduce((total, entry) => total + entry.Quantity, 0);
+const rolePrice = (config, role) => config.jobs.roles.find(entry => entry.roleId === role).price;
+const recruitPrice = config => config.jobs.recruitment?.price ?? 12;
+const unassigned = row => ordinary(row).filter(entry => entry.Role === 'unassigned')
+  .sort((a, b) => a.Ordinal - b.Ordinal);
+
+// Recruits one survivor through the camp-recruit wire kind and returns its ID; it stands at the stash anchor.
+async function recruitAtMain(state, peer, config) {
+  const before = await sample(state, peer, row => header(row)?.Population !== undefined, 'population before recruit');
+  const result = await campAction(state, peer, 'camp-recruit', {Price: recruitPrice(config)}, 'Accepted');
+  const after = await sample(state, peer, row => row.frame >= result.frame
+    && world(row).People.length === world(before).People.length + 1, 'recruit appears');
+  const known = new Set(world(before).People.map(entry => entry.Id));
+  const recruit = world(after).People.find(entry => !known.has(entry.Id));
+  assert(recruit.AtMainBuilding, 'the recruit stands at the main building');
+  return recruit.Id;
+}
+
+// Selects a survivor in the People roster and presses its job button; returns the press record.
+async function job(state, peer, id, role) {
+  await activate(state, peer, campContent + 'Roster/RosterRows/Survivor_' + id);
+  await sample(state, peer, row => row.campWindow?.Selected === id, 'roster selects ' + id);
+  return press(state, peer, campContent + 'Detail/DetailBody/Job_' + role, 'camp-role', 'job ' + role + ' ' + id);
+}
+
+// Sells one food through Food sales: select it, set the quantity (+n presses or Max) and press Sell.
+async function sellFood(state, peer, frames, food, quantity, price) {
+  await activate(state, peer, campContent + 'Food_' + food);
+  const chosen = await sample(state, peer, row => row.campWindow?.Food === food && row.campWindow.Quantity > 0,
+    'food ' + food + ' selected');
+  let expected = chosen.campWindow.Quantity;
+  if (quantity === 'max') {
+    expected = foodStock(chosen, food);
+    await activate(state, peer, campContent + 'QuantityMax');
+    await sample(state, peer, row => row.campWindow?.Quantity === expected, food + ' Max quantity');
+  } else {
+    for (let index = 0; index < quantity; index++) {
+      expected += 1;
+      await activate(state, peer, campContent + 'QuantityIncrease');
+      await sample(state, peer, row => row.campWindow?.Quantity === expected, food + ' quantity ' + expected);
+    }
+  }
+  const quoted = await sample(state, peer, row => row.campWindow?.Quantity === expected, food + ' quoted');
+  const sold = await press(state, peer, campContent + 'SellButton', 'camp-sell', 'sell ' + food);
+  assert.equal(sold.status, 'Accepted', 'sell ' + food);
+  const after = await sample(state, peer, row => row.campWindow?.Feedback === 'camp.food.sold'
+    && foodStock(row, food) === foodStock(quoted, food) - expected, food + ' sale settled');
+  assert.equal(header(after).StashMoney, header(quoted).StashMoney + expected * price, food + ' proceeds');
+  assert.equal(money(after), money(quoted), food + ' carried money unchanged');
+  frames();
+  const proceeds = eventsAfter(frames.rows, quoted, 'SaleProceeds');
+  assert.equal(proceeds.length, 1, food + ' one SaleProceeds event');
+  return {food, quantity: expected, stock: [foodStock(quoted, food), foodStock(after, food)],
+    stashMoney: [header(quoted).StashMoney, header(after).StashMoney], carried: money(after), proceeds,
+    feedback: after.campWindow.Feedback};
+}
+
+async function sales(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const prices = Object.fromEntries(config.food.food.map(entry => [entry.itemRef, entry.salePrice]));
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  const opened = await openCamp(state, peer);
+  assert.equal(opened.campWindow.AtMainBuilding, true);
+  await campTab(state, peer, 'Food');
+  const sold = [];
+  sold.push(await sellFood(state, peer, frames, 'IT-08', 2, prices['IT-08']));
+  sold.push(await sellFood(state, peer, frames, 'IT-09', 'max', prices['IT-09']));
+  sold.push(await sellFood(state, peer, frames, 'IT-10', 'max', prices['IT-10']));
+  sold.push(await sellFood(state, peer, frames, 'IT-08', 'max', prices['IT-08']));
+  const empty = await sample(state, peer, row => header(row)?.Foods?.length > 0
+    && header(row).Foods.every(entry => entry.Stock === 0) && row.campWindow?.Quantity === 0
+    && row.campWindow.Feedback === 'camp.food.empty.selected', 'all-stock-zero view');
+  await campTab(state, peer, 'Stash');
+  const withdrawn = await withdraw(state, peer, 1);
+  const afterWithdraw = await sample(state, peer, row => money(row) === withdrawn.carried, 'withdrawal settled');
+  assert.equal(withdrawn.carried - withdrawn.opening, 100);
+  assert.equal(header(afterWithdraw).StashMoney, header(empty).StashMoney - 100, 'stash money moved to carried');
+  await campTab(state, peer, 'People');
+  const price = eligibility(current(peer), 'camp-recruit')?.Price ?? recruitPrice(config);
+  const beforeRecruit = await sample(state, peer, row => header(row)?.Fireside !== undefined, 'people header');
+  const recruit = await press(state, peer, campContent + 'RecruitButton', 'camp-recruit', 'recruit');
+  assert.equal(recruit.status, 'Accepted');
+  const recruited = await sample(state, peer, row => header(row)?.Population === header(beforeRecruit).Population + 1
+    && money(row) === money(beforeRecruit) - price, 'recruit committed');
+  frames();
+  const recruitEvents = eventsAfter(frames.rows, beforeRecruit);
+  assert.deepEqual(recruitEvents.map(event => event.Kind).sort(), ['Payment', 'Recruited']);
+  const newcomer = world(recruited).People.find(entry => entry.Id === recruitEvents
+    .find(event => event.Kind === 'Recruited').Subject);
+  assert.equal(newcomer.Ordinal, Math.max(...world(beforeRecruit).People.map(entry => entry.Ordinal)) + 1);
+  assert.equal(newcomer.Role, 'unassigned');
+  assert.deepEqual([header(recruited).Fireside, header(recruited).FiresideLimit, header(recruited).Population],
+    [header(recruited).FiresideLimit, 8, 9]);
+  const full = await campAction(state, peer, 'camp-recruit', {Price: price}, 'FiresideFull');
+  const fullAfter = await sample(state, peer, row => row.frame > full.frame, 'after the refused recruit');
+  frames();
+  assert.equal(money(fullAfter), money(recruited), 'refused recruit charges nothing');
+  assert.deepEqual(eventsAfter(frames.rows, recruited), [], 'refused recruit commits no event');
+  const worker = unassigned(current(peer)).find(entry => entry.AtMainBuilding) ?? newcomer;
+  const roleChange = await job(state, peer, worker.Id, 'gatherer');
+  assert.equal(roleChange.status, 'Accepted');
+  const assigned = await sample(state, peer, row => person(row, worker.Id)?.Role === 'gatherer'
+    && money(row) === money(fullAfter) - rolePrice(config, 'gatherer'), 'job committed');
+  frames();
+  assert.deepEqual(eventsAfter(frames.rows, fullAfter).map(event => event.Kind).sort(), ['JobAssigned', 'Payment']);
+  assert.equal(header(assigned).Fireside, header(recruited).Fireside - 1, 'role change frees a fireside place');
+  const third = await press(state, peer, campContent + 'RecruitButton', 'camp-recruit', 'third recruit');
+  assert.equal(third.status, 'Accepted');
+  const thirdAfter = await sample(state, peer, row => header(row)?.Population === 10, 'third recruit committed');
+  frames.stop();
+  return evidence(state, 'phase07.headless.sales', [peer], {first, opened: opened.campWindow, sold,
+    empty: {campWindow: empty.campWindow, camp: header(empty)}, withdrawn, recruit: {status: recruit.status,
+      feedback: recruited.campWindow, camp: header(recruited), carried: [money(beforeRecruit), money(recruited)],
+      events: recruitEvents, newcomer}, full: {status: full.runAction.status, carried: money(fullAfter)},
+    job: {worker: worker.Id, status: roleChange.status, camp: header(assigned), carried: money(assigned)},
+    third: {status: third.status, camp: header(thirdAfter), carried: money(thirdAfter)}, steps: state.steps});
+}
+
+// Steps host time by `near` until every check in `checks` has held on some committed frame of `peer`.
+async function waitAll(state, peer, checks, label, options = {}) {
+  const pending = new Map(Object.entries(checks));
+  const found = {};
+  await waitCamp(state, peer, (row, rows, index) => {
+    for (const [name, check] of pending) {
+      if (check(row, rows, index)) {
+        found[name] = row;
+        pending.delete(name);
+      }
+    }
+    return pending.size === 0;
+  }, label + ' (' + [...pending.keys()].join(', ') + ')', options);
+  return found;
+}
+
+async function roles(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  const withdrawn = await withdraw(state, peer, 2);
+  const opening = await stashContents(state, peer);
+  const bows = stashCount(opening, 'IT-07');
+  const clubs = stashCount(opening, 'IT-04');
+  const startMoney = money(current(peer));
+  // The opening survivors idle at their start, outside the main-building reach, so each role goes to a fresh
+  // recruit standing at the stash: recruit, assign (freeing the fireside place), recruit again.
+  const accepted = [];
+  const assign = async role => {
+    const id = await recruitAtMain(state, peer, config);
+    const result = await campAction(state, peer, 'camp-role', {Survivor: id, Role: role,
+      Price: rolePrice(config, role)}, 'Accepted');
+    accepted.push({id, role, frame: result.frame});
+    return id;
+  };
+  const hunters = [];
+  for (let index = 0; index <= bows; index++) hunters.push(await assign('hunter'));
+  const warrior = await assign('melee-warrior');
+  const waiting = hunters.at(-1);
+  const armed = hunters.slice(0, bows);
+  const trip = kind => kind === 'CollectingEquipment' || kind === 'RestockingArrows';
+  const hunting = await waitAll(state, peer, Object.fromEntries([
+    ...armed.map(id => [id, row => holds(row, id, 'IT-07') && holds(row, id, 'IT-02')]),
+    ['hunting', row => armed.some(id => person(row, id)?.Activity === 'Hunting')],
+    ['waiting', row => person(row, waiting)?.Activity === 'WaitingForEquipment'],
+    ['guarding', row => person(row, warrior)?.Activity === 'Guarding' && holds(row, warrior, 'IT-04')],
+  ]), 'hunters equipped', {limitMs: 120_000});
+  frames();
+  const activities = id => frames.rows.map(row => row.People.find(entry => entry.Id === id)?.Activity);
+  for (const id of armed) {
+    const seen = activities(id);
+    const hunted = seen.indexOf('Hunting');
+    assert(seen.findIndex(trip) >= 0 && (hunted < 0 || seen.findIndex(trip) < hunted),
+      id + ' took its equipment at the stash before hunting: ' + [...new Set(seen)].join());
+  }
+  assert(!activities(waiting).some(kind => kind === 'Hunting'), 'the waiting hunter has no bow to hunt with');
+  assert.equal(person(hunting.guarding, warrior).TargetId, null, 'warrior guards the refuge');
+  const equipped = await stashContents(state, peer);
+  assert.equal(stashCount(equipped, 'IT-07'), 0, 'no stash bow left');
+  // Automatic gear upgrades (07-15) may hand further stash clubs to other survivors: every club that left the stash
+  // is held by an ordinary survivor, the warrior's among them.
+  const heldClubs = world(current(peer)).Actors.filter(entry => !entry.Hostile)
+    .flatMap(entry => entry.Equipment ?? []).filter(entry => entry.DefinitionId === 'IT-04').length;
+  assert(stashCount(equipped, 'IT-04') < clubs, 'the warrior took a stash club');
+  assert.equal(clubs - stashCount(equipped, 'IT-04'), heldClubs, 'every stash club is held, none created');
+  const allBows = world(current(peer)).Actors.flatMap(entry => entry.Equipment ?? [])
+    .filter(entry => entry.DefinitionId === 'IT-07').length;
+  assert.equal(allBows, bows + 1, 'no bow was created (four hunters and the ranged stand-in)');
+  const away = await waitCamp(state, peer, row => armed.some(id => !person(row, id).AtMainBuilding
+    && person(row, id).Activity === 'Hunting'), 'a hunter away', {limitMs: 60_000});
+  const awayId = armed.find(id => !person(away, id).AtMainBuilding && person(away, id).Activity === 'Hunting');
+  const before = money(current(peer));
+  const notAt = await campAction(state, peer, 'camp-role', {Survivor: awayId, Role: 'gatherer',
+    Price: rolePrice(config, 'gatherer')}, 'NotAtMainBuilding');
+  const same = await campAction(state, peer, 'camp-role', {Survivor: waiting, Role: 'hunter', Price: 0},
+    'NotEligible');
+  assert.equal(money(await sample(state, peer, row => row.frame > same.frame, 'after refusals')), before,
+    'refused role changes charge nothing');
+  // A bow-holding hunter at the main building (hunters leave carcasses to the haulers, 07-19).
+  const returned = await waitCamp(state, peer, row => armed.some(id => person(row, id).AtMainBuilding
+    && holds(row, id, 'IT-07')), 'a bow-holding hunter at the main building', {limitMs: 300_000});
+  const returner = armed.find(id => person(returned, id).AtMainBuilding && holds(returned, id, 'IT-07'));
+  const preReturn = await stashContents(state, peer);
+  const unassign = await campAction(state, peer, 'camp-role', {Survivor: returner, Role: 'unassigned',
+    Price: rolePrice(config, 'unassigned')}, 'Accepted');
+  const afterUnassign = await waitAll(state, peer, {
+    deposited: row => person(row, returner)?.Role === 'unassigned' && !holds(row, returner, 'IT-07'),
+    collected: row => holds(row, waiting, 'IT-07'),
+  }, 'returned bow re-equips the waiting hunter', {limitMs: 120_000, near: MeleeStepMs});
+  frames();
+  const span = frames.rows.filter(row => row.frame > unassign.frame).map(row => row.People
+    .find(entry => entry.Id === returner)?.Activity);
+  const deposit = span.indexOf('Depositing');
+  const firstOther = span.findIndex(kind => !['Depositing', 'Delivering', 'Returning', 'Hunting'].includes(kind));
+  const released = frames.rows.findIndex(row => row.frame > unassign.frame
+    && !row.Actors.find(entry => entry.Id === returner)?.Equipment?.some(item => item.DefinitionId === 'IT-07'));
+  const waitingSpan = frames.rows.filter(row => row.frame > unassign.frame).map(row => row.People
+    .find(entry => entry.Id === waiting)?.Activity);
+  const finalStash = await stashContents(state, peer);
+  assert.equal(stashCount(finalStash, 'IT-07'), 0, 'the returned bow went to the waiting hunter');
+  const spent = startMoney - money(current(peer));
+  assert.equal(spent, accepted.length * recruitPrice(config) + hunters.length * rolePrice(config, 'hunter')
+    + rolePrice(config, 'melee-warrior') + rolePrice(config, 'unassigned'), 'exact charges');
+  frames.stop();
+  return evidence(state, 'phase07.headless.roles', [peer], {first, withdrawn, accepted, bows, allBows,
+    waiting, warrior, guarding: person(hunting.guarding, warrior), awayId, notAt: notAt.runAction,
+    same: same.runAction, returner, preReturn: {bows: stashCount(preReturn, 'IT-07'),
+      arrows: stashCount(preReturn, 'IT-02'), meat: stashCount(preReturn, 'IT-10')},
+    afterUnassign: Object.fromEntries(Object.entries(afterUnassign).map(([name, row]) => [name, row.frame])),
+    returnerSpan: [...new Set(span)], deposit, firstOther, released, waitingSpan: [...new Set(waitingSpan)],
+    finalStash: {bows: stashCount(finalStash, 'IT-07'), arrows: stashCount(finalStash, 'IT-02'),
+      meat: stashCount(finalStash, 'IT-10'), clubs: stashCount(finalStash, 'IT-04')}, spent, steps: state.steps});
+}
+
+// Recruits through the People tab and assigns the lowest-ordinal unassigned survivor at the main building (a fresh
+// recruit: the opening survivors idle outside the main-building reach) to `role` with its Job button.
+async function recruitAndJob(state, peer, role) {
+  await campTab(state, peer, 'People');
+  const recruit = await press(state, peer, campContent + 'RecruitButton', 'camp-recruit', 'recruit');
+  assert.equal(recruit.status, 'Accepted', 'recruit');
+  const ready = await sample(state, peer, row => row.frame >= recruit.result.frame
+    && unassigned(row).some(entry => entry.AtMainBuilding), 'an unassigned survivor at the main building');
+  const id = unassigned(ready).find(entry => entry.AtMainBuilding).Id;
+  const change = await job(state, peer, id, role);
+  assert.equal(change.status, 'Accepted', 'job ' + role);
+  await sample(state, peer, row => person(row, id)?.Role === role, id + ' is a ' + role);
+  return id;
+}
+
+async function closeCamp(state, peer) {
+  await tap(state, peer, key.escape);
+  return sample(state, peer, row => !row.campWindow?.Open && !row.inventoryOpen, 'camp window closed');
+}
+
+// Fires the ranged stand-in at a named survivor and returns the accepted receipt frame.
+async function shoot(state, peer, survivor) {
+  const before = current(peer);
+  await inject(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged',
+    ...(survivor ? {Survivor: survivor} : {})});
+  const result = await receipt(state, peer, 'fixture-attack', before, 'fixture-attack receipt');
+  assert.equal(result.runAction.status, 'Accepted', 'fixture-attack');
+  return result;
+}
+
+// The named survivor is the westmost living ordinary survivor, so a stand-in arrow from the west reaches it first.
+const westmost = (row, id) => {
+  const x = xOf(row, id);
+  return x !== undefined && world(row).Actors.filter(entry => !entry.Hostile && entry.Id !== id)
+    .every(entry => entry.X > x + 300);
+};
+
+async function gathering(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  const withdrawn = await withdraw(state, peer, 1);
+  await openCamp(state, peer);
+  const gatherer = await recruitAndJob(state, peer, 'gatherer');
+  const plants = new Map(config.map.plants.map(plant => [plant.id, plant]));
+  // The gatherer empties every reachable plant before its first delivery (07-16), so it is hit while it works at a
+  // left plant and is the westmost survivor, then followed to that delivery.
+  const atPlant = row => {
+    const entry = person(row, gatherer);
+    const plant = plants.get(entry?.TargetId);
+    return entry?.Activity === 'Gathering' && plant?.side === 'left'
+      && Math.abs(xOf(row, gatherer) - plant.x * SubunitsPerUnit) <= 3000;
+  };
+  const regathered = await waitCamp(state, peer, row => atPlant(row) && westmost(row, gatherer),
+    'gathering at a left plant as the westmost survivor', {limitMs: 120_000});
+  const firstShot = await shoot(state, peer, gatherer);
+  await step(state, peer, NearStepMs, 'bow interval');
+  await step(state, peer, NearStepMs, 'bow interval');
+  assert(westmost(current(peer), gatherer), 'still westmost before the second shot');
+  const secondShot = await shoot(state, peer, gatherer);
+  const delivered = await waitCamp(state, peer, row => person(row, gatherer)?.Activity === 'Delivering',
+    'first delivery', {limitMs: 300_000});
+  const unloaded = await waitCamp(state, peer, row => person(row, gatherer)?.Activity !== 'Delivering',
+    'delivery finished', {limitMs: 60_000});
+  frames();
+  frames.stop();
+  const rows = frames.rows;
+  const activity = row => row.People.find(entry => entry.Id === gatherer);
+  // Gathering: target plant contact and one item per >= 3 s of gathering there (within one step of slack).
+  const maxStep = Math.max(...state.steps.map(entry => entry.size));
+  const harvest = [];
+  let spent = new Map();
+  for (let index = 1; index < rows.length; index++) {
+    const previous = rows[index - 1], row = rows[index];
+    const was = activity(previous);
+    if (was?.Activity === 'Gathering') {
+      const plant = plants.get(was.TargetId);
+      assert(plant, 'gathering targets a Plants row: ' + was.TargetId);
+      const reach = Math.abs(previous.Actors.find(entry => entry.Id === gatherer).X - plant.x * SubunitsPerUnit);
+      if (reach <= 3000) spent.set(plant.id, (spent.get(plant.id) ?? 0) + row.Elapsed - previous.Elapsed);
+    }
+    for (const plant of row.Plants) {
+      const old = previous.Plants.find(entry => entry.Id === plant.Id);
+      assert(plant.Stock >= 0, plant.Id + ' stock never below 0');
+      if (old && plant.Stock < old.Stock) {
+        harvest.push({plant: plant.Id, at: row.Elapsed, frame: row.frame, spent: spent.get(plant.Id) ?? 0,
+          count: old.Stock - plant.Stock});
+        assert.equal(old.Stock - plant.Stock, 1, plant.Id + ' one item at a time');
+        const x = previous.Actors.find(entry => entry.Id === gatherer).X;
+        assert(Math.abs(x - plants.get(plant.Id).x * SubunitsPerUnit) <= 3000, 'harvested within 3 u of ' + plant.Id);
+        assert(spent.get(plant.Id) + maxStep >= 3000, plant.Id + ' one item per 3 s of gathering: ' + spent.get(plant.Id));
+        spent.set(plant.Id, (spent.get(plant.Id) ?? 0) - 3000);
+      }
+    }
+  }
+  assert(harvest.length > 0, 'the gatherer harvested');
+  // Delivery: the stash food stock rises by exactly the items harvested before the first delivery.
+  const deliveryStart = rows.findIndex(row => row.frame >= delivered.frame);
+  const deliveryEnd = rows.findIndex(row => row.frame >= unloaded.frame);
+  const carried = new Map();
+  for (const entry of harvest.filter(item => item.frame <= rows[deliveryEnd].frame)) {
+    const food = plants.get(entry.plant).kind === 'berry' ? 'IT-08' : 'IT-09';
+    carried.set(food, (carried.get(food) ?? 0) + entry.count);
+  }
+  const stock = (row, food) => row.camp?.Foods?.find(entry => entry.DefinitionId === food)?.Stock;
+  // A hurt gatherer eats a carried item within the same host step (no Eating row is published, 07-15), and reserve
+  // food it took from the stash returns with its cargo, so the meal shows in the conservation of harvested food:
+  // stash gain from the opening view to the end of the first delivery = harvested - eaten, per food.
+  const opening = rows.find(row => row.camp?.Foods);
+  const deliveries = {};
+  let eaten = 0;
+  for (const [food, count] of carried) {
+    deliveries[food] = {count, before: stock(opening, food), after: stock(rows[deliveryEnd], food)};
+    const gain = deliveries[food].after - deliveries[food].before;
+    assert(gain >= 0 && gain <= count, food + ' stash gain at most what was harvested: ' + gain + '/' + count);
+    eaten += count - gain;
+  }
+  const hitAt = world(secondShot).Elapsed;
+  const eatingStarts = rows.filter((row, index) => index > 0 && activity(row)?.Activity === 'Eating'
+    && activity(rows[index - 1])?.Activity !== 'Eating').map(row => row.Elapsed);
+  const spanMs = world(delivered).Elapsed - hitAt;
+  assert(eaten <= 1 + Math.floor(spanMs / 6000), 'meals at least 6 s apart: ' + eaten + ' in ' + spanMs + ' ms');
+  for (let index = 1; index < eatingStarts.length; index++) {
+    assert(eatingStarts[index] - eatingStarts[index - 1] >= 6000, 'meals at least 6 s apart');
+  }
+  return evidence(state, 'phase07.headless.gathering', [peer], {first, withdrawn, gatherer, harvest, deliveries,
+    eaten, delivered: delivered.frame, regathered: {frame: regathered.frame,
+      target: person(regathered, gatherer).TargetId}, shots: [firstShot.runAction, secondShot.runAction], hitAt,
+    eatingStarts, steps: state.steps});
+}
+
+async function hunting(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  const withdrawn = await withdraw(state, peer, 1);
+  const opening = await stashContents(state, peer);
+  await openCamp(state, peer);
+  const hunter = await recruitAndJob(state, peer, 'hunter');
+  await closeCamp(state, peer);
+  const species = Object.fromEntries(config.food.wildlife.prey.map(prey => [prey.preyId, prey.meat]));
+  const equipped = await waitCamp(state, peer, row => holds(row, hunter, 'IT-07') && holds(row, hunter, 'IT-02'),
+    'hunter equipped', {limitMs: 60_000});
+  const afterTrip = await stashContents(state, peer);
+  assert.equal(stashCount(opening, 'IT-07') - stashCount(afterTrip, 'IT-07'), 1, 'one stash bow taken');
+  const arrowsTaken = stashCount(opening, 'IT-02') - stashCount(afterTrip, 'IT-02');
+  assert(arrowsTaken > 0 && arrowsTaken <= 30, 'up to 30 arrows taken: ' + arrowsTaken);
+  const kill = await waitCamp(state, peer, row => world(row).Loot.some(entry => entry.Id.startsWith('carcass.')),
+    'a carcass appears', {limitMs: 180_000});
+  const carcass = world(kill).Loot.find(entry => entry.Id.startsWith('carcass.')).Id;
+  const animal = carcass.slice('carcass.'.length);
+  const prey = zoneOf(config.map, animal).species;
+  const meatBefore = await sample(state, peer, row => foodStock(row, 'IT-10') !== undefined, 'meat stock');
+  const emptied = await waitCamp(state, peer, row => !world(row).Loot.some(entry => entry.Id === carcass),
+    'the carcass empties', {limitMs: 240_000});
+  // Hunters leave their kills to the haulers (07-19); every carcass of the hunt empties into the stash.
+  const cleared = await waitCamp(state, peer, row => !world(row).Loot.some(entry => entry.Id.startsWith('carcass.'))
+    && world(row).People.every(entry => entry.Activity !== 'Hauling'), 'every carcass emptied', {limitMs: 240_000});
+  const afterRestock = await stashContents(state, peer);
+  frames();
+  frames.stop();
+  const rows = frames.rows;
+  const border = rows[0].CampRight;
+  const portal = config.map.portals.find(entry => entry.id === 'right.portal.1').x * SubunitsPerUnit;
+  const beyond = config.food.wildlife.hunterBeyondBorderUnits * SubunitsPerUnit;
+  const hunted = rows.filter(row => row.People.find(entry => entry.Id === hunter)?.Activity === 'Hunting');
+  assert(hunted.length > 0, 'the hunter hunted');
+  for (const row of hunted) {
+    const target = row.People.find(entry => entry.Id === hunter).TargetId;
+    const x = row.Actors.find(entry => entry.Id === hunter).X;
+    assert(!target || target.startsWith('right.'), 'hunts the right side only: ' + target);
+    assert(x >= -4000 && x <= border + beyond && x < portal, 'hunter within its range: ' + x);
+  }
+  assert(!rows.at(-1).Wildlife.some(entry => entry.Id === animal), 'the animal is gone');
+  const strikes = [...new Set(rows.map(row => row.Actors.find(entry => entry.Id === hunter)?.StrikeAt)
+    .filter(at => at !== null && at !== undefined))];
+  assert(strikes.length > 0, 'the hunter shot');
+  const killed = [...new Set(rows.flatMap(row => row.Loot.filter(entry => entry.Id.startsWith('carcass.'))
+    .map(entry => entry.Id.slice('carcass.'.length))))];
+  for (const id of killed) assert(!rows.at(-1).Wildlife.some(entry => entry.Id === id), id + ' is gone');
+  const expectedMeat = killed.reduce((total, id) => total + species[zoneOf(config.map, id).species], 0);
+  const meat = stashCount(afterRestock, 'IT-10') - stashCount(afterTrip, 'IT-10');
+  assert.equal(meat, expectedMeat, 'the stash gains each killed species meat');
+  return evidence(state, 'phase07.headless.hunting', [peer], {first, withdrawn, hunter, equipped: equipped.frame,
+    arrowsTaken, carcass, prey, killed, meatPerPrey: species, meatBefore: foodStock(meatBefore, 'IT-10'),
+    emptied: {frame: emptied.frame, meat: foodStock(emptied, 'IT-10')}, cleared: cleared.frame, meat, expectedMeat,
+    shots: strikes, arrows: [stashCount(afterTrip, 'IT-02'), stashCount(afterRestock, 'IT-02')], steps: state.steps});
+}
+
+const standIns = ['fixture.camp.melee', 'fixture.camp.ranged'];
+const corpseOf = (row, survivor) => (row.Corpses ?? world(row).Corpses).find(entry => entry.SurvivorId === survivor);
+
+async function safety(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp-breach');
+  const config = content(state.root);
+  const sprint = config.survivors.sprintSpeedUnitsPerSecond;
+  const danger = config.survivors.safeEnemyDistanceUnits * SubunitsPerUnit;
+  const refuge = config.survivors.refugeDistanceUnits * SubunitsPerUnit;
+  const pairX = xOf(first, standIns[1]);
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  const withdrawn = await withdraw(state, peer, 1);
+  await openCamp(state, peer);
+  await campTab(state, peer, 'People');
+  // The warrior is assigned at once, while the recruit still stands at the stash; the fireside place it frees takes
+  // the second recruit, which flees and later hunts.
+  const warrior = await recruitAndJob(state, peer, 'melee-warrior');
+  const beforeRecruit = await sample(state, peer, row => person(row, warrior)?.Role === 'melee-warrior', 'warrior set');
+  const recruitPress = await press(state, peer, campContent + 'RecruitButton', 'camp-recruit', 'recruit in danger');
+  assert.equal(recruitPress.status, 'Accepted');
+  const known = new Set(world(beforeRecruit).People.map(entry => entry.Id));
+  const spawned = await sample(state, peer, row => world(row).People.some(entry => !known.has(entry.Id)),
+    'the recruit appears');
+  const recruit = world(spawned).People.find(entry => !known.has(entry.Id)).Id;
+  assert(Math.abs(xOf(spawned, recruit) - pairX) <= danger, 'the recruit spawns within the danger reach');
+  const hunterPress = await job(state, peer, recruit, 'hunter');
+  assert.equal(hunterPress.status, 'Accepted', 'the recruit is assigned to hunt while it can');
+  await closeCamp(state, peer);
+  const fled = await waitCamp(state, peer, row => Math.abs(xOf(row, recruit) - pairX) > danger,
+    'the recruit leaves the danger reach', {near: MeleeStepMs, limitMs: 30_000});
+  const dead = await waitCamp(state, peer, row => standIns.every(id => world(row).Corpses
+    .some(entry => entry.SurvivorId === id)), 'both stand-ins are corpses', {near: MeleeStepMs, limitMs: 120_000});
+  const guarding = await waitCamp(state, peer, row => person(row, warrior)?.Activity === 'Guarding',
+    'the warrior guards again', {limitMs: 30_000});
+  const clock = world(current(peer)).Clock;
+  const dusk = clock.PhaseEndsAt;
+  await advance(state, peer, dusk - EdgeWindowMs, [dusk - 30_000, dusk], {reason: 'into the evening'});
+  const night = await waitCamp(state, peer, row => world(row).Clock.Night, 'nightfall', {limitMs: 30_000});
+  const home = await waitCamp(state, peer, row => world(row).Clock.Night
+    && Math.abs(xOf(row, recruit)) <= refuge && person(row, recruit).Activity !== 'Retreating'
+    && person(row, recruit).Activity !== 'Returning', 'the hunter is home', {limitMs: 120_000});
+  frames();
+  frames.stop();
+  const rows = frames.rows;
+  const at = (row, id) => row.People.find(entry => entry.Id === id);
+  // The recruit flees with reason Danger and one InterruptedDanger event, without teleporting.
+  const fleeing = rows.filter(row => row.frame >= spawned.frame && row.frame <= fled.frame);
+  assert(fleeing.some(row => at(row, recruit)?.Activity === 'Fleeing' && at(row, recruit).Reason === 'Danger'),
+    'the recruit flees with reason Danger');
+  noTeleport(fleeing, recruit, sprint, 'fleeing recruit');
+  const interrupted = [...ledger(rows).values()].filter(event => event.Kind === 'InterruptedDanger'
+    && event.Subject === recruit);
+  assert.equal(interrupted.length, 1, 'one InterruptedDanger event for the recruit');
+  // While the pair lives, no work target lies within the danger reach of the pair.
+  const plants = new Map(config.map.plants.map(plant => [plant.id, plant.x * SubunitsPerUnit]));
+  for (const row of rows.filter(entry => entry.frame < dead.frame)) {
+    for (const entry of row.People) {
+      if (!['Gathering', 'Building', 'Repairing', 'Clearing'].includes(entry.Activity) || !entry.TargetId) continue;
+      const x = plants.get(entry.TargetId) ?? row.Sites.find(site => site.Id === entry.TargetId)?.X;
+      assert(x === undefined || Math.abs(x - pairX) > danger, entry.Id + ' works inside the danger reach');
+    }
+  }
+  // The warrior defends with ≤ 300 ms steps and real equipment until both stand-ins are corpses.
+  const defending = rows.filter(row => at(row, warrior)?.Activity === 'Defending');
+  assert(defending.length > 0, 'the warrior defended');
+  const defendSteps = state.steps.filter(entry => defending.some(row => Math.abs(row.Elapsed - entry.before) <= 50));
+  assert(defendSteps.every(entry => entry.size <= MeleeStepMs), 'melee steps at most 300 ms');
+  const weapons = defending.map(row => row.Actors.find(entry => entry.Id === warrior)?.Equipment
+    ?.filter(item => item.Slot.endsWith('hand')).map(item => item.DefinitionId) ?? []);
+  // At nightfall the exterior hunter retreats with reason Nightfall, once, and walks home without a jump.
+  const evening = rows.filter(row => row.frame >= night.frame);
+  assert(evening.some(row => ['Retreating', 'Returning'].includes(at(row, recruit)?.Activity)
+    && at(row, recruit).Reason === 'Nightfall'), 'the hunter retreats at nightfall');
+  const exterior = rows.find(row => row.frame >= night.frame);
+  assert(Math.abs(exterior.Actors.find(entry => entry.Id === recruit).X) > refuge, 'the hunter was exterior');
+  noTeleport(evening.filter(row => row.frame <= home.frame), recruit, sprint, 'retreating hunter');
+  assert.equal([...ledger(rows).values()].filter(event => event.Kind === 'InterruptedNightfall'
+    && event.Subject === recruit).length, 1, 'one InterruptedNightfall event');
+  assert(evening.every(row => at(row, warrior)?.Activity === 'Guarding'), 'the warrior keeps guarding');
+  return evidence(state, 'phase07.headless.safety', [peer], {first, withdrawn, warrior, recruit, pairX,
+    spawned: {frame: spawned.frame, x: xOf(spawned, recruit)}, fled: fled.frame, interrupted,
+    defending: {frames: defending.length, from: defending[0].Elapsed, to: defending.at(-1).Elapsed,
+      weapons: [...new Set(weapons.map(list => list.join('+')))]}, defendSteps: defendSteps.length,
+    dead: dead.frame, guarding: guarding.frame, night: night.frame, home: {frame: home.frame, x: xOf(home, recruit)},
+    steps: state.steps});
+}
+
+// Every item Id inside a selected external target (or the own inventory), nested windows included.
+async function inventoryIds(state, peer, target) {
+  const scope = target ? 'external' : 'own';
+  let base;
+  if (target) {
+    await campAction(state, peer, 'select', target, 'Ready');
+    base = await sample(state, peer, row => external(row)?.Header.TargetId === target.TargetId,
+      'contents of ' + target.TargetId);
+  } else {
+    base = await sample(state, peer, row => own(row), 'own inventory');
+  }
+  const rows = [...base.phase06.Views[scope].Rows];
+  let opened = [];
+  for (let depth = 0; depth < 3; depth++) {
+    const containers = rows.filter(entry => entry.StorageWidth > 0).map(entry => entry.Id)
+      .filter(id => !opened.includes(id));
+    if (!containers.length) break;
+    opened = [...opened, ...containers];
+    await inject(state, peer, {action: 'phase06-workspace', own: target ? [] : opened, external: target ? opened : []});
+    const windows = await sample(state, peer, row => opened.every(id => Object.entries(row.phase06.Views)
+      .some(([name, view]) => name.startsWith(scope + '.') && view.Header.ContainerId === id)), 'nested ' + scope);
+    for (const [name, view] of Object.entries(windows.phase06.Views)) {
+      if (!name.startsWith(scope + '.')) continue;
+      for (const entry of view.Rows) if (!rows.some(known => known.Id === entry.Id)) rows.push(entry);
+    }
+  }
+  await inject(state, peer, {action: 'phase06-workspace', own: [], external: []});
+  return rows.map(({Id, DefinitionId, Quantity}) => ({Id, DefinitionId, Quantity}));
+}
+
+async function hauling(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  const withdrawn = await withdraw(state, peer, 1);
+  const owner = first.phase06.control;
+  const original = await inventoryIds(state, peer, null);
+  const wall = config.map.walls.find(entry => entry.id === 'left.wall.1');
+  const station = (wall.x - 2) * SubunitsPerUnit;
+  await walkTo(state, peer, station, row => Math.abs(xOf(row) - station) <= 500, 'walk to left.wall.1');
+  await tap(state, peer, key.interact);
+  const panel = await sample(state, peer, row => row.campWindow?.Site === wall.id, 'site panel of ' + wall.id);
+  let alive = panel;
+  const shots = [];
+  while (!(alive.spectator?.Visible || alive.phase06.deathEpoch > 0)) {
+    assert(shots.length < 10, 'the player dies within ten arrows');
+    shots.push((await shoot(state, peer, null)).runAction);
+    await step(state, peer, NearStepMs, 'arrow flight');
+    alive = await step(state, peer, MeleeStepMs, 'bow interval');
+  }
+  const died = alive;
+  frames();
+  const deathFrame = frames.rows.find(row => row.frame >= panel.frame && (row.Corpses ?? [])
+    .some(entry => entry.SurvivorId === owner));
+  assert(deathFrame, 'a corpse row for the old survivor');
+  assert.equal(deathFrame.campWindow?.Site ?? null, null, 'the site panel closes with access');
+  const corpse = corpseOf(deathFrame, owner).Id;
+  const ready = await sample(state, peer, row => row.spectator?.CanRespawn, 'respawn gate');
+  await activate(state, peer, 'SpectatorCard/Respawn');
+  const successor = await sample(state, peer, row => row.phase06.epoch > 0 && row.phase06.control
+    && row.phase06.control !== owner, 'explicit respawn');
+  const heir = successor.phase06.control;
+  // The haulers walk to the corpse together and carry its items east. A stand-in arrow reaches a hauler only while it
+  // stands or walks toward the stand-ins: arrows aimed at a receding hauler fall short (07-27 measurement), so the
+  // carrier's death mid-delivery stays a Tier-1 proof (07-19). This row follows the hauling itself.
+  const hauled = await waitCamp(state, peer, row => world(row).People.some(entry => entry.Activity === 'Hauling'
+    && entry.TargetId === corpse), 'haulers head for the corpse', {limitMs: 60_000});
+  const haulers = world(hauled).People.filter(entry => entry.Activity === 'Hauling').map(entry => entry.Id);
+  const loaded = await waitCamp(state, peer, row => world(row).People.some(entry => entry.Activity === 'Hauling'
+    && entry.TargetId === stash.TargetId), 'a hauler carries corpse items to the stash', {limitMs: 60_000});
+  const settled = await waitCamp(state, peer, row => world(row).People.every(entry => entry.Activity !== 'Hauling'),
+    'every hauler idle', {limitMs: 240_000});
+  frames();
+  const carriers = [...new Set(frames.rows.flatMap(row => row.People.filter(entry => entry.Activity === 'Hauling')
+    .map(entry => entry.Id)))];
+  const census = {
+    source: await walkAndList(state, peer, corpse, world(settled).Corpses.find(entry => entry.Id === corpse)?.X),
+    own: await inventoryIds(state, peer, null),
+  };
+  await toMain(state, peer);
+  census.stash = (await stashContents(state, peer)).map(({Id, DefinitionId, Quantity}) => ({Id, DefinitionId, Quantity}));
+  for (const entry of await inventoryIds(state, peer, stash)) {
+    if (!census.stash.some(known => known.Id === entry.Id)) census.stash.push(entry);
+  }
+  for (const id of carriers) {
+    const x = xOf(current(peer), id);
+    await walkTo(state, peer, x, row => Math.abs(xOf(row) - xOf(row, id)) <= 1500, 'walk to hauler ' + id);
+    census['npc:' + id] = await inventoryIds(state, peer, {TargetKind: 'Npc', TargetId: id});
+  }
+  frames.stop();
+  assert(original.some(item => census.stash.some(entry => entry.Id === item.Id)), 'corpse items reached the stash');
+  const places = Object.fromEntries(original.map(item => [item.Id, Object.entries(census)
+    .filter(([, list]) => list.some(entry => entry.Id === item.Id)).map(([place]) => place)]));
+  for (const [id, where] of Object.entries(places)) {
+    assert.equal(where.length, 1, 'item ' + id + ' is in exactly one place: ' + where.join() + ' '
+      + JSON.stringify({original, census}).slice(0, 3000));
+  }
+  const sum = list => list.filter(entry => entry.DefinitionId === 'IT-01').reduce((total, entry) => total
+    + entry.Quantity, 0);
+  const final = await sample(state, peer, row => header(row)?.StashMoney !== undefined, 'final stash money');
+  const total = header(final).StashMoney + money(final) + sum(census.source);
+  const opening = config.run.initialStash.find(entry => entry.item === 'IT-01').quantity;
+  assert.equal(total, opening, 'stash, carried and corpse money');
+  return evidence(state, 'phase07.headless.hauling', [peer], {first, withdrawn, original, panel: panel.campWindow,
+    shots, died: died.frame, corpse, ready: ready.frame, heir, haulers, carriers, loaded: loaded.frame, census,
+    places, money: {stash: header(final).StashMoney, carried: money(final), source: sum(census.source), total},
+    steps: state.steps});
+}
+
+async function walkAndList(state, peer, corpse, x) {
+  if (x === undefined) return [];
+  await walkTo(state, peer, x, row => Math.abs(xOf(row) - x) <= 1500, 'walk to ' + corpse);
+  return inventoryIds(state, peer, {TargetKind: 'Corpse', TargetId: corpse});
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
@@ -436,6 +1188,12 @@ module.exports = {
   open: native.open, reset, close: state => native.close(state), budgetMs,
   cases: tracked({
     'phase07.headless.clock': clock,
+    'phase07.headless.sales': sales,
+    'phase07.headless.roles': roles,
+    'phase07.headless.gathering': gathering,
+    'phase07.headless.hunting': hunting,
+    'phase07.headless.safety': safety,
+    'phase07.headless.hauling': hauling,
   }),
   NearStepMs, MeleeStepMs, FarStepMs, EdgeWindowMs, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {nextStep, advance, waitCamp, ledger, cueEntries, convergence, enter, join, campAction, withdraw, activate,

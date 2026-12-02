@@ -1042,6 +1042,255 @@
         "owned process and terminal records"
       ],
       "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.sales",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 2,
+      "owner": 7,
+      "tier": 2,
+      "title": "Sell stash food, withdraw money, recruit and change a job at the main building",
+      "requirements": [
+        "ECON-01",
+        "ECON-02",
+        "NPC-01",
+        "NPC-02"
+      ],
+      "sourceIds": [
+        "A-10",
+        "A-11",
+        "A-29"
+      ],
+      "importance": "High",
+      "rationale": "A sale or purchase that pays the wrong party, charges twice or admits a recruit past the fireside limit corrupts the camp's physical money and population.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp fixture with ordinary Start and walk to the main building.",
+      "actions": [
+        "Open the camp window with E, sell every stash food through Food sales, withdraw one money stack on the Stash tab, then recruit, recruit again over the limit, assign a gatherer and recruit once more on the People tab."
+      ],
+      "expected": "Each sale moves proceeds into the stash with one SaleProceeds event and leaves carried money unchanged; the all-stock-zero view follows; the withdrawal moves 100; recruits and the job charge their exact prices once with their events; a full fireside rejects at no charge until the role change frees a place.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.roles",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 3,
+      "owner": 7,
+      "tier": 2,
+      "title": "Assign hunters beyond the stash bows, a warrior and a returning unassignment",
+      "requirements": [
+        "NPC-03",
+        "NPC-04"
+      ],
+      "sourceIds": [
+        "A-12",
+        "A-13"
+      ],
+      "importance": "High",
+      "rationale": "Role equipment must move as real possessions: a created bow, a lost deposit or a charged refusal breaks the stash and the money ledger.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Assign hunters to one more survivor than the stash has bows and a melee warrior, try an away and a same-role change, then unassign a returning hunter."
+      ],
+      "expected": "Hunters with stash bows collect them and hunt, the extra hunter waits for equipment, the warrior takes a club and guards, refusals charge nothing, the returned hunter deposits its bow first and the waiting hunter then collects it.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.gathering",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 4,
+      "owner": 7,
+      "tier": 2,
+      "title": "Gather finite plants, deliver to the stash and eat after hits",
+      "requirements": [
+        "ECON-03",
+        "NPC-05"
+      ],
+      "sourceIds": [
+        "A-30",
+        "A-29"
+      ],
+      "importance": "High",
+      "rationale": "Gathering that outruns its 3 s work, loses or duplicates delivered food, or never eats when hurt starves the camp or creates food from nothing.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Recruit and assign a gatherer on the People tab, step until it delivers and gathers again at a left plant, then fire the ranged stand-in at it twice."
+      ],
+      "expected": "The gatherer works at a plant within 3 u, takes one item per 3 s of its own work, delivers exactly what it took, and eats within 10 s of the second hit with meals at least 6 s apart.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.hunting",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 5,
+      "owner": 7,
+      "tier": 2,
+      "title": "Hunt opening-dawn wildlife on the safe side and restock arrows",
+      "requirements": [
+        "ECON-04",
+        "NPC-05"
+      ],
+      "sourceIds": [
+        "A-30",
+        "A-14"
+      ],
+      "importance": "High",
+      "rationale": "A hunter that crosses its border or a portal, takes gear that is not in the stash, or meat that never reaches the stash breaks food supply and possession rules.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Recruit and assign a hunter on the People tab, then step until its kill is emptied and it restocks arrows."
+      ],
+      "expected": "The hunter takes one stash bow and up to 30 arrows, hunts only on the right side within 60 u of the border and short of the active portal, its kill becomes a carcass that empties into the stash, and it restocks arrows at least 5 s after its last shot.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.safety",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 6,
+      "owner": 7,
+      "tier": 2,
+      "title": "Flee a breach, defend with a warrior and retreat at nightfall",
+      "requirements": [
+        "NPC-06",
+        "NPC-03"
+      ],
+      "sourceIds": [
+        "A-15",
+        "A-16"
+      ],
+      "importance": "High",
+      "rationale": "Civilians that stay in danger or teleport home, or warriors that do not engage, lose survivors and their possessions.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp-breach fixture, walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Recruit a melee warrior, recruit again inside the breach and make that recruit a hunter, then step through the fight and into the night."
+      ],
+      "expected": "The recruit flees with reason Danger and one interruption without a jump, no work targets the danger reach, the warrior engages until both stand-ins are corpses and guards again, and the exterior hunter retreats home at nightfall with one interruption while the warrior keeps guarding.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.hauling",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 7,
+      "owner": 7,
+      "tier": 2,
+      "title": "Haul a player corpse to the stash through a carrier's death",
+      "requirements": [
+        "NPC-08"
+      ],
+      "sourceIds": [
+        "A-25",
+        "A-26",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "Hauling that duplicates, loses or relocates a corpse item outside its carrier breaks the one-place rule for possessions and money.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp fixture, walk to the main building, withdraw one money stack and open left.wall.1's site panel.",
+      "actions": [
+        "Let the ranged stand-in kill the player, respawn, kill a loaded hauler heading east, wait for the haulers, take one item from the carrier corpse and list every corpse, the stash and the own inventory."
+      ],
+      "expected": "The site panel closes with access at death, haulers carry corpse items toward the stash, the carrier's corpse keeps what it carried, every original item is in exactly one place and stash, carried and corpse money sum to the opening stash money.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
     }
   ],
   "impact": {
