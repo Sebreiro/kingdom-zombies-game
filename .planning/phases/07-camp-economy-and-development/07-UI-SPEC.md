@@ -184,7 +184,7 @@ No Phase 7 surface, overlay or cue may draw into the action row's rectangle. Thi
 - **E** within the configured 4 u main-building interaction range opens the camp window on **Stash**, every time (D-01). The main building takes precedence over any site in reach. **Creator decision UA-3 (2026-11-30).**
 - When no panel is open, **I** keeps opening the Phase 6 own-inventory workspace. While the camp window is open, **I** or **Close camp** closes it, and **E** is consumed with no effect. While a site panel is open, **I** or **Close site** closes it.
 - **Escape** order: cancel a drag or split field, then dismiss an item menu or the active bag window, then leave an editing quantity field (restoring its last valid value), then close the camp window or site panel. The run menu opens only on a further Escape (D-03, E168).
-- Death or loss of main-building access closes the window and shows the access-closed copy in the HUD notice slot. Nonlethal damage keeps it open, with the damage tint and health pulse drawn above it (D-05).
+- Loss of main-building access closes the window and shows the access-closed copy in the HUD notice slot. The controller's death closes the window and the site panel silently, with no access-closed copy (07-CONTEXT D-29, which supersedes the death half of this rule). Nonlethal damage keeps it open, with the damage tint and health pulse drawn above it (D-05).
 
 ### Camp window frame (D-01, D-02, Creator decision UA-1 (2026-11-30))
 

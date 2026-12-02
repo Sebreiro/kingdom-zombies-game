@@ -119,7 +119,7 @@ Delivered LAN choreography (07-27 measurements):
 
 ### Four-player variants
 
-`phase07.lan.purchase.four-player`, `phase07.lan.sales.four-player` and `phase07.lan.sites.four-player` are planned owner-11 rows in the run group `phase07.lan.four-player` (`variantOf` the base id, roles host, guest-1, guest-2 and guest-3, no `phaseEnd`). They run the same steps with a host and three guests: in purchase guest-1 buys and guest-3 leaves for the overflow; in sales and sites guest-1 and guest-2 contest, as `phase06.lan.conflicts.four-player` does. They carry no Phase 7 credit: `--case` throws `SELECTION_PLANNED`, and neither the full selection nor the Phase 7 phase-end selection includes them. Phase 11 owns them.
+`phase07.lan.purchase.four-player`, `phase07.lan.sales.four-player` and `phase07.lan.sites.four-player` are planned owner-10 rows (07-CONTEXT D-27: four-player testing is Phase 10) in the run group `phase07.lan.four-player` (`variantOf` the base id, roles host, guest-1, guest-2 and guest-3, no `phaseEnd`). They run the same steps with a host and three guests: in purchase guest-1 buys and guest-3 leaves for the overflow; in sales and sites guest-1 and guest-2 contest, as `phase06.lan.conflicts.four-player` does. They carry no Phase 7 credit: `--case` throws `SELECTION_PLANNED`, and neither the full selection nor the Phase 7 phase-end selection includes them. Phase 10 owns them (D-27; 07-28 had planned them for owner 11).
 
 ### phaseEnd decision (OQ5)
 
@@ -171,4 +171,4 @@ The owner-7 hub rows have no `phase07` tag, so gameplay edits do not reselect th
 
 ## Ownership
 
-A-IDs appear on Phase 7 rows only as `sourceIds`. The twelve owner-7 release rows (A-06, A-10, A-11, A-12, A-13, A-15, A-18, A-19, A-20, A-21, A-25 and A-29) stay planned and are carried by Phase 10 (D-20; the D-50 precedent). Requirement credit stays with the owning plans: the scenario rows list contributing IDs only (A-19). Later owners keep their parts: zombie AI and COMBAT-04 belong to Phase 8; saves, late join and listening to Phase 9; and the four-player rendered forms to Phase 11.
+A-IDs appear on Phase 7 rows only as `sourceIds`. The twelve owner-7 release rows (A-06, A-10, A-11, A-12, A-13, A-15, A-18, A-19, A-20, A-21, A-25 and A-29) stay planned and are carried by Phase 10 (D-20; the D-50 precedent). Requirement credit stays with the owning plans: the scenario rows list contributing IDs only (A-19). Later owners keep their parts: zombie AI and COMBAT-04 belong to Phase 8; saves, late join and listening to Phase 9; and the four-player rendered forms to Phase 10 (D-27).

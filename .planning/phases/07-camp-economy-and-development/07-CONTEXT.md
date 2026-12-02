@@ -91,6 +91,14 @@ Research and planning can choose exact panel dimensions, responsive layout and s
 
 - **D-27 (creator, 2026-12-02):** Phase 7 tests two players only (host plus one guest). Four-player tests (three-guest convergence, four-participant races and the planned four-player scenario variants) are tested in Phase 10, with no Phase 7 credit.
 
+- **D-28 (creator, 2026-12-02; 07-29 round 1, lane C1 question 1):** The People roster keeps text (ordinal string) name order, as UA-8 reads it; "Survivor 10" before "Survivor 2" is accepted. No change.
+
+- **D-29 (creator, 2026-12-02; 07-29 round 1, lane C2 question 1):** When a survivor's controller dies, the camp window and the site panel close silently. This supersedes the 07-UI-SPEC access-closed copy on death; the access-closed copy stays for every other loss of access.
+
+- **D-30 (creator, 2026-12-02; 07-29 round 1, lane C2 question 3):** Pressing E at the main building before this epoch's first camp scope arrives opens the camp window in its opening state, never the Phase 6 nearby workspace.
+
+- **D-31 (creator, 2026-12-02; 07-29 round 1, lane C1 question 2):** A completed repair plays the same completion sound as other finished paid work. No change.
+
 ## Canonical References
 
 Read the applicable references before planning or implementing. These are complete repository-relative paths.
