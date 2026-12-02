@@ -1519,7 +1519,7 @@
       "order": 1,
       "owner": 7,
       "tier": 2,
-      "title": "Four peers race for the fireside, one survivor, stale meat and one site",
+      "title": "A host and one guest race for the fireside, one survivor, stale meat and one site",
       "requirements": [
         "ECON-01",
         "ECON-02",
@@ -1540,19 +1540,17 @@
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-headless-lan.cjs",
-      "setup": "Start the camp-works fixture on a host, join three guests and withdraw one money stack on each peer.",
+      "setup": "Start the camp-works fixture on a host, join one guest and withdraw one money stack on each peer.",
       "actions": [
-        "Race two recruits for the last fireside place, two role changes on one survivor, a stale meat sale after a live clamp, and two orders on one site."
+        "Race two recruits for the last fireside place, two role changes on one survivor, a stale meat sale after a live clamp, and two orders on one site, each between the host and the guest."
       ],
-      "expected": "Each race has one winner charged exactly once; every loser keeps its money and sees corrected contents and reasons; the live clamp lowers the quantity without a click; all four peers hold identical public camp collections at one host elapsed time.",
-      "reset": "Return every guest to the menu, then the host, reusing the four owned processes, profiles and port.",
+      "expected": "Each race has one winner charged exactly once; the loser keeps its money and sees corrected contents and reasons; the live clamp lowers the quantity without a click; both peers hold identical public camp collections at one host elapsed time.",
+      "reset": "Return the guest to the menu, then the host, reusing the two owned processes, profiles and port.",
       "roles": [
         "host",
-        "guest-1",
-        "guest-2",
-        "guest-3"
+        "guest-1"
       ],
-      "freshProcessReason": "A host and three guests need four owned processes and one loopback port, and a solo process cannot show recipient isolation.",
+      "freshProcessReason": "A host and one guest need two owned processes and one loopback port, and a solo process cannot show recipient isolation.",
       "evidence": [
         "current scoped observations",
         "fixture-step log",
@@ -1569,7 +1567,7 @@
       "order": 2,
       "owner": 7,
       "tier": 2,
-      "title": "Four peers see one paid repair under damage",
+      "title": "A host and one guest see one paid repair under damage",
       "requirements": [
         "BUILD-03",
         "BUILD-05",
@@ -1588,19 +1586,17 @@
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-headless-lan.cjs",
-      "setup": "Start the camp-works fixture on a host, join three guests and withdraw one money stack on each guest.",
+      "setup": "Start the camp-works fixture on a host, join one guest and withdraw one money stack on each peer.",
       "actions": [
-        "A guest builds right.wall.1, the wall is damaged, two guests and the host try to buy its repair, and the wall is hit during the repair."
+        "The guest builds right.wall.1, the wall is damaged, the host tries to buy its repair from the main building, then the host and the guest try to buy it together at the wall, and the wall is hit during the repair."
       ],
-      "expected": "Every peer sees the same frame, the same dip and the same full-health closure; one repair payment; OrderInProgress and OutOfReach losers pay nothing; carried and stash money sum to the opening total minus the accepted prices.",
-      "reset": "Return every guest to the menu, then the host, reusing the four owned processes, profiles and port.",
+      "expected": "Both peers see the same frame, the same dip and the same full-health closure; one repair payment; the OrderInProgress and OutOfReach requests pay nothing; carried and stash money sum to the opening total minus the accepted prices.",
+      "reset": "Return the guest to the menu, then the host, reusing the two owned processes, profiles and port.",
       "roles": [
         "host",
-        "guest-1",
-        "guest-2",
-        "guest-3"
+        "guest-1"
       ],
-      "freshProcessReason": "A host and three guests need four owned processes and one loopback port, and a solo process cannot show recipient isolation.",
+      "freshProcessReason": "A host and one guest need two owned processes and one loopback port, and a solo process cannot show recipient isolation.",
       "evidence": [
         "current scoped observations",
         "fixture-step log",
@@ -1634,19 +1630,17 @@
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-headless-lan.cjs",
-      "setup": "Start the camp-breach fixture on a host, join three guests and withdraw one money stack on guest-2.",
+      "setup": "Start the camp-breach fixture on a host, join one guest and withdraw one money stack on the host.",
       "actions": [
-        "guest-1 opens the People tab at the main building and is shot dead, presses E while dead, guest-2 recruits, guest-1 respawns and presses E at the main building."
+        "guest-1 opens the People tab at the main building and is shot dead, presses E while dead, the host recruits, guest-1 respawns and presses E at the main building."
       ],
-      "expected": "guest-1 loses its window and camp scope at death and cannot reopen them while dead; guest-2 recruits and every peer converges; after respawn E opens the window on Stash.",
-      "reset": "Return every guest to the menu, then the host, reusing the four owned processes, profiles and port.",
+      "expected": "guest-1 loses its window and camp scope at death and cannot reopen them while dead; the host recruits and both peers converge; after respawn E opens the window on Stash.",
+      "reset": "Return the guest to the menu, then the host, reusing the two owned processes, profiles and port.",
       "roles": [
         "host",
-        "guest-1",
-        "guest-2",
-        "guest-3"
+        "guest-1"
       ],
-      "freshProcessReason": "A host and three guests need four owned processes and one loopback port, and a solo process cannot show recipient isolation.",
+      "freshProcessReason": "A host and one guest need two owned processes and one loopback port, and a solo process cannot show recipient isolation.",
       "evidence": [
         "current scoped observations",
         "fixture-step log",

@@ -469,7 +469,7 @@ test('Phase07Catalog_HeadlessRows_MatchDriversAndContract', () => {
       assert(typeof row.rationale === 'string' && row.rationale.length > 20, row.id);
       assert(row.sourceIds.length > 0 && row.sourceIds.every(id => /^A-\d\d$/.test(id) && catalog.sources.has(id)),
         row.id);
-      assert.deepEqual(row.roles, runGroup === 'phase07.headless' ? ['solo'] : ['host', 'guest-1', 'guest-2', 'guest-3'],
+      assert.deepEqual(row.roles, runGroup === 'phase07.headless' ? ['solo'] : ['host', 'guest-1'],
         row.id);
     }
     stored.push(...ids(rows));
