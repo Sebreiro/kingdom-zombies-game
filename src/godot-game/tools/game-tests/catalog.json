@@ -1701,6 +1701,339 @@
         "ordinary process terminal records"
       ],
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "phase07.solo.people",
+      "adapter": "scenario",
+      "group": "phase07.solo",
+      "runGroup": "phase07.solo",
+      "order": 2,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Recruit, staff and read the People roster in the camp window",
+      "requirements": [
+        "NPC-01",
+        "NPC-02",
+        "NPC-03",
+        "NPC-04",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-10",
+        "A-11",
+        "A-12"
+      ],
+      "importance": "High",
+      "rationale": "Wrong recruit or job charges, wrong fireside or group counts, or jobs offered to away or controlled survivors would spend money the player cannot see or staff the camp wrongly.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "setup": "Start the camp-works fixture with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Press E, equip a stash backpack and withdraw two money stacks; on People select the controlled survivor and buy recruits until Buy recruit is disabled.",
+        "Give five unassigned survivors the hunter job in ordinal order and a sixth the gatherer job, select an away hunter until it returns, and Tab through the roster."
+      ],
+      "expected": "The header equals the camp scope; each recruit charges 12 once and appears as Survivor {ordinal} in Unassigned with its 2 s highlight; a full fireside disables Buy recruit with its reason; six groups count their rows; controlled and away jobs are disabled with their reasons; one hunter waits for a bow; every payment, recruit and job has one cue entry; the focused roster row stays visible.",
+      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "phase07.solo.sales",
+      "adapter": "scenario",
+      "group": "phase07.solo",
+      "runGroup": "phase07.solo",
+      "order": 3,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Quote, type and sell stash food in the Food sales tab",
+      "requirements": [
+        "ECON-01",
+        "ECON-02"
+      ],
+      "sourceIds": [
+        "A-29"
+      ],
+      "importance": "High",
+      "rationale": "A quote that disagrees with the stash, a typed digit that leaks into the world, or proceeds paid to carried money would give wrong charges and break the shared economy.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "setup": "Start the camp fixture with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Press E, open Food sales, select berries, increase twice and decrease once, type 3, then 0 and the stock plus one, and press Escape.",
+        "Activate Max and Sell, then Max and Sell for fruit, meat and the remaining berries."
+      ],
+      "expected": "Every quote agrees with the camp scope; typed digits stay in the field; invalid entries show the range with Sell disabled and Escape restores 3; each sale adds its proceeds to the stash once with carried money unchanged and one cue entry; all stocks at 0 show the empty heading and body with the controls disabled.",
+      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "phase07.solo.sites",
+      "adapter": "scenario",
+      "group": "phase07.solo",
+      "runGroup": "phase07.solo",
+      "order": 4,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Open site panels, clear trees and build a wall frame to completion",
+      "requirements": [
+        "BUILD-01",
+        "BUILD-02",
+        "BUILD-03",
+        "NPC-07",
+        "WORLD-05",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-17",
+        "A-20"
+      ],
+      "importance": "High",
+      "rationale": "A site panel that covers the HUD, a lost or doubly charged order, or a work cue shown far from the site would leave construction stuck or unclear at the border.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "setup": "Start the camp-works fixture with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Withdraw two stacks; at left.tower.1 read the hint and open the panel; where both left sites are in reach choose the other one in the selector and press Escape twice.",
+        "At left.wall.2 read the trees block; buy the left.clearing.1 clearing and step until cleared; see left.wall.2 priced; buy left.wall.1, walk more than 20 u away and back, and step until completed."
+      ],
+      "expected": "The hint fits 97 px; panels stay inside the right dock with the action row uncovered and the close-site-first reason; the selector lists the two sites; the clearing charges 15 once, moves its art to stumps and keeps the berry plant; the wall charges 20 once, shows the frame line and its waiting and work cues within 20 u only, completes at 250 with one completion and moves the left border.",
+      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "phase07.solo.repairs",
+      "adapter": "scenario",
+      "group": "phase07.solo",
+      "runGroup": "phase07.solo",
+      "order": 5,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Repair a damaged wall for one fee, rebuild its ruin and see the tower archer",
+      "requirements": [
+        "BUILD-03",
+        "BUILD-04",
+        "BUILD-05",
+        "BUILD-06",
+        "BUILD-07",
+        "NPC-07",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-20",
+        "A-21"
+      ],
+      "importance": "High",
+      "rationale": "A repair that charges again for new damage, stops before full health, or a ruin that cannot be rebuilt would leave the border open and drain the stash.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "setup": "Start the camp-works fixture with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Withdraw two stacks, build right.wall.1 and step until completed; fire three stand-in arrows at it; buy its repair, fire one arrow during the repair and step until closed.",
+        "Fire until the wall is destroyed, buy the rebuild and step until completed; build right.tower.1 and step until its guard has a target."
+      ],
+      "expected": "The repair quote shows one fixed fee with its explanation and no other priced control; one payment; health falls under the extra arrow and rises to 250 with one completion and no second payment; the ruin art shows and the border falls back; the rebuild charges once from a 62.5 frame to 250; the tower archer targets only stand-ins.",
+      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "phase07.solo.main",
+      "adapter": "scenario",
+      "group": "phase07.solo",
+      "runGroup": "phase07.solo",
+      "order": 6,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Upgrade the main building to tier 3 and read its truthful empty state",
+      "requirements": [
+        "BUILD-02",
+        "BUILD-04",
+        "BUILD-05",
+        "BUILD-08",
+        "NPC-02"
+      ],
+      "sourceIds": [
+        "A-10",
+        "A-18",
+        "A-19"
+      ],
+      "importance": "High",
+      "rationale": "An upgrade that changes the fireside limit early, adds survivors, or offers paid work at full health would give wrong counts and charges on the camp's main screen.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "setup": "Start the camp-works fixture with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Equip a stash backpack and withdraw two stacks; on Main building buy the upgrade, check People during it and step until tier 2.",
+        "Withdraw five stacks, buy the next upgrade and step until tier 3; check People and Main building; fire one stand-in arrow at main and check Main building."
+      ],
+      "expected": "Each upgrade charges its price once, keeps the old tier, health and fireside limit until completion, then shows limits 12 and 16 with complete-wood then complete-metal; tier 3 adds two main archers and no survivor; full health shows the nothing-to-buy line; damage shows one fixed repair fee.",
+      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "phase07.solo.night",
+      "adapter": "scenario",
+      "group": "phase07.solo",
+      "runGroup": "phase07.solo",
+      "order": 7,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "See nightfall interrupt an exterior hunter with one cue",
+      "requirements": [
+        "NPC-06",
+        "ECON-04",
+        "ECON-05"
+      ],
+      "sourceIds": [
+        "A-16",
+        "A-30"
+      ],
+      "importance": "High",
+      "rationale": "A silent or repeated nightfall interruption would leave a hunter exposed outside the walls without the player noticing.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "setup": "Start the camp fixture with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Withdraw one stack, give the lowest unassigned survivor the hunter job, press I and walk 40 u east of the main building; step until a carcass is in view.",
+        "Step far, then by at most 1 s until 1 s before nightfall, let real time run 3 s past it, then walk east to right.portal.1."
+      ],
+      "expected": "No AU-20 entry before the first nightfall; plant, animal, carcass and portal art drawn; one Nightfall with one night cue entry and one interruption for the exterior hunter; its cue shows only within 2 s of the event inside the cue box and clear of the action row while it retreats.",
+      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "phase07.solo.danger",
+      "adapter": "scenario",
+      "group": "phase07.solo",
+      "runGroup": "phase07.solo",
+      "order": 8,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "See a recruit flee danger and lose the camp window only at death",
+      "requirements": [
+        "NPC-06",
+        "NPC-01",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-15",
+        "A-06"
+      ],
+      "importance": "High",
+      "rationale": "A silent danger interruption, or a camp window that survives death or reopens while dead, would hide danger or let a spectator spend.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "setup": "Start the camp-breach fixture with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Withdraw one stack and buy a recruit on People, letting real time run 3 s; walk until the player is nearest the pair at the main building, open People and take aimed arrows until death.",
+        "Tap E and I while dead; after the 1 s gate activate Respawn and press E at the main building."
+      ],
+      "expected": "One payment and recruit; the recruit flees with one danger interruption and a 2 s cue inside the cue box; the first hit keeps the window open under the damage tint; from death no camp window or workspace shows and E and I open nothing for 1 s; after respawn E opens on Stash.",
+      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     }
   ],
   "impact": {

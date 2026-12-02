@@ -501,14 +501,1132 @@ async function warnedOpen(state, peer) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Committed frame records, world-cue spans, events and sounds (07-27 readers over the rendered peer's frames).
+
+// One compact record per committed frame. Collections that rarely change keep the previous object when equal, so a
+// long rendered span stays small.
+function slim() {
+  const previous = {};
+  const same = (name, value) => {
+    const text = JSON.stringify(value ?? null);
+    if (previous[name]?.text === text) return previous[name].value;
+    previous[name] = {text, value};
+    return value;
+  };
+  return row => {
+    const shown = row.phase06.World;
+    return {frame: row.frame, Elapsed: shown.Elapsed, Clock: same('clock', shown.Clock),
+      CampEvents: same('events', shown.CampEvents ?? []), campCues: same('cues', row.campCues ?? []),
+      campWorldCues: same('world', row.campWorldCues ?? null), campArt: same('art', row.campArt ?? []),
+      campWindow: same('window', row.campWindow ?? null), money: camp7.money(row), x: actor(row)?.X ?? null,
+      Sites: same('sites', shown.Sites ?? []), People: same('people', shown.People ?? []),
+      Guards: same('guards', shown.Guards ?? []), Loot: same('loot', (shown.Loot ?? []).map(({Id, X}) => ({Id, X}))),
+      CampLeft: shown.CampLeft, CampRight: shown.CampRight, hud: row.hud ? {Health: row.hud.Health} : null,
+      spectator: row.spectator?.Visible === true};
+  };
+}
+
+// Records every committed frame of the peer after `from` (a frames row) while the case runs. A timer pulls the open
+// streams while the driver waits on draws, so the shared reader's 256-row window never drops a frame unread.
+function record(state, peer, from) {
+  const pull = camp7.stream(state, peer, from, slim());
+  state.pulling ??= setInterval(() => {
+    for (const stream of [...(state.streams ?? [])]) {
+      try { stream(); } catch (error) { state.streamError ??= error; }
+    }
+  }, 40);
+  return () => {
+    pull();
+    if (state.streamError) throw state.streamError;
+    return pull.rows;
+  };
+}
+
+function stopRecording(state) {
+  if (state.pulling) clearInterval(state.pulling);
+  state.pulling = null;
+  for (const stream of [...(state.streams ?? [])]) stream.stop();
+}
+
+const recorded = cases => Object.fromEntries(Object.entries(cases).map(([id, body]) => [id, async (state, context) => {
+  try { return await body(state, context); } finally { stopRecording(state); }
+}]));
+
+const elapsedOf = frame => (frame.input ?? frame).phase06?.World?.Elapsed ?? (frame.input ?? frame).Elapsed;
+
+// D-17, UIC-11, E155: the World Elapsed span of the frames whose campWorldCues show `<kind>:<subject>`. Every such
+// frame lies in [At, At + 2 000) of world time, at least one frame shows it, and Shown never lists the event twice.
+function cueSpan(frames, kind, subject, event) {
+  const key = kind + ':' + subject;
+  const rows = frames.map(frame => frame.input ?? frame);
+  const showing = rows.filter(row => row.campWorldCues?.Visible?.includes(key));
+  const entry = event.Id + ':' + kind + ':' + subject;
+  if (!showing.length || showing.some(row => elapsedOf(row) < event.At || elapsedOf(row) >= event.At + 2000)
+    || rows.some(row => (row.campWorldCues?.Shown ?? []).filter(item => item === entry).length > 1)) {
+    throw new Error('CAMP_PRECONDITION cue span ' + key);
+  }
+  return {first: elapsedOf(showing[0]), last: elapsedOf(showing.at(-1))};
+}
+
+// The CampEvents first committed after the record frame `before` (Ids only grow).
+function eventsSince(rows, before, kind, subject) {
+  const floor = Math.max(0, ...rows.filter(row => row.frame <= before).flatMap(row => row.CampEvents).map(e => e.Id));
+  return [...camp7.ledger(rows.filter(row => row.frame > before)).values()].filter(event => event.Id > floor
+    && (!kind || event.Kind === kind) && (subject === undefined || event.Subject === subject));
+}
+
+// Every campCues play across consecutive records, repeats included (trigger plays carry EventId 0).
+function allPlays(rows) {
+  const plays = [];
+  let previous = [];
+  for (const row of rows) {
+    if (row.campCues !== previous) plays.push(...playsSince(previous, row.campCues));
+    previous = row.campCues;
+  }
+  return plays;
+}
+
+// AU route IDs bound by 07-09 and 07-25.
+const Route = Object.freeze({payment: 'money.payment.accepted-payment', proceeds: 'money.payment.food-sale-proceeds',
+  recruit: 'recruit.equip.recruit-appears', job: 'recruit.equip.job-assigned',
+  begin: 'structure.begin-complete.accepted-begin', day: 'warning.day-night-retaliation-assault.day',
+  night: 'warning.day-night-retaliation-assault.night', denied: 'save.error.invalid-action'});
+const eventRoute = {Payment: Route.payment, SaleProceeds: Route.proceeds, Recruited: Route.recruit,
+  JobAssigned: Route.job, OrderAccepted: Route.begin, Dawn: Route.day, Nightfall: Route.night};
+
+// One AU-16, AU-17, AU-14 or AU-20 entry per committed event (A-15: entries only, no listening claim).
+function oneCuePerEvent(rows, events) {
+  const entries = camp7.cueEntries(rows);
+  for (const event of events) {
+    const matched = entries.filter(entry => entry === event.Id + ':' + event.Kind + ':' + eventRoute[event.Kind]);
+    assert.equal(matched.length, 1, 'one cue entry for ' + event.Kind + ' ' + event.Id + ': ' + entries.join(','));
+  }
+  return events.map(event => event.Id + ':' + event.Kind + ':' + eventRoute[event.Kind]);
+}
+
+const playCount = (rows, pattern) => allPlays(rows).filter(entry => pattern.test(entry)).length;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Camp readers and production controls of the People, Food sales, Main building and site panels.
+
+const rulesOf = state => camp7.content(state.root);
+const world = row => row.phase06.World;
+const header = row => camp7.header(row);
+const nodeName = id => id.replace(/[.:@/"%]/g, '_');
+const content = (draw, name) => found(draw, campContent + name);
+const siteControl = (draw, name) => visible(draw).find(entry => entry.path.startsWith(sitePanels)
+  && entry.path.endsWith('/' + name));
+const living = row => world(row).Actors.filter(entry => !entry.Hostile && !world(row).Corpses
+  .some(corpse => corpse.SurvivorId === entry.Id));
+const ordinary = row => world(row).People.filter(entry => !entry.ControllerSlot);
+const unassigned = row => ordinary(row).filter(entry => entry.Role === 'unassigned')
+  .sort((a, b) => a.Ordinal - b.Ordinal);
+const survivorName = person => run.copy('camp.survivor.name', {ordinal: person.Ordinal});
+const subunits = value => value * 1000;
+const siteX = (row, id) => {
+  const found = camp7.site(row, id);
+  if (!found) throw new Error('CAMP_PRECONDITION site ' + id);
+  return found.X;
+};
+
+// Waits on committed frames by near fixture-steps (Pitfall 4) until `predicate` holds.
+const nearUntil = (state, peer, predicate, label, limitMs = 120_000) => camp7.waitCamp(state, peer, predicate, label,
+  {limitMs});
+
+// Clicks one exact production control path and waits for the next committed draw after it.
+async function activate(state, peer, path) {
+  return run.choose(state, peer, entry => entry.path === path);
+}
+
+// Ctrl+A then text into the focused field (the owned driver's text action, as phase06-rendered join does).
+async function typeText(state, peer, text) {
+  await run.press(state, peer, key.control, true);
+  try { await run.tap(state, peer, 65); }
+  finally { await run.press(state, peer, key.control, false); }
+  await run.send(state, peer, {action: 'text', text});
+}
+
+// Opens the camp Stash tab, withdraws money until carried money reaches `amount`, and returns to `tab`.
+async function topUp(state, peer, amount, tab) {
+  if (camp7.money(run.last(peer).input) >= amount) return [];
+  if (run.last(peer).input.campWindow?.Open !== true) await openCamp(state, peer);
+  if (run.last(peer).input.campWindow.Tab !== 'Stash') await selectTab(state, peer, 'Stash');
+  const taken = [];
+  while (camp7.money(run.last(peer).input) < amount) taken.push(...await withdrawMoney(state, peer, 1));
+  if (tab && tab !== 'Stash') await selectTab(state, peer, tab);
+  return taken;
+}
+
+// The number of stash items of a definition over every stash page (Stash tab open).
+async function stashCount(state, peer, definition) {
+  let shown = await run.committed(peer, row => external(row)?.Header.Kind === 'Stash', 'stash view');
+  while (external(shown.input).Header.Page > 1) {
+    await run.choose(state, peer, named('PreviousStashPage'));
+    shown = await run.committed(peer, row => external(row)?.Header.Page === external(shown.input).Header.Page - 1,
+      'previous stash page', shown.drawFrame);
+  }
+  let total = 0;
+  const definitions = new Set();
+  for (;;) {
+    const view = external(shown.input);
+    for (const entry of view.Rows) definitions.add(entry.DefinitionId);
+    total += view.Rows.filter(entry => entry.DefinitionId === definition).length;
+    if (view.Header.Page >= view.Header.PageCount) return {total, definitions: [...definitions].sort()};
+    await run.choose(state, peer, named('NextStashPage'));
+    shown = await run.committed(peer, row => external(row)?.Header.Page === view.Header.Page + 1, 'next stash page',
+      shown.drawFrame);
+  }
+}
+
+async function selectRow(state, peer, id) {
+  const clicked = await activate(state, peer, campContent + 'Roster/RosterRows/Survivor_' + id);
+  return run.committed(peer, row => row.campWindow?.Selected === id, 'roster selects ' + id, clicked);
+}
+
+// Opens the site panel of `siteId` with E (and the selector when E opens the other site), as 07-24 delivers it.
+async function openSite(state, peer, siteId) {
+  const reach = await run.committed(peer, row => row.campWindow?.Reach?.includes(siteId) && !row.campWindow.Site,
+    siteId + ' in reach');
+  await run.tap(state, peer, key.interact);
+  let open = await run.committed(peer, row => !!row.campWindow?.Site, 'E opens a site panel', reach.drawFrame);
+  if (open.input.campWindow.Site !== siteId) {
+    await siteList(state, peer, true);
+    await activate(state, peer, sitePanels + 'SiteChoices/Rows/SiteChoice_' + nodeName(siteId));
+    open = await run.committed(peer, row => row.campWindow?.Site === siteId && !row.campWindow.SiteList,
+      'site panel of ' + siteId, open.drawFrame);
+  }
+  return run.after(peer, draw => draw.input.campWindow?.Site === siteId && !!siteControl(draw, 'SiteTitle')
+    && draw.input.campWindow.Pending !== true, 'site panel of ' + siteId + ' drawn', open.drawFrame - 1);
+}
+
+async function siteList(state, peer, open) {
+  const before = run.last(peer);
+  await activate(state, peer, sitePanels + 'SiteSelector');
+  return run.after(peer, draw => draw.input.campWindow?.SiteList === open
+    && (!open || shownCount(draw, /\/SiteChoices\/Rows\/SiteChoice_/) > 0), 'site list ' + open, before.drawFrame);
+}
+
+// One priced order click on the open site panel or Main building tab; returns the charge and the feedback.
+async function order(state, peer, path, label) {
+  const before = run.last(peer);
+  const carried = camp7.money(before.input);
+  const clicked = await activate(state, peer, path);
+  const done = await run.committed(peer, row => !row.campWindow?.InFlight && camp7.money(row) !== carried
+    || /^camp\.(?:error|blocked)/.test(row.campWindow?.Feedback ?? ''), label + ' settled', clicked);
+  return {before, done, charged: carried - camp7.money(done.input), feedback: done.input.campWindow?.Feedback};
+}
+
+// The panel rules of every open site panel draw (UA-4, D-21, UIC-12): every control inside (808, 112)-(1256, 640),
+// none left of 808, and Open inventory disabled with the close-site-first reason.
+function panelRules(draw) {
+  const panel = visible(draw).filter(entry => entry.path.startsWith('SitePanel/'));
+  const open = openInventory(draw);
+  return panel.length > 0 && panel.every(entry => inside(entry, SitePanelRect)) && !!open && open.disabled === true
+    && open.tooltip === run.copy('camp.hud.close-site-first');
+}
+
+// The ranged stand-in shoots only when no ordinary survivor stands between it and the target's contact.
+function clearShot(row, targetX) {
+  const ranged = actor(row, 'fixture.camp.ranged');
+  if (!ranged) return false;
+  const [low, high] = [Math.min(ranged.X, targetX), Math.max(ranged.X, targetX)];
+  return !living(row).some(entry => !entry.Id.startsWith('fixture.') && entry.X > low && entry.X < high);
+}
+
+// Production arrows from the ranged stand-in at a structure (fixture-structure-attack), each judged by the
+// structure's health falling by the bow damage (or its destruction). Each waits up to 30 s of near steps for a clear
+// line, then raises CAMP_PRECONDITION instead of firing.
+async function structureAttack(state, peer, target, count) {
+  const rules = rulesOf(state);
+  const damage = camp7.bowDamage(rules);
+  const shots = [];
+  for (let index = 0; index < count; index++) {
+    let before;
+    try {
+      before = await nearUntil(state, peer, row => !!camp7.site(row, target) && clearShot(row, siteX(row, target)),
+        'nobody between the stand-in and ' + target, 30_000);
+    } catch (error) {
+      throw new Error('CAMP_PRECONDITION survivor between the stand-in and ' + target + ': ' + error.message);
+    }
+    const health = camp7.site(before, target).Health;
+    await run.fixture(state, peer, {action: 'fixture-structure-attack', Attacker: 'fixture.camp.ranged', Target: target});
+    const hit = await nearUntil(state, peer, row => camp7.site(row, target)?.Health <= health - damage
+      || camp7.site(row, target)?.State === 'Destroyed', 'arrow impact on ' + target, 15_000);
+    shots.push({before: health, after: camp7.site(hit, target).Health, state: camp7.site(hit, target).State});
+  }
+  return shots;
+}
+
+// One aimed production arrow from the ranged stand-in at a named survivor (the camp-name fixture-attack, 07-27),
+// fired only when that survivor is the ordinary survivor nearest the stand-in.
+async function aimedAttack(state, peer, survivorId) {
+  const before = await run.committed(peer, row => !!actor(row, survivorId), 'survivor before the aimed arrow');
+  const ranged = actor(before.input, 'fixture.camp.ranged');
+  const distance = entry => Math.abs(entry.X - ranged.X);
+  const nearest = living(before.input).filter(entry => !entry.Id.startsWith('fixture.'))
+    .sort((a, b) => distance(a) - distance(b))[0];
+  if (!ranged || nearest?.Id !== survivorId) throw new Error('CAMP_PRECONDITION nearest survivor ' + survivorId);
+  await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged', Survivor: survivorId});
+  return before;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Case 2: People (D-06 to D-09, D-22, UIC-01, UIC-13, UIC-17).
+
+const groupKeys = ['unassigned', 'gatherer', 'hunter', 'melee-warrior', 'warrior-archer', 'controlled'];
+const groupCopy = key => key === 'unassigned' ? 'camp.role.unassigned' : 'camp.people.group.' + key;
+const roleIds = ['unassigned', 'gatherer', 'hunter', 'melee-warrior', 'warrior-archer'];
+
+// D-09: the fixed People header equals the camp scope header and the carried money.
+function peopleHeader(row, draw, price) {
+  const camp = header(row);
+  if (!camp) return null;
+  const texts = {RecruitButton: run.copy('camp.people.recruit', {price}),
+    FiresideCount: run.copy('camp.people.fireside', {count: camp.Fireside, limit: camp.FiresideLimit}),
+    PopulationCount: run.copy('camp.people.population', {population: camp.Population, cap: camp.PopulationCap}),
+    CarriedMoney: run.copy('camp.people.money', {money: camp7.money(row)})};
+  const shown = Object.fromEntries(Object.keys(texts).map(name => [name, content(draw, name)]));
+  if (Object.entries(texts).some(([name, text]) => shown[name]?.text !== text || shown[name].clipped !== false)) {
+    return null;
+  }
+  return headerRects(draw);
+}
+
+// The rects of the People header controls, whatever their texts.
+function headerRects(draw) {
+  const names = ['RecruitButton', 'FiresideCount', 'PopulationCount', 'CarriedMoney'];
+  const shown = names.map(name => content(draw, name));
+  return shown.some(entry => !entry) ? null
+    : Object.fromEntries(names.map((name, index) => [name, edges(shown[index])]));
+}
+
+const sameRects = (a, b) => !!a && !!b && Object.keys(a).every(name => ['left', 'top', 'right', 'bottom']
+  .every(side => near(a[name][side], b[name][side])));
+
+// UA-8: the six group headings in order, each counting its People rows; the controlled survivor only in its group.
+function groupsMatch(row, draw) {
+  const headings = groupKeys.map(name => content(draw, 'Roster/RosterRows/Group_' + name));
+  if (headings.some(entry => !entry) || headings.some((entry, index) => index > 0 && entry.y <= headings[index - 1].y)) {
+    return false;
+  }
+  const people = world(row).People;
+  const count = name => name === 'controlled' ? people.filter(entry => entry.ControllerSlot).length
+    : people.filter(entry => !entry.ControllerSlot && entry.Role === name).length;
+  const controlled = people.filter(entry => entry.ControllerSlot).map(entry => content(draw,
+    'Roster/RosterRows/Survivor_' + entry.Id));
+  return groupKeys.every((name, index) => headings[index].text === run.copy('camp.people.group-heading',
+    {group: run.copy(groupCopy(name)), count: count(name)})) && controlled.every(entry => entry && entry.y > headings[5].y);
+}
+
+const jobButtons = draw => roleIds.map(role => content(draw, 'Detail/DetailBody/Job_' + role));
+
+async function peopleCase(state) {
+  const peer = at(state), start = started(state);
+  const first = await run.enter(state, peer, 'camp-works');
+  const rules = rulesOf(state);
+  const rows = record(state, peer, first.input);
+  const price = camp7.recruitPrice(rules);
+  await openCamp(state, peer);
+  await equipBag(state, peer);
+  const withdrawn = await withdrawMoney(state, peer, 2);
+  const bows = await stashCount(state, peer, 'IT-07');
+  const opened = await selectTab(state, peer, 'People');
+  const headerShot = await shot(state, peer, 'people-header', (row, draw) => !!peopleHeader(row, draw, price)
+    && groupsMatch(row, draw), opened.drawFrame - 1);
+  const fixedHeader = peopleHeader(headerShot.draw.input, headerShot.draw, price);
+
+  // The controlled survivor: every job visible with its price, disabled with the controlled reason (D-08, UIC-13).
+  const controlled = headerShot.draw.input.phase06.control;
+  const slot = camp7.person(headerShot.draw.input, controlled).ControllerSlot;
+  await selectRow(state, peer, controlled);
+  const blockedControlled = await run.after(peer, draw => jobButtons(draw).every(entry => entry?.disabled === true
+    && entry.clipped === false) && content(draw, 'Detail/DetailBody/JobReason')?.text
+    === run.copy('camp.people.job-blocked.controlled', {slot}), 'controlled survivor jobs disabled with the reason');
+  const jobPrices = Object.fromEntries(roleIds.map(role => [role, camp7.rolePrice(rules, role)]));
+  assert(jobButtons(blockedControlled).every((entry, index) => entry.text.includes(String(jobPrices[roleIds[index]]))
+    || entry.text.includes(run.copy('camp.role.' + roleIds[index]))), 'every job shows its price or current job');
+
+  // Recruits until the fireside is full (D-06, D-07, D-22).
+  const recruits = [];
+  const recruitPictures = [];
+  for (let count = 0; count < 16; count++) {
+    const before = run.last(peer);
+    const button = content(before, 'RecruitButton');
+    if (!button || button.disabled) break;
+    if (camp7.money(before.input) < price) {
+      await topUp(state, peer, price, 'People');
+      continue;
+    }
+    const population = header(before.input).Population;
+    await activate(state, peer, campContent + 'RecruitButton');
+    const done = await run.committed(peer, row => header(row)?.Population === population + 1, 'recruit committed',
+      before.drawFrame);
+    const events = eventsSince(rows(), before.input.frame);
+    assert.deepEqual(events.map(event => event.Kind).sort(), ['Payment', 'Recruited'], 'one Payment, one Recruited');
+    assert.equal(camp7.money(before.input) - camp7.money(done.input), price, 'carried money falls by the price');
+    const recruited = events.find(event => event.Kind === 'Recruited');
+    const newcomer = camp7.person(done.input, recruited.Subject);
+    assert.equal(newcomer.Role, 'unassigned');
+    const rowPath = 'Roster/RosterRows/Survivor_' + newcomer.Id;
+    const listed = draw => content(draw, rowPath)?.text?.startsWith(survivorName(newcomer));
+    recruitPictures.push(await shot(state, peer, 'people-recruit-' + recruits.length + '-highlight', (row, draw) =>
+      listed(draw) && world(row).Elapsed < recruited.At + 2000, done.drawFrame - 1));
+    recruitPictures.push(await shot(state, peer, 'people-recruit-' + recruits.length + '-settled', (row, draw) =>
+      listed(draw) && world(row).Elapsed >= recruited.At + 2000));
+    recruits.push({id: newcomer.Id, name: survivorName(newcomer), events});
+    assert(sameRects(headerRects(run.last(peer)), fixedHeader), 'the header keeps its rect');
+  }
+  const full = await run.after(peer, draw => content(draw, 'RecruitButton')?.disabled === true
+    && content(draw, 'RecruitReason')?.text === run.copy('camp.people.recruit-blocked.fireside',
+      {count: header(draw.input).Fireside, limit: header(draw.input).FiresideLimit}), 'fireside full blocks recruits');
+  assert.equal(eventsSince(rows(), full.input.frame, 'Payment').length, 0, 'no Payment while the fireside is full');
+  const grouped = await run.after(peer, draw => groupsMatch(draw.input, draw), 'six groups with their counts');
+
+  // Five hunters and a gatherer, in ordinal order, each at the main building (D-25) and charged once.
+  const workers = unassigned(grouped.input).slice(0, 6);
+  if (workers.length < 6) throw new Error('CAMP_PRECONDITION six unassigned survivors');
+  const jobs = [];
+  for (const [index, worker] of workers.entries()) {
+    const role = index < 5 ? 'hunter' : 'gatherer';
+    await nearUntil(state, peer, row => camp7.person(row, worker.Id)?.AtMainBuilding === true
+      && camp7.eligibility(row, 'camp-role', worker.Id + '/' + role)?.Status === 'Accepted', worker.Id + ' at the fire');
+    await topUp(state, peer, jobPrices[role], 'People');
+    await selectRow(state, peer, worker.Id);
+    const before = run.last(peer);
+    await activate(state, peer, campContent + 'Detail/DetailBody/Job_' + role);
+    const done = await run.committed(peer, row => camp7.person(row, worker.Id)?.Role === role, worker.Id + ' is a '
+      + role, before.drawFrame);
+    const events = eventsSince(rows(), before.input.frame);
+    assert.deepEqual(events.map(event => event.Kind).sort(), ['JobAssigned', 'Payment'], 'one JobAssigned, one Payment');
+    assert.equal(camp7.money(before.input) - camp7.money(done.input), jobPrices[role], role + ' price charged once');
+    jobs.push({id: worker.Id, role, events});
+  }
+  const hunters = jobs.filter(entry => entry.role === 'hunter').map(entry => entry.id);
+  const startBows = world(first.input).Actors.flatMap(entry => entry.Equipment ?? [])
+    .filter(entry => entry.DefinitionId === 'IT-07').length;
+  const waiting = await nearUntil(state, peer, row => hunters.some(id => camp7.person(row, id)?.Activity
+    === 'WaitingForEquipment'), 'one hunter waits for equipment', 180_000);
+  const waiter = hunters.find(id => camp7.person(waiting, id).Activity === 'WaitingForEquipment');
+  const allBows = row => world(row).Actors.flatMap(entry => entry.Equipment ?? [])
+    .filter(entry => entry.DefinitionId === 'IT-07').length;
+  assert.equal(bows.total, 4, 'the camp-works stash holds four bows');
+  assert(allBows(waiting) <= startBows + bows.total, 'no bow is created');
+  await selectRow(state, peer, waiter);
+  const waitText = run.copy('camp.people.waiting-detail', {requirement: run.copy('camp.people.requirement-item.bow')});
+  const waitingDraw = await run.after(peer, draw => visible(draw).some(entry => entry.text === waitText),
+    'the waiting hunter shows its bow requirement');
+
+  // An away hunter: jobs disabled with the away reason, enabled without reselection once it is back (D-08).
+  const away = await nearUntil(state, peer, row => hunters.some(id => id !== waiter
+    && camp7.person(row, id)?.AtMainBuilding === false), 'a hunter away', 180_000);
+  const awayId = hunters.find(id => id !== waiter && camp7.person(away, id).AtMainBuilding === false);
+  await selectRow(state, peer, awayId);
+  const awayReason = run.copy('camp.people.job-blocked.away', {name: survivorName(camp7.person(away, awayId))});
+  const blockedAway = await run.after(peer, draw => draw.input.campWindow?.Selected === awayId
+    && content(draw, 'Detail/DetailBody/JobReason')?.text === awayReason
+    && jobButtons(draw).every(entry => entry?.disabled === true), 'away hunter jobs disabled');
+  const back = await nearUntil(state, peer, row => camp7.person(row, awayId)?.AtMainBuilding === true
+    && row.campWindow?.Selected === awayId, awayId + ' returns', 300_000);
+  const enabled = await run.after(peer, draw => draw.input.campWindow?.Selected === awayId
+    && content(draw, 'Detail/DetailBody/Job_gatherer')?.disabled === false, 'jobs enabled without reselection',
+  blockedAway.drawFrame);
+
+  // Charges and sounds: every Payment, Recruited and JobAssigned event has one AU-16 or AU-17 entry.
+  const committed = eventsSince(rows(), first.input.frame).filter(event => ['Payment', 'Recruited', 'JobAssigned']
+    .includes(event.Kind));
+  const cues = oneCuePerEvent(rows(), committed);
+  const roster = await rosterScroll(state, peer, fixedHeader, price);
+  const final = await shot(state, peer, 'people-roles', (row, draw) => groupsMatch(row, draw));
+  return run.finish(state, 'phase07.solo.people', [peer], start, {withdrawn, bows, header: fixedHeader, controlled,
+    slot, recruits, full: full.drawFrame, jobs, waiter, waiting: waitingDraw.drawFrame, awayId,
+    away: blockedAway.drawFrame, back: back.frame, enabled: enabled.drawFrame, cues, roster, steps: state.steps},
+  [headerShot, ...recruitPictures, final]);
+}
+
+// UIC-17: with rows past y 640, the Tab-focused roster row stays within y 160-640 and the header and detail keep
+// their rects; otherwise the roster fits.
+async function rosterScroll(state, peer, fixedHeader, price) {
+  const draw = run.last(peer);
+  const rows = visible(draw).filter(entry => /\/Roster\/RosterRows\/Survivor_[^/]+$/.test(entry.path));
+  if (!rows.some(entry => edges(entry).bottom > 640)) return {fits: true};
+  const detail = edges(content(draw, 'Detail/DetailBody/DetailName') ?? {x: 0, y: 0, width: 0, height: 0});
+  await activate(state, peer, rows[0].path);
+  const checked = [];
+  for (let index = 1; index < rows.length + 1; index++) {
+    const before = run.last(peer);
+    await run.tap(state, peer, 9);
+    const moved = await run.after(peer, later => visible(later).some(entry => entry.focused
+      && /\/Survivor_[^/]+$/.test(entry.path) && entry.path !== visible(before).find(item => item.focused)?.path),
+    'Tab moves roster focus', before.drawFrame);
+    const focused = visible(moved).find(entry => entry.focused);
+    const box = edges(focused);
+    assert(box.top >= 160 - slack && box.bottom <= 640 + slack, 'focused row inside the roster: ' + focused.path);
+    assert(sameRects(headerRects(moved), fixedHeader), 'header rect unchanged while scrolling');
+    const name = content(moved, 'Detail/DetailBody/DetailName');
+    assert(!name || near(edges(name).left, detail.left), 'detail rect unchanged while scrolling');
+    checked.push(focused.path);
+  }
+  return {fits: false, checked};
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Case 3: Food sales (D-10, D-11, UIC-02, UIC-08, UIC-20).
+
+// The quote agrees with the camp scope: stock, quantity in the field and the model, unit price, total and the
+// resulting stash money.
+function quoteMatches(row, draw, food, prices) {
+  const camp = header(row);
+  const stock = camp7.foodStock(row, food);
+  const quantity = row.campWindow?.Quantity;
+  if (!camp || row.campWindow?.Food !== food || !Number.isSafeInteger(quantity) || stock === undefined) return false;
+  const field = content(draw, 'QuantityField');
+  return field?.text === String(quantity) && content(draw, 'InStash')?.text === run.copy('camp.food.in-stash',
+    {count: stock}) && content(draw, 'UnitPrice')?.text === run.copy('camp.food.unit-price', {price: prices[food]})
+    && content(draw, 'Proceeds')?.text === run.copy('camp.food.proceeds', {proceeds: quantity * prices[food]})
+    && content(draw, 'StashAfter')?.text === run.copy('camp.food.after', {result: camp.StashMoney
+      + quantity * prices[food]});
+}
+
+async function quantityStep(state, peer, control, expected, food, prices) {
+  const before = run.last(peer);
+  await activate(state, peer, campContent + control);
+  return run.after(peer, draw => draw.input.campWindow?.Quantity === expected
+    && quoteMatches(draw.input, draw, food, prices), control + ' to ' + expected, before.drawFrame);
+}
+
+async function sell(state, peer, rows, food, prices) {
+  const quoted = await run.after(peer, draw => quoteMatches(draw.input, draw, food, prices)
+    && content(draw, 'SellButton')?.disabled === false, food + ' quoted');
+  const quantity = quoted.input.campWindow.Quantity;
+  const stock = camp7.foodStock(quoted.input, food);
+  await activate(state, peer, campContent + 'SellButton');
+  const sold = await run.committed(peer, row => row.campWindow?.Feedback === 'camp.food.sold'
+    && camp7.foodStock(row, food) === stock - quantity, food + ' sold', quoted.drawFrame);
+  assert.equal(header(sold.input).StashMoney, header(quoted.input).StashMoney + quantity * prices[food], 'proceeds');
+  assert.equal(camp7.money(sold.input), camp7.money(quoted.input), 'carried money unchanged (ECON-02)');
+  const proceeds = eventsSince(rows(), quoted.input.frame, 'SaleProceeds');
+  assert.equal(proceeds.length, 1, 'one SaleProceeds');
+  return {food, quantity, stock: [stock, stock - quantity], stashMoney: [header(quoted.input).StashMoney,
+    header(sold.input).StashMoney], proceeds, cues: oneCuePerEvent(rows(), proceeds)};
+}
+
+async function salesCase(state) {
+  const peer = at(state), start = started(state);
+  const first = await run.enter(state, peer, 'camp');
+  const rules = rulesOf(state);
+  const prices = Object.fromEntries(rules.food.food.map(entry => [entry.itemRef, entry.salePrice]));
+  const rows = record(state, peer, first.input);
+  await openCamp(state, peer);
+  await selectTab(state, peer, 'Food');
+  await activate(state, peer, campContent + 'Food_IT-08');
+  const chosen = await run.after(peer, draw => quoteMatches(draw.input, draw, 'IT-08', prices),
+    'IT-08 selected and quoted');
+  const one = chosen.input.campWindow.Quantity;
+  // The lowest boundary: a quantity of 1 enables Sell (UIC-20).
+  const lowest = await shot(state, peer, 'sales-quote', (row, draw) => quoteMatches(row, draw, 'IT-08', prices)
+    && (row.campWindow.Quantity !== 1 || content(draw, 'SellButton')?.disabled === false), chosen.drawFrame - 1);
+  const steps = [await quantityStep(state, peer, 'QuantityIncrease', one + 1, 'IT-08', prices),
+    await quantityStep(state, peer, 'QuantityIncrease', one + 2, 'IT-08', prices),
+    await quantityStep(state, peer, 'QuantityDecrease', one + 1, 'IT-08', prices)].map(draw => draw.drawFrame);
+
+  // Typed digits stay in QuantityField and add no runAction (D-10).
+  await activate(state, peer, campContent + 'QuantityField');
+  const typedFrom = run.last(peer);
+  await typeText(state, peer, '3');
+  const typed = await run.after(peer, draw => draw.input.campWindow?.Quantity === 3
+    && content(draw, 'QuantityField')?.focused === true && quoteMatches(draw.input, draw, 'IT-08', prices),
+  'typed 3 stays in the field', typedFrom.drawFrame);
+  assert.equal(typed.input.runAction?.sequence, typedFrom.input.runAction?.sequence, 'typing adds no runAction');
+
+  // Invalid entries show the range and disable Sell; Escape restores the last valid value (UIC-08).
+  const stock = camp7.foodStock(typed.input, 'IT-08');
+  const invalidText = run.copy('camp.food.invalid', {count: stock});
+  const invalid = [];
+  for (const text of ['0', String(stock + 1)]) {
+    const before = run.last(peer);
+    await typeText(state, peer, text);
+    invalid.push((await run.after(peer, draw => content(draw, 'QuantityField')?.text === text
+      && visible(draw).some(entry => entry.text === invalidText) && content(draw, 'SellButton')?.disabled === true,
+    'invalid ' + text, before.drawFrame)).drawFrame);
+  }
+  const escapeFrom = run.last(peer);
+  await run.tap(state, peer, key.escape);
+  const restored = await run.after(peer, draw => content(draw, 'QuantityField')?.text === '3'
+    && content(draw, 'QuantityField').focused === false && draw.input.campWindow?.Open === true,
+  'Escape restores the last valid quantity and releases focus', escapeFrom.drawFrame);
+
+  // Max reaches the stock boundary with Sell enabled, then each sale (UIC-20, ECON-02).
+  await quantityStep(state, peer, 'QuantityMax', stock, 'IT-08', prices);
+  const sales = [await sell(state, peer, rows, 'IT-08', prices)];
+  const pictures = [lowest];
+  pictures.push(await shot(state, peer, 'sales-sold', row => row.campWindow?.Feedback === 'camp.food.sold'));
+  for (const food of ['IT-09', 'IT-10', 'IT-08']) {
+    const before = run.last(peer);
+    await activate(state, peer, campContent + 'Food_' + food);
+    const chosenFood = await run.committed(peer, row => row.campWindow?.Food === food, food + ' selected',
+      before.drawFrame);
+    const left = camp7.foodStock(chosenFood.input, food);
+    if (left > 0) {
+      await quantityStep(state, peer, 'QuantityMax', left, food, prices);
+      sales.push(await sell(state, peer, rows, food, prices));
+    }
+  }
+  const empty = await shot(state, peer, 'sales-empty', (row, draw) => header(row)?.Foods?.length > 0
+    && header(row).Foods.every(entry => entry.Stock === 0)
+    && content(draw, 'FoodEmptyHeading')?.text === run.copy('camp.food.empty.heading')
+    && content(draw, 'FoodEmptyBody')?.text === run.copy('camp.food.empty.body')
+    && ['SellButton', 'QuantityDecrease', 'QuantityIncrease', 'QuantityMax'].every(name => !content(draw, name)
+      || content(draw, name).disabled === true));
+  pictures.push(empty);
+  return run.finish(state, 'phase07.solo.sales', [peer], start, {prices, quantities: steps, typed: typed.drawFrame,
+    invalid, restored: restored.drawFrame, sales, empty: {camp: header(empty.draw.input),
+      window: empty.draw.input.campWindow}, boundary: {one, sellAtOne: lowest.draw.input.campWindow.Quantity === 1},
+    steps: state.steps}, pictures);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Case 4: site panels, selector, clearing and construction (D-12, D-15, D-18, UA-4, UA-6, UIC-03, UIC-16, UIC-19).
+
+const cueVisible = (row, key) => !!row.campWorldCues?.Visible?.includes(key);
+const workRange = 20_000;
+
+// Walks until `until` holds on the committed row (reach lists), closing panels first.
+const walkUntil = (state, peer, x, until) => walkTo(state, peer, x, 0, until);
+
+async function sitesCase(state) {
+  const peer = at(state), start = started(state);
+  const first = await run.enter(state, peer, 'camp-works');
+  const rules = rulesOf(state);
+  const rows = record(state, peer, first.input);
+  const [tower, wall, wall2, clearing] = ['left.tower.1', 'left.wall.1', 'left.wall.2', 'left.clearing.1'];
+  const tier = camp7.tierOf(rules, 'wall-1');
+  const frameHealth = rules.structures.construction.unfinishedHealthFraction * tier.maximumHealth;
+  const clearPrice = rules.structures.clearingPrices[0].price;
+  await openCamp(state, peer);
+  const withdrawn = await withdrawMoney(state, peer, 2);
+  const stashBefore = await stashCount(state, peer, 'IT-01');
+  await run.tap(state, peer, key.inventory);
+  await run.committed(peer, row => row.campWindow?.Open !== true, 'I closes the camp window');
+
+  // 1. Only the tower in reach: the site hint, the panel and Escape.
+  const onlyTower = row => JSON.stringify(row.campWindow?.Reach ?? []) === JSON.stringify([tower]);
+  await walkUntil(state, peer, siteX(first.input, tower), onlyTower);
+  const hintDraw = await run.after(peer, draw => onlyTower(draw.input) && !!found(draw, 'Hint'), 'site hint shown');
+  const towerPanel = await openSite(state, peer, tower);
+  const towerTitle = siteControl(towerPanel, 'SiteTitle').text;
+  assert(hintFits(hintDraw, run.copy('camp.hint.site', {site: towerTitle})), 'site hint within 97 px');
+  const panelShot = await shot(state, peer, 'sites-panel', (row, draw) => row.campWindow?.Site === tower
+    && panelRules(draw), towerPanel.drawFrame - 1);
+  await escapeSite(state, peer, ['close site panel']);
+
+  // 2. Both left.tower.1 and left.wall.1 in reach: the selector lists exactly the two and a choice changes the title.
+  const both = row => [tower, wall].every(id => row.campWindow?.Reach?.includes(id));
+  await walkUntil(state, peer, siteX(first.input, wall), both);
+  const reachBoth = run.last(peer).input.campWindow.Reach;
+  assert.deepEqual([...reachBoth].sort(), [wall, tower].sort(), 'exactly the two sites in reach');
+  // E opens the nearest site; the choice is left.wall.1, or left.tower.1 when E already opened the wall (07-27
+  // deviation 6), so the choice always changes the title.
+  const pressed = run.last(peer);
+  await run.tap(state, peer, key.interact);
+  const opened = await run.after(peer, draw => !!draw.input.campWindow?.Site && !!siteControl(draw, 'SiteTitle'),
+    'E opens the nearest site', pressed.drawFrame);
+  const other = opened.input.campWindow.Site === wall ? tower : wall;
+  const listed = await siteList(state, peer, true);
+  const choices = visible(listed).filter(entry => /\/SiteChoices\/Rows\/SiteChoice_[^/]+$/.test(entry.path));
+  assert.deepEqual(choices.map(entry => entry.path.split('SiteChoice_')[1]).sort(), [nodeName(tower), nodeName(wall)]
+    .sort(), 'the selector lists exactly the two sites');
+  await activate(state, peer, sitePanels + 'SiteChoices/Rows/SiteChoice_' + nodeName(other));
+  const chosen = await run.after(peer, draw => draw.input.campWindow?.Site === other
+    && siteControl(draw, 'SiteTitle')?.text !== siteControl(opened, 'SiteTitle')?.text, 'the choice changes the title',
+  listed.drawFrame);
+  await siteList(state, peer, true);
+  const selector = await escapeSite(state, peer, ['close site list', 'close site panel']);
+
+  // 3. left.wall.2 is blocked by trees before the clearing (BUILD-01).
+  await walkUntil(state, peer, siteX(first.input, wall2), row => row.campWindow?.Reach?.includes(wall2));
+  const blocked = await openSite(state, peer, wall2);
+  const treesNote = run.copy('camp.blocked.trees');
+  const blockedDraw = await run.after(peer, draw => siteControl(draw, 'Order_camp-build')?.disabled === true
+    && visible(draw).some(entry => entry.path.startsWith('SitePanel/') && entry.text === treesNote),
+  'the build is blocked by trees', blocked.drawFrame - 1);
+  await escapeSite(state, peer, ['close site panel']);
+
+  // 4. The clearing: one Payment of 15, Clearing workers, campArt marked to cleared, no new stash definition.
+  await walkUntil(state, peer, siteX(first.input, clearing), row => row.campWindow?.Reach?.includes(clearing));
+  await openSite(state, peer, clearing);
+  const clear = await order(state, peer, sitePanels + 'SiteBody/SiteColumn/Order_camp-clear', 'clearing order');
+  assert.equal(clear.charged, clearPrice, 'clearing price');
+  await escapeSite(state, peer, ['close site panel']);
+  const standing = actor(run.last(peer).input).X;
+  const cleared = await nearUntil(state, peer, row => camp7.site(row, clearing)?.State === 'Completed',
+    clearing + ' cleared', 300_000);
+  assert(Math.abs(actor(cleared).X - standing) <= 1000, 'the player stayed within 20 u of the clearing');
+  const stumps = await nearUntil(state, peer, row => (row.campArt ?? []).includes(clearing + ':cleared-stump'),
+    'the cleared stumps are drawn', 30_000);
+  const clearRows = rows().filter(row => row.frame >= clear.before.input.frame && row.frame <= stumps.frame);
+  assert(clearRows.some(row => row.campArt.includes(clearing + ':marked-paid')
+    || row.campArt.includes(clearing + ':chopping')), 'campArt moves from marked to cleared');
+  assert(clearRows.some(row => row.People.some(entry => entry.Activity === 'Clearing' && entry.TargetId === clearing)),
+    'Clearing workers');
+  assert(world(cleared).Plants.some(entry => entry.Id === 'left.berry.2'), 'left.berry.2 is still listed');
+  assert.equal(eventsSince(rows(), clear.before.input.frame, 'Payment').length >= 1, true, 'the clearing payment');
+  const tree = {mark: playCount(clearRows, /tree\.clear\.mark/), chop: playCount(clearRows, /tree\.clear\.chop/),
+    fall: playCount(clearRows, /tree\.clear\.fall/)};
+  assert(tree.mark === 1 && tree.chop > 0 && tree.fall === 1, 'AU-13 mark once, chop, fall once: '
+    + JSON.stringify(tree));
+
+  // 5. left.wall.2 is now enabled and priced.
+  await walkUntil(state, peer, siteX(first.input, wall2), row => row.campWindow?.Reach?.includes(wall2));
+  const unblocked = await openSite(state, peer, wall2);
+  const freed = await run.after(peer, draw => siteControl(draw, 'Order_camp-build')?.disabled === false
+    && siteControl(draw, 'Order_camp-build').text.includes(String(camp7.tierOf(rules, 'wall-1').price)),
+  'the build is enabled and priced after the clearing', unblocked.drawFrame - 1);
+  await escapeSite(state, peer, ['close site panel']);
+
+  // 6. left.wall.1: one Payment of 20, the frame without benefits, waiting and work cues within 20 u only.
+  const wallX = siteX(first.input, wall);
+  await walkUntil(state, peer, wallX, row => row.campWindow?.Reach?.includes(wall)
+    && !row.campWindow.Reach.includes(tower));
+  await openSite(state, peer, wall);
+  const build = await order(state, peer, sitePanels + 'SiteBody/SiteColumn/Order_camp-build', 'wall order');
+  assert.equal(build.charged, tier.price, 'construction price');
+  assert.equal(build.feedback, 'camp.success.order');
+  const framed = await shot(state, peer, 'sites-frame', (row, draw) => camp7.site(row, wall)?.State === 'Frame'
+    && visible(draw).some(entry => entry.path.startsWith('SitePanel/') && entry.text === run.copy('camp.site.frame'))
+    && panelRules(draw), build.done.drawFrame - 1);
+  assert.deepEqual([camp7.site(framed.draw.input, wall).Health, camp7.site(framed.draw.input, wall).Maximum],
+    [frameHealth, tier.maximumHealth], 'Frame 62.5 / 250');
+  const bodyFits = await bodyScroll(state, peer);
+  await escapeSite(state, peer, ['close site panel']);
+  await walkTo(state, peer, wallX + workRange + 2000, 0);
+  const far = await settle(peer, run.last(peer), 20, 'drawn more than 20 u east');
+  assert(!['Work', 'Waiting'].some(kind => cueVisible(far.input, kind + ':' + wall)), 'no cue beyond 20 u');
+  await walkTo(state, peer, wallX + 4000, 1000);
+  const completed = await nearUntil(state, peer, row => camp7.site(row, wall)?.State === 'Completed', wall
+    + ' completed', 300_000);
+  const wallRows = rows().filter(row => row.frame >= build.before.input.frame && row.frame <= completed.frame);
+  for (const row of wallRows) {
+    const shown = camp7.site({phase06: {World: {Sites: row.Sites}}}, wall);
+    const close = Math.abs(row.x - wallX) <= workRange;
+    if (cueVisible(row, 'Waiting:' + wall)) assert(close && shown?.Workers === 0, 'Waiting only at 0 workers within 20 u');
+    if (cueVisible(row, 'Work:' + wall)) assert(close && shown?.Workers > 0, 'Work only with workers within 20 u');
+  }
+  assert(wallRows.some(row => cueVisible(row, 'Work:' + wall)), 'the work bar showed');
+  const done = await nearUntil(state, peer, row => world(row).CampLeft === wallX, 'border at the wall', 10_000);
+  assert.deepEqual([camp7.site(done, wall).Tier, camp7.site(done, wall).Health], [1, tier.maximumHealth]);
+  assert.equal(eventsSince(rows(), build.before.input.frame, 'OrderCompleted', wall).length, 1, 'one OrderCompleted');
+  const completedShot = await shot(state, peer, 'sites-completed', row => camp7.site(row, wall)?.State === 'Completed'
+    && (row.campArt ?? []).includes(wall + ':wall-1'));
+  const begin = playCount(wallRows, /structure\.begin-complete\.accepted-begin/);
+  const complete = playCount(rows().filter(row => row.frame >= build.before.input.frame), /wood-complete/);
+  const work = playCount(wallRows, /work\.build-repair\.wood-build-repair/);
+  assert(begin === 1 && complete === 1 && work > 0, 'AU-14 begin and complete-wood once, AU-12 work plays');
+  const stashAfter = await (async () => { await openCamp(state, peer); return stashCount(state, peer, 'IT-01'); })();
+  assert.deepEqual(stashAfter.definitions.filter(id => !stashBefore.definitions.includes(id)), [],
+    'the clearing adds no stash definition');
+  return run.finish(state, 'phase07.solo.sites', [peer], start, {withdrawn, towerTitle, reach: reachBoth,
+    selector, blocked: blockedDraw.drawFrame, clear: {charged: clear.charged, tree}, unblocked: freed.drawFrame,
+    build: {charged: build.charged, feedback: build.feedback}, frame: camp7.site(framed.draw.input, wall), bodyFits,
+    completed: camp7.site(done, wall), campLeft: world(done).CampLeft, cues: {begin, complete, work},
+    chosen: chosen.drawFrame, steps: state.steps}, [panelShot, framed, completedShot]);
+}
+
+// E168, UIC-19: each Escape closes the named layer (site list, then site panel) and never shows the menu.
+async function escapeSite(state, peer, steps) {
+  const taken = [];
+  for (const step of steps) {
+    const before = run.last(peer);
+    await run.tap(state, peer, key.escape);
+    const done = step === 'close site list'
+      ? draw => !shownCount(draw, /\/SiteChoices\//) && shownCount(draw, /^SitePanel\//) > 0
+      : draw => !shownCount(draw, /^SitePanel\//) && !draw.input.campWindow?.Site;
+    const after = await run.after(peer, draw => done(draw) && !found(draw, 'Menu/Start'), 'Escape ' + step,
+      before.drawFrame);
+    taken.push({step, drawFrame: after.drawFrame});
+  }
+  return taken;
+}
+
+// UIC-18 (07-24 hand-off adjusted): a SiteColumn control ending below y 640 is brought into y 112-640 by Tab focus
+// on the panel's order buttons; a body that fits at 1280x720 with TXT-01 text records bodyFits.
+async function bodyScroll(state, peer) {
+  const draw = run.last(peer);
+  const column = visible(draw).filter(entry => entry.path.includes('/SiteBody/SiteColumn/'));
+  if (!column.some(entry => edges(entry).bottom > SitePanelRect.bottom)) return {bodyFits: true};
+  const lastOrder = column.filter(entry => /\/Order_[^/]+$/.test(entry.path)).at(-1);
+  for (let count = 0; count < 16; count++) {
+    const before = run.last(peer);
+    const shown = found(before, lastOrder.path);
+    if (shown && edges(shown).top >= SitePanelRect.top - slack && edges(shown).bottom <= SitePanelRect.bottom + slack
+      && shown.focused) return {bodyFits: false, last: lastOrder.path, presses: count};
+    await run.tap(state, peer, 9);
+    await run.after(peer, later => later.drawFrame > before.drawFrame + 1, 'Tab moves the site panel focus');
+  }
+  throw new Error('CAMP_PRECONDITION site body scroll ' + lastOrder.path);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Case 5: paid repair under damage, ruin and rebuild, and the tower archer (D-16, UIC-15, AC-40, BUILD-03 to 07).
+
+async function repairsCase(state) {
+  const peer = at(state), start = started(state);
+  const first = await run.enter(state, peer, 'camp-works');
+  const rules = rulesOf(state);
+  const rows = record(state, peer, first.input);
+  const [wall, tower] = ['right.wall.1', 'right.tower.1'];
+  const tier = camp7.tierOf(rules, 'wall-1');
+  const frameHealth = rules.structures.construction.unfinishedHealthFraction * tier.maximumHealth;
+  const damage = camp7.bowDamage(rules);
+  const refuge = subunits(rules.survivors.refugeDistanceUnits);
+  await openCamp(state, peer);
+  const withdrawn = await withdrawMoney(state, peer, 2);
+  await run.tap(state, peer, key.inventory);
+  const wallX = siteX(first.input, wall);
+
+  // 1. Build right.wall.1.
+  await walkUntil(state, peer, wallX, row => row.campWindow?.Reach?.includes(wall) && !row.campWindow.Reach
+    .includes(tower));
+  await openSite(state, peer, wall);
+  const build = await order(state, peer, sitePanels + 'SiteBody/SiteColumn/Order_camp-build', 'wall order');
+  await escapeSite(state, peer, ['close site panel']);
+  await nearUntil(state, peer, row => camp7.site(row, wall)?.State === 'Completed', wall + ' completed', 300_000);
+
+  // 2. Three arrows with every ordinary survivor (and the player) west of +22 u.
+  const west = row => ordinary(row).every(entry => (actor(row, entry.Id)?.X ?? 0) < 22_000);
+  await walkTo(state, peer, wallX - 3000, 1000);
+  await nearUntil(state, peer, west, 'every ordinary survivor west of +22 u', 60_000);
+  const shots = await structureAttack(state, peer, wall, 3);
+
+  // 3. The fixed-fee repair quote, one Payment, a dip from the extra arrow and closure at full health.
+  await walkUntil(state, peer, wallX, row => row.campWindow?.Reach?.includes(wall));
+  const quote = await openSite(state, peer, wall);
+  const fee = camp7.eligibility(quote.input, 'camp-repair', wall)?.Price;
+  const quoteDraw = await run.after(peer, draw => {
+    const priced = visible(draw).filter(entry => /\/Order_[^/]+$/.test(entry.path) && entry.disabled === false);
+    return priced.length === 1 && priced[0].path.endsWith('/Order_camp-repair') && priced[0].text.includes(String(fee))
+      && visible(draw).some(entry => entry.text === run.copy('camp.explain.repair'));
+  }, 'the repair quote: one fixed fee and no other priced control', quote.drawFrame - 1);
+  assert.equal(fee, tier.repairFee, 'fee 10, the scope Price');
+  const repair = await order(state, peer, sitePanels + 'SiteBody/SiteColumn/Order_camp-repair', 'repair order');
+  assert.equal(repair.charged, fee, 'one Payment of the fee');
+  const working = await nearUntil(state, peer, row => camp7.site(row, wall)?.Workers > 0
+    && world(row).People.some(entry => entry.Activity === 'Repairing' && entry.TargetId === wall), 'Repairing workers');
+  const repairShot = await shot(state, peer, 'repairs-progress', (row, draw) => {
+    const shown = camp7.site(row, wall);
+    return shown?.Order === 'Repair' && siteControl(draw, 'WorkLine')?.text === run.copy('camp.work.repair',
+      {current: shown.Health, maximum: shown.Maximum}) && cueVisible(row, 'Repair:' + wall);
+  });
+  assert(camp7.site(working, wall).Workers > 0, 'workers on the repair');
+  await escapeSite(state, peer, ['close site panel']);
+  const dip = await structureAttack(state, peer, wall, 1);
+  const closed = await nearUntil(state, peer, row => !camp7.site(row, wall)?.Order
+    && camp7.site(row, wall).Health === tier.maximumHealth, 'repair closed at full health', 180_000);
+  const repairRows = rows().filter(row => row.frame >= repair.before.input.frame && row.frame <= closed.frame);
+  const health = repairRows.map(row => row.Sites.find(entry => entry.Id === wall)?.Health);
+  const fall = health.findIndex((value, index) => index > 0 && value < health[index - 1]);
+  assert(fall > 0 && health.slice(fall).some((value, index, list) => index > 0 && value > list[index - 1]),
+    'the extra arrow lowers health and later frames raise it');
+  assert.equal(eventsSince(rows(), repair.done.input.frame, 'Payment').length, 0, 'no second Payment');
+  assert.equal(eventsSince(rows(), repair.before.input.frame, 'OrderCompleted', wall).length, 1, 'one OrderCompleted');
+
+  // 4. Destroyed: the ruin, the border back at the refuge, and the rebuild at its price.
+  const arrows = Math.ceil(tier.maximumHealth / damage);
+  const ruin = [];
+  for (let index = 0; index < arrows && camp7.site(run.last(peer).input, wall)?.State !== 'Destroyed'; index++) {
+    ruin.push(...await structureAttack(state, peer, wall, 1));
+  }
+  const destroyed = await nearUntil(state, peer, row => camp7.site(row, wall)?.State === 'Destroyed'
+    && world(row).CampRight === refuge, 'the wall is destroyed and the border falls back', 15_000);
+  const ruinShot = await shot(state, peer, 'repairs-ruin', row => (row.campArt ?? []).includes(wall + ':wall-1-ruin'));
+  await openSite(state, peer, wall);
+  const rebuildPrice = camp7.eligibility(run.last(peer).input, 'camp-rebuild', wall)?.Price;
+  const rebuild = await order(state, peer, sitePanels + 'SiteBody/SiteColumn/Order_camp-rebuild', 'rebuild order');
+  assert.equal(rebuild.charged, rebuildPrice, 'one rebuild Payment at its price');
+  await escapeSite(state, peer, ['close site panel']);
+  const reframed = await nearUntil(state, peer, row => camp7.site(row, wall)?.State === 'Frame', 'rebuild frame');
+  assert.equal(camp7.site(reframed, wall).Health, frameHealth, 'Frame 62.5');
+  const rebuilt = await nearUntil(state, peer, row => camp7.site(row, wall)?.State === 'Completed'
+    && camp7.site(row, wall).Health === tier.maximumHealth, 'rebuilt at 250', 300_000);
+
+  // 5. The tower archer targets stand-ins, never wildlife; stand-in corpses hold only their own kit.
+  await walkUntil(state, peer, siteX(first.input, tower), row => row.campWindow?.Reach?.includes(tower));
+  await openSite(state, peer, tower);
+  const towerBuild = await order(state, peer, sitePanels + 'SiteBody/SiteColumn/Order_camp-build', 'tower order');
+  await escapeSite(state, peer, ['close site panel']);
+  const guarded = await nearUntil(state, peer, row => world(row).Guards.some(entry => entry.StructureId === tower
+    && entry.TargetId), 'a tower guard has a target', 300_000);
+  const guard = world(guarded).Guards.find(entry => entry.StructureId === tower && entry.TargetId);
+  assert(guard.TargetId.startsWith('fixture.camp.'), 'the archer targets a stand-in');
+  assert(!rows().some(row => row.Guards.some(entry => entry.StructureId === tower && entry.TargetId
+    && !entry.TargetId.startsWith('fixture.camp.'))), 'never a Wildlife Id');
+  const archer = await shot(state, peer, 'repairs-tower', row => (row.campArt ?? []).some(entry => entry
+    .startsWith(guard.Id + ':')));
+  const kits = world(run.last(peer).input).Corpses.filter(entry => entry.SurvivorId.startsWith('fixture.camp.'))
+    .map(entry => ({survivor: entry.SurvivorId, kit: entry.Equipment.map(item => item.DefinitionId)}));
+  const startKit = id => (actor(first.input, id)?.Equipment ?? []).map(item => item.DefinitionId).sort();
+  for (const corpse of kits) {
+    assert(corpse.kit.every(item => startKit(corpse.survivor).includes(item)), corpse.survivor + ' holds its own kit');
+  }
+  return run.finish(state, 'phase07.solo.repairs', [peer], start, {withdrawn, build: build.charged, shots, fee,
+    quote: quoteDraw.drawFrame, repair: repair.charged, dip, closed: camp7.site(closed, wall), ruin,
+    destroyed: {site: camp7.site(destroyed, wall), campRight: world(destroyed).CampRight}, rebuild: rebuild.charged,
+    rebuildPrice, rebuilt: camp7.site(rebuilt, wall), tower: towerBuild.charged, guard, kits, steps: state.steps},
+  [repairShot, ruinShot, archer]);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Case 6: Main building tiers and the truthful empty state (D-12, UIC-03, UIC-16, BUILD-04, BUILD-05, BUILD-08,
+// B-15 rendered re-verification).
+
+async function mainUpgrade(state, peer, rows, rules, target) {
+  await selectTab(state, peer, 'Main');
+  const old = camp7.tierOf(rules, 'main-' + (target - 1));
+  const next = camp7.tierOf(rules, 'main-' + target);
+  const quoted = await run.after(peer, draw => content(draw, 'MainOrder_camp-upgrade')?.disabled === false
+    && content(draw, 'MainOrder_camp-upgrade').text.includes(String(next.price))
+    && content(draw, 'MainWorkLine')?.text === run.copy('camp.work.none'), 'upgrade block with its price');
+  const bought = await order(state, peer, campContent + 'MainOrder_camp-upgrade', 'main upgrade ' + target);
+  assert.equal(bought.charged, next.price, 'upgrade price');
+  const progress = await run.after(peer, draw => camp7.site(draw.input, 'main')?.Order === 'Upgrade'
+    && /^Paid upgrade/.test(content(draw, 'MainWorkLine')?.text ?? '') && camp7.site(draw.input, 'main').Tier
+    === target - 1, 'the order line and progress', bought.done.drawFrame - 1);
+  await selectTab(state, peer, 'People');
+  const during = await run.after(peer, draw => content(draw, 'FiresideCount')?.text === run.copy('camp.people.fireside',
+    {count: header(draw.input).Fireside, limit: old.firesideCapacity}), 'old fireside limit during the upgrade');
+  const done = await nearUntil(state, peer, row => camp7.site(row, 'main')?.Tier === target
+    && header(row)?.FiresideLimit === next.firesideCapacity, 'main tier ' + target, 400_000);
+  const after = await run.after(peer, draw => content(draw, 'FiresideCount')?.text === run.copy('camp.people.fireside',
+    {count: header(draw.input).Fireside, limit: next.firesideCapacity}), 'new fireside limit after completion');
+  const span = rows().filter(row => row.frame >= bought.done.input.frame && row.frame < done.frame);
+  assert(span.every(row => row.Sites.find(entry => entry.Id === 'main')?.Tier === target - 1
+    && row.Sites.find(entry => entry.Id === 'main').Health <= old.maximumHealth), 'old tier and health hold');
+  assert.equal(camp7.site(done, 'main').Health, next.maximumHealth, 'completion restores full health');
+  return {quoted: quoted.drawFrame, charged: bought.charged, progress: progress.drawFrame, during: during.drawFrame,
+    tier: target, health: camp7.site(done, 'main').Health, limit: header(done).FiresideLimit, after: after.drawFrame,
+    from: bought.before.input.frame, to: done.frame};
+}
+
+async function mainCase(state) {
+  const peer = at(state), start = started(state);
+  const first = await run.enter(state, peer, 'camp-works');
+  const rules = rulesOf(state);
+  const rows = record(state, peer, first.input);
+  await openCamp(state, peer);
+  await equipBag(state, peer);
+  const withdrawn = [await withdrawMoney(state, peer, 2)];
+  const peopleBefore = world(run.last(peer).input).People.map(entry => entry.Id);
+  const populationBefore = header(run.last(peer).input)?.Population;
+  const status = await selectTab(state, peer, 'Main');
+  const statusShot = await shot(state, peer, 'main-status', (row, draw) => !!content(draw, 'MainTier')
+    && !!content(draw, 'MainHealth') && content(draw, 'MainWorkLine')?.text === run.copy('camp.work.none'),
+  status.drawFrame - 1);
+  const second = await mainUpgrade(state, peer, rows, rules, 2);
+  await selectTab(state, peer, 'Stash');
+  withdrawn.push(await withdrawMoney(state, peer, 5));
+  const third = await mainUpgrade(state, peer, rows, rules, 3);
+  const completes = allPlays(rows().filter(row => row.frame >= second.from)).filter(entry => /-complete$/.test(entry));
+  assert.deepEqual(completes.map(entry => entry.split('.').at(-1)), ['wood-complete', 'metal-complete'],
+    'complete-wood, then complete-metal, once each');
+  const tier3 = run.last(peer).input;
+  const guards = world(tier3).Guards.filter(entry => entry.StructureId === 'main');
+  assert.equal(guards.length, 2, 'two main Guards rows');
+  assert.deepEqual(world(tier3).People.map(entry => entry.Id), peopleBefore, 'People Ids unchanged');
+  assert.equal(header(tier3).Population, populationBefore, 'Population unchanged');
+  await selectTab(state, peer, 'Main');
+  const empty = await shot(state, peer, 'main-tier3', (row, draw) => camp7.site(row, 'main')?.Tier === 3
+    && content(draw, 'MainOrdersEmpty')?.text === run.copy('camp.orders.none')
+    && !visible(draw).some(entry => /\/MainOrder_[^/]+$/.test(entry.path))
+    && guards.every(guard => (row.campArt ?? []).some(entry => entry.startsWith(guard.Id + ':'))));
+  await closeCamp(state, peer);
+  const contact = siteX(tier3, 'main');
+  const west = row => ordinary(row).every(entry => (actor(row, entry.Id)?.X ?? 0) < contact - 250);
+  await nearUntil(state, peer, west, 'every ordinary survivor west of the main contact', 120_000);
+  const hit = await structureAttack(state, peer, 'main', 1);
+  await openCamp(state, peer);
+  await selectTab(state, peer, 'Main');
+  const fee = camp7.eligibility(run.last(peer).input, 'camp-repair', 'main')?.Price;
+  const repairBlock = await shot(state, peer, 'main-repair', (row, draw) => {
+    const priced = visible(draw).filter(entry => /\/MainOrder_[^/]+$/.test(entry.path));
+    return priced.length === 1 && priced[0].path.endsWith('/MainOrder_camp-repair')
+      && priced[0].text.includes(String(fee)) && visible(draw).some(entry => entry.text === run.copy('camp.explain.repair'));
+  });
+  assert.equal(fee, camp7.tierOf(rules, 'main-3').repairFee, 'the scope Price is the fixed fee');
+  return run.finish(state, 'phase07.solo.main', [peer], start, {withdrawn, second, third, completes, guards,
+    people: peopleBefore.length, population: populationBefore, hit, fee, steps: state.steps},
+  [statusShot, empty, repairBlock]);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Case 7: nightfall interruption, AU-20 and the produced world art (D-17, UIC-11, E155 rendered, NPC-06).
+
+async function nightCase(state) {
+  const peer = at(state), start = started(state);
+  const first = await run.enter(state, peer, 'camp');
+  const rules = rulesOf(state);
+  const rows = record(state, peer, first.input);
+  const refuge = subunits(rules.survivors.refugeDistanceUnits);
+  await openCamp(state, peer);
+  await withdrawMoney(state, peer, 1);
+  await selectTab(state, peer, 'People');
+  const ready = await nearUntil(state, peer, row => unassigned(row).some(entry => entry.AtMainBuilding),
+    'an unassigned survivor at the fire', 60_000);
+  const hunter = unassigned(ready).find(entry => entry.AtMainBuilding).Id;
+  await selectRow(state, peer, hunter);
+  await activate(state, peer, campContent + 'Detail/DetailBody/Job_hunter');
+  await run.committed(peer, row => camp7.person(row, hunter)?.Role === 'hunter', 'the hunter job');
+  await run.tap(state, peer, key.inventory);
+  const mainX = siteX(first.input, 'main');
+  await walkTo(state, peer, mainX + 40_000, 1000);
+  const inView = (row, x) => Math.abs(x - actor(row).X) <= 38_000;
+  const kill = await nearUntil(state, peer, row => world(row).Loot.some(entry => entry.Id.startsWith('carcass.')
+    && inView(row, entry.X)), 'a carcass in camera view', 300_000);
+  const carcass = world(kill).Loot.find(entry => entry.Id.startsWith('carcass.')).Id;
+  const carcassShot = await shot(state, peer, 'night-carcass', row => (row.campArt ?? []).some(entry =>
+    entry.startsWith(carcass + ':')));
+  // Far steps until 60 000 ms before nightfall, then near steps until 1 000 ms before it (Pitfall 4).
+  const ends = world(run.last(peer).input).Clock.PhaseEndsAt;
+  await stepTo(state, peer, ends - 1000, [ends], {window: 60_000, reason: 'into the evening'});
+  const edge = await run.committed(peer, () => true, 'the last frame before nightfall');
+  const hunterX = actor(edge.input, hunter)?.X;
+  if (!(Math.abs(hunterX - mainX) > refuge && inView(edge.input, hunterX))) {
+    throw new Error('CAMP_PRECONDITION exterior hunter at nightfall');
+  }
+  // No time step until 3 000 ms after nightfall: real time carries the cue frames, and the cue picture is taken
+  // inside its 2 s window.
+  const cueShot = await shot(state, peer, 'night-cue', (row, draw) => {
+    const labels = visible(draw).filter(entry => entry.path.startsWith('CampCues/'));
+    const person = camp7.person(row, hunter);
+    return cueVisible(row, 'Nightfall:' + hunter) && labels.length > 0 && labels.every(entry => inside(entry, CueBox)
+      && !crosses(edges(entry), ActionRow)) && person?.Activity === 'Retreating' && person.Reason === 'Nightfall';
+  }, edge.drawFrame);
+  const night = await run.committed(peer, row => world(row).Clock.Night && world(row).Elapsed >= ends + 3000,
+    'three seconds of real night time', edge.drawFrame);
+  const evening = rows().filter(row => row.frame >= edge.input.frame && row.frame <= night.input.frame);
+  const nightfall = eventsSince(rows(), edge.input.frame, 'Nightfall');
+  assert.equal(nightfall.length, 1, 'one Nightfall event');
+  const nightCues = oneCuePerEvent(rows(), nightfall);
+  const interrupted = eventsSince(rows(), edge.input.frame, 'InterruptedNightfall', hunter);
+  assert.equal(interrupted.length, 1, 'one InterruptedNightfall for the hunter');
+  const span = cueSpan(evening, 'Nightfall', hunter, interrupted[0]);
+  const shown = evening.at(-1).campWorldCues?.Shown ?? [];
+  assert.equal(shown.length - (rows().find(row => row.frame === edge.input.frame)?.campWorldCues?.Shown ?? []).length,
+    1, 'Shown gains exactly one entry');
+  const dawn = rows().filter(row => row.frame < edge.input.frame).flatMap(row => row.CampEvents)
+    .filter(event => event.Kind === 'Dawn');
+  assert.equal(dawn.length, 0, 'the opening dawn commits no Dawn event (07-27 deviation 1)');
+  assert.equal(playCount(rows().filter(row => row.frame < edge.input.frame), /warning\.day-night-retaliation-assault/),
+    0, 'no AU-20 entry before the first nightfall');
+  assert(rows().some(row => row.campArt.some(entry => /:stock-\d+$/.test(entry))), 'plant layers drawn');
+  const animals = world(first.input).Wildlife.filter(entry => entry.X > mainX).map(entry => entry.Id);
+  assert(rows().some(row => row.campArt.some(entry => animals.some(id => entry.startsWith(id + ':')))),
+    'right-zone animals drawn');
+  const portalX = world(first.input).Portals.find(entry => entry.Id === 'right.portal.1')?.X;
+  if (!Number.isFinite(portalX)) throw new Error('CAMP_PRECONDITION right.portal.1');
+  await walkTo(state, peer, portalX, 30_000);
+  const portal = await shot(state, peer, 'night-portal', row => (row.campArt ?? []).includes('right.portal.1:active'));
+  return run.finish(state, 'phase07.solo.night', [peer], start, {hunter, carcass, ends, hunterX, nightfall,
+    nightCues, interrupted, span, dawn: dawn.length, steps: state.steps}, [carcassShot, cueShot, portal]);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Case 8: the Danger cue, damage under an open window, death and respawn (D-05, D-17, AC-41).
+
+async function dangerCase(state) {
+  const peer = at(state), start = started(state);
+  const first = await run.enter(state, peer, 'camp-breach');
+  const rules = rulesOf(state);
+  const rows = record(state, peer, first.input);
+  const damage = camp7.bowDamage(rules);
+  await openCamp(state, peer);
+  await withdrawMoney(state, peer, 1);
+  await selectTab(state, peer, 'People');
+  const before = run.last(peer);
+  await activate(state, peer, campContent + 'RecruitButton');
+  const recruited = await run.committed(peer, row => header(row)?.Population === header(before.input).Population + 1,
+    'recruit committed', before.drawFrame);
+  const events = eventsSince(rows(), before.input.frame);
+  assert.deepEqual(events.filter(event => ['Payment', 'Recruited'].includes(event.Kind)).map(event => event.Kind)
+    .sort(), ['Payment', 'Recruited']);
+  const recruit = events.find(event => event.Kind === 'Recruited').Subject;
+  // No time step for 3 000 ms: real time carries the Danger cue frames, and its picture is taken inside the 2 s
+  // window with the camp window open (image note).
+  const cueShot = await shot(state, peer, 'danger-cue', (row, draw) => row.campWindow?.Open === true
+    && cueVisible(row, 'Danger:' + recruit) && visible(draw).filter(entry => entry.path.startsWith('CampCues/'))
+    .every(entry => inside(entry, CueBox) && !crosses(edges(entry), ActionRow)), recruited.drawFrame);
+  const interrupted = eventsSince(rows(), before.input.frame, 'InterruptedDanger', recruit);
+  assert.equal(interrupted.length, 1, 'one InterruptedDanger');
+  const later = await run.committed(peer, row => world(row).Elapsed >= interrupted[0].At + 3000,
+    'three seconds of real time after the danger', cueShot.draw.drawFrame);
+  const dangerRows = rows().filter(row => row.frame >= before.input.frame && row.frame <= later.input.frame);
+  assert(dangerRows.some(row => row.People.some(entry => entry.Id === recruit && entry.Activity === 'Fleeing'
+    && entry.Reason === 'Danger')), 'the recruit flees with Reason Danger');
+  const span = cueSpan(dangerRows, 'Danger', recruit, interrupted[0]);
+
+  // Stand nearest the pair while still at the main building, reopen People, then the aimed arrows.
+  const pairX = actor(first.input, 'fixture.camp.ranged').X;
+  const nearest = row => {
+    const ranged = actor(row, 'fixture.camp.ranged');
+    const others = living(row).filter(entry => !entry.Id.startsWith('fixture.') && entry.Id !== row.phase06.control);
+    return !!ranged && row.campWindow?.AtMainBuilding === true && others.every(entry => Math.abs(entry.X - ranged.X)
+      > Math.abs(actor(row).X - ranged.X));
+  };
+  await walkTo(state, peer, pairX, 0, nearest);
+  if (!nearest(run.last(peer).input)) throw new Error('CAMP_PRECONDITION nearest survivor at the main building');
+  await openCamp(state, peer);
+  await selectTab(state, peer, 'People');
+  const controlled = run.last(peer).input.phase06.control;
+  const aimed = await aimedAttack(state, peer, controlled);
+  const hurt = await nearUntil(state, peer, row => row.hud?.Health <= aimed.input.hud.Health - damage, 'the first hit',
+    15_000);
+  const damageShot = await shot(state, peer, 'danger-damage', (row, draw) => row.campWindow?.Open === true
+    && visible(draw).some(entry => entry.path === 'DamageTint' || entry.path.endsWith('/DamageTint')));
+  assert.equal(hurt.campWindow?.Open, true, 'nonlethal damage keeps the window open');
+  for (let count = 0; count < 12 && !run.last(peer).input.spectator?.Visible; count++) {
+    const shotAt = await aimedAttack(state, peer, controlled);
+    await nearUntil(state, peer, row => row.spectator?.Visible === true
+      || row.hud?.Health < shotAt.input.hud.Health, 'the next hit', 15_000);
+  }
+  const dead = await run.committed(peer, row => row.spectator?.Visible === true, 'the spectator view');
+  const deadFrom = dead.input.frame;
+  await run.tap(state, peer, key.interact);
+  await run.tap(state, peer, key.inventory);
+  const held = await run.committed(peer, row => world(row).Elapsed >= world(dead.input).Elapsed + 1000,
+    'one second of host time while dead', dead.drawFrame);
+  const deadDraws = drawsAfter(peer, dead)().filter(draw => draw.drawFrame <= held.drawFrame);
+  assert(rows().filter(row => row.frame >= deadFrom && row.frame <= held.input.frame).every(row => row.spectator
+    && row.campWindow?.Open !== true), 'every spectator frame has the window closed');
+  assert(deadDraws.every(draw => !visible(draw).some(entry => /^(?:CampWindow|InventoryWorkspace)\//.test(entry.path))
+    && visible(draw).some(entry => entry.path.startsWith('SpectatorCard/'))), 'no camp view while dead (AC-41)');
+  const spectatorShot = await shot(state, peer, 'danger-spectator', row => row.spectator?.Visible === true
+    && row.campWindow?.Open !== true);
+  await run.committed(peer, row => row.spectator?.CanRespawn === true, 'the respawn gate opens');
+  await run.choose(state, peer, named('Respawn'));
+  await run.committed(peer, row => !row.spectator?.Visible && !!row.hud, 'respawned');
+  const reopened = await openCamp(state, peer);
+  return run.finish(state, 'phase07.solo.danger', [peer], start, {recruit, events, interrupted, span,
+    hurt: {before: aimed.input.hud.Health, after: hurt.hud?.Health}, dead: deadFrom, held: held.drawFrame,
+    reopened: reopened.input.campWindow, steps: state.steps}, [cueShot, damageShot, spectatorShot]);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Budget: session allowance plus, per selected case, its allowance and the reset allowance.
 
 const sessionAllowanceMs = 120_000;
 const resetAllowanceMs = 20_000;
-// Each allowance is the plan's starting value. The 07-27 rule (measured headless analog x 1.4 + 60 000 ms for physical
-// input, floor 120 000 ms) gives less for every case: clock 2 987 ms -> 64 182 ms (07-27 runs 3793371a, 92515557).
+// Each allowance is the plan's starting value. The 07-27 rule (the slower measured headless analog x 1.4 + 60 000 ms
+// for physical input, rounded up to 10 000 ms, floor 120 000 ms; runs 3793371a and 92515557) gives less for every
+// case: clock 2 987 -> 70 000; roles 2 562 -> 70 000; sales 5 805 -> 70 000; walls 26 840 + clearing 140 491 ->
+// 300 000; repairs 60 678 -> 150 000; main-tiers 37 845 -> 120 000; hunting 10 193 -> 80 000; safety 5 668 -> 70 000.
+// 07-31 raises each to at least 1.4 x its first measured rendered duration.
 const caseAllowanceMs = {
   'phase07.solo.window': 240_000,
+  'phase07.solo.people': 360_000,
+  'phase07.solo.sales': 180_000,
+  'phase07.solo.sites': 420_000,
+  'phase07.solo.repairs': 420_000,
+  'phase07.solo.main': 420_000,
+  'phase07.solo.night': 300_000,
+  'phase07.solo.danger': 240_000,
 };
 
 function budgetMs(ids) {
@@ -522,11 +1640,20 @@ function budgetMs(ids) {
 }
 
 module.exports = {open: context => run.open(context, ['solo']), reset: run.reset, close: run.close, budgetMs,
-  cases: native.tracked({
+  cases: native.tracked(recorded({
     'phase07.solo.window': windowCase,
-  }),
+    'phase07.solo.people': peopleCase,
+    'phase07.solo.sales': salesCase,
+    'phase07.solo.sites': sitesCase,
+    'phase07.solo.repairs': repairsCase,
+    'phase07.solo.main': mainCase,
+    'phase07.solo.night': nightCase,
+    'phase07.solo.danger': dangerCase,
+  })),
   Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx,
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, hintFits, inside, emptyPoint, openCamp, selectTab,
-    closeCamp, withdrawMoney, walkTo, stepTo, playsSince, openLayers, closePanels, equipBag, stashPage, edges,
-    caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, Surface, StashClamp, ActionRow, SitePanelRect, CueBox,
-    HintBudgetPx, sitePanels, campContent, campPanels, stashPanels}};
+    closeCamp, withdrawMoney, walkTo, openSite, structureAttack, aimedAttack, cueSpan, stepTo, playsSince, openLayers,
+    closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
+    selectRow, activate, typeText, topUp, escapeSite, panelRules, Route, caseAllowanceMs, sessionAllowanceMs,
+    resetAllowanceMs, Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx, sitePanels, campContent,
+    campPanels, stashPanels}};
