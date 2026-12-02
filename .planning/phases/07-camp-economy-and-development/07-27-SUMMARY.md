@@ -9,9 +9,11 @@ requires:
     provides: "07-04 hub rows and phase07-drivers.test.cjs; 07-09 campClock/campCues; 07-11 camp fixtures; 07-13/07-18/07-24 campWindow and control paths; 07-14 to 07-19 duties"
 provides:
   - "impact.phase07, groups phase07.headless/solo/lan, run groups phase07.headless, phase07.headless.lan, phase07.solo, phase07.lan, phase07.lan.four-player"
-  - "seven required owner-7 rows phase07.headless.{clock, sales, roles, gathering, hunting, safety, hauling} (phaseEnd true)"
-  - "phase07-headless.cjs: nextStep/STEP_BOUNDS, advance, waitCamp, stream, ledger, cueEntries, convergence, enter, join, campAction, withdraw and camp-window helpers"
+  - "fifteen required owner-7 rows (phaseEnd true): phase07.headless.{clock, sales, roles, gathering, hunting, safety, hauling, walls, repairs, main-tiers, guards, clearing} and phase07.headless.lan.{races, orders, spectator}"
+  - "phase07-headless.cjs: nextStep/STEP_BOUNDS, advance, waitCamp, stream, ledger, cueEntries, convergence, enter, join, campAction, withdraw, camp-window and structure helpers (standAt, openSite, chooseSite, siteOrder, mainOrder, strike, volley, equipBackpack)"
+  - "phase07-headless-lan.cjs: four-peer session, judgeRace (CAMP_RACE), concurrently, converge, guests-then-host reset, budgetMs"
   - "camp-name fixture-attack with an optional Survivor aim (DEBUG, RunCombatFixture.cs)"
+  - "DEBUG camp-works fixture mode: all portals active, stand-ins at the camp-portal station, 10 extra money stacks (RunCombatFixture.Camp.cs)"
   - "07-SCENARIOS.md with all eight sections"
 affects: [07-28, 07-29, 07-30, 07-31]
 tech-stack:
@@ -24,29 +26,33 @@ key-files:
     - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
     - src/godot-game/tests/scenarios/phase07-headless.cjs
     - src/godot-game/tests/verification/Phase07ScenarioFixtureTests.cs
+    - src/godot-game/tests/scenarios/phase07-headless-lan.cjs
   modified:
     - src/godot-game/tools/game-tests/catalog.json
     - src/godot-game/tools/game-tests/catalog.test.cjs
     - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
     - src/godot-game/core/RunCombatFixture.cs
+    - src/godot-game/core/RunCombatFixture.Camp.cs
 key-decisions:
   - "07-27: headless rows carry phaseEnd true (OQ5); rendered phaseEnd stays 07-28's"
-  - "07-27: every scenario role change goes to a fresh recruit, because the opening survivors idle at -8 u outside the 4 u main-building reach and are never sent home"
+  - "07-27: role holders are opening survivors waiting at the fire (D-25) or fresh recruits at the stash anchor"
   - "07-27: the opening dawn has no Dawn CampEvent (07-09); the clock row asserts one Nightfall and one day-2 Dawn, each with one AU-20 cue"
+  - "07-27: solo caseAllowanceMs recalibrated to 1.4 x the slower of two measured runs (repairs 90 s, clearing 200 s, others 60 s floor); LAN allowances stay 300 s until two clean LAN runs"
+  - "07-27: the LAN repair race uses camp-repair on the wire for both guests; a panel press racing a wire request loses by its button disappearing"
 requirements-completed: []
 actuals:
-  tokens: 60000
-  tasks: 2
-  commits: 4
+  tokens: 175000
+  tasks: 4
+  commits: 22
 plan_head_before: 6c2b7723f5d62ed414b9bf258b8ddd87f5d1f8c7
-plan_head_after: 9bbd662c13418eb37dc2df1a8cadd361fc78c2c7
-duration: 3h
+plan_head_after: 9a74b6891b9a26328747fb374d0d438e79cc8a26
+duration: 3h + 5h
 completed: 2026-12-02
 ---
 
-# Phase 7 Plan 27: Phase 7 headless scenarios — PARTIAL (Tasks 1–2 of 4)
+# Phase 7 Plan 27: Phase 7 headless scenarios — PARTIAL (all four tasks executed; one LAN row blocked by a product defect)
 
-**Status: partial checkpoint.** Tasks 1 and 2 are committed: the Phase 7 impact, groups and run groups, `07-SCENARIOS.md`, the solo headless driver, the camp-name fixture trigger and seven required rows, of which six pass headless. Tasks 3 (camp-works mode and the five structure rows) and 4 (the four-peer LAN driver and rows) are not started. Two product behaviors found by the rows need an orchestrator decision (Findings).
+**Status: partial.** All four tasks are executed and committed. Fourteen of the fifteen required headless rows pass (`--group phase07.headless` eb17c6f4: `FAIL 14/15`). `phase07.headless.lan.orders` stops on a real guest-side product defect (finding 4, section "Tasks 3 and 4"), as the orchestrator instructed; it is not worked around. The earlier sections below record Tasks 1 and 2 and the defect work that followed them.
 
 ## Accomplishments
 
@@ -89,10 +95,9 @@ No game window opened. No rendered group, rule suite, `--phase-end`, `--pr` or b
 
 ## Not done (continuation point)
 
-- **Task 3:** `camp-works` in `RunCombatFixture.Camp.cs` (`IsCamp`, mirrored `CampThreat`, no destroyed portals, `CampFunds` with `FundsStacks` 10), `CampWorks_*` Tier-1 tests (3), rows walls, repairs, main-tiers, guards, clearing, the two measured solo runs and the `caseAllowanceMs` recalibration (currently 180 000 each).
-- **Task 4:** `phase07-headless-lan.cjs` (`judgeRace`, `concurrently`, `CAMP_RACE`), rows races, orders, spectator, `Phase07Catalog_Requirements_CoverAllTwentyTwo`, `LanDriver_Cases_FollowCatalogOrder`, `Convergence_DifferentCampRows_FailClosed`, `RaceJudge_OneWinnerOneCharge_Accepted`, and the `--group phase07.headless` 15/15 gate.
-- The `phase07Rows` list in `Phase07Catalog_HeadlessRows_MatchDriversAndContract` must grow with each new row.
-- STATE.md and ROADMAP.md were not advanced (plan incomplete).
+- Tasks 3 and 4 were executed later; see "Tasks 3 and 4" at the end of this file.
+- Open: `phase07.headless.lan.orders` (finding 4) and, after its fix, the `--group phase07.headless` 15/15 gate and the LAN `caseAllowanceMs` recalibration from two clean LAN runs.
+- STATE.md and ROADMAP.md plan progress were not advanced (plan incomplete); the finding is recorded as a STATE blocker.
 
 ## Hand-offs (verbatim from the plan)
 
@@ -252,3 +257,133 @@ No game window opened.
 - **Hand-off to 07-30.** These changed test files join the binding chain: Equipment, Gather, Haul, Hunt, Reserves, Roles, Safety and Worker.
 - **Not done here.** Tasks 3–4 are still open.
 - **Cleanup.** The `imported-game` payloads of 1e96758f, eea15d94 and cb039798 were deleted. Temporary probe files were never committed.
+
+## Tasks 3 and 4
+
+All four tasks are now executed. The plan gate `--group phase07.headless` gives 14/15. The only failing row is `phase07.headless.lan.orders`. It stops on a real guest-side product defect (finding 4 below), as the orchestrator instructed. The row is not worked around: it asserts the delivered rule and fails with `GUEST_SITE_PANEL_CLOSED` until the defect is fixed. With that one check disabled locally (never committed), the rest of the row passed (cf7a1978).
+
+### Commits
+
+| Commit | Task | Content |
+|---|---|---|
+| 8e598b1 | 3 RED | Three `CampWorks_*` tests. All three failed with `FIXTURE_MODE` (the mode did not exist yet), which is the target behavior. |
+| 9e2a940 | 3 GREEN | `camp-works` in `IsCamp`; `CampThreat` uses the camp-portal station; no destroyed portals; private `CampFunds` mints `FundsStacks` (10) full IT-01 stacks through `RunStash.DepositNew`. |
+| aa5a2a9 | 3 | The walls row and the structure helpers. |
+| dbe277b | 3 | The repairs, main-tiers, guards and clearing rows. `withdraw` browses later stash pages. `compact` keeps Movement, Y and corpse equipment. |
+| f8a343b | 3 (Rule 1) | The hunting row's side check strips a `carcass.` target prefix. |
+| 37e4721 | 3 | Recalibrated solo `caseAllowanceMs`. The clearing purchase is timed from the fireside. 07-SCENARIOS rows 3–5 and 7–12 are updated. |
+| 471d284 | 4 RED | The three LAN driver tests (the drivers file failed to load without the driver), `Phase07Catalog_Requirements_CoverAllTwentyTwo` and the fifteen-row pin (failed). |
+| 9a74b68 | 4 GREEN | `phase07-headless-lan.cjs`, the three LAN catalog rows and the solo helper exports. |
+
+### Rows
+
+All fifteen rows are owner 7, required and `phaseEnd: true`.
+
+| Run group | Order | Row | Mode |
+|---|---|---|---|
+| phase07.headless | 1–7 | clock, sales, roles, gathering, hunting, safety, hauling | camp (safety: camp-breach) |
+| phase07.headless | 8 | walls | camp |
+| phase07.headless | 9 | repairs | camp-works |
+| phase07.headless | 10 | main-tiers | camp-works |
+| phase07.headless | 11 | guards | camp |
+| phase07.headless | 12 | clearing | camp-portal |
+| phase07.headless.lan | 1 | lan.races | camp-works |
+| phase07.headless.lan | 2 | lan.orders | camp-works |
+| phase07.headless.lan | 3 | lan.spectator | camp-breach |
+
+### Gates
+
+| Gate | Revision | Invocation | Result |
+|---|---|---|---|
+| `check.cjs --case basic.strict-build` | 37e4721 tree | 084fd44b-2cb0-409b-a1c0-bbf27e18634c | PASS 1/1 |
+| `Phase07ScenarioFixtureTests` (DLL) | 9e2a940 | n/a | 13/13 (8 methods). Before: 10 pass, 3 RED. |
+| `Phase07CampFixtureTests`, `Phase06FixtureTests` (DLL) | 9e2a940 | n/a | 42/42, 9/9. No 07-11 assertion failed, so nothing goes to 07-29. |
+| `node --test` catalog + phase07-drivers | 9a74b68 | n/a | 75 pass, 0 fail (71 before Task 3) |
+| `node --test` catalog + phase07/phase06 drivers + basic | 9a74b68 | n/a | 226 pass, 0 fail |
+| `check.cjs --list` | 9a74b68 | n/a | exit 0, no `CATALOG_` |
+| Solo run 1 (12 rows) | dbe277b | f752404e-03ad-40d5-b1f0-8a56d3b36db7 | FAIL 11/12. Hunting failed on the carcass prefix (fixed in f8a343b). |
+| Solo run 2 (12 rows) | f8a343b tree | 3793371a-91a1-4c7d-bf42-72fd52a4e3b6 | PASS 12/12 |
+| Solo run 3 (12 rows) | f8a343b | 92515557-c8dd-4be9-ac20-589da5e80790 | PASS 12/12 |
+| `--case clearing` after the timing change | 37e4721 tree | 902a636a-1fa3-4c4a-bd42-8238940a20e8 | PASS 1/1 (lead 5.2 s) |
+| `--case lan.races` | 9a74b68 tree | 22b82c07-9b56-49d3-a9a7-898eb94f7248 | PASS 1/1 |
+| `--case lan.orders, lan.spectator` | 9a74b68 tree (first form) | 38e9b80a-0cbf-4d52-ab91-0df30eadb78c | spectator PASS; orders FAIL (finding 4) |
+| `--case lan.orders` with the panel check off (local only) | uncommitted | cf7a1978-399e-454c-b222-8c7f929a2a71 | PASS 1/1 |
+| `--group phase07.headless` (15 rows) | 9a74b68 | eb17c6f4-682b-465f-a2c1-4462aae5dbbc | **FAIL 14/15**: only lan.orders fails, with `GUEST_SITE_PANEL_CLOSED` |
+| Branch selection: `select(..., {mode: 'phase-end', value: 7, changes})` over `git diff --name-only origin/dev...HEAD` | 9a74b68 | n/a | No `SELECTION_UNKNOWN_IMPACT` over 230 changed files; 185 rows selected, all 15 phase07 rows among them |
+
+No game window opened. No rendered group, rule suite, `--phase-end`, `--pr` or binding writer ran (the plan runs no `--pr`).
+
+### Measured durations and allowances (ms)
+
+The rule is 1.4 × the slower run, rounded up to 10 000 ms, with a 60 000 ms floor. Every previous allowance was 180 000.
+
+| Row | Run 2 | Run 3 | Run eb17c6f4 | `caseAllowanceMs` |
+|---|---|---|---|---|
+| clock | 2 958 | 2 987 | 2 965 | 60 000 |
+| sales | 5 805 | 5 776 | 5 841 | 60 000 |
+| roles | 2 561 | 2 562 | 2 584 | 60 000 |
+| gathering | 2 527 | 2 498 | 2 464 | 60 000 |
+| hunting | 10 127 | 10 193 | 10 159 | 60 000 |
+| safety | 5 668 | 5 635 | 5 642 | 60 000 |
+| hauling | 25 145 | 25 037 | 25 087 | 60 000 |
+| walls | 26 840 | 26 739 | 26 736 | 60 000 |
+| repairs | 60 678 | 60 637 | 60 659 | 90 000 |
+| main-tiers | 37 845 | 37 779 | 37 795 | 60 000 |
+| guards | 14 419 | 14 411 | 14 473 | 60 000 |
+| clearing | 140 491 | 140 483 | 140 460 | 200 000 |
+
+- **Solo budget.** 60 000 + 12 × 10 000 + 890 000 = 1 070 000 ms (17.8 min), under the 55 min cap.
+- **LAN durations.** races 32 117 (eb17c6f4); spectator 11 669 (eb17c6f4); orders 15 478 to its failure.
+- **LAN allowances.** They stay at the plan's starting 300 000 each, with a budget of 120 000 + 3 × (300 000 + 20 000) = 1 080 000 ms. Recalibrate them from two clean LAN runs after finding 4 is fixed.
+
+### Choreography (recorded in 07-SCENARIOS.md)
+
+- **Clearing timing.** The left.clearing.1 dispatch-to-work interval is 13.4 s. Scaled by the distance from the idle survivors' fireside position (−4 u) to each clearing's near edge, it gives 38.6 s. Buying at nightfall − 6 s − 38.6 s starts the left.clearing.2 workers 5.2 s before nightfall. The first, origin-based scaling gave 2.9 s.
+- **Arrow counts.**
+  - walls: 12 (250 / 22);
+  - repairs: 10 at main, 10 at the wall, 1 during the repair, 1 after closure;
+  - guards: 4 at the frame, 1 at the tower;
+  - LAN orders: 3, then 1 during the repair.
+- **LAN race order.** Fireside, then the stale sale, then the role, then the site. The stale sale runs before the role change, so an assigned gatherer's food upkeep (D-26) cannot move stash meat during the clamp.
+
+### Finding 4 (open): a guest's site panel closes when its site's order is accepted
+
+- **Observed.** In `lan.orders`, guest-3 presses `Order_camp-build` on right.wall.1. The receipt is Accepted and guest-3 is charged 20. In the same frame its site panel closes (`campWindow.Site` null, `Reach` null), so `camp.success.order` never shows and the access-lost path runs. Three frames later (27 ms of host time), `Reach` lists right.wall.1 again. In `lan.races` the same happens to the losing guest-1 when the host's order on guest-1's open site is accepted. The host is never affected.
+- **Root cause.** `FoundationCampSites.InReach` counts a Wall or Tower as in reach in two cases: a camp-scope order row targets it, or, for a Frame, the player is within 3 u of the public Frame row. On acceptance, the guest's private camp scope arrives first (revision 2302 in 38e9b80a). It has no row for the site, because no camp-build row exists once an order exists, while the guest's public world still shows the site Unbuilt. The Frame row arrives only with the next public publication. In that gap the site is out of reach, `ObserveSites` returns `Closing.AccessLost`, and `FoundationCampWindow` closes the panel with the `camp.access.site` notice. A host reads both from one readback, so it has no gap.
+- **Owner.** 07-24 (site panel) and 07-13 (access close). The fix belongs in `FoundationCampSites.cs` or `FoundationCampWindow.cs`, outside this plan's files. It was not fixed here, as instructed.
+- **Row.** `phase07.headless.lan.orders` stays required. It fails with `GUEST_SITE_PANEL_CLOSED` until the defect is fixed.
+
+### Deviations (Tasks 3 and 4)
+
+1. **[Rule 3 - Blocking] Site choice node names.** Godot replaces the dots in `SiteChoice_<id>` node names with underscores (`SiteChoice_left_wall_1`), so the driver activates the sanitized name. It activates the selector and the list a few committed frames after the observation that makes them appear.
+2. **[Rule 3 - Blocking] Stash pages.** camp-works mints its ten stacks on stash page 2, so `withdraw` browses to the next page when the shown page holds no money.
+3. **[Rule 1 - Bug] Hunting side check (Task 2 row).** With D-25, the hunter is an opening survivor that briefly targets its own kill's carcass. The side check now strips the `carcass.` prefix; run f752404e failed only on that prefix.
+4. **[Delivered behavior] Repairs deposit.** Depositing is not published (07-14). The worker is a gatherer that has just delivered, so the row asserts that a Delivering (or Depositing) follows its last Gathering and comes before its first Repairing.
+5. **[Delivered behavior] Guards.**
+   - The guard's arrows at the ranged stand-in hit the melee stand-in first (the first hostile on their path), so the melee one dies first.
+   - Haulers carry the stand-ins' kit home. The row therefore judges the corpse kit from the corpses' first published Equipment, and reads the stash before any hauler delivery (asserted).
+6. **[Delivered behavior] Walls selector.** At −23 u, E opens the nearest site (the wall and the tower tie). The row chooses the other one and reopens the list before the Escape order.
+7. **[Delivered behavior] Main tiers.** The main Guards rows are `main.guard-left` and `main.guard-right`.
+8. **[Choreography] LAN repair race.** guest-2 and guest-1 both send `camp-repair` on the wire, and the host sends it from the main building.
+   - A panel press that races a wire request loses because its button disappears with the accepted order, so the press submits nothing.
+   - guest-3's panel construction and the races row's site race cover the panel purchase.
+9. **[Choreography] LAN mid-repair arrow.** Three workers restore 66 health in about 2 s. The arrow is therefore fired while the open repair order is still waiting for its walking workers.
+10. **[Choreography] LAN race order.** The stale sale runs before the role race (see Choreography).
+
+### Hand-offs
+
+The plan's hand-offs above are unchanged. Added:
+
+- **Orchestrator (finding 4).** Decide the fix for the guest site-panel close (07-24/07-13 code). After the fix:
+  1. Re-run `node src/godot-game/tools/game-tests/check.cjs --group phase07.headless`.
+  2. Recalibrate the LAN `caseAllowanceMs` from two clean LAN runs, by the Task 3 rule.
+- **07-30 (bindings).** Also bind `phase07-headless-lan.cjs`, `RunCombatFixture.Camp.cs` and the extended `Phase07ScenarioFixtureTests.cs`.
+- **07-29 (review).** No 07-11 assertion failed because `IsCamp` gained `camp-works`.
+
+### Cleanup
+
+Results were recorded first. Then `workspace-cleanup.cjs --apply --path` deleted the 19 `imported-game` payloads of this continuation's runs (5710b129, 4b730770, 5725d7ae, 1a314471, fba310f8, 3f1ffe7d, 2ad55c23, 87ea75c2, f752404e, 3793371a, 92515557, 902a636a, 22b82c07, 38e9b80a, 5c0acb28, b6dc73ed, cf7a1978 and both of eb17c6f4). Reports, summaries and frames are kept until phase end. Free space after: 103.9 GiB checkout, 11.8 GiB profile. Temporary experiment edits (the env-gated panel check) were never committed.
+
+### Self-Check (Tasks 3 and 4): PASSED
+
+Created files exist (`phase07-headless-lan.cjs`; `RunCombatFixture.Camp.cs` holds `camp-works` and ends with `#endif`). Commits 8e598b1, 9e2a940, aa5a2a9, dbe277b, f8a343b, 37e4721, 471d284 and 9a74b68 are ancestors of HEAD. The catalog holds 15 phase07 rows. `phase07-inspection.cjs`, `catalog.cjs` and `phase06-headless.cjs` are unchanged.
