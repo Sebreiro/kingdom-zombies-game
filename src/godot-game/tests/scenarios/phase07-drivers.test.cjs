@@ -641,8 +641,12 @@ test('HintFits_FourLineBudget_Judged', async t => {
   });
 });
 
+const soloRows = ['window', 'people', 'sales', 'sites', 'repairs', 'main', 'night', 'danger']
+  .map(name => 'phase07.solo.' + name);
+
 test('SoloRenderedDriver_Cases_FollowCatalogOrder', () => {
   const expected = select(loadCatalog(repository), {mode: 'group', value: 'phase07.solo'}).selected.map(row => row.id);
+  assert.deepEqual(expected, soloRows);
   assert.deepEqual(expected, runGroupIds('phase07.solo'));
   assert.deepEqual(Object.keys(solo.cases), expected);
   for (const name of ['open', 'reset', 'close', 'budgetMs']) assert.equal(typeof solo[name], 'function', name);
@@ -734,6 +738,7 @@ test('SoloRenderedBudget_SumsSelectedCaseAllowances', async t => {
   const ids = runGroupIds('phase07.solo');
   const {caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs} = solo.helpers;
   await t.test('every catalog case has an allowance of at least 120 000 ms', () => {
+    assert.deepEqual(ids, soloRows);
     assert.deepEqual(Object.keys(caseAllowanceMs), ids);
     for (const id of ids) assert(caseAllowanceMs[id] >= 120_000, id);
     assert.deepEqual([sessionAllowanceMs, resetAllowanceMs], [120_000, 20_000]);
@@ -749,5 +754,59 @@ test('SoloRenderedBudget_SumsSelectedCaseAllowances', async t => {
     assert.throws(() => solo.budgetMs([]), /RENDERED_BUDGET_SELECTION/);
     assert.throws(() => solo.budgetMs(['phase07.solo.unknown']), /RENDERED_BUDGET_CASE/);
     assert.throws(() => solo.budgetMs(['phase07.headless.clock']), /RENDERED_BUDGET_CASE/);
+  });
+});
+
+test('CueSpan_WorldTime_ShownOnce', async t => {
+  const {cueSpan} = solo.helpers;
+  const event = {Id: 41, Kind: 'Nightfall', At: 600_000, Subject: 'survivor-09'};
+  const key = 'Nightfall:survivor-09';
+  const frame = (elapsed, visible, shown = ['41:Nightfall:survivor-09']) => ({phase06: {World: {Elapsed: elapsed}},
+    campWorldCues: {Visible: visible ? [key] : [], Shown: shown}});
+  const frames = () => [frame(599_984, false, []), frame(600_000, true), frame(600_016, true), frame(601_984, true),
+    frame(602_000, false), frame(602_016, false)];
+  await t.test('the frames showing the cue lie in [At, At + 2 000) of world time', () => {
+    assert.deepEqual(cueSpan(frames(), 'Nightfall', 'survivor-09', event), {first: 600_000, last: 601_984});
+    const draws = frames().map(input => ({input}));
+    assert.deepEqual(cueSpan(draws, 'Nightfall', 'survivor-09', event), {first: 600_000, last: 601_984});
+  });
+  await t.test('a cue before At, at At + 2 000 or never shown fails', () => {
+    const early = frames();
+    early[0] = frame(599_984, true);
+    const late = frames();
+    late[4] = frame(602_000, true);
+    for (const rows of [early, late, frames().map(row => ({...row, campWorldCues: {Visible: [], Shown: []}}))]) {
+      assert.throws(() => cueSpan(rows, 'Nightfall', 'survivor-09', event), /CAMP_PRECONDITION cue span/);
+    }
+  });
+  await t.test('an event listed twice in Shown fails', () => {
+    const twice = frames();
+    twice[2] = frame(600_016, true, ['41:Nightfall:survivor-09', '41:Nightfall:survivor-09']);
+    assert.throws(() => cueSpan(twice, 'Nightfall', 'survivor-09', event), /CAMP_PRECONDITION cue span/);
+  });
+});
+
+test('EmptyPoint_InsideSurface_AvoidsControls', async t => {
+  const {emptyPoint, Surface} = solo.helpers;
+  await t.test('the point lies inside the Surface and outside every visible control', () => {
+    const controls = [placedAt('CampWindow/CampPanels/CampTab_Stash', 'Stash', 24, 112, 640, 400),
+      placedAt('CampWindow/CampPanels/CampContent/Header', 'Header', 640, 112, 1256, 300)];
+    const point = emptyPoint({controls}, Surface);
+    assert(point.x >= Surface.left && point.x <= Surface.right && point.y >= Surface.top && point.y <= Surface.bottom);
+    for (const entry of controls) {
+      const inside = Math.abs(point.x - entry.x) <= entry.width / 2 + 0.5
+        && Math.abs(point.y - entry.y) <= entry.height / 2 + 0.5;
+      assert.equal(inside, false, entry.path);
+    }
+    // The 16 px grid starts 8 px inside the Surface: x 32, 48, ... 640 (still covered), 656.
+    assert.deepEqual(point, {x: 656, y: 312});
+  });
+  await t.test('a hidden control does not cover a point', () => {
+    const hidden = placedAt('CampWindow/CampPanels/Cover', 'Cover', 0, 0, 1280, 720, {visible: false});
+    assert.deepEqual(emptyPoint({controls: [hidden]}, Surface), {x: 32, y: 120});
+  });
+  await t.test('a Surface covered at every grid point throws', () => {
+    const cover = placedAt('CampWindow/CampPanels/Cover', 'Cover', 0, 0, 1280, 720);
+    assert.throws(() => emptyPoint({controls: [cover]}, Surface), /CAMP_PRECONDITION empty point/);
   });
 });
