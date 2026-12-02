@@ -78,3 +78,43 @@ LAN allowances (1.4 × the slower of two clean runs, rounded up to 10 000 ms, 60
 | lan.orders | 41 256 | 41 330 | 60 000 (was 70 000) |
 | lan.spectator | 8 062 | 8 021 | 60 000 |
 
+Task 1 acceptance: `git diff --name-only {PLAN_START} 427f77d -- src/godot-game/tests` printed nothing, and `git show --name-only --format= 427f77d` listed only src/godot-game/core/RunCampDuty.Build.cs and src/godot-game/core/RunCampTerritory.cs.
+
+## Candidate gates before the round-1 request (Task 2 Step 3)
+
+Tested revision fa63d194859f674eee17f3a4a47c2b0ad0d834ed (clean; the last source commit; later commits change only .planning/). DLL runs used PHASE1_ROOT = the worktree.
+
+| Command | Invocation | Exit | Outcome |
+| --- | --- | --- | --- |
+| `check.cjs --pr` | cbbcebd7-a262-47c8-9592-729b2d303b24 | 0 | PASS 4/4: basic.strict-build, basic.repository, basic.pure (795/795), basic.headless; no failure, so no baseline-rule entry |
+| `check.cjs --group phase06.headless` | 519ad606-034f-4057-a6df-4eae91b6dcab | 0 | PASS 6/6 (world, start, inventory, combat, lifecycle, lan-privacy) |
+| `check.cjs --group phase07.headless` | 3feb6efa-b8bd-46ea-a825-82e9258d6e1f | 0 | PASS 15/15: 12 solo rows and lan.races 27 323, lan.orders 41 256, lan.spectator 8 028 ms |
+| `edge-check.cjs 7` | n/a | 0 | expected 168, no EDGE_ message |
+| `node --test` phase07-drivers, phase06-drivers, catalog | n/a | 0 | 306/306 |
+| `check.cjs --list` | n/a | 0 | listed |
+| MOVE_GUARD | n/a | 0 | MOVE_GUARD_OK 1 |
+
+Calibration and repair runs (K-21): `--group phase07.headless.lan` f35af734-fcf7-4d40-98b9-0c9cbb4df8a3 at 17ae509 FAIL 2/3 (lan.orders SUBJECT_TIMEOUT final stash, fixed in 2a1c0ef); 6e1e755a-734d-4f8a-9557-faf4a24ccc57 and 1026ba1c-dd54-4b85-9311-c5ca87a1d8e1 at 2a1c0ef PASS 3/3. Strict build deb9a035-061a-4129-9eec-3e7eccc7c5ad PASS after K-06.
+
+Reproduce: `node src/godot-game/tools/game-tests/check.cjs --group phase07.headless.lan`; `PHASE1_ROOT=<worktree> dotnet src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll --filter-class *Phase07ReviewTests`.
+
+Cleanup: after recording, `workspace-cleanup.cjs --apply --path` deleted the seven `imported-game` payloads of f35af734, 6e1e755a, 1026ba1c, cbbcebd7 (basic.headless), 519ad606 and 3feb6efa (two). Reports kept. Free space after: 92.0 GiB checkout, 11.8 GiB profile.
+
+## Round 1 request
+
+Lanes A 21, B 28, C1 25, C2 25, D1 21, D2 20, E 24 (164 paths), base c012a6c, depth deep, agent gsd-code-reviewer. `.local/temp/phase07-review/round-1/request.json` is written after the request commit, whose id is its `revision`.
+
+## Hand-offs so far
+
+- **07-30.** Changed C# files: src/godot-game/core/RunCampDuty.Build.cs, src/godot-game/core/RunCampTerritory.cs, src/godot-game/core/RunCampEquipment.cs, src/godot-game/game/foundation/FoundationCampWindow.Food.cs, src/godot-game/game/foundation/FoundationCampWindow.People.cs, src/godot-game/game/foundation/FoundationCampSites.cs, src/godot-game/game/foundation/FoundationCampAudio.cs, src/godot-game/tests/verification/Phase07CampAudioTests.cs, src/godot-game/tests/verification/Phase07ReviewTests.cs (`current-replay.cjs --write`). Catalog and driver changes: src/godot-game/tools/game-tests/catalog.json, catalog.test.cjs, src/godot-game/tests/scenarios/phase07-headless-lan.cjs (`ac08-bindings.cjs --write` last). No content, copy or FoundationRoot.cs change.
+- **07-31.** Strict-build-only fix: K-19 (Food and People row confirm sound), exercised by the rendered sales and roster rows. No fix changes Phase 6 behavior.
+- **Phase 10 (D-27, no Phase 7 credit).** The dropped four-peer headless LAN claims listed under K-21, and K-25 (E164 guest pickup race against a hauler reservation; wall destruction during a race exchange).
+
+## Deviations so far
+
+1. **[Order] Baseline Tier-1 run after the K-06 fold.** The F0 DLL run was taken at 427f77d (K-06 only) instead of PLAN_START; the source differs only by the fold, and 07-32's basic.pure passed at the identical PLAN_START source.
+2. **[Order] Task 2 code commits precede the Task 1 docs commit.** The ledger was written once, with the Task 2 dispositions, after the fixes; the docs commits follow the code commits.
+3. **[Orchestrator] Added ledger rows K-19 (AU-26 rows), K-20 (guest clearing completion close) and K-21 (two-peer headless LAN, D-27)**, which have no 07-29 line in their source SUMMARY.
+4. **[Rule 1] K-21 repair:** the host had to walk back to the main building before reading the final stash money (2a1c0ef).
+5. **[Test placement] The 07-09 class Phase07CampAudioTests moved one step value** (K-22) under the standing authorization: it encoded the old `> 2000` freshness rule.
+

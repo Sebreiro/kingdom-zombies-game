@@ -6,8 +6,172 @@ revision: pending
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewer: pending
 rounds: 0
-files_reviewed: 0
-files_reviewed_list: []
+files_reviewed: 164
+files_reviewed_list:
+  - src/godot-game/core/FoundationSession.cs
+  - src/godot-game/core/FoundationSnapshot.cs
+  - src/godot-game/core/KingdomZombies.Core.csproj
+  - src/godot-game/core/RunCamp.cs
+  - src/godot-game/core/RunCampActions.Build.cs
+  - src/godot-game/core/RunCampActions.Clear.cs
+  - src/godot-game/core/RunCampActions.Economy.cs
+  - src/godot-game/core/RunCampActions.cs
+  - src/godot-game/core/RunCampClock.cs
+  - src/godot-game/core/RunCampDefinitions.Jobs.cs
+  - src/godot-game/core/RunCampDefinitions.Structures.cs
+  - src/godot-game/core/RunCampDefinitions.World.cs
+  - src/godot-game/core/RunCampDefinitions.cs
+  - src/godot-game/core/RunCampDuty.Build.cs
+  - src/godot-game/core/RunCampDuty.Gather.cs
+  - src/godot-game/core/RunCampDuty.Haul.cs
+  - src/godot-game/core/RunCampDuty.Hunt.cs
+  - src/godot-game/core/RunCampDuty.Roles.cs
+  - src/godot-game/core/RunCampDuty.Upkeep.cs
+  - src/godot-game/core/RunCampEquipment.cs
+  - src/godot-game/core/RunCampGuards.cs
+  - src/godot-game/core/RunCampLoot.cs
+  - src/godot-game/core/RunCampPayment.cs
+  - src/godot-game/core/RunCampPeople.cs
+  - src/godot-game/core/RunCampPolicy.cs
+  - src/godot-game/core/RunCampResources.Plants.cs
+  - src/godot-game/core/RunCampResources.Wildlife.cs
+  - src/godot-game/core/RunCampResources.cs
+  - src/godot-game/core/RunCampSafety.cs
+  - src/godot-game/core/RunCampSites.cs
+  - src/godot-game/core/RunCampSupplies.cs
+  - src/godot-game/core/RunCampTerritory.cs
+  - src/godot-game/core/RunCombatFixture.Camp.cs
+  - src/godot-game/core/RunCombatFixture.cs
+  - src/godot-game/core/RunCombatRefill.cs
+  - src/godot-game/core/RunDamage.cs
+  - src/godot-game/core/RunDefinitions.cs
+  - src/godot-game/core/RunFood.cs
+  - src/godot-game/core/RunInventory.cs
+  - src/godot-game/core/RunInventoryRules.cs
+  - src/godot-game/core/RunLocomotion.cs
+  - src/godot-game/core/RunPopulation.cs
+  - src/godot-game/core/RunProjectiles.cs
+  - src/godot-game/core/RunProjections.Camp.cs
+  - src/godot-game/core/RunProjections.cs
+  - src/godot-game/core/RunSnapshotCodec.cs
+  - src/godot-game/core/RunSnapshotDocument.cs
+  - src/godot-game/core/RunStash.cs
+  - src/godot-game/core/RunWorld.cs
+  - src/godot-game/game/content/pack-index.json
+  - src/godot-game/game/content/packs/compatibility.json
+  - src/godot-game/game/content/packs/delivery.json
+  - src/godot-game/game/content/packs/text-data.json
+  - src/godot-game/game/content/text/en.json
+  - src/godot-game/game/content/text/expanded.json
+  - src/godot-game/game/foundation/Foundation.tscn
+  - src/godot-game/game/foundation/FoundationActorArt.cs
+  - src/godot-game/game/foundation/FoundationAppearance.cs
+  - src/godot-game/game/foundation/FoundationAppearanceAssets.cs
+  - src/godot-game/game/foundation/FoundationAutomation.cs
+  - src/godot-game/game/foundation/FoundationCampAudio.Player.cs
+  - src/godot-game/game/foundation/FoundationCampAudio.cs
+  - src/godot-game/game/foundation/FoundationCampCopy.Load.cs
+  - src/godot-game/game/foundation/FoundationCampCopy.cs
+  - src/godot-game/game/foundation/FoundationCampCueState.cs
+  - src/godot-game/game/foundation/FoundationCampCues.cs
+  - src/godot-game/game/foundation/FoundationCampInteraction.cs
+  - src/godot-game/game/foundation/FoundationCampLayout.cs
+  - src/godot-game/game/foundation/FoundationCampProtocol.cs
+  - src/godot-game/game/foundation/FoundationCampQuote.cs
+  - src/godot-game/game/foundation/FoundationCampRoster.cs
+  - src/godot-game/game/foundation/FoundationCampSites.cs
+  - src/godot-game/game/foundation/FoundationCampWindow.Food.cs
+  - src/godot-game/game/foundation/FoundationCampWindow.Main.cs
+  - src/godot-game/game/foundation/FoundationCampWindow.People.cs
+  - src/godot-game/game/foundation/FoundationCampWindow.cs
+  - src/godot-game/game/foundation/FoundationCampWorld.cs
+  - src/godot-game/game/foundation/FoundationCoordinator.RunWire.cs
+  - src/godot-game/game/foundation/FoundationCoordinator.cs
+  - src/godot-game/game/foundation/FoundationDiagnostics.cs
+  - src/godot-game/game/foundation/FoundationDrawObserver.cs
+  - src/godot-game/game/foundation/FoundationHud.Live.cs
+  - src/godot-game/game/foundation/FoundationHudState.cs
+  - src/godot-game/game/foundation/FoundationInventoryInteraction.cs
+  - src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs
+  - src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs
+  - src/godot-game/game/foundation/FoundationInventoryWorkspace.cs
+  - src/godot-game/game/foundation/FoundationNativeRegression.cs
+  - src/godot-game/game/foundation/FoundationPeerBinding.cs
+  - src/godot-game/game/foundation/FoundationProtocol.cs
+  - src/godot-game/game/foundation/FoundationPublicWorld.cs
+  - src/godot-game/game/foundation/FoundationRoot.cs
+  - src/godot-game/game/foundation/FoundationSitePanel.cs
+  - src/godot-game/game/foundation/FoundationSpectator.cs
+  - src/godot-game/game/foundation/FoundationView.cs
+  - src/godot-game/game/foundation/FoundationViewInbox.cs
+  - src/godot-game/game/foundation/FoundationWorld.tscn
+  - src/godot-game/tests/scenarios/phase06-drivers.test.cjs
+  - src/godot-game/tests/scenarios/phase06-headless.cjs
+  - src/godot-game/tests/scenarios/phase06-lan.cjs
+  - src/godot-game/tests/scenarios/phase06-rendered.cjs
+  - src/godot-game/tests/scenarios/phase06-solo.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tests/scenarios/phase07-headless-lan.cjs
+  - src/godot-game/tests/scenarios/phase07-headless.cjs
+  - src/godot-game/tests/scenarios/phase07-inspection.cjs
+  - src/godot-game/tests/scenarios/phase07-lan.cjs
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+  - src/godot-game/tests/verification/EngineAccessPolicy.cs
+  - src/godot-game/tests/verification/FoundationLanProtocolTests.cs
+  - src/godot-game/tests/verification/FoundationLinkedSources.cs
+  - src/godot-game/tests/verification/FoundationMovementTests.cs
+  - src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj
+  - src/godot-game/tests/verification/Phase06PublicationTests.cs
+  - src/godot-game/tests/verification/Phase06SnapshotTests.cs
+  - src/godot-game/tests/verification/Phase07AttachmentTests.cs
+  - src/godot-game/tests/verification/Phase07CampAudioTests.cs
+  - src/godot-game/tests/verification/Phase07CampCopyTests.cs
+  - src/godot-game/tests/verification/Phase07CampDefinitionsTests.cs
+  - src/godot-game/tests/verification/Phase07CampFixtureTests.cs
+  - src/godot-game/tests/verification/Phase07CampInteractionTests.cs
+  - src/godot-game/tests/verification/Phase07CampSeamTests.cs
+  - src/godot-game/tests/verification/Phase07CampTabTests.cs
+  - src/godot-game/tests/verification/Phase07CampWireTests.cs
+  - src/godot-game/tests/verification/Phase07ClearingTests.cs
+  - src/godot-game/tests/verification/Phase07ClockTests.cs
+  - src/godot-game/tests/verification/Phase07CoherenceTests.cs
+  - src/godot-game/tests/verification/Phase07ConvergenceTests.cs
+  - src/godot-game/tests/verification/Phase07EquipmentTests.cs
+  - src/godot-game/tests/verification/Phase07GatherTests.cs
+  - src/godot-game/tests/verification/Phase07GuardTests.cs
+  - src/godot-game/tests/verification/Phase07HaulTests.cs
+  - src/godot-game/tests/verification/Phase07HuntTests.cs
+  - src/godot-game/tests/verification/Phase07MintingTests.cs
+  - src/godot-game/tests/verification/Phase07MovementTests.cs
+  - src/godot-game/tests/verification/Phase07OrderTests.cs
+  - src/godot-game/tests/verification/Phase07PaymentTests.cs
+  - src/godot-game/tests/verification/Phase07PopulationTests.cs
+  - src/godot-game/tests/verification/Phase07RebuildTests.cs
+  - src/godot-game/tests/verification/Phase07RecruitTests.cs
+  - src/godot-game/tests/verification/Phase07RefillTests.cs
+  - src/godot-game/tests/verification/Phase07RepairTests.cs
+  - src/godot-game/tests/verification/Phase07ReservesTests.cs
+  - src/godot-game/tests/verification/Phase07ReviewTests.cs
+  - src/godot-game/tests/verification/Phase07RoleChangeTests.cs
+  - src/godot-game/tests/verification/Phase07RolesTests.cs
+  - src/godot-game/tests/verification/Phase07SafetyTests.cs
+  - src/godot-game/tests/verification/Phase07SaleTests.cs
+  - src/godot-game/tests/verification/Phase07ScenarioFixtureTests.cs
+  - src/godot-game/tests/verification/Phase07SitePanelTests.cs
+  - src/godot-game/tests/verification/Phase07StructureTests.cs
+  - src/godot-game/tests/verification/Phase07UpgradeTests.cs
+  - src/godot-game/tests/verification/Phase07WildlifeTests.cs
+  - src/godot-game/tests/verification/Phase07WorkerTests.cs
+  - src/godot-game/tests/verification/Phase07WorldCueTests.cs
+  - src/godot-game/tests/verification/Phase07WorldTests.cs
+  - src/godot-game/tools/asset-pipeline/cases/text-data.cjs
+  - src/godot-game/tools/asset-pipeline/required-cases.json
+  - src/godot-game/tools/game-tests/catalog.cjs
+  - src/godot-game/tools/game-tests/catalog.json
+  - src/godot-game/tools/game-tests/catalog.test.cjs
+  - src/godot-game/tools/game-tests/headless.cjs
+  - src/godot-game/tools/gameplay-checks/rendered.cjs
+  - src/godot-game/tools/lan-checks/evidence.cjs
 ---
 
 # Phase 7 whole-phase code review
@@ -129,7 +293,14 @@ Every line that names 07-29 in a committed 07-NN-PLAN.md or 07-NN-SUMMARY.md (07
 
 ## Rounds
 
-pending
+### Round 1 request
+
+- Base: c012a6c61a92c899384c9d49ddd3c6c96fdfa445 (merge-base with origin/dev). Scope: `git diff --name-only --no-renames --diff-filter=d {BASE} HEAD` without .planning/ paths, 164 paths.
+- Lane rule (07-29-PLAN.md `<interfaces>`): A is src/godot-game/core/ outside lane B; B is src/godot-game/core/ files whose name starts with RunCampDuty, RunCampPolicy, RunCampSafety, RunCampResources, RunCampGuards, RunCampEquipment, RunCampSupplies, RunCampLoot, RunCampPeople, RunCampSites, RunCampTerritory, RunCombat, RunLocomotion, RunWorld, RunProjectiles, RunDamage, RunInventory or RunFood; C is src/godot-game/game/, src/godot-game/tools/asset-pipeline/ and docs/; D is src/godot-game/tests/verification/Phase07*; E is every other path. Paths are in ordinal order; a lane above 40 paths is split into the fewest consecutive equal lanes.
+- Lanes: A 21, B 28, C1 25, C2 25, D1 21, D2 20, E 24 (C 50 and D 41 split).
+- Candidate gates at fa63d194859f674eee17f3a4a47c2b0ad0d834ed (the last source revision; later commits change only .planning/): `check.cjs --pr` cbbcebd7-a262-47c8-9592-729b2d303b24 exit 0, PASS 4/4 (basic.pure 795/795); `--group phase06.headless` 519ad606-034f-4057-a6df-4eae91b6dcab PASS 6/6; `--group phase07.headless` 3feb6efa-b8bd-46ea-a825-82e9258d6e1f PASS 15/15 (run groups phase07.headless 12 and phase07.headless.lan 3); `edge-check.cjs 7` exit 0, expected 168, no EDGE_ message; `node --test` phase07-drivers, phase06-drivers and catalog 306/306; `check.cjs --list` exit 0.
+- Awaiting adjudication: none (round 1). Review rows for round 1: K-05, K-08, K-10, K-14 and K-16.
+- Request file: .local/temp/phase07-review/round-1/request.json (ignored), revision = the commit that records this request.
 
 ## Dispositions
 
