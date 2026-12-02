@@ -750,9 +750,17 @@ function callArguments(source, open) {
 // Names read by an evidence argument: every free identifier, without property names, object keys or literals.
 function evidenceReads(text) {
   const literals = new Set(['true', 'false', 'null', 'undefined', 'this']);
-  return [...text.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)(?![\w$])(?!\s*:)/g)].map(match => match[1])
+  const values = text.replace(/([{,]\s*)[A-Za-z_$][\w$]*\s*:/g, '$1');
+  return [...values.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)(?![\w$])/g)].map(match => match[1])
     .filter(entry => !keywords.has(entry) && !literals.has(entry) && !(entry in globalThis));
 }
+
+// 07-29 3R-IN-01: only object keys are dropped, so a value read in a ternary consequent is still checked.
+test('RenderedDrivers_EvidenceReads_KeepTernaryConsequent', () => {
+  const reads = evidenceReads(' {shots, kit: shots > 0 ? kits : null, steps: state.steps, [field]: value}');
+  assert.deepEqual([...new Set(reads)].sort(), ['field', 'kits', 'shots', 'state', 'value']);
+  assert.deepEqual(evidenceReads(' {first: a ? b : c,\n  second: d}'), ['a', 'b', 'c', 'd']);
+});
 
 // 07-29 2R2-WR-01: a case's run.finish evidence that names an undeclared identifier throws a ReferenceError only
 // after the whole rendered case has run, so every evidence identifier must be declared in its case or the module.
