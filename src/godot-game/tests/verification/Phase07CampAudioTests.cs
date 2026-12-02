@@ -148,7 +148,7 @@ public sealed class Phase07CampAudioTests
         restored.TryReplaceRunWorld(candidate: Phase07CampSeamTests.Root(session: restored).World).ShouldBeTrue();
         ledger.Take(world: Phase07ClockTests.World(session: restored), sessionId: "run").ShouldBeEmpty();
         ledger.Take(world: Phase07ClockTests.World(session: restored), sessionId: "other").ShouldHaveSingleItem();
-        session.Step(elapsedMilliseconds: 2000);
+        session.Step(elapsedMilliseconds: 1999);
         new Audio.Ledger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
                 .ShouldHaveSingleItem();
         session.Step(elapsedMilliseconds: 1);

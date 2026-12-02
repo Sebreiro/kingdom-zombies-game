@@ -382,7 +382,8 @@ internal sealed partial class FoundationCampAudio
 
     /// <summary>
     /// Turns public CampEvents into one-shot plays. Each event is handled once, keyed by (Id, Kind, At) in a bounded
-    /// FIFO, so republishing, restoring or reinstalling a world never replays it; late events and cooldown repeats
+    /// FIFO, so republishing, restoring or reinstalling a world never replays it; late events (first seen
+    /// <see cref="FreshMilliseconds"/> or more after their At, the visual cue's window, E155) and cooldown repeats
     /// are handled without a play, and a new session clears the ledger.
     /// </summary>
     internal sealed class Ledger
@@ -419,7 +420,7 @@ internal sealed partial class FoundationCampAudio
                             && value.ValueKind is JsonValueKind.String ? value.GetString() : null))
                     .OrderBy(keySelector: row => row.Id))
             {
-                if (!Handle(key: (id, kind, at)) || elapsed - at > FreshMilliseconds)
+                if (!Handle(key: (id, kind, at)) || elapsed - at >= FreshMilliseconds)
                 {
                     continue;
                 }

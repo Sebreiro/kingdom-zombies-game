@@ -136,6 +136,9 @@ internal sealed class FoundationCampSites
     /// radius, whatever its public state (07-27 finding 4): a guest installs its private camp scope and its public
     /// world separately, so around a frame's start or end one can lack the row or the Frame state the other implies.
     /// A consistent readback gives the same list, since a Wall or Tower in reach has a row unless it is a frame.
+    /// The open ordered Clearing that the public world still shows uncleared also stays in reach while the camp scope
+    /// is newer than the public world (07-27 finding 4 note): its completion removes the row before the world shows
+    /// it cleared, and the panel then closes silently on the cleared world instead of with access lost.
     /// </summary>
     internal static ImmutableArray<string>? InReach(FoundationRunReadback? readback, long epoch, string? survivor,
             string? open = null)
@@ -149,7 +152,10 @@ internal sealed class FoundationCampSites
         JsonElement? world = readback.World;
         (decimal X, decimal Y)? actor = Actor(world: world, survivor: survivor);
         long? ground = actor is null ? null : Ground(world: world);
+        bool ahead = Scope(readback: readback, epoch: epoch) is { } scope && scope.Revision > readback.Roster.Revision;
         return [.. Sites(world: world).Where(predicate: site => Openable(site: site, targets: targets)
+                || (ahead && Same(left: site.Id, right: open) && site is { Kind: "Clearing", Order: not null }
+                        && site.State is not "Completed")
                 || (site.State is "Frame" || Same(left: site.Id, right: open))
                         && Near(site: site, actor: actor, ground: ground))
                 .OrderBy(keySelector: site => actor is { } at ? Math.Abs(value: site.X - at.X) : 0m)

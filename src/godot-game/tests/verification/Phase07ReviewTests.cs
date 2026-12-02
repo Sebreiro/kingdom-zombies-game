@@ -1,0 +1,153 @@
+using System;
+using System.Collections.Immutable;
+using System.IO;
+using System.Text.Json;
+using KingdomZombies.Core;
+using KingdomZombies.Foundation;
+using Shouldly;
+using Xunit;
+using Audio = KingdomZombies.Foundation.FoundationCampAudio;
+using Model = KingdomZombies.Foundation.FoundationCampInteraction;
+using Sites = KingdomZombies.Foundation.FoundationCampSites;
+
+namespace KingdomZombies.Phase1.Tests;
+
+/// <summary>
+/// 07-29 regression methods for hand-off ledger rows and review findings of the whole-phase review. Each method
+/// names its K row or finding ID and goes through the delivered seams.
+/// </summary>
+[Trait("Tier", "1")]
+public sealed class Phase07ReviewTests
+{
+    /// <summary>
+    /// K-20 (07-27 finding 4 note, AC-41): a guest installs its private camp scope before its public world, so when
+    /// the open clearing completes the scope drops its row while the world still shows the clearing ordered and
+    /// uncleared. While the scope is newer than the world the open clearing stays in reach, and the panel closes
+    /// silently once the world shows it cleared. A consistent readback (scope not newer) keeps 07-24's row-only
+    /// rule, so walking away still closes with access lost.
+    /// </summary>
+    [Fact]
+    public void ClearingPanel_ScopeAheadOfWorld_ClosesSilentlyOnCompletion()
+    {
+        (FoundationRunReadback baseline, long epoch, string owner) = Solo();
+        long world = baseline.Roster.Revision;
+        FoundationRunReadback gap = Seeded(baseline: baseline, epoch: epoch, owner: owner, state: "Unbuilt",
+                scopeRevision: world + 1);
+        Sites.InReach(readback: gap, epoch: epoch, survivor: owner).ShouldNotBeNull().ShouldBeEmpty();
+        Sites.InReach(readback: gap, epoch: epoch, survivor: owner, open: Clearing).ShouldBe(expected: [Clearing]);
+        Sites.InReach(readback: gap, epoch: epoch, survivor: owner, open: "left.wall.1").ShouldNotBeNull()
+                .ShouldBeEmpty();
+        FoundationRunReadback consistent = Seeded(baseline: baseline, epoch: epoch, owner: owner, state: "Unbuilt",
+                scopeRevision: world);
+        Sites.InReach(readback: consistent, epoch: epoch, survivor: owner, open: Clearing).ShouldNotBeNull()
+                .ShouldBeEmpty();
+        Model panel = Opened(epoch: epoch);
+        Observe(model: panel, readback: gap, epoch: epoch, owner: owner).ShouldBe(expected: Model.Closing.None);
+        panel.Site.ShouldBe(expected: Clearing);
+        FoundationRunReadback cleared = Seeded(baseline: baseline, epoch: epoch, owner: owner, state: "Completed",
+                scopeRevision: world + 1);
+        Sites.InReach(readback: cleared, epoch: epoch, survivor: owner, open: Clearing).ShouldNotBeNull()
+                .ShouldBeEmpty();
+        Observe(model: panel, readback: cleared, epoch: epoch, owner: owner).ShouldBe(expected: Model.Closing.Silent);
+        Model walked = Opened(epoch: epoch);
+        Observe(model: walked, readback: consistent, epoch: epoch, owner: owner).ShouldBe(
+                expected: Model.Closing.AccessLost);
+    }
+
+    /// <summary>
+    /// K-22 (07-25 H-46, WINDOWS 57; E155, A-15): the camp sound ledger uses the visual cue's window, so a committed
+    /// event first seen 1999 ms after its At plays once and one first seen exactly 2000 ms after it is handled
+    /// silently, matching the cue that is no longer shown at 2000 ms.
+    /// </summary>
+    [Fact]
+    public void CampAudio_EventSeenAtTwoSeconds_PlaysNoSound()
+    {
+        ImmutableDictionary<string, Audio.Route> routes = Audio.ParseCatalog(catalog: File.ReadAllBytes(
+                path: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game", path3: Audio.CatalogPath)))
+                .Routes;
+        FoundationSession session = Phase06InventoryTests.Start();
+        session.Step(elapsedMilliseconds: 600_000);
+        session.Step(elapsedMilliseconds: 1999);
+        new Audio.Ledger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
+                .ShouldHaveSingleItem().At.ShouldBe(expected: 600_000L);
+        session.Step(elapsedMilliseconds: 1);
+        new Audio.Ledger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
+                .ShouldBeEmpty();
+    }
+
+    private const string Clearing = "left.clearing.1";
+
+    /// <summary>Starts an ordinary solo coordinator with its camp scope requested and reads it back.</summary>
+    private static (FoundationRunReadback readback, long epoch, string owner) Solo()
+    {
+        var solo = new FoundationCoordinator(playerId: "p1", label: "Host");
+        solo.Start(host: false, read: Phase06LoadTests.Resource);
+        solo.Update(elapsedMilliseconds: 0);
+        solo.RequestRunCamp(open: true).ShouldBeTrue();
+        solo.Update(elapsedMilliseconds: 0);
+        (string survivor, long generation, long _) = solo.LocalRunControl.ShouldNotBeNull();
+        return (solo.ReadRunRender().ShouldNotBeNull(), generation, survivor);
+    }
+
+    /// <summary>Opens a site panel model on the clearing while its row is in reach.</summary>
+    private static Model Opened(long epoch)
+    {
+        var model = new Model();
+        _ = model.Observe(signal: new Model.Signal(epoch: epoch, atMainBuilding: false), epoch: epoch,
+                connected: true);
+        model.ObserveSites(sites: [Clearing], cleared: false, epoch: epoch, connected: true).ShouldBe(
+                expected: Model.Closing.None);
+        model.ShowSite(epoch: epoch).ShouldBeTrue();
+        model.Site.ShouldBe(expected: Clearing);
+        return model;
+    }
+
+    /// <summary>Feeds the model the readback's in-reach list with its open site and the cleared flag.</summary>
+    private static Model.Closing Observe(Model model, FoundationRunReadback readback, long epoch, string owner)
+    {
+        bool cleared = model.Site is { } open && Sites.Cleared(world: readback.World, site: open);
+        return model.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: owner,
+                open: model.Site), cleared: cleared, epoch: epoch, connected: true);
+    }
+
+    /// <summary>
+    /// Builds a readback whose public world holds the actor 18 u from the ordered clearing and whose camp scope has
+    /// no row for it, at the given scope revision beside the world (roster) revision of the baseline.
+    /// </summary>
+    private static FoundationRunReadback Seeded(FoundationRunReadback baseline, long epoch, string owner,
+            string state, long scopeRevision)
+    {
+        bool done = state is "Completed";
+        JsonElement world = JsonSerializer.SerializeToElement(value: new
+        {
+            Ground = 0L,
+            Actors = new object[] { new { Id = owner, X = -22_000m, Y = 0m } },
+            Sites = new object[]
+            {
+                new
+                {
+                    Id = Clearing, Kind = "Clearing", Side = "Left", X = -40_000L, Tier = 0, State = state,
+                    Health = (double?)null, Maximum = (double?)null, Order = done ? null : "Clearing",
+                    OrderTier = (int?)null, WorkDone = done ? (double?)null : 29.9, WorkTotal = done ? (double?)null
+                            : 30d, Workers = done ? 0 : 1, Waiting = (string?)null,
+                },
+            },
+            Guards = Array.Empty<object>(),
+            CampEvents = Array.Empty<object>(),
+        });
+        JsonElement header = JsonSerializer.SerializeToElement(value: new
+        {
+            AtMainBuilding = false,
+            StashMoney = 0,
+            Foods = Array.Empty<object>(),
+            Fireside = 1,
+            FiresideLimit = 8,
+            Population = 1,
+            PopulationCap = 100,
+        });
+        var camp = new FoundationRunView(revision: scopeRevision, epoch: epoch, token: 0, header: header,
+                rows: []);
+        return new FoundationRunReadback(roster: baseline.Roster, world: world,
+                views: baseline.Views.SetItem(key: Model.CampScope, value: camp), feedback: null);
+    }
+}
