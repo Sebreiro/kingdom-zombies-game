@@ -173,3 +173,82 @@ No game window opened.
 
 - **Hand-off to 07-30.** The changed test files `Phase07HaulTests.cs` and `Phase07ReservesTests.cs` join the binding chain.
 - **Cleanup.** `imported-game` payloads were deleted for 4a6db7c4, 78fbaf97, 8ff4eceb, d59b206b and 8c1d02ab. A temporary probe file was never committed.
+
+## D-25/D-26 idle survivors at the fire
+
+The creator decided two things after the headless roles row (07-CONTEXT D-25, D-26):
+
+- **D-25.** Idle, unassigned, uncontrolled, living survivors walk to the fire and wait inside the 4 u fire/stash area.
+- **D-26.** Those survivors take no automatic stash upkeep, but they still eat when hurt below the eating threshold.
+
+### Root cause
+
+- **D-25.** 07-22 decision 3 left an idle survivor that never worked where it stood. The opening survivors start at −8 u, outside the 4 u main-building reach, so a player could never give them a job at the fire.
+- **D-26.** With the D-25 walk, 07-15's Upkeep treated a survivor waiting at the fire like any calm NPC at the stash. `Equipment` started acquisitions and upgrades, and `Stock` topped up food to `npcReserveItems`. The seven opening survivors took gear (IT-21, IT-23) and food from the stash within the first seconds.
+
+### Fix
+
+- **D-25 (cherry-picked from `scratch/07-27-d25-wip`, 57c4c11).** `RunCampDuty.Build.Fireside` runs after 07-19's Haul hook. An Idle unassigned record outside the stash reach becomes Returning toward the stash anchor through `Home`. `Build.Decide` leaves Idle and Hauling records to the Haul hook.
+- **D-26 (single owner, `RunCampDuty.Upkeep`).** `Upkeep.Waits` is true for an unassigned survivor (the initial role) whose record is Idle, Returning, Eating or Hauling, or that has no record. Hauling is DT-07 `idle-hauling`, which starts and ends at the fire. For such a survivor:
+  - `Equipment` makes no decision.
+  - `Stock` tops nothing up.
+  - A hungry one without carried food gets a meal trip (RestockingFood Stage 1). The trip withdraws one food item only while the survivor is hungry and carries none. Its purpose is hunger only, and it never runs the restock equipment plan.
+  - `EssentialRestocking` now keeps a trip's Stage. Before, it reset the meal trip to a reserve trip.
+  - `NecessaryFood` is otherwise unchanged.
+  - Assigned roles and unassigned paid workers keep full upkeep, so E068–E081 are unchanged.
+
+### Tests
+
+| Test | Before the fix | After |
+|---|---|---|
+| `Phase07WorkerTests.IdleUnassigned_AwayFromFire_WalksToTheFire` (D-25) | n/a (WIP) | pass |
+| `Phase07WorkerTests.IdleUnassigned_AtTheFire_TakesNoStashUpkeep`: 7 opening survivors, 30 s, stash and carried items unchanged | fail (IT-21/IT-23 taken) | pass |
+| `Phase07WorkerTests.IdleUnassigned_HurtAtTheFire_StillEatsOneItemAtATime`: health 20, meal trip Stage 1, at most 1 carried food, no gear change, fed and Idle | fail (gear taken; later 3 food once Eating) | pass |
+| `Phase07HaulTests.HaulCorpse_EquippedBoots_EveryItemReachesTheStash` | fail (two haulers minted 3-berry reserves) | pass with Hauling in `Waits` |
+
+### Authorized test moves (standing authorization)
+
+No test was deleted, renamed or skipped, and every Phase07_E### method is kept. Each move only adds isolation or asserts the true D-25 result. The new assertions in Hunt are bounds.
+
+| Class / method | Before | After |
+|---|---|---|
+| `Phase07ReservesTests.Place` (helper) | moved and set the role, keeping the opening Step's D-25 Returning record | also drops that walk record and its intent (`DropWalk`, also Retreating made of it by nightfall) |
+| `Phase07SafetyTests` helpers | none | `AtFire(keep)` seats unassigned bystanders at −2 u with no record; `Seated()` = `Camp()` + `AtFire`; `DropWalks` |
+| `Phase07RolesTests.Camp` | Step, then the stash was moved to the survivors | also `DropWalks`, since they already stand at the moved stash |
+| `Phase07SafetyTests`: 20 test sessions and `Gatherer()` | `Camp()`, bystanders idle at −8 u | `Seated()` / `AtFire`; `SafetyReconcile` seats after its inventory seeds |
+| `Phase07SafetyTests.Nightfall_Breach_InteriorCivilianStillFlees` | unassigned survivor-02 idle at −8 u | idle gatherer at −8 u in a barren camp |
+| `Phase07EquipmentTests` (E070–E073, local NPC tests, `Role`, `ReachSwaps`, `SevereRefused`, `DangerBlocks`, `EmptyBackpackMovesNothing`) | unassigned local NPC | `Local` = gatherer in a barren camp (a working NPC with no gathering to do). E069's pure plan checks keep "unassigned". |
+| `Phase07GatherTests.Gatherer` (helper), `NightfallSplitsExteriorWork` | kept the walk record; bystanders walking at nightfall | `DropWalk`; `AtFire` after the 599 s Step |
+| `Phase07HaulTests.Phase07_E098_NothingToHaulChangesNothing` | bystanders walking | `AtFire` before the baseline |
+| `Phase07HuntTests.FirstDecider` (E039) | idle unassigned hauler at 30 u | idle gatherer at 30 u in a barren camp |
+| `Phase07HuntTests` loops | unbounded `while` (HuntState_CaptureRestore hung) | bounded: Stage 0 ≤ 20, Stage 2 ≤ 60, second arrow ≤ 20, pickup ≤ 60, delivery ≤ 60, E038 places ≤ 300 |
+| `Phase07ReservesTests.Restock_StartPosition_ChangesNothing` | no People records | stash unchanged, every record Idle, no intents |
+| `Phase07WorkerTests` PaidFrame, E089, E091 | idlers beyond the cap Idle at −8 u | seated at the fire: Idle at −2 u (`Untouched`, survivor-05) |
+| `Phase07WorkerTests` `Quiet` (NoOrder, E091) | `Camp()` | `Seated()` |
+| `Phase07WorkerTests` `Held`, `Danger` (≤ 37 u), E090 leased survivor-05 | Idle at −8 u | the D-25 walk: Returning, no target, intent +1 |
+| `Phase07WorkerTests.Priority_HaulingWorker_YieldsToPaidWork` | seeded survivor-03 over its walk record | `DropWalk` first |
+| `Phase07WorkerTests.Arrive` (E089) | the order Step started from a walk | the walk is dropped with the order seed |
+
+The headless roles row (from 57c4c11) gives the warrior job to an opening survivor waiting at the fire and pays the recruit price only for real recruits.
+
+### Gates at 04b85bb (clean tree)
+
+| Gate | Invocation | Result |
+|---|---|---|
+| Strict build (`dotnet build KingdomZombies.slnx`) | n/a | 0 warnings, 0 errors |
+| All `*Phase07*` classes (DLL) | n/a | 552/552 (5.6 s; no hang) |
+| All `*Phase06*` classes (DLL) | n/a | 189/189 |
+| `check.cjs --pr` | 1e96758f-eacb-4bf1-ade2-14428d87a2d6 | exit 0, 4/4 (basic.pure 766/766) |
+| `check.cjs --group phase06.headless` | eea15d94-36c6-499a-8a99-04c830a5aeb2 | 6/6 |
+| `check.cjs --case` roles, hauling, gathering | cb039798-7a1b-4511-9669-7968bde45f5a | 3/3. In the roles row the warrior is opening survivor-02 (Idle, AtMainBuilding), with recruits = 5. |
+
+No game window opened.
+
+- **Commits.**
+  - 469cf2a: D-25, cherry-picked from 57c4c11.
+  - 6011791: D-26 and its two tests.
+  - 6a9de06: idle-hauling covered.
+  - 04b85bb: authorized test moves and Hunt bounds.
+- **Hand-off to 07-30.** These changed test files join the binding chain: Equipment, Gather, Haul, Hunt, Reserves, Roles, Safety and Worker.
+- **Not done here.** Tasks 3–4 are still open.
+- **Cleanup.** The `imported-game` payloads of 1e96758f, eea15d94 and cb039798 were deleted. Temporary probe files were never committed.
