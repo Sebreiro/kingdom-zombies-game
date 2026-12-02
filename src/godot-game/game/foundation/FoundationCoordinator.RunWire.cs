@@ -13,6 +13,13 @@ internal sealed partial class FoundationCoordinator
     internal (string survivorId, long generation, long deathGeneration)? LocalRunControl =>
             _session is not null ? ReadBoundRunControl(sender: 0) : _runInbox.Control;
     internal (long sequence, string kind, string status, bool replayed)? RunActionFeedback { get; private set; }
+
+    /// <summary>
+    /// Gets the newest result of a priced camp command (FoundationCampProtocol.ActionKinds): the camp window resolves
+    /// its request in flight from this slot, so a newer non-camp result in the same frame (a Stash-tab select) never
+    /// hides the camp command's own outcome (07-29 1C2-IN-01).
+    /// </summary>
+    internal (long sequence, string kind, string status, bool replayed)? CampActionFeedback { get; private set; }
     internal (long epoch, long at, string kind, string text)? ActionHudFeedback { get; private set; }
     internal (long epoch, long at, string kind, string text)? VitalsHudFeedback { get; private set; }
 
@@ -50,6 +57,7 @@ internal sealed partial class FoundationCoordinator
             }
 
             RunActionFeedback = (sequence, kind, outcome.status, outcome.replayed);
+            RememberCampFeedback(sequence: sequence, kind: kind, status: outcome.status, replayed: outcome.replayed);
             RememberHudFeedback(epoch: epoch, kind: kind, status: outcome.status, replayed: outcome.replayed);
             return (sequence, outcome.status);
         }
@@ -157,8 +165,13 @@ internal sealed partial class FoundationCoordinator
     }
 
     /// <summary>
-    /// Opens or closes the private camp scope for the local living controller: the camp window and the site panel
-    /// call it. A host keeps the request locally; a guest sends a camp-view action.
+    /// Opens or closes the private camp scope for the local living controller. FoundationCampWindow is the only
+    /// production caller: it opens the scope once per living control epoch (and retries while it is absent) and
+    /// keeps it open for that epoch, because the site panel's reach list and the reach hint read the same scope even
+    /// with no surface open. A death or a new control drops the scope with the epoch. The close request (open false)
+    /// is kept for the camp-view protocol's revoke contract (camp-view Open false revokes a guest's scope); no
+    /// production surface sends it (07-29 1C2-IN-02). A host keeps the request locally; a guest sends a camp-view
+    /// action.
     /// </summary>
     internal bool RequestRunCamp(bool open)
     {
@@ -222,6 +235,16 @@ internal sealed partial class FoundationCoordinator
                 externalWindows: _localExternalWindows,
                 nearbyPage: _localNearby.epoch == generation ? _localNearby.page : 1,
                 externalPage: _localExternalPage, includeCamp: _localCamp > 0 && _localCamp == generation) : null;
+    }
+
+    /// <summary>Keeps the newest result of a priced camp command in <see cref="CampActionFeedback"/>.</summary>
+    private void RememberCampFeedback(long sequence, string kind, string status, bool replayed)
+    {
+        if (FoundationCampProtocol.ActionKinds.Contains(item: kind, equalityComparer: StringComparer.Ordinal)
+                && sequence >= (CampActionFeedback?.sequence ?? 0))
+        {
+            CampActionFeedback = (sequence, kind, status, replayed);
+        }
     }
 
     private void RememberHudFeedback(long epoch, string kind, string status, bool replayed)

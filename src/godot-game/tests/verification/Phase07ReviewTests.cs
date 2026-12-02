@@ -301,6 +301,35 @@ public sealed class Phase07ReviewTests
         }
     }
 
+    /// <summary>
+    /// 1C2-IN-01 (D-14, AU-25): a guest's camp command and a newer non-camp action (the Stash tab's page request)
+    /// answered in the same frame both reach the guest; the single run-action slot keeps the newer one, and the camp
+    /// slot keeps the camp command's own result, so the camp window still resolves its request in flight.
+    /// </summary>
+    [Fact]
+    public void GuestCampResult_NewerActionSameFrame_StaysResolvable()
+    {
+        var room = new Phase06PublicationTests.Room();
+        FoundationCoordinator guest = room.Join(sender: 2);
+        room.Exchange(sender: 2, guest: guest);
+        (long sale, string pending) = guest.SubmitRunAction(kind: "camp-sell", request: JsonSerializer
+                .SerializeToElement(value: new { Food = "IT-08", Quantity = 1, UnitPrice = 999 })).ShouldNotBeNull();
+        pending.ShouldBe(expected: "Pending");
+        (long page, _) = guest.SubmitRunAction(kind: "nearby-page", request: JsonSerializer.SerializeToElement(
+                value: new { Page = 1 })).ShouldNotBeNull();
+        page.ShouldBeGreaterThan(expected: sale);
+        room.Exchange(sender: 2, guest: guest);
+        guest.RunActionFeedback.ShouldNotBeNull().sequence.ShouldBe(expected: page);
+        (long sequence, string kind, string status, bool replayed) camp = guest.CampActionFeedback.ShouldNotBeNull();
+        (camp.sequence, camp.kind, camp.replayed).ShouldBe(expected: (sale, "camp-sell", false));
+        StringComparer.Ordinal.Equals(x: camp.status, y: "Pending").ShouldBeFalse(customMessage: "answered");
+        var model = new Model();
+        _ = model.Track(tab: Model.Tab.Food, terms: new Model.Terms(kind: "camp-sell", request: default,
+                subject: "IT-08", quantity: 1, price: 999), receipt: (sale, pending), watermark: 0, now: 0);
+        model.Resolve(feedback: (camp.sequence, camp.status, camp.replayed), now: 0).ShouldNotBeNull().Status
+                .ShouldBe(expected: camp.status);
+    }
+
     private const string Clearing = "left.clearing.1";
 
     /// <summary>Finds one structure record of a parsed snapshot.</summary>
