@@ -43,9 +43,6 @@ function campPrivacy(rows) {
   return rows.length;
 }
 
-// The Phase 6 resting-draw rule for one contested purchase (D-12, D-14, AC-07 two-player form): exactly one winner
-// charged once at the price, the loser uncharged; a sent losing request (its resting draw showed the control enabled)
-// has a denial receipt, an unsent one a corrected view. Anything else fails with CAMP_CONTEST.
 // Finds the one accepted click of a contest, or fails with CAMP_CONTEST before any loser is derived (07-29
 // 1E-IN-06: no accepted click once read clicks[2] and threw a TypeError with the wrong diagnosis).
 function winnerIndexOf(statuses) {
@@ -54,6 +51,9 @@ function winnerIndexOf(statuses) {
   return statuses.indexOf('Accepted');
 }
 
+// The Phase 6 resting-draw rule for one contested purchase (D-12, D-14, AC-07 two-player form): exactly one winner
+// charged once at the price, the loser uncharged; a sent losing request (its resting draw showed the control enabled)
+// has a denial receipt, an unsent one a corrected view. Anything else fails with CAMP_CONTEST.
 function contest({winner, loser, sent, receipt, before, after, price, accepted, denials, corrected}) {
   const fail = detail => { throw new Error('CAMP_CONTEST ' + detail); };
   if (accepted.length !== 1) fail(accepted.length + ' winners');

@@ -735,9 +735,11 @@ function callArguments(source, open) {
   let from = open + 1;
   for (let index = open; index < source.length; index++) {
     const char = source[index];
-    if ('([{'.includes(char)) depth++;
-    else if (')]}'.includes(char) && --depth === 0) return {end: index + 1, parts: [...parts, source.slice(from, index)]};
-    else if (char === ',' && depth === 1) {
+    if ('([{'.includes(char)) {
+      depth++;
+    } else if (')]}'.includes(char) && --depth === 0) {
+      return {end: index + 1, parts: [...parts, source.slice(from, index)]};
+    } else if (char === ',' && depth === 1) {
       parts.push(source.slice(from, index));
       from = index + 1;
     }
