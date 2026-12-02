@@ -9,9 +9,11 @@ namespace KingdomZombies.Core;
 /// <summary>
 /// The Phase 7 camp fixture family: the authored production camp with two stationary hostile stand-ins. camp places
 /// the threats on the left exterior with the right side clear; camp-breach places them inside the refuge; camp-portal
-/// destroys the first left portal, keeps the left side clear and mirrors the threats on the right. All three keep
-/// every authored wall and tower site unbuilt. Structures come from production construction or a test-added
-/// RunWorld.Defense, and fixture-structure-attack targets any living defense through a production hostile arrow.
+/// destroys the first left portal, keeps the left side clear and mirrors the threats on the right. camp-works is the
+/// paid-works camp: every portal stays active, the threats stand at the camp-portal station beyond the right wall
+/// site and the stash holds extra money for purchases. All four keep every authored wall and tower site unbuilt.
+/// Structures come from production construction or a test-added RunWorld.Defense, and fixture-structure-attack
+/// targets any living defense through a production hostile arrow.
 /// </summary>
 internal static partial class RunCombatFixture
 {
@@ -27,7 +29,7 @@ internal static partial class RunCombatFixture
     /// <summary>Reports whether a fixture name selects the camp family; names compare ordinally.</summary>
     internal static bool IsCamp(string? mode)
     {
-        return mode is "camp" or "camp-breach" or "camp-portal";
+        return mode is "camp" or "camp-breach" or "camp-portal" or "camp-works";
     }
 
     /// <summary>
@@ -70,6 +72,9 @@ internal static partial class RunCombatFixture
     // Half the 2 500-subunit contact height that RunProjections gives a defense for hostile arrows.
     private const long StructureAimHeight = 1250;
 
+    // The extra full money stacks of camp-works.
+    private const int FundsStacks = 10;
+
     private static FoundationSession CreateCamp(string mode, string sessionId, string playerId, string actorId,
             RunDefinitions definitions)
     {
@@ -87,15 +92,22 @@ internal static partial class RunCombatFixture
                 health: definitions.MaximumHealth));
         Require(applied: session.TryEditInventory(edit: (inventory, _, _) => CampKit(inventory: inventory,
                 definitions: definitions)));
+        if (mode is "camp-works")
+        {
+            Require(applied: session.TryEditInventory(edit: (inventory, _, _) => CampFunds(inventory: inventory,
+                    definitions: definitions)));
+        }
+
         return session;
     }
 
     /// <summary>
     /// Places the stand-in pair from packaged content. camp and camp-portal stand 1 u inside the tier-1 guard range of
     /// the first tower on their side, beyond the 12 u danger reach of the first wall and tower sites and inside the
-    /// danger reach of the first clearing. camp-breach stands half a refuge from the main building: already inside
-    /// the refuge and within the 12 u danger reach of the main building and stash, while the starting survivors stand
-    /// 14 u away. A content change that pushes the pair beyond the travel limit fails setup with FIXTURE_SETUP.
+    /// danger reach of the first clearing; camp-works uses the camp-portal station. camp-breach stands half a refuge
+    /// from the main building: already inside the refuge and within the 12 u danger reach of the main building and
+    /// stash, while the starting survivors stand 14 u away. A content change that pushes the pair beyond the travel
+    /// limit fails setup with FIXTURE_SETUP.
     /// </summary>
     private static (long x, int facing) CampThreat(string mode, RunDefinitions definitions)
     {
@@ -106,7 +118,7 @@ internal static partial class RunCombatFixture
         }
 
         long reach = checked(definitions.Camp.Guards.Profile(tier: 1).RangeSubunits - RunWorld.SubunitsPerUnit);
-        bool right = mode is "camp-portal";
+        bool right = mode is "camp-portal" or "camp-works";
         RunCampDefinitions.Side side = right ? RunCampDefinitions.Side.Right : RunCampDefinitions.Side.Left;
         RunCampDefinitions.Site tower = definitions.Camp.Sites.Towers.Single(predicate: site =>
                 site.Side == side && site.Ordinal == 1);
@@ -134,6 +146,18 @@ internal static partial class RunCombatFixture
         _ = Equip(inventory: ref inventory, definitions: definitions, owner: CampRanged, slot: "right-hand",
                 id: "IT-02", quantity: definitions.Items["IT-02"].MaxStack);
         return inventory;
+    }
+
+    /// <summary>
+    /// Mints the paid-works camp's extra money: FundsStacks full IT-01 stacks through the production stash minting
+    /// helper, so the stash grows by free cells and new pages exactly as sale proceeds do. With every portal active
+    /// and the stand-ins beyond the right wall site, their arrows reach main, right.wall.1 and right.tower.1 while the
+    /// workers stay outside the 12 u danger reach, and right.clearing.1 lies inside it.
+    /// </summary>
+    private static RunInventory? CampFunds(RunInventory inventory, RunDefinitions definitions)
+    {
+        return RunStash.DepositNew(inventory: inventory, definitions: definitions, definitionId: "IT-01",
+                quantity: checked(FundsStacks * definitions.Items["IT-01"].MaxStack));
     }
 
     private static (string attacker, string target)? ReadStructureRequest(JsonElement request)
