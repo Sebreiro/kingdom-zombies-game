@@ -1,0 +1,110 @@
+---
+phase: 07-camp-economy-and-development
+plan: "27"
+subsystem: game-tests
+tags: [scenarios, headless, catalog, fixture, camp]
+status: partial
+requires:
+  - phase: 07-camp-economy-and-development
+    provides: "07-04 hub rows and phase07-drivers.test.cjs; 07-09 campClock/campCues; 07-11 camp fixtures; 07-13/07-18/07-24 campWindow and control paths; 07-14 to 07-19 duties"
+provides:
+  - "impact.phase07, groups phase07.headless/solo/lan, run groups phase07.headless, phase07.headless.lan, phase07.solo, phase07.lan, phase07.lan.four-player"
+  - "seven required owner-7 rows phase07.headless.{clock, sales, roles, gathering, hunting, safety, hauling} (phaseEnd true)"
+  - "phase07-headless.cjs: nextStep/STEP_BOUNDS, advance, waitCamp, stream, ledger, cueEntries, convergence, enter, join, campAction, withdraw and camp-window helpers"
+  - "camp-name fixture-attack with an optional Survivor aim (DEBUG, RunCombatFixture.cs)"
+  - "07-SCENARIOS.md with all eight sections"
+affects: [07-28, 07-29, 07-30, 07-31]
+tech-stack:
+  added: []
+  patterns:
+    - "Incremental frame stream reduced per frame (compact) so long spans stay small"
+    - "Recruit-then-assign for every role change (opening survivors idle outside the main-building reach)"
+key-files:
+  created:
+    - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+    - src/godot-game/tests/scenarios/phase07-headless.cjs
+    - src/godot-game/tests/verification/Phase07ScenarioFixtureTests.cs
+  modified:
+    - src/godot-game/tools/game-tests/catalog.json
+    - src/godot-game/tools/game-tests/catalog.test.cjs
+    - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+    - src/godot-game/core/RunCombatFixture.cs
+key-decisions:
+  - "07-27: headless rows carry phaseEnd true (OQ5); rendered phaseEnd stays 07-28's"
+  - "07-27: every scenario role change goes to a fresh recruit, because the opening survivors idle at -8 u outside the 4 u main-building reach and are never sent home"
+  - "07-27: the opening dawn has no Dawn CampEvent (07-09); the clock row asserts one Nightfall and one day-2 Dawn, each with one AU-20 cue"
+requirements-completed: []
+actuals:
+  tokens: 60000
+  tasks: 2
+  commits: 4
+plan_head_before: 6c2b7723f5d62ed414b9bf258b8ddd87f5d1f8c7
+plan_head_after: 9bbd662c13418eb37dc2df1a8cadd361fc78c2c7
+duration: 3h
+completed: 2026-12-02
+---
+
+# Phase 7 Plan 27: Phase 7 headless scenarios — PARTIAL (Tasks 1–2 of 4)
+
+**Status: partial checkpoint.** Tasks 1 and 2 are committed: the Phase 7 impact, groups and run groups, `07-SCENARIOS.md`, the solo headless driver, the camp-name fixture trigger and seven required rows, of which six pass headless. Tasks 3 (camp-works mode and the five structure rows) and 4 (the four-peer LAN driver and rows) are not started. Two product behaviors found by the rows need an orchestrator decision (Findings).
+
+## Accomplishments
+
+- **Task 1, tracer (a742e1c).** `impact.phase07` (the eight planned paths), groups `phase07.headless`, `phase07.solo`, `phase07.lan` and run groups `phase07.headless`, `phase07.headless.lan`, `phase07.solo`, `phase07.lan`, `phase07.lan.four-player`. Row `phase07.headless.clock`. `phase07-headless.cjs` with `nextStep` (`STEP_BOUNDS`), `advance`, `waitCamp` (`CAMP_WAIT`), `ledger` (`CAMP_EVENT_CONFLICT`), `cueEntries`, `convergence` (`CAMP_CONVERGENCE`), `reset` (`CAMP_RESET`) and `budgetMs` (`HEADLESS_BUDGET_SELECTION`, `HEADLESS_BUDGET_CASE`). `07-SCENARIOS.md` with eight H2 sections. Eight new Node tests. Tracer gate: `--case phase07.headless.clock` re-run green before expansion (ff934d85, PASS 1/1).
+- **Task 2 RED (5e18f6a).** `Phase07ScenarioFixtureTests` with five `CampTrigger_*` methods (ten cases). RED evidence: 5 failed, 5 passed; each failure is the target assertion (the camp names returned InvalidAction instead of Accepted), not a build or load fault. The xUnit MTP console format has no classifier adapter, so the semantic assessment is recorded here.
+- **Task 2 GREEN (b53470a).** `RunCombatFixture.Trigger` accepts `fixture.camp.melee` and `fixture.camp.ranged` only in camp modes; private `CampAim(root, request)` aims at the local survivor when `Survivor` is absent, at a living non-hostile named survivor otherwise, and returns null (InvalidAction) for anything else; a `Survivor` member with the melee stand-in is InvalidAction. Phase07ScenarioFixtureTests 10/10, Phase06FixtureTests 9/9, Phase07CampFixtureTests 42/42.
+- **Task 2 rows (9bbd662).** Rows sales, roles, gathering, hunting, safety and hauling, with the delivered choreography in `07-SCENARIOS.md`.
+
+## Gates
+
+| Gate | Revision | Invocation | Result |
+|---|---|---|---|
+| `node --test catalog.test.cjs phase07-drivers.test.cjs` | 9bbd662 | n/a | 71 pass, 0 fail (before: 63; 07-04's HandoffActivation and hub tests kept) |
+| `check.cjs --list` | 9bbd662 | n/a | exit 0, no CATALOG_ error |
+| `check.cjs --case phase07.headless.clock` | a742e1c tree | ff934d85-489e-4960-8db4-6b1968c71884 | PASS 1/1 (2 966 ms; 37 steps, none above 1 000 ms within 5 s of an edge) |
+| `check.cjs --case basic.strict-build` | Task 2 | 4eb6f6fe | PASS 1/1 |
+| Phase07ScenarioFixtureTests / Phase06FixtureTests / Phase07CampFixtureTests | b53470a | n/a | 10/10, 9/9, 42/42; 0 failed, 0 skipped |
+| `check.cjs --case` sales,roles,gathering,hunting,safety,hauling | b53470a + row edits | 17d1d37f-356a-4038-868d-78b5a96cb438 | **FAIL 5/6**: sales 7 341 ms, roles 2 558 ms, gathering 6 653 ms, hunting 8 898 ms, safety 5 704 ms pass; hauling fails (Finding 2) |
+| `check.cjs --group phase06.headless` | same tree | 89326678-a78b-4883-948f-b002641b9ebd | PASS 6/6 |
+
+No game window opened. No rendered group, rule suite, `--phase-end`, `--pr` or binding writer ran.
+
+## Findings for the orchestrator
+
+1. **Opening survivors cannot take a role.** The eight starting survivors stand at −8 u; the main-building (stash) reach is 4 u, and the fireside return leaves Idle records alone (`RunCampDuty.Build`, "Idle and Hauling records are left alone"). `camp-role` on any opening NPC therefore returns NotAtMainBuilding until the NPC happens to work and return (for example as a hauler). The rows work around it with recruits. If the product should send idle unassigned survivors to the fireside, that is a 07-22/07-14 change outside this plan.
+2. **Hauled corpse boots unaccounted (hauling row fails).** After the player dies at −27 u and two haulers carry its items to the stash, the outfit shirt and trousers (Ids 1, 2) and the money stack are in the stash, but the boots (Id 3, IT-17) are in no listed place: not in the source corpse, the stash (both pages and page-1 containers), either hauler or the successor. The stash census also lists the haulers' own outfit Ids 4–9 while the hauler views list them too, so the census itself may be wrong (stale external view or a page-2 container). Needs investigation before 07-31; the row stays required and failing.
+3. **Hurt gatherer does not eat.** After two 22-point hits (56 health, below the 60% threshold) the gatherer kept gathering; no Eating or RestockingFood row appeared and the stash food gain equals the harvest (24 berries, 12 fruit), so no carried item was eaten before the delivery. A Tier-1 probe (not committed) showed an idle hurt survivor does make a RestockingFood trip. The gathering row records `eaten: 0` and does not assert the meal.
+
+## Deviations from Plan
+
+1. **[Delivered behavior] Opening dawn has no Dawn CampEvent.** The clock row asserts one Nightfall and one day-2 Dawn (each with one AU-20 cue) instead of an opening Dawn cue. The opening dawn's plants and 18 animals are asserted directly.
+2. **[Delivered behavior] Recruit-then-assign** for every role (Finding 1); roles withdraws two stacks.
+3. **[Delivered behavior] Sales all-stock-zero view** keeps the food selected with Quantity 0 and Feedback `camp.food.empty.selected` (not `Food` null).
+4. **[Delivered behavior] Roles.** Hunters equip on a RestockingArrows visit, leave kills to haulers and stay in the field; the unassigned change is made on a bow-holding hunter at the main building (not a Delivering one); Depositing is not published (07-14); club check is conservation because automatic gear upgrades hand out further clubs.
+5. **[Delivered behavior] Gathering** fires before the first delivery (the gatherer empties every reachable plant first); meal not asserted (Finding 3).
+6. **[Delivered behavior] Hunting** checks carcass emptying by haulers and stash meat; no daylight RestockingArrows trip follows the last shot.
+7. **[Delivered behavior] Safety** assigns the warrior to the first recruit and the hunter role to the second recruit before it flees.
+8. **[Infeasible stimulus] Hauling carrier death.** Arrows aimed at a hauler walking away fall short after the first hit; the row follows the hauling and the census only (and fails on Finding 2).
+9. **[Test probe]** A temporary `ZzTempProbeTests.cs` was built and deleted, never committed.
+
+## Not done (continuation point)
+
+- **Task 3:** `camp-works` in `RunCombatFixture.Camp.cs` (`IsCamp`, mirrored `CampThreat`, no destroyed portals, `CampFunds` with `FundsStacks` 10), `CampWorks_*` Tier-1 tests (3), rows walls, repairs, main-tiers, guards, clearing, the two measured solo runs and the `caseAllowanceMs` recalibration (currently 180 000 each).
+- **Task 4:** `phase07-headless-lan.cjs` (`judgeRace`, `concurrently`, `CAMP_RACE`), rows races, orders, spectator, `Phase07Catalog_Requirements_CoverAllTwentyTwo`, `LanDriver_Cases_FollowCatalogOrder`, `Convergence_DifferentCampRows_FailClosed`, `RaceJudge_OneWinnerOneCharge_Accepted`, and the `--group phase07.headless` 15/15 gate.
+- The `phase07Rows` list in `Phase07Catalog_HeadlessRows_MatchDriversAndContract` must grow with each new row.
+- STATE.md and ROADMAP.md were not advanced (plan incomplete).
+
+## Hand-offs (verbatim from the plan)
+
+- **07-28 (rendered drivers).** Use the declared groups `phase07.solo` and `phase07.lan` and the run groups `phase07.solo`, `phase07.lan` and `phase07.lan.four-player`. Refine 07-SCENARIOS "Rendered groups" and decide rendered `phaseEnd`. Extend `Phase07Catalog_HeadlessRows_MatchDriversAndContract`, `Phase07Catalog_Groups_DeclareRenderedGroups` and `Phase07Catalog_Requirements_CoverAllTwentyTwo` without weakening them. Reuse `nextStep`, `ledger`, `cueEntries` and `convergence` from `phase07-headless.cjs`. Own the typed-digit, rendered cue and AU-12/13/14/16/17/25/26 observations.
+- **07-29 (review).** Any 07-11 `Phase07CampFixtureTests` assertion that fails only because `IsCamp` gained `camp-works` or `Trigger` gained camp names (none so far: 42/42). Review the trigger's DEBUG scope.
+- **07-30 (bindings).** `catalog.json`, both drivers, the driver tests and the two C# fixture files need the binding chain. This plan runs no binding writer.
+- **07-31 (phase end).** All phase07 headless rows are owner 7 with `phaseEnd: true`.
+
+## Cleanup
+
+Results were recorded first. Then `workspace-cleanup.cjs --apply --path` deleted the 16 `imported-game` payloads of this plan's runs (91552a95, ff934d85, f837e75e, d41fd5af, ac175302, 7095c83f, e7de2d84, cfe37e98, 06604f3d, cd955fe8, 4bf8a281, bddaf637, 89531522, 7fab4efd, 17d1d37f, 89326678). Reports, summaries and frames are kept until phase end. Free space after: 115.1 GiB checkout, 12.5 GiB profile.
+
+## Self-Check: PASSED
+
+Created files exist (07-SCENARIOS.md, phase07-headless.cjs, Phase07ScenarioFixtureTests.cs). Commits a742e1c, 5e18f6a, b53470a and 9bbd662 are ancestors of HEAD.
