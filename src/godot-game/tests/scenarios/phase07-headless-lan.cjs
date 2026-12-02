@@ -19,11 +19,11 @@ const {enter, join, campAction, withdraw, activate, tap, money, sample, step, co
 const roles = ['host', 'guest-1'];
 const sessionAllowanceMs = 120_000;
 const resetAllowanceMs = 20_000;
-// Recalibrated after 07-27 finding 4: 1.4 x the slower of two measured LAN runs (278e6f8c, 93a4dd06), rounded up to
-// 10 000 ms with a 60 000 ms floor.
+// Recalibrated for a host and one guest (07-29, D-27): 1.4 x the slower of two measured LAN runs (6e1e755a, 1026ba1c),
+// rounded up to 10 000 ms with a 60 000 ms floor.
 const caseAllowanceMs = {
   'phase07.headless.lan.races': 60_000,
-  'phase07.headless.lan.orders': 70_000,
+  'phase07.headless.lan.orders': 60_000,
   'phase07.headless.lan.spectator': 60_000,
 };
 
