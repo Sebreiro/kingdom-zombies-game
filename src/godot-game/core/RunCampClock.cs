@@ -14,9 +14,14 @@ namespace KingdomZombies.Core;
 /// </remarks>
 internal static class RunCampClock
 {
-    internal static State Initial()
+    /// <summary>
+    /// Starts the clock at the DT-01 opening day (pinned to 1: "a new run starts at dawn on day 1", 07-29 1A-IN-02),
+    /// in daylight with no processed events.
+    /// </summary>
+    internal static State Initial(RunDefinitions definitions)
     {
-        return new State(day: 1, night: false, phaseStartedAt: 0, phaseEndsAt: null, processed: []);
+        return new State(day: definitions.Camp.Opening.InitialDay, night: false, phaseStartedAt: 0, phaseEndsAt: null,
+                processed: []);
     }
 
     /// <summary>Returns a DT-02 phase length in whole milliseconds; a fractional millisecond rounds up.</summary>

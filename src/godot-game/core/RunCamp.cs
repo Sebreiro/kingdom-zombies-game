@@ -28,7 +28,7 @@ internal sealed class RunCamp
 
     internal static RunCamp Initial(RunDefinitions definitions, string sessionKey)
     {
-        return new RunCamp(events: [], nextEventSequence: 1, clock: RunCampClock.Initial(),
+        return new RunCamp(events: [], nextEventSequence: 1, clock: RunCampClock.Initial(definitions: definitions),
                 territory: RunCampTerritory.Initial(), sites: RunCampSites.Initial(),
                 people: RunCampPeople.Initial(definitions: definitions),
                 resources: RunCampResources.Initial(sessionKey: sessionKey), guards: RunCampGuards.Initial());

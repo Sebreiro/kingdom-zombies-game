@@ -40,7 +40,7 @@ internal sealed partial class RunCampDefinitions
 
     internal static OpeningSettings ReadOpening(JsonElement root, int survivorCount)
     {
-        int day = Integer(parent: root, field: "initialDay", minimum: 1, maximum: 10000);
+        int day = Integer(parent: root, field: "initialDay", minimum: 1, maximum: 1);
         RequireText(parent: root, field: "initialPhase", expected: "dawn");
         int tier = Integer(parent: root, field: "initialMainTier", minimum: 1, maximum: 3);
         RequireText(parent: root, field: "initialSiteState", expected: "unbuilt");
