@@ -190,6 +190,48 @@ public sealed class Phase07ReviewTests
                 expected: session.Definitions.Camp.Opening.InitialDay);
     }
 
+    /// <summary>
+    /// 1B-IN-02 (O-04, AC-46, D-26): restore bounds every activity's stage to the stages the host writes for its kind
+    /// (Hunting 2; Hauling, Gathering, RestockingFood, CollectingEquipment and the three work kinds 1; every other
+    /// kind 0), so a restored stage never changes duty behavior; the host's own stages still restore.
+    /// </summary>
+    [Fact]
+    public void ActivityStage_BeyondTheKindsStages_RejectsAtomically()
+    {
+        FoundationSession source = Phase07SafetyTests.Camp();
+        source.Step(elapsedMilliseconds: 1000);
+        byte[] captured = source.CaptureRunSnapshot();
+        (RunCampPeople.ActivityKind Kind, int Stage, string? Problem)[] cases =
+        [
+            (RunCampPeople.ActivityKind.RestockingFood, 2, "PEOPLE_STAGE"),
+            (RunCampPeople.ActivityKind.CollectingEquipment, 2, "PEOPLE_STAGE"),
+            (RunCampPeople.ActivityKind.Gathering, 5, "PEOPLE_STAGE"),
+            (RunCampPeople.ActivityKind.Idle, 1, "PEOPLE_STAGE"),
+            (RunCampPeople.ActivityKind.Hunting, 3, "PEOPLE_HAUL_STAGE"),
+            (RunCampPeople.ActivityKind.Idle, 0, null),
+            (RunCampPeople.ActivityKind.RestockingFood, 1, null),
+            (RunCampPeople.ActivityKind.Hunting, 2, null),
+        ];
+        foreach ((RunCampPeople.ActivityKind kind, int stage, string? problem) in cases)
+        {
+            JsonObject root = JsonNode.Parse(utf8Json: captured).ShouldNotBeNull().AsObject();
+            JsonNode row = Phase07SafetyTests.Activities(root: root).First().ShouldNotBeNull();
+            (row["Kind"], row["Stage"], row["TargetId"], row["Cargo"]) = ((int)kind, stage, null, new JsonArray());
+            byte[] edited = Encoding.UTF8.GetBytes(s: root.ToJsonString());
+            FoundationSession target = Phase07SafetyTests.Camp();
+            if (problem is null)
+            {
+                target.TryRestoreRunSnapshot(data: edited, error: out string? error).ShouldBeTrue(
+                        customMessage: kind + " " + error);
+            }
+            else
+            {
+                Phase07CoherenceTests.Rejects(session: target, data: edited, label: kind + " " + stage).ShouldBe(
+                        expected: "RUN_SNAPSHOT_CAMP_" + problem, customMessage: kind + " " + stage);
+            }
+        }
+    }
+
     private const string Clearing = "left.clearing.1";
 
     /// <summary>Builds a public world: the main building at 0, left.wall.1 at -25 u and one working survivor.</summary>
