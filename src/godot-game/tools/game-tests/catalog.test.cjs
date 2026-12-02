@@ -449,7 +449,7 @@ const phase07Drivers = {
   'phase07.headless.lan': 'src/godot-game/tests/scenarios/phase07-headless-lan.cjs'
 };
 const phase07Rows = ['clock', 'sales', 'roles', 'gathering', 'hunting', 'safety', 'hauling', 'walls', 'repairs',
-  'main-tiers', 'guards', 'clearing']
+  'main-tiers', 'guards', 'clearing', 'lan.races', 'lan.orders', 'lan.spectator']
   .map(suffix => 'phase07.headless.' + suffix);
 const phase07 = catalog => catalog.cases.filter(row => row.tags.includes('phase07'));
 
@@ -476,6 +476,14 @@ test('Phase07Catalog_HeadlessRows_MatchDriversAndContract', () => {
   }
   assert.deepEqual(stored, phase07Rows);
   assert.deepEqual(ids(phase07(catalog)), phase07Rows);
+});
+
+test('Phase07Catalog_Requirements_CoverAllTwentyTwo', () => {
+  const catalog = loadCatalog(root);
+  const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 7).map(([id]) => id).sort();
+  assert.equal(owned.length, 22);
+  const covered = [...new Set(phase07(catalog).flatMap(row => row.requirements))].sort();
+  assert.deepEqual(covered, owned);
 });
 
 test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {

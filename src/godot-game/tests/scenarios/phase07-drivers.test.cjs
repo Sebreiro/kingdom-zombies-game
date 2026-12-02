@@ -392,3 +392,82 @@ test('HeadlessDriver_Budget_SumsSelectedCaseAllowances', () => {
   assert.throws(() => headless.budgetMs([]), /HEADLESS_BUDGET_SELECTION/);
   assert.throws(() => headless.budgetMs(['phase07.headless.unknown']), /HEADLESS_BUDGET_CASE/);
 });
+
+// The four-peer headless driver (07-27 Task 4): catalog order, convergence and race judgments on fake frames.
+const lan = require('./phase07-headless-lan.cjs');
+
+test('LanDriver_Cases_FollowCatalogOrder', () => {
+  const expected = runGroupIds('phase07.headless.lan');
+  assert.deepEqual(expected, ['phase07.headless.lan.races', 'phase07.headless.lan.orders',
+    'phase07.headless.lan.spectator']);
+  assert.deepEqual(Object.keys(lan.cases), expected);
+  assert.deepEqual(select(loadCatalog(repository), {mode: 'group', value: 'phase07.headless.lan'}).selected
+    .map(row => row.id), expected);
+  assert.deepEqual(Object.keys(lan.caseAllowanceMs), expected);
+  assert.equal(lan.budgetMs(expected), lan.sessionAllowanceMs
+    + expected.reduce((total, id) => total + lan.caseAllowanceMs[id] + lan.resetAllowanceMs, 0));
+  assert(lan.budgetMs(expected) <= maximumBudgetMs);
+  assert.throws(() => lan.budgetMs(['phase07.headless.clock']), /HEADLESS_BUDGET_CASE/);
+  assert.throws(() => lan.budgetMs([]), /HEADLESS_BUDGET_SELECTION/);
+  for (const name of ['open', 'reset', 'close']) assert.equal(typeof lan[name], 'function', name);
+});
+
+// Four peers' frames at three host Elapsed values; `change` edits one role's copy of the camp collections.
+function peerFrames(change = () => {}) {
+  const wall = {Id: 'right.wall.1', Kind: 'Wall', Health: 184, State: 'Completed'};
+  const frames = {};
+  for (const role of ['host', 'guest-1', 'guest-2', 'guest-3']) {
+    frames[role] = [1000, 1100, 1200].map((elapsed, index) => {
+      const World = {Elapsed: elapsed, Clock: {Day: 1, Night: false}, Sites: [{...wall}], Portals: [], Plants: [],
+        Wildlife: [], People: [{Id: 'survivor-02', Role: 'unassigned'}], Guards: [],
+        CampEvents: [{Id: 7, Kind: 'Payment', At: 900, Subject: 'survivor-04'}]};
+      const row = {frame: index + 1, phase06: {World}};
+      change(role, row);
+      return row;
+    });
+  }
+  return frames;
+}
+
+test('Convergence_DifferentCampRows_FailClosed', () => {
+  const {convergence} = headless.helpers;
+  const equal = convergence(peerFrames());
+  assert.equal(equal.elapsed, 1200);
+  assert.deepEqual(Object.keys(equal.frames), ['host', 'guest-1', 'guest-2', 'guest-3']);
+  // The common Elapsed is the newest one every role holds.
+  const late = peerFrames();
+  late['guest-3'].pop();
+  assert.equal(convergence(late).elapsed, 1100);
+  assert.throws(() => convergence(peerFrames((role, row) => {
+    if (role === 'guest-2' && row.phase06.World.Elapsed === 1200) row.phase06.World.Sites[0].Health = 162;
+  })), /CAMP_CONVERGENCE Sites/);
+  assert.throws(() => convergence(peerFrames((role, row) => {
+    if (role === 'guest-1') row.phase06.World.CampEvents = [];
+  })), /CAMP_CONVERGENCE CampEvents/);
+  assert.throws(() => convergence({host: peerFrames().host, 'guest-1': [{frame: 1, phase06: {World: {
+    ...peerFrames().host[0].phase06.World, Elapsed: 5}}}]}), /CAMP_CONVERGENCE Elapsed/);
+});
+
+test('RaceJudge_OneWinnerOneCharge_Accepted', () => {
+  const {judgeRace, concurrently} = lan.helpers;
+  const race = {name: 'fireside', win: ['Accepted'], lose: ['FiresideFull'], price: 12};
+  const before = {'guest-1': 100, 'guest-2': 100};
+  const outcomes = [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2', status: 'FiresideFull'}];
+  const judged = judgeRace(race, outcomes, before, {'guest-1': 88, 'guest-2': 100});
+  assert.deepEqual([judged.winner, judged.price, judged.statuses], ['guest-1', 12,
+    {'guest-1': 'Accepted', 'guest-2': 'FiresideFull'}]);
+  assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2', status: 'Accepted'}],
+    before, {'guest-1': 88, 'guest-2': 88}), /CAMP_RACE fireside 2 winners/);
+  assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'FiresideFull'},
+    {role: 'guest-2', status: 'FiresideFull'}], before, before), /CAMP_RACE fireside 0 winners/);
+  assert.throws(() => judgeRace(race, outcomes, before, {'guest-1': 88, 'guest-2': 88}),
+    /CAMP_RACE fireside loser guest-2 charged 12/);
+  assert.throws(() => judgeRace(race, outcomes, before, {'guest-1': 76, 'guest-2': 100}),
+    /CAMP_RACE fireside winner guest-1 charged 24/);
+  assert.throws(() => judgeRace(race, [{role: 'guest-1', status: 'Accepted'}, {role: 'guest-2',
+    status: 'NotEligible'}], before, {'guest-1': 88, 'guest-2': 100}), /CAMP_RACE fireside loser guest-2 status/);
+  const sale = {name: 'stale-sale', win: ['Accepted'], lose: ['StaleQuote'], price: 0};
+  assert.equal(judgeRace(sale, [{role: 'guest-2', status: 'StaleQuote'}, {role: 'guest-3', status: 'Accepted'}],
+    {'guest-2': 0, 'guest-3': 0}, {'guest-2': 0, 'guest-3': 0}).winner, 'guest-3');
+  return concurrently([async () => 1, async () => 2]).then(values => assert.deepEqual(values, [1, 2]));
+});
