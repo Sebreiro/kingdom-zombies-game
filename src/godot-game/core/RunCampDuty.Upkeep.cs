@@ -153,11 +153,11 @@ internal static partial class RunCampDuty
         }
 
         /// <summary>
-        /// Is true when the survivor waits at the fire without work (creator decision D-26, bounding D-25's walk): an
-        /// unassigned survivor (the initial role) that is Idle, Returning or Eating, or has no record. It takes
-        /// no automatic stash upkeep (no equipment decision or upgrade, no food or arrow top-up); it still eats when
-        /// hungry, through a meal trip that takes one food item at a time. Stash gear and food stay for the player
-        /// and for working survivors.
+        /// Is true when the survivor waits at the fire without paid work (creator decision D-26, bounding D-25's walk):
+        /// an unassigned survivor (the initial role) that is Idle, Returning, Eating or Hauling (its DT-07
+        /// idle-hauling, which starts and ends at the fire), or has no record. It takes no automatic stash upkeep (no
+        /// equipment decision or upgrade, no food or arrow top-up); it still eats when hungry, through a meal trip
+        /// that takes one food item at a time. Stash gear and food stay for the player and for working survivors.
         /// </summary>
         internal static bool Waits(RunDefinitions definitions, RunPopulation.Survivor survivor,
                 RunCampPeople.Activity? activity)
@@ -166,7 +166,7 @@ internal static partial class RunCampDuty
             ArgumentNullException.ThrowIfNull(argument: survivor);
             return Build.Worker(definitions: definitions, survivor: survivor) && activity?.Kind is null
                     or RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Returning
-                    or RunCampPeople.ActivityKind.Eating;
+                    or RunCampPeople.ActivityKind.Eating or RunCampPeople.ActivityKind.Hauling;
         }
 
         /// <summary>
