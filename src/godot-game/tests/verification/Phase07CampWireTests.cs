@@ -473,7 +473,11 @@ public sealed class Phase07CampWireTests
         Keys(coordinator: solo).Contains(value: "camp", comparer: StringComparer.Ordinal).ShouldBeFalse();
     }
 
-    /// <summary>A guest camp scope equals the host projection for that guest and reaches no other peer.</summary>
+    /// <summary>
+    /// A guest camp scope equals the host projection for that guest and reaches no other participant: with the host and
+    /// one guest (D-27) the host's own readback holds no camp view, and before its request the guest received no camp
+    /// frame (<see cref="OpenGuestCamp"/>).
+    /// </summary>
     [Fact]
     public void CampScope_GuestRequest_ConvergesWithHostProjection()
     {
@@ -496,8 +500,8 @@ public sealed class Phase07CampWireTests
                     customMessage: name);
         }
 
-        room.Exchange(sender: 3, guest: room.Guest(sender: 3));
-        CampFrames(room: room, peer: 3, from: 0).ShouldBeEmpty();
+        room.Exchange(sender: 2, guest: guest);
+        room.Host.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "camp").ShouldBeFalse();
         CampFrames(room: room, peer: 2, from: 0).ShouldNotBeEmpty();
     }
 
@@ -591,7 +595,8 @@ public sealed class Phase07CampWireTests
     private static FoundationCoordinator OpenGuestCamp(Phase06PublicationTests.Room room)
     {
         FoundationCoordinator guest = room.Join(sender: 2);
-        _ = room.Join(sender: 3);
+        room.Exchange(sender: 2, guest: guest);
+        CampFrames(room: room, peer: 2, from: 0).ShouldBeEmpty();
         guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "camp").ShouldBeFalse();
         guest.RequestRunCamp(open: true).ShouldBeTrue();
         room.Exchange(sender: 2, guest: guest);

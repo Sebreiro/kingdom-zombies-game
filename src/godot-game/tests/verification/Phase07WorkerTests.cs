@@ -1180,6 +1180,8 @@ public sealed class Phase07WorkerTests
             SeedFrame(root: root, id: NearProbe);
             SeedFrame(root: root, id: FarProbe);
         });
+        (Phase07OrderTests.Structure(session: probes, id: NearProbe).X, Phase07OrderTests.Structure(session: probes,
+                id: FarProbe).X).ShouldBe(expected: (21_000L, -21_000L), customMessage: "the authored DT-09 tower X");
         RunCampPeople.Activity decided = DecideNow(session: probes, id: Worker).ShouldNotBeNull().Activity;
         return (decided.Kind, decided.TargetId);
     }

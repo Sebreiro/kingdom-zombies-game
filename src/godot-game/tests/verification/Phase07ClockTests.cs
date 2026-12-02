@@ -203,7 +203,10 @@ public sealed class Phase07ClockTests
         Events(session: again).ShouldBe(expected: events);
     }
 
-    /// <summary>E004: an open guest camp request and a guest command neither pause nor advance the clock.</summary>
+    /// <summary>
+    /// E004 (host and one guest, D-27): an open guest camp request and a guest command neither pause nor advance the
+    /// clock; the guest's own zero-time exchanges republish without advancing it.
+    /// </summary>
     [Fact]
     public void Phase07_E004_PeersConvergeOnOneHostClock()
     {
@@ -214,9 +217,8 @@ public sealed class Phase07ClockTests
         ]);
         var room = new Phase06PublicationTests.Room(read: read);
         FoundationCoordinator second = room.Join(sender: 2);
-        FoundationCoordinator third = room.Join(sender: 3);
         second.RequestRunCamp(open: true).ShouldBeTrue();
-        _ = third.SubmitRunAction(kind: "camp-build", request: JsonSerializer.SerializeToElement(value: new object()));
+        _ = second.SubmitRunAction(kind: "camp-build", request: JsonSerializer.SerializeToElement(value: new object()));
         FoundationSession host = Phase06PublicationTests.Session(coordinator: room.Host);
         var solo = FoundationSession.CreateFromResources(sessionId: "solo", playerId: "host",
                 actorId: "host-wire", read: read);
@@ -227,7 +229,7 @@ public sealed class Phase07ClockTests
             room.Exchange(sender: 2, guest: second, elapsed: step < 8 ? 500 : 0);
             solo.Step(elapsedMilliseconds: step < 8 ? 500 : 0);
             Publish(published: published, session: host);
-            room.Exchange(sender: 3, guest: third);
+            room.Exchange(sender: 2, guest: second);
             Publish(published: published, session: host);
         }
 
@@ -235,7 +237,7 @@ public sealed class Phase07ClockTests
         Header(session: host).ShouldBe(expected: (2, false, 3000L, (long?)5000));
         Events(session: host).ShouldBe(expected: [("Nightfall", 2000L, "night.1"), ("Dawn", 3000L, "dawn.2")]);
         State(session: solo).ShouldBe(expected: State(session: host));
-        foreach (FoundationCoordinator guest in new[] { second, third })
+        foreach (FoundationCoordinator guest in new[] { second })
         {
             FoundationRunReadback readback = guest.ReadRunRender().ShouldNotBeNull();
             JsonElement world = readback.World.ShouldNotBeNull();
