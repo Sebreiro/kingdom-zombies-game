@@ -513,7 +513,7 @@ Include the rendered case IDs assigned to Phase 7 in the [asset handoff](phases/
 4. Players purchase tree clearing, three-tier main/wall/tower construction/upgrades, one flat-fee repair to full health, and rebuilding at the last completed tier. Only unassigned workers perform paid work; replacements and interruptions preserve payment/progress, unfinished frames give no completed benefit, and old tiers function during upgrades. Valid building/rebuild/upgrade completion restores full health at the original price/time; an active repair covers further damage without extra charges and closes at full health. Destruction does not refund or revive the structure.
 5. Living completed outer walls define borders and fall back to inner walls/refuge after destruction; civilians flee unsafe work with cargo, fight only when escape is blocked, and stop exterior work at night. Standalone towers field 1/2/3 structural archers and the tier-three main has exactly two one-archer attachments sharing its health, without ordinary survivor population, inventory, or loot.
 
-**Plans:** 27/32 plans executed in 11 waves ([outline](phases/07-camp-economy-and-development/07-PLAN-OUTLINE.md)); replanned 2026-12-01 (D-19), plan check passed 2026-12-01
+**Plans:** 28/32 plans executed in 11 waves ([outline](phases/07-camp-economy-and-development/07-PLAN-OUTLINE.md)); replanned 2026-12-01 (D-19), plan check passed 2026-12-01
 
 Plans:
 **Wave 1**
@@ -558,7 +558,7 @@ Plans:
 - [x] 07-27-PLAN.md — Phase 7 scenarios, catalog rows and headless drivers (07-SCENARIOS.md)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 07-28-PLAN.md — Rendered solo and host-plus-one-guest LAN drivers; four-player variants planned for Phase 11
+- [x] 07-28-PLAN.md — Rendered solo and host-plus-one-guest LAN drivers; four-player variants planned for Phase 11
 - [ ] 07-32-PLAN.md — Whole-camp coherence, changed configuration, guest convergence and E164 races
 
 **Wave 9** *(blocked on Wave 8 completion)*
@@ -710,7 +710,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 4. Asset production | 35/37, 2 waived | Complete under closure exception | 2026-11-22 |
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
-| 7. Camp economy and development | 27/32 | In Progress | - |
+| 7. Camp economy and development | 28/32 | In Progress | - |
 | 8. Zombie campaign and outcomes | 0/TBD | Not started | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
