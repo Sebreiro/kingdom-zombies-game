@@ -445,6 +445,19 @@ test('a source support rebind is distinct from a content helper behavior change'
     after.replace('FoundationRoot', 'FoundationWorldInput')), false);
 });
 
+test('AssetCatalog_PythonPinChange_ReselectsEveryAssetSourceRow', () => {
+  const catalog = loadCatalog(root);
+  const sources = ids(catalog.cases.filter(row => row.tags.includes('asset-source') && row.status === 'required'));
+  for (const file of ['python.cjs', 'python.json']) {
+    const selected = ids(select(catalog, {mode: 'phase-end', value: 7,
+      changes: ['src/godot-game/tools/asset-pipeline/' + file]}).selected);
+    assert(sources.every(id => selected.includes(id)), file);
+  }
+  const testOnly = select(catalog, {mode: 'phase-end', value: 7,
+    changes: ['src/godot-game/tools/asset-pipeline/prerequisites.test.cjs']}).selected;
+  assert.deepEqual(ids(testOnly), ids(select(catalog, {mode: 'phase-end', value: 7, changes: []}).selected));
+});
+
 // Phase 7 headless scenario rows (07-27): one driver per run group, owner 7 with phaseEnd, A-IDs only as sourceIds.
 const phase07Procedure = '.planning/phases/07-camp-economy-and-development/07-SCENARIOS.md';
 const phase07Drivers = {
