@@ -1,8 +1,8 @@
 'use strict';
 
 // Phase 7 solo headless scenarios (07-27): fresh camp-fixture runs driven through production input in one owned
-// process, with every host-time step bounded by nextStep (research Pitfall 4). Shared helpers serve the four-peer
-// driver phase07-headless-lan.cjs.
+// process, with every host-time step bounded by nextStep (research Pitfall 4). Shared helpers serve the two-peer
+// driver phase07-headless-lan.cjs (the host and guest-1, D-27).
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -536,7 +536,12 @@ async function stashContents(state, peer) {
 const stashCount = (rows, definition) => rows.filter(entry => entry.DefinitionId === definition)
   .reduce((total, entry) => total + entry.Quantity, 0);
 const rolePrice = (config, role) => config.jobs.roles.find(entry => entry.roleId === role).price;
-const recruitPrice = config => config.jobs.recruitment?.price ?? 12;
+// The DT-07 recruitment price, read strictly: a renamed or missing key fails as CAMP_PRECONDITION (07-29 1E-IN-05).
+const recruitPrice = config => {
+  const price = config.jobs.recruitment?.price;
+  if (!Number.isSafeInteger(price) || price < 1) throw new Error('CAMP_PRECONDITION jobs.json recruitment.price');
+  return price;
+};
 const unassigned = row => ordinary(row).filter(entry => entry.Role === 'unassigned')
   .sort((a, b) => a.Ordinal - b.Ordinal);
 
