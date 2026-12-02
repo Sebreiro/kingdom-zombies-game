@@ -1989,5 +1989,7 @@ module.exports = {
   NearStepMs, MeleeStepMs, FarStepMs, EdgeWindowMs, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {nextStep, advance, waitCamp, ledger, cueEntries, convergence, enter, join, campAction, withdraw, activate,
     tap, hold, move, camp, person, site, money, campView, stream, sample, step, content, world, tracked, stash,
-    elapsedOf, summary},
+    elapsedOf, summary, toMain, openCamp, campTab, closeCamp, press, standAt, openSite, closeSite, siteOrder, volley,
+    shoot, header, eligibility, foodStock, siteX, tierOf, bowDamage, allWest, eventsOf, campContent, orderControl,
+    rolePrice, recruitPrice, unassigned, settled},
 };

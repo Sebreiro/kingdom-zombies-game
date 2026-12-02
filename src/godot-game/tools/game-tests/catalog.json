@@ -1510,6 +1510,150 @@
         "owned process and terminal records"
       ],
       "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.lan.races",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless.lan",
+      "order": 1,
+      "owner": 7,
+      "tier": 2,
+      "title": "Four peers race for the fireside, one survivor, stale meat and one site",
+      "requirements": [
+        "ECON-01",
+        "ECON-02",
+        "NPC-01",
+        "NPC-02",
+        "NPC-03",
+        "BUILD-03"
+      ],
+      "sourceIds": [
+        "A-28",
+        "A-29"
+      ],
+      "importance": "High",
+      "rationale": "A race with two winners, a charged loser or diverged peers duplicates money, survivors or orders across the LAN.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless-lan.cjs",
+      "setup": "Start the camp-works fixture on a host, join three guests and withdraw one money stack on each peer.",
+      "actions": [
+        "Race two recruits for the last fireside place, two role changes on one survivor, a stale meat sale after a live clamp, and two orders on one site."
+      ],
+      "expected": "Each race has one winner charged exactly once; every loser keeps its money and sees corrected contents and reasons; the live clamp lowers the quantity without a click; all four peers hold identical public camp collections at one host elapsed time.",
+      "reset": "Return every guest to the menu, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "A host and three guests need four owned processes and one loopback port, and a solo process cannot show recipient isolation.",
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "convergence records",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.lan.orders",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless.lan",
+      "order": 2,
+      "owner": 7,
+      "tier": 2,
+      "title": "Four peers see one paid repair under damage",
+      "requirements": [
+        "BUILD-03",
+        "BUILD-05",
+        "NPC-07",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-20",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "Peers that disagree on frame progress, repair health or charges show a different camp than the host pays for.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless-lan.cjs",
+      "setup": "Start the camp-works fixture on a host, join three guests and withdraw one money stack on each guest.",
+      "actions": [
+        "A guest builds right.wall.1, the wall is damaged, two guests and the host try to buy its repair, and the wall is hit during the repair."
+      ],
+      "expected": "Every peer sees the same frame, the same dip and the same full-health closure; one repair payment; OrderInProgress and OutOfReach losers pay nothing; carried and stash money sum to the opening total minus the accepted prices.",
+      "reset": "Return every guest to the menu, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "A host and three guests need four owned processes and one loopback port, and a solo process cannot show recipient isolation.",
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "convergence records",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.lan.spectator",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless.lan",
+      "order": 3,
+      "owner": 7,
+      "tier": 2,
+      "title": "A dead guest loses its camp window until respawn",
+      "requirements": [
+        "NPC-01",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-06",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "A dead guest that keeps its camp scope or window could spend or see private camp state it no longer has.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless-lan.cjs",
+      "setup": "Start the camp-breach fixture on a host, join three guests and withdraw one money stack on guest-2.",
+      "actions": [
+        "guest-1 opens the People tab at the main building and is shot dead, presses E while dead, guest-2 recruits, guest-1 respawns and presses E at the main building."
+      ],
+      "expected": "guest-1 loses its window and camp scope at death and cannot reopen them while dead; guest-2 recruits and every peer converges; after respawn E opens the window on Stash.",
+      "reset": "Return every guest to the menu, then the host, reusing the four owned processes, profiles and port.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "freshProcessReason": "A host and three guests need four owned processes and one loopback port, and a solo process cannot show recipient isolation.",
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "convergence records",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
     }
   ],
   "impact": {
