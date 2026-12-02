@@ -97,7 +97,7 @@ internal static partial class RunCampDuty
             }
 
             decimal x = RunCampSafety.ContactX(world: frame.World, survivor: shooter);
-            decimal animalX = AnimalX(world: frame.World, animal: target);
+            decimal animalX = target.X;
             int facing = animalX > x ? 1 : animalX < x ? -1 : shooter.Facing;
             RunPopulation.Survivor turned = facing == shooter.Facing ? shooter : shooter with { Facing = facing };
             if (!ReferenceEquals(objA: turned, objB: shooter))
@@ -123,18 +123,13 @@ internal static partial class RunCampDuty
                     y: id));
         }
 
-        private static decimal AnimalX(RunWorld world, RunCampResources.Animal animal)
-        {
-            return world.Origin.X + animal.X;
-        }
-
         /// <summary>
         /// Gets the whole-subunit stance spot on the camp side of the animal, rounded toward the animal so that a
         /// hunter stopping at the stance reach from the camp side stays within the shooting window.
         /// </summary>
         private static long StanceX(RunWorld world, RunDefinitions definitions, RunCampResources.Animal animal)
         {
-            decimal animalX = AnimalX(world: world, animal: animal);
+            decimal animalX = animal.X;
             return animalX >= world.MainBuilding.X
                     ? decimal.ToInt64(d: decimal.Ceiling(d: animalX - Stance(definitions: definitions)))
                     : decimal.ToInt64(d: decimal.Floor(d: animalX + Stance(definitions: definitions)));
@@ -331,7 +326,7 @@ internal static partial class RunCampDuty
             {
                 RunWorld world = _bundle.World;
                 return _bundle.Camp.Resources.Animals
-                        .OrderBy(keySelector: animal => Math.Abs(value: AnimalX(world: world, animal: animal) - _x))
+                        .OrderBy(keySelector: animal => Math.Abs(value: animal.X - _x))
                         .ThenBy(keySelector: animal => animal.Id, comparer: StringComparer.Ordinal)
                         .FirstOrDefault(predicate: Huntable);
             }
@@ -343,9 +338,9 @@ internal static partial class RunCampDuty
             private bool Huntable(RunCampResources.Animal animal)
             {
                 RunWorld world = _bundle.World;
-                return InRange(x: AnimalX(world: world, animal: animal))
+                return InRange(x: animal.X)
                         && Allowed(targetX: StanceX(world: world, definitions: _definitions, animal: animal))
-                        && Allowed(targetX: AnimalX(world: world, animal: animal))
+                        && Allowed(targetX: animal.X)
                         && !_bundle.Camp.People.Activities.Any(predicate: row => Targets(row: row, animal: animal));
             }
 

@@ -66,10 +66,13 @@ internal static partial class RunCampResources
         return admission.Finish();
     }
 
-    /// <summary>Returns an animal's arrow contact box: centred on its X, rising from the ground line.</summary>
+    /// <summary>
+    /// Returns an animal's arrow contact box: centred on its X, rising from the ground line. Animal X is world x, the
+    /// axis of every DT-09 row, bounded by the DT-09 map edges at ±TravelLimitSubunits (07-29 1B-IN-04, C-07).
+    /// </summary>
     internal static (decimal left, decimal bottom, decimal right, decimal top) Box(RunWorld world, Animal animal)
     {
-        decimal x = world.Origin.X + animal.X;
+        decimal x = animal.X;
         decimal ground = world.Origin.Y + world.GroundContactSubunits;
         return (x - AnimalHalfWidthSubunits, ground, x + AnimalHalfWidthSubunits, ground + AnimalHeightSubunits);
     }
@@ -147,7 +150,7 @@ internal static partial class RunCampResources
             return (world, inventory);
         }
 
-        var contact = new RunWorld.Point(x: world.Origin.X + decimal.ToInt64(d: decimal.Truncate(d: animal.X)),
+        var contact = new RunWorld.Point(x: decimal.ToInt64(d: decimal.Truncate(d: animal.X)),
                 y: world.Origin.Y + world.GroundContactSubunits);
         RunWorld placed = world.OccupiesId(id: id) ? world : world.WithAnchors(anchors: world.Anchors.Add(
                 item: new RunWorld.Anchor(id: id, contact: contact, kind: RunWorld.Access.Pile)));
@@ -173,13 +176,13 @@ internal static partial class RunCampResources
         ImmutableArray<RunCampClock.Segment> segments = RunCampClock.Segments(state: candidate.Camp.Clock,
                 interval: interval);
         ImmutableArray<Animal> animals = [.. state.Animals.Select(selector: animal => Flee(animal: animal,
-                characters: characters, segments: segments, interval: interval))];
+                world: candidate.World, characters: characters, segments: segments, interval: interval))];
         return animals.SequenceEqual(second: state.Animals) ? candidate : candidate.WithCamp(
                 camp: candidate.Camp.WithResources(resources: state.WithAnimals(animals: animals,
                         wildlifeDraw: state.WildlifeDraw)));
     }
 
-    private static Animal Flee(Animal animal, RunPopulation.Survivor[] characters,
+    private static Animal Flee(Animal animal, RunWorld world, RunPopulation.Survivor[] characters,
             ImmutableArray<RunCampClock.Segment> segments, RunCamp.Interval interval)
     {
         RunCampDefinitions.WildlifeSettings wildlife = interval.Definitions.Camp.Wildlife;
@@ -187,7 +190,7 @@ internal static partial class RunCampResources
         decimal distance = 0;
         foreach (RunPopulation.Survivor character in characters)
         {
-            decimal gap = Math.Abs(value: animal.X - character.PositionSubunitsExact);
+            decimal gap = Math.Abs(value: animal.X - RunCampSafety.ContactX(world: world, survivor: character));
             if (nearest is null || gap < distance)
             {
                 nearest = character;
@@ -201,7 +204,8 @@ internal static partial class RunCampResources
             return animal;
         }
 
-        int direction = Math.Sign(value: animal.X - nearest.PositionSubunitsExact) is var sign and not 0 ? sign
+        int direction = Math.Sign(value: animal.X - RunCampSafety.ContactX(world: world, survivor: nearest)) is var sign
+                and not 0 ? sign
                 : animal.Facing;
         long start = segments.FirstOrDefault(predicate: segment => segment.Day == animal.Day)?.From
                 ?? interval.Previous;

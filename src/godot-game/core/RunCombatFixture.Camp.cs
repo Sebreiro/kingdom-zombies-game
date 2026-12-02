@@ -69,7 +69,7 @@ internal static partial class RunCombatFixture
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 
-    // Half the 2 500-subunit contact height that RunProjections gives a defense for hostile arrows.
+    // Half the 2 500-subunit defense contact box of RunProjectiles.Trace for hostile arrows.
     private const long StructureAimHeight = 1250;
 
     // The extra full money stacks of camp-works.

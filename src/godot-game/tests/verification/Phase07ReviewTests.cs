@@ -275,6 +275,32 @@ public sealed class Phase07ReviewTests
                 customMessage: error);
     }
 
+    /// <summary>
+    /// 1B-IN-04 (C-07): animals live on the same world x axis as every other DT-09 row, so in an authored camp whose
+    /// origin is not 0 (the shifted test worlds) each admitted animal stands inside its DT-09 zone in world x, and its
+    /// arrow box is centred on that same x.
+    /// </summary>
+    [Fact]
+    public void Wildlife_ShiftedOrigin_StaysInsideItsDt09Zone()
+    {
+        FoundationSession session = Phase07OrderTests.Authored(contactX: 100_000);
+        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: session);
+        before.World.Origin.X.ShouldNotBe(expected: 0);
+        session.Step(elapsedMilliseconds: 0);
+        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        ImmutableArray<RunCampResources.Animal> animals = root.Camp.Resources.Animals;
+        animals.ShouldNotBeEmpty();
+        foreach (RunCampResources.Animal animal in animals)
+        {
+            RunCampDefinitions.Zone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: row =>
+                    StringComparer.Ordinal.Equals(x: row.Id, y: animal.Zone));
+            Math.Abs(value: animal.X - zone.CenterSubunits).ShouldBeLessThanOrEqualTo(
+                    expected: (decimal)zone.WidthSubunits / 2, customMessage: animal.Id);
+            (decimal left, _, decimal right, _) = RunCampResources.Box(world: root.World, animal: animal);
+            ((left + right) / 2).ShouldBe(expected: animal.X, customMessage: animal.Id);
+        }
+    }
+
     private const string Clearing = "left.clearing.1";
 
     /// <summary>Finds one structure record of a parsed snapshot.</summary>
