@@ -255,9 +255,11 @@ const handoffActivations = Object.freeze(new Map([
   [7, Object.freeze({group: 'phase07.inspection', driver: 'src/godot-game/tests/scenarios/phase07-inspection.cjs',
     tags: ['phase4-handoff', 'inspection', 'asset-rendered'],
     // 07-29 1E-WR-01: the hub driver also requires the asset-pipeline evidence and content helpers and the shared
-    // rendered process helpers, so a change to any of them reselects the rows.
+    // rendered process helpers, so a change to any of them reselects the rows. 2R2-IN-05: the rows also run the game's
+    // engine project and compile from its project file.
     inputs: ['src/godot-game/tests/scenarios/phase06-inspection.cjs', 'src/godot-game/tools/asset-pipeline/evidence.cjs',
-      'src/godot-game/tools/asset-pipeline/content.cjs', 'src/godot-game/tools/gameplay-checks/rendered.cjs']})]
+      'src/godot-game/tools/asset-pipeline/content.cjs', 'src/godot-game/tools/gameplay-checks/rendered.cjs',
+      'src/godot-game/game/project.godot', 'src/godot-game/game/KingdomZombies.csproj']})]
 ]));
 
 function assetRows(manifest, handoff) {

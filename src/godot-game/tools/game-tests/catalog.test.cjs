@@ -279,7 +279,8 @@ test('HandoffActivation_Owner7_RunsSixExactHubRowsInPhase07Inspection', () => {
     assert.deepEqual(row.tags, ['phase4-handoff', 'inspection', 'asset-rendered']);
     assert.deepEqual(row.inputs, ['src/godot-game/tests/scenarios/phase06-inspection.cjs',
       'src/godot-game/tools/asset-pipeline/evidence.cjs', 'src/godot-game/tools/asset-pipeline/content.cjs',
-      'src/godot-game/tools/gameplay-checks/rendered.cjs']);
+      'src/godot-game/tools/gameplay-checks/rendered.cjs', 'src/godot-game/game/project.godot',
+      'src/godot-game/game/KingdomZombies.csproj']);
     assert.equal(row.phaseEnd, undefined, row.id);
     assert.equal(row.sourceIds, undefined, row.id);
     assert(typeof row.freshProcessReason === 'string' && row.freshProcessReason.length > 0, row.id);
@@ -547,8 +548,10 @@ test('Phase07Catalog_RenderedInputs_ReselectRows', () => {
     covers(file, ['phase07.solo', 'phase07.lan']);
   }
   covers('multiplayer-abstractions/README.md', ['phase07.lan']);
+  // 07-29 2R2-IN-05: the hub rows run the same engine project and compile from the same game project file.
   for (const file of ['tools/asset-pipeline/evidence.cjs', 'tools/asset-pipeline/content.cjs',
-    'tools/gameplay-checks/rendered.cjs', 'game/content/packs/delivery.json']) {
+    'tools/gameplay-checks/rendered.cjs', 'game/content/packs/delivery.json', 'game/project.godot',
+    'game/KingdomZombies.csproj']) {
     covers(file, ['phase07.inspection']);
   }
 });
