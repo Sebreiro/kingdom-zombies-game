@@ -129,7 +129,77 @@ public sealed class Phase07ReviewTests
                 .ShouldBe(expected: 3);
     }
 
+    /// <summary>
+    /// 1C1-WR-01 (AN-12): the work pose uses the host's work reach for each structure, so a survivor building or
+    /// repairing the main building poses within its 4 u (inventory.json mainBuildingUnits) and not beyond it, while
+    /// a wall keeps its 3 u DT-09 radius.
+    /// </summary>
+    [Fact]
+    public void WorkPose_MainBuildingWork_UsesTheHostReach()
+    {
+        FoundationCampCueState.Art art = Phase07WorldCueTests.Packaged();
+        (string Activity, string Target, decimal X, string? Action)[] cases =
+        [
+            ("Building", "main", 3500, "Build"), ("Repairing", "main", -4000, "Repair"),
+            ("Building", "main", 4001, null), ("Building", "left.wall.1", -21_500, null),
+            ("Repairing", "left.wall.1", -22_000, "Repair"),
+        ];
+        foreach ((string activity, string target, decimal x, string? action) in cases)
+        {
+            FoundationCampCueState.WorkAction(world: Worked(activity: activity, target: target, x: x),
+                    survivorId: "survivor-02", art: art).ShouldBe(expected: action, customMessage: activity + " " + x);
+        }
+    }
+
     private const string Clearing = "left.clearing.1";
+
+    /// <summary>Builds a public world: the main building at 0, left.wall.1 at -25 u and one working survivor.</summary>
+    private static JsonElement Worked(string activity, string target, decimal x)
+    {
+        return JsonSerializer.SerializeToElement(value: new
+        {
+            Elapsed = 5000L,
+            OriginX = 0L,
+            Ground = 0L,
+            Actors = new[] { new { Id = "survivor-02", X = x, Y = 0m } },
+            Sites = new object[]
+            {
+                WorkedSite(id: "main", kind: "Main", side: "Center", x: 0, order: "Upgrade", orderTier: 2, total: 30),
+                WorkedSite(id: "left.wall.1", kind: "Wall", side: "Left", x: -25_000, order: "Repair",
+                        orderTier: 1, total: null),
+            },
+            People = new[]
+            {
+                new
+                {
+                    Id = "survivor-02", Ordinal = 2, Role = "worker", Activity = activity, TargetId = target,
+                    Reason = (string?)null, AtMainBuilding = false, ControllerSlot = (int?)null,
+                },
+            },
+        });
+    }
+
+    private static object WorkedSite(string id, string kind, string side, long x, string order, int orderTier,
+            double? total)
+    {
+        return new
+        {
+            Id = id,
+            Kind = kind,
+            Side = side,
+            X = x,
+            Tier = 1,
+            State = "Completed",
+            Health = 100d,
+            Maximum = 250d,
+            Order = order,
+            OrderTier = orderTier,
+            WorkDone = total is null ? (double?)null : 1d,
+            WorkTotal = total,
+            Workers = 1,
+            Waiting = (string?)null,
+        };
+    }
 
     /// <summary>Appends valid Payment events at the capture instant until the camp journal holds the count.</summary>
     private static byte[] Filled(byte[] data, int count)

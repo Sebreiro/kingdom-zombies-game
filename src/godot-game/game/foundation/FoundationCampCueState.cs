@@ -134,8 +134,9 @@ internal sealed class FoundationCampCueState
     }
 
     /// <summary>
-    /// Chooses the work-special action a survivor poses with (AN-11 to AN-13): Build or Repair within 3 u of the
-    /// target site, Chop within the clearing's extent, Gather within its plant's radius, Carry while hauling or
+    /// Chooses the work-special action a survivor poses with (AN-11 to AN-13): Build or Repair within the host's work
+    /// reach of the target structure (<see cref="Art.StructureReach"/>: 4 u of the main building, a wall's or tower's
+    /// DT-09 radius), Chop within the clearing's extent, Gather within its plant's radius, Carry while hauling or
     /// delivering. Out of reach, other activities and a survivor controlled by a player give null.
     /// </summary>
     internal static string? WorkAction(JsonElement world, string survivorId, Art art)
@@ -154,9 +155,10 @@ internal sealed class FoundationCampCueState
         return activity switch
         {
             "Hauling" or "Delivering" => "Carry",
-            "Building" when Near(x: actor.X, target: SiteX(world: world, id: target), reach: ReachSubunits) => "Build",
-            "Repairing" when Near(x: actor.X, target: SiteX(world: world, id: target), reach: ReachSubunits)
-                    => "Repair",
+            "Building" when Near(x: actor.X, target: SiteX(world: world, id: target),
+                    reach: StructureReach(world: world, id: target, art: art)) => "Build",
+            "Repairing" when Near(x: actor.X, target: SiteX(world: world, id: target),
+                    reach: StructureReach(world: world, id: target, art: art)) => "Repair",
             "Clearing" when Near(x: actor.X, target: SiteX(world: world, id: target),
                     reach: art.ClearingExtent(id: target)) => "Chop",
             "Gathering" when Near(x: actor.X, target: PlantX(world: world, id: target),
@@ -302,6 +304,13 @@ internal sealed class FoundationCampCueState
     {
         return id is null ? null : Sites(world: world).FirstOrDefault(predicate: site =>
                 StringComparer.Ordinal.Equals(x: site.Id, y: id))?.X;
+    }
+
+    private static long StructureReach(JsonElement world, string? id, Art art)
+    {
+        Site? site = id is null ? null : Sites(world: world).FirstOrDefault(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.Id, y: id));
+        return art.StructureReach(id: id, main: site?.Kind is "Main");
     }
 
     private static decimal? PlantX(JsonElement world, string? id)
@@ -691,7 +700,8 @@ internal sealed class FoundationCampCueState
                 ReadOnlySpan<byte> corpses = default, ReadOnlySpan<byte> common = default,
                 ReadOnlySpan<byte> guards = default, ReadOnlySpan<byte> portals = default,
                 ReadOnlySpan<byte> assemblies = default, ReadOnlySpan<byte> work = default,
-                ReadOnlySpan<byte> structures = default, ReadOnlySpan<byte> towers = default)
+                ReadOnlySpan<byte> structures = default, ReadOnlySpan<byte> towers = default,
+                ReadOnlySpan<byte> inventory = default)
         {
             var art = new Art();
             Load(bytes: defenses, read: art.ReadDefenses);
@@ -703,6 +713,7 @@ internal sealed class FoundationCampCueState
             Load(bytes: work, read: art.ReadWork);
             Load(bytes: structures, read: art.ReadStructures);
             Load(bytes: towers, read: art.ReadTowers);
+            Load(bytes: inventory, read: art.ReadInventory);
             Load(bytes: assemblies, read: art.ReadAssemblies);
             Load(bytes: portals, read: art.ReadPortalClips);
             Load(bytes: common, read: art.ReadCommon);
@@ -792,6 +803,22 @@ internal sealed class FoundationCampCueState
         {
             return id is not null && _clearings.TryGetValue(key: id, value: out ClearingRow? clearing)
                     ? clearing.Extent : 6000;
+        }
+
+        /// <summary>
+        /// Gets the host's work reach of a structure in subunits (RunCampSites.ReachSubunits): the inventory.json
+        /// mainBuildingUnits stash range for the main building, a wall's or tower's map.json interactionRadius, and
+        /// 3 u for a structure the parsed documents do not author.
+        /// </summary>
+        internal long StructureReach(string? id, bool main)
+        {
+            if (main)
+            {
+                return _mainReach;
+            }
+
+            return id is not null && _structureReach.TryGetValue(key: id, value: out long reach) ? reach
+                    : ReachSubunits;
         }
 
         /// <summary>Gets a plant's interaction radius in subunits (map.json, default 3 u).</summary>
@@ -1061,6 +1088,7 @@ internal sealed class FoundationCampCueState
         private readonly Dictionary<string, (int Layers, int Capacity, long Reach)> _plants =
                 new(comparer: StringComparer.Ordinal);
         private readonly Dictionary<string, ClearingRow> _clearings = new(comparer: StringComparer.Ordinal);
+        private readonly Dictionary<string, long> _structureReach = new(comparer: StringComparer.Ordinal);
         private readonly Dictionary<string, (bool Stump, bool Mark, double Rotation, double Seconds)> _states =
                 new(comparer: StringComparer.Ordinal);
         private readonly Dictionary<string, string> _living = new(comparer: StringComparer.Ordinal);
@@ -1080,6 +1108,7 @@ internal sealed class FoundationCampCueState
         private double _intactAbove;
         private double _lightAbove;
         private double _frameDamagedBelow;
+        private long _mainReach = ReachSubunits;
 
         private Art()
         {
@@ -1273,6 +1302,13 @@ internal sealed class FoundationCampCueState
                         (long)(ArtNumber(parent: plant, name: "interactionRadius") * 1000));
             }
 
+            foreach (JsonElement site in ArtField(parent: root, name: "walls").EnumerateArray()
+                    .Concat(second: ArtField(parent: root, name: "towers").EnumerateArray()))
+            {
+                _structureReach[ArtText(parent: site, name: "id")] = (long)(ArtNumber(parent: site,
+                        name: "interactionRadius") * 1000);
+            }
+
             foreach (JsonElement row in ArtField(parent: root, name: "clearings").EnumerateArray())
             {
                 AddClearing(row: row);
@@ -1423,6 +1459,13 @@ internal sealed class FoundationCampCueState
         private void ReadAssemblies(JsonElement root)
         {
             _portalRuinClip = ArtText(parent: ArtField(parent: root, name: "clips"), name: "destroying");
+        }
+
+        /// <summary>Reads the main building's work reach (inventory.json mainBuildingUnits) in subunits.</summary>
+        private void ReadInventory(JsonElement root)
+        {
+            JsonElement ranges = ArtField(parent: root, name: "ranges");
+            _mainReach = (long)(ArtNumber(parent: ranges, name: "mainBuildingUnits") * 1000);
         }
 
         private void ReadPortalClips(JsonElement root)

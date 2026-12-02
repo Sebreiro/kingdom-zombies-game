@@ -695,13 +695,8 @@ public sealed class Phase07WorldCueTests
         buttonAt.ShouldContain(expected: "button.MouseEntered += Hover;");
     }
 
-    private const string Owner = "survivor-01";
-    private const string Tower = "left.tower.1";
-    private const string Wall = "left.wall.1";
-    private const string Second = "survivor-02";
-    private const string Clearing = "left.clearing.1";
-
-    private static Art Packaged()
+    /// <summary>Parses the packaged camp art documents that FoundationAppearanceAssets.CampArt reads.</summary>
+    internal static Art Packaged()
     {
         return Art.Parse(defenses: Content(path: "packs/defenses.json"),
                 mainBuildings: Content(path: "packs/main-buildings.json"), world: Content(path: "packs/world.json"),
@@ -710,8 +705,14 @@ public sealed class Phase07WorldCueTests
                 portals: Content(path: "packs/effects-portals.json"),
                 assemblies: Content(path: "world/portal-assemblies.json"),
                 work: Content(path: "animation/work-special.json"), structures: Content(path: "config/structures.json"),
-                towers: Content(path: "config/towers.json"));
+                towers: Content(path: "config/towers.json"), inventory: Content(path: "config/inventory.json"));
     }
+
+    private const string Owner = "survivor-01";
+    private const string Tower = "left.tower.1";
+    private const string Wall = "left.wall.1";
+    private const string Second = "survivor-02";
+    private const string Clearing = "left.clearing.1";
 
     /// <summary>Reads every part key of a packaged art pack with its atlas height.</summary>
     private static ImmutableDictionary<string, int> Heights(string path)

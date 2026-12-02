@@ -109,7 +109,8 @@ internal sealed class FoundationAppearanceAssets : IDisposable
                 assemblies: Required(path: "content/world/portal-assemblies.json"),
                 work: Required(path: "content/animation/work-special.json"),
                 structures: Required(path: "content/config/structures.json"),
-                towers: Required(path: "content/config/towers.json"));
+                towers: Required(path: "content/config/towers.json"),
+                inventory: Required(path: "content/config/inventory.json"));
         return _campArt;
     }
 
