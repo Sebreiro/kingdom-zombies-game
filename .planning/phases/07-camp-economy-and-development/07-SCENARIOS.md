@@ -53,7 +53,9 @@ The bounds follow the observation windows. CampEvents are retained for 10 s of h
 
 ## Headless LAN group
 
-**`phase07.headless.lan` (host plus three guests, headless, one process set; driver `src/godot-game/tests/scenarios/phase07-headless-lan.cjs`).**
+**`phase07.headless.lan` (host plus one guest since 07-29 under D-27, headless, one process set; driver `src/godot-game/tests/scenarios/phase07-headless-lan.cjs`).**
+
+**07-29 amendment (D-27, 2026-12-02).** The three rows run the host and guest-1 only. The table and notes below keep 07-27's four-peer wording; read them as follows. Races: the host and guest-1 race the last fireside place, guest-1 holds meat at Max while the host sells three and then both sell the rest, and the host and guest-1 race the role change and the site order. Orders: guest-1 builds right.wall.1, the host first sends the repair alone from the main building (OutOfReach, no charge), then the host and guest-1 race the repair at the wall. Spectator: the host withdraws and recruits while guest-1 is dead. Every convergence compares the two peers. The four-peer forms are Phase 10 hand-offs with no Phase 7 credit (07-29-SUMMARY.md).
 
 | Order and ID | Mode | requirements / sourceIds | Production input and stimulus | Required current observations |
 | --- | --- | --- | --- | --- |
