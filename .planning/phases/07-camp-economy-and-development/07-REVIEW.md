@@ -1864,7 +1864,7 @@ Result: the delta after the reviewed source consists of tool-written hash tokens
 
 ## Post-review environment repin
 
-**Status: pending review.** A fresh reviewer reviews this delta next. Until then the reviewed source does not cover HEAD.
+**Status: reviewed (2026-12-03).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed this delta as `git diff b8255b6 ed3f395` at deep depth. Its status is `issues_found` with one P3 (RP-IN-01), disposed below as Deferred (follow-up), accepted risk. With that disposition the reviewed source covers the non-planning state of ed3f395. The front matter binding (`revision` 54f1965) is unchanged: this entry is the authorising review of the repin delta b8255b6..ed3f395.
 
 Recorded on 2026-12-02 by the 07-31 executor (an AI agent, claude-opus-5-5). Reason: the pinned CPython 3.12.14 and PowerShell 7 lived in a private application runtime under the user profile, which an application update deleted, so every Python asset case failed with `PYTHON_PIN missing`. No public build reproduces the old hashes. The creator approved (2026-12-02) the repin to python-build-standalone `cpython-3.12.14+20260929-x86_64-pc-windows-msvc-install_only` and PowerShell 7.6.9, both installed in the shared root's `.local/tools/`. This delta is hand-written source, not only binding outputs, so it needs a code review, not only a binding check.
 
@@ -1882,6 +1882,165 @@ Recomputed at a286cc3: `PASS current-replay 57 historical, 24 changed, 40 added`
 Source files changed after `54f1965` that are not 07-30 binding outputs (the review scope): `docs/architecture/repository-layout.md`, `docs/workflow/setup.md`, `src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs`, `src/godot-game/tools/asset-pipeline/cases/census.cjs`, `src/godot-game/tools/asset-pipeline/prerequisites.test.cjs`, `src/godot-game/tools/asset-pipeline/python.cjs`, `src/godot-game/tools/asset-pipeline/python.json`, `src/godot-game/tools/game-tests/catalog.json`, `src/godot-game/tools/game-tests/catalog.test.cjs`.
 
 Selection consequence for the phase end: the `asset-source` impact adds 49 tier-2 asset rows (no game window) to the 07-31 `--phase-end` selection (147 to 196 at a286cc3), because a repinned interpreter affects every Python asset case.
+
+
+### Repin review, lane R (9 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repin/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: "repin"
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-03
+depth: deep
+revision: ed3f395b4bb0100d8fcd5c012daeb7c963eac4a1
+base_revision: b8255b69b24b7474f5d3d20a3a867ccba988e93e
+files_reviewed: 9
+files_reviewed_list:
+  - docs/architecture/repository-layout.md
+  - docs/workflow/setup.md
+  - src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs
+  - src/godot-game/tools/asset-pipeline/cases/census.cjs
+  - src/godot-game/tools/asset-pipeline/prerequisites.test.cjs
+  - src/godot-game/tools/asset-pipeline/python.cjs
+  - src/godot-game/tools/asset-pipeline/python.json
+  - src/godot-game/tools/game-tests/catalog.json
+  - src/godot-game/tools/game-tests/catalog.test.cjs
+findings:
+  critical: 0
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 post-review environment repin, lane R
+
+**Scope.** This review covers the nine hand-written source files of the "Post-review environment repin" entry in 07-REVIEW.md, reviewed as `git diff b8255b6 ed3f395`. The source commits are c10c601, 6f65d3b, a5915ab and c317a81. d837c60 and a286cc3 are binding outputs; I checked them only against their `--check` modes. 6b22e15 and ed3f395 change only `.planning/`. The creator's decision to repin is not re-argued here.
+
+I also read the following unchanged code that the change relies on:
+- `workspace-paths.cjs`: `roots`, `locations`, `overrideProblem` and `isolationEnv`;
+- `asset-pipeline/check.cjs`: `command`, where `isPython` decides whether `verifyPython` runs;
+- `content.cjs` `sharedFile`;
+- `evidence.cjs` and `cases/runner.cjs`, which call `verifyPython`;
+- `export.cjs` `templates()` and `phase06-packaged.cjs`, which launch PYTHON outside the asset-source rows;
+- the `audio-feasibility.cjs` replay functions and the `tools` record in `extract-audio.py`;
+- `game-tests/catalog.cjs` `affected` and `select`;
+- `verification/rebind-gates.cjs`, whose `tests` gate runs the tools tests.
+
+## Summary
+
+- **Python resolution: correct.**
+  - `pythonPath(env)` returns `KZ_PHASE4_PYTHON` when it is set. Otherwise it returns `locations(undefined, env).tools('python','3.12.14','python','python.exe')`.
+  - In this linked worktree, with no override, the result is `D:/Work/Games/KingdomZombies/.local/tools/python/3.12.14/python/python.exe`, which is the main checkout's shared root, found through the Git common directory.
+  - With `KZ_SHARED_LOCAL` set to the same root in backslash form, the result is the same.
+  - `KZ_PHASE4_PYTHON` takes precedence even when `KZ_SHARED_LOCAL` names a folder that does not exist: the `||` stops before the shared root is resolved.
+  - Child processes receive `KZ_SHARED_LOCAL` from `isolationEnv`, so they resolve the same file.
+- **Fail-closed: confirmed by running probes.** `verifyPython` did not change. I ran it on copies of the shared install in the scratch folder:
+  - the executable without its dll gives `PYTHON_PIN runtime library`;
+  - the executable with a wrong `python312.dll` gives `PYTHON_PIN runtime library`;
+  - the executable and dll without the standard library give `PYTHON_PIN probe`;
+  - a missing executable gives `PYTHON_PIN missing`, and other bytes give `PYTHON_PIN executable` (both covered by the new tests);
+  - the shared install passes: `{version 3.12.14, pillow 13.0.0}`.
+  - For a wrong Pillow, the probe runs `importlib.metadata.version` under `-I`. A different version fails the `JSON.stringify` comparison. A missing Pillow raises `PackageNotFoundError`, so the probe exits non-zero. Both fail closed.
+- **Recorded hashes match the actual files.** I hashed the shared `.local` files directly:
+  - the CPython archive is `28728baf…a804`, the documented value;
+  - the PowerShell zip is `ce748480…a94d`, the documented value;
+  - `python.exe` is `4796bc18…98f9` and `python312.dll` is `20f90b7c…f5a6`, the same as `python.json`, `CURRENT_REPLAY` and the test;
+  - extracting `python/python.exe` and `python/python312.dll` from the archive again gives the same hashes, and the archive has a single `python/` root, as step 2 says;
+  - `pwsh.exe` (`2a6769a3…2233`) is byte-identical to the zip member, and it reports 7.6.9;
+  - the interpreter reports 3.12.14 with Pillow 13.0.0;
+  - UnityPy 1.23.0 and its native dependencies import from the donor folder under the new interpreter;
+  - `unzip`, `tar` and `sha256sum` exist in Git Bash.
+- **PowerShell fallback.** The fallback can silently choose any `pwsh` on PATH, and the shared `7.6.9` folder is trusted by its name only. The result is still not wrong, because the discovery output is checked end to end:
+  - exactly 252 hex `uid`s and `testUid`s;
+  - each test is then run through the hash-pinned `dotnet.exe` with `--filter-uid`, and the xunit-reported `extra.id` must equal the discovered `testUid` (`NATIVE_PERMISSIONS_EXECUTION`);
+  - a pwsh that writes to stderr or lacks `-EscapeHandling` fails `NATIVE_PERMISSIONS_DISCOVERY_STDERR`.
+  - What is not covered is provenance: on a fallback machine the record names only `pwsh`. See RP-IN-01.
+- **Tests: they would catch a regression.** I checked each test against the change that would break it:
+  - Changing the shared resolution to the checkout-local `.local`, or ignoring `env`, makes `PythonPin_Default_ResolvesSharedRootTool` fail, because the temporary `KZ_SHARED_LOCAL` root is then not used.
+  - Dropping the override precedence fails `PythonPin_Override_WinsOverSharedRoot`.
+  - Removing `python.cjs` or `python.json` from the impact map makes the catalog test throw `SELECTION_UNKNOWN_IMPACT`.
+  - Moving either file to `neutralPaths` makes the selection equal the 72-row baseline, so the test fails.
+  - Declassifying `prerequisites.test.cjs` makes the test throw.
+  - The `tests` gate of `rebind-gates.cjs` (`tools/**/*.test.cjs`) runs `prerequisites.test.cjs`, so the neutral classification follows the `workspace-cleanup.test.cjs` precedent and does not orphan the test.
+- **Catalog impact: complete and the right size.**
+  - `--phase-end --phase 7` against the merge base c012a6c gives 196 rows.
+  - If only the `python.cjs` and `python.json` changes are removed, it gives 150. The 46 added rows are all required asset-source rows on tier 2, and none needs a game window. The remaining 3 of the 147-to-196 growth come from the census and audio-feasibility module changes, which are declared inputs.
+  - 32 of the 71 required asset-source rows launch PYTHON directly. Selecting all 71 is still right:
+    - `asset-pipeline/check.cjs` requires `python.cjs` when it loads, and that load now resolves the shared root;
+    - `evidence.cjs` folds `verifyPython()` and `python.json` into the tool identity;
+    - this matches the `content.cjs` and `evidence.cjs` precedent in the same impact.
+  - The only consumer outside asset-source is `phase06.packaged` (`export.cjs` `templates()` runs PYTHON). It has `phaseEnd: true` and is always selected, so nothing is under-selected.
+- **Audio-feasibility revision 3: justified.**
+  - `replayRuntime` rejects any executable whose hash is not pinned, so without revision 3 the case stops at `AUDIO_REPLAY_EXECUTABLE_PIN`.
+  - The only interpreter-dependent field in the extracted sample is `tools.pythonExeSha256` (extract-audio.py:99). That is exactly the field `replayExpectation` rebinds.
+  - Revision 2 has no other reference in the repository, and the forged-record control still uses the other pin.
+  - The PCM reproduction under revision 3 has not yet run: the 07-31 run stopped at `CAPTURED_ROOT_REQUIRED`. Any difference would fail closed with `AUDIO_REPRODUCTION_MISMATCH`.
+- **docs/code rules:** none broken. The Markdown anchors resolve (`#shared-python-and-powershell`, `#shared-node`), and the layout table matches the implementation.
+
+## Info
+
+### RP-IN-01: [P3] PowerShell is chosen by folder name or by PATH, with no identity check, so the native-permissions evidence cannot show which shell ran
+
+- **File:** `src/godot-game/tools/asset-pipeline/cases/census.cjs:715-720` and `:748`. The documentation side is `docs/workflow/setup.md:16`.
+- **Trigger:** any file at `<shared>/tools/pwsh/7.6.9/pwsh.exe` is used, whatever its bytes. If no such file exists, `pwsh` is resolved from the child PATH, with any version.
+- **Consequence:**
+  - Correctness is protected, because the discovery result is cross-checked by 252 executions through the pinned dotnet (see the Summary).
+  - Provenance is not. The `native-permissions-discovery.command.json` record holds only the executable string, so on a fallback machine it says `pwsh`. Every other executable in `proveCompiledNativePermissions` is pinned: node by version, the SDK by version, and `dotnet.exe` and the test binaries by hash.
+  - setup.md lists PowerShell as `7.6.9` in the toolchain table, and the code comment gives no reason why an unpinned shell is acceptable.
+- **Status:** confirmed by reading the code. The current run used the shared install, which I verified to be byte-identical to the official 7.6.9 zip.
+- **Suggested correction:** choose one.
+  - Write `$PSVersionTable.PSVersion` into the discovery JSON and require 7.x (or exactly 7.6.9 for the shared install).
+  - Or hash the shared `pwsh.exe` against `2a6769a3330dc1084d0154bfde7d164ab750ca7f700f313f9d417c1be78b2233`, and record the resolved path and version on fallback.
+  - At least, state in the `powerShell()` comment and in setup.md that the fallback is accepted because the discovery output is checked end to end.
+
+### Questions (not defect findings)
+
+None. These are recorded as accepted limits:
+- **No reparse check on the new paths.** The new Python and PowerShell paths are built with `locations().tools(...)` directly. They do not go through `content.cjs` `sharedFile` (`insideShared` and `PATH_REPARSE`). For Python this adds no risk: the executable and dll bytes are verified, and `KZ_PHASE4_PYTHON` already allows any location. For PowerShell, see RP-IN-01.
+- **Test name.** `PythonPin_Default_ResolvesSharedRootTool` uses `KZ_SHARED_LOCAL`, not the Git-common-dir default. The default path is delegated to workspace-paths and proved by its own tests, and I also confirmed it in this worktree.
+- **"Pins the build" in setup.md.** setup.md:17 says python.json "pins the build". The `source` block (build, URL and archive hash) is informational: launches verify the executable, the dll, the version and Pillow, not the archive. This is accurate enough, because the hashes of the two binaries identify the build.
+- **Out of scope.** The tracked `.claude/settings.local.json` still lists the deleted `codex-runtimes` node path first in its hook commands. It falls back to `command -v node`, so it does no harm, and it is not part of this delta.
+
+### Checks actually run
+
+- `git diff b8255b6..ed3f395` for the nine scoped files.
+- `node --test src/godot-game/tools/asset-pipeline/*.test.cjs`: 11 tests, 11 passed. `node --test src/godot-game/tools/game-tests/*.test.cjs`: 55 tests, 55 passed.
+- `current-replay.cjs --check`: `PASS current-replay 57 historical, 24 changed, 40 added; sourceInputsSha256 fa5b49fc…`.
+- `asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- `ac08-bindings.cjs --check`: `PASS ac08-bindings ed3f395b4bb0 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=a446c6a6…`.
+  - These three PASS results show that d837c60 and a286cc3 are current generator output. The a286cc3 verification diff is one new outside-validator row (`prerequisites.test.cjs`), `sourceSetSha256` and six caller `repositorySha256` values.
+- `game-tests/check.cjs --list`: exit 0.
+- Selection through `catalog.cjs` `select` (read-only script): 196 rows at HEAD, 150 without the pin files, and the delta checked as described in the Summary. Single-file selections: python.cjs 143, python.json 143, prerequisites.test.cjs 72 (the baseline), export.cjs 72.
+- `sha256sum` of the shared archives and installed binaries, the archive members extracted again, and the version reports of the interpreter and pwsh.
+- `verifyPython` probes on scratch copies (scratchpad only), and the resolution with `KZ_SHARED_LOCAL` and `KZ_PHASE4_PYTHON`.
+
+### Evidence limits
+
+- No rendered, LAN window, platform or human pass. No game window was opened.
+- The audio-feasibility PCM reproduction under revision 3 has not run (relocated-tree `CAPTURED_ROOT_REQUIRED`).
+- The PowerShell PATH fallback was not exercised, because this machine has no `pwsh` on PATH.
+- The human qualitative components stay Pending. No merge is authorized.
+
+### Repin merge record and disposition
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, matching its one `RP-IN-` heading. The body above is verbatim.
+- Reviewed revision ed3f395b4bb0100d8fcd5c012daeb7c963eac4a1, base b8255b69b24b7474f5d3d20a3a867ccba988e93e, 9 files. The binding outputs d837c60 and a286cc3 were checked by their `--check` modes, and 6b22e15 and ed3f395 change only `.planning/`.
+- Disposition decided by the orchestrator (2026-12-03). The executor records it and writes no finding, severity or status of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| RP-IN-01 | P3 | Deferred (follow-up), accepted risk | src/godot-game/tools/asset-pipeline/cases/census.cjs, docs/workflow/setup.md | none | none (no code change) | not applicable (accepted risk) |
+
+Justification for RP-IN-01:
+
+- All 252 discovered tests are re-executed through the hash-pinned `dotnet.exe`, and their ids must equal the discovered `testUid`s (`NATIVE_PERMISSIONS_EXECUTION`). A different `pwsh` therefore cannot change the result.
+- On this machine the shared `pwsh` 7.6.9 is present, so no fallback occurs. The 07-31 phase-end evidence records the `pwsh` path and the version it actually used (`pwsh -NoProfile -Command $PSVersionTable.PSVersion`), which proves it.
+- Follow-up: a committed setup script for Python and PowerShell that pins `pwsh` by hash (`2a6769a3330dc1084d0154bfde7d164ab750ca7f700f313f9d417c1be78b2233`).
 
 ## Final disposition
 
