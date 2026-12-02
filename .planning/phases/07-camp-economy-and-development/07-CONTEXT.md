@@ -87,6 +87,8 @@ Research and planning can choose exact panel dimensions, responsive layout and s
 
 - **D-25 (creator, 2026-12-02):** Idle, unassigned, uncontrolled living survivors walk to the fire and wait there (within the 4 u main-building/fire area), so they can be given a job. This covers the opening survivors, workers whose paid work ended, and survivors released from control. It reverses 07-22 planning decision 3 (idle survivors that never worked stayed where they stood). Found by the 07-27 headless roles scenario.
 
+- **D-26 (creator, 2026-12-02):** Idle unassigned survivors waiting at the fire take no automatic stash upkeep: no equipment acquisition or upgrades and no food or arrow restocking. They still eat when hurt below the eating threshold. Stash gear and food stay for the player and for working NPCs. This bounds D-25, whose walk to the fire would otherwise drain the opening stash within about 30 s.
+
 ## Canonical References
 
 Read the applicable references before planning or implementing. These are complete repository-relative paths.
