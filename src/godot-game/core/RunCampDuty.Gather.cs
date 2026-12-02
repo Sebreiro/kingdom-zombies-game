@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 
 namespace KingdomZombies.Core;
@@ -86,7 +87,8 @@ internal static partial class RunCampDuty
             {
                 RunCampResources.Plant? plant = _bundle.Camp.Resources.Plants.FirstOrDefault(predicate: row =>
                         StringComparer.Ordinal.Equals(x: row.Id, y: activity.TargetId));
-                return plant is not null && plant.Stock > 0 && Fits(food: plant.Food) && Allowed(targetX: plant.X)
+                return plant is not null && plant.Stock > 0 && Fits(food: plant.Food, cargo: activity.Cargo)
+                        && Allowed(targetX: plant.X)
                         ? Gathering(activity: activity, plant: plant)
                         : Next(activity: activity, continuing: true);
             }
@@ -109,7 +111,7 @@ internal static partial class RunCampDuty
                     return Delivering(activity: activity);
                 }
 
-                if (Choose() is { } plant)
+                if (Choose(cargo: activity.Cargo) is { } plant)
                 {
                     return Gathering(activity: activity, plant: plant);
                 }
@@ -121,7 +123,7 @@ internal static partial class RunCampDuty
             private readonly RunCampPolicy.Context _context;
             private readonly RunPopulation.Survivor _survivor;
             private readonly decimal _x;
-            private readonly Dictionary<string, bool> _fits = new(comparer: StringComparer.Ordinal);
+            private readonly Dictionary<(string Food, ImmutableArray<long> Cargo), bool> _fits = [];
             private RunCamp.Bundle _bundle;
 
             private void Use(RunCamp.Bundle bundle)
@@ -138,13 +140,14 @@ internal static partial class RunCampDuty
             /// minus the other gatherers already targeting it is above 0; earlier survivors in ordinal ID order have
             /// already written their targets into the bundle, so a lower ID claims first.
             /// </summary>
-            private RunCampResources.Plant? Choose()
+            private RunCampResources.Plant? Choose(ImmutableArray<long> cargo)
             {
                 return _bundle.Camp.Resources.Plants
                         .Where(predicate: plant => plant.Stock - Claims(plantId: plant.Id) > 0)
                         .OrderBy(keySelector: plant => Math.Abs(value: plant.X - _x))
                         .ThenBy(keySelector: plant => plant.Id, comparer: StringComparer.Ordinal)
-                        .FirstOrDefault(predicate: plant => Fits(food: plant.Food) && Allowed(targetX: plant.X));
+                        .FirstOrDefault(predicate: plant => Fits(food: plant.Food, cargo: cargo)
+                                && Allowed(targetX: plant.X));
             }
 
             /// <summary>Counts the other survivors whose activity is Gathering at the plant.</summary>
@@ -160,23 +163,26 @@ internal static partial class RunCampDuty
                         && StringComparer.Ordinal.Equals(x: row.TargetId, y: plantId);
             }
 
-            /// <summary>Is true when one unit of the food fits the survivor's carried storage now.</summary>
-            private bool Fits(string food)
+            /// <summary>
+            /// Is true when one unit of the food fits the survivor's carried storage now, topping up only a cargo stack
+            /// (the collection rule of RunCampResources.Plants, 07-29 1B-WR-01).
+            /// </summary>
+            private bool Fits(string food, ImmutableArray<long> cargo)
             {
-                if (!_fits.TryGetValue(key: food, value: out bool fits))
+                if (!_fits.TryGetValue(key: (food, cargo), value: out bool fits))
                 {
                     try
                     {
                         fits = RunStash.PlaceNewCarried(inventory: _bundle.Inventory,
                                 definitions: _context.Interval.Definitions, population: _bundle.Population,
-                                survivorId: _survivor.Id, definitionId: food, quantity: 1) is not null;
+                                survivorId: _survivor.Id, definitionId: food, quantity: 1, topUp: cargo) is not null;
                     }
                     catch (OverflowException)
                     {
                         fits = false;
                     }
 
-                    _fits[food] = fits;
+                    _fits[(food, cargo)] = fits;
                 }
 
                 return fits;

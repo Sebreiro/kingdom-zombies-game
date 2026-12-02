@@ -171,9 +171,14 @@ internal static class RunStash
         return current;
     }
 
-    /// <summary>Creates new items in a living survivor's carried storage, topping up carried stacks first.</summary>
+    /// <summary>
+    /// Creates new items in a living survivor's carried storage, topping up carried stacks first. When
+    /// <paramref name="topUp"/> is given, only the carried stacks it lists are topped up (a gatherer's cargo, never a
+    /// personal reserve stack: 07-29 1B-WR-01, AC-26); the rest is minted into free carried cells.
+    /// </summary>
     internal static RunInventory? PlaceNewCarried(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation population, string survivorId, string definitionId, int quantity)
+            RunPopulation population, string survivorId, string definitionId, int quantity,
+            ImmutableArray<long>? topUp = null)
     {
         if (quantity < 1 || !definitions.Items.TryGetValue(key: definitionId, value: out RunDefinitions.Item? rule)
                 || !Living(population: population, survivorId: survivorId))
@@ -184,7 +189,8 @@ internal static class RunStash
         RunInventory.Item[] carried = [.. inventory.CarriedBy(survivorId: survivorId)
                 .OrderBy(keySelector: item => item.Id)];
         (RunInventory current, int remainder) = TopUp(inventory: inventory, rule: rule,
-                targets: carried.Where(predicate: item => item.Location is RunInventory.ContainerCell),
+                targets: carried.Where(predicate: item => item.Location is RunInventory.ContainerCell
+                        && (topUp is not { } listed || listed.Contains(item: item.Id))),
                 quantity: quantity);
         RunInventory.Item[] containers = [.. carried.Where(predicate: item => item.StorageGrid.HasValue)];
         while (remainder > 0)

@@ -479,6 +479,31 @@ public sealed class Phase07GatherTests
                 comparer: StringComparer.Ordinal));
     }
 
+    /// <summary>
+    /// Makes the survivor a gatherer at x through a snapshot edit, gives it a three-unit food reserve (by default the
+    /// IT-10 that no plant yields), and removes the stash body gear so no 07-15 upgrade at the stash claims it.
+    /// </summary>
+    internal static void Gatherer(FoundationSession session, string survivorId, decimal x, string reserve = Reserve)
+    {
+        Phase07SafetyTests.Seed(session: session, edit: root =>
+        {
+            Phase07SafetyTests.Move(root: root, id: survivorId, x: x);
+            Phase07SafetyTests.Survivor(root: root, id: survivorId)["Role"] = "gatherer";
+            Phase07ReservesTests.DropWalk(root: root, survivorId: survivorId);
+        });
+        session.TryEditInventory(edit: (inventory, definitions, population) => RunStash.PlaceNewCarried(
+                inventory: inventory, definitions: definitions, population: population, survivorId: survivorId,
+                definitionId: reserve, quantity: 3)).ShouldBeTrue();
+        Phase07RolesTests.NoUpgrades(session: session);
+    }
+
+    /// <summary>Gives every plant stock 0 except the named one.</summary>
+    internal static Dictionary<string, int> Only(string plantId, int stock)
+    {
+        return _opening.ToDictionary(keySelector: row => row.id, elementSelector: row => Phase07SafetyTests.Same(
+                left: row.id, right: plantId) ? stock : 0, comparer: StringComparer.Ordinal);
+    }
+
     private const string Worker = Phase07SafetyTests.Worker;
     private const string Third = "survivor-03";
     private const string Fourth = "survivor-04";
@@ -576,7 +601,10 @@ public sealed class Phase07GatherTests
         Resources(session: session).PlantDay.ShouldBe(expected: 2);
     }
 
-    /// <summary>E026: the last carried room tops a 9-stack up to 10; the next unit fails, stock kept.</summary>
+    /// <summary>
+    /// E026: the last carried room tops the 9-unit cargo stack up to 10; the next unit fails, stock kept. The stack is
+    /// already cargo of the trip, because collection tops up only cargo stacks (07-29 1B-WR-01).
+    /// </summary>
     private static void LastCarriedRoomFillsTheStack()
     {
         FoundationSession session = Opened();
@@ -590,7 +618,7 @@ public sealed class Phase07GatherTests
         }
 
         fillers.ShouldBeGreaterThan(expected: 0);
-        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+        Working(session: session, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0, cargo: [stack]);
         long next = session.Inventory.NextItemId;
         session.Step(elapsedMilliseconds: 6000);
         session.Inventory.Find(itemId: stack).ShouldNotBeNull().Quantity.ShouldBe(expected: 10);
@@ -1000,31 +1028,6 @@ public sealed class Phase07GatherTests
     private static JsonArray HarvestRows(JsonObject root)
     {
         return Phase07CampSeamTests.Rows(root: root, section: "Resources", name: "Harvests");
-    }
-
-    /// <summary>
-    /// Makes the survivor a gatherer at x through a snapshot edit, gives it the three-IT-10 food reserve that no plant
-    /// yields, and removes the stash body gear so no 07-15 upgrade at the stash claims it.
-    /// </summary>
-    private static void Gatherer(FoundationSession session, string survivorId, decimal x)
-    {
-        Phase07SafetyTests.Seed(session: session, edit: root =>
-        {
-            Phase07SafetyTests.Move(root: root, id: survivorId, x: x);
-            Phase07SafetyTests.Survivor(root: root, id: survivorId)["Role"] = "gatherer";
-            Phase07ReservesTests.DropWalk(root: root, survivorId: survivorId);
-        });
-        session.TryEditInventory(edit: (inventory, definitions, population) => RunStash.PlaceNewCarried(
-                inventory: inventory, definitions: definitions, population: population, survivorId: survivorId,
-                definitionId: Reserve, quantity: 3)).ShouldBeTrue();
-        Phase07RolesTests.NoUpgrades(session: session);
-    }
-
-    /// <summary>Gives every plant stock 0 except the named one.</summary>
-    private static Dictionary<string, int> Only(string plantId, int stock)
-    {
-        return _opening.ToDictionary(keySelector: row => row.id, elementSelector: row => Phase07SafetyTests.Same(
-                left: row.id, right: plantId) ? stock : 0, comparer: StringComparer.Ordinal);
     }
 
     /// <summary>

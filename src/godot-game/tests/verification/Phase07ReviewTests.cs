@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Immutable;
 using System.IO;
+using System.Linq;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core;
 using KingdomZombies.Foundation;
 using Shouldly;
@@ -75,7 +78,82 @@ public sealed class Phase07ReviewTests
                 .ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// 1A-WR-01 (AC-43, O-04): the camp keeps at most 256 events at every commit point, so a restored 256-event camp
+    /// that accepts one camp command still captures a snapshot that restores whole.
+    /// </summary>
+    [Fact]
+    public void CampEvents_CommandAfterFullJournal_CaptureRestores()
+    {
+        FoundationSession restored = Phase07SaleTests.Start();
+        byte[] full = Filled(data: Phase07SaleTests.Start().CaptureRunSnapshot(), count: RunCamp.MaximumEvents);
+        restored.TryRestoreRunSnapshot(data: full, error: out string? error).ShouldBeTrue(customMessage: error);
+        Phase07SaleTests.Sell(session: restored, sequence: 1, food: "IT-08", quantity: 1, unitPrice: 1)
+                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        ImmutableArray<RunCamp.Event> events = Phase07SaleTests.Events(session: restored);
+        events.Length.ShouldBe(expected: RunCamp.MaximumEvents);
+        events[^1].Kind.ShouldBe(expected: RunCamp.EventKind.SaleProceeds);
+        Phase07SaleTests.Start().TryRestoreRunSnapshot(data: restored.CaptureRunSnapshot(), error: out string? again)
+                .ShouldBeTrue(customMessage: again);
+    }
+
+    /// <summary>
+    /// 1B-WR-01 (AC-26, AC-19, O-03): a gatherer whose reserve is the plant's own food keeps that reserve personal.
+    /// The gathered unit goes to a cargo stack, never onto the reserve stack, so the delivery deposits only the
+    /// gathered unit and the reserve stays carried at its quantity.
+    /// </summary>
+    [Fact]
+    public void GatherCargo_ReserveOfPlantFood_StaysPersonal()
+    {
+        const string Berry = "IT-08";
+        const string Worker = Phase07SafetyTests.Worker;
+        FoundationSession session = Phase07SafetyTests.Camp();
+        session.Step(elapsedMilliseconds: 0);
+        Phase07GatherTests.Gatherer(session: session, survivorId: Worker, x: 4000, reserve: Berry);
+        Phase07GatherTests.Stocks(session: session, edits: Phase07GatherTests.Only(plantId: "right.berry.1",
+                stock: 1));
+        long reserve = session.Inventory.CarriedBy(survivorId: Worker).Single(predicate: item =>
+                StringComparer.Ordinal.Equals(x: item.DefinitionId, y: Berry)).Id;
+        int stash = RunStash.StashQuantity(inventory: session.Inventory, definitionId: Berry);
+        long next = session.Inventory.NextItemId;
+        foreach (long step in (long[])[0, 1000, 2999, 1])
+        {
+            session.Step(elapsedMilliseconds: step);
+        }
+
+        Phase07SafetyTests.Activity(session: session).Cargo.ToArray().ShouldBe(expected: [next]);
+        session.Inventory.Find(itemId: reserve).ShouldNotBeNull().Quantity.ShouldBe(expected: 3);
+        session.Step(elapsedMilliseconds: 1000);
+        RunStash.StashQuantity(inventory: session.Inventory, definitionId: Berry).ShouldBe(expected: stash + 1);
+        session.Inventory.CarriedBy(survivorId: Worker).Single(predicate: item => item.Id == reserve).Quantity
+                .ShouldBe(expected: 3);
+    }
+
     private const string Clearing = "left.clearing.1";
+
+    /// <summary>Appends valid Payment events at the capture instant until the camp journal holds the count.</summary>
+    private static byte[] Filled(byte[] data, int count)
+    {
+        JsonObject root = JsonNode.Parse(utf8Json: data).ShouldNotBeNull().AsObject();
+        JsonObject camp = Phase07CampSeamTests.Camp(root: root);
+        JsonArray events = camp["Events"].ShouldNotBeNull().AsArray();
+        long next = camp["NextEventSequence"].ShouldNotBeNull().GetValue<long>();
+        long at = root["Elapsed"].ShouldNotBeNull().GetValue<long>();
+        while (events.Count < count)
+        {
+            events.Add(item: new JsonObject
+            {
+                ["Sequence"] = next,
+                ["Kind"] = (int)RunCamp.EventKind.Payment,
+                ["At"] = at,
+                ["Subject"] = Phase06MeleeTests.Owner,
+            });
+            next++;
+        }
+
+        camp["NextEventSequence"] = next;
+        return Encoding.UTF8.GetBytes(s: root.ToJsonString());
+    }
 
     /// <summary>Starts an ordinary solo coordinator with its camp scope requested and reads it back.</summary>
     private static (FoundationRunReadback readback, long epoch, string owner) Solo()

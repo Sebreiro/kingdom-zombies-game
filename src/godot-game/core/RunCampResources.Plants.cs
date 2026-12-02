@@ -202,7 +202,8 @@ internal static partial class RunCampResources
             while (total >= _perItem)
             {
                 Plant plant = _plants[index];
-                RunInventory? placed = plant.Stock > 0 ? Place(survivorId: survivorId, food: plant.Food) : null;
+                RunInventory? placed = plant.Stock > 0
+                        ? Place(survivorId: survivorId, food: plant.Food, cargo: cargo) : null;
                 if (placed is null)
                 {
                     stopped = true;
@@ -230,13 +231,17 @@ internal static partial class RunCampResources
             }
         }
 
-        /// <summary>Places one unit of the food in the survivor's carried storage; null when it does not fit.</summary>
-        private RunInventory? Place(string survivorId, string food)
+        /// <summary>
+        /// Places one unit of the food in the survivor's carried storage, topping up only a cargo stack so a personal
+        /// reserve of the same food never joins the cargo (AC-26, 07-29 1B-WR-01); null when it does not fit.
+        /// </summary>
+        private RunInventory? Place(string survivorId, string food, ImmutableArray<long> cargo)
         {
             try
             {
                 return RunStash.PlaceNewCarried(inventory: _inventory, definitions: _definitions,
-                        population: _candidate.Population, survivorId: survivorId, definitionId: food, quantity: 1);
+                        population: _candidate.Population, survivorId: survivorId, definitionId: food, quantity: 1,
+                        topUp: cargo);
             }
             catch (OverflowException)
             {
