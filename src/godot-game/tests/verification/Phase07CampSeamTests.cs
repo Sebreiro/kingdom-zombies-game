@@ -506,20 +506,23 @@ public sealed class Phase07CampSeamTests
         }
     }
 
-    /// <summary>Every stub camp kind routes to its handler and reports Unavailable without effect.</summary>
+    /// <summary>
+    /// Every camp kind routes to its own handler (07-29 1A-IN-03: no stub remains): an empty request is refused by
+    /// that handler with a status other than Unavailable and Accepted, and nothing changes.
+    /// </summary>
     [Fact]
-    public void CampSeam_EveryActionKind_ReportsUnavailableWithoutEffect()
+    public void CampSeam_EveryActionKind_RoutesToItsHandler()
     {
         FoundationSession session = Phase06MeleeTests.Start();
         FoundationSession.RunPublication before = Root(session: session);
         long sequence = 0;
-        foreach (string kind in StubKinds)
+        foreach (string kind in RunCamp.ActionKinds)
         {
             sequence++;
-            Submit(session: session, sequence: sequence, kind: kind)
-                    .ShouldBe(expected: (RunCamp.Status.Unavailable, false), customMessage: kind);
-            Submit(session: session, sequence: sequence, kind: kind)
-                    .ShouldBe(expected: (RunCamp.Status.Unavailable, true), customMessage: kind);
+            (RunCamp.Status status, bool replayed) = Submit(session: session, sequence: sequence, kind: kind);
+            status.ShouldNotBe(expected: RunCamp.Status.Unavailable, customMessage: kind);
+            status.ShouldNotBe(expected: RunCamp.Status.Accepted, customMessage: kind);
+            replayed.ShouldBeFalse(customMessage: kind);
             Root(session: session).ShouldBeSameAs(expected: before);
         }
 
@@ -553,23 +556,22 @@ public sealed class Phase07CampSeamTests
         Receipts(data: session.CaptureRunSnapshot()).Count.ShouldBe(expected: 1);
     }
 
-    /// <summary>The eligibility stubs list one Unavailable row per stub camp kind in kind order.</summary>
+    /// <summary>
+    /// The eligibility rows name only the eight camp kinds and none reports Unavailable (07-29 1A-IN-03: the stub
+    /// rows are gone); every priced row carries a non-negative price.
+    /// </summary>
     [Fact]
-    public void CampSeam_Eligibilities_ListEveryKindUnavailable()
+    public void CampSeam_Eligibilities_ListNoUnavailableKind()
     {
         FoundationSession session = Phase06MeleeTests.Start();
         FoundationSession.RunPublication root = Root(session: session);
         ImmutableArray<RunCampActions.Eligibility> rows = RunCampActions.Eligibilities(root: root,
                 actor: Phase06MeleeTests.Survivor(session: session));
-        RunCampActions.Eligibility[] stubs = [.. rows.Where(predicate: row => StubKinds.Contains(item: row.Kind,
-                equalityComparer: StringComparer.Ordinal))];
-        stubs.Select(selector: row => row.Kind).ShouldBe(expected: StubKinds);
-        foreach (RunCampActions.Eligibility row in stubs)
-        {
-            row.TargetId.ShouldBeNull();
-            row.Price.ShouldBeNull();
-            row.Status.ShouldBe(expected: RunCamp.Status.Unavailable);
-        }
+        rows.ShouldNotBeEmpty();
+        rows.Where(predicate: row => !RunCamp.ActionKinds.Contains(item: row.Kind,
+                equalityComparer: StringComparer.Ordinal)).ShouldBeEmpty();
+        rows.ShouldAllBe(elementPredicate: row => row.Status != RunCamp.Status.Unavailable);
+        rows.Where(predicate: row => row.Price is not null).ShouldAllBe(elementPredicate: row => row.Price >= 0);
     }
 
     /// <summary>A submitted command's receipt travels through the snapshot and replays after restore.</summary>
@@ -927,15 +929,6 @@ public sealed class Phase07CampSeamTests
         return session.ApplyCampAction(controller: Phase06MeleeTests.Control(), sequence: sequence, kind: kind,
                 prepare: prepare);
     }
-
-    /// <summary>
-    /// Gets the camp kinds whose handlers are still stubs; the economy tests own the economy kinds, the order
-    /// tests own camp-build, the repair, upgrade and rebuild tests own the structure care kinds and the clearing
-    /// tests own camp-clear, so no stub kind remains.
-    /// </summary>
-    private static ImmutableArray<string> StubKinds { get; } = [.. RunCamp.ActionKinds.Where(predicate: kind =>
-            kind is not ("camp-sell" or "camp-recruit" or "camp-role" or "camp-build" or "camp-upgrade"
-                    or "camp-repair" or "camp-rebuild" or "camp-clear"))];
 
     private static (RunCamp.Status, bool) Submit(FoundationSession session, long sequence, string kind,
             string request = "{}")

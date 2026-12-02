@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
@@ -61,20 +60,6 @@ internal static partial class RunCampActions
             "camp-clear" => Clear(current: current, actor: actor, request: request),
             _ => new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null),
         };
-    }
-
-    private static Eligibility Unavailable(string kind)
-    {
-        return new Eligibility(kind: kind, targetId: null, price: null, status: RunCamp.Status.Unavailable);
-    }
-
-    private static RunCamp.Prepared NotImplemented(FoundationSession.RunPublication current,
-            RunPopulation.Survivor actor, JsonElement request)
-    {
-        ArgumentNullException.ThrowIfNull(argument: current);
-        ArgumentNullException.ThrowIfNull(argument: actor);
-        _ = request.ValueKind;
-        return new RunCamp.Prepared(status: RunCamp.Status.Unavailable, candidate: null);
     }
 
     internal sealed record Eligibility
