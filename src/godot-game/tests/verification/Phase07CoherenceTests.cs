@@ -260,17 +260,22 @@ public sealed class Phase07CoherenceTests
         FoundationSession target = Restore(data: captured, read: Packaged);
         string text = Encoding.UTF8.GetString(bytes: captured);
         string anchor = "\"Id\":\"" + Wall + "\"";
+        int camp = text.IndexOf(value: "\"Camp\":{", comparisonType: StringComparison.Ordinal);
+        camp.ShouldBeGreaterThan(expected: 0);
         foreach (byte[] bad in new[] { [0xC3], [0xC0, 0xAF], Encoding.UTF8.GetBytes(s: "\\uD800") })
         {
-            int at = Encoding.UTF8.GetByteCount(s: text[..(text.IndexOf(value: anchor, comparisonType:
-                    StringComparison.Ordinal) + anchor.Length - 1)]);
-            _ = Rejects(session: target, data: [.. captured[..at], .. bad, .. captured[at..]]);
+            int at = Encoding.UTF8.GetByteCount(s: text[..(text.IndexOf(value: anchor, startIndex: camp,
+                    comparisonType: StringComparison.Ordinal) + anchor.Length - 1)]);
+            string error = Rejects(session: target, data: [.. captured[..at], .. bad, .. captured[at..]]);
+            error.ShouldStartWith(expected: "RUN_SNAPSHOT_DOCUMENT", customMessage: error);
+            error.ShouldContain(expected: "Path: $.Camp.", customMessage: error);
         }
 
         foreach (string site in Spellings(real: Wall))
         {
-            _ = Rejects(session: target, data: Edited(data: captured, edit: root =>
-                    StructureRow(root: root, id: Wall)["Id"] = site), label: site);
+            Rejects(session: target, data: Edited(data: captured, edit: root => StructureRow(root: root, id: Wall)
+                    ["Id"] = site), label: site).ShouldBe(expected: "RUN_SNAPSHOT_CAMP_STRUCTURE_SITE",
+                            customMessage: site);
         }
 
         List<string> statuses = [.. Actions(session: target)];
@@ -1397,7 +1402,7 @@ public sealed class Phase07CoherenceTests
         return
         [
             upper + real[1..], real + "́", real[..^1] + (char)(real[^1] + 0xFEE0),
-            (char)(first + 0xFEE0) + real[1..], real + "U0001F600",
+            (char)(first + 0xFEE0) + real[1..], real + "\U0001F600",
         ];
     }
 

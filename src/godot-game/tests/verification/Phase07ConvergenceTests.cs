@@ -16,9 +16,12 @@ namespace KingdomZombies.Phase1.Tests;
 /// <summary>
 /// Proves projection convergence (07-32, B-18 guest half): a guest's world and camp scope match the host, two
 /// participants race to one host order (E164, AC-07; D-27 limits Phase 7 to a host and one guest), the 100-survivor
-/// camp scope fits the view limits and one frame of host cost (C-10), and the 07-18 and 07-24 contracts hold.
+/// camp scope fits the view limits and one frame of host cost (C-10), and the 07-18 and 07-24 contracts hold. The
+/// class runs in <see cref="Phase07SerialGroup"/>, alone after the parallel Tier-1 classes, so the C-10 frame
+/// median measures the camp readback and not the load of other classes (07-29 1D1-WR-04).
 /// </summary>
 [Trait("Tier", "1")]
+[Collection(name: nameof(Phase07SerialGroup))]
 public sealed class Phase07ConvergenceTests
 {
     /// <summary>
@@ -57,9 +60,10 @@ public sealed class Phase07ConvergenceTests
     /// <summary>
     /// E164 (two participants, D-27): the host and one guest race, within one exchange each, for the last fireside
     /// place, one survivor's job change, the last stash berry, a camp-build and a camp-clear; exactly one commits,
-    /// the loser gets its specific status with its money unchanged, the winner pays once, a race exchange across
-    /// dawn processes each dawn event once, a guest whose survivor dies before the host receives gets AccessLost
-    /// without charge, and both peers hold the same camp collections afterwards.
+    /// the loser gets the answer to its own request with its specific status and its money unchanged, the winner
+    /// pays once, the camp-clear race commits in the host frame that crosses dawn and that frame processes each dawn
+    /// event once, a guest whose survivor dies before the host receives gets AccessLost without charge, and both
+    /// peers hold the same camp collections afterwards.
     /// </summary>
     [Fact]
     public void Phase07_E164_TwoParticipantRacesCommitOnce()
@@ -83,8 +87,6 @@ public sealed class Phase07ConvergenceTests
         Contest(room: room, guest: guest, host: host, x: -25_000, price: 20, kind: "camp-build",
                 request: Phase07OrderTests.Request(site: "left.wall.1", price: 20), loser: "OrderInProgress");
         Dawn(room: room, guest: guest, host: host);
-        Contest(room: room, guest: guest, host: host, x: -50_000, price: 15, kind: "camp-clear",
-                request: Phase07ClearingTests.Request(site: "left.clearing.1", price: 15), loser: "OrderInProgress");
         Lost(room: room, guest: guest, host: host, survivor: theirs);
         Same(left: mine, right: theirs).ShouldBeFalse();
     }
@@ -122,8 +124,8 @@ public sealed class Phase07ConvergenceTests
 
     /// <summary>
     /// 07-18: across a populated camp's continuation through nightfall and dawn, every People row resolves through
-    /// FoundationCampRoster without CAMP_ROSTER_TARGET, the target-bearing kinds included, and every delivered
-    /// activity kind has its roster text.
+    /// FoundationCampRoster without CAMP_ROSTER_TARGET, every target-bearing kind of the 07-18 table (Gathering,
+    /// Building, Repairing and Guarding) included, and every delivered activity kind has its roster text.
     /// </summary>
     [Fact]
     public void Convergence_RosterTargets_ResolveEveryActivity()
@@ -143,8 +145,8 @@ public sealed class Phase07ConvergenceTests
             }
         }
 
-        (seen.Contains(item: "Gathering"), seen.Contains(item: "Building"), seen.Contains(item: "Guarding"))
-                .ShouldBe(expected: (true, true, true));
+        (seen.Contains(item: "Gathering"), seen.Contains(item: "Building"), seen.Contains(item: "Repairing"),
+                seen.Contains(item: "Guarding")).ShouldBe(expected: (true, true, true, true));
         JsonElement last = session.ReadRunPublic().ShouldNotBeNull().world;
         FoundationCampRoster.Person idle = FoundationCampRoster.People(world: last).First(predicate: row =>
                 row.ControllerSlot is null);
@@ -370,7 +372,7 @@ public sealed class Phase07ConvergenceTests
     /// with its money unchanged, the host pays the price once, and both peers then hold the same camp collections.
     /// </summary>
     private static void Contest(Phase06PublicationTests.Room room, FoundationCoordinator guest, FoundationSession host,
-            long x, int price, string kind, JsonElement request, string loser)
+            long x, int price, string kind, JsonElement request, string loser, long elapsed = 0, int day = 0)
     {
         string mine = Leased(session: host, binding: "local");
         string theirs = Leased(session: host, binding: guest.BindingId);
@@ -387,11 +389,16 @@ public sealed class Phase07ConvergenceTests
         Sync(room: room, guest: guest, host: host);
         (long hostMoney, long guestMoney) = (Phase07PaymentTests.Carried(session: host, survivorId: mine),
                 Phase07PaymentTests.Carried(session: host, survivorId: theirs));
-        _ = guest.SubmitRunAction(kind: kind, request: request).ShouldNotBeNull();
+        (long sequence, _) = guest.SubmitRunAction(kind: kind, request: request).ShouldNotBeNull();
         room.Host.SubmitRunAction(kind: kind, request: request).ShouldNotBeNull().status.ShouldBe(
                 expected: "Accepted", customMessage: kind);
-        room.Exchange(sender: 2, guest: guest);
-        guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: loser, customMessage: kind);
+        if (day > 0)
+        {
+            Root(session: host).Camp.Clock.Day.ShouldBe(expected: day, customMessage: kind);
+        }
+
+        room.Exchange(sender: 2, guest: guest, elapsed: elapsed);
+        guest.RunActionFeedback.ShouldBe(expected: (sequence, kind, loser, false), customMessage: kind);
         Phase07PaymentTests.Carried(session: host, survivorId: mine).ShouldBe(expected: hostMoney - price);
         Phase07PaymentTests.Carried(session: host, survivorId: theirs).ShouldBe(expected: guestMoney);
         Sync(room: room, guest: guest, host: host);
@@ -410,8 +417,10 @@ public sealed class Phase07ConvergenceTests
     }
 
     /// <summary>
-    /// Steps the host to 500 ms before dawn, then exchanges 1 000 ms across it: each dawn event is processed once
-    /// and both peers hold the same world.
+    /// Steps the host to 500 ms before dawn and races camp-clear there: the host commits locally on day 1 and the
+    /// guest's request reaches the host in the single 1 000 ms exchange that crosses dawn. That frame answers the
+    /// loser once, charges once and processes each DT-02 dawn event of day 2 exactly once, and both peers hold the
+    /// same world (07-29 1D1-WR-03).
     /// </summary>
     private static void Dawn(Phase06PublicationTests.Room room, FoundationCoordinator guest, FoundationSession host)
     {
@@ -421,39 +430,56 @@ public sealed class Phase07ConvergenceTests
             host.Step(elapsedMilliseconds: step);
         }
 
-        Sync(room: room, guest: guest, host: host);
-        room.Exchange(sender: 2, guest: guest, elapsed: 1000);
+        Contest(room: room, guest: guest, host: host, x: -50_000, price: 15, kind: "camp-clear",
+                request: Phase07ClearingTests.Request(site: "left.clearing.1", price: 15), loser: "OrderInProgress",
+                elapsed: 1000, day: 1);
         RunCamp camp = Root(session: host).Camp;
         camp.Clock.Day.ShouldBe(expected: 2);
-        camp.Clock.Processed.Count(predicate: id => id.StartsWith(value: "dawn.2.",
-                comparisonType: StringComparison.Ordinal)).ShouldBe(expected: camp.Clock.Processed.Length);
+        camp.Clock.Processed.ShouldBe(expected: [.. host.Definitions.Camp.Time.DawnEvents.Select(
+                selector: id => "dawn.2." + id)], ignoreOrder: true);
+        camp.Clock.Processed.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(
+                expected: camp.Clock.Processed.Length);
         camp.Events.Count(predicate: row => row.Kind == RunCamp.EventKind.Dawn).ShouldBe(expected: 1);
-        Sync(room: room, guest: guest, host: host);
         SameWorld(guest: guest, host: host);
     }
 
     /// <summary>
-    /// The guest submits a funded recruit, its survivor dies before the host receives, and the host answers
-    /// AccessLost without a charge.
+    /// The guest submits a funded recruit at the DT-07 price with a free fireside place, so the request would commit
+    /// for a living survivor; its survivor dies before the host receives, and the host answers that request
+    /// AccessLost with no Payment event and every money stack unchanged (07-29 1D1-IN-03).
     /// </summary>
     private static void Lost(Phase06PublicationTests.Room room, FoundationCoordinator guest, FoundationSession host,
             string survivor)
     {
         Phase07ReservesTests.Place(session: host, survivorId: survivor, x: Phase07OrderTests.Relative(session: host,
                 x: 0));
-        Phase07RepairTests.Purse(session: host, amount: 13, owner: survivor);
+        int price = host.Definitions.Camp.Jobs.Recruitment.Price;
+        Phase07RepairTests.Purse(session: host, amount: price, owner: survivor);
         Sync(room: room, guest: guest, host: host);
-        long money = Phase07PaymentTests.Carried(session: host, survivorId: survivor);
-        _ = guest.SubmitRunAction(kind: "camp-recruit", request: JsonSerializer.SerializeToElement(
-                value: new { Price = 13 })).ShouldNotBeNull();
+        RunPopulation.Survivor actor = Root(session: host).Population.Survivors.Single(predicate: row =>
+                Same(left: row.Id, right: survivor));
+        RunCampActions.Eligibilities(root: Root(session: host), actor: actor).Single(predicate: row =>
+                Same(left: row.Kind, right: "camp-recruit")).Status.ShouldBe(expected: RunCamp.Status.Accepted);
+        Phase07PaymentTests.Carried(session: host, survivorId: survivor).ShouldBeGreaterThanOrEqualTo(
+                expected: price);
+        RunInventory.Item[] money = Money(session: host);
+        (long sequence, _) = guest.SubmitRunAction(kind: "camp-recruit", request: JsonSerializer.SerializeToElement(
+                value: new { Price = price })).ShouldNotBeNull();
         Phase07RecruitTests.Kill(session: host, victims: survivor);
         long next = Root(session: host).Camp.NextEventSequence;
         room.Exchange(sender: 2, guest: guest);
-        guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "AccessLost");
+        guest.RunActionFeedback.ShouldBe(expected: (sequence, "camp-recruit", "AccessLost", false));
         Root(session: host).Camp.Events.ShouldNotContain(elementPredicate: row => row.Sequence >= next
                 && row.Kind == RunCamp.EventKind.Payment);
-        ((long)host.Inventory.Items.Where(predicate: item => Same(left: item.DefinitionId, right: "IT-01"))
-                .Sum(selector: item => item.Quantity)).ShouldBeGreaterThanOrEqualTo(expected: money);
+        Money(session: host).Select(selector: item => (item.Id, item.Quantity)).ShouldBe(
+                expected: money.Select(selector: item => (item.Id, item.Quantity)));
+    }
+
+    /// <summary>Lists every IT-01 money stack of the session in ID order.</summary>
+    private static RunInventory.Item[] Money(FoundationSession session)
+    {
+        return [.. session.Inventory.Items.Where(predicate: item => Same(left: item.DefinitionId, right: "IT-01"))
+                .OrderBy(keySelector: item => item.Id)];
     }
 
     /// <summary>Times one host frame: the camp readback plus the roster rebuild with every activity text.</summary>
