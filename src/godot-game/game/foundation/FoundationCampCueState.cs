@@ -103,6 +103,15 @@ internal sealed class FoundationCampCueState
         return Arrange(cues: cues);
     }
 
+    /// <summary>
+    /// Is true while a committed event is fresh: first seen less than <see cref="CueMilliseconds"/> after its At. It
+    /// is the one freshness window of the visual cue and of the camp sound ledger (O-06; K-22, 07-29 1C1-IN-02).
+    /// </summary>
+    internal static bool Fresh(long elapsed, long at)
+    {
+        return elapsed - at < CueMilliseconds;
+    }
+
     /// <summary>Forgets the session, every handled interruption and the started-cue log.</summary>
     internal void Reset()
     {
@@ -356,7 +365,7 @@ internal sealed class FoundationCampCueState
                 or "InterruptedNightfall").OrderBy(keySelector: item => item.Id))
         {
             (long Id, string Kind, long At) key = (item.Id, item.Kind, item.At);
-            bool fresh = elapsed - item.At < CueMilliseconds;
+            bool fresh = Fresh(elapsed: elapsed, at: item.At);
             if (Handle(key: key) && fresh)
             {
                 _ = _eligible.Add(item: key);
@@ -1060,15 +1069,6 @@ internal sealed class FoundationCampCueState
         internal (int X, int Y) Pivot(string component)
         {
             return _pivots.GetValueOrDefault(key: component);
-        }
-
-        /// <summary>Forgets falling clearings, moving animals and seen arrows.</summary>
-        internal void Reset()
-        {
-            _ordered.Clear();
-            _animals.Clear();
-            _arrows.Clear();
-            _arrowOrder.Clear();
         }
 
         private const decimal SubunitsPerArtPixel = 1000m * FoundationSpectator.AuthoredArtScale
