@@ -319,43 +319,47 @@ public sealed class Phase07CampSeamTests
         rows[2].Tier.ShouldBe(expected: 1);
     }
 
-    /// <summary>Malformed clock, territory and structure data each reject atomically.</summary>
+    /// <summary>
+    /// Malformed clock, territory and structure data each reject atomically with their own rule's diagnostic; the
+    /// moved Processed duplicate and misordering reject as CLOCK_PROCESSED (07-26 move record, 07-29 1D1-IN-04).
+    /// </summary>
     [Fact]
     public void CampSeam_MalformedSites_RejectAtomically()
     {
         (FoundationSession session, byte[] baseline) = Seeded(seed: SeedSites);
-        Action<JsonObject>[] edits =
+        (string Problem, Action<JsonObject> Edit)[] edits =
         [
-            root => Section(root: root, name: "Clock")["Day"] = 0,
-            root =>
+            ("CLOCK", root => Section(root: root, name: "Clock")["Day"] = 0),
+            ("CLOCK", root =>
             {
                 Section(root: root, name: "Clock")["PhaseStartedAt"] = 500;
                 Section(root: root, name: "Clock")["PhaseEndsAt"] = 400;
-            },
-            root => Section(root: root, name: "Clock")["PhaseStartedAt"] = 1001,
-            root => Section(root: root, name: "Clock")["Processed"] = new JsonArray("dawn.1.advance-day",
-                    "dawn.1.advance-day"),
-            root => Section(root: root, name: "Clock")["Processed"] = new JsonArray("dawn.1.update-stage",
-                    "dawn.1.advance-day"),
-            root => Structures(root: root).Add(item: Structures(root: root)[0].ShouldNotBeNull().DeepClone()),
-            root => Structure(root: root, index: 0)["LastCompletedTier"] = 4,
-            root => Structure(root: root, index: 2)["LastCompletedTier"] = 0,
-            root => Structure(root: root, index: 0)["Kind"] = 3,
-            root => Structure(root: root, index: 0)["Kind"] = 9,
-            root => Structure(root: root, index: 0)["Side"] = 9,
-            root => WallOrder(root: root)["TargetTier"] = 4,
-            root => WallOrder(root: root)["WorkDone"] = 31,
-            root => WallOrder(root: root)["Contributors"] = new JsonArray("survivor-02", "nobody"),
-            root => WallOrder(root: root)["Contributors"] = new JsonArray("survivor-02", "survivor-02"),
-            root => WallOrder(root: root)["AcceptedAt"] = 1001,
-            root => WallOrder(root: root)["Kind"] = 9,
-            root => Clearing(root: root, index: 0)["Order"] = WallOrder(root: root).DeepClone(),
-            root => Rows(root: root, section: "Territory", name: "Portals").Add(
-                    item: Rows(root: root, section: "Territory", name: "Portals")[0].ShouldNotBeNull().DeepClone()),
+            }),
+            ("CLOCK", root => Section(root: root, name: "Clock")["PhaseStartedAt"] = 1001),
+            ("CLOCK_PROCESSED", root => Section(root: root, name: "Clock")["Processed"] = new JsonArray(
+                    "dawn.1.advance-day", "dawn.1.advance-day")),
+            ("CLOCK_PROCESSED", root => Section(root: root, name: "Clock")["Processed"] = new JsonArray(
+                    "dawn.1.update-stage", "dawn.1.advance-day")),
+            ("STRUCTURE", root => Structures(root: root).Add(item: Structures(root: root)[0].ShouldNotBeNull()
+                    .DeepClone())),
+            ("STRUCTURE", root => Structure(root: root, index: 0)["LastCompletedTier"] = 4),
+            ("STRUCTURE", root => Structure(root: root, index: 2)["LastCompletedTier"] = 0),
+            ("STRUCTURE", root => Structure(root: root, index: 0)["Kind"] = 3),
+            ("STRUCTURE", root => Structure(root: root, index: 0)["Kind"] = 9),
+            ("STRUCTURE", root => Structure(root: root, index: 0)["Side"] = 9),
+            ("ORDER", root => WallOrder(root: root)["TargetTier"] = 4),
+            ("ORDER", root => WallOrder(root: root)["WorkDone"] = 31),
+            ("ORDER", root => WallOrder(root: root)["Contributors"] = new JsonArray("survivor-02", "nobody")),
+            ("ORDER", root => WallOrder(root: root)["Contributors"] = new JsonArray("survivor-02", "survivor-02")),
+            ("ORDER", root => WallOrder(root: root)["AcceptedAt"] = 1001),
+            ("ORDER", root => WallOrder(root: root)["Kind"] = 9),
+            ("CLEARING", root => Clearing(root: root, index: 0)["Order"] = WallOrder(root: root).DeepClone()),
+            ("WORLD_FIXTURE_ID", root => Rows(root: root, section: "Territory", name: "Portals").Add(
+                    item: Rows(root: root, section: "Territory", name: "Portals")[0].ShouldNotBeNull().DeepClone())),
         ];
-        foreach (Action<JsonObject> edit in edits)
+        foreach ((string problem, Action<JsonObject> edit) in edits)
         {
-            RejectEdit(session: session, baseline: baseline, edit: edit);
+            RejectEdit(session: session, baseline: baseline, edit: edit, problem: Problem(code: problem));
         }
     }
 
@@ -456,7 +460,8 @@ public sealed class Phase07CampSeamTests
                 population: 8, populationCap: 100));
     }
 
-    /// <summary>Malformed people, resource and guard data each reject atomically.</summary>
+    /// <summary>Malformed people, resource and guard data each reject atomically with their own rule's diagnostic.
+    /// </summary>
     [Fact]
     public void CampSeam_MalformedPeopleAndResources_RejectAtomically()
     {
@@ -465,35 +470,39 @@ public sealed class Phase07CampSeamTests
             SeedSites(root: root);
             SeedPeople(root: root);
         });
-        Action<JsonObject>[] edits =
+        (string Problem, Action<JsonObject> Edit)[] edits =
         [
-            root => People(root: root, name: "Intents").Add(item: JsonNode.Parse(
-                    json: """{"SurvivorId":"ghost","Direction":0}""")),
-            root => People(root: root, name: "Intents")[0].ShouldNotBeNull()["Direction"] = 2,
-            root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["SurvivorId"] = "ghost",
-            root => People(root: root, name: "Activities")[1].ShouldNotBeNull()["SurvivorId"] = "survivor-02",
-            root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["Kind"] = 99,
-            root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["Cargo"] = new JsonArray(999999),
-            root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["Cargo"] =
-                    new JsonArray(1, 1),
-            root => People(root: root, name: "Reservations")[0].ShouldNotBeNull()["Quantity"] = 1000,
-            root => People(root: root, name: "Reservations")[0].ShouldNotBeNull()["SurvivorId"] = "ghost",
-            root => Section(root: root, name: "People")["NextRecruitOrdinal"] = 8,
-            root => Resource(root: root, name: "Plants").Add(item: Resource(root: root, name: "Plants")[0]
-                    .ShouldNotBeNull().DeepClone()),
-            root => Resource(root: root, name: "Plants")[0].ShouldNotBeNull()["Stock"] = -1,
-            root => Resource(root: root, name: "Animals").Add(item: Resource(root: root, name: "Animals")[0]
-                    .ShouldNotBeNull().DeepClone()),
-            root => Resource(root: root, name: "Animals")[0].ShouldNotBeNull()["Day"] = 2,
-            root => Resource(root: root, name: "Animals")[0].ShouldNotBeNull()["Facing"] = 0,
-            root => Resource(root: root, name: "Animals")[0].ShouldNotBeNull()["Health"] = 0,
-            root => Section(root: root, name: "Resources")["WildlifeDraw"] = 1_000_001L,
-            root => Section(root: root, name: "Resources")["RuntimeContract"] = "other",
-            root => Rows(root: root, section: "Guards", name: "Slots")[0].ShouldNotBeNull()["StructureId"] = "none",
+            ("INTENT", root => People(root: root, name: "Intents").Add(item: JsonNode.Parse(
+                    json: """{"SurvivorId":"ghost","Direction":0}"""))),
+            ("INTENT", root => People(root: root, name: "Intents")[0].ShouldNotBeNull()["Direction"] = 2),
+            ("ACTIVITY", root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["SurvivorId"] = "ghost"),
+            ("ACTIVITY", root => People(root: root, name: "Activities")[1].ShouldNotBeNull()["SurvivorId"] =
+                    "survivor-02"),
+            ("ACTIVITY", root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["Kind"] = 99),
+            ("ACTIVITY", root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["Cargo"] =
+                    new JsonArray(999999)),
+            ("ACTIVITY", root => People(root: root, name: "Activities")[0].ShouldNotBeNull()["Cargo"] =
+                    new JsonArray(1, 1)),
+            ("RESERVATION", root => People(root: root, name: "Reservations")[0].ShouldNotBeNull()["Quantity"] = 1000),
+            ("RESERVATION", root => People(root: root, name: "Reservations")[0].ShouldNotBeNull()["SurvivorId"] =
+                    "ghost"),
+            ("RECRUIT_ORDINAL", root => Section(root: root, name: "People")["NextRecruitOrdinal"] = 8),
+            ("PLANT", root => Resource(root: root, name: "Plants").Add(item: Resource(root: root, name: "Plants")[0]
+                    .ShouldNotBeNull().DeepClone())),
+            ("PLANT", root => Resource(root: root, name: "Plants")[0].ShouldNotBeNull()["Stock"] = -1),
+            ("ANIMAL", root => Resource(root: root, name: "Animals").Add(item: Resource(root: root, name: "Animals")[0]
+                    .ShouldNotBeNull().DeepClone())),
+            ("ANIMAL", root => Resource(root: root, name: "Animals")[0].ShouldNotBeNull()["Day"] = 2),
+            ("ANIMAL", root => Resource(root: root, name: "Animals")[0].ShouldNotBeNull()["Facing"] = 0),
+            ("ANIMAL", root => Resource(root: root, name: "Animals")[0].ShouldNotBeNull()["Health"] = 0),
+            ("WILDLIFE_RANDOM", root => Section(root: root, name: "Resources")["WildlifeDraw"] = 1_000_001L),
+            ("WILDLIFE_RANDOM", root => Section(root: root, name: "Resources")["RuntimeContract"] = "other"),
+            ("GUARD", root => Rows(root: root, section: "Guards", name: "Slots")[0].ShouldNotBeNull()["StructureId"] =
+                    "none"),
         ];
-        foreach (Action<JsonObject> edit in edits)
+        foreach ((string problem, Action<JsonObject> edit) in edits)
         {
-            RejectEdit(session: session, baseline: baseline, edit: edit);
+            RejectEdit(session: session, baseline: baseline, edit: edit, problem: Problem(code: problem));
         }
     }
 
@@ -789,7 +798,13 @@ public sealed class Phase07CampSeamTests
         return restored;
     }
 
-    internal static void RejectEdit(FoundationSession session, byte[] baseline, Action<JsonObject> edit)
+    /// <summary>
+    /// Restores an edited copy of the baseline and asserts an atomic rejection: false, a diagnostic (exactly
+    /// <paramref name="problem"/> when given, so another rule rejecting the same edit fails the test: 07-29
+    /// 1D1-IN-04), the publication instance kept and the capture unchanged.
+    /// </summary>
+    internal static void RejectEdit(FoundationSession session, byte[] baseline, Action<JsonObject> edit,
+            string? problem = null)
     {
         JsonObject changes = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
         edit(obj: changes);
@@ -798,6 +813,11 @@ public sealed class Phase07CampSeamTests
         session.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeFalse(
                 customMessage: changes.ToJsonString());
         error.ShouldNotBeNullOrEmpty();
+        if (problem is not null)
+        {
+            error.ShouldBe(expected: problem, customMessage: changes.ToJsonString());
+        }
+
         Root(session: session).ShouldBeSameAs(expected: before);
         session.CaptureRunSnapshot().ShouldBe(expected: baseline);
     }
@@ -1065,6 +1085,13 @@ public sealed class Phase07CampSeamTests
     }
 
     /// <summary>Rejects the edit atomically like <see cref="RejectEdit"/>, naming the problem it reports.</summary>
+    /// <summary>Spells a restore diagnostic: RUN_ plus a world code, or RUN_SNAPSHOT_CAMP_ plus a camp rule.</summary>
+    private static string Problem(string code)
+    {
+        return code.StartsWith(value: "WORLD_", comparisonType: StringComparison.Ordinal) ? "RUN_" + code
+                : "RUN_SNAPSHOT_CAMP_" + code;
+    }
+
     private static void RejectFor(FoundationSession session, byte[] baseline, string problem,
             Action<JsonObject> edit)
     {

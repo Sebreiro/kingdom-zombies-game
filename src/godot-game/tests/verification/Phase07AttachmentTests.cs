@@ -289,57 +289,30 @@ public sealed class Phase07AttachmentTests
         foreach (string forged in new[] { "main.guard-middle", "main.guard-0", "main.guard-1" })
         {
             Phase07CampSeamTests.RejectEdit(session: session, baseline: baseline, edit: root =>
-                    LeftArrow(root: root)["SourceId"] = forged);
+                    LeftArrow(root: root)["SourceId"] = forged, problem: "RUN_SNAPSHOT_ARROW");
         }
 
         Phase07GuardTests.Accept(session: session, baseline: baseline, edit: root =>
                 LeftArrow(root: root)["SourceId"] = Right);
     }
 
-    /// <summary>E152: a lethal hit on the main raced with another attack converges on no attachments.</summary>
+    /// <summary>
+    /// E152: a lethal hit on the main raced with another attack converges on no attachments. Six threaded rounds race
+    /// the second archer's attack with the host step; two deterministic rounds then run each host order (attack then
+    /// step, step then attack), so both orders are proven (07-29 1D1-IN-02).
+    /// </summary>
     [Fact]
     public async Task Phase07_E152_ConcurrentMainDestructionConverges()
     {
         var orders = new HashSet<bool>();
         for (int round = 0; round < 6; round++)
         {
-            FoundationSession session = Phase07OrderTests.Plain(contactX: 200_000);
-            Building(session: session, tier: 3, health: 1);
-            Phase07GuardTests.Hostile(session: session, id: "archer-1", contactX: MainX - 20_000, bow: true);
-            Phase07GuardTests.Hostile(session: session, id: "archer-2", contactX: MainX + 20_000, bow: true);
-            session.Step(elapsedMilliseconds: 10);
-            Phase07GuardTests.Slots(session: session).Length.ShouldBe(expected: 2);
-            session.AttackUncontrolled(survivorId: "archer-1", sequence: 1, aim: new RunCombat.Aim(x: (double)MainX,
-                    y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
-            Task<RunCombat.Outcome> strike = Task.Run(function: () => session.AttackUncontrolled(
-                    survivorId: "archer-2", sequence: 1, aim: new RunCombat.Aim(x: (double)MainX, y: 0)),
-                    cancellationToken: TestContext.Current.CancellationToken);
-            var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
-                    cancellationToken: TestContext.Current.CancellationToken);
-            await Task.WhenAll(strike, step);
-            RunCombat.Outcome outcome = await strike;
-            outcome.Status.ShouldBe(expected: RunCombat.Status.Accepted);
-            var impacts = Phase07GuardTests.Impacts(session: session).ToList();
-            var launched = Phase07GuardTests.Arrows(session: session).ToList();
-            _ = orders.Add(item: launched.Single(predicate: arrow => arrow.Id == outcome.ArrowId).LaunchedAt == 10);
-            for (int resolve = 0; resolve < 3; resolve++)
-            {
-                Phase07GuardTests.Slots(session: session).ShouldBeEmpty();
-                session.Step(elapsedMilliseconds: 1000);
-                impacts.AddRange(collection: Phase07GuardTests.Impacts(session: session));
-                launched.AddRange(collection: Phase07GuardTests.Arrows(session: session));
-            }
-
-            impacts.Count(predicate: impact => impact.Kind == RunProjectiles.Kind.Defense).ShouldBe(expected: 1);
-            launched.Where(predicate: arrow => arrow.SourceKind == RunDamage.SourceKind.Structure)
-                    .All(predicate: arrow => arrow.LaunchedAt <= 10).ShouldBeTrue();
-            RunWorld.Defense main = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId)
-                    .ShouldNotBeNull();
-            (main.Living, main.Health).ShouldBe(expected: (false, 0m));
-            Phase07GuardTests.Slots(session: session).ShouldBeEmpty();
+            _ = orders.Add(item: await DestructionRound(strikeFirst: null));
         }
 
         orders.ShouldNotBeEmpty();
+        (await DestructionRound(strikeFirst: true), await DestructionRound(strikeFirst: false)).ShouldBe(
+                expected: (true, false));
     }
 
     internal const string Left = "main.guard-left";
@@ -360,6 +333,71 @@ public sealed class Phase07AttachmentTests
             Phase07OrderTests.Body(root: root, id: RunCampSites.MainId, x: MainX, completed: true, wall: false,
                     health: health ?? maximum, maximum: maximum);
         });
+    }
+
+    /// <summary>
+    /// Runs one E152 round on a tier-3 main building at 1 health with two archers: the first archer's lethal arrow is
+    /// in flight, then the second archer's attack and a 1 000 ms host step run raced on threads (null) or in a fixed
+    /// host order; exactly one Defense impact lands, the main ends dead at 0 with no attachment slots, and no guard
+    /// arrow launches after it. Returns whether the second attack committed before the step.
+    /// </summary>
+    private static async Task<bool> DestructionRound(bool? strikeFirst)
+    {
+        FoundationSession session = Phase07OrderTests.Plain(contactX: 200_000);
+        Building(session: session, tier: 3, health: 1);
+        Phase07GuardTests.Hostile(session: session, id: "archer-1", contactX: MainX - 20_000, bow: true);
+        Phase07GuardTests.Hostile(session: session, id: "archer-2", contactX: MainX + 20_000, bow: true);
+        session.Step(elapsedMilliseconds: 10);
+        Phase07GuardTests.Slots(session: session).Length.ShouldBe(expected: 2);
+        session.AttackUncontrolled(survivorId: "archer-1", sequence: 1, aim: new RunCombat.Aim(x: (double)MainX,
+                y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        RunCombat.Outcome outcome;
+        if (strikeFirst is null)
+        {
+            Task<RunCombat.Outcome> strike = Task.Run(function: () => Strike(session: session),
+                    cancellationToken: TestContext.Current.CancellationToken);
+            var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
+                    cancellationToken: TestContext.Current.CancellationToken);
+            await Task.WhenAll(strike, step);
+            outcome = await strike;
+        }
+        else if (strikeFirst.Value)
+        {
+            outcome = Strike(session: session);
+            session.Step(elapsedMilliseconds: 1000);
+        }
+        else
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            outcome = Strike(session: session);
+        }
+
+        outcome.Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        var impacts = Phase07GuardTests.Impacts(session: session).ToList();
+        var launched = Phase07GuardTests.Arrows(session: session).ToList();
+        bool first = launched.Single(predicate: arrow => arrow.Id == outcome.ArrowId).LaunchedAt == 10;
+        for (int resolve = 0; resolve < 3; resolve++)
+        {
+            Phase07GuardTests.Slots(session: session).ShouldBeEmpty();
+            session.Step(elapsedMilliseconds: 1000);
+            impacts.AddRange(collection: Phase07GuardTests.Impacts(session: session));
+            launched.AddRange(collection: Phase07GuardTests.Arrows(session: session));
+        }
+
+        impacts.Count(predicate: impact => impact.Kind == RunProjectiles.Kind.Defense).ShouldBe(expected: 1);
+        launched.Where(predicate: arrow => arrow.SourceKind == RunDamage.SourceKind.Structure)
+                .All(predicate: arrow => arrow.LaunchedAt <= 10).ShouldBeTrue();
+        RunWorld.Defense main = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId)
+                .ShouldNotBeNull();
+        (main.Living, main.Health).ShouldBe(expected: (false, 0m));
+        Phase07GuardTests.Slots(session: session).ShouldBeEmpty();
+        return first;
+    }
+
+    private static RunCombat.Outcome Strike(FoundationSession session)
+    {
+        return session.AttackUncontrolled(survivorId: "archer-2", sequence: 1,
+                aim: new RunCombat.Aim(x: (double)MainX, y: 0));
     }
 
     private static FoundationSession Upgrading(decimal done)

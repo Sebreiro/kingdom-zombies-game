@@ -512,48 +512,22 @@ public sealed class Phase07GuardTests
         Items(session: session).ShouldBe(expected: items);
     }
 
-    /// <summary>E145: a raced player shot and tower step commit in one host order and resolve once.</summary>
+    /// <summary>
+    /// E145: a raced player shot and tower step commit in one host order and resolve once. Six threaded rounds race
+    /// them; two deterministic rounds then run each host order (shot then step, step then shot), so both orders are
+    /// proven whichever order the threads take (07-29 1D1-IN-02).
+    /// </summary>
     [Fact]
     public async Task Phase07_E145_ConcurrentShotsResolveOnce()
     {
         var orders = new System.Collections.Generic.HashSet<bool>();
         for (int round = 0; round < 6; round++)
         {
-            FoundationSession session = Phase07OrderTests.Plain();
-            _ = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
-            _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", quantity: 3);
-            Tower(session: session, id: TowerId, x: TowerX, tier: 1);
-            Phase07SafetyTests.Seed(session: session, edit: root => SeedSlot(root: root, readyAt: 0));
-            Hostile(session: session, id: "hostile-a", contactX: -30_000);
-            Task<RunCombat.Outcome> shot = Task.Run(function: () => session.Attack(
-                    controller: Phase06MeleeTests.Control(), sequence: 1,
-                    aim: new RunCombat.Aim(x: -30_000, y: 0)));
-            var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
-                    cancellationToken: TestContext.Current.CancellationToken);
-            await Task.WhenAll(shot, step);
-            RunCombat.Outcome outcome = await shot;
-            outcome.Status.ShouldBe(expected: RunCombat.Status.Accepted);
-            long player = outcome.ArrowId.ShouldNotBeNull();
-            _ = orders.Add(item: player == 1);
-            Root(session: session).Combat.LastArrowId.ShouldBe(expected: 2);
-            Slots(session: session).ShouldHaveSingleItem().ReadyAt.ShouldBe(expected: 2400);
-            var impacts = Impacts(session: session).ToList();
-            for (int resolve = 0; resolve < 4; resolve++)
-            {
-                session.Step(elapsedMilliseconds: 1000);
-                impacts.AddRange(collection: Impacts(session: session));
-            }
-
-            impacts.Select(selector: impact => impact.ArrowId).ShouldBeUnique();
-            impacts.Any(predicate: impact => impact.ArrowId == player).ShouldBeTrue();
-            decimal applied = impacts.Where(predicate: impact => impact.Kind == RunProjectiles.Kind.Survivor)
-                    .Sum(selector: impact => impact.Hit.ShouldNotBeNull().Damage);
-            Health(session: session, id: "hostile-a").ShouldBe(expected: Math.Max(val1: 0, val2: 100 - applied));
-            Root(session: session).Combat.FatalHits.Length.ShouldBeLessThanOrEqualTo(expected: 1);
-            Root(session: session).Loot.Deaths.Count.ShouldBeLessThanOrEqualTo(expected: 1);
+            _ = orders.Add(item: await ShotRound(shotFirst: null));
         }
 
         orders.ShouldNotBeEmpty();
+        (await ShotRound(shotFirst: true), await ShotRound(shotFirst: false)).ShouldBe(expected: (true, false));
         FoundationSession pair = Phase07OrderTests.Plain();
         Tower(session: pair, id: TowerId, x: TowerX, tier: 1);
         Tower(session: pair, id: "left.tower.2", x: -41_000, tier: 1);
@@ -922,6 +896,66 @@ public sealed class Phase07GuardTests
     internal static string Digit(int value)
     {
         return value.ToString(provider: System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Runs one E145 round: the player's shot and a 1 000 ms host step, raced on threads (null) or in a fixed host
+    /// order; the shot is accepted, both arrows are numbered once, the tower slot reloads once and every impact
+    /// resolves once. Returns whether the player's arrow committed first.
+    /// </summary>
+    private static async Task<bool> ShotRound(bool? shotFirst)
+    {
+        FoundationSession session = Phase07OrderTests.Plain();
+        _ = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
+        _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", quantity: 3);
+        Tower(session: session, id: TowerId, x: TowerX, tier: 1);
+        Phase07SafetyTests.Seed(session: session, edit: root => SeedSlot(root: root, readyAt: 0));
+        Hostile(session: session, id: "hostile-a", contactX: -30_000);
+        RunCombat.Outcome outcome;
+        if (shotFirst is null)
+        {
+            Task<RunCombat.Outcome> shot = Task.Run(function: () => Shoot(session: session));
+            var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
+                    cancellationToken: TestContext.Current.CancellationToken);
+            await Task.WhenAll(shot, step);
+            outcome = await shot;
+        }
+        else if (shotFirst.Value)
+        {
+            outcome = Shoot(session: session);
+            session.Step(elapsedMilliseconds: 1000);
+        }
+        else
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            outcome = Shoot(session: session);
+        }
+
+        outcome.Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        long player = outcome.ArrowId.ShouldNotBeNull();
+        Root(session: session).Combat.LastArrowId.ShouldBe(expected: 2);
+        Slots(session: session).ShouldHaveSingleItem().ReadyAt.ShouldBe(expected: 2400);
+        var impacts = Impacts(session: session).ToList();
+        for (int resolve = 0; resolve < 4; resolve++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            impacts.AddRange(collection: Impacts(session: session));
+        }
+
+        impacts.Select(selector: impact => impact.ArrowId).ShouldBeUnique();
+        impacts.Any(predicate: impact => impact.ArrowId == player).ShouldBeTrue();
+        decimal applied = impacts.Where(predicate: impact => impact.Kind == RunProjectiles.Kind.Survivor)
+                .Sum(selector: impact => impact.Hit.ShouldNotBeNull().Damage);
+        Health(session: session, id: "hostile-a").ShouldBe(expected: Math.Max(val1: 0, val2: 100 - applied));
+        Root(session: session).Combat.FatalHits.Length.ShouldBeLessThanOrEqualTo(expected: 1);
+        Root(session: session).Loot.Deaths.Count.ShouldBeLessThanOrEqualTo(expected: 1);
+        return player == 1;
+    }
+
+    private static RunCombat.Outcome Shoot(FoundationSession session)
+    {
+        return session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1,
+                aim: new RunCombat.Aim(x: -30_000, y: 0));
     }
 
     private static void Crew(FoundationSession session, JsonObject root)
