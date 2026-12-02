@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 using Godot;
 using KingdomZombies.Proofs;
 
@@ -23,6 +25,7 @@ internal sealed class FoundationAppearance : IDisposable
         _arrows.Clear();
         _root.GetParent().RemoveChild(node: _root);
         _root.QueueFree();
+        _camp.Dispose();
         _assets.Dispose();
     }
 
@@ -33,10 +36,17 @@ internal sealed class FoundationAppearance : IDisposable
         _assets = new FoundationAppearanceAssets(gateway: gateway);
         _root = new Node2D { Name = "RunAppearance", ZIndex = 1, Visible = false };
         world.AddChild(node: _root);
+        _camp = new FoundationCampWorld(world: world, gateway: gateway, assets: _assets);
     }
 
     internal FoundationEquipmentProjection.Frame? Frame => _cursor.Current;
     internal string? RetiredLocal { get; set; }
+
+    /// <summary>Gets the camp produced-art catalog once camp rows were projected, otherwise null.</summary>
+    internal FoundationCampCueState.Art? Art => _campSeen ? _assets.CampArt() : null;
+
+    /// <summary>Gets the drawn camp art (<c>{id}:{partKey}</c>) once camp rows were projected, or null.</summary>
+    internal IReadOnlyList<string>? CampArt => _campSeen ? _camp.Drawn : null;
 
     /// <summary>Applies current state and leaves a network poll between new subject compositions.</summary>
     internal void Project(FoundationRunReadback readback, string? local, (double x, double y)? aim)
@@ -45,7 +55,16 @@ internal sealed class FoundationAppearance : IDisposable
         if (readback.World is { } world)
         {
             _ = _cursor.Install(revision: readback.Roster.Revision, world: world);
+            _works.Clear();
+            if (world.TryGetProperty(propertyName: "Sites", value: out JsonElement sites)
+                    && sites.ValueKind is JsonValueKind.Array)
+            {
+                _campSeen = true;
+                _camp.Project(world: world, elapsed: world.GetProperty(propertyName: "Elapsed").GetInt64());
+                Works(world: world);
+            }
         }
+
         if (_cursor.Current is not { } frame)
         {
             return;
@@ -70,6 +89,31 @@ internal sealed class FoundationAppearance : IDisposable
     private readonly Dictionary<string, FoundationActorArt> _actors = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, FoundationActorArt> _corpses = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<long, Sprite2D> _arrows = [];
+    private readonly Dictionary<string, string> _works = new(comparer: StringComparer.Ordinal);
+    private readonly FoundationCampWorld _camp;
+    private bool _campSeen;
+
+    /// <summary>Chooses each actor's work-special action (AN-11 to AN-13); malformed rows pose none.</summary>
+    private void Works(JsonElement world)
+    {
+        try
+        {
+            FoundationCampCueState.Art art = _assets.CampArt();
+            foreach (JsonElement actor in world.GetProperty(propertyName: "Actors").EnumerateArray())
+            {
+                string id = actor.GetProperty(propertyName: "Id").GetString() ?? "";
+                if (FoundationCampCueState.WorkAction(world: world, survivorId: id, art: art) is { } action)
+                {
+                    _works[id] = action;
+                }
+            }
+        }
+        catch (Exception error) when (error is InvalidDataException or KeyNotFoundException
+                or InvalidOperationException)
+        {
+            _works.Clear();
+        }
+    }
 
     private void ProjectActors(Dictionary<string, FoundationActorArt> art,
             IEnumerable<FoundationEquipmentProjection.Subject> expected, FoundationEquipmentProjection.Frame frame,
@@ -102,7 +146,8 @@ internal sealed class FoundationAppearance : IDisposable
             }
 
             visual.Apply(subject: subject, elapsed: frame.Elapsed, at: Point(frame: frame, position: subject.At),
-                    cursor: StringComparer.Ordinal.Equals(x: subject.Id, y: local) ? aim : null);
+                    cursor: StringComparer.Ordinal.Equals(x: subject.Id, y: local) ? aim : null,
+                    work: _works.GetValueOrDefault(key: subject.Id));
         }
 
         foreach (string id in art.Keys.Where(predicate: id => !present.Contains(item: id)).ToArray())

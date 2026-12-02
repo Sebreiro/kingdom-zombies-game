@@ -335,7 +335,9 @@ internal static class EngineAccessPolicy
         "src/godot-game/game/foundation/FoundationActorArt.cs|KingdomZombies.Foundation.FoundationAc"
                 + "torArt|FoundationActorArt(Node2D,MainThreadGateway,FoundationAppearanceAssets,string,bool)",
         "src/godot-game/game/foundation/FoundationActorArt.cs|KingdomZombies.Foundation.FoundationAc"
-                + "torArt|Apply(Subject,long,Vector2,(double x, double y)?)",
+                + "torArt|Apply(Subject,long,Vector2,(double x, double y)?,string?)",
+        "src/godot-game/game/foundation/FoundationActorArt.cs|KingdomZombies.Foundation.FoundationAc"
+                + "torArt|Tool(string?,double,int)",
         "src/godot-game/game/foundation/FoundationAppearance.cs|KingdomZombies.Foundation.Foundation"
                 + "Appearance|Dispose()",
         "src/godot-game/game/foundation/FoundationAppearance.cs|KingdomZombies.Foundation.Foundation"
@@ -355,6 +357,43 @@ internal static class EngineAccessPolicy
                 + "dationAppearanceAssets|Read(string)",
         "src/godot-game/game/foundation/FoundationAppearanceAssets.cs|KingdomZombies.Foundation.Foun"
                 + "dationAppearanceAssets|SpriteTexture(JsonElement,string,string,string,string)",
+        "src/godot-game/game/foundation/FoundationAppearanceAssets.cs|KingdomZombies.Foundation.Foun"
+                + "dationAppearanceAssets|Part(string,string)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Dispose()",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|FoundationCampWorld(Node2D,MainThreadGateway,FoundationAppearanceAssets)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Project(JsonElement,long)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectSite(Site,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectClearing(Site,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|DrawTree(Node2D,Art,Tree,bool,bool,double)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectPlant(JsonElement,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectPortal(JsonElement,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectAnimal(JsonElement,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectCarcass(JsonElement,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectGuard(JsonElement,Art,Scene,ImmutableArray<Site>,"
+                + "ImmutableArray<(long Id, decimal X)>,Dictionary<string, decimal>)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|DrawNodes(Node2D,Art,ImmutableArray<string>)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|DrawCommon(Node2D,Sprite)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Group(string,string)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Place(string,Vector2)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Sprite(Node2D,AtlasTexture,Vector2,int)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Prune()",
         "src/godot-game/game/foundation/FoundationCampCopy.Load.cs|KingdomZombies.Foundation."
                 + "FoundationCampCopy|Load(MainThreadGateway)",
         "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
