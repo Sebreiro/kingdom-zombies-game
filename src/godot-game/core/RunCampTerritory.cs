@@ -266,33 +266,27 @@ internal static class RunCampTerritory
 
     /// <summary>
     /// Builds the public clearing rows in ordinal ID order: Kind Clearing, State Completed or Unbuilt, the order
-    /// fields and counted workers while ordered, and the waiting reason of an ordered clearing nobody works (D-18).
+    /// fields and counted workers while ordered, and the waiting reason of an ordered clearing nobody works, which
+    /// comes from the single site waiting rule <see cref="RunCampDuty.Build.Waiting"/> (D-18).
     /// </summary>
     internal static ImmutableArray<RunCampSites.Row> ClearingRows(FoundationSession.RunPublication root)
     {
         return [.. root.Camp.Territory.Clearings.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
-                .Select(selector: item => new RunCampSites.Row(id: item.Id, kind: RunCampSites.SiteKind.Clearing,
-                        side: item.Side, x: item.X, tier: 0,
-                        state: item.Cleared ? RunCampSites.SiteState.Completed : RunCampSites.SiteState.Unbuilt,
-                        health: null, maximum: null, order: item.Order?.Kind, orderTier: item.Order?.TargetTier,
-                        workDone: item.Order?.WorkDone, workTotal: item.Order?.WorkTotal,
-                        workers: item.Order?.Contributors.Length ?? 0,
-                        waiting: Waiting(root: root, clearing: item)))];
+                .Select(selector: item => ClearingRow(clearing: item, waiting: RunCampDuty.Build.Waiting(root: root,
+                        row: ClearingRow(clearing: item, waiting: null))))];
     }
 
     /// <summary>
-    /// Gets why an ordered clearing waits: null without an order or with a counted worker, otherwise the safety
-    /// refusal of the route from the main building (Night, Route or Danger), otherwise Worker.
+    /// Builds one public clearing row with the given waiting reason.
     /// </summary>
-    private static RunCampSites.Waiting? Waiting(FoundationSession.RunPublication root, Clearing clearing)
+    private static RunCampSites.Row ClearingRow(Clearing clearing, RunCampSites.Waiting? waiting)
     {
-        if (clearing.Order is not { } order || !order.Contributors.IsEmpty)
-        {
-            return null;
-        }
-
-        return RunCampSafety.Permit(camp: root.Camp, world: root.World, fromX: root.World.MainBuilding.X,
-                toX: clearing.X) ?? RunCampSites.Waiting.Worker;
+        return new RunCampSites.Row(id: clearing.Id, kind: RunCampSites.SiteKind.Clearing, side: clearing.Side,
+                x: clearing.X, tier: 0,
+                state: clearing.Cleared ? RunCampSites.SiteState.Completed : RunCampSites.SiteState.Unbuilt,
+                health: null, maximum: null, order: clearing.Order?.Kind, orderTier: clearing.Order?.TargetTier,
+                workDone: clearing.Order?.WorkDone, workTotal: clearing.Order?.WorkTotal,
+                workers: clearing.Order?.Contributors.Length ?? 0, waiting: waiting);
     }
 
     /// <summary>

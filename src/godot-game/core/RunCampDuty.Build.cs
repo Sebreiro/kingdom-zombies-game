@@ -178,9 +178,10 @@ internal static partial class RunCampDuty
         }
 
         /// <summary>
-        /// Gets why a public structure row's paid order waits (D-18): null without an order, when destroyed or with a
+        /// Gets why a public site row's paid order waits (D-18): null without an order, when destroyed or with a
         /// counted worker; otherwise the safety refusal of the route from the main building (Night, Route or Danger),
-        /// otherwise Worker. It reads only public facts and is never stored.
+        /// otherwise Worker. It is the single site waiting rule for structure and clearing rows, reads only public
+        /// facts and is never stored.
         /// </summary>
         internal static RunCampSites.Waiting? Waiting(FoundationSession.RunPublication root, RunCampSites.Row row)
         {
