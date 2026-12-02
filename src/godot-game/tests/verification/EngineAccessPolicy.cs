@@ -414,6 +414,32 @@ internal static class EngineAccessPolicy
                 + "FoundationCampAudio|Reap()",
         "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
                 + "FoundationCampAudio|Stop(long)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|ObserveWork(FoundationRunReadback?,string?,Node)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Interface(ImmutableArray<string>,Node)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Dispose()",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Observe(FoundationRunReadback?,Node2D?,string?,Art?,double)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Hide()",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Reset()",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Layer()",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Controls(Control,Cue)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Apply(Entry,Cue)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Text(Control,string)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Fill(Control,string,string)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Place(Control,int,int,int)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Remove(string)",
         "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
                 + "FoundationCampLayout|Bounds(Control)",
         "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."

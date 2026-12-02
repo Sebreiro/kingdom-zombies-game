@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using Godot;
 using KingdomZombies.Proofs;
 
@@ -42,9 +44,16 @@ internal sealed partial class FoundationCampAudio : IDisposable
         }
 
         var streams = new Dictionary<string, AudioStreamWav>(comparer: StringComparer.Ordinal);
+        var samples = new Dictionary<string, Sample>(dictionary: BoundSamples(catalog: catalog, packs: packs),
+                comparer: StringComparer.Ordinal);
+        foreach (KeyValuePair<string, Sample> trigger in TriggerSamples(catalog: catalog, packs: packs))
+        {
+            _ = samples.TryAdd(key: trigger.Key, value: trigger.Value);
+        }
+
         try
         {
-            foreach (KeyValuePair<string, Sample> bound in BoundSamples(catalog: catalog, packs: packs))
+            foreach (KeyValuePair<string, Sample> bound in samples)
             {
                 Bank? bank = null;
                 foreach (Pack pack in packs)
@@ -66,7 +75,8 @@ internal sealed partial class FoundationCampAudio : IDisposable
             throw;
         }
 
-        return new FoundationCampAudio(gateway: gateway, catalog: catalog, streams: streams);
+        return new FoundationCampAudio(gateway: gateway, catalog: catalog, streams: streams,
+                seed: (int)(Time.GetTicksUsec() % int.MaxValue));
     }
 
     /// <summary>Plays each newly committed camp event once; finished players are freed every frame.</summary>
@@ -81,7 +91,46 @@ internal sealed partial class FoundationCampAudio : IDisposable
 
         foreach (Play play in _ledger.Take(world: world, sessionId: readback.Roster.SessionId))
         {
+            Start(play: Chosen(play: play), parent: parent);
+        }
+    }
+
+    /// <summary>Plays the readback's committed work progress (07-25 interpretation 3) through the one player.</summary>
+    internal void ObserveWork(FoundationRunReadback? readback, string? local, Node parent)
+    {
+        _gateway.RequireThread();
+        if (readback?.World is not { } world)
+        {
+            return;
+        }
+
+        foreach (Play play in _progress.Take(world: world, sessionId: readback.Roster.SessionId, local: local,
+                variant: Pick))
+        {
             Start(play: play, parent: parent);
+        }
+    }
+
+    /// <summary>
+    /// Plays one interface request per key (AU-25, AU-26) within its route cooldown, with EventId 0 and Kind
+    /// Interface. Multi-variant routes never repeat their last variant.
+    /// </summary>
+    internal void Interface(ImmutableArray<string> keys, Node parent)
+    {
+        _gateway.RequireThread();
+        long now = (long)Time.GetTicksMsec();
+        foreach (string key in keys)
+        {
+            Route route = _catalog.Routes[CueOf(key: key).RouteId];
+            if (_interfaceAt.TryGetValue(key: route.Id, value: out long last)
+                    && now - last < route.CooldownMilliseconds)
+            {
+                continue;
+            }
+
+            _interfaceAt[route.Id] = now;
+            Start(play: new Play(eventId: 0, kind: "Interface", at: now, cueKey: key, routeId: route.Id,
+                    sampleId: Pick(routeId: route.Id, units: 0), priority: route.Priority), parent: parent);
         }
     }
 
@@ -95,6 +144,9 @@ internal sealed partial class FoundationCampAudio : IDisposable
         }
 
         _ledger.Reset();
+        _progress.Reset();
+        _lastVariant.Clear();
+        _interfaceAt.Clear();
         _played.Clear();
     }
 
@@ -102,17 +154,59 @@ internal sealed partial class FoundationCampAudio : IDisposable
     private readonly Catalog _catalog;
     private readonly Dictionary<string, AudioStreamWav> _streams;
     private readonly Ledger _ledger;
+    private readonly Progress _progress;
+    private readonly Random _random;
+    private readonly Dictionary<string, string> _lastVariant = new(comparer: StringComparer.Ordinal);
+    private readonly Dictionary<string, long> _interfaceAt = new(comparer: StringComparer.Ordinal);
     private readonly List<Active> _active = [];
     private readonly List<string> _played = [];
     private Node? _container;
     private long _serial;
 
-    private FoundationCampAudio(MainThreadGateway gateway, Catalog catalog, Dictionary<string, AudioStreamWav> streams)
+    private FoundationCampAudio(MainThreadGateway gateway, Catalog catalog, Dictionary<string, AudioStreamWav> streams,
+            int seed)
     {
         _gateway = gateway;
         _catalog = catalog;
         _streams = streams;
         _ledger = new Ledger(routes: catalog.Routes);
+        _progress = new Progress(routes: catalog.Routes);
+        _random = new Random(Seed: seed);
+    }
+
+    /// <summary>Finds the one pack sample of every variant of every 07-25 trigger route.</summary>
+    private static Dictionary<string, Sample> TriggerSamples(Catalog catalog, IEnumerable<Pack> packs)
+    {
+        Sample[] all = [.. packs.SelectMany(selector: pack => pack.Samples)];
+        var samples = new Dictionary<string, Sample>(comparer: StringComparer.Ordinal);
+        foreach (string variant in TriggerKeys.SelectMany(selector: key => catalog.Routes[CueOf(key: key).RouteId]
+                .Variants))
+        {
+            Sample[] matches = [.. all.Where(predicate: sample => StringComparer.Ordinal.Equals(x: sample.Id,
+                    y: variant))];
+            samples[variant] = matches.Length == 1 ? matches[0] : throw Fail(code: "CAMP_AUDIO_VARIANT",
+                    detail: variant);
+        }
+
+        return samples;
+    }
+
+    /// <summary>Re-picks a multi-variant ledger play's sample (uniform-random-avoid-immediate-repeat).</summary>
+    private Play Chosen(Play play)
+    {
+        return _catalog.Routes[play.RouteId].Variants.Length > 1 ? new Play(eventId: play.EventId, kind: play.Kind,
+                at: play.At, cueKey: play.CueKey, routeId: play.RouteId,
+                sampleId: Pick(routeId: play.RouteId, units: 0), priority: play.Priority) : play;
+    }
+
+    /// <summary>Picks a route's sample with the presentation-only random stream; it never touches host state.</summary>
+    private string Pick(string routeId, int units)
+    {
+        _ = units;
+        string sample = Variant(route: _catalog.Routes[routeId], previous: _lastVariant.GetValueOrDefault(key: routeId),
+                draw: _random.Next());
+        _lastVariant[routeId] = sample;
+        return sample;
     }
 
     private static byte[] ReadDocument(MainThreadGateway gateway, string path)
