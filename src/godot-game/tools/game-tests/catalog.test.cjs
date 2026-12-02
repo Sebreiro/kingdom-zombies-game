@@ -494,13 +494,18 @@ test('Phase07Catalog_Requirements_CoverAllTwentyTwo', () => {
 test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {
   const catalog = loadCatalog(root);
   for (const row of phase07(catalog)) delete row.phaseEnd;
-  const stored = ids(phase07(catalog));
+  // Every required phase07 row; the planned owner-11 four-player variants (07-28) are never selected.
+  const stored = ids(phase07(catalog).filter(row => row.status === 'required'));
+  const planned = ids(phase07(catalog).filter(row => row.status === 'planned'));
+  assert(planned.every(id => id.endsWith('.four-player')), planned.join());
   const hub = ids(catalog.cases.filter(row => row.group === 'phase07.inspection'));
   assert.equal(hub.length, 6);
   const pick = changes => select(catalog, {mode: 'phase-end', value: 8, changes}).selected;
   const procedure = pick([phase07Procedure]);
   const chosen = procedure.filter(row => row.tags.includes('phase07'));
   assert.deepEqual(ids(chosen), stored);
+  const omitted = select(catalog, {mode: 'phase-end', value: 8, changes: [phase07Procedure]}).omitted;
+  assert(planned.every(id => omitted.some(row => row.id === id && row.status === 'planned')), 'variants stay planned');
   assert(chosen.every(row => row.reason === 'affected by phase07'), chosen.map(row => row.reason).join());
   assert(!procedure.some(row => hub.includes(row.id)));
   assert(procedure.filter(row => row.id.startsWith('phase06.')).every(row => row.reason === 'phase baseline'));

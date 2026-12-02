@@ -2034,6 +2034,303 @@
         "ordinary process terminal records"
       ],
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "phase07.lan.purchase",
+      "adapter": "scenario",
+      "group": "phase07.lan",
+      "runGroup": "phase07.lan",
+      "order": 1,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Recruit from a guest and see the host fireside overflow after it leaves",
+      "requirements": [
+        "NPC-01",
+        "NPC-02",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-10",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "A guest purchase charged to the wrong player, counts that diverge between windows, or private camp state in the public world would break shared camp play.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "setup": "Host the camp fixture and join one guest by address.",
+      "actions": [
+        "The guest reads its main-building hint and presses E; each peer, focused in turn, withdraws one stack on its own Stash tab; the guest buys a recruit on People.",
+        "The host presses E, opens People and buys recruits until Buy recruit is disabled; the guest returns to the menu through the Escape order."
+      ],
+      "expected": "The guest hint fits 97 px; the guest pays 12 once and the host nothing; both rosters and headers agree and converge with no private member in public frames; both show the fireside reason when full; after the guest leaves the host shows the fireside overflow with its survivor unassigned and Population unchanged; one recruit cue entry per recruit on each live peer.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "phase07.lan.sales",
+      "adapter": "scenario",
+      "group": "phase07.lan",
+      "runGroup": "phase07.lan",
+      "order": 2,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Clamp a live food quote and contest one Sell on two windows",
+      "requirements": [
+        "ECON-01",
+        "ECON-02"
+      ],
+      "sourceIds": [
+        "A-28",
+        "A-29"
+      ],
+      "importance": "High",
+      "rationale": "A quote that does not follow the shared stash, or a contested sale paid twice or to carried money, would corrupt the shared economy.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "setup": "Host the camp fixture and join one guest by address.",
+      "actions": [
+        "Both press E, open Food sales and select meat; the guest activates Max; the host types 3 and sells.",
+        "Both activate Max; the host and guest Sell clicks are sent back to back from the same resting draws."
+      ],
+      "expected": "The guest quantity falls from 10 to 7 with the clamped notice and no guest input; exactly one contested sale applies with one proceeds cue per peer; a sent loser gets the stale notice and one AU-25 entry, an unsent one shows stock 0 with Sell disabled; carried totals stay and stash money rises by ten times the meat price; peers converge.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "phase07.lan.sites",
+      "adapter": "scenario",
+      "group": "phase07.lan",
+      "runGroup": "phase07.lan",
+      "order": 3,
+      "owner": 7,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Contest one wall order on two windows and share its work progress",
+      "requirements": [
+        "BUILD-02",
+        "BUILD-03",
+        "NPC-07",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-20",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "Two paid orders for one site, a charged loser, or work progress that differs between windows would drain money and confuse construction.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "setup": "Host the camp-works fixture and join one guest by address.",
+      "actions": [
+        "Each peer withdraws one stack; each, focused in turn, walks into left.wall.1 reach and the guest reads its hint; both press E.",
+        "Order_camp-build is clicked on the host and the guest back to back from the same resting draws; both press Escape; the host steps until the wall completes."
+      ],
+      "expected": "The guest site hint fits 97 px and both panels stay in the right dock with the action row uncovered; one OrderAccepted and one payment of 20 on the winner only; a sent loser gets an order-blocked or in-progress denial and one AU-25 entry, an unsent one sees the order in progress; both peers converge on health, work and workers and show the work bar within 20 u; both reach tier 1 at 250 with one completion and one complete-wood entry each.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "phase07.lan.purchase.four-player",
+      "adapter": "scenario",
+      "group": "phase07.lan",
+      "runGroup": "phase07.lan.four-player",
+      "order": 1,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "phase07.lan.purchase",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Recruit from a guest and see the host fireside overflow after it leaves",
+      "requirements": [
+        "NPC-01",
+        "NPC-02",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-10",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): recruit from a guest and see the host fireside overflow after it leaves.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "setup": "Host the camp fixture and join three guests by address.",
+      "actions": [
+        "guest-1 reads its hint, withdraws and buys a recruit; the host buys recruits until Buy recruit is disabled; guest-3 returns to the menu for the overflow."
+      ],
+      "expected": "The guest hint fits 97 px; the guest pays 12 once and the host nothing; both rosters and headers agree and converge with no private member in public frames; both show the fireside reason when full; after the guest leaves the host shows the fireside overflow with its survivor unassigned and Population unchanged; one recruit cue entry per recruit on each live peer.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
+      "id": "phase07.lan.sales.four-player",
+      "adapter": "scenario",
+      "group": "phase07.lan",
+      "runGroup": "phase07.lan.four-player",
+      "order": 2,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "phase07.lan.sales",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Clamp a live food quote and contest one Sell on two windows",
+      "requirements": [
+        "ECON-01",
+        "ECON-02"
+      ],
+      "sourceIds": [
+        "A-28",
+        "A-29"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): clamp a live food quote and contest one Sell on two windows.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "setup": "Host the camp fixture and join three guests by address.",
+      "actions": [
+        "guest-1 and guest-2 open Food sales on meat; guest-2 activates Max while guest-1 sells 3; both activate Max and contest Sell from the same resting draws."
+      ],
+      "expected": "The guest quantity falls from 10 to 7 with the clamped notice and no guest input; exactly one contested sale applies with one proceeds cue per peer; a sent loser gets the stale notice and one AU-25 entry, an unsent one shows stock 0 with Sell disabled; carried totals stay and stash money rises by ten times the meat price; peers converge.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
+      "id": "phase07.lan.sites.four-player",
+      "adapter": "scenario",
+      "group": "phase07.lan",
+      "runGroup": "phase07.lan.four-player",
+      "order": 3,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "phase07.lan.sites",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Contest one wall order on two windows and share its work progress",
+      "requirements": [
+        "BUILD-02",
+        "BUILD-03",
+        "NPC-07",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-20",
+        "A-28"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): contest one wall order on two windows and share its work progress.",
+      "tags": [
+        "phase07",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "setup": "Host the camp-works fixture and join three guests by address.",
+      "actions": [
+        "guest-1 and guest-2 walk into left.wall.1 reach in turn, press E and contest Order_camp-build from the same resting draws; the host steps until the wall completes."
+      ],
+      "expected": "The guest site hint fits 97 px and both panels stay in the right dock with the action row uncovered; one OrderAccepted and one payment of 20 on the winner only; a sent loser gets an order-blocked or in-progress denial and one AU-25 entry, an unsent one sees the order in progress; both peers converge on health, work and workers and show the work bar within 20 u; both reach tier 1 at 250 with one completion and one complete-wood entry each.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
     }
   ],
   "impact": {
