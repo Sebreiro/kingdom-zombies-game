@@ -1335,6 +1335,181 @@
         "owned process and terminal records"
       ],
       "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.repairs",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 9,
+      "owner": 7,
+      "tier": 2,
+      "title": "Serve paid main and wall repair, construction and a blocked clearing with one worker",
+      "requirements": [
+        "BUILD-05",
+        "NPC-07",
+        "BUILD-03",
+        "BUILD-01",
+        "ECON-01"
+      ],
+      "sourceIds": [
+        "A-20",
+        "A-12",
+        "A-17"
+      ],
+      "importance": "High",
+      "rationale": "A repair that charges twice, misses damage taken during the order or serves orders out of priority wastes money and leaves the camp exposed.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp-works fixture, equip a stash backpack and withdraw three money stacks.",
+      "actions": [
+        "Damage the main building, build and damage right.wall.1, make every survivor a gatherer, buy the main and wall repairs, the right tower and right.clearing.1, then return one gatherer to unassigned work and shoot the wall during and after its repair."
+      ],
+      "expected": "Orders wait for a worker (the clearing for danger); the single worker deposits, then serves main, the wall and the tower in that order and never the clearing; repair restores about 10 health per worker-second; the mid-order arrow is covered without a new payment; a second purchase while open is OrderInProgress; later damage needs a new fee.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.main-tiers",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 10,
+      "owner": 7,
+      "tier": 2,
+      "title": "Upgrade the main building to tier 3 and a wall to tier 2",
+      "requirements": [
+        "BUILD-02",
+        "BUILD-04",
+        "BUILD-08",
+        "NPC-02"
+      ],
+      "sourceIds": [
+        "A-18",
+        "A-19",
+        "A-10"
+      ],
+      "importance": "High",
+      "rationale": "An upgrade that changes tier, health or the fireside limit before it completes, or that ignores the main tier requirement, sells capacity the camp does not have.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp-works fixture, equip a stash backpack and withdraw money before each purchase.",
+      "actions": [
+        "Build right.wall.1, try its upgrade at main tier 1, buy both main upgrades from the Main building tab and the wall upgrade after main tier 2."
+      ],
+      "expected": "The early wall upgrade is TierRequired at no charge; each main upgrade keeps the old tier, health and fireside limit until completion and then gives 1 400 / 12 and 3 200 / 16; the wall completes at tier 2 with 900 health; tier 3 adds two main Guards rows with no population change and its upgrade row shows HighestTier.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.guards",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 11,
+      "owner": 7,
+      "tier": 2,
+      "title": "Lose a tower frame, then guard with the completed left tower",
+      "requirements": [
+        "BUILD-07",
+        "BUILD-02",
+        "BUILD-03"
+      ],
+      "sourceIds": [
+        "A-18",
+        "A-31"
+      ],
+      "importance": "High",
+      "rationale": "A tower guard that picks the wrong target, shoots wildlife, refunds or keeps a destroyed frame, or adds survivors breaks paid defense and population.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Order left.tower.1, destroy the frame with stand-in arrows, buy it again and let it complete, then let a stand-in shoot the tower."
+      ],
+      "expected": "The frame starts at 75 / 300 and its destruction ends the order without refund; the completed tower targets the melee stand-in by stable ID, then the stand-in that attacked it, never wildlife, and null after both die; stand-in corpses hold only their kit; population, survivors and stash gear are unchanged.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "phase07.headless.clearing",
+      "adapter": "scenario",
+      "group": "phase07.headless",
+      "runGroup": "phase07.headless",
+      "order": 12,
+      "owner": 7,
+      "tier": 2,
+      "title": "Clear two left clearings across a night and meet the active portal",
+      "requirements": [
+        "BUILD-01",
+        "WORLD-05",
+        "NPC-06",
+        "NPC-07"
+      ],
+      "sourceIds": [
+        "A-17",
+        "A-16",
+        "A-33"
+      ],
+      "importance": "High",
+      "rationale": "A clearing that creates wood, removes plants, charges again after a night or lets the player cross an active portal corrupts territory and money.",
+      "tags": [
+        "phase07",
+        "headless"
+      ],
+      "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "setup": "Start the camp-portal fixture, walk to the main building and withdraw one money stack.",
+      "actions": [
+        "Clear left.clearing.1, buy left.clearing.2 shortly before nightfall, advance to the next dawn, buy left.wall.3 and walk and jump into left.portal.2."
+      ],
+      "expected": "The first clearing unlocks its pair, keeps its plant and adds no item; the second stops at nightfall with Reason Nightfall, waits on Night and completes after dawn with one acceptance, payment and completion; left.wall.3 is buildable; the player never passes the active portal.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
     }
   ],
   "impact": {

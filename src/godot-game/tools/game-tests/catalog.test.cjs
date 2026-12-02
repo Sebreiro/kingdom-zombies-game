@@ -448,7 +448,8 @@ const phase07Drivers = {
   'phase07.headless': 'src/godot-game/tests/scenarios/phase07-headless.cjs',
   'phase07.headless.lan': 'src/godot-game/tests/scenarios/phase07-headless-lan.cjs'
 };
-const phase07Rows = ['clock', 'sales', 'roles', 'gathering', 'hunting', 'safety', 'hauling', 'walls']
+const phase07Rows = ['clock', 'sales', 'roles', 'gathering', 'hunting', 'safety', 'hauling', 'walls', 'repairs',
+  'main-tiers', 'guards', 'clearing']
   .map(suffix => 'phase07.headless.' + suffix);
 const phase07 = catalog => catalog.cases.filter(row => row.tags.includes('phase07'));
 

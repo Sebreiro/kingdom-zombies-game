@@ -29,6 +29,10 @@ const caseAllowanceMs = {
   'phase07.headless.safety': 180_000,
   'phase07.headless.hauling': 180_000,
   'phase07.headless.walls': 180_000,
+  'phase07.headless.repairs': 300_000,
+  'phase07.headless.main-tiers': 300_000,
+  'phase07.headless.guards': 180_000,
+  'phase07.headless.clearing': 300_000,
 };
 
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
@@ -281,6 +285,16 @@ async function withdraw(state, peer, count) {
   if (external(start)?.Header.TargetId !== stash.TargetId) await campAction(state, peer, 'select', stash, 'Ready');
   let carried = opening;
   for (let index = 0; index < count; index++) {
+    // camp-works mints its extra stacks on later pages: browse on while the shown page holds no money.
+    for (;;) {
+      const view = external(await sample(state, peer, row => external(row)?.Header.TargetId === stash.TargetId,
+        'stash view'));
+      if (view.Rows.some(entry => entry.DefinitionId === 'IT-01')) break;
+      assert(view.Header.Page < view.Header.PageCount, 'the stash holds no money stack to withdraw');
+      const page = view.Header.Page + 1;
+      await campAction(state, peer, 'browse', {Token: view.Token, Page: page}, 'Ready');
+      await sample(state, peer, row => external(row)?.Header.Page === page, 'stash page ' + page);
+    }
     const open = await sample(state, peer, row => external(row)?.Header.TargetId === stash.TargetId
       && external(row).Rows.some(entry => entry.DefinitionId === 'IT-01'), 'stash view with money');
     const stack = external(open).Rows.filter(entry => entry.DefinitionId === 'IT-01')
@@ -373,10 +387,12 @@ async function until(state, peer, predicate, label, ms = 15_000) {
 
 // A compact per-frame record for long spans.
 const compact = row => ({frame: row.frame, Elapsed: world(row).Elapsed, Clock: world(row).Clock,
-  People: world(row).People, Actors: world(row).Actors.map(({Id, X, Hostile, Equipment, StrikeAt}) => ({Id, X, Hostile, Equipment, StrikeAt})),
+  People: world(row).People, Actors: world(row).Actors.map(({Id, X, Y, Hostile, Movement, Equipment, StrikeAt}) =>
+    ({Id, X, Y, Hostile, Movement, Equipment, StrikeAt})),
   CampEvents: world(row).CampEvents, Sites: world(row).Sites, Plants: world(row).Plants,
   Wildlife: world(row).Wildlife, Loot: world(row).Loot.map(({Id, X}) => ({Id, X})),
-  Corpses: world(row).Corpses.map(({Id, SurvivorId}) => ({Id, SurvivorId})), Guards: world(row).Guards,
+  Corpses: world(row).Corpses.map(({Id, SurvivorId, X, Equipment}) => ({Id, SurvivorId, X, Equipment})),
+  Guards: world(row).Guards,
   Arrows: world(row).Arrows, CampLeft: world(row).CampLeft, CampRight: world(row).CampRight, campWindow: row.campWindow,
   camp: header(row), money: money(row), runAction: row.runAction, campCues: row.campCues});
 
@@ -1468,6 +1484,446 @@ async function walls(state) {
     panel: unpanelled.frame}, steps: state.steps});
 }
 
+const mainId = 'main';
+
+async function repairs(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp-works');
+  const config = content(state.root);
+  const [wallId, towerId, clearId] = ['right.wall.1', 'right.tower.1', 'right.clearing.1'];
+  const [wall, clear] = [siteX(config, wallId), siteX(config, clearId)];
+  const extent = config.map.clearings.find(entry => entry.id === clearId).extent * SubunitsPerUnit;
+  const damage = bowDamage(config);
+  const rate = config.structures.repair.healthPerWorkerSecond;
+  const [mainTier, wallTier, towerTier] = ['main-1', 'wall-1', 'tower-1'].map(id => tierOf(config, id));
+  const clearPrice = config.structures.clearingPrices[0].price;
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  await equipBackpack(state, peer);
+  const withdrawn = await withdraw(state, peer, 3);
+  const openingIds = ordinary(first).map(entry => entry.Id);
+  // Ten arrows at the main building before any work, with every survivor west of its contact.
+  const mainShots = await volley(state, peer, mainId, 10, allWest(-250), 'main shots');
+  const mainDamaged = await waitCamp(state, peer, row => site(row, mainId)?.Health === mainTier.maximumHealth
+    - 10 * damage, 'main damaged by ten arrows', {limitMs: 10_000});
+  // right.wall.1 from X in (+25, +28]: in its reach and out of the tower's.
+  await standAt(state, peer, wall + 500, wall + 2500, 'stand east of ' + wallId);
+  await openSite(state, peer, wallId);
+  const build = await siteOrder(state, peer, 'camp-build');
+  await closeSite(state, peer);
+  await toMain(state, peer);
+  const built = await waitCamp(state, peer, row => site(row, wallId)?.State === 'Completed', wallId + ' completed',
+    {limitMs: 120_000});
+  const wallShots = await volley(state, peer, wallId, 10, allWest(22_000), 'wall shots');
+  const wallDamaged = await waitCamp(state, peer, row => site(row, wallId)?.Health === wallTier.maximumHealth
+    - 10 * damage, 'wall damaged by ten arrows', {limitMs: 10_000});
+  // Every opening survivor becomes a gatherer at the fire, so no unassigned worker remains.
+  await waitCamp(state, peer, row => openingIds.every(id => person(row, id)?.AtMainBuilding
+    && eligibility(row, 'camp-role', id + '/gatherer')?.Status === 'Accepted'), 'everyone at the fire',
+  {limitMs: 120_000});
+  const roles = [];
+  for (const id of openingIds) {
+    roles.push((await campAction(state, peer, 'camp-role', {Survivor: id, Role: 'gatherer',
+      Price: rolePrice(config, 'gatherer')}, 'Accepted')).runAction);
+  }
+  await openCamp(state, peer);
+  const mainRepair = await mainOrder(state, peer, 'camp-repair');
+  await closeCamp(state, peer);
+  await standAt(state, peer, 22_600, 23_400, 'stand between ' + wallId + ' and ' + towerId);
+  await openSite(state, peer, wallId);
+  const wallRepair = await siteOrder(state, peer, 'camp-repair');
+  await chooseSite(state, peer, towerId);
+  const towerBuild = await siteOrder(state, peer, 'camp-build');
+  await closeSite(state, peer);
+  await standAt(state, peer, clear - extent + 1000, clear - extent + 2000, 'stand at ' + clearId);
+  await openSite(state, peer, clearId);
+  const clearOrder = await siteOrder(state, peer, 'camp-clear');
+  await closeSite(state, peer);
+  const waiting = await waitCamp(state, peer, row => [mainId, wallId, towerId].every(id => site(row, id)?.Waiting
+    === 'Worker') && site(row, clearId)?.Waiting === 'Danger', 'orders wait for a worker, the clearing for danger',
+  {limitMs: 10_000});
+  // One gatherer returns to unassigned work at the main building.
+  await toMain(state, peer);
+  const free = await waitCamp(state, peer, row => openingIds.some(id => person(row, id)?.AtMainBuilding
+    && eligibility(row, 'camp-role', id + '/unassigned')?.Status === 'Accepted'), 'a gatherer at the main building',
+  {limitMs: 180_000});
+  const worker = openingIds.find(id => person(free, id).AtMainBuilding
+    && eligibility(free, 'camp-role', id + '/unassigned')?.Status === 'Accepted');
+  const unassign = await campAction(state, peer, 'camp-role', {Survivor: worker, Role: 'unassigned',
+    Price: rolePrice(config, 'unassigned')}, 'Accepted');
+  await standAt(state, peer, 22_600, 23_400, 'stand at ' + wallId);
+  const repairing = await waitCamp(state, peer, row => person(row, worker)?.Activity === 'Repairing'
+    && person(row, worker).TargetId === wallId && site(row, wallId)?.Workers > 0, 'the worker repairs ' + wallId,
+  {limitMs: 180_000});
+  const midShot = await volley(state, peer, wallId, 1, allWest(wall - 250), 'mid-repair shot');
+  const beforeSecond = money(current(peer));
+  const second = await campAction(state, peer, 'camp-repair', {Site: wallId, Price: wallTier.repairFee},
+    'OrderInProgress');
+  const afterSecond = await sample(state, peer, row => row.frame > second.frame, 'after the second repair');
+  const closed = await waitCamp(state, peer, row => site(row, wallId)?.Order === null
+    && site(row, wallId).Health === wallTier.maximumHealth, wallId + ' repaired', {limitMs: 120_000});
+  const lateShot = await volley(state, peer, wallId, 1, allWest(wall - 250), 'late shot');
+  const late = await waitCamp(state, peer, row => site(row, wallId)?.Health === wallTier.maximumHealth - damage
+    && eligibility(row, 'camp-repair', wallId), 'late damage needs a new fee', {limitMs: 10_000});
+  const towered = await waitCamp(state, peer, row => site(row, towerId)?.State === 'Completed',
+    towerId + ' completed', {limitMs: 180_000});
+  frames();
+  frames.stop();
+  const rows = frames.rows;
+  // Charges: one payment per accepted purchase, each at its price.
+  assert.deepEqual([build.charged, mainRepair.charged, wallRepair.charged, towerBuild.charged, clearOrder.charged],
+    [wallTier.price, mainTier.repairFee, wallTier.repairFee, towerTier.price, clearPrice]);
+  assert.equal(money(afterSecond), beforeSecond, 'OrderInProgress charges nothing');
+  const accepted = 1 + roles.length + 4 + 1;
+  assert.equal(eventsOf(rows, 'Payment').length, accepted, 'one payment per accepted purchase');
+  const spent = withdrawn.carried - money(towered);
+  assert.equal(spent, wallTier.price + roles.length * rolePrice(config, 'gatherer') + mainTier.repairFee
+    + wallTier.repairFee + towerTier.price + clearPrice + rolePrice(config, 'unassigned'), 'exact total charges');
+  // The single worker deposits first, then serves main, the wall and the tower, and never the clearing.
+  const after = rows.filter(row => row.frame >= unassign.frame);
+  const path = trail(after, worker);
+  const work = path.filter(pair => /^(Repairing|Building|Clearing):/.test(pair)).map(pair => pair.split(':')[1]);
+  const served = work.filter((id, index) => id !== work[index - 1]);
+  assert.deepEqual(served, [mainId, wallId, towerId], 'priority order: ' + path.join(' > '));
+  // Its gathered cargo reaches the stash before any work: the last Gathering is followed by a Delivering (or a
+  // Depositing) before the first Repairing or Building (Depositing itself is not published, 07-14).
+  const whole = trail(rows, worker);
+  const firstWork = whole.findIndex(pair => /^(Repairing|Building):/.test(pair));
+  const lastGather = whole.slice(0, firstWork).findLastIndex(pair => pair.startsWith('Gathering:'));
+  const deposit = whole.slice(lastGather + 1, firstWork).findIndex(pair => /^(Delivering|Depositing):/.test(pair));
+  assert(firstWork > 0 && deposit >= 0, 'the worker deposits before it works: ' + whole.join(' > '));
+  assert(!rows.some(row => row.People.some(entry => entry.TargetId === clearId)), 'nobody targets the clearing');
+  // Repair rate: about 10 health per worker-second on the main building (one step of slack).
+  const mainRows = rows.filter(row => row.Sites.find(entry => entry.Id === mainId)?.Order === 'Repair');
+  const start = mainRows.find(row => row.Sites.find(entry => entry.Id === mainId).Workers > 0);
+  const end = rows.find(row => row.frame > start.frame && row.Sites.find(entry => entry.Id === mainId).Order === null);
+  const gain = end.Sites.find(entry => entry.Id === mainId).Health - start.Sites.find(entry => entry.Id === mainId)
+    .Health;
+  const seconds = (end.Elapsed - start.Elapsed) / 1000;
+  assert(Math.abs(gain - rate * seconds) <= rate * 2, 'repair rate: ' + gain + ' in ' + seconds + ' s');
+  // The mid-order arrow dips the wall; the repair closes at full health with no new payment.
+  const during = rows.filter(row => row.frame >= repairing.frame && row.frame <= closed.frame);
+  const wallHealth = during.map(row => row.Sites.find(entry => entry.Id === wallId).Health);
+  assert(wallHealth.some((value, index) => index > 0 && value < wallHealth[index - 1]), 'the mid-order dip');
+  assert.deepEqual(eventsAfter(rows.filter(row => row.frame <= closed.frame), repairing, 'Payment'), [],
+    'no payment for damage during the order');
+  assert(!rows.some(row => row.frame > closed.frame && row.People.some(entry => entry.Activity === 'Repairing'
+    && entry.TargetId === wallId)), 'no repair after closure without a new purchase');
+  return evidence(state, 'phase07.headless.repairs', [peer], {first, withdrawn, mainShots,
+    mainDamaged: site(mainDamaged, mainId), build: build.charged, built: site(built, wallId), wallShots,
+    wallDamaged: site(wallDamaged, wallId), roles, charges: {main: mainRepair.charged, wall: wallRepair.charged,
+      tower: towerBuild.charged, clearing: clearOrder.charged}, waiting: [mainId, wallId, towerId, clearId]
+      .map(id => site(waiting, id)), worker, unassign: unassign.runAction, path, served, rate: {gain, seconds},
+    midShot, second: second.runAction, closed: site(closed, wallId), lateShot, late: {site: site(late, wallId),
+      row: eligibility(late, 'camp-repair', wallId)}, towered: site(towered, towerId), spent, steps: state.steps});
+}
+
+async function mainTiers(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp-works');
+  const config = content(state.root);
+  const wallId = 'right.wall.1';
+  const wall = siteX(config, wallId);
+  const [main1, main2, main3, wall1, wall2] = ['main-1', 'main-2', 'main-3', 'wall-1', 'wall-2']
+    .map(id => tierOf(config, id));
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  await equipBackpack(state, peer);
+  const withdrawn = [await withdraw(state, peer, 3)];
+  await standAt(state, peer, wall + 500, wall + 2500, 'stand east of ' + wallId);
+  await openSite(state, peer, wallId);
+  const build = await siteOrder(state, peer, 'camp-build');
+  const built = await waitCamp(state, peer, row => site(row, wallId)?.State === 'Completed', wallId + ' completed',
+    {limitMs: 120_000});
+  const early = await campAction(state, peer, 'camp-upgrade', {Site: wallId, Price: wall2.price}, 'TierRequired');
+  const afterEarly = await sample(state, peer, row => row.frame > early.frame, 'after the early upgrade');
+  assert.equal(money(afterEarly), money(built), 'TierRequired charges nothing');
+  await closeSite(state, peer);
+  await toMain(state, peer);
+  const before = await sample(state, peer, row => header(row)?.Population !== undefined, 'people before');
+  const peopleBefore = world(before).People.map(entry => entry.Id);
+  await openCamp(state, peer);
+  const up2 = await mainOrder(state, peer, 'camp-upgrade');
+  const tier2 = await waitCamp(state, peer, row => site(row, mainId)?.Tier === 2
+    && header(row)?.FiresideLimit === main2.firesideCapacity, 'main tier 2', {limitMs: 180_000});
+  await closeCamp(state, peer);
+  await standAt(state, peer, wall + 500, wall + 2500, 'back at ' + wallId);
+  const wallUp = await campAction(state, peer, 'camp-upgrade', {Site: wallId, Price: wall2.price}, 'Accepted');
+  const wallTier2 = await waitCamp(state, peer, row => site(row, wallId)?.Tier === 2
+    && site(row, wallId).Order === null, wallId + ' tier 2', {limitMs: 120_000});
+  await toMain(state, peer);
+  withdrawn.push(await withdraw(state, peer, 5));
+  await openCamp(state, peer);
+  const up3 = await mainOrder(state, peer, 'camp-upgrade');
+  const tier3 = await waitCamp(state, peer, row => site(row, mainId)?.Tier === 3
+    && header(row)?.FiresideLimit === main3.firesideCapacity, 'main tier 3', {limitMs: 240_000});
+  const highest = await sample(state, peer, row => eligibility(row, 'camp-upgrade', mainId)?.Status === 'HighestTier',
+    'highest tier row');
+  frames();
+  frames.stop();
+  const rows = frames.rows;
+  assert.deepEqual([build.charged, up2.charged, up3.charged], [wall1.price, main2.price, main3.price]);
+  // Each pending upgrade keeps the old tier, health and fireside limit until its completion.
+  const spans = [[up2.result.frame, tier2.frame, main1, 1], [up3.result.frame, tier3.frame, main2, 2]];
+  for (const [from, to, old, tier] of spans) {
+    const pending = rows.filter(row => row.frame >= from && row.frame < to);
+    assert(pending.length > 0);
+    for (const row of pending) {
+      const main = row.Sites.find(entry => entry.Id === mainId);
+      if (main.Tier !== tier) continue;
+      assert.deepEqual([main.Health, row.camp?.FiresideLimit ?? old.firesideCapacity],
+        [old.maximumHealth, old.firesideCapacity], 'old tier values while upgrading to ' + (tier + 1));
+    }
+    assert(pending.every(row => row.Sites.find(entry => entry.Id === mainId).Tier === tier),
+      'the old tier holds until completion');
+  }
+  assert.deepEqual([site(tier2, mainId).Health, site(tier3, mainId).Health], [main2.maximumHealth,
+    main3.maximumHealth]);
+  assert.deepEqual([site(wallTier2, wallId).State, site(wallTier2, wallId).Health], ['Completed', wall2.maximumHealth]);
+  const mainGuards = world(tier3).Guards.filter(entry => entry.StructureId === mainId);
+  assert.equal(mainGuards.length, 2, 'tier 3 adds two main guard rows');
+  assert(rows.filter(row => row.frame < tier3.frame).every(row => !row.Guards.some(entry => entry.StructureId
+    === mainId)), 'no main guard before tier 3');
+  assert.deepEqual(world(tier3).People.map(entry => entry.Id), peopleBefore, 'the upgrades add no survivor');
+  assert.equal(header(tier3).Population, header(before).Population, 'the upgrades add no population');
+  assert.equal(eligibility(highest, 'camp-upgrade', mainId).Price, null, 'the highest tier has no price');
+  return evidence(state, 'phase07.headless.main-tiers', [peer], {first, withdrawn, build: build.charged,
+    early: early.runAction, up2: {status: up2.status, charged: up2.charged}, tier2: {site: site(tier2, mainId),
+      camp: header(tier2)}, wallUp: wallUp.runAction, wallTier2: site(wallTier2, wallId), up3: {status: up3.status,
+      charged: up3.charged}, tier3: {site: site(tier3, mainId), camp: header(tier3)}, mainGuards,
+    highest: eligibility(highest, 'camp-upgrade', mainId), population: [header(before).Population,
+      header(tier3).Population], steps: state.steps});
+}
+
+const guardOf = (row, structure) => (row.Guards ?? world(row).Guards).find(entry => entry.StructureId === structure);
+
+async function guards(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp');
+  const config = content(state.root);
+  const towerId = 'left.tower.1';
+  const tower = siteX(config, towerId);
+  const tier = tierOf(config, 'tower-1');
+  const frameHealth = config.structures.construction.unfinishedHealthFraction * tier.maximumHealth;
+  const damage = bowDamage(config);
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  const withdrawn = await withdraw(state, peer, 1);
+  const stashBefore = await stashContents(state, peer);
+  const before = await sample(state, peer, row => header(row)?.Population !== undefined, 'population before');
+  const peopleBefore = world(before).People.map(entry => entry.Id);
+  // X in (-22, -18]: the tower is in reach and the wall site is not.
+  await standAt(state, peer, tower + 500, tower + 1500, 'stand east of ' + towerId);
+  await openSite(state, peer, towerId);
+  const firstOrder = await siteOrder(state, peer, 'camp-build');
+  assert.equal(firstOrder.charged, tier.price, 'construction price');
+  const framed = await waitCamp(state, peer, row => site(row, towerId)?.State === 'Frame', 'tower frame',
+    {limitMs: 10_000});
+  assert.deepEqual([site(framed, towerId).Health, site(framed, towerId).Maximum], [frameHealth, tier.maximumHealth]);
+  // The frame dies to stand-in arrows while every survivor stays east of its contact.
+  const frameShots = await volley(state, peer, towerId, 8, allEast(tower + 250), 'frame shots',
+    row => site(row, towerId)?.State === 'Unbuilt');
+  const ended = await waitCamp(state, peer, row => site(row, towerId)?.State === 'Unbuilt'
+    && eligibility(row, 'camp-build', towerId)?.Status === 'Accepted', 'frame destroyed and buildable again',
+  {limitMs: 10_000});
+  assert.equal(frameShots.length, Math.ceil(frameHealth / damage), 'the frame takes exactly enough arrows');
+  assert.equal(money(ended), withdrawn.carried - tier.price, 'no refund for the destroyed frame');
+  const reorder = await siteOrder(state, peer, 'camp-build');
+  assert.equal(reorder.charged, tier.price, 'the second construction is charged again');
+  const completed = await waitCamp(state, peer, row => site(row, towerId)?.State === 'Completed', 'tower completed',
+    {limitMs: 120_000});
+  const targeted = await waitCamp(state, peer, row => guardOf(row, towerId)?.TargetId, 'the tower guard targets',
+    {limitMs: 10_000});
+  assert.equal(guardOf(targeted, towerId).TargetId, standIns[0], 'the equal-distance tie goes to the stable ID');
+  const attack = await volley(state, peer, towerId, 1, allEast(tower + 250), 'tower shot');
+  const retarget = await waitCamp(state, peer, row => guardOf(row, towerId)?.TargetId === standIns[1],
+    'the guard turns on the attacker', {limitMs: 10_000});
+  const dead = await waitCamp(state, peer, row => standIns.every(id => world(row).Corpses
+    .some(entry => entry.SurvivorId === id)), 'both stand-ins dead', {limitMs: 120_000});
+  const idle = await waitCamp(state, peer, row => guardOf(row, towerId) && guardOf(row, towerId).TargetId === null,
+    'the guard has no target', {limitMs: 10_000});
+  // The stash is read before any hauler can bring the stand-ins' kit home (judged below), so its bows and arrows show
+  // only what the guard took: nothing.
+  await closeSite(state, peer);
+  await toMain(state, peer);
+  const stashAfter = await stashContents(state, peer);
+  frames();
+  frames.stop();
+  const rows = frames.rows;
+  const read = current(peer).frame;
+  assert(!rows.some(row => row.frame <= read && row.People.some(entry => entry.Activity === 'Hauling'
+    && entry.TargetId === stash.TargetId)), 'no hauled item reached the stash before it was read');
+  // Each stand-in corpse, as first published, holds exactly its own equipped kit (stand-ins carry no storage).
+  const corpses = Object.fromEntries(standIns.map(id => [id, rows.map(row => corpseOf(row, id)).find(Boolean)]));
+  const wildlife = new Set(rows.flatMap(row => row.Wildlife.map(entry => entry.Id)));
+  const targets = [];
+  for (const row of rows) {
+    const guard = guardOf(row, towerId);
+    if (!guard) continue;
+    assert(!wildlife.has(guard.TargetId), 'the guard never targets wildlife');
+    assert(guard.TargetId === null || standIns.includes(guard.TargetId), 'guard target ' + guard.TargetId);
+    if (targets.at(-1) !== guard.TargetId) targets.push(guard.TargetId);
+  }
+  assert.equal(rows.filter(row => row.frame < completed.frame).filter(row => guardOf(row, towerId)).length, 0,
+    'no guard before completion');
+  assert.equal(eventsOf(rows, 'OrderEnded', towerId).length, 1, 'one OrderEnded for the destroyed frame');
+  assert.equal(eventsOf(rows, 'OrderCompleted', towerId).length, 1, 'one OrderCompleted');
+  assert.deepEqual(corpses[standIns[0]].Equipment.map(entry => entry.DefinitionId), ['IT-04'], 'melee corpse kit');
+  assert.deepEqual(corpses[standIns[1]].Equipment.map(entry => entry.DefinitionId).sort(), ['IT-02', 'IT-07'],
+    'ranged corpse kit');
+  const end = await sample(state, peer, row => header(row)?.Population !== undefined, 'population after');
+  assert.equal(header(end).Population, header(before).Population, 'the guard adds no population');
+  assert.deepEqual(world(end).People.map(entry => entry.Id), peopleBefore, 'the guard adds no survivor');
+  for (const definition of ['IT-07', 'IT-02']) {
+    assert.equal(stashCount(stashAfter, definition), stashCount(stashBefore, definition), 'stash ' + definition);
+  }
+  return evidence(state, 'phase07.headless.guards', [peer], {first, withdrawn, frame: site(framed, towerId),
+    frameShots, ended: {site: site(ended, towerId), carried: money(ended), row: eligibility(ended, 'camp-build',
+      towerId)}, reorder: {status: reorder.status, charged: reorder.charged}, completed: site(completed, towerId),
+    targets, targeted: guardOf(targeted, towerId), attack, retarget: guardOf(retarget, towerId), dead: dead.frame,
+    idle: guardOf(idle, towerId), corpses, population: [header(before).Population, header(end).Population],
+    stash: {before: ['IT-07', 'IT-02'].map(id => stashCount(stashBefore, id)),
+      after: ['IT-07', 'IT-02'].map(id => stashCount(stashAfter, id))}, steps: state.steps});
+}
+
+const completedEvent = (row, id) => world(row).CampEvents.some(entry => entry.Kind === 'OrderCompleted'
+  && entry.Subject === id);
+const definitions = rows => [...new Set(rows.map(entry => entry.DefinitionId))].sort();
+
+async function clearing(state) {
+  const {peer, first} = await enter(state, 'solo', 'camp-portal');
+  const config = content(state.root);
+  const [one, two] = ['left.clearing.1', 'left.clearing.2'];
+  const [x1, x2] = [siteX(config, one), siteX(config, two)];
+  const extent = config.map.clearings.find(entry => entry.id === one).extent * SubunitsPerUnit;
+  const [price1, price2] = config.structures.clearingPrices.map(entry => entry.price);
+  const pair = ['left.wall.2', 'left.tower.2'];
+  const pairX = (siteX(config, pair[0]) + siteX(config, pair[1])) / 2;
+  const wall3 = 'left.wall.3';
+  const portal1 = siteX(config, 'left.portal.1');
+  const portal2 = siteX(config, 'left.portal.2');
+  const blockerWest = portal2 + config.map.portals.find(entry => entry.id === 'left.portal.2').blocker.rect[0]
+    * SubunitsPerUnit;
+  const frames = stream(state, peer, {frame: first.frame - 1}, compact);
+  await toMain(state, peer);
+  const withdrawn = await withdraw(state, peer, 1);
+  const stashBefore = await stashContents(state, peer);
+  // The second wall and tower stay behind their trees until left.clearing.1 is cleared.
+  await standAt(state, peer, pairX - 500, pairX + 500, 'stand at the second site pair');
+  const blocked = await sample(state, peer, row => pair.every(id => eligibility(row, 'camp-build', id)),
+    'second pair rows');
+  assert.deepEqual(pair.map(id => eligibility(blocked, 'camp-build', id).Status), ['TreesBlock', 'TreesBlock']);
+  await standAt(state, peer, x1 + extent - 3000, x1 + extent - 2000, 'stand at ' + one);
+  await openSite(state, peer, one);
+  const order1 = await siteOrder(state, peer, 'camp-clear');
+  assert.equal(order1.charged, price1, 'first clearing price');
+  const working1 = await waitCamp(state, peer, row => site(row, one)?.Workers > 0, one + ' workers at work',
+    {limitMs: 60_000});
+  const dispatch1 = elapsedOf(working1) - elapsedOf(order1.result);
+  const cleared1 = await waitCamp(state, peer, row => completedEvent(row, one), one + ' cleared', {limitMs: 120_000});
+  await closeSite(state, peer);
+  await standAt(state, peer, pairX - 500, pairX + 500, 'back at the second site pair');
+  const unlocked = await sample(state, peer, row => pair.every(id => eligibility(row, 'camp-build', id)?.Status
+    === 'Accepted'), 'second pair unlocked');
+  await toMain(state, peer);
+  const stashCleared = await stashContents(state, peer);
+  assert.deepEqual(definitions(stashCleared).filter(id => !definitions(stashBefore).includes(id)), [],
+    'clearing adds no item definition (no wood)');
+  // Past the destroyed first portal to left.clearing.2, timed so its workers start shortly before nightfall.
+  await standAt(state, peer, x2 + extent - 3000, x2 + extent - 2000, 'stand at ' + two);
+  const passed = await sample(state, peer, row => xOf(row) < portal1, 'past the destroyed portal');
+  const fire = 0;
+  const distance = x => Math.abs(x + extent - fire);
+  const dispatch2 = Math.ceil(dispatch1 * distance(x2) / distance(x1));
+  const nightfall = world(current(peer)).Clock.PhaseEndsAt;
+  const buyAt = nightfall - 6000 - dispatch2;
+  await advance(state, peer, buyAt, [nightfall - 30_000, nightfall], {reason: 'to the timed purchase'});
+  await openSite(state, peer, two);
+  const order2 = await siteOrder(state, peer, 'camp-clear');
+  assert.equal(order2.charged, price2, 'second clearing price');
+  const working2 = await waitCamp(state, peer, row => site(row, two)?.Workers > 0, two + ' workers at work',
+    {limitMs: 120_000});
+  const night = await waitCamp(state, peer, row => world(row).Clock.Night, 'nightfall', {limitMs: 60_000});
+  const waiting = await waitCamp(state, peer, row => site(row, two)?.Waiting === 'Night', two + ' waits on night',
+    {limitMs: 10_000});
+  const dawn = await waitCamp(state, peer, row => !world(row).Clock.Night, 'dawn', {limitMs: 330_000});
+  const cleared2 = await waitCamp(state, peer, row => completedEvent(row, two), two + ' cleared', {limitMs: 180_000});
+  await closeSite(state, peer);
+  const wallX = siteX(config, wall3);
+  await standAt(state, peer, wallX - 1500, wallX - 500, 'stand at ' + wall3);
+  const outer = await sample(state, peer, row => eligibility(row, 'camp-build', wall3), wall3 + ' row');
+  assert.equal(eligibility(outer, 'camp-build', wall3).Status, 'Accepted', 'the outer wall is buildable');
+  await openSite(state, peer, wall3);
+  const order3 = await siteOrder(state, peer, 'camp-build');
+  await closeSite(state, peer);
+  // Walk and jump into the active second portal.
+  await hold(state, peer, key.left, true);
+  let blockedAt;
+  try {
+    // Blocked: the held key no longer moves the survivor for ten committed frames near the portal.
+    let last = null;
+    let still = 0;
+    blockedAt = await sample(state, peer, row => {
+      if (row.frame === last?.frame) return false;
+      still = last && xOf(row) === xOf(last) ? still + 1 : 0;
+      last = row;
+      return still >= 10 && xOf(row) < portal2 + 10_000;
+    }, 'held against the active portal', 60_000);
+    await settled(state, peer, 'against the blocker');
+    await tap(state, peer, key.jump);
+    const landed = current(peer).frame + 60;
+    await sample(state, peer, row => row.frame >= landed, 'jump over');
+  } finally {
+    await hold(state, peer, key.left, false);
+  }
+  frames();
+  frames.stop();
+  const rows = frames.rows;
+  const minX = Math.min(...rows.map(row => row.Actors.find(entry => entry.Id === first.phase06.control)?.X)
+    .filter(x => x !== undefined));
+  assert(minX > blockerWest, 'the player never passes the active portal: ' + minX);
+  assert(rows.some(row => row.frame > blockedAt.frame && row.Actors.find(entry => entry.Id === first.phase06.control)
+    ?.Movement === 'jump'), 'the player jumped at the blocker');
+  // Judgments: the first clearing, its plant and the portal.
+  assert(rows.some(row => row.People.some(entry => entry.Activity === 'Clearing' && entry.TargetId === one)),
+    'Clearing workers on ' + one);
+  assert(rows.at(-1).Plants.some(entry => entry.Id === 'left.berry.2'), 'the clearing keeps its plant');
+  const portals = world(current(peer)).Portals;
+  assert.equal(portals.find(entry => entry.Id === 'left.portal.1').Active, false);
+  assert.equal(portals.find(entry => entry.Id === 'left.portal.2').Active, true);
+  // The second clearing: started 2-10 s before nightfall, stopped by it with retained work, resumed after dawn.
+  const lead = nightfall - elapsedOf(working2);
+  assert(lead >= 2000 && lead <= 10_000, 'workers start 2-10 s before nightfall: ' + lead);
+  const atNight = site(waiting, two);
+  assert(atNight.WorkDone > 0 && atNight.WorkDone < atNight.WorkTotal, 'retained partial work at night');
+  const crew = [...new Set(rows.filter(row => row.frame >= working2.frame && row.frame < night.frame)
+    .flatMap(row => row.People.filter(entry => entry.Activity === 'Clearing' && entry.TargetId === two)
+      .map(entry => entry.Id)))];
+  assert(crew.length > 0);
+  for (const id of crew) {
+    assert(rows.some(row => row.frame >= night.frame && row.frame <= dawn.frame && ['Retreating', 'Returning']
+      .includes(row.People.find(entry => entry.Id === id)?.Activity) && row.People.find(entry => entry.Id === id)
+      .Reason === 'Nightfall'), id + ' retreats with Reason Nightfall');
+  }
+  assert(rows.some(row => row.frame >= dawn.frame && row.People.some(entry => entry.Activity === 'Clearing'
+    && entry.TargetId === two)), 'work resumes after dawn');
+  const after2 = rows.filter(row => row.frame >= order2.before.frame);
+  assert.equal(eventsOf(after2, 'OrderAccepted', two).length, 1, 'one acceptance');
+  assert.equal(eventsOf(after2, 'OrderCompleted', two).length, 1, 'one completion');
+  assert.equal(eventsOf(rows.filter(row => row.frame >= order2.before.frame && row.frame <= cleared2.frame),
+    'Payment').length, 1, 'one payment, no repurchase after dawn');
+  assert.equal(money(cleared2), money(order2.before) - price2, 'no charge after the purchase');
+  const nearSteps = state.steps.filter(entry => entry.before >= elapsedOf(order2.before) && entry.before
+    <= elapsedOf(cleared2));
+  assert(nearSteps.every(entry => entry.size <= NearStepMs), 'steps of at most 1 s while the order is open');
+  return evidence(state, 'phase07.headless.clearing', [peer], {first, withdrawn,
+    blocked: pair.map(id => eligibility(blocked, 'camp-build', id)), order1: {status: order1.status,
+      charged: order1.charged, feedback: order1.feedback}, dispatch1, cleared1: cleared1.frame,
+    unlocked: pair.map(id => eligibility(unlocked, 'camp-build', id)), stash: {before: definitions(stashBefore),
+      cleared: definitions(stashCleared)}, passed: xOf(passed), timing: {nightfall, dispatch2, buyAt,
+      ordered: elapsedOf(order2.result), working: elapsedOf(working2), lead}, order2: {status: order2.status,
+      charged: order2.charged}, night: atNight, crew, dawn: elapsedOf(dawn), cleared2: site(cleared2, two),
+    outer: eligibility(outer, 'camp-build', wall3), order3: {status: order3.status, charged: order3.charged},
+    portal: {blockerWest, minX}, steps: state.steps});
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
@@ -1518,6 +1974,10 @@ module.exports = {
     'phase07.headless.safety': safety,
     'phase07.headless.hauling': hauling,
     'phase07.headless.walls': walls,
+    'phase07.headless.repairs': repairs,
+    'phase07.headless.main-tiers': mainTiers,
+    'phase07.headless.guards': guards,
+    'phase07.headless.clearing': clearing,
   }),
   NearStepMs, MeleeStepMs, FarStepMs, EdgeWindowMs, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {nextStep, advance, waitCamp, ledger, cueEntries, convergence, enter, join, campAction, withdraw, activate,
