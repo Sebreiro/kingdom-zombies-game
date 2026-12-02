@@ -365,6 +365,24 @@ public sealed class Phase07ReviewTests
                 worldAtMainBuilding: false).ShouldBe(expected: Model.Route.Delegate);
     }
 
+    /// <summary>
+    /// D-30 (round 2, lane R1 question 1; orchestrator ruling): the opening-state path needs a live session. While the
+    /// peer is disconnected, E at the main building delegates and never opens the window from the last cached
+    /// public row; once the connection is back, the same row opens it.
+    /// </summary>
+    [Fact]
+    public void CampWindow_PeerDisconnected_KeepsTheWindowClosed()
+    {
+        var model = new Model();
+        model.Observe(signal: null, epoch: 1, connected: false).ShouldBe(expected: Model.Closing.None);
+        model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
+                worldAtMainBuilding: true).ShouldBe(expected: Model.Route.Delegate);
+        model.Open.ShouldBeFalse();
+        model.Observe(signal: null, epoch: 1, connected: true).ShouldBe(expected: Model.Closing.None);
+        model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
+                worldAtMainBuilding: true).ShouldBe(expected: Model.Route.Open);
+    }
+
     private const string Clearing = "left.clearing.1";
 
     /// <summary>Finds one structure record of a parsed snapshot.</summary>

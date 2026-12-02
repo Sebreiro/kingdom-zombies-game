@@ -51,6 +51,9 @@ internal sealed class FoundationCampInteraction
     /// <summary>Gets the last main-building signal of the current control epoch, or null without one.</summary>
     internal Signal? Current { get; private set; }
 
+    /// <summary>Gets whether the last observation had a live session, which D-30's opening path needs.</summary>
+    internal bool Connected { get; private set; }
+
     /// <summary>Gets the HUD Open inventory reason while the window or site panel captures input (UIC-12).</summary>
     internal string? CaptureId => Site is not null ? SiteCaptureCopy : Open ? CaptureCopy : null;
 
@@ -204,6 +207,7 @@ internal sealed class FoundationCampInteraction
     /// </summary>
     internal Closing Observe(Signal? signal, long epoch, bool connected)
     {
+        Connected = connected;
         Current = connected && signal is not null && signal.Epoch == epoch ? signal : null;
         if (!Open)
         {
@@ -224,15 +228,16 @@ internal sealed class FoundationCampInteraction
     /// Routes E, I and Escape. Closed, E opens the window only at the main building with the own workspace closed
     /// (D-01, UA-3): the camp scope's signal decides, and before this epoch's first scope arrives the survivor's own
     /// public People row decides (<paramref name="worldAtMainBuilding"/>), so the window opens in its opening state
-    /// rather than the Phase 6 nearby workspace (D-30). Every other command keeps its delivered Phase 6 route. Open,
-    /// E is consumed and I closes (D-03).
+    /// rather than the Phase 6 nearby workspace (D-30). That path needs a live session: while disconnected the cached
+    /// row never opens the window. Every other command keeps its delivered Phase 6 route. Open, E is consumed and I
+    /// closes (D-03).
     /// </summary>
     internal Route Decide(FoundationInput.WorkspaceCommand command, bool workspaceOpen,
             bool worldAtMainBuilding = false)
     {
         if (!Open)
         {
-            bool atMain = Current is { AtMainBuilding: true } || Current is null && worldAtMainBuilding;
+            bool atMain = Current is { AtMainBuilding: true } || Current is null && Connected && worldAtMainBuilding;
             return command is FoundationInput.WorkspaceCommand.Interact && !workspaceOpen && atMain ? Route.Open
                     : Route.Delegate;
         }
