@@ -9,9 +9,9 @@ provides: [07-REVIEW.md, Phase07ReviewTests, round-1 review request]
 affects: ["07-30", "07-31", "Phase 10"]
 ---
 
-# Phase 7 Plan 29: Whole-phase review and fixes (draft at the round-2 checkpoint)
+# Phase 7 Plan 29: Whole-phase review and fixes (draft at the round-3 checkpoint)
 
-**Draft.** Tasks 1 and 2 and Task 4 for round 1 (fix path) are complete; the plan stops again at Task 3 (`checkpoint:human-action`) so the orchestrator can spawn the round-2 reviewers. The close path of a later Task 4 completes this file.
+**Draft.** Tasks 1 and 2 and Task 4 for rounds 1 and 2 (fix path) are complete; the plan stops again at Task 3 (`checkpoint:human-action`) so the orchestrator can spawn the round-3 reviewers. The close path of a later Task 4 completes this file.
 
 PLAN_START: 4047b237b428103db073f7d70991c1f59fa188ba
 BASE: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
@@ -206,11 +206,92 @@ Cleanup: `workspace-cleanup.cjs --apply --path` deleted the five `imported-game`
 
 Lanes R1 31 (core and game/foundation) and R2 30 (tests and game-tests tools), previous 7e314a6, depth deep, agent gsd-code-reviewer, 41 Dispositions rows to adjudicate. `.local/temp/phase07-review/round-2/request.json` is written after the request commit, whose id is its `revision`.
 
+## Round 2 (Task 4, fix path)
+
+Resume signal: `round 2 reviewed: lanes R1,R2; reviewer model claude-opus-5-5`. HEAD equalled the request revision 27c8ef9 at resume; LANES_WRITTEN 2 2.
+
+- **Merge (Step 0).** Both lane bodies were appended verbatim under `### Round 2 — lane {id} ({count} files, reviewer model claude-opus-5-5)` (a verbatim check confirmed each file's text inside 07-REVIEW.md). Neither lane file has YAML front matter, so the front-matter status and count checks and the plan's MERGED_OK script (which splits on `---`) cannot pass for round 2; the executor wrote no status (deviation 10). Finding headings match the ID format with round 2 and their lane. DISPOSITIONS_OK 47.
+- **Adjudication.** Lane R1 accepted all 18 of its round-1 IDs; lane R2 accepted 22 of 23 and rejected 1E-IN-07, raised again as 2R2-WR-01. Dispositions: 40 rows "Accepted in round" 2, 1E-IN-07 "superseded by 2R2-WR-01".
+- **Findings.** 0 P0/P1, 1 P2 (2R2-WR-01), 7 P3 (2R1-IN-01, 2R1-IN-02, 2R2-IN-01 to 2R2-IN-05). All 8 Fixed. No fix needed a new snapshot member, protocol member, wire name, action kind, catalog row or public type. 2R2-IN-05 adds two inputs to the existing owner-7 hub activation, with no catalog row added, so it stays inside the fix-only boundary.
+- **Questions.** The rulings are in 07-REVIEW.md "Answers to round 2 questions".
+  - R1 question 1: the orchestrator ruled it a defect within D-30's intent, and it was fixed test-first (ed944d4).
+  - R2 question 1: 07-SCENARIOS.md gained a round-2 amendment (wire races).
+  - R2 question 2: answered from the code (`RunCamp.WithEvent` is the single append path).
+- **Review rows.** K-05, K-08, K-10, K-14 and K-16 stay Reviewed from round 1. No round-2 lane raised a finding against them.
+
+### Round 2 fixes
+
+| Commit | Files (`git show --name-only --format=`, under src/godot-game/) |
+| --- | --- |
+| febfdec | tests/scenarios/phase07-drivers.test.cjs, tests/scenarios/phase07-solo.cjs |
+| ed944d4 | game/foundation/FoundationCampInteraction.cs, tests/verification/Phase07ReviewTests.cs |
+| 3309bf4 | core/RunCampDuty.Gather.cs, core/RunCampPeople.cs, core/RunPopulation.cs, game/foundation/FoundationCampWindow.cs |
+| c5389ef | core/RunCampActions.Economy.cs, core/RunCampPeople.cs, core/RunCampSites.cs, core/RunPopulation.cs, core/RunProjections.Camp.cs |
+| e949f4e | tests/verification/Phase07CampSeamTests.cs |
+| 0c9a442 | tests/scenarios/phase07-drivers.test.cjs, tests/scenarios/phase07-lan.cjs |
+| 1bb83cd | tests/scenarios/phase07-headless-lan.cjs |
+| a179421 | tools/game-tests/catalog.cjs, tools/game-tests/catalog.test.cjs |
+
+### RED outputs (each written and run before its fix)
+
+- 2R2-WR-01 `RenderedDrivers_FinishEvidence_NamesDeclaredValues`: `phase07-solo.cjs finish evidence names undeclared values` with `['repairsCase:kits']`. The guard statically reads every `run.finish` evidence argument of phase07-solo.cjs and phase07-lan.cjs and fails on any identifier that its case function and the module do not declare. `declaredNames` now also reads array destructuring; before that it reported false positives for `wall` and `buyer`.
+- D-30 live session `CampWindow_PeerDisconnected_KeepsTheWindowClosed`: `model.Decide(... worldAtMainBuilding: true) should be Route.Delegate but was Route.Open`.
+- 2R2-IN-05 `Phase07Catalog_RenderedInputs_ReselectRows`: `game/project.godot phase07.inspection`.
+
+### Test-finding mutation (temporary, not committed, reverted with `git checkout -- src/godot-game/core/RunCampActions.cs`)
+
+- 2R2-IN-01: Dispatch sent `camp-repair` to `Upgrade`. CampSeam_EveryActionKind_RoutesToItsHandler failed with `camp-upgrade request under camp-repair: StaleQuote`. The old empty-request loop would still have passed. The distinguishing requests were chosen by a probe, which was deleted before the commit:
+
+  | Kind | Session | Request | Answer |
+  | --- | --- | --- | --- |
+  | camp-recruit | authored, at the main building | Price 0 | StaleQuote |
+  | camp-role | authored, at the main building | survivor-999 | SurvivorGone |
+  | camp-sell | authored, at the main building | Quantity 0 | InvalidQuantity |
+  | camp-upgrade | authored, at the main building | main, Price 0 | StaleQuote |
+  | camp-repair | authored, at the main building | main | FullHealth |
+  | camp-clear | authored, at the main building | left.clearing.1 | OutOfReach |
+  | camp-build | authored, at −25 u | left.wall.1, Price 0 | StaleQuote |
+  | camp-rebuild | plain, at −23 u, left.wall.1 destroyed | left.wall.1, Price 0 | StaleQuote |
+
+  For each kind's request, every other kind answers differently: NotEligible, Destroyed, FullHealth, OutOfReach or InvalidAction.
+
+### Move record
+
+| Class.method | Before | After | Cause | Source plan |
+| --- | --- | --- | --- | --- |
+| Phase07CampSeamTests.CampSeam_EveryActionKind_RoutesToItsHandler | empty request per kind only | the same, plus each kind's distinguishing request under every kind (RouteRequests) | 2R2-IN-01 | 07-29 (1A-IN-03) |
+| catalog.test.cjs HandoffActivation_Owner7_RunsSixExactHubRowsInPhase07Inspection | four hub inputs | six (project.godot, KingdomZombies.csproj) | 2R2-IN-05 | 07-04 / 07-29 |
+
+MOVE_GUARD_OK 19.
+
+### Candidate gates before the round-3 request
+
+Tested revision a179421 (the last source commit; later commits change only .planning/). DLL runs used PHASE1_ROOT = the worktree.
+
+| Command | Invocation | Exit | Outcome |
+| --- | --- | --- | --- |
+| `check.cjs --pr` | ac4dcfae-936f-4ba7-a48a-1550877c6432 | 1 | FAIL 0/4 "Source changed during execution": .planning/ files were edited while it ran; it carries no result |
+| `check.cjs --pr` | 2eccd29a-c254-4090-8540-32f0823d9e6b | 0 | PASS 4/4; no baseline-rule entry |
+| `check.cjs --group phase06.headless` | 84d087e9-b477-45f9-8a5d-dd4e73e7cbdb | 0 | PASS 6/6 |
+| `check.cjs --group phase07.headless` | 33c55ff7-8421-46da-8f5c-390bdc3938d8 | 0 | PASS 15/15: lan.races 27 096, lan.orders 41 367, lan.spectator 8 038 ms |
+| `edge-check.cjs 7` | n/a | 0 | expected 168, no EDGE_ message |
+| `node --test` phase07-drivers, phase06-drivers, catalog | n/a | 0 | 313/313 |
+| `check.cjs --list` | n/a | 0 | listed |
+| DLL `--filter-trait Tier=1` (at c5389ef) | n/a | 0 | 806/806, 0 skipped |
+| MOVE_GUARD | n/a | 0 | MOVE_GUARD_OK 19 |
+
+Cleanup: `workspace-cleanup.cjs --apply --path` deleted the five `imported-game` payloads of ac4dcfae, 2eccd29a, 84d087e9 and 33c55ff7 (two). Reports are kept. Free space after: 87.7 GiB checkout, 11.6 GiB profile.
+
+### Round 3 request
+
+One lane R with 16 paths, previous 27c8ef9, depth deep, agent gsd-code-reviewer. It adjudicates the 8 round-2 Dispositions rows and the round-2 question rulings. `.local/temp/phase07-review/round-3/request.json` is written after the request commit, whose id is its `revision`.
+
 ## Hand-offs so far
 
 - **07-30.** Changed C# files: src/godot-game/core/RunCampDuty.Build.cs, src/godot-game/core/RunCampTerritory.cs, src/godot-game/core/RunCampEquipment.cs, src/godot-game/game/foundation/FoundationCampWindow.Food.cs, src/godot-game/game/foundation/FoundationCampWindow.People.cs, src/godot-game/game/foundation/FoundationCampSites.cs, src/godot-game/game/foundation/FoundationCampAudio.cs, src/godot-game/tests/verification/Phase07CampAudioTests.cs, src/godot-game/tests/verification/Phase07ReviewTests.cs (`current-replay.cjs --write`). Catalog and driver changes: src/godot-game/tools/game-tests/catalog.json, catalog.test.cjs, src/godot-game/tests/scenarios/phase07-headless-lan.cjs (`ac08-bindings.cjs --write` last). No content, copy or FoundationRoot.cs change.
 - **07-31.** Strict-build-only fixes: K-19 (Food and People row confirm sound) and 1C1-IN-01 (AU-26 hover on the Food and People rows, the camp tabs and the site order buttons), exercised by phase07.solo.people, phase07.solo.sales and phase07.solo.sites; the 1C1-WR-01 work pose by phase07.solo.main and phase07.solo.repairs; D-30 and D-29 by phase07.solo.window and the spectator rows. The rendered drivers changed in round 1 (phase07-solo.cjs, phase07-lan.cjs, phase06-rendered.cjs) are reviewed but not yet run. No fix changes Phase 6 behavior.
 - **07-30 (round 1).** Changed C# under src/godot-game/core, game/foundation and tests/verification (07-REVIEW.md Dispositions) for `current-replay.cjs --write`; catalog.json, catalog.cjs and the scenario drivers for `ac08-bindings.cjs --write` last. No content or copy key changed; FoundationAppearanceAssets now reads content/config/inventory.json.
+- **07-30 and 07-31 (round 2).** Changed C# under src/godot-game/core, game/foundation and tests/verification (see the round-2 rows in 07-REVIEW.md Dispositions) for `current-replay.cjs --write`. catalog.cjs and the scenario drivers changed too, for `ac08-bindings.cjs --write` last. phase07.solo.repairs no longer ends in a ReferenceError (2R2-WR-01). The D-30 live-session rule is exercised in 07-31 by phase07.solo.window and the spectator rows. No content or copy key changed.
 - **Phase 10 (D-27, no Phase 7 credit).** The dropped four-peer headless LAN claims listed under K-21, K-25 (E164 guest pickup race against a hauler reservation; wall destruction during a race exchange), the three planned rendered four-player variants (now owner 10), and the third-peer halves dropped from E004 and CampWire (a bystander guest that receives no camp frame while another guest holds a scope).
 
 ## Deviations so far
@@ -224,3 +305,6 @@ Lanes R1 31 (core and game/foundation) and R2 30 (tests and game-tests tools), p
 7. **[Scope] 1B-IN-01 narrowed during implementation.** The full record-to-body rule rejected 20 shared seeds (a dead row is legal because Destroy ends its order on the next Step, and several classes replace the world's rows wholesale). The delivered STRUCTURE_STATE binds each order to its body and forbids a completed tier drawn by a living frame, which covers all three stranding cases the finding names.
 8. **[Approach] 1B-IN-04.** An origin pin was tried first and dropped: the shifted-origin authored worlds are a deliberate test convention (Phase07OrderTests.Authored). Animals now use world x instead.
 9. **[Approach] 1D1-WR-04.** The C-10 16 ms median is a 07-32 truth, so it stays in Tier 1 in a non-parallel collection instead of leaving the gate.
+10. **[Format] Round-2 lane files had no front matter.** Neither reviewer output starts with YAML front matter. The plan's rule calls such a lane malformed and asks for a Task 3 rerun. The orchestrator had already directed the merge and the round-2 fixes, so the executor merged both bodies verbatim and wrote no lane status. MERGED_OK cannot pass for round 2, because the check splits each lane file on `---` and finds no front matter. The round-3 lanes must write front matter again, because the close path needs `status: clean`.
+11. **[Orchestrator] D-30 live-session fix.** It came from a lane R1 question, not from a finding. The orchestrator ruled it a defect, and it was fixed test-first (ed944d4). It is recorded under "Answers to round 2 questions" rather than as a Dispositions row, and round 3 adjudicates it.
+12. **[Scope] 07-SCENARIOS.md round-2 amendment** (.planning only), the answer to lane R2's question 1.
