@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -110,17 +109,7 @@ internal static partial class RunProjections
     /// </summary>
     internal static long SurvivorOrdinal(string survivorId)
     {
-        const string Prefix = "survivor-";
-        if (survivorId.StartsWith(value: Prefix, comparisonType: StringComparison.Ordinal)
-                && long.TryParse(s: survivorId.AsSpan(start: Prefix.Length), style: NumberStyles.None,
-                        provider: CultureInfo.InvariantCulture, result: out long ordinal)
-                && ordinal >= 1 && StringComparer.Ordinal.Equals(x: survivorId,
-                        y: Prefix + ordinal.ToString(format: "D2", provider: CultureInfo.InvariantCulture)))
-        {
-            return ordinal;
-        }
-
-        throw new InvalidDataException(message: "RUN_CAMP_ORDINAL");
+        return RunPopulation.Ordinal(id: survivorId) ?? throw new InvalidDataException(message: "RUN_CAMP_ORDINAL");
     }
 
     /// <summary>

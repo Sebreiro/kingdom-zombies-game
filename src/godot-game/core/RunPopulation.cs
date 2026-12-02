@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 
 namespace KingdomZombies.Core;
@@ -39,6 +40,21 @@ internal sealed class RunPopulation
     internal static string SurvivorId(long ordinal)
     {
         return FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}");
+    }
+
+    /// <summary>
+    /// Reads the ordinal of a canonical survivor ID (<see cref="SurvivorId"/>: survivor- plus a positive ordinal of at
+    /// least two digits, compared ordinally), or null for any other spelling. It is the single ordinal rule of the
+    /// People projection and of restore (07-29 1A-IN-01).
+    /// </summary>
+    internal static long? Ordinal(string id)
+    {
+        const string Prefix = "survivor-";
+        return id.StartsWith(value: Prefix, comparisonType: StringComparison.Ordinal)
+                && long.TryParse(s: id.AsSpan(start: Prefix.Length), style: NumberStyles.None,
+                        provider: CultureInfo.InvariantCulture, result: out long ordinal)
+                && ordinal >= 1 && StringComparer.Ordinal.Equals(x: id, y: SurvivorId(ordinal: ordinal)) ? ordinal
+                : null;
     }
 
     internal RunInventory CreateInitialInventory(RunDefinitions definitions)

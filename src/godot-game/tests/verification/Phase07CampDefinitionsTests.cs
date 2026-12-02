@@ -400,15 +400,8 @@ public sealed class Phase07CampDefinitionsTests
         RunDefinitions.MaximumDurationSeconds.ShouldBe(expected: 600);
     }
 
-    private static ImmutableArray<(decimal health, int price, decimal work, int? rebuild, int valuation, int fee,
-            int required)> Row(RunCampDefinitions.StructureSettings structures, RunCampDefinitions.StructureKind kind)
-    {
-        return [.. structures.Tiers.Where(predicate: tier => tier.Kind == kind).Select(selector: tier =>
-                (tier.MaximumHealth, tier.Price, tier.WorkerMilliseconds, tier.RebuildPrice, tier.FullValuation,
-                        tier.RepairFee, tier.RequiredCompletedMainTier))];
-    }
-
-    private static void RejectChange(string path, string original, string changed, string field,
+    /// <summary>Asserts that loading definitions with one text change rejects, naming the file and field.</summary>
+    internal static void RejectChange(string path, string original, string changed, string field,
             string? reported = null)
     {
         InvalidDataException error = Should.Throw<InvalidDataException>(actual: () => RunDefinitions.Load(
@@ -416,6 +409,14 @@ public sealed class Phase07CampDefinitionsTests
         error.Message.ShouldContain(expected: "RUN_DEFINITION_INVALID " + (reported ?? path) + ": ",
                 customMessage: changed);
         error.Message.ShouldContain(expected: field, customMessage: changed);
+    }
+
+    private static ImmutableArray<(decimal health, int price, decimal work, int? rebuild, int valuation, int fee,
+            int required)> Row(RunCampDefinitions.StructureSettings structures, RunCampDefinitions.StructureKind kind)
+    {
+        return [.. structures.Tiers.Where(predicate: tier => tier.Kind == kind).Select(selector: tier =>
+                (tier.MaximumHealth, tier.Price, tier.WorkerMilliseconds, tier.RebuildPrice, tier.FullValuation,
+                        tier.RepairFee, tier.RequiredCompletedMainTier))];
     }
 
     private static Func<string, int, byte[]?> ReadChanged(string path, string original, string changed)

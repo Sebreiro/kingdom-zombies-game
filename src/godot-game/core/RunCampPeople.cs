@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Linq;
 
 namespace KingdomZombies.Core;
@@ -121,8 +120,10 @@ internal static class RunCampPeople
         RunCamp.Require(valid: !RunCampResources.AuthoredMap(camp: root.Camp) || root.Population.Survivors.All(
                 predicate: survivor => survivor.Hostile || root.Definitions.Camp.Jobs.TryGetRole(id: survivor.Role,
                         role: out _)), problem: "PEOPLE_ROLE");
-        RunCamp.Require(valid: survivors.All(predicate: id => Ordinal(id: id) is not { } ordinal
-                || ordinal < state.NextRecruitOrdinal), problem: "RECRUIT_ORDINAL");
+        RunCamp.Require(valid: root.Population.Ordinary().All(predicate: survivor => RunPopulation.Ordinal(
+                id: survivor.Id) is { } ordinal && ordinal < state.NextRecruitOrdinal)
+                && survivors.All(predicate: id => RunPopulation.Ordinal(id: id) is not { } ordinal
+                        || ordinal < state.NextRecruitOrdinal), problem: "RECRUIT_ORDINAL");
         var active = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (Activity activity in state.Activities)
         {
@@ -294,14 +295,6 @@ internal static class RunCampPeople
         return cargo.Length == activity.Cargo.Length ? activity : new Activity(survivorId: activity.SurvivorId,
                 kind: activity.Kind, targetId: activity.TargetId, stage: activity.Stage, reason: activity.Reason,
                 cargo: cargo, decidedAt: activity.DecidedAt);
-    }
-
-    private static long? Ordinal(string id)
-    {
-        const string Prefix = "survivor-";
-        return id.StartsWith(value: Prefix, comparisonType: StringComparison.Ordinal)
-                && long.TryParse(s: id.AsSpan(start: Prefix.Length), style: NumberStyles.None,
-                        provider: CultureInfo.InvariantCulture, result: out long ordinal) ? ordinal : null;
     }
 
     internal enum ActivityKind

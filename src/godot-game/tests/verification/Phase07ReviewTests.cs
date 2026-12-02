@@ -151,6 +151,45 @@ public sealed class Phase07ReviewTests
         }
     }
 
+    /// <summary>
+    /// 1A-IN-01 (AC-46, D-22): restore rejects a living ordinary survivor whose ID is not the canonical survivor- plus
+    /// D2 ordinal that the People projection reads, so a restored session never throws RUN_CAMP_ORDINAL on its next
+    /// public read; the canonical document still restores.
+    /// </summary>
+    [Fact]
+    public void SurvivorIds_NonCanonicalOrdinal_RejectAtomically()
+    {
+        byte[] captured = Phase06MeleeTests.Start().CaptureRunSnapshot();
+        string text = Encoding.UTF8.GetString(bytes: captured);
+        text.Contains(value: "\"survivor-02\"", comparisonType: StringComparison.Ordinal).ShouldBeTrue();
+        foreach (string renamed in new[] { "survivor-002", "survivor-2", "ally" })
+        {
+            byte[] edited = Encoding.UTF8.GetBytes(s: text.Replace(oldValue: "\"survivor-02\"",
+                    newValue: "\"" + renamed + "\"", comparisonType: StringComparison.Ordinal));
+            Phase07CoherenceTests.Rejects(session: Phase06MeleeTests.Start(), data: edited, label: renamed)
+                    .ShouldBe(expected: "RUN_SNAPSHOT_CAMP_RECRUIT_ORDINAL", customMessage: renamed);
+        }
+
+        FoundationSession restored = Phase06MeleeTests.Start();
+        restored.TryRestoreRunSnapshot(data: captured, error: out string? error).ShouldBeTrue(customMessage: error);
+        restored.ReadRunPublic().ShouldNotBeNull();
+    }
+
+    /// <summary>
+    /// 1A-IN-02 (AC-42; spec "a new run starts at dawn on day 1"): DT-01 initialDay is pinned to 1 like initialPhase
+    /// dawn, so a configured later start day rejects instead of being silently ignored.
+    /// </summary>
+    [Fact]
+    public void OpeningDay_OtherThanOne_RejectsTheDefinitions()
+    {
+        Phase07CampDefinitionsTests.RejectChange(path: "content/config/run.json", original: "\"initialDay\": 1",
+                changed: "\"initialDay\": 2", field: "initialDay");
+        FoundationSession session = Phase06InventoryTests.Start();
+        session.Step(elapsedMilliseconds: 0);
+        Phase07CampSeamTests.Root(session: session).Camp.Clock.Day.ShouldBe(
+                expected: session.Definitions.Camp.Opening.InitialDay);
+    }
+
     private const string Clearing = "left.clearing.1";
 
     /// <summary>Builds a public world: the main building at 0, left.wall.1 at -25 u and one working survivor.</summary>
