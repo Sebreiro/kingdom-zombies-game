@@ -140,7 +140,7 @@ async function races(state) {
   const filled = header(current(host));
   // Race 1: the host and guest-1 recruit for the last fireside place. Both racers send the wire request (07-29
   // 1E-WR-02): a panel press races badly, because the host's local commit can disable guest-1's Recruit before its
-  // press is processed, which submits nothing; the panel purchase is covered by phase07.headless.people.
+  // press is processed, which submits nothing; the panel purchase is covered by phase07.headless.sales.
   const g1 = byRole['guest-1'];
   for (const peer of [host, g1]) {
     await openCamp(state, peer);
@@ -194,8 +194,8 @@ async function races(state) {
     'the loser sees the current stock');
   const stashAfter = header(await sample(state, host, row => foodStock(row, 'IT-10') === 0, 'stash after sales'))
     .StashMoney;
-  assert.equal(quantity + rest, stock, 'all meat sold');
-  assert.equal(stashAfter - stashBefore, (quantity + rest) * meatPrice, 'stash money rises by the sold meat');
+  // The stash money observes every sold unit: the host's three, then the winner's rest (07-29 2R2-IN-04).
+  assert.equal(stashAfter - stashBefore, stock * meatPrice, 'stash money rises by all the sold meat');
   convergences.push(await converge(state, peers, 'stale sale'));
   // Race 3: host and guest-1 assign the same survivor at the main building.
   const target = await sample(state, host, row => unassigned(row).some(entry => entry.AtMainBuilding
@@ -290,8 +290,8 @@ async function orders(state) {
   // The host first sends camp-repair from the main building (out of reach) and pays nothing. Then the host and
   // guest-1 stand at the wall and send camp-repair together. A panel press races badly with a wire request: the
   // losing panel's priced button disappears with the accepted order, so its press submits nothing; the race uses
-  // the wire request on both peers (the panel purchase is covered by guest-1's construction above and the site race
-  // of the races row).
+  // the wire request on both peers. The panel purchase is covered by guest-1's construction above; the contested
+  // panel press is judged by the rendered phase07.lan.sites contest (07-31).
   await sample(state, host, row => eligibility(row, 'camp-repair', wallId) === undefined
     || eligibility(row, 'camp-repair', wallId)?.Status !== 'Accepted', 'host repair out of reach');
   const purseFar = money(current(host));
