@@ -727,7 +727,7 @@ public sealed class Phase07WorkerTests
     internal const string NearProbe = "right.tower.1";
 
     /// <summary>The farther distance probe: a DT-09 tower ID ordinally smaller than <see cref="NearProbe"/>.</summary>
-    internal const string FarProbe = "left.tower.2";
+    internal const string FarProbe = "left.tower.1";
 
     /// <summary>Gets the three lowest unassigned NPCs, the first claimants of any task.</summary>
     internal static ImmutableArray<string> Crew { get; } = ["survivor-02", "survivor-03", "survivor-04"];
@@ -1103,23 +1103,6 @@ public sealed class Phase07WorkerTests
                 maximum: maximum);
     }
 
-    /// <summary>
-    /// Seeds a tower frame with a paid Construction order at the world x, replacing the authored record of that DT-09
-    /// tower ID (07-32: a structure on an authored map names a DT-09 site, STRUCTURE_SITE).
-    /// </summary>
-    private static void Probe(JsonObject root, string id, long x)
-    {
-        JsonArray structures = Phase07CampSeamTests.Rows(root: root, section: "Sites", name: "Structures");
-        foreach (JsonNode? row in structures.Where(predicate: row => Same(left: row.ShouldNotBeNull()["Id"]
-                .ShouldNotBeNull().GetValue<string>(), right: id)).ToArray())
-        {
-            _ = structures.Remove(item: row);
-        }
-
-        Phase07OrderTests.Frame(root: root, id: id, x: x, health: 75, maximum: 300, done: 0, total: 30,
-                kind: RunCampSites.SiteKind.Tower);
-    }
-
     /// <summary>Builds a DT-10 Clearing order for the clearing ordinal, as 07-21's E103 states it.</summary>
     private static JsonNode? ClearingOrder(int ordinal)
     {
@@ -1171,19 +1154,34 @@ public sealed class Phase07WorkerTests
                 "right.tower.1"));
     }
 
-    /// <summary>From −8 000 a frame 10 000 subunits away beats one 10 001 away despite its larger ID.</summary>
+    /// <summary>
+    /// On the authored tower geometry (left.tower.1 at −21 000, right.tower.1 at +21 000), survivor-02 decides first,
+    /// so no claim weighs in: from +1 the frame 20 999 subunits away beats the one 21 001 away despite its larger ID,
+    /// and from exactly 0 the equal distances go to the ordinally smaller ID (07-29 1D2-IN-04: 07-32 had moved the
+    /// frames to unauthored positions).
+    /// </summary>
     private static void Probes()
     {
+        Probed(x: 1).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, NearProbe));
+        Probed(x: 0).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, FarProbe));
+    }
+
+    /// <summary>
+    /// Seeds both probe frames at their authored X and survivor-02 at x, then returns Build.Decide's choice from that
+    /// exact contact (a Step would first move the survivor on its earlier intent).
+    /// </summary>
+    private static (RunCampPeople.ActivityKind kind, string? target) Probed(long x)
+    {
         FoundationSession probes = Phase07SafetyTests.Camp();
+        probes.Step(elapsedMilliseconds: 1000);
         Phase07SafetyTests.Seed(session: probes, edit: root =>
         {
-            Probe(root: root, id: NearProbe, x: -18_000);
-            Probe(root: root, id: FarProbe, x: 2_001);
+            Phase07SafetyTests.Move(root: root, id: Worker, x: x);
+            SeedFrame(root: root, id: NearProbe);
+            SeedFrame(root: root, id: FarProbe);
         });
-        probes.Step(elapsedMilliseconds: 1000);
-        Decision(session: probes, id: Worker).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, NearProbe));
-        Decision(session: probes, id: "survivor-05").ShouldBe(expected: (RunCampPeople.ActivityKind.Building,
-                FarProbe));
+        RunCampPeople.Activity decided = DecideNow(session: probes, id: Worker).ShouldNotBeNull().Activity;
+        return (decided.Kind, decided.TargetId);
     }
 
     /// <summary>

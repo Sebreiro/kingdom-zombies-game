@@ -269,6 +269,8 @@ public sealed class Phase07WorldCueTests
         Live(state: late, copy: copy, art: art, world: Phase07ClockTests.World(session: session)).ShouldBeEmpty();
         late.Shown.ShouldBeEmpty();
         Live(state: late, copy: copy, art: art, world: first).ShouldBeEmpty();
+        new Audio.Ledger(routes: Routes()).Take(world: Phase07ClockTests.World(session: session), sessionId: "combat")
+                .ShouldBeEmpty(customMessage: "exactly 2000 ms: the ledger shares the cue window (K-22, 1D2-IN-03)");
         session.Step(elapsedMilliseconds: 1);
         new Audio.Ledger(routes: Routes()).Take(world: Phase07ClockTests.World(session: session), sessionId: "combat")
                 .ShouldBeEmpty();

@@ -625,6 +625,9 @@ public sealed class Phase07SafetyTests
         Activity(session: order).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Fleeing);
         RunCampSites.Order kept = Root(session: order).Camp.Territory.Clearings.Single(predicate: row =>
                 Same(left: row.Id, right: "right.clearing.1")).Order.ShouldNotBeNull();
+        (kept.Kind, kept.TargetTier, kept.Paid, kept.WorkTotal, kept.AcceptedAt).ShouldBe(
+                expected: (RunCampSites.OrderKind.Clearing, 1, 5, (decimal?)20m, 500L),
+                customMessage: "the same paid order");
         kept.WorkDone.ShouldBe(expected: 2.5m);
         kept.Contributors.ShouldBeEmpty(customMessage: "the workers counted in the latest tick; the only one flees");
     }
