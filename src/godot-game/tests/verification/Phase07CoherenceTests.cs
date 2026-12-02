@@ -790,6 +790,21 @@ public sealed class Phase07CoherenceTests
         return error;
     }
 
+    /// <summary>The local controller of a session, with its session ID and the local lease generation.</summary>
+    internal static RunItemActions.Controller Local(FoundationSession session)
+    {
+        RunPopulation.Lease lease = session.Population.Leases.Single(predicate: row => Same(left: row.BindingId,
+                right: "local"));
+        return new RunItemActions.Controller(sessionId: session.Snapshot.SessionId, bindingId: "local",
+                generation: lease.Generation);
+    }
+
+    /// <summary>Stores one stack of the item on a new stash page, keeping the saved layout; returns it.</summary>
+    internal static RunInventory.Item Store(FoundationSession session, string definitionId, int quantity)
+    {
+        return Paged(session: session, definitionId: definitionId, quantity: quantity, count: 1);
+    }
+
     /// <summary>Reads the committed publication.</summary>
     internal static FoundationSession.RunPublication Root(FoundationSession session)
     {
@@ -885,7 +900,8 @@ public sealed class Phase07CoherenceTests
     private static void Market(FoundationSession session)
     {
         Buy(session: session, x: 0, kind: "camp-recruit", target: null, sequence: 1);
-        Phase07SaleTests.Sell(session: session, sequence: 2, food: "IT-08", quantity: 1, unitPrice: 1)
+        Phase07SaleTests.Sell(session: session, sequence: 2, food: "IT-08", quantity: 1, unitPrice: 1,
+                controller: Local(session: session))
                 .ShouldBe(expected: (RunCamp.Status.Accepted, false));
     }
 
@@ -918,7 +934,7 @@ public sealed class Phase07CoherenceTests
             "camp-recruit" => JsonSerializer.SerializeToElement(value: new { Price = price }),
             _ => Phase07OrderTests.Request(site: target.ShouldNotBeNull(), price: price),
         };
-        (RunCamp.Status, bool) result = RunCampActions.Submit(session: session, controller: Phase06MeleeTests.Control(),
+        (RunCamp.Status, bool) result = RunCampActions.Submit(session: session, controller: Local(session: session),
                 sequence: sequence, kind: kind, request: request);
         result.ShouldBe(expected: (RunCamp.Status.Accepted, false), customMessage: kind + " " + target);
     }
@@ -946,7 +962,7 @@ public sealed class Phase07CoherenceTests
             Role = role,
             Price = price,
         });
-        RunCampActions.Submit(session: session, controller: Phase06MeleeTests.Control(), sequence: sequence,
+        RunCampActions.Submit(session: session, controller: Local(session: session), sequence: sequence,
                 kind: "camp-role", request: request).ShouldBe(expected: (RunCamp.Status.Accepted, false));
     }
 

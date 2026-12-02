@@ -137,12 +137,12 @@ internal static partial class RunProjections
                 .Keys.Order(comparer: StringComparer.Ordinal).Select(selector: id => new
                 {
                     DefinitionId = id,
-                    Stock = StashStock(inventory: root.Inventory, definitionId: id),
+                    Stock = RunStash.StashQuantity(inventory: root.Inventory, definitionId: id),
                 })) : null;
         JsonElement header = JsonSerializer.SerializeToElement(value: new
         {
             AtMainBuilding = atMain,
-            StashMoney = atMain ? StashStock(inventory: root.Inventory,
+            StashMoney = atMain ? RunStash.StashQuantity(inventory: root.Inventory,
                     definitionId: root.Definitions.Camp.Jobs.MoneyItemId) : (int?)null,
             Foods = foods,
             Fireside = limits?.Fireside,
@@ -160,21 +160,5 @@ internal static partial class RunProjections
                     Status = row.Status.ToString(),
                 }))];
         return ("camp", generation, 0, header, rows);
-    }
-
-    // Same rule as the food-sale plan's stash quantity: items directly in a stash cell, never inside a container.
-    private static int StashStock(RunInventory inventory, string definitionId)
-    {
-        int total = 0;
-        foreach (RunInventory.Item item in inventory.Items)
-        {
-            if (item.Location is RunInventory.StashCell
-                    && StringComparer.Ordinal.Equals(x: item.DefinitionId, y: definitionId))
-            {
-                total = checked(total + item.Quantity);
-            }
-        }
-
-        return total;
     }
 }
