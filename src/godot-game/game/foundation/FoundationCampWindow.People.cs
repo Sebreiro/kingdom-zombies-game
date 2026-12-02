@@ -257,6 +257,7 @@ internal sealed partial class FoundationCampWindow
         };
         people.Rows.AddChild(node: button);
         button.Pressed += () => SelectSurvivor(id: id);
+        _layout.Hovered(button: button);
         Label name = RowLabel(button: button, top: 4, height: 30, size: 20);
         Label activity = RowLabel(button: button, top: 34, height: 26, size: 16);
         var border = new StyleBoxFlat { DrawCenter = false, BorderColor = new Color(r: 0.941f, g: 0.769f,

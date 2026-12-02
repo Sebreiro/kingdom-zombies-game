@@ -177,6 +177,19 @@ internal sealed class FoundationCampLayout
         return button;
     }
 
+    /// <summary>
+    /// Wires the AU-26 hover sound to a hand-built camp button (Food and People rows, tabs, site order buttons) whose
+    /// press handler queues its own confirm, so every camp control hovers like a ButtonAt button (07-29 1C1-IN-01).
+    /// </summary>
+    internal void Hovered(Button button)
+    {
+        _gateway.RequireThread();
+        if (_sounds is not null)
+        {
+            button.MouseEntered += Hover;
+        }
+    }
+
     internal Label LabelAt(Control parent, string text, Model.Rect at, bool heading = false)
     {
         _gateway.RequireThread();

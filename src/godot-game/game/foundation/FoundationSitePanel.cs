@@ -350,6 +350,7 @@ internal sealed class FoundationSitePanel : IDisposable
             };
             controls.Column.AddChild(node: button);
             button.Pressed += () => _order(obj: kind);
+            _layout.Hovered(button: button);
             controls.Rows[name] = button;
         }
 

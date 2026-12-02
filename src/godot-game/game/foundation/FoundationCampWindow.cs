@@ -88,8 +88,9 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     }
 
     /// <summary>
-    /// Gets the window's interface sound requests (AU-25, AU-26): every ButtonAt press and mouse entry of the window,
-    /// its tabs and the site panel, tab selection, sent terms, user closes and rejected outcomes.
+    /// Gets the window's interface sound requests (AU-25, AU-26): every ButtonAt press, the mouse entry of every camp
+    /// button (ButtonAt and the hand-built Food, People, tab and site order buttons), tab and row selection, sent
+    /// terms, user closes and rejected outcomes.
     /// </summary>
     internal FoundationCampAudio.Requests Sounds { get; } = new();
 
@@ -436,6 +437,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             };
             parent.AddChild(node: button);
             button.Pressed += () => SelectTab(tab: tab);
+            _layout.Hovered(button: button);
             tabs.Add(item: button);
             active = tab == _model.Active ? button : active;
         }
@@ -538,7 +540,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     {
         try
         {
-            Settle(outcome: _model.Resolve(feedback: _readback?.Feedback, now: _now));
+            Settle(outcome: _model.Resolve(feedback: CampFeedback(), now: _now));
             if (!_model.Pending)
             {
                 UpdateTab();
@@ -611,7 +613,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             }
             else if (_model.Site is not null)
             {
-                Reject(outcome: _model.Resolve(feedback: _readback?.Feedback, now: _now));
+                Reject(outcome: _model.Resolve(feedback: CampFeedback(), now: _now));
                 UpdateSite();
             }
         }
@@ -708,6 +710,16 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     }
 
     /// <summary>Submits exactly the visible priced block of the open site (D-12: no confirmation).</summary>
+    /// <summary>
+    /// Gets the newest priced camp command result of the coordinator (07-29 1C2-IN-01): a newer non-camp result in
+    /// the same frame, such as the Stash tab's select, never supersedes the camp request in flight.
+    /// </summary>
+    private (long sequence, string status, bool replayed)? CampFeedback()
+    {
+        return _coordinator()?.CampActionFeedback is { } result ? (result.sequence, result.status, result.replayed)
+                : null;
+    }
+
     private void PlaceSiteOrder(string kind)
     {
         _model.Dismiss(tab: Model.Tab.Main);

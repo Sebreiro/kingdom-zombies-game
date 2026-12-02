@@ -88,6 +88,7 @@ internal sealed partial class FoundationCampWindow
                     width: ColumnWidth, height: RowHeight));
             content.AddChild(node: row);
             row.Pressed += () => SelectFood(food: id);
+            _layout.Hovered(button: row);
             var image = new TextureRect
             {
                 Name = "Icon", MouseFilter = Control.MouseFilterEnum.Ignore,
