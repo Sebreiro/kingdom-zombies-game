@@ -1,12 +1,13 @@
 ---
 phase: 07-camp-economy-and-development
-status: pending
+status: clean
 depth: deep
-revision: pending
+revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
-reviewer: pending
-rounds: 0
-files_reviewed: 164
+reviewed: 2026-12-02T17:59:47Z
+reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
+rounds: 5
+files_reviewed: 167
 files_reviewed_list:
   - src/godot-game/core/FoundationSession.cs
   - src/godot-game/core/FoundationSnapshot.cs
@@ -85,6 +86,8 @@ files_reviewed_list:
   - src/godot-game/game/foundation/FoundationCampWindow.People.cs
   - src/godot-game/game/foundation/FoundationCampWindow.cs
   - src/godot-game/game/foundation/FoundationCampWorld.cs
+  - src/godot-game/game/foundation/FoundationCoordinator.GuestPublication.cs
+  - src/godot-game/game/foundation/FoundationCoordinator.Lifetime.cs
   - src/godot-game/game/foundation/FoundationCoordinator.RunWire.cs
   - src/godot-game/game/foundation/FoundationCoordinator.cs
   - src/godot-game/game/foundation/FoundationDiagnostics.cs
@@ -157,6 +160,7 @@ files_reviewed_list:
   - src/godot-game/tests/verification/Phase07SafetyTests.cs
   - src/godot-game/tests/verification/Phase07SaleTests.cs
   - src/godot-game/tests/verification/Phase07ScenarioFixtureTests.cs
+  - src/godot-game/tests/verification/Phase07SerialGroup.cs
   - src/godot-game/tests/verification/Phase07SitePanelTests.cs
   - src/godot-game/tests/verification/Phase07StructureTests.cs
   - src/godot-game/tests/verification/Phase07UpgradeTests.cs
@@ -172,6 +176,18 @@ files_reviewed_list:
   - src/godot-game/tools/game-tests/headless.cjs
   - src/godot-game/tools/gameplay-checks/rendered.cjs
   - src/godot-game/tools/lan-checks/evidence.cjs
+findings:
+  critical: 0
+  warning: 0
+  info: 0
+  total: 0
+findings_all_rounds:
+  p0: 0
+  p1: 0
+  p2: 11
+  p3: 38
+  total: 49
+  gate_raised_p2: 2
 ---
 
 # Phase 7 whole-phase code review
@@ -1695,6 +1711,80 @@ _Depth: deep_
 - Awaiting adjudication (lane R): 4R-IN-01.
 - Request file: .local/temp/phase07-review/round-5/request.json (ignored), revision = the commit that records this request. Lane files must carry the reviewer front matter (`status`, findings counts), which the close path reads. Round 5 is the last round the plan allows (Task 4 Step 2).
 
+### Round 5 — lane R (1 file, reviewer model claude-opus-5-5)
+
+# Phase 7 round 5, lane R: round-4 fix (tokenizing finish-evidence guard)
+
+**Scope.** This review covers the one lane-R path of `.local/temp/phase07-review/round-5/request.json`, reviewed as `git diff cfcc9bc 54f1965 -- src/godot-game/tests/scenarios/phase07-drivers.test.cjs`. The only source commit in the range is 181ecdc18720ff19780856ec18b3658338919d06. It changes only this file. 54f1965 changes only `.planning/`.
+
+I read the new `operators`, `regexAfter`, `closers`, `tokenize`, token `callArguments`, `notReads`, `blockAfter`, `tokenReads`, `evidenceReads` and `finishEvidence`, and the tests `RenderedDrivers_FinishEvidence_NamesDeclaredValues` and `RenderedDrivers_FinishEvidence_ReadsEveryForm` (phase07-drivers.test.cjs:731-995). I also read the unchanged shared inputs `stripped` (:70-74), `declaredNames` and `keywords` (:669-686).
+
+I followed these consumers and inputs read-only:
+- every `run.finish(` in phase07-solo.cjs (8) and phase07-lan.cjs (3);
+- `finish` in phase06-rendered.cjs;
+- the 27c8ef9 phase07-solo.cjs.
+
+## Summary
+
+- **Adjudication.** 4R-IN-01 is accepted. The guard now tokenizes the driver source. Spread operands are read (`recruitPictures`, `full`, `pictures`, `opened` and `finals` now appear in the reads of the four spread finishes), and so are template interpolations. The new 36-row test fails on the cfcc9bc guard exactly as the 07-29-SUMMARY RED record says, and it passes now.
+- **Honesty.**
+  - The guard still reports `["repairsCase:kits"]` on the 27c8ef9 phase07-solo.cjs.
+  - It reports nothing on the current drivers: solo `{"count":8,"missing":[]}`, LAN `{"count":3,"missing":[]}`.
+  - Each of 10 one-name mutations of the current drivers' evidence is reported exactly once, under the right case. These include renamed spread operands, a member root, an optional-chain root, an arrow callee root, a ternary consequent and a template interpolation.
+- **Tokenizer and reads checked against a real parser.**
+  - Over all 54 `.cjs` files under tests/scenarios, tools/game-tests, tools/gameplay-checks and tools/lan-checks, `tokenize` gives exactly the name and keyword tokens of Node's bundled acorn 8.18.0, at the same source offsets, with no divergence. That includes the regex-heavy test files.
+  - For each of the 28,022 call arguments in those files, `tokenReads` over that argument's tokens equals acorn's identifier references, counted with multiplicity: 0 missed, 0 extra.
+  - So no form the drivers use, or the forms used across the repository's own JavaScript, is misread.
+- **New defects.** None. The only remaining misreads I could build need forms that no driver uses and that a driver author would not realistically put in evidence: a postfix `++ /` division, a class body, a block after optional `catch {`, and a property named like `.in` followed by a division. The brief excludes these.
+
+### Adjudication
+
+| ID | accepted or rejected | reason |
+| --- | --- | --- |
+| 4R-IN-01 | accepted | **Fix (181ecdc).** It replaces the regular-expression `evidenceReads` with `tokenize` (phase07-drivers.test.cjs:740-829), a token `callArguments` (:832-849) and `tokenReads` (:858-886). The spread `...` is now one punct token, so the following name is read: the lookbehind that caused the defect is gone. **Regression:** `RenderedDrivers_FinishEvidence_ReadsEveryForm` (:946-995) has 36 rows. I extracted the cfcc9bc `stripped`, `declaredNames`, `keywords`, `callArguments` and `evidenceReads` from `git show cfcc9bc:…`. With the cfcc9bc finish loop, 13 of the 35 RED-time rows fail on them. Missed reads: the 4 spreads and 4 template rows. False reads: arrow block body (`const`), block comment, line comment, regular expression and method name. This matches 07-29-SUMMARY.md:351. All 36 rows pass on the current guard, and the 36th row also passes on the old guard. **Still catches 2R2-WR-01:** the current `finishEvidence` over `git show 27c8ef9:…/phase07-solo.cjs` reports `["repairsCase:kits"]`. **Renamed spread operand:** it reports `peopleCase:recruitPicturez`, `sites:finalz`, `purchase:fulls` and `sales:stashAfters`. **No false flags:** the current drivers report `missing []`. `node --test` passes 351/351 on the request's three files and 372/372 on every `*.test.cjs` in tests/scenarios and tools/game-tests. |
+
+### Questions (not defect findings)
+
+None. These are recorded as accepted precision limits, not findings:
+- `tokenReads` returns binding names as well as reads: arrow parameters and `const` names inside an arrow block body. `finishEvidence` relies on `declaredNames` over the case text to cover them, as in the LAN sites finish, where `draw` is read and also declared by `draw =>`. The `tokenReads` comment says "every free identifier", which is slightly narrower than what it returns. The combined behavior is correct on every probe.
+- The `typeof operand` row makes `typeof kits` count as a read, although `typeof` of an undeclared name does not throw. I accept this strictness, because such a check in a case is always a bug.
+- `declaredNames` was not changed in this round. It is still scope-insensitive within a case and misses nested destructuring declarations (round-4 note). It now runs on token text, where literals become `0`. This drops false declarations from inline comments and regular expressions. I found no realistic form that it now loses.
+
+### Checks actually run
+
+- Read `request.json`, the round-4 R.md and the 07-REVIEW.md review brief (authorities, O-01 to O-14, finding format and evidence limits). Also read the Round 4 merge record, the Round 5 request, the Dispositions table and the 07-29-SUMMARY "Round 4 fix" and RED sections, plus docs/workflow/code-review.md, docs/code/review-checklist.md and docs/code/review.md. The 07-CONTEXT, SPEC, UI-SPEC, SCENARIOS, REQUIREMENTS and the 07-26, 07-28 and 07-32 SUMMARY files have no bearing on this test-only guard. No ruling here depends on them.
+- `git rev-parse`, `git log`, `git show --stat 181ecdc` and `git show --stat 54f1965`, and `git diff cfcc9bc 54f1965` for the lane path. I confirmed that the worktree file equals 54f1965.
+- Scratchpad scripts in `C:/Users/User/AppData/Local/Temp/claude/e89c243faecf3e0c/6bd47f52-555c-4a35-85da-a74a6c807a71/scratchpad/r5/`:
+  - `extract.cjs` and `oldguard.cjs`: the current and the cfcc9bc guard, extracted from the committed test text.
+  - `drivers.cjs`: the current, 27c8ef9 and LAN drivers, with the reads of each finish.
+  - `probe.cjs`: the 36 rows plus 56 extra forms on both guards. The current guard has 0 failures.
+  - `mutate.cjs`: 10 one-name driver mutations.
+  - `acorn-check.cjs`, `stress.cjs` and `reads-stress.cjs`: comparisons against acorn, run with `node --expose-internals`.
+- `node --test` (from src/godot-game):
+  - `tests/scenarios/*.test.cjs tools/game-tests/*.test.cjs`: 372/372 pass.
+  - `phase07-drivers`, `phase06-drivers` and `catalog`: 351/351 pass.
+  - the guard tests by name pattern: 41/41 pass.
+- Not run: the strict build, Tier-1, `edge-check.cjs`, `check.cjs`, and any headless, rendered, LAN window or binding-writer command. The 07-29 candidate gates at 181ecdc are quoted from 07-REVIEW.md, not re-run.
+
+### Evidence limits
+
+- This is an AI review of lane R at 54f1965 only. It supplies no rendered, LAN window, platform or human pass. The human qualitative components of docs/code/review.md stay Pending, and no merge is authorized.
+- The probes run guard code extracted from the test file, not the `node --test` harness. The current-driver and row results match the passing harness run.
+- The acorn comparison establishes token and read agreement on the repository's existing JavaScript and on synthetic forms. It cannot cover every JavaScript form a future driver might add.
+- No rendered case has run (O-14, 07-31), so the ReferenceError the guard prevents is inferred from JavaScript evaluation order, not observed.
+- O-14 exclusions were respected.
+
+_Reviewed: 2026-12-02_
+_Reviewer: Claude (gsd-code-reviewer), lane R, round 5_
+_Depth: deep_
+
+### Round 5 merge record
+
+- Lane R's file carries reviewer front matter: `status: clean`, findings critical 0, warning 0, info 0, total 0, with no finding heading. MERGED_OK 5 1; the body above is verbatim.
+- Adjudication copied into Dispositions: 4R-IN-01 reads "Accepted in round" 5.
+- Lane R asked no questions. The precision limits it notes are recorded by the lane as accepted limits, not findings. Review rows K-05, K-08, K-10, K-14 and K-16 stay Reviewed from round 1; no round-5 finding names them.
+- Close path (Task 4 Step 2): the one lane of round 5 is clean, every Dispositions row has an acceptance round or a superseded marker, and `git diff --name-only 54f1965b345c7294a1fa82719c0ae8f235fadfa9 HEAD` lists no path outside .planning/.
+
 ## Dispositions
 
 | ID | P | Disposition | Files | Commit | Test | Accepted in round |
@@ -1749,8 +1839,22 @@ _Depth: deep_
 | 2R2-IN-04 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-headless-lan.cjs | 1bb83cd | Tautology removed; the stash money must rise by stock x meat price; phase07.headless.lan run of the round-3 candidate gates | 3 |
 | 2R2-IN-05 | P3 | Fixed | src/godot-game/tools/game-tests/catalog.cjs, src/godot-game/tools/game-tests/catalog.test.cjs | a179421 | node test Phase07Catalog_RenderedInputs_ReselectRows covers project.godot and KingdomZombies.csproj for phase07.inspection (RED: game/project.godot phase07.inspection); no catalog row added | 3 |
 | 3R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | bf29554 | node test RenderedDrivers_EvidenceReads_KeepTernaryConsequent (RED: `kits` dropped from a ternary consequent); evidenceReads drops only keys after `{` or `,`; RenderedDrivers_FinishEvidence_NamesDeclaredValues still fails on the 27c8ef9 phase07-solo.cjs | 4 |
-| 4R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 181ecdc | node test RenderedDrivers_FinishEvidence_ReadsEveryForm, 36 forms (RED on the cfcc9bc guard: 4 spreads and 4 template interpolations missed, and false reads from comments, a regular expression, a method name and an arrow block body); the guard tokenizes; RenderedDrivers_FinishEvidence_NamesDeclaredValues still fails on the 27c8ef9 phase07-solo.cjs (repairsCase:kits) and on a renamed spread operand | |
+| 4R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 181ecdc | node test RenderedDrivers_FinishEvidence_ReadsEveryForm, 36 forms (RED on the cfcc9bc guard: 4 spreads and 4 template interpolations missed, and false reads from comments, a regular expression, a method name and an arrow block body); the guard tokenizes; RenderedDrivers_FinishEvidence_NamesDeclaredValues still fails on the 27c8ef9 phase07-solo.cjs (repairsCase:kits) and on a renamed spread operand | 5 |
 
 ## Final disposition
 
-pending
+Fresh gsd-code-reviewer subagents, spawned by the orchestrator for each lane and round, reviewed every Phase 7 source change against `origin/dev` (base c012a6c61a92c899384c9d49ddd3c6c96fdfa445) in round 1 and every later fix delta in rounds 2 to 5. Every finding ends Fixed or Duplicate, and a later fresh round accepted each disposition. Round 5 is clean on the reviewed source 54f1965b345c7294a1fa82719c0ae8f235fadfa9, and only .planning/ paths change after it.
+
+| Round | Reviewed revision | Lanes | Files | P0 | P1 | P2 | P3 | Outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 7e314a621ea02c014c9aa50fccc8f251c9c6ff7c | A, B, C1, C2, D1, D2, E | 164 | 0 | 0 | 10 | 29 | Issues found: 38 Fixed and 1 Duplicate, plus 2 gate-raised P2 rows (1G-WR-01, 1G-WR-02) Fixed. Round 2 accepted 40 of the 41 rows and superseded 1E-IN-07 by 2R2-WR-01 |
+| 2 | 27c8ef9f1391bc5bbdeb39e65a9abe0d6206602a | R1, R2 | 61 | 0 | 0 | 1 | 7 | Issues found: all 8 Fixed, accepted in round 3 with the D-30 live-session fix |
+| 3 | d02cc8c7a03e4d8d58ccc07ce2733ed71b22b6f8 | R | 16 | 0 | 0 | 0 | 1 | Issues found: 3R-IN-01 Fixed, accepted in round 4 |
+| 4 | cfcc9bcd2c284207953a46d7a403c2ddfa0d903e | R | 1 | 0 | 0 | 0 | 1 | Issues found: 4R-IN-01 Fixed, accepted in round 5 |
+| 5 | 54f1965b345c7294a1fa82719c0ae8f235fadfa9 | R | 1 | 0 | 0 | 0 | 0 | Clean |
+
+All rounds: 49 reviewer findings (0 P0, 0 P1, 11 P2, 38 P3) and 2 gate-raised P2 rows; 167 files reviewed (`files_reviewed_list`).
+
+**Evidence limits.** This review supplies no rendered, LAN window, platform or human pass, and 07-29 opened no game window. The human qualitative components of docs/code/review.md stay Pending. The review authorizes no merge. Fixes proved only by the strict build (Godot node code) name, in Dispositions, the 07-31 rendered rows that exercise them. 07-30 may change only generated binding outputs after the reviewed revision; any other source change needs a fresh review of the delta before 07-31 runs.
+
+Verdict: clean. Reviewed source 54f1965b345c7294a1fa82719c0ae8f235fadfa9. Reviewer gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator.
