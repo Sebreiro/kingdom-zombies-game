@@ -34,7 +34,10 @@ internal sealed class RunCamp
                 resources: RunCampResources.Initial(sessionKey: sessionKey), guards: RunCampGuards.Initial());
     }
 
-    /// <summary>Runs the camp sections once in their fixed order between the event prune and the event cap.</summary>
+    /// <summary>
+    /// Prunes events older than the retention window, then runs the camp sections once in their fixed order. The
+    /// event cap is kept by <see cref="WithEvent"/> at every commit point (steps, the policy phase and commands).
+    /// </summary>
     internal static Bundle Advance(Bundle candidate, Interval interval)
     {
         long expired = interval.Now - EventRetentionMilliseconds;
@@ -50,15 +53,7 @@ internal sealed class RunCamp
         result = RunCampSites.Advance(candidate: result, interval: interval);
         result = RunCampResources.Advance(candidate: result, interval: interval);
         result = RunCampGuards.Advance(candidate: result, interval: interval);
-        result = RunCampPeople.Advance(candidate: result, interval: interval);
-        if (result.Camp.Events.Length > MaximumEvents)
-        {
-            RunCamp kept = result.Camp.WithEvents(events: [.. result.Camp.Events.Skip(
-                    count: result.Camp.Events.Length - MaximumEvents)]);
-            result = result.WithCamp(camp: kept);
-        }
-
-        return result;
+        return RunCampPeople.Advance(candidate: result, interval: interval);
     }
 
     internal static RunCamp Reconcile(RunCamp camp, RunPopulation population, RunInventory inventory, RunWorld world)
@@ -152,10 +147,17 @@ internal sealed class RunCamp
         return RunCampPeople.IntentFor(state: People, survivorId: survivorId);
     }
 
+    /// <summary>
+    /// Appends one committed event under the single event cap (AC-43, 07-29 1A-WR-01): beyond
+    /// <see cref="MaximumEvents"/> the oldest events drop, so every commit point (a step's sections, the policy phase
+    /// after them and every accepted camp command) leaves a journal that the restore rule <c>EVENTS</c> accepts.
+    /// </summary>
     internal RunCamp WithEvent(EventKind kind, long at, string subject)
     {
         var item = new Event(sequence: NextEventSequence, kind: kind, at: at, subject: subject);
-        return new RunCamp(events: Events.Add(item: item), nextEventSequence: checked(NextEventSequence + 1),
+        ImmutableArray<Event> events = Events.Length < MaximumEvents ? Events.Add(item: item)
+                : [.. Events.Skip(count: Events.Length - MaximumEvents + 1), item];
+        return new RunCamp(events: events, nextEventSequence: checked(NextEventSequence + 1),
                 clock: Clock, territory: Territory, sites: Sites, people: People, resources: Resources, guards: Guards);
     }
 
