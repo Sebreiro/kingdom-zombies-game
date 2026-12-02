@@ -1,5 +1,5 @@
 ---
-status: investigating
+status: verifying
 trigger: "07-27 finding 4: on a GUEST, the site panel closes with camp.access.site in the same frame an order on its site is Accepted and charged, so camp.success.order never shows; three frames later the site is back in reach. Host unaffected. Seen in phase07.headless.lan.orders (GUEST_SITE_PANEL_CLOSED) and the races row's losing guest."
 created: 2026-12-02
 updated: 2026-12-02
@@ -11,7 +11,20 @@ bug_class: Bohrbug (deterministic ordering of private camp-scope vs public world
 hypothesis: FoundationCampSites.InReach drops a just-ordered Wall/Tower site for the frames between the guest's private camp-scope update (no camp-build row once an order exists) and the public world update (site still Unbuilt, not Frame), so ObserveSites returns AccessLost.
 test: Tier-1 Phase07SitePanelTests.SiteReach_GuestScopeBeforeWorld_KeepsOrderedSiteOpen with a real host/guest Room: guest opens left.tower.1, submits camp-build, one Exchange (action result + private views, no public publication yet), then InReach + ObserveSites on the guest readback
 expecting: RED = AccessLost with the public row Unbuilt and no camp-scope row for the tower
-next_action: write the RED test (plus a no-op `open` parameter on InReach so it compiles), build, run Phase07SitePanelTests
+next_action: implement the open-site hold in FoundationCampSites.InReach and pass `open: _model.Site` from FoundationCampWindow.ObserveSite; rerun Phase07SitePanelTests
+
+reasoning_checkpoint:
+  hypothesis: "A guest's site panel closes on its accepted order because FoundationCampSites.InReach needs a camp-scope row or a public Frame row, and the guest's private camp scope (no row: the site is a frame on the host) is installed before its public world (still Unbuilt)"
+  confirming_evidence:
+    - "RED: real Room guest after one Exchange - public row Unbuilt, no camp-scope row for left.tower.1, InReach empty, ObserveSites AccessLost"
+    - "host sends action-result + private views at once (CompleteRunAction) and the public world on the 16 ms broadcast; host ReadRunRender demands one revision"
+  falsification_test: "the gap readback still shows a camp-build row or a Frame row (then InReach would list the tower and the close would come from elsewhere); or the panel still closes with the hold in place"
+  fix_rationale: "the open Wall/Tower stays in reach within the authored 3 u radius of the public position whatever its public state; on consistent data this adds nothing (an in-reach Wall/Tower always has a row unless it is a frame), so only the publication-order gaps change; E-open lists, clearings and the 3.000/3.001 u bound are unchanged, and the host still checks reach on every order"
+  blind_spots: "a guest clearing panel at clearing completion can still see the scope (no row) before the world (cleared) and close with camp.access.site instead of silently; actor-position lag between world and scope at the 3 u edge delays a close by one public publication"
+  candidate_causes:
+    - "code: client InReach rule (confirmed)"
+    - "environment: split private/public guest publications (contributing, by design)"
+  and_gate: "yes - both the guest split publications and the row-or-Frame rule are needed; the fix removes the code half"
 
 candidate_causes:
   - "code (client view rule): InReach requires a row or a public Frame; frames carry no row (07-20), so any publication-order gap around X->Frame or Frame->X empties reach"
@@ -54,7 +67,8 @@ started: delivered 07-24 site panel behaviour, found by 07-27
 
 ## Resolution
 
-root_cause:
-fix:
-verification:
-files_changed: []
+root_cause: "FoundationCampSites.InReach (07-24) listed a Wall/Tower only with a camp-scope row or a public Frame row within 3 u. Frames carry no row, and a guest installs its private camp scope (sent with the action result) before its public world (16 ms broadcast), so right after an accepted build the scope has no row while the world still shows Unbuilt; ObserveSites then returned AccessLost. AND-gate: the guest's split publications (by design) + the row-or-Frame rule."
+fix: "InReach takes the panel's open site: an open Wall or Tower stays in reach within FrameReachSubunits (3 u, inclusive) of the public actor position whatever its public state; FrameNear became Near (distance only), used for frames and the open site; FoundationCampWindow.ObserveSite passes open: _model.Site. E-open lists, clearings and the 07-24 rows are unchanged."
+verification: "RED 21/23 -> GREEN Phase07SitePanelTests 23/23, Phase07CampInteractionTests 12/12, Phase07CampTabTests 21/21; mutant (hold without the distance test) fails both new tests; strict build 0/0"
+oracle_type: specified
+files_changed: [src/godot-game/game/foundation/FoundationCampSites.cs, src/godot-game/game/foundation/FoundationCampWindow.cs, src/godot-game/tests/verification/Phase07SitePanelTests.cs]

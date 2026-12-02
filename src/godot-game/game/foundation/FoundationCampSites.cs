@@ -132,11 +132,14 @@ internal sealed class FoundationCampSites
     /// (07-05: OutOfReach rows never travel). A Wall or Tower frame, which has no purchase row, is in reach within
     /// <see cref="FrameReachSubunits"/> of (site X, Ground), inclusive, like the host's InReach; this display-only
     /// rule lets the panel open on a frame's paid progress (D-15). The main building's reach is AtMainBuilding.
+    /// The <paramref name="open"/> site of the panel also stays in reach while it is a Wall or Tower within that
+    /// radius, whatever its public state (07-27 finding 4): a guest installs its private camp scope and its public
+    /// world separately, so around a frame's start or end one can lack the row or the Frame state the other implies.
+    /// A consistent readback gives the same list, since a Wall or Tower in reach has a row unless it is a frame.
     /// </summary>
     internal static ImmutableArray<string>? InReach(FoundationRunReadback? readback, long epoch, string? survivor,
             string? open = null)
     {
-        _ = open;
         if (readback is null || Offers(readback: readback, epoch: epoch) is not { } offers)
         {
             return null;
@@ -147,7 +150,8 @@ internal sealed class FoundationCampSites
         (decimal X, decimal Y)? actor = Actor(world: world, survivor: survivor);
         long? ground = actor is null ? null : Ground(world: world);
         return [.. Sites(world: world).Where(predicate: site => Openable(site: site, targets: targets)
-                || FrameNear(site: site, actor: actor, ground: ground))
+                || (site.State is "Frame" || Same(left: site.Id, right: open))
+                        && Near(site: site, actor: actor, ground: ground))
                 .OrderBy(keySelector: site => actor is { } at ? Math.Abs(value: site.X - at.X) : 0m)
                 .ThenBy(keySelector: site => site.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: site => site.Id)];
@@ -468,10 +472,10 @@ internal sealed class FoundationCampSites
         return kind && targets.Contains(item: site.Id);
     }
 
-    private static bool FrameNear(Site site, (decimal X, decimal Y)? actor, long? ground)
+    /// <summary>Gets whether a Wall or Tower lies within <see cref="FrameReachSubunits"/> of the actor.</summary>
+    private static bool Near(Site site, (decimal X, decimal Y)? actor, long? ground)
     {
-        if (site.Kind is not ("Wall" or "Tower") || site.State is not "Frame" || actor is not { } at
-                || ground is not { } floor)
+        if (site.Kind is not ("Wall" or "Tower") || actor is not { } at || ground is not { } floor)
         {
             return false;
         }

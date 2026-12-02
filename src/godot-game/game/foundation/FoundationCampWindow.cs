@@ -586,15 +586,16 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     /// <summary>
     /// Applies the site panel's access rules (AC-41) from the in-reach list of the local control's camp scope: an
     /// epoch change, a disconnect, spectating or a cleared clearing closes it silently, and the open site leaving the
-    /// rows closes it with camp.access.site and its remembered label. While it stays open, a guest request resolves
-    /// and the panel updates. A malformed scope closes it with the recoverable-failure line (UIC-09).
+    /// list (an open Wall or Tower stays while within 3 u) closes it with camp.access.site and its remembered label.
+    /// While it stays open, a guest request resolves and the panel updates. A malformed scope closes it with the
+    /// recoverable-failure line (UIC-09).
     /// </summary>
     private void ObserveSite(long epoch, bool connected)
     {
         try
         {
             ImmutableArray<string>? sites = connected ? FoundationCampSites.InReach(readback: _readback,
-                    epoch: epoch, survivor: _coordinator()?.LocalRunControl?.survivorId) : null;
+                    epoch: epoch, survivor: _coordinator()?.LocalRunControl?.survivorId, open: _model.Site) : null;
             bool cleared = _model.Site is { } open && FoundationCampSites.Cleared(world: _readback?.World, site: open);
             string label = _siteLabel ?? _model.Site ?? "";
             Model.Closing closing = _model.ObserveSites(sites: sites, cleared: cleared, epoch: epoch,
