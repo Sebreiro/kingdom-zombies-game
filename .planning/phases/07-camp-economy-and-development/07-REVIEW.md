@@ -1862,6 +1862,27 @@ Recorded on 2026-12-02 by the 07-31 executor (an AI agent, claude-opus-5-5) at H
 
 Result: the delta after the reviewed source consists of tool-written hash tokens, regenerated binding rows and the 18 theory data rows that the `AC08_THEORY` contract requires. Every recomputed value equals the committed one, so the reviewed source covers the non-planning state of 547dd37.
 
+## Post-review environment repin
+
+**Status: pending review.** A fresh reviewer reviews this delta next. Until then the reviewed source does not cover HEAD.
+
+Recorded on 2026-12-02 by the 07-31 executor (an AI agent, claude-opus-5-5). Reason: the pinned CPython 3.12.14 and PowerShell 7 lived in a private application runtime under the user profile, which an application update deleted, so every Python asset case failed with `PYTHON_PIN missing`. No public build reproduces the old hashes. The creator approved (2026-12-02) the repin to python-build-standalone `cpython-3.12.14+20260929-x86_64-pc-windows-msvc-install_only` and PowerShell 7.6.9, both installed in the shared root's `.local/tools/`. This delta is hand-written source, not only binding outputs, so it needs a code review, not only a binding check.
+
+| Commit | Files | Change |
+| --- | --- | --- |
+| c10c601 | `src/godot-game/tools/asset-pipeline/python.json`, `python.cjs`, `cases/audio-feasibility.cjs` | New executable and `python312.dll` hashes (version 3.12.14 and Pillow 13.0.0 kept), the source build, URL and archive hash; `pythonPath()` resolves the shared `.local/tools/python/3.12.14/python/python.exe` through workspace-paths, `KZ_PHASE4_PYTHON` still overrides; audio-feasibility current replay revision 3 binds the new interpreter |
+| 6f65d3b | `cases/census.cjs`, new `prerequisites.test.cjs` | `powerShell()`: the shared `.local/tools/pwsh/7.6.9` install when present, otherwise `pwsh` on PATH; seven node tests (resolution, override, pin record, missing and mismatched interpreter, PowerShell fallback) |
+| a5915ab | `src/godot-game/tools/game-tests/catalog.json`, `catalog.test.cjs` | `python.cjs` and `python.json` join the `asset-source` impact (without it, `--phase-end` stops with `SELECTION_UNKNOWN_IMPACT`); `prerequisites.test.cjs` is neutral |
+| c317a81 | `docs/workflow/setup.md`, `docs/architecture/repository-layout.md` | Shared install location, archives, URLs, SHA-256 and manual steps; the private runtime dependency removed |
+| d837c60 | asset `required-cases.json`, `packs/delivery.json`, `pack-index.json` | `asset-bindings.cjs --write` (census.cjs and audio-feasibility.cjs module hashes, then the cascade) |
+| a286cc3 | gameplay-checks and verification `required-cases.json` | `ac08-bindings.cjs --write` (one new outside-validator row, `sourceSetSha256`, caller `repositorySha256`; K = 25 unchanged) |
+
+Recomputed at a286cc3: `PASS current-replay 57 historical, 24 changed, 40 added`, `PASS asset-bindings modules=423 valid=180`, `PASS ac08-bindings a286cc311614 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=a446c6a666b91defa9d956aa06db1c5b8ab1bf4afc28f51b19a8f36c27df968f`, `REGISTRY PINS OK spans=ed2b20a198e0 calls=dc43a4cf774f csproj=a1a1131d32b8`, `IDENTITY OK 24 18 4 DOCS true`, `25 393 no theory difference`, `NO STALE PINS 89`. The replay, MTP pin and identity closure needed no write.
+
+Source files changed after `54f1965` that are not 07-30 binding outputs (the review scope): `docs/architecture/repository-layout.md`, `docs/workflow/setup.md`, `src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs`, `src/godot-game/tools/asset-pipeline/cases/census.cjs`, `src/godot-game/tools/asset-pipeline/prerequisites.test.cjs`, `src/godot-game/tools/asset-pipeline/python.cjs`, `src/godot-game/tools/asset-pipeline/python.json`, `src/godot-game/tools/game-tests/catalog.json`, `src/godot-game/tools/game-tests/catalog.test.cjs`.
+
+Selection consequence for the phase end: the `asset-source` impact adds 49 tier-2 asset rows (no game window) to the 07-31 `--phase-end` selection (147 to 196 at a286cc3), because a repinned interpreter affects every Python asset case.
+
 ## Final disposition
 
 Fresh gsd-code-reviewer subagents, spawned by the orchestrator for each lane and round, reviewed every Phase 7 source change against `origin/dev` (base c012a6c61a92c899384c9d49ddd3c6c96fdfa445) in round 1 and every later fix delta in rounds 2 to 5. Every finding ends Fixed or Duplicate, and a later fresh round accepted each disposition. Round 5 is clean on the reviewed source 54f1965b345c7294a1fa82719c0ae8f235fadfa9, and only .planning/ paths change after it.
