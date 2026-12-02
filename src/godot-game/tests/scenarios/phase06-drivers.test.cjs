@@ -613,6 +613,126 @@ test('Menu_EscapeEffects_FollowD14Order', async t => {
   });
 });
 
+// 07-28 (07-13 hand-off, research Pitfall 2): E at the main building opens the camp window on Stash, so the shared
+// stash helper waits for the camp scope's main-building signal before it sends E.
+test('CampStash_MainBuildingReach_OpensCampOnStash', async t => {
+  const directory = scratch(t);
+  const peer = fakePeer(directory, 'solo', 4301);
+  const world = () => ({World: {Elapsed: 0}, Views: {}});
+  const away = {inventoryOpen: false, phase06: world(), nearby: null,
+    campWindow: {Open: false, Tab: 'Stash', Pending: false, AtMainBuilding: false}};
+  const reach = {...away, campWindow: {...away.campWindow, AtMainBuilding: true}};
+  const stashTab = {inventoryOpen: true, nearby: {kind: 'Stash', page: 1},
+    phase06: {World: {Elapsed: 0}, Views: {external: {Header: {Kind: 'Stash', TargetId: 'foundation.stash'},
+      Rows: []}}}, campWindow: {Open: true, Tab: 'Stash', Pending: false, AtMainBuilding: true}};
+  let scene = away, events = 0;
+  const show = lastInput => writeDraw(peer, {inputEvents: events, lastInput, ...scene}, []);
+  show(null);
+  const input = fakeInput(directory, (target, request) => {
+    if (request.action !== 'key') return;
+    if (request.key === 69 && request.pressed && scene === reach) scene = stashTab;
+    events += 1;
+    show({key: request.key, pressed: request.pressed, echo: false});
+  });
+  const keysWhileAway = [];
+  const timer = setTimeout(() => {
+    keysWhileAway.push(input.records.filter(row => row.action === 'key').length);
+    scene = reach;
+    show(null);
+  }, 300);
+  t.after(() => clearTimeout(timer));
+  const opened = await run.stash({directory, nonce, peers: [peer], input}, peer);
+  assert.deepEqual(keysWhileAway, [0], 'no key is sent while the main building is out of reach');
+  assert.deepEqual(input.records.filter(row => row.action === 'key').map(row => [row.key, row.pressed]),
+    [[69, true], [69, false]]);
+  assert.equal(opened.input.campWindow.Open, true);
+  assert.equal(opened.input.campWindow.Tab, 'Stash');
+  assert.equal(opened.input.phase06.Views.external.Header.Kind, 'Stash');
+  assert.equal(opened.input.nearby.kind, 'Stash');
+});
+
+const campInput = (campWindow, open = false) => ({inventoryOpen: open, phase06: {Views: {}}, campWindow});
+const campScene = (controls, campWindow, open = false) => ({input: campInput(campWindow, open),
+  controls: [control('Menu/Start', 'Start', {visible: false}), ...controls]});
+const campOpen = (tab, extra = {}) => ({Open: true, Tab: tab, Pending: false, AtMainBuilding: true, ...extra});
+const campClosed = () => ({Open: false, Tab: 'Stash', Pending: false, AtMainBuilding: true});
+const sitePanel = name => 'SitePanel/SitePanels/' + name;
+const e168Scenes = () => [
+  campScene([control('CampWindow/CampPanels/CampContent/QuantityField', '3', {focused: true, interactive: true})],
+    campOpen('Food')),
+  campScene([control(sitePanel('SiteChoices/Rows/SiteChoice_left_wall_1'), 'Left wall 1'),
+    control(sitePanel('CloseSite'), 'Close site')], campClosed()),
+  campScene([control(sitePanel('CloseSite'), 'Close site')], campClosed()),
+  campScene([control('CampWindow/CampPanels/CloseCamp', 'Close camp')], campOpen('People')),
+  inRun([], false),
+  {input: {inventoryOpen: false}, controls: menuControls()},
+];
+
+test('Menu_CampEscapeEffects_FollowE168Order', async t => {
+  await t.test('field, site list, site panel and camp window close before the menu', async t => {
+    const {state, peer} = scriptedEscapes(t, e168Scenes());
+    assert.deepEqual(await run.menu(state, peer), ['leave editing field', 'close site list', 'close site panel',
+      'close camp window', 'return to ordinary menu']);
+  });
+  await t.test('the camp Stash tab closes as the camp window with its inventory', async t => {
+    const {state, peer} = scriptedEscapes(t, [campScene([control('InventoryWorkspace/InventoryPanels/CloseCamp',
+      'Close camp')], campOpen('Stash'), true), inRun([], false), {input: {inventoryOpen: false},
+      controls: menuControls()}]);
+    assert.deepEqual(await run.menu(state, peer), ['close camp window', 'return to ordinary menu']);
+  });
+  for (const [scene, step] of [[0, 'leave editing field'], [1, 'close site list'], [2, 'close site panel'],
+    [3, 'close camp window']]) {
+    await t.test('a missing ' + step + ' effect fails with its name', async t => {
+      const {state, peer} = scriptedEscapes(t, e168Scenes(), {apply: index => index !== scene});
+      await assert.rejects(run.menu(state, peer), new RegExp('Escape acknowledged without its D-14 effect "' + step + '"'));
+    });
+  }
+  await t.test('the delivered D-14 scenes keep exactly the delivered steps', async t => {
+    const {state, peer} = scriptedEscapes(t, d14Scenes());
+    assert.deepEqual(await run.menu(state, peer), ['cancel drag or split preview', 'close bag window',
+      'close bag window', 'close inventory window', 'return to ordinary menu']);
+  });
+});
+
+// 07-08 hand-off: the LAN driver's spectator center clamp is FoundationSpectator.CameraLimitPixels.
+test('SpectatorCenter_CameraLimit_MatchesFoundationSpectator', () => {
+  const spectator = fs.readFileSync(path.join(__dirname, '../../game/foundation/FoundationSpectator.cs'), 'utf8');
+  const constant = name => Number(spectator.match(new RegExp('const \\w+ ' + name + ' = ([\\d_]+);'))[1]
+    .replaceAll('_', ''));
+  const limit = constant('TravelLimitSubunits') * constant('PixelsPerUnit') / 1000 - constant('HalfViewportPixels');
+  assert.match(spectator, /CameraLimitPixels = TravelLimitSubunits \* PixelsPerUnit \/ 1000 - HalfViewportPixels;/);
+  const source = fs.readFileSync(lanFile, 'utf8');
+  const clamp = Number(source.match(/const cameraLimitPixels = (\d+);/)?.[1]);
+  assert.equal(clamp, limit);
+  assert.equal(clamp, 4480);
+  assert.match(source, /Math\.max\(-cameraLimitPixels, Math\.min\(cameraLimitPixels,/);
+});
+
+// 07-28 changed regressions: the Phase 6 stash cases reach the stash through the camp window and close it with Close
+// camp; the own inventory opened with I keeps Close inventory.
+test('Phase06Rendered_StashCases_UseCampWindow', () => {
+  const body = (source, name) => {
+    const start = source.indexOf('async function ' + name + '(');
+    assert(start >= 0, name);
+    const end = source.indexOf('\n}\n', start);
+    return source.slice(start, end);
+  };
+  const soloSource = fs.readFileSync(soloFile, 'utf8');
+  const lanSource = fs.readFileSync(lanFile, 'utf8');
+  for (const name of ['stash', 'overlappingSelection']) {
+    assert.match(body(soloSource, name), /named\('CloseCamp'\)/, name);
+    assert.doesNotMatch(body(soloSource, name), /named\('CloseInventory'\)/, name);
+  }
+  assert.match(body(soloSource, 'inventory'), /named\('CloseInventory'\)/);
+  const selection = body(soloSource, 'overlappingSelection');
+  const target = selection.indexOf("named('NearbyTarget')");
+  assert(target >= 0 && target < selection.indexOf('NearbyChoice_Npc_'), 'NearbyTarget before the first NPC choice');
+  assert.doesNotMatch(selection, /if \(index\) await run\.choose\(state, peer, named\('NearbyTarget'\)\)/);
+  assert.match(selection, /AtMainBuilding/);
+  assert.match(body(lanSource, 'conflicts'), /named\('CloseCamp'\)/);
+  assert.doesNotMatch(body(lanSource, 'conflicts'), /named\('CloseInventory'\)/);
+});
+
 function loadWith(file, stubs) {
   const loaded = new Module(file, module);
   loaded.filename = file;
