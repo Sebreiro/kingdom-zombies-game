@@ -330,7 +330,9 @@ async function orders(state) {
     await sample(state, peer, row => world(row).CampEvents.some(entry => entry.Id === completions[0].Id),
       peer.role + ' sees the completion');
   }
-  // Money: every carried purse plus the stash equals the opening total minus the accepted prices.
+  // Money: every carried purse plus the stash equals the opening total minus the accepted prices. The host reads
+  // the stash money back at the main building.
+  await toMain(state, host);
   const finalStash = header(await sample(state, host, row => typeof header(row)?.StashMoney === 'number',
     'final stash')).StashMoney;
   const purses = peers.reduce((total, peer) => total + money(current(peer)), 0);
