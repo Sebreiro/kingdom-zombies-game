@@ -254,7 +254,10 @@ const handoffActivations = Object.freeze(new Map([
     tags: ['phase06', 'inspection', 'asset-rendered'], phaseEnd: true})],
   [7, Object.freeze({group: 'phase07.inspection', driver: 'src/godot-game/tests/scenarios/phase07-inspection.cjs',
     tags: ['phase4-handoff', 'inspection', 'asset-rendered'],
-    inputs: ['src/godot-game/tests/scenarios/phase06-inspection.cjs']})]
+    // 07-29 1E-WR-01: the hub driver also requires the asset-pipeline evidence and content helpers and the shared
+    // rendered process helpers, so a change to any of them reselects the rows.
+    inputs: ['src/godot-game/tests/scenarios/phase06-inspection.cjs', 'src/godot-game/tools/asset-pipeline/evidence.cjs',
+      'src/godot-game/tools/asset-pipeline/content.cjs', 'src/godot-game/tools/gameplay-checks/rendered.cjs']})]
 ]));
 
 function assetRows(manifest, handoff) {

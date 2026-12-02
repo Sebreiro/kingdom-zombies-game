@@ -277,7 +277,9 @@ test('HandoffActivation_Owner7_RunsSixExactHubRowsInPhase07Inspection', () => {
     assert.deepEqual(row.requirements, ['ASSET-04']);
     assert.deepEqual(row.roles, ['inspection-hub']);
     assert.deepEqual(row.tags, ['phase4-handoff', 'inspection', 'asset-rendered']);
-    assert.deepEqual(row.inputs, ['src/godot-game/tests/scenarios/phase06-inspection.cjs']);
+    assert.deepEqual(row.inputs, ['src/godot-game/tests/scenarios/phase06-inspection.cjs',
+      'src/godot-game/tools/asset-pipeline/evidence.cjs', 'src/godot-game/tools/asset-pipeline/content.cjs',
+      'src/godot-game/tools/gameplay-checks/rendered.cjs']);
     assert.equal(row.phaseEnd, undefined, row.id);
     assert.equal(row.sourceIds, undefined, row.id);
     assert(typeof row.freshProcessReason === 'string' && row.freshProcessReason.length > 0, row.id);
@@ -494,7 +496,7 @@ test('Phase07Catalog_Requirements_CoverAllTwentyTwo', () => {
 test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {
   const catalog = loadCatalog(root);
   for (const row of phase07(catalog)) delete row.phaseEnd;
-  // Every required phase07 row; the planned owner-11 four-player variants (07-28) are never selected.
+  // Every required phase07 row; the planned four-player variants (07-28; Phase 10 under D-27) are never selected.
   const stored = ids(phase07(catalog).filter(row => row.status === 'required'));
   const planned = ids(phase07(catalog).filter(row => row.status === 'planned'));
   assert(planned.every(id => id.endsWith('.four-player')), planned.join());
@@ -512,15 +514,43 @@ test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {
   const core = pick(['src/godot-game/core/RunCamp.cs']);
   assert(stored.every(id => core.some(row => row.id === id)));
   assert(!core.some(row => hub.includes(row.id)));
+  // 07-29 1E-IN-03: each Phase 7 path selects every required Phase 7 row except the inspection hub rows, and the
+  // text-data case module selects none of them (it is not a Phase 7 input).
   for (const file of ['core/RunCampDuty.Build.cs', 'game/foundation/FoundationCampWindow.cs',
-    'tests/verification/Phase07CampSeamTests.cs', 'tests/scenarios/phase07-headless-lan.cjs', 'game/content/text/en.json',
-    'tools/asset-pipeline/cases/text-data.cjs']) {
-    assert.doesNotThrow(() => pick(['src/godot-game/' + file]), file);
+    'tests/verification/Phase07CampSeamTests.cs', 'tests/scenarios/phase07-headless-lan.cjs', 'game/content/text/en.json']) {
+    const chosen = ids(pick(['src/godot-game/' + file]).filter(row => row.tags.includes('phase07')));
+    assert.deepEqual(chosen, stored, file);
   }
+  assert.deepEqual(pick(['src/godot-game/tools/asset-pipeline/cases/text-data.cjs'])
+    .filter(row => row.tags.includes('phase07')), []);
   assert.deepEqual(catalog.impact.phase07, ['src/godot-game/core/', 'src/godot-game/game/foundation/',
     'src/godot-game/game/content/config/', 'src/godot-game/game/content/text/',
     'src/godot-game/game/content/packs/text-data.json', 'src/godot-game/tests/scenarios/',
     'src/godot-game/tools/lan-checks/', phase07Procedure]);
+});
+
+test('Phase07Catalog_RenderedInputs_ReselectRows', () => {
+  const catalog = loadCatalog(root);
+  const required = group => ids(catalog.cases.filter(row => row.group === group && row.status === 'required'));
+  const pick = file => ids(select(catalog, {mode: 'phase-end', value: 8, changes: ['src/godot-game/' + file]}).selected);
+  const covers = (file, groups) => {
+    const chosen = pick(file);
+    for (const group of groups) {
+      const rows = required(group);
+      assert(rows.length > 0 && rows.every(id => chosen.includes(id)), file + ' ' + group);
+    }
+  };
+  // 07-29 1E-WR-01: the engine project, assets, packs, LAN abstractions and rendered tooling reach the rows.
+  for (const file of ['game/project.godot', 'game/KingdomZombies.csproj', 'game/assets/README.md',
+    'game/content/packs/delivery.json', 'game/content/packs/compatibility.json', 'game/content/pack-index.json',
+    'tools/gameplay-checks/rendered.cjs']) {
+    covers(file, ['phase07.solo', 'phase07.lan']);
+  }
+  covers('multiplayer-abstractions/README.md', ['phase07.lan']);
+  for (const file of ['tools/asset-pipeline/evidence.cjs', 'tools/asset-pipeline/content.cjs',
+    'tools/gameplay-checks/rendered.cjs', 'game/content/packs/delivery.json']) {
+    covers(file, ['phase07.inspection']);
+  }
 });
 
 test('Phase07Catalog_ReleaseRows_StayPlannedForPhase10', () => {
@@ -577,7 +607,9 @@ test('Phase07Catalog_RenderedRows_MatchDriversAndContract', () => {
     assert.deepEqual([row.owner, row.adapter, row.tier, row.needsGameWindow, row.importance],
       [7, 'scenario', 3, true, 'High'], row.id);
     assert(typeof row.freshProcessReason === 'string' && row.freshProcessReason.length > 20, row.id);
-    assert.deepEqual(row.tags, ['phase07', 'rendered'], row.id);
+    // 07-29 1E-WR-01: the impact tags of the rows' real inputs (rendered tooling, LAN abstractions, packs and assets).
+    assert.deepEqual(row.tags, ['phase07', 'rendered', ...(row.group === 'phase07.lan' ? ['lan'] : []), 'solo-rendered',
+      'inspection'], row.id);
     assert.equal(row.phaseEnd, undefined, row.id + ' carries no phaseEnd (OQ5)');
     assert.equal(row.procedure, phase07Procedure, row.id);
     assert.equal(row.driver, renderedDrivers[row.runGroup], row.id);
@@ -605,15 +637,15 @@ test('Phase07Catalog_RenderedLan_HostAndOneGuestOnly', () => {
   assert.deepEqual(ids(variants), ids(required).map(id => id + '.four-player'));
   for (const row of variants) {
     assert.deepEqual([row.owner, row.status, row.runGroup, row.variantOf, row.tier],
-      [11, 'planned', 'phase07.lan.four-player', row.id.replace(/\.four-player$/, ''), 3], row.id);
+      [10, 'planned', 'phase07.lan.four-player', row.id.replace(/\.four-player$/, ''), 3], row.id);
     assert.deepEqual(row.roles, ['host', 'guest-1', 'guest-2', 'guest-3'], row.id);
     assert.equal(row.phaseEnd, undefined, row.id);
-    assert(/D-49/.test(row.rationale), row.id);
+    assert(/D-27/.test(row.rationale) && /Phase 10/.test(row.rationale) && /D-49/.test(row.rationale), row.id);
     assert.throws(() => select(catalog, {mode: 'case', value: row.id}), /SELECTION_PLANNED/);
     assert(!select(catalog, {mode: 'full'}).selected.some(item => item.id === row.id), row.id);
   }
   const phaseEnd = select(catalog, {mode: 'phase-end', value: 7, changes: []}).selected;
-  assert(!phaseEnd.some(row => row.owner === 11), 'the Phase 7 phase end selects no owner-11 row');
+  assert(!phaseEnd.some(row => row.owner === 10 || row.owner === 11), 'the Phase 7 phase end selects no later-owner row');
 });
 
 test('Phase07Catalog_RenderedSelection_OwnerAndImpact', () => {
@@ -627,7 +659,7 @@ test('Phase07Catalog_RenderedSelection_OwnerAndImpact', () => {
   assert(due.every(row => row.reason === 'due in this phase'), due.map(row => row.reason).join());
   const affected = pick(8, ['src/godot-game/game/foundation/FoundationCampWindow.cs']);
   assert.deepEqual(ids(affected), required);
-  assert(affected.every(row => row.reason === 'affected by phase07'), affected.map(row => row.reason).join());
+  assert(affected.every(row => row.reason.startsWith('affected by phase07')), affected.map(row => row.reason).join());
   // OQ5: without a phaseEnd baseline, a later phase end that touches no Phase 7 input runs none of them.
   assert.deepEqual(pick(8, []), []);
 });

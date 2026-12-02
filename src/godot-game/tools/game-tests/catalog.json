@@ -1544,7 +1544,7 @@
       "actions": [
         "Race two recruits for the last fireside place, two role changes on one survivor, a stale meat sale after a live clamp, and two orders on one site, each between the host and the guest."
       ],
-      "expected": "Each race has one winner charged exactly once; the loser keeps its money and sees corrected contents and reasons; the live clamp lowers the quantity without a click; both peers hold identical public camp collections at one host elapsed time.",
+      "expected": "Each race has one winner charged exactly once; the loser keeps its money and gets the answer to its own request with its specific status; the stale-sale loser gets StaleQuote and sees the corrected stock; the live clamp lowers the quantity without a click; both peers hold identical public camp collections at one host elapsed time.",
       "reset": "Return the guest to the menu, then the host, reusing the two owned processes, profiles and port.",
       "roles": [
         "host",
@@ -1672,7 +1672,9 @@
       "rationale": "A camp window that covers the HUD action row, leaks world input or loses bag state blocks play at the main building.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
@@ -1722,7 +1724,9 @@
       "rationale": "Wrong recruit or job charges, wrong fireside or group counts, or jobs offered to away or controlled survivors would spend money the player cannot see or staff the camp wrongly.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
@@ -1766,7 +1770,9 @@
       "rationale": "A quote that disagrees with the stash, a typed digit that leaks into the world, or proceeds paid to carried money would give wrong charges and break the shared economy.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
@@ -1815,7 +1821,9 @@
       "rationale": "A site panel that covers the HUD, a lost or doubly charged order, or a work cue shown far from the site would leave construction stuck or unclear at the border.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
@@ -1865,7 +1873,9 @@
       "rationale": "A repair that charges again for new damage, stops before full health, or a ruin that cannot be rebuilt would leave the border open and drain the stash.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
@@ -1914,7 +1924,9 @@
       "rationale": "An upgrade that changes the fireside limit early, adds survivors, or offers paid work at full health would give wrong counts and charges on the camp's main screen.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
@@ -1960,7 +1972,9 @@
       "rationale": "A silent or repeated nightfall interruption would leave a hunter exposed outside the walls without the player noticing.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
@@ -2006,7 +2020,9 @@
       "rationale": "A silent danger interruption, or a camp window that survives death or reopens while dead, would hide danger or let a spectator spend.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
@@ -2052,7 +2068,10 @@
       "rationale": "A guest purchase charged to the wrong player, counts that diverge between windows, or private camp state in the public world would break shared camp play.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
@@ -2099,7 +2118,10 @@
       "rationale": "A quote that does not follow the shared stash, or a contested sale paid twice or to carried money, would corrupt the shared economy.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
@@ -2148,7 +2170,10 @@
       "rationale": "Two paid orders for one site, a charged loser, or work progress that differs between windows would drain money and confuse construction.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
@@ -2179,7 +2204,7 @@
       "group": "phase07.lan",
       "runGroup": "phase07.lan.four-player",
       "order": 1,
-      "owner": 11,
+      "owner": 10,
       "status": "planned",
       "variantOf": "phase07.lan.purchase",
       "tier": 3,
@@ -2195,10 +2220,13 @@
         "A-28"
       ],
       "importance": "High",
-      "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): recruit from a guest and see the host fireside overflow after it leaves.",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (07-CONTEXT D-27: four-player testing is Phase 10; 06-CONTEXT D-49): recruit from a guest and see the host fireside overflow after it leaves.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
@@ -2230,7 +2258,7 @@
       "group": "phase07.lan",
       "runGroup": "phase07.lan.four-player",
       "order": 2,
-      "owner": 11,
+      "owner": 10,
       "status": "planned",
       "variantOf": "phase07.lan.sales",
       "tier": 3,
@@ -2245,10 +2273,13 @@
         "A-29"
       ],
       "importance": "High",
-      "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): clamp a live food quote and contest one Sell on two windows.",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (07-CONTEXT D-27: four-player testing is Phase 10; 06-CONTEXT D-49): clamp a live food quote and contest one Sell on two windows.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
@@ -2280,7 +2311,7 @@
       "group": "phase07.lan",
       "runGroup": "phase07.lan.four-player",
       "order": 3,
-      "owner": 11,
+      "owner": 10,
       "status": "planned",
       "variantOf": "phase07.lan.sites",
       "tier": 3,
@@ -2297,10 +2328,13 @@
         "A-28"
       ],
       "importance": "High",
-      "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): contest one wall order on two windows and share its work progress.",
+      "rationale": "The four-player rendered form of this case needs a host and three guests (07-CONTEXT D-27: four-player testing is Phase 10; 06-CONTEXT D-49): contest one wall order on two windows and share its work progress.",
       "tags": [
         "phase07",
-        "rendered"
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
