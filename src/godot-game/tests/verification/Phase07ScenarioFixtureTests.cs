@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core;
+using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;
 
@@ -152,6 +153,94 @@ public sealed class Phase07ScenarioFixtureTests
         Phase07RecruitTests.Root(session: session).Combat.LastArrowId.ShouldBe(expected: 1);
     }
 
+    /// <summary>
+    /// camp-works is the authored camp with every portal active, the stand-in pair mirrored right at the camp-portal
+    /// station and ten extra full money stacks minted into the stash; everything else matches the camp mode.
+    /// </summary>
+    [Fact]
+    public void CampWorks_Start_PlacesRightPairAndFunds()
+    {
+        FoundationSession works = Camp(mode: "camp-works");
+        FoundationSession camp = Camp(mode: "camp");
+        FoundationSession portal = Camp(mode: "camp-portal");
+        works.FixtureMode.ShouldBe(expected: "camp-works");
+        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: works);
+        root.Camp.Territory.Portals.Length.ShouldBe(expected: 6);
+        root.Camp.Territory.Portals.ShouldAllBe(elementPredicate: row => row.Active);
+        root.World.SurvivorBarriers.Length.ShouldBe(expected: 6);
+        FoundationSession.RunPublication mirrored = Phase07RecruitTests.Root(session: portal);
+        foreach (string id in new[] { RunCombatFixture.CampMelee, RunCombatFixture.CampRanged })
+        {
+            RunPopulation.Survivor standIn = Phase06MeleeTests.Survivor(session: works, id: id);
+            RunPopulation.Survivor expected = Phase06MeleeTests.Survivor(session: portal, id: id);
+            (standIn.PositionSubunitsExact, standIn.Facing, standIn.Health)
+                    .ShouldBe(expected: (expected.PositionSubunitsExact, -1, expected.Health));
+            standIn.Hostile.ShouldBeTrue();
+        }
+
+        mirrored.Population.Survivors.Single(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.Id, y: RunCombatFixture.CampRanged))
+                .PositionSubunitsExact.ShouldBeGreaterThan(expected: RunWorld.Foundation.MainBuilding.X);
+        FoundationSession.RunPublication plain = Phase07RecruitTests.Root(session: camp);
+        int stack = works.Definitions.Items["IT-01"].MaxStack;
+        RunStash.StashQuantity(inventory: root.Inventory, definitionId: "IT-01").ShouldBe(expected:
+                RunStash.StashQuantity(inventory: plain.Inventory, definitionId: "IT-01") + 10 * stack);
+        root.Inventory.Items.Where(predicate: item => item.Id < plain.Inventory.NextItemId)
+                .ShouldBe(expected: plain.Inventory.Items);
+        RunInventory.Item[] minted = [.. root.Inventory.Items.Where(predicate: item =>
+                item.Id >= plain.Inventory.NextItemId)];
+        minted.Length.ShouldBe(expected: 10);
+        minted.ShouldAllBe(elementPredicate: item =>
+                StringComparer.Ordinal.Equals(x: item.DefinitionId, y: "IT-01") && item.Quantity == stack
+                        && item.Location is RunInventory.StashCell);
+        root.Population.Survivors.Where(predicate: row => !row.Hostile)
+                .ShouldBe(expected: plain.Population.Survivors.Where(predicate: row => !row.Hostile));
+        root.Population.FindLease(bindingId: "local")
+                .ShouldBe(expected: plain.Population.FindLease(bindingId: "local"));
+    }
+
+    /// <summary>
+    /// With every survivor at its starting position, the right stand-in's production arrow reaches the main building
+    /// and lowers its health by exactly the bow damage.
+    /// </summary>
+    [Fact]
+    public void CampWorks_StructureAttack_ReachesMainBuilding()
+    {
+        FoundationSession session = Camp(mode: "camp-works");
+        decimal before = MainBuilding(session: session).Health;
+        long revision = session.Snapshot.Revision;
+        session.DispatchRunAction(identity: (session.Snapshot.SessionId, "local", "host"),
+                key: (RunCombatFixture.Owner, 1, 1), kind: "fixture-structure-attack",
+                request: Json(value: new { Attacker = RunCombatFixture.CampRanged, Target = RunCampSites.MainId }))
+                .ShouldBe(expected: ("Accepted", false, revision + 1));
+        session.Step(elapsedMilliseconds: 1000);
+        session.Step(elapsedMilliseconds: 1000);
+        RunProjectiles.Impact impact = Phase07RecruitTests.Root(session: session).Combat.Impacts.Single(
+                predicate: row => StringComparer.Ordinal.Equals(x: row.TargetId, y: RunCampSites.MainId));
+        impact.Kind.ShouldBe(expected: RunProjectiles.Kind.Defense);
+        impact.Damage.ShouldBe(expected: session.Definitions.Combat.Weapons["IT-07"].Damage);
+        (before - MainBuilding(session: session).Health).ShouldBe(expected: impact.Damage);
+    }
+
+    /// <summary>
+    /// The camp-works public world passes guest validation, and its snapshot restores and re-captures byte for byte
+    /// (a fixture codec check only).
+    /// </summary>
+    [Fact]
+    public void CampWorks_PublicWorld_ValidatesAndRoundTrips()
+    {
+        FoundationSession session = Camp(mode: "camp-works");
+        FoundationProtocol.ValidateWorld(body: session.ReadRunPublic().ShouldNotBeNull().world).ShouldBeTrue();
+        byte[] data = session.CaptureRunSnapshot();
+        FoundationSession restored = Camp(mode: "camp-works");
+        restored.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: error);
+        restored.CaptureRunSnapshot().ShouldBe(expected: data);
+        restored.FixtureMode.ShouldBe(expected: "camp-works");
+        RunStash.StashQuantity(inventory: Phase07RecruitTests.Root(session: restored).Inventory, definitionId: "IT-01")
+                .ShouldBe(expected: RunStash.StashQuantity(inventory: Phase07RecruitTests.Root(session: session)
+                        .Inventory, definitionId: "IT-01"));
+    }
+
     // West of every starting survivor and 13 u east of the camp stand-ins: the first survivor on the arrow's path.
     private const long Westmost = -27_000;
     private const string Named = "survivor-03";
@@ -190,6 +279,12 @@ public sealed class Phase07ScenarioFixtureTests
     {
         return Phase07RecruitTests.Root(session: session).Population.Survivors.Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.Id, y: id)).Health;
+    }
+
+    private static RunWorld.Defense MainBuilding(FoundationSession session)
+    {
+        return Phase07RecruitTests.Root(session: session).World.Defenses.Single(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.Id, y: RunCampSites.MainId));
     }
 
     private static RunProjectiles.Impact Hit(FoundationSession session, string id)
