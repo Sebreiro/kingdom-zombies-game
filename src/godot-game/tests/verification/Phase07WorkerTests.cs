@@ -723,6 +723,12 @@ public sealed class Phase07WorkerTests
 
     internal const string RightWall = "right.wall.1";
 
+    /// <summary>The nearer distance probe: a DT-09 tower ID ordinally larger than <see cref="FarProbe"/>.</summary>
+    internal const string NearProbe = "right.tower.1";
+
+    /// <summary>The farther distance probe: a DT-09 tower ID ordinally smaller than <see cref="NearProbe"/>.</summary>
+    internal const string FarProbe = "left.tower.2";
+
     /// <summary>Gets the three lowest unassigned NPCs, the first claimants of any task.</summary>
     internal static ImmutableArray<string> Crew { get; } = ["survivor-02", "survivor-03", "survivor-04"];
 
@@ -1097,9 +1103,19 @@ public sealed class Phase07WorkerTests
                 maximum: maximum);
     }
 
-    /// <summary>Seeds an unauthored tower frame with a paid Construction order at the world x.</summary>
+    /// <summary>
+    /// Seeds a tower frame with a paid Construction order at the world x, replacing the authored record of that DT-09
+    /// tower ID (07-32: a structure on an authored map names a DT-09 site, STRUCTURE_SITE).
+    /// </summary>
     private static void Probe(JsonObject root, string id, long x)
     {
+        JsonArray structures = Phase07CampSeamTests.Rows(root: root, section: "Sites", name: "Structures");
+        foreach (JsonNode? row in structures.Where(predicate: row => Same(left: row.ShouldNotBeNull()["Id"]
+                .ShouldNotBeNull().GetValue<string>(), right: id)).ToArray())
+        {
+            _ = structures.Remove(item: row);
+        }
+
         Phase07OrderTests.Frame(root: root, id: id, x: x, health: 75, maximum: 300, done: 0, total: 30,
                 kind: RunCampSites.SiteKind.Tower);
     }
@@ -1161,13 +1177,13 @@ public sealed class Phase07WorkerTests
         FoundationSession probes = Phase07SafetyTests.Camp();
         Phase07SafetyTests.Seed(session: probes, edit: root =>
         {
-            Probe(root: root, id: "probe.b", x: -18_000);
-            Probe(root: root, id: "probe.a", x: 2_001);
+            Probe(root: root, id: NearProbe, x: -18_000);
+            Probe(root: root, id: FarProbe, x: 2_001);
         });
         probes.Step(elapsedMilliseconds: 1000);
-        Decision(session: probes, id: Worker).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, "probe.b"));
+        Decision(session: probes, id: Worker).ShouldBe(expected: (RunCampPeople.ActivityKind.Building, NearProbe));
         Decision(session: probes, id: "survivor-05").ShouldBe(expected: (RunCampPeople.ActivityKind.Building,
-                "probe.a"));
+                FarProbe));
     }
 
     /// <summary>

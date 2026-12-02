@@ -76,7 +76,7 @@ internal static class RunCampPeople
                     comparer: StringComparer.Ordinal).Select(selector: row => new ActivityData
                     {
                         SurvivorId = row.SurvivorId, Kind = row.Kind, TargetId = row.TargetId, Stage = row.Stage,
-                        Reason = row.Reason, Cargo = [.. row.Cargo], DecidedAt = row.DecidedAt,
+                        Reason = row.Reason, Cargo = [.. row.Cargo.Order()], DecidedAt = row.DecidedAt,
                     })],
             Intents = [.. state.Intents.OrderBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)
                     .Select(selector: row => new IntentData
@@ -118,6 +118,9 @@ internal static class RunCampPeople
                 && (state.JobChanges.IsDefault || !state.JobChanges.Any(predicate: hostile.Contains)),
                 problem: "PEOPLE_HOSTILE");
         ValidateJobChanges(root: root, state: state);
+        RunCamp.Require(valid: !RunCampResources.AuthoredMap(camp: root.Camp) || root.Population.Survivors.All(
+                predicate: survivor => survivor.Hostile || root.Definitions.Camp.Jobs.TryGetRole(id: survivor.Role,
+                        role: out _)), problem: "PEOPLE_ROLE");
         RunCamp.Require(valid: survivors.All(predicate: id => Ordinal(id: id) is not { } ordinal
                 || ordinal < state.NextRecruitOrdinal), problem: "RECRUIT_ORDINAL");
         var active = new HashSet<string>(comparer: StringComparer.Ordinal);

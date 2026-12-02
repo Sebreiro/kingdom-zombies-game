@@ -354,6 +354,8 @@ internal static class RunCampSites
                 RunCamp.Require(valid: ValidKind(structure: structure, order: order), problem: "ORDER_KIND");
             }
 
+            RunCamp.Require(valid: !RunCampResources.AuthoredMap(camp: root.Camp)
+                    || Sited(definitions: root.Definitions, structure: structure), problem: "STRUCTURE_SITE");
             RunCamp.Require(valid: DefenseOf(world: root.World, id: structure.Id) is not { } defense
                     || defense.IsWall == (structure.Kind == SiteKind.Wall), problem: "STRUCTURE_DEFENSE");
         }
@@ -361,11 +363,13 @@ internal static class RunCampSites
 
     internal static void ValidOrder(FoundationSession.RunPublication root, Order order)
     {
+        RunCamp.Require(valid: order.Contributors.Length <= MaximumContributors, problem: "ORDER_CONTRIBUTORS");
         RunCamp.Require(valid: Enum.IsDefined(value: order.Kind) && order.TargetTier is >= 1 and <= HighestTier
                 && order.Paid >= 0 && (order.WorkTotal is null || order.WorkTotal > 0) && order.WorkDone >= 0
                 && (order.WorkTotal is not { } total || order.WorkDone <= total)
                 && order.AcceptedAt >= 0 && order.AcceptedAt <= root.ElapsedMilliseconds
-                && order.Contributors.Distinct(comparer: StringComparer.Ordinal).Count() == order.Contributors.Length
+                && order.Contributors.Zip(second: order.Contributors.Skip(count: 1)).All(predicate: pair =>
+                        StringComparer.Ordinal.Compare(x: pair.First, y: pair.Second) < 0)
                 && order.Contributors.All(predicate: id => root.Population.Survivors.Any(predicate: survivor =>
                         !survivor.Hostile && StringComparer.Ordinal.Equals(x: survivor.Id, y: id))),
                 problem: "ORDER");
@@ -423,6 +427,25 @@ internal static class RunCampSites
         return new Row(id: id, kind: kind, side: side, x: x, tier: tier, state: state, health: health, maximum: maximum,
                 order: order?.Kind, orderTier: order?.TargetTier, workDone: order?.WorkDone,
                 workTotal: order?.WorkTotal, workers: order?.Contributors.Length ?? 0, waiting: null);
+    }
+
+    /// <summary>
+    /// The configuration-independent restore ceiling of an order's Contributors: the DT-07 <c>maximumWorkers</c>
+    /// loader range maximum (jobs.json and structures.json, 1 to 100). Restore checks it before any distinctness work
+    /// and never compares against the configured cap; the next Step's contributor rewrite and the claim rule trim to
+    /// the current cap (AC-44, 07-32 planning decision 2).
+    /// </summary>
+    private const int MaximumContributors = 100;
+
+    /// <summary>
+    /// Is true when a structure on the authored map is the main building or names a DT-09 wall or tower site,
+    /// compared ordinally, so a case, normalization, full-width or appended-character spelling of a site ID, or an
+    /// unknown site ID, never matches (E160, E163).
+    /// </summary>
+    private static bool Sited(RunDefinitions definitions, Structure structure)
+    {
+        return StringComparer.Ordinal.Equals(x: structure.Id, y: MainId)
+                || SiteOf(definitions: definitions, id: structure.Id) is not null;
     }
 
     /// <summary>

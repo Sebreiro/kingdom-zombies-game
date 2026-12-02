@@ -107,7 +107,10 @@ public sealed class Phase07GatherTests
         Resources(session: fresh).PlantDay.ShouldBe(expected: 1);
     }
 
-    /// <summary>Forged plant days, plant sets, stocks and harvest rows reject and keep the publication.</summary>
+    /// <summary>
+    /// Forged plant days, plant sets, stocks and harvest rows reject and keep the publication; the stock and progress
+    /// bounds are the configuration-independent ceilings (10 000 units, 600 000 ms; 07-32, AC-44).
+    /// </summary>
     [Fact]
     public void PlantSnapshot_ForgedPlants_RejectAtomically()
     {
@@ -123,7 +126,7 @@ public sealed class Phase07GatherTests
                     json: """{"Id":"right.berry.9","Food":"IT-08","X":60000,"Stock":8}""")), "PLANT_SET"),
             (root => PlantRow(root: root, id: "left.fruit.1")["Food"] = Berry, "PLANT_SET"),
             (root => PlantRow(root: root, id: RightBerry)["X"] = 10_001, "PLANT_SET"),
-            (root => PlantRow(root: root, id: RightBerry)["Stock"] = 9, "PLANT_STOCK"),
+            (root => PlantRow(root: root, id: RightBerry)["Stock"] = 10_001, "PLANT_STOCK"),
             (root => HarvestRows(root: root).Add(item: HarvestRow(survivorId: Worker, plantId: "nowhere",
                     work: 1)), "PLANT_HARVEST"),
             (root => HarvestRows(root: root).Add(item: HarvestRow(survivorId: "survivor-99", plantId: RightBerry,
@@ -140,7 +143,7 @@ public sealed class Phase07GatherTests
             (root => HarvestRows(root: root).Add(item: HarvestRow(survivorId: Worker, plantId: RightBerry,
                     work: -1)), "PLANT_HARVEST"),
             (root => HarvestRows(root: root).Add(item: HarvestRow(survivorId: Worker, plantId: RightBerry,
-                    work: 3000)), "PLANT_HARVEST"),
+                    work: 600_000)), "PLANT_HARVEST"),
         ];
         foreach ((Action<JsonObject> edit, string problem) in cases)
         {

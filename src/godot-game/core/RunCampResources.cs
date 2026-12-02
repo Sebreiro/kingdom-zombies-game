@@ -133,7 +133,8 @@ internal static partial class RunCampResources
     /// <summary>
     /// Checks the applied refill day against the clock and, on the authored map, the plant set: no plant before the
     /// opening dawn (PlantDay 0), and once it ran the exact DT-09 plant set (ID, food and X); every plant that names a
-    /// DT-09 site holds at most its DT-08 dawn stock (AC-43, AC-45).
+    /// DT-09 site holds at most the configuration-independent DT-08 dawn-stock ceiling (AC-43, AC-45); a stock above a
+    /// lowered configured limit is kept, and the next dawn refills to the current limit (AC-44).
     /// </summary>
     internal static void ValidatePlants(FoundationSession.RunPublication root, State state)
     {
@@ -150,16 +151,17 @@ internal static partial class RunCampResources
                         definitions: definitions, plant: plant, site: site)) == 1);
         RunCamp.Require(valid: exact, problem: "PLANT_SET");
         RunCamp.Require(valid: state.Plants.All(predicate: plant => Limit(definitions: definitions,
-                plantId: plant.Id) is not { } limit || plant.Stock <= limit), problem: "PLANT_STOCK");
+                plantId: plant.Id) is null || plant.Stock <= MaximumDawnStock), problem: "PLANT_STOCK");
     }
 
     /// <summary>
     /// Checks the harvest rows: ascending by survivor ID with one row per survivor, a non-hostile survivor of the
-    /// population (alive or dead), a plant of this section and work strictly between 0 and the per-item time.
+    /// population (alive or dead), a plant of this section and work strictly between 0 and the
+    /// configuration-independent gather ceiling; progress above a lowered per-item time counts toward one collection
+    /// on the next Step (AC-44).
     /// </summary>
     internal static void ValidateHarvests(FoundationSession.RunPublication root, State state)
     {
-        decimal perItem = root.Definitions.Camp.Food.GatherMillisecondsPerItem;
         string? previous = null;
         foreach (Harvest row in state.Harvests)
         {
@@ -169,7 +171,8 @@ internal static partial class RunCampResources
                             && StringComparer.Ordinal.Equals(x: survivor.Id, y: row.SurvivorId))
                     && state.Plants.Any(predicate: plant => StringComparer.Ordinal.Equals(x: plant.Id,
                             y: row.PlantId))
-                    && row.WorkMilliseconds > 0 && row.WorkMilliseconds < perItem, problem: "PLANT_HARVEST");
+                    && row.WorkMilliseconds > 0 && row.WorkMilliseconds < MaximumGatherMilliseconds,
+                    problem: "PLANT_HARVEST");
             previous = row.SurvivorId;
         }
     }
@@ -189,6 +192,19 @@ internal static partial class RunCampResources
 
     /// <summary>The DT-02 dawn event that refills the plants (the clock's dawn processing spelling).</summary>
     private const string RefillPlantsEvent = "refill-plants";
+
+    /// <summary>
+    /// The configuration-independent restore ceiling of a plant's Stock: the DT-08 <c>dawnStock</c> loader range
+    /// maximum (food-wildlife.json and map-sites.json, at most 10 000), so a stock captured under a higher limit still
+    /// restores after the limit is lowered (AC-44, 07-32 planning decision 2).
+    /// </summary>
+    private const int MaximumDawnStock = 10_000;
+
+    /// <summary>
+    /// The configuration-independent restore ceiling of Harvest progress: the DT-08 <c>secondsPerItem</c> loader range
+    /// maximum, <see cref="RunDefinitions.MaximumDurationSeconds"/> seconds in milliseconds (07-32 decision 2).
+    /// </summary>
+    private const decimal MaximumGatherMilliseconds = RunDefinitions.MaximumDurationSeconds * 1000m;
 
     /// <summary>The DT-02 dawn event that admits the day's wildlife batch.</summary>
     private const string IntroduceWildlifeEvent = "introduce-wildlife";

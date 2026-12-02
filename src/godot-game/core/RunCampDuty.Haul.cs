@@ -106,8 +106,9 @@ internal static partial class RunCampDuty
 
             /// <summary>
             /// Continues Stage 0: reservations outside the source are released; with the source or its reserved items
-            /// gone the trip ends; within reach the reserved items are picked in (rank, ID) order up to the load
-            /// threshold, the rest released, and the cargo heads to the stash.
+            /// gone, or with a load already at the current return threshold (a threshold lowered under a restored trip,
+            /// AC-44), the trip ends and any cargo heads to the stash; within reach the reserved items are picked in
+            /// (rank, ID) order up to the load threshold, the rest released, and the cargo heads to the stash.
             /// </summary>
             internal RunCampPolicy.Outcome Fetch(RunCampPeople.Activity activity)
             {
@@ -130,7 +131,8 @@ internal static partial class RunCampDuty
                 RunWorld world = _bundle.World;
                 if (RunCampLoot.Sources(world: world).Where(predicate: anchor => StringComparer.Ordinal.Equals(
                         x: anchor.Id, y: source)).Cast<RunWorld.Anchor?>().FirstOrDefault() is not { } found
-                        || mine.IsEmpty)
+                        || mine.IsEmpty || RunCampLoot.Full(inventory: inventory, definitions: _definitions,
+                                survivorId: _survivor.Id))
                 {
                     return Carry(activity: activity);
                 }

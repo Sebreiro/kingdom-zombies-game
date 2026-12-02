@@ -453,7 +453,7 @@ public sealed class FoundationSession
             catch (Exception failure) when (failure is InvalidDataException or JsonException or ArgumentException
                     or OverflowException)
             {
-                error = failure.Message;
+                error = failure is InvalidDataException ? failure.Message : "RUN_SNAPSHOT_DOCUMENT " + failure.Message;
                 return false;
             }
         }

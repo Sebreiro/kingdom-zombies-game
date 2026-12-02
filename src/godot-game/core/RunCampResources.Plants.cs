@@ -85,7 +85,8 @@ internal static partial class RunCampResources
     /// over a passable route with no hostile at or within the danger range of the route or plant, and for an exterior
     /// plant only over the step's daylight segments. Each full per-item time collects one unit while stock remains
     /// and the unit fits the gatherer's carried storage; uncollected work stays as a Harvest row, and every other row
-    /// is dropped. It never touches world, population or combat, appends no event and never throws.
+    /// is dropped. Stored progress counts at most one per-item time, so progress restored under a slower rate yields at
+    /// most one collection (AC-44). It never touches world, population or combat, appends no event and never throws.
     /// </summary>
     internal static RunCamp.Bundle AdvanceGathering(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
@@ -148,8 +149,8 @@ internal static partial class RunCampResources
             Harvest? previous = _candidate.Camp.Resources.Harvests.FirstOrDefault(predicate: row =>
                     StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivor.Id)
                             && StringComparer.Ordinal.Equals(x: row.PlantId, y: plant.Id));
-            Collect(survivorId: survivor.Id, activity: activity, index: index,
-                    total: (previous?.WorkMilliseconds ?? 0) + worked);
+            decimal restored = Math.Min(val1: previous?.WorkMilliseconds ?? 0, val2: _perItem);
+            Collect(survivorId: survivor.Id, activity: activity, index: index, total: restored + worked);
         }
 
         /// <summary>Writes back plants, harvests, activities and inventory; unchanged when nothing changed.</summary>
