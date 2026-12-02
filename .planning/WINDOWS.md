@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 28
+open_count: 30
 waived_count: 0
 fixed_count: 27
-total_count: 55
-last_updated: 2026-12-01T23:25:35.614Z
+total_count: 57
+last_updated: 2026-12-02T00:27:49.635Z
 ---
 
 # Broken Windows Ledger
@@ -70,6 +70,8 @@ last_updated: 2026-12-01T23:25:35.614Z
 | 53 | 07 | deviation | src/godot-game/tests/verification/Phase07GatherTests.cs |  | 07-16: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-15. | open |  | 2026-12-01T18:12:34.140Z |  |
 | 54 | 07 | deviation | src/godot-game/core/RunCampResources.cs |  | 07-16: the PlantDay 0 half of PLANT_SET (no plant before the opening dawn on an authored map) is not enforced, because the 07-01 and 07-05 seam seeds hold plants at PlantDay 0 on a seeded portal territory; handed to 07-26. | open |  | 2026-12-01T18:12:34.503Z |  |
 | 55 | 07 | deviation | src/godot-game/tests/verification/Phase07OrderTests.cs |  | 07-17: tdd=true tasks on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-16. The arrow-trace proof's RED was shown by removing the world argument (1 failure). | open |  | 2026-12-01T18:47:47.862Z |  |
+| 56 | 07 | deviation | .planning/phases/07-camp-economy-and-development/07-25-PLAN.md |  | 07-25: tdd=true Tasks 1 and 2 on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-24. | open |  | 2026-12-02T00:27:49.274Z |  |
+| 57 | 07 | deviation | src/godot-game/game/foundation/FoundationCampAudio.cs |  | 07-25: E155 sound half keeps 07-09's ledger freshness (a play is skipped when Elapsed - At exceeds 2000 ms, so exactly 2000 ms still plays); the visual cue uses the 2000 ms-or-more rule. Phase07_E155 proves the sound half at 2001 ms. 07-26 may tighten the ledger only together with Phase07CampAudioTests. | open |  | 2026-12-02T00:27:49.635Z |  |
 
 ````json
 [
@@ -785,6 +787,32 @@ last_updated: 2026-12-01T23:25:35.614Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T18:47:47.862Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 56,
+    "kind": "deviation",
+    "phase": "07",
+    "file": ".planning/phases/07-camp-economy-and-development/07-25-PLAN.md",
+    "line": null,
+    "description": "07-25: tdd=true Tasks 1 and 2 on an execute plan; each task's tests were committed with its implementation (no separate RED commit) because the hooked strict build rejects test code that does not compile, as in 07-01 and 07-05 to 07-24.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-02T00:27:49.274Z",
+    "resolved_at": null,
+    "milestone": "v0.1"
+  },
+  {
+    "id": 57,
+    "kind": "deviation",
+    "phase": "07",
+    "file": "src/godot-game/game/foundation/FoundationCampAudio.cs",
+    "line": null,
+    "description": "07-25: E155 sound half keeps 07-09's ledger freshness (a play is skipped when Elapsed - At exceeds 2000 ms, so exactly 2000 ms still plays); the visual cue uses the 2000 ms-or-more rule. Phase07_E155 proves the sound half at 2001 ms. 07-26 may tighten the ledger only together with Phase07CampAudioTests.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-02T00:27:49.635Z",
     "resolved_at": null,
     "milestone": "v0.1"
   }
