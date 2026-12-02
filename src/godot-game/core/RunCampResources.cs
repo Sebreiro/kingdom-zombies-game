@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 
 namespace KingdomZombies.Core;
@@ -126,13 +127,13 @@ internal static partial class RunCampResources
 
         ValidatePlants(root: root, state: state);
         ValidateHarvests(root: root, state: state);
+        ValidateAuthored(root: root, state: state);
     }
 
     /// <summary>
-    /// Checks the applied refill day against the clock and, on the authored map once the opening dawn ran, the exact
-    /// DT-09 plant set (ID, food and X); every plant that names a DT-09 site holds at most its DT-08 dawn stock (AC-43,
-    /// AC-45). The PlantDay 0 half of the set rule (no plant before the opening dawn) is not enforced: the 07-01 and
-    /// 07-05 seam seeds hold plants at PlantDay 0 on a seeded portal territory (handed to 07-26).
+    /// Checks the applied refill day against the clock and, on the authored map, the plant set: no plant before the
+    /// opening dawn (PlantDay 0), and once it ran the exact DT-09 plant set (ID, food and X); every plant that names a
+    /// DT-09 site holds at most its DT-08 dawn stock (AC-43, AC-45).
     /// </summary>
     internal static void ValidatePlants(FoundationSession.RunPublication root, State state)
     {
@@ -144,7 +145,7 @@ internal static partial class RunCampResources
 
         RunDefinitions definitions = root.Definitions;
         ImmutableArray<RunCampDefinitions.PlantSite> sites = definitions.Camp.Sites.Plants;
-        bool exact = state.PlantDay == 0 || state.Plants.Length == sites.Length
+        bool exact = state.PlantDay == 0 ? state.Plants.IsEmpty : state.Plants.Length == sites.Length
                 && sites.All(predicate: site => state.Plants.Count(predicate: plant => Grows(
                         definitions: definitions, plant: plant, site: site)) == 1);
         RunCamp.Require(valid: exact, problem: "PLANT_SET");
@@ -184,6 +185,60 @@ internal static partial class RunCampResources
         return [.. root.Camp.Resources.Animals.OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: row => new WildlifeRow(id: row.Id, species: row.Species, x: row.X,
                         facing: row.Facing))];
+    }
+
+    /// <summary>The DT-02 dawn event that refills the plants (the clock's dawn processing spelling).</summary>
+    private const string RefillPlantsEvent = "refill-plants";
+
+    /// <summary>The DT-02 dawn event that admits the day's wildlife batch.</summary>
+    private const string IntroduceWildlifeEvent = "introduce-wildlife";
+
+    /// <summary>
+    /// Checks the authored-map-only rules (plain sessions keep free-form animals and section days 0 while their clock
+    /// processes dawns). Each animal names a DT-09 wildlife zone and carries its canonical admission identity
+    /// <c>{zone}.d{day}.{species}.{n}</c> with n at least 1. A processed current-day refill or batch has advanced its
+    /// section day to the clock day, so that dawn's work is never lost. An animal's day never requires a processed ID:
+    /// a restore may drop the current day's batch identity while that day's animals remain (E045).
+    /// </summary>
+    private static void ValidateAuthored(FoundationSession.RunPublication root, State state)
+    {
+        if (!AuthoredMap(camp: root.Camp))
+        {
+            return;
+        }
+
+        ImmutableArray<RunCampDefinitions.Zone> zones = root.Definitions.Camp.Sites.WildlifeZones;
+        foreach (Animal animal in state.Animals)
+        {
+            RunCamp.Require(valid: zones.Any(predicate: zone => StringComparer.Ordinal.Equals(x: zone.Id,
+                    y: animal.Zone)), problem: "WILDLIFE_ZONE");
+            RunCamp.Require(valid: Canonical(animal: animal), problem: "WILDLIFE_ID");
+        }
+
+        RunCampClock.State clock = root.Camp.Clock;
+        RunCamp.Require(valid: !Processed(clock: clock, dawnEvent: RefillPlantsEvent) || state.PlantDay == clock.Day,
+                problem: "PLANT_REFILL_DAY");
+        RunCamp.Require(valid: !Processed(clock: clock, dawnEvent: IntroduceWildlifeEvent)
+                || state.WildlifeDay == clock.Day, problem: "WILDLIFE_BATCH_DAY");
+    }
+
+    /// <summary>
+    /// Is true when the animal's ID rebuilds exactly from its zone, day and species and the ordinal after the last dot;
+    /// the rebuild rejects leading zeros, signs and non-ASCII digits.
+    /// </summary>
+    private static bool Canonical(Animal animal)
+    {
+        string ordinal = animal.Id[(animal.Id.LastIndexOf(value: '.') + 1)..];
+        return int.TryParse(s: ordinal, style: NumberStyles.None, provider: CultureInfo.InvariantCulture,
+                result: out int n) && n >= 1 && StringComparer.Ordinal.Equals(x: animal.Id, y: AnimalId(
+                        zone: animal.Zone, day: animal.Day, species: animal.Species, ordinal: n));
+    }
+
+    /// <summary>Is true when the clock holds the current day's identity of the dawn event.</summary>
+    private static bool Processed(RunCampClock.State clock, string dawnEvent)
+    {
+        return clock.Processed.Contains(value: RunCampClock.DawnEventId(day: clock.Day, dawnEvent: dawnEvent),
+                comparer: StringComparer.Ordinal);
     }
 
     internal sealed record Plant

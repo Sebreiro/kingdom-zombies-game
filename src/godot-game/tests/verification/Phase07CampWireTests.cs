@@ -166,12 +166,14 @@ public sealed class Phase07CampWireTests
         string.Join(separator: "|", values: RunProjections.CampPortals(root: root).Select(selector: row =>
                 row.GetRawText())).ShouldBe(expected: "{\"Id\":\"left.portal.1\",\"X\":-40000,\"Active\":true}|"
                         + "{\"Id\":\"right.portal.1\",\"X\":40000,\"Active\":false}");
-        RunProjections.CampPlants(root: root).Single().GetRawText().ShouldBe(
-                expected: "{\"Id\":\"plant.berry.1\",\"Food\":\"IT-10\",\"X\":-25000,\"Stock\":3}");
-        RunProjections.CampWildlife(root: root).Single().GetRawText().ShouldBe(
-                expected: "{\"Id\":\"animal.1\",\"Species\":\"deer\",\"X\":-45000.5,\"Facing\":-1}");
-        RunProjections.CampGuards(root: root).Single().GetRawText().ShouldBe(
-                expected: "{\"Id\":\"guard.left.tower.1\",\"StructureId\":\"left.tower.1\",\"TargetId\":null}");
+        ImmutableArray<JsonElement> plants = RunProjections.CampPlants(root: root);
+        plants.Length.ShouldBe(expected: 6);
+        plants[0].GetRawText().ShouldBe(
+                expected: "{\"Id\":\"left.berry.1\",\"Food\":\"IT-08\",\"X\":-10000,\"Stock\":3}");
+        RunProjections.CampWildlife(root: root).Single().GetRawText().ShouldBe(expected: "{\"Id\":"
+                + "\"left.wildlife.1.d1.deer.1\",\"Species\":\"deer\",\"X\":-45000.5,\"Facing\":-1}");
+        RunProjections.CampGuards(root: root).Single().GetRawText().ShouldBe(expected: "{\"Id\":"
+                + "\"left.tower.1.guard-0\",\"StructureId\":\"left.tower.1\",\"TargetId\":null}");
         string.Join(separator: "|", values: RunProjections.CampEvents(root: root).Select(selector: row =>
                 row.GetRawText())).ShouldBe(expected: "{\"Id\":1,\"Kind\":\"Dawn\",\"At\":100,"
                         + "\"Subject\":\"dawn-001\"}|"
@@ -299,7 +301,7 @@ public sealed class Phase07CampWireTests
     [Fact]
     public void CampWorld_SeededCamp_ReassemblesFromParts()
     {
-        FoundationSession session = SeededCamp(extraPlants: 600);
+        FoundationSession session = SeededCamp(extraAnimals: 600);
         FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
         (FoundationSnapshot roster, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
         world.GetProperty(propertyName: "Clock").GetRawText().ShouldBe(
@@ -753,7 +755,12 @@ public sealed class Phase07CampWireTests
                 body: Edit(source: near.header, change: node => _ = node.Remove(propertyName: "Foods"))));
     }
 
-    private static FoundationSession SeededCamp(int extraPlants = 0)
+    /// <summary>
+    /// Seeds the authored camp: the seam sites, two events, the six DT-09 plants, the seeded deer plus
+    /// <paramref name="extraAnimals"/> canonical left.wildlife.1 day-1 rabbits (an authored map holds exactly its
+    /// DT-09 plants, so a large world grows through wildlife rows), and the left.tower.1 guard slot.
+    /// </summary>
+    private static FoundationSession SeededCamp(int extraAnimals = 0)
     {
         (FoundationSession session, _) = Phase07CampSeamTests.Seeded(seed: root =>
         {
@@ -765,23 +772,21 @@ public sealed class Phase07CampWireTests
                     """);
             camp["NextEventSequence"] = 3;
             JsonObject resources = Phase07CampSeamTests.Section(root: root, name: "Resources");
-            JsonArray plants = JsonNode.Parse(json: """
-                    [{"Id":"plant.berry.1","Food":"IT-10","X":-25000,"Stock":3}]
-                    """).ShouldNotBeNull().AsArray();
-            for (int index = 0; index < extraPlants; index++)
+            resources["Plants"] = Phase07CampSeamTests.AuthoredPlants();
+            resources["PlantDay"] = 1;
+            var animals = new JsonArray(Phase07CampSeamTests.SeededDeer());
+            foreach (int ordinal in Enumerable.Range(start: 1, count: extraAnimals).OrderBy(keySelector: ordinal =>
+                    RunCampResources.AnimalId(zone: "left.wildlife.1", day: 1, species: "rabbit", ordinal: ordinal),
+                    comparer: StringComparer.Ordinal))
             {
-                plants.Add(value: JsonNode.Parse(json: FormattableString.Invariant(formattable:
-                        $$"""{"Id":"plant.wire.{{index:D4}}","Food":"IT-09","X":{{-30000 + index}},"Stock":2}""")));
+                animals.Add(value: JsonNode.Parse(json: FormattableString.Invariant(formattable: $$"""
+                        {"Id":"left.wildlife.1.d1.rabbit.{{ordinal}}","Species":"rabbit","Zone":"left.wildlife.1",
+                        "Day":1,"X":{{-45000 + ordinal}},"Facing":1,"Health":15}
+                        """)));
             }
 
-            resources["Plants"] = plants;
-            resources["Animals"] = JsonNode.Parse(json: """
-                    [{"Id":"animal.1","Species":"deer","Zone":"left.forest","Day":1,"X":-45000.5,"Facing":-1,
-                    "Health":40}]
-                    """);
-            Phase07CampSeamTests.Section(root: root, name: "Guards")["Slots"] = JsonNode.Parse(json: """
-                    [{"Id":"guard.left.tower.1","StructureId":"left.tower.1","ReadyAt":250.5,"TargetId":null}]
-                    """);
+            resources["Animals"] = animals;
+            Phase07CampSeamTests.SeedSlot(root: root);
         });
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses:

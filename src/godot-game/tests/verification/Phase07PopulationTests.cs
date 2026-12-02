@@ -267,7 +267,7 @@ public sealed class Phase07PopulationTests
                 "Order":null}]
                 """);
         Phase07CampSeamTests.Section(root: root, name: "Guards")["Slots"] = JsonNode.Parse(json: """
-                [{"Id":"guard.left.tower.1","StructureId":"left.tower.1","ReadyAt":250.5,"TargetId":null}]
+                [{"Id":"left.tower.1.guard-0","StructureId":"left.tower.1","ReadyAt":250.5,"TargetId":null}]
                 """);
     }
 

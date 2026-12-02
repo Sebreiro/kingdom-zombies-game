@@ -124,17 +124,28 @@ internal static class RunCampClock
                 phaseEndsAt: data.PhaseEndsAt, processed: [.. data.Processed]);
     }
 
+    /// <summary>
+    /// Checks a restored clock (AC-45, AC-46). A phase end is null only on the unstepped clock (elapsed 0, because the
+    /// first step schedules it) and otherwise lies strictly after the elapsed time, except the saturated never-ending
+    /// <see cref="long.MaxValue"/>. Processed IDs are ascending, unique and each the exact current-day
+    /// <c>dawn.{Day}.{event}</c> identity of a statically known DT-02 dawn event, so a configuration change never
+    /// invalidates one.
+    /// </summary>
     internal static void Validate(FoundationSession.RunPublication root, State state)
     {
         RunCamp.Require(valid: state.Day >= 1 && state.PhaseStartedAt >= 0
                 && state.PhaseStartedAt <= root.ElapsedMilliseconds
                 && (state.PhaseEndsAt is null || state.PhaseEndsAt >= state.PhaseStartedAt), problem: "CLOCK");
+        RunCamp.Require(valid: state.PhaseEndsAt is not long end ? root.ElapsedMilliseconds == 0
+                : end > root.ElapsedMilliseconds || end == long.MaxValue, problem: "CLOCK_PHASE_END");
+        HashSet<string> known = KnownIds(day: state.Day);
         string? previous = null;
         foreach (string id in state.Processed)
         {
             RunCamp.Require(valid: RunCamp.ValidId(id: id)
                     && (previous is null || StringComparer.Ordinal.Compare(x: previous, y: id) < 0),
                     problem: "CLOCK_PROCESSED");
+            RunCamp.Require(valid: known.Contains(item: id), problem: "CLOCK_PROCESSED_ID");
             previous = id;
         }
     }
@@ -250,6 +261,13 @@ internal static class RunCampClock
         return new State(day: checked((int)(state.Day + skip)), night: state.Night,
                 phaseStartedAt: checked(end - Duration(definitions: interval.Definitions, night: state.Night)),
                 phaseEndsAt: end, processed: []);
+    }
+
+    /// <summary>Builds the day's processed identities over the static known dawn events, compared ordinally.</summary>
+    private static HashSet<string> KnownIds(int day)
+    {
+        return new HashSet<string>(collection: RunCampDefinitions.KnownDawnEvents.Select(selector: item =>
+                DawnEventId(day: day, dawnEvent: item)), comparer: StringComparer.Ordinal);
     }
 
     private static RunCamp.Bundle Store(RunCamp.Bundle candidate, State clock)

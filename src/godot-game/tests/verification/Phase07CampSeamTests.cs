@@ -259,7 +259,7 @@ public sealed class Phase07CampSeamTests
     {
         (FoundationSession session, byte[] seeded) = Seeded(seed: SeedSites);
         FoundationSession.RunPublication root = Root(session: session);
-        root.Camp.Clock.Processed.ShouldBe(expected: ["dawn-001"]);
+        root.Camp.Clock.Processed.ShouldBe(expected: ["dawn.1.advance-day"]);
         root.Camp.Territory.Portals.Select(selector: portal => (portal.Id, portal.Active))
                 .ShouldBe(expected: [("left.portal.1", true), ("right.portal.1", false)]);
         RunCampSites.Structure wall = root.Camp.Sites.Structures.Single(predicate: item =>
@@ -333,8 +333,10 @@ public sealed class Phase07CampSeamTests
                 Section(root: root, name: "Clock")["PhaseEndsAt"] = 400;
             },
             root => Section(root: root, name: "Clock")["PhaseStartedAt"] = 1001,
-            root => Section(root: root, name: "Clock")["Processed"] = new JsonArray("dawn-001", "dawn-001"),
-            root => Section(root: root, name: "Clock")["Processed"] = new JsonArray("dawn-002", "dawn-001"),
+            root => Section(root: root, name: "Clock")["Processed"] = new JsonArray("dawn.1.advance-day",
+                    "dawn.1.advance-day"),
+            root => Section(root: root, name: "Clock")["Processed"] = new JsonArray("dawn.1.update-stage",
+                    "dawn.1.advance-day"),
             root => Structures(root: root).Add(item: Structures(root: root)[0].ShouldNotBeNull().DeepClone()),
             root => Structure(root: root, index: 0)["LastCompletedTier"] = 4,
             root => Structure(root: root, index: 2)["LastCompletedTier"] = 0,
@@ -418,7 +420,8 @@ public sealed class Phase07CampSeamTests
                 .ShouldBe(expected: ["survivor-02", "survivor-03"]);
         camp.People.Activities[0].Cargo.Length.ShouldBe(expected: 2);
         camp.People.Reservations.Length.ShouldBe(expected: 2);
-        camp.Resources.Plants.Single().Stock.ShouldBe(expected: 3);
+        camp.Resources.Plants.Length.ShouldBe(expected: 6);
+        camp.Resources.Plants[0].Stock.ShouldBe(expected: 3);
         camp.Resources.Animals.Single().X.ShouldBe(expected: -45000.5m);
         RunCampGuards.Rows(root: Root(session: session)).Single().StructureId.ShouldBe(expected: "left.tower.1");
         Load(data: seeded).CaptureRunSnapshot().ShouldBe(expected: seeded);
@@ -579,6 +582,201 @@ public sealed class Phase07CampSeamTests
         restored.CaptureRunSnapshot().ShouldBe(expected: data);
     }
 
+    /// <summary>
+    /// A processed ID that is not the exact current-day identity of a known dawn event rejects atomically, while
+    /// any ordered subset of the current day's identities restores (CLOCK_PROCESSED_ID, E166).
+    /// </summary>
+    [Fact]
+    public void CampSeam_ForgedProcessedIds_RejectAtomically()
+    {
+        FoundationSession session = Phase06InventoryTests.Start();
+        session.Step(elapsedMilliseconds: 1000);
+        Root(session: session).Camp.Clock.Processed.ShouldBe(expected: [.. RunCampDefinitions.KnownDawnEvents
+                .Select(selector: item => RunCampClock.DawnEventId(day: 1, dawnEvent: item))
+                .Order(comparer: StringComparer.Ordinal)]);
+        byte[] baseline = session.CaptureRunSnapshot();
+        string[] forged =
+        [
+            "dawn.2.refill-plants", "dawn.1.harvest", "dawn.01.refill-plants", "dawn.١.refill-plants",
+            "Dawn.1.refill-plants", "dawn.1.refill-plants ", "dusk.1.refill-plants",
+        ];
+        foreach (string id in forged)
+        {
+            RejectFor(session: session, baseline: baseline, problem: "CLOCK_PROCESSED_ID", edit: root =>
+                    Section(root: root, name: "Clock")["Processed"] = Ordered(ids: Processed(root: root).Select(
+                            selector: item => item is "dawn.1.refill-plants" ? id : item)));
+        }
+
+        Restores(baseline: baseline, fresh: Phase06InventoryTests.Start, edit: root =>
+                Section(root: root, name: "Clock")["Processed"] = new JsonArray("dawn.1.advance-day",
+                        "dawn.1.update-stage"));
+        Restores(baseline: baseline, fresh: Phase06InventoryTests.Start, edit: root =>
+                Section(root: root, name: "Clock")["Processed"] = new JsonArray());
+    }
+
+    /// <summary>
+    /// A phase end at or before the elapsed time, or an unscheduled phase after a step, rejects atomically; a later
+    /// end and the unstepped clock restore (CLOCK_PHASE_END).
+    /// </summary>
+    [Fact]
+    public void CampSeam_PhaseEndNotAfterElapsed_RejectsAtomically()
+    {
+        FoundationSession session = Phase06MeleeTests.Start();
+        session.Step(elapsedMilliseconds: 5000);
+        Root(session: session).Camp.Clock.PhaseEndsAt.ShouldBe(expected: 600_000);
+        byte[] baseline = session.CaptureRunSnapshot();
+        foreach (long? end in new long?[] { 5000, 4999, null })
+        {
+            RejectFor(session: session, baseline: baseline, problem: "CLOCK_PHASE_END", edit: root =>
+                    Section(root: root, name: "Clock")["PhaseEndsAt"] = end);
+        }
+
+        Restores(baseline: baseline, fresh: Phase06InventoryTests.Start, edit: root =>
+                Section(root: root, name: "Clock")["PhaseEndsAt"] = 5001);
+        Restores(baseline: baseline, fresh: Phase06InventoryTests.Start, edit: _ => { });
+        FoundationSession unstepped = Phase06MeleeTests.Start();
+        RunCampClock.Header(camp: Root(session: unstepped).Camp).PhaseEndsAt.ShouldBeNull();
+        RoundTrips(session: unstepped, fresh: Phase06InventoryTests.Start);
+    }
+
+    /// <summary>
+    /// A real authored camp at its opening dawn and around nightfall and the next dawn, and a camp-mode fixture
+    /// session, restore and re-capture byte for byte under every tightened rule.
+    /// </summary>
+    [Fact]
+    public void CampSeam_SteppedAuthoredCamp_RestoresUnderTightenedRules()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        session.Step(elapsedMilliseconds: 0);
+        RoundTrips(session: session, fresh: () => Phase07SafetyTests.Camp());
+        foreach (long instant in new long[] { 599_999, 600_000, 899_999, 900_000, 900_001 })
+        {
+            StepTo(session: session, instant: instant);
+            Root(session: session).ElapsedMilliseconds.ShouldBe(expected: instant);
+            RoundTrips(session: session, fresh: () => Phase07SafetyTests.Camp());
+        }
+
+        RunCamp camp = Root(session: session).Camp;
+        (camp.Clock.Day, camp.Resources.PlantDay, camp.Resources.WildlifeDay).ShouldBe(expected: (2, 2, 2));
+        camp.Resources.Animals.ShouldNotBeEmpty();
+        FoundationSession fixture = Fixture();
+        fixture.Step(elapsedMilliseconds: 1000);
+        RoundTrips(session: fixture, fresh: Fixture);
+    }
+
+    /// <summary>
+    /// On the authored map an animal outside the DT-09 zones or without its canonical admission ID rejects
+    /// atomically; an unused canonical ID and a plain session's free-form animal restore.
+    /// </summary>
+    [Fact]
+    public void CampSeam_ForgedAuthoredAnimals_RejectAtomically()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        session.Step(elapsedMilliseconds: 0);
+        Root(session: session).Camp.Resources.Animals.Length.ShouldBe(expected: 18);
+        byte[] baseline = session.CaptureRunSnapshot();
+        const string Zone = "left.wildlife.1";
+        const string Rabbit = Zone + ".d1.rabbit.1";
+        (string zone, string id, string problem)[] cases =
+        [
+            ("left.wildlife.9", Rabbit, "WILDLIFE_ZONE"), ("meadow", Rabbit, "WILDLIFE_ZONE"),
+            (Zone, "rabbit-1", "WILDLIFE_ID"), (Zone, Zone + ".d2.rabbit.1", "WILDLIFE_ID"),
+            (Zone, Zone + ".d1.deer.9", "WILDLIFE_ID"), (Zone, Zone + ".d1.rabbit.0", "WILDLIFE_ID"),
+            (Zone, Zone + ".d1.rabbit.01", "WILDLIFE_ID"), (Zone, Zone + ".d1.rabbit.١", "WILDLIFE_ID"),
+        ];
+        foreach ((string zone, string id, string problem) in cases)
+        {
+            RejectFor(session: session, baseline: baseline, problem: problem, edit: root =>
+                    Rename(root: root, from: Rabbit, to: id, zone: zone));
+        }
+
+        Restores(baseline: baseline, fresh: () => Phase07SafetyTests.Camp(), edit: root =>
+                Rename(root: root, from: Rabbit, to: Zone + ".d1.rabbit.9", zone: Zone));
+        FoundationSession plain = Phase06MeleeTests.Start();
+        plain.Step(elapsedMilliseconds: 1000);
+        Restores(baseline: plain.CaptureRunSnapshot(), fresh: Phase06InventoryTests.Start, edit: root =>
+                Section(root: root, name: "Resources")["Animals"] = JsonNode.Parse(json: """
+                        [{"Id":"animal-1","Species":"deer","Zone":"test","Day":1,"X":0,"Facing":1,"Health":40}]
+                        """));
+    }
+
+    /// <summary>
+    /// On the authored map a processed refill or batch whose section day lags the clock rejects atomically; the
+    /// outstanding forms, the E045 dropped-batch form and a plain session's day-0 sections restore.
+    /// </summary>
+    [Fact]
+    public void CampSeam_StaleSectionDays_RejectAtomically()
+    {
+        FoundationSession session = Phase07SafetyTests.Camp();
+        StepTo(session: session, instant: 900_001);
+        RunCamp camp = Root(session: session).Camp;
+        (camp.Clock.Day, camp.Resources.PlantDay, camp.Resources.WildlifeDay).ShouldBe(expected: (2, 2, 2));
+        camp.Clock.Processed.Length.ShouldBe(expected: 6);
+        camp.Resources.Animals.Any(predicate: animal => animal.Day == 2).ShouldBeTrue();
+        byte[] baseline = session.CaptureRunSnapshot();
+        RejectFor(session: session, baseline: baseline, problem: "PLANT_REFILL_DAY", edit: root =>
+                Section(root: root, name: "Resources")["PlantDay"] = 1);
+        RejectFor(session: session, baseline: baseline, problem: "WILDLIFE_BATCH_DAY", edit: root =>
+                Section(root: root, name: "Resources")["WildlifeDay"] = 1);
+        Restores(baseline: baseline, fresh: () => Phase07SafetyTests.Camp(), edit: root =>
+        {
+            Section(root: root, name: "Resources")["PlantDay"] = 1;
+            Drop(root: root, id: "dawn.2.refill-plants");
+        });
+        Restores(baseline: baseline, fresh: () => Phase07SafetyTests.Camp(), edit: root =>
+        {
+            Section(root: root, name: "Resources")["WildlifeDay"] = 1;
+            Drop(root: root, id: "dawn.2.introduce-wildlife");
+        });
+        Restores(baseline: baseline, fresh: () => Phase07SafetyTests.Camp(), edit: root =>
+                Drop(root: root, id: "dawn.2.introduce-wildlife"));
+        FoundationSession plain = Phase06MeleeTests.Start();
+        StepTo(session: plain, instant: 900_001);
+        RunCamp open = Root(session: plain).Camp;
+        (open.Resources.PlantDay, open.Resources.WildlifeDay).ShouldBe(expected: (0, 0));
+        open.Clock.Processed.ShouldBe(expected: [.. RunCampDefinitions.KnownDawnEvents.Select(selector: item =>
+                RunCampClock.DawnEventId(day: 2, dawnEvent: item)).Order(comparer: StringComparer.Ordinal)]);
+        RoundTrips(session: plain, fresh: Phase06InventoryTests.Start);
+    }
+
+    /// <summary>
+    /// A guard slot that is not its own structure's DT-11 socket or attachment, aims at no hostile survivor, or is
+    /// ready later than one DT-11 interval rejects atomically; the canonical slot restores (GUARD_SLOT_SOURCE).
+    /// </summary>
+    [Fact]
+    public void CampSeam_ForgedGuardSlots_RejectAtomically()
+    {
+        (FoundationSession session, byte[] baseline) = Seeded(seed: root =>
+        {
+            SeedSites(root: root);
+            SeedPeople(root: root);
+        });
+        Root(session: session).Camp.Guards.Slots.Single().Id.ShouldBe(expected: "left.tower.1.guard-0");
+        Action<JsonNode>[] edits =
+        [
+            slot => slot["Id"] = "left.tower.1.guard-9",
+            slot => slot["Id"] = "guard.left.tower.1",
+            slot => slot["Id"] = "right.tower.1.guard-0",
+            slot =>
+            {
+                slot["Id"] = "left.wall.1.guard-0";
+                slot["StructureId"] = "left.wall.1";
+            },
+            slot => slot["TargetId"] = "survivor-03",
+            slot => slot["TargetId"] = "ghost",
+            slot => slot["ReadyAt"] = 2400.5m,
+        ];
+        foreach (Action<JsonNode> edit in edits)
+        {
+            RejectFor(session: session, baseline: baseline, problem: "GUARD_SLOT_SOURCE", edit: root =>
+                    edit(obj: Rows(root: root, section: "Guards", name: "Slots")[0].ShouldNotBeNull()));
+        }
+
+        Restores(baseline: baseline, fresh: Phase06InventoryTests.Start, edit: root =>
+                Rows(root: root, section: "Guards", name: "Slots")[0].ShouldNotBeNull()["ReadyAt"] = 2400);
+        Restores(baseline: baseline, fresh: Phase06InventoryTests.Start, edit: _ => { });
+    }
+
     internal static FoundationSession.RunPublication Root(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: root => root).ShouldNotBeNull();
@@ -611,8 +809,7 @@ public sealed class Phase07CampSeamTests
         {
             RejectEdit(session: session, baseline: baseline, edit: root =>
                     _ = Parent(root: root, path: path).Remove(propertyName: path[^1]));
-            if (Parent(root: parsed, path: path)[path[^1]] is not null
-                    && !path.SequenceEqual(second: ClockPhaseEnd, comparer: StringComparer.Ordinal))
+            if (Parent(root: parsed, path: path)[path[^1]] is not null)
             {
                 RejectEdit(session: session, baseline: baseline, edit: root =>
                         Parent(root: root, path: path)[path[^1]] = null);
@@ -649,7 +846,7 @@ public sealed class Phase07CampSeamTests
 
     internal static void SeedSites(JsonObject root)
     {
-        Section(root: root, name: "Clock")["Processed"] = new JsonArray("dawn-001");
+        Section(root: root, name: "Clock")["Processed"] = new JsonArray("dawn.1.advance-day");
         Camp(root: root)["Territory"] = JsonNode.Parse(json: """
                 {"Portals":[{"Id":"left.portal.1","Side":0,"X":-40000,"Active":true},
                 {"Id":"right.portal.1","Side":1,"X":40000,"Active":false}],
@@ -671,15 +868,45 @@ public sealed class Phase07CampSeamTests
                 """);
     }
 
+    /// <summary>
+    /// Gets the six DT-09 plants a seeded authored camp holds once its opening dawn ran (PlantDay 1), in capture
+    /// order; left.berry.1 has 3 of its 8 berries left.
+    /// </summary>
+    internal static JsonArray AuthoredPlants()
+    {
+        return JsonNode.Parse(json: """
+                [{"Id":"left.berry.1","Food":"IT-08","X":-10000,"Stock":3},
+                {"Id":"left.berry.2","Food":"IT-08","X":-50000,"Stock":8},
+                {"Id":"left.fruit.1","Food":"IT-09","X":-16000,"Stock":6},
+                {"Id":"right.berry.1","Food":"IT-08","X":10000,"Stock":8},
+                {"Id":"right.berry.2","Food":"IT-08","X":50000,"Stock":8},
+                {"Id":"right.fruit.1","Food":"IT-09","X":16000,"Stock":6}]
+                """).ShouldNotBeNull().AsArray();
+    }
+
+    /// <summary>Gets the seeded deer: a canonical day-1 animal of DT-09 zone left.wildlife.1 with no meat.</summary>
+    internal static JsonNode SeededDeer()
+    {
+        return JsonNode.Parse(json: """
+                {"Id":"left.wildlife.1.d1.deer.1","Species":"deer","Zone":"left.wildlife.1","Day":1,"X":-45000.5,
+                "Facing":-1,"Health":40}
+                """).ShouldNotBeNull();
+    }
+
+    /// <summary>Seeds the idle archer slot of the destroyed left.tower.1 at its DT-11 socket guard-0.</summary>
+    internal static void SeedSlot(JsonObject root)
+    {
+        Section(root: root, name: "Guards")["Slots"] = JsonNode.Parse(json: """
+                [{"Id":"left.tower.1.guard-0","StructureId":"left.tower.1","ReadyAt":250.5,"TargetId":null}]
+                """);
+    }
+
     internal static (RunCamp.Status, bool) Apply(FoundationSession session, long sequence, string kind,
             Func<FoundationSession.RunPublication, RunPopulation.Survivor, RunCamp.Prepared> prepare)
     {
         return session.ApplyCampAction(controller: Phase06MeleeTests.Control(), sequence: sequence, kind: kind,
                 prepare: prepare);
     }
-
-    /// <summary>Gets the phase-end path whose null is a valid open phase; plan 07-26 re-adds its null case.</summary>
-    private static ImmutableArray<string> ClockPhaseEnd { get; } = ["Clock", "PhaseEndsAt"];
 
     /// <summary>
     /// Gets the camp kinds whose handlers are still stubs; the economy tests own the economy kinds, the order
@@ -775,16 +1002,10 @@ public sealed class Phase07CampSeamTests
                 {"ItemId":{{stack}},"SurvivorId":"survivor-03","Quantity":1}]
                 """));
         JsonObject resources = Section(root: root, name: "Resources");
-        resources["Plants"] = JsonNode.Parse(json: """
-                [{"Id":"plant.berry.1","Food":"IT-10","X":-25000,"Stock":3}]
-                """);
-        resources["Animals"] = JsonNode.Parse(json: """
-                [{"Id":"animal.1","Species":"deer","Zone":"left.forest","Day":1,"X":-45000.5,"Facing":-1,
-                "Health":40}]
-                """);
-        Section(root: root, name: "Guards")["Slots"] = JsonNode.Parse(json: """
-                [{"Id":"guard.left.tower.1","StructureId":"left.tower.1","ReadyAt":250.5,"TargetId":null}]
-                """);
+        resources["Plants"] = AuthoredPlants();
+        resources["PlantDay"] = 1;
+        resources["Animals"] = new JsonArray(SeededDeer());
+        SeedSlot(root: root);
     }
 
     private static JsonNode Member(JsonObject root, string[] path)
@@ -841,5 +1062,100 @@ public sealed class Phase07CampSeamTests
     private static JsonArray Receipts(byte[] data)
     {
         return Receipts(root: JsonNode.Parse(utf8Json: data).ShouldNotBeNull().AsObject());
+    }
+
+    /// <summary>Rejects the edit atomically like <see cref="RejectEdit"/>, naming the problem it reports.</summary>
+    private static void RejectFor(FoundationSession session, byte[] baseline, string problem,
+            Action<JsonObject> edit)
+    {
+        JsonObject changes = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
+        edit(obj: changes);
+        FoundationSession.RunPublication before = Root(session: session);
+        session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: changes.ToJsonString()), error: out string? error)
+                .ShouldBeFalse(customMessage: problem);
+        error.ShouldNotBeNull().ShouldContain(expected: "RUN_SNAPSHOT_CAMP_" + problem);
+        Root(session: session).ShouldBeSameAs(expected: before);
+        session.CaptureRunSnapshot().ShouldBe(expected: baseline);
+    }
+
+    /// <summary>Restores the edited snapshot into a fresh session, which then captures the edited bytes.</summary>
+    private static void Restores(byte[] baseline, Func<FoundationSession> fresh, Action<JsonObject> edit)
+    {
+        JsonObject changes = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
+        edit(obj: changes);
+        byte[] data = Encoding.UTF8.GetBytes(s: changes.ToJsonString());
+        FoundationSession restored = fresh();
+        restored.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: error);
+        restored.CaptureRunSnapshot().ShouldBe(expected: data);
+    }
+
+    /// <summary>Captures the session, restores into a fresh session and captures the same bytes again.</summary>
+    private static void RoundTrips(FoundationSession session, Func<FoundationSession> fresh)
+    {
+        Restores(baseline: session.CaptureRunSnapshot(), fresh: fresh, edit: _ => { });
+    }
+
+    /// <summary>Steps at most 60 s at a time so the session lands exactly on the instant.</summary>
+    private static void StepTo(FoundationSession session, long instant)
+    {
+        for (long elapsed = Root(session: session).ElapsedMilliseconds; elapsed < instant;
+                elapsed = Root(session: session).ElapsedMilliseconds)
+        {
+            session.Step(elapsedMilliseconds: Math.Min(val1: 60_000, val2: instant - elapsed));
+        }
+    }
+
+    /// <summary>Starts a camp-mode fixture session as the camp fixture tests start it.</summary>
+    private static FoundationSession Fixture()
+    {
+        return FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
+                read: Phase06LoadTests.Resource, fixture: "camp");
+    }
+
+    private static IEnumerable<string> Processed(JsonObject root)
+    {
+        return [.. Section(root: root, name: "Clock")["Processed"].ShouldNotBeNull().AsArray().Select(
+                selector: item => item.ShouldNotBeNull().GetValue<string>())];
+    }
+
+    private static JsonArray Ordered(IEnumerable<string> ids)
+    {
+        return new JsonArray(items: [.. ids.Distinct(comparer: StringComparer.Ordinal)
+                .Order(comparer: StringComparer.Ordinal).Select(selector: id => (JsonNode?)id)]);
+    }
+
+    /// <summary>Removes one processed ID from the captured clock.</summary>
+    private static void Drop(JsonObject root, string id)
+    {
+        Section(root: root, name: "Clock")["Processed"] = Ordered(ids: Processed(root: root).Where(predicate: item =>
+                !StringComparer.Ordinal.Equals(x: item, y: id)));
+    }
+
+    /// <summary>
+    /// Gives one animal a new ID and zone together with every item located on its body, keeping the capture order.
+    /// </summary>
+    private static void Rename(JsonObject root, string from, string to, string zone)
+    {
+        JsonArray animals = Rows(root: root, section: "Resources", name: "Animals");
+        JsonNode animal = animals.Single(predicate: row => StringComparer.Ordinal.Equals(
+                x: row.ShouldNotBeNull()["Id"].ShouldNotBeNull().GetValue<string>(), y: from)).ShouldNotBeNull();
+        animal["Id"] = to;
+        animal["Zone"] = zone;
+        JsonNode[] sorted = [.. animals.Select(selector: row => row.ShouldNotBeNull().DeepClone()).OrderBy(
+                keySelector: row => row["Id"].ShouldNotBeNull().GetValue<string>(), comparer: StringComparer.Ordinal)];
+        Section(root: root, name: "Resources")["Animals"] = new JsonArray(items: sorted);
+        int moved = 0;
+        foreach (JsonNode? item in Member(root: root, path: ["Inventory", "Items"]).AsArray())
+        {
+            JsonNode location = item.ShouldNotBeNull()["Location"].ShouldNotBeNull();
+            if (location["TargetId"]?.GetValue<string>() is { } target && StringComparer.Ordinal.Equals(x: target,
+                    y: from))
+            {
+                location["TargetId"] = to;
+                moved++;
+            }
+        }
+
+        moved.ShouldBe(expected: 1);
     }
 }

@@ -225,7 +225,8 @@ internal static class RunCampGuards
                 problem: "GUARD");
         decimal latest = root.ElapsedMilliseconds + root.Definitions.Camp.Guards.Profiles.Max(selector: profile =>
                 profile.IntervalMilliseconds);
-        RunCamp.Require(valid: state.Slots.All(predicate: slot => slot.ReadyAt <= latest
+        RunCamp.Require(valid: state.Slots.All(predicate: slot => Sourced(root: root, slot: slot)
+                && slot.ReadyAt <= latest
                 && (slot.TargetId is null || root.Population.Survivors.Any(predicate: survivor => survivor.Hostile
                         && StringComparer.Ordinal.Equals(x: survivor.Id, y: slot.TargetId)))),
                 problem: "GUARD_SLOT_SOURCE");
@@ -330,6 +331,17 @@ internal static class RunCampGuards
         {
             Kind: RunCampSites.SiteKind.Tower or RunCampSites.SiteKind.Main,
         };
+    }
+
+    /// <summary>
+    /// Is true when the slot ID is <c>{StructureId}.{socket}</c> for its own structure and passes
+    /// <see cref="ValidSource"/>: a DT-11 tower socket on a Tower or a DT-11 main attachment on Main (rule a).
+    /// </summary>
+    private static bool Sourced(FoundationSession.RunPublication root, Slot slot)
+    {
+        string socket = slot.Id[(slot.Id.LastIndexOf(value: '.') + 1)..];
+        return StringComparer.Ordinal.Equals(x: slot.Id, y: SlotId(structureId: slot.StructureId, socketId: socket))
+                && ValidSource(root: root, sourceId: slot.Id);
     }
 
     private static ImmutableArray<Attacker> Ordered(IEnumerable<Attacker> pairs)
