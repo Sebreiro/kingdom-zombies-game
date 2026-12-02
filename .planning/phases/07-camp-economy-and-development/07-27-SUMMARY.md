@@ -3,7 +3,7 @@ phase: 07-camp-economy-and-development
 plan: "27"
 subsystem: game-tests
 tags: [scenarios, headless, catalog, fixture, camp]
-status: partial
+status: complete
 requires:
   - phase: 07-camp-economy-and-development
     provides: "07-04 hub rows and phase07-drivers.test.cjs; 07-09 campClock/campCues; 07-11 camp fixtures; 07-13/07-18/07-24 campWindow and control paths; 07-14 to 07-19 duties"
@@ -33,26 +33,31 @@ key-files:
     - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
     - src/godot-game/core/RunCombatFixture.cs
     - src/godot-game/core/RunCombatFixture.Camp.cs
+    - src/godot-game/game/foundation/FoundationCampSites.cs
+    - src/godot-game/game/foundation/FoundationCampWindow.cs
+    - src/godot-game/tests/verification/Phase07SitePanelTests.cs
 key-decisions:
   - "07-27: headless rows carry phaseEnd true (OQ5); rendered phaseEnd stays 07-28's"
   - "07-27: role holders are opening survivors waiting at the fire (D-25) or fresh recruits at the stash anchor"
   - "07-27: the opening dawn has no Dawn CampEvent (07-09); the clock row asserts one Nightfall and one day-2 Dawn, each with one AU-20 cue"
   - "07-27: solo caseAllowanceMs recalibrated to 1.4 x the slower of two measured runs (repairs 90 s, clearing 200 s, others 60 s floor); LAN allowances stay 300 s until two clean LAN runs"
   - "07-27: the LAN repair race uses camp-repair on the wire for both guests; a panel press racing a wire request loses by its button disappearing"
+  - "07-27: finding 4 fixed by an open-site reach hold: the site panel's open Wall or Tower stays in reach within the authored 3 u radius of the public position, whatever its public state; E-open lists and clearings keep 07-24's rule"
+  - "07-27: LAN caseAllowanceMs recalibrated by the solo rule from runs 278e6f8c and 93a4dd06: races 60 s, orders 70 s, spectator 60 s"
 requirements-completed: []
 actuals:
-  tokens: 175000
+  tokens: 255000
   tasks: 4
-  commits: 22
+  commits: 26
 plan_head_before: 6c2b7723f5d62ed414b9bf258b8ddd87f5d1f8c7
-plan_head_after: 9a74b6891b9a26328747fb374d0d438e79cc8a26
-duration: 3h + 5h
+plan_head_after: 9923f32
+duration: 3h + 5h + 1h
 completed: 2026-12-02
 ---
 
-# Phase 7 Plan 27: Phase 7 headless scenarios — PARTIAL (all four tasks executed; one LAN row blocked by a product defect)
+# Phase 7 Plan 27: Phase 7 headless scenarios
 
-**Status: partial.** All four tasks are executed and committed. Fourteen of the fifteen required headless rows pass (`--group phase07.headless` eb17c6f4: `FAIL 14/15`). `phase07.headless.lan.orders` stops on a real guest-side product defect (finding 4, section "Tasks 3 and 4"), as the orchestrator instructed; it is not worked around. The earlier sections below record Tasks 1 and 2 and the defect work that followed them.
+**Status: complete.** All four tasks are executed and committed. All fifteen required headless rows pass in two runs (`--group phase07.headless` 278e6f8c and 93a4dd06: `PASS 15/15`). Finding 4, the guest site-panel close that failed `phase07.headless.lan.orders` in eb17c6f4 (14/15), is fixed in 7bf9955; see "Finding 4 fix" at the end of this file. The earlier sections below record Tasks 1 and 2 and the defect work that followed them.
 
 ## Accomplishments
 
@@ -96,8 +101,7 @@ No game window opened. No rendered group, rule suite, `--phase-end`, `--pr` or b
 ## Not done (continuation point)
 
 - Tasks 3 and 4 were executed later; see "Tasks 3 and 4" at the end of this file.
-- Open: `phase07.headless.lan.orders` (finding 4) and, after its fix, the `--group phase07.headless` 15/15 gate and the LAN `caseAllowanceMs` recalibration from two clean LAN runs.
-- STATE.md and ROADMAP.md plan progress were not advanced (plan incomplete); the finding is recorded as a STATE blocker.
+- Closed later: finding 4, the `--group phase07.headless` 15/15 gate and the LAN `caseAllowanceMs` recalibration. See "Finding 4 fix" at the end of this file.
 
 ## Hand-offs (verbatim from the plan)
 
@@ -346,7 +350,7 @@ The rule is 1.4 × the slower run, rounded up to 10 000 ms, with a 60 000 ms flo
   - LAN orders: 3, then 1 during the repair.
 - **LAN race order.** Fireside, then the stale sale, then the role, then the site. The stale sale runs before the role change, so an assigned gatherer's food upkeep (D-26) cannot move stash meat during the clamp.
 
-### Finding 4 (open): a guest's site panel closes when its site's order is accepted
+### Finding 4 (fixed later, see "Finding 4 fix"): a guest's site panel closes when its site's order is accepted
 
 - **Observed.** In `lan.orders`, guest-3 presses `Order_camp-build` on right.wall.1. The receipt is Accepted and guest-3 is charged 20. In the same frame its site panel closes (`campWindow.Site` null, `Reach` null), so `camp.success.order` never shows and the access-lost path runs. Three frames later (27 ms of host time), `Reach` lists right.wall.1 again. In `lan.races` the same happens to the losing guest-1 when the host's order on guest-1's open site is accepted. The host is never affected.
 - **Root cause.** `FoundationCampSites.InReach` counts a Wall or Tower as in reach in two cases: a camp-scope order row targets it, or, for a Frame, the player is within 3 u of the public Frame row. On acceptance, the guest's private camp scope arrives first (revision 2302 in 38e9b80a). It has no row for the site, because no camp-build row exists once an order exists, while the guest's public world still shows the site Unbuilt. The Frame row arrives only with the next public publication. In that gap the site is out of reach, `ObserveSites` returns `Closing.AccessLost`, and `FoundationCampWindow` closes the panel with the `camp.access.site` notice. A host reads both from one readback, so it has no gap.
@@ -387,3 +391,87 @@ Results were recorded first. Then `workspace-cleanup.cjs --apply --path` deleted
 ### Self-Check (Tasks 3 and 4): PASSED
 
 Created files exist (`phase07-headless-lan.cjs`; `RunCombatFixture.Camp.cs` holds `camp-works` and ends with `#endif`). Commits 8e598b1, 9e2a940, aa5a2a9, dbe277b, f8a343b, 37e4721, 471d284 and 9a74b68 are ancestors of HEAD. The catalog holds 15 phase07 rows. `phase07-inspection.cjs`, `catalog.cjs` and `phase06-headless.cjs` are unchanged.
+
+## Finding 4 fix
+
+Debug session: `.planning/debug/phase07-guest-site-panel-close.md`.
+
+### Root cause
+
+`FoundationCampSites.InReach` (07-24) put a Wall or Tower in reach only with a camp-scope row or a public Frame row within 3 u. A frame has no row (07-20). On a guest, the two inputs arrive separately:
+
+- The host sends the action result and the private views at once (`CompleteRunAction`).
+- The public world goes out on the next 16 ms broadcast.
+
+So right after an accepted build, the guest's scope has no row for the new frame, while its world still shows the site Unbuilt. In that gap `ObserveSites` returned `AccessLost`. The host reads both from one revision, so it never had the gap. The same gap closed the losing guest-1's panel in the races row, where the host's order was accepted.
+
+On a consistent readback, a Wall or Tower within reach always has a row unless it is a frame. The row rule and the 3 u rule therefore agree everywhere except in these publication gaps.
+
+### Change (7bf9955)
+
+- `InReach(readback, epoch, survivor, open)`: the site panel's open Wall or Tower stays in reach within `FrameReachSubunits` (3 u, inclusive) of the public actor position, whatever its public state. This covers:
+  - Unbuilt before the frame shows;
+  - Destroyed before a rebuild frame shows;
+  - Completed before the scope's new rows arrive.
+- `FrameNear` became `Near`, a distance-only test used for frames and the open site.
+- `FoundationCampWindow.ObserveSite` passes `open: _model.Site`.
+- Unchanged:
+  - the E-open list (a site that is not open still needs a row or a frame);
+  - clearings (rows only);
+  - 07-24's 3.000/3.001 u frame bound and its Unbuilt/Completed-without-row exclusions;
+  - the host's reach check on every order.
+- A survivor who walks away still closes the panel once its public position is beyond 3 u.
+
+### Tests
+
+| Test | Before (0b0bc53, `open` ignored) | After (7bf9955) |
+|---|---|---|
+| `Phase07SitePanelTests.SiteReach_GuestScopeBeforeWorld_KeepsOrderedSiteOpen`: real Room guest. After one exchange, the public row is Unbuilt, there is no scope row and the plain `InReach` is empty. The panel stays, shows `camp.success.order`, stays on the Frame row and closes with AccessLost only beyond 3 u. | fail: AccessLost (line 354) | pass |
+| `Phase07SitePanelTests.SiteReach_OpenSiteWithoutRow_HoldsOnlyWithinThreeUnits`: seeded hold at 3.000 u in and 3.001 u out (x and diagonal), for Destroyed and Completed too. Not-open sites and clearings are not held. Rows still win beyond 3 u. | fail | pass |
+
+- **Mutant.** A hold without the distance test fails both new tests.
+- **Class results.** RED 21/23. GREEN: Phase07SitePanelTests 23/23, Phase07CampInteractionTests 12/12, Phase07CampTabTests 21/21.
+
+### Gates
+
+| Gate | Revision | Invocation | Result |
+|---|---|---|---|
+| Strict build (`dotnet build KingdomZombies.slnx --no-incremental`) | 7bf9955 tree | n/a | 0 warnings, 0 errors |
+| `verification/check.cjs --case engine.source-policy` | 7bf9955 | 14c70d2d-19a8-4371-901a-26962f22b800 | PASS 1/1 |
+| `check.cjs --pr` | 7bf9955 (clean) | 9c832648-1eca-4d06-919e-5ae3e6c37065 | exit 0, 4/4 (basic.pure 771/771) |
+| `check.cjs --group phase06.headless` | 7bf9955 | 9ead1167-d183-4140-a44e-1565407eae90 | PASS 6/6 |
+| `check.cjs --group phase07.headless`, run 1 | 7bf9955 (clean) | 278e6f8c-69a7-4e47-9166-904a04c300d8 | PASS 15/15 (488 s) |
+| `check.cjs --group phase07.headless`, run 2 | 7bf9955 (clean) | 93a4dd06-50ed-401c-aaef-3ed5bd67fda4 | PASS 15/15 (488 s) |
+| `node --test` catalog + phase07-drivers | 9923f32 | n/a | 75/75 |
+| `check.cjs --list` | 9923f32 | n/a | exit 0 |
+
+In run 1, guest-3's frames show the site panel open on right.wall.1 with `camp.pending.order`, then `camp.success.order` (frames 5957–5958). The races loser guest-1 shows `camp.error.not-completed` with the panel open. No game window opened.
+
+### LAN allowances (9923f32)
+
+The rule is the solo rule: 1.4 × the slower run, rounded up to 10 000 ms, with a 60 000 ms floor.
+
+| Row | 278e6f8c | 93a4dd06 | `caseAllowanceMs` |
+|---|---|---|---|
+| lan.races | 31 722 | 31 870 | 60 000 |
+| lan.orders | 46 759 | 47 172 | 70 000 |
+| lan.spectator | 11 823 | 11 622 | 60 000 |
+
+The LAN budget is now 120 000 + 3 × 20 000 + 190 000 = 370 000 ms (it was 1 080 000). 07-SCENARIOS row 14 records the fixed panel.
+
+### Not fixed (observation)
+
+A guest whose panel is open on a clearing when that clearing completes can still get the scope first (no row) and the world second (not yet cleared). It then closes with `camp.access.site` instead of closing silently. The cause is the same ordering, but the symptom is different and no row asserts it. Clearings keep the row-only rule, because their reach is not the 3 u site radius.
+
+### Hand-offs
+
+- **07-30 (bindings).** Add `FoundationCampSites.cs`, `FoundationCampWindow.cs` and `Phase07SitePanelTests.cs` to the binding chain.
+- **07-29 (review).** Review the open-site hold, and decide whether to fix the clearing-completion notice above.
+
+### Cleanup
+
+Results were recorded first. Then `workspace-cleanup.cjs --apply --path` deleted the `imported-game` payloads of 9c832648, 9ead1167, 278e6f8c (both children) and 93a4dd06 (both children). Reports are kept. Free space after: 99.1 GiB checkout, 11.8 GiB profile.
+
+### Self-Check (finding 4): PASSED
+
+Commits 0b0bc53, 7bf9955 and 9923f32 are ancestors of HEAD. The STATE blocker for finding 4 is cleared.

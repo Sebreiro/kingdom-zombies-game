@@ -1,5 +1,5 @@
 ---
-status: verifying
+status: awaiting_human_verify
 trigger: "07-27 finding 4: on a GUEST, the site panel closes with camp.access.site in the same frame an order on its site is Accepted and charged, so camp.success.order never shows; three frames later the site is back in reach. Host unaffected. Seen in phase07.headless.lan.orders (GUEST_SITE_PANEL_CLOSED) and the races row's losing guest."
 created: 2026-12-02
 updated: 2026-12-02
@@ -11,7 +11,7 @@ bug_class: Bohrbug (deterministic ordering of private camp-scope vs public world
 hypothesis: FoundationCampSites.InReach drops a just-ordered Wall/Tower site for the frames between the guest's private camp-scope update (no camp-build row once an order exists) and the public world update (site still Unbuilt, not Frame), so ObserveSites returns AccessLost.
 test: Tier-1 Phase07SitePanelTests.SiteReach_GuestScopeBeforeWorld_KeepsOrderedSiteOpen with a real host/guest Room: guest opens left.tower.1, submits camp-build, one Exchange (action result + private views, no public publication yet), then InReach + ObserveSites on the guest readback
 expecting: RED = AccessLost with the public row Unbuilt and no camp-scope row for the tower
-next_action: implement the open-site hold in FoundationCampSites.InReach and pass `open: _model.Site` from FoundationCampWindow.ObserveSite; rerun Phase07SitePanelTests
+next_action: orchestrator/creator confirms; then archive to resolved/ and add the knowledge-base entry (fix verified headless: lan.orders and lan.races pass twice)
 
 reasoning_checkpoint:
   hypothesis: "A guest's site panel closes on its accepted order because FoundationCampSites.InReach needs a camp-scope row or a public Frame row, and the guest's private camp scope (no row: the site is a frame on the host) is installed before its public world (still Unbuilt)"
@@ -64,11 +64,16 @@ started: delivered 07-24 site panel behaviour, found by 07-27
   checked: RED run of Phase07SitePanelTests with the two new tests (InReach takes an ignored `open` parameter)
   found: 21/23 pass; SiteReach_GuestScopeBeforeWorld_KeepsOrderedSiteOpen fails at line 354 (GuestObserve on the gap readback is AccessLost, expected None) after its preconditions held - public Tower row Unbuilt, no camp-scope row for the tower, InReach empty; SiteReach_OpenSiteWithoutRow_HoldsOnlyWithinThreeUnits fails at its first hold (expected [left.wall.1], got [])
   implication: hypothesis confirmed by a real host/guest wire reproduction (Bohrbug, deterministic); the existing 07-24 assertions still pass
+- timestamp: 2026-12-02
+  checked: guest-1 and guest-3 frames.ndjson of run 278e6f8c (lan races/orders) after the fix
+  found: guest-3 Site right.wall.1 with camp.pending.order (frame 5957) then camp.success.order (5958), panel open until the driver closes it; guest-1 (races loser) keeps Site right.wall.1 with camp.error.not-completed; no camp.access.site notice
+  implication: the fix removes both reported manifestations end to end
 
 ## Resolution
 
 root_cause: "FoundationCampSites.InReach (07-24) listed a Wall/Tower only with a camp-scope row or a public Frame row within 3 u. Frames carry no row, and a guest installs its private camp scope (sent with the action result) before its public world (16 ms broadcast), so right after an accepted build the scope has no row while the world still shows Unbuilt; ObserveSites then returned AccessLost. AND-gate: the guest's split publications (by design) + the row-or-Frame rule."
 fix: "InReach takes the panel's open site: an open Wall or Tower stays in reach within FrameReachSubunits (3 u, inclusive) of the public actor position whatever its public state; FrameNear became Near (distance only), used for frames and the open site; FoundationCampWindow.ObserveSite passes open: _model.Site. E-open lists, clearings and the 07-24 rows are unchanged."
-verification: "RED 21/23 -> GREEN Phase07SitePanelTests 23/23, Phase07CampInteractionTests 12/12, Phase07CampTabTests 21/21; mutant (hold without the distance test) fails both new tests; strict build 0/0"
+verification: "RED 21/23 -> GREEN Phase07SitePanelTests 23/23, Phase07CampInteractionTests 12/12, Phase07CampTabTests 21/21; mutant (hold without the distance test) fails both new tests; strict build 0/0; engine.source-policy 14c70d2d 1/1; --pr 9c832648 4/4 (basic.pure 771/771); phase06.headless 9ead1167 6/6; phase07.headless 278e6f8c and 93a4dd06 15/15 each (guest-3 camp.success.order with the panel open; races loser guest-1 keeps its panel)"
+guardrail_verdict: accepted
 oracle_type: specified
 files_changed: [src/godot-game/game/foundation/FoundationCampSites.cs, src/godot-game/game/foundation/FoundationCampWindow.cs, src/godot-game/tests/verification/Phase07SitePanelTests.cs]
