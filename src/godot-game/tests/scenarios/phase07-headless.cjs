@@ -963,7 +963,9 @@ async function hunting(state) {
   for (const row of hunted) {
     const target = row.People.find(entry => entry.Id === hunter).TargetId;
     const x = row.Actors.find(entry => entry.Id === hunter).X;
-    assert(!target || target.startsWith('right.'), 'hunts the right side only: ' + target);
+    // A hunter briefly targets its own kill's carcass (carcass.<zone>...), which names the zone's side.
+    const side = target?.replace(/^carcass\./, '');
+    assert(!side || side.startsWith('right.'), 'hunts the right side only: ' + target);
     assert(x >= -4000 && x <= border + beyond && x < portal, 'hunter within its range: ' + x);
   }
   assert(!rows.at(-1).Wildlife.some(entry => entry.Id === animal), 'the animal is gone');
