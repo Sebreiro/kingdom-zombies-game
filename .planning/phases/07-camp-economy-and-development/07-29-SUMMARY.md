@@ -2,16 +2,40 @@
 phase: 07-camp-economy-and-development
 plan: "29"
 subsystem: phase-review
-status: in-progress
-tags: [review, hand-off-ledger, single-authority, d-27, two-peer-lan]
+status: complete
+tags: [review, hand-off-ledger, single-authority, d-27, d-30, two-peer-lan]
 requires: ["07-32", "07-28"]
-provides: [07-REVIEW.md, Phase07ReviewTests, round-1 review request]
+provides: [07-REVIEW.md (status clean, bound to 54f1965), Phase07ReviewTests, five fresh review rounds]
 affects: ["07-30", "07-31", "Phase 10"]
+tech-stack:
+  added: []
+  patterns: [fresh reviewer subagents per lane and round, verbatim lane merge, REVIEW_BOUND source binding]
+key-files:
+  created:
+    - .planning/phases/07-camp-economy-and-development/07-REVIEW.md
+    - src/godot-game/tests/verification/Phase07ReviewTests.cs
+    - src/godot-game/tests/verification/Phase07SerialGroup.cs
+  modified:
+    - 71 paths under src/godot-game/ and .planning/ since PLAN_START (every src/ path is in the PLAN's files_modified or named in a 07-REVIEW.md Dispositions or Hand-off ledger row; SCOPE_OK)
+decisions:
+  - "07-REVIEW.md is clean after five fresh review rounds; revision 54f1965b345c7294a1fa82719c0ae8f235fadfa9 is the reviewed source that 07-30 and 07-31 bind to"
+  - "Creator-decision changes D-30 (1fd0474, ed944d4) and D-27 (b06037c) are traced as Hand-off ledger rows K-27 and K-28 (Fixed, reviewed in rounds 2 and 3)"
+metrics:
+  completed: 2026-12-02
+  tasks: 4
+actuals:
+  tokens: 123000
+  tasks: 4
+  commits: 49
+plan_head_before: 4047b237b428103db073f7d70991c1f59fa188ba
+plan_head_after: 32f64dbedb692d45a2079d84362eb19725f1001f
 ---
 
-# Phase 7 Plan 29: Whole-phase review and fixes (draft at the round-5 checkpoint)
+# Phase 7 Plan 29: Whole-phase review and fixes Summary
 
-**Draft.** Tasks 1 and 2 and Task 4 for rounds 1, 2, 3 and 4 (fix path) are complete; the plan stops again at Task 3 (`checkpoint:human-action`) so the orchestrator can spawn the round-5 reviewers. The close path of a later Task 4 completes this file.
+**Five fresh gsd-code-reviewer rounds over every Phase 7 change (164 files in round 1, 167 in all): 49 findings (11 P2, 38 P3) plus 2 gate-raised P2 rows, all fixed or deduplicated and accepted by a later round, round 5 clean on 54f1965, with `--pr` 4/4 and the 168-edge census green at HEAD.**
+
+Tasks 1 and 2 and Task 4 for rounds 1 to 4 (fix path) and round 5 (close path) are complete.
 
 PLAN_START: 4047b237b428103db073f7d70991c1f59fa188ba
 BASE: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
@@ -371,7 +395,66 @@ Cleanup: `workspace-cleanup.cjs --apply --path` deleted the four `imported-game`
 
 One lane R with 1 path (phase07-drivers.test.cjs), previous cfcc9bc, depth deep, agent gsd-code-reviewer. It adjudicates 4R-IN-01. `.local/temp/phase07-review/round-5/request.json` is written after the request commit, whose id is its `revision`. Round 5 is the last round Task 4 Step 2 allows: if it reports any finding, Task 4 returns a checkpoint:decision instead of fixing.
 
-## Hand-offs so far
+## Round 5 (Task 4, close path)
+
+Resume signal: round 5 reviewed by lane R (reviewer model claude-opus-5-5) at request revision 54f1965b345c7294a1fa82719c0ae8f235fadfa9.
+
+- **Merge (Step 0).** Lane R's body was appended verbatim under `### Round 5 — lane R (1 file, reviewer model claude-opus-5-5)`. Front matter `status: clean`, findings 0/0/0/0, no finding heading. MERGED_OK 5 1; DISPOSITIONS_OK 49.
+- **Adjudication.** Lane R accepted 4R-IN-01; its Dispositions row reads "Accepted in round" 5.
+- **Findings.** None (P0 0, P1 0, P2 0, P3 0). No fix, so no fix commit and no cleanup round. Lane R asked no questions.
+- **Review rows.** K-05, K-08, K-10, K-14 and K-16 stay Reviewed from round 1.
+
+### Final record (Step 7, commit 801f1af)
+
+07-REVIEW.md front matter: `status: clean`; `depth: deep`; `revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9`; `base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445`; `reviewed: 2026-12-02T17:59:47Z`; `reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator`; `rounds: 5`; `files_reviewed: 167` (and `files_reviewed_list`); `findings` critical 0, warning 0, info 0, total 0; `findings_all_rounds` p0 0, p1 0, p2 11, p3 38, total 49. `## Final disposition` holds one row per round and the Evidence limits statement and ends with `Verdict: clean. Reviewed source 54f1965b345c7294a1fa82719c0ae8f235fadfa9. ...`.
+
+### Ledger rows for the creator-decision changes (commit 32f64db)
+
+The first SCOPE_OK run printed `SCOPE src/godot-game/game/foundation/FoundationCampInteraction.cs src/godot-game/tests/verification/Phase07CampWireTests.cs src/godot-game/tests/verification/Phase07ClockTests.cs`: those D-30 and D-27 changes were recorded only under the answers to the round-1 and round-2 questions. By orchestrator ruling, two Hand-off ledger rows now trace them (the SCOPE_OK check is unchanged):
+
+| K | Source | Commits | Files | Disposition |
+| --- | --- | --- | --- | --- |
+| K-27 | 07-CONTEXT D-30 | 1fd0474, ed944d4 | src/godot-game/game/foundation/FoundationCampInteraction.cs, src/godot-game/game/foundation/FoundationCampWindow.cs, src/godot-game/tests/verification/Phase07ReviewTests.cs | Fixed; reviewed in round 2 (lane R1) and accepted in round 3 (lane R) |
+| K-28 | 07-CONTEXT D-27 | b06037c | src/godot-game/tests/verification/Phase07ClockTests.cs, src/godot-game/tests/verification/Phase07CampWireTests.cs, src/godot-game/tests/verification/Phase07WorkerTests.cs | Fixed; reviewed in round 2 (lane R2, 1D2-IN-04 accepted) |
+
+### Close gates at HEAD 32f64dbedb692d45a2079d84362eb19725f1001f (Step 8)
+
+Free space before: 85 GiB checkout (D:), 12 GiB profile (C:).
+
+| Check | Invocation | Exit | Outcome |
+| --- | --- | --- | --- |
+| REVIEW_BOUND | n/a | 0 | `REVIEW_BOUND 54f1965b345c7294a1fa82719c0ae8f235fadfa9` |
+| SCOPE_OK | n/a | 0 | `SCOPE_OK` |
+| MOVE_GUARD | n/a | 0 | `MOVE_GUARD_OK 19` |
+| MERGED_OK | n/a | 0 | `MERGED_OK 5 1` |
+| DISPOSITIONS_OK | n/a | 0 | `DISPOSITIONS_OK 49` |
+| LEDGER_OK | n/a | 0 | `LEDGER_OK 159` |
+| `check.cjs --pr` | 31ee64e3-abfe-48a9-8a7d-012bab242d41 | 0 | PASS 4/4 (basic.strict-build, basic.repository, basic.pure, basic.headless), revision 32f64db, clean; no baseline-rule entry |
+| `edge-check.cjs 7` | n/a | 0 | `expected` 168, no EDGE_ message |
+| `grep -c "^status: clean$"` 07-REVIEW.md | n/a | 0 | 1 |
+| Planned ledger rows (`grep -cE "^\| K-[0-9]+ \|.*Planned \(Task"`) | n/a | 1 | 0 |
+| Version literals | n/a | 0 | `private const int Version = 1;` 1, `internal const int Version = 3;` 1 |
+| NO_PUBLIC_TYPE (from PLAN_START) | n/a | 0 | `NO_PUBLIC_TYPE` |
+| CATALOG_SAME (from PLAN_START) | n/a | 0 | `CATALOG_SAME` |
+
+The headless group results stand from the round-4 gate runs on 181ecdc, whose source equals the reviewed revision 54f1965 (REVIEW_BOUND): phase06.headless d021002e-4174-4d3d-a24d-96e8e3ec055d PASS 6/6; phase07.headless 4b03c283-3ebf-4352-bbac-1911f68b2f0b PASS 15/15 (with the headless LAN run group).
+
+Cleanup: `workspace-cleanup.cjs --apply --path` deleted the basic.headless `imported-game` payload of 31ee64e3. Reports are kept. Free space after: 84.2 GiB checkout, 11.6 GiB profile.
+
+## Hand-offs to later plans (verbatim from the plan)
+
+- **07-30 (bindings).**
+  - Every C# file this plan changed (listed in the SUMMARY) needs `current-replay.cjs --write`.
+  - If a copy fix ran `text-data.cjs --author`, or FoundationRoot.cs changed, run `--author-documentation` and `asset-bindings.cjs --write`.
+  - If a catalog or driver file changed, run `ac08-bindings.cjs --write` last.
+  - 07-30's commits must change only generated binding outputs, so that 07-REVIEW.md's `revision` stays the reviewed source. Any other source change needs a new review round of the delta before 07-31 runs.
+- **07-31 (phase end).**
+  - Write `.local/temp/phase07-review.json`: `revision` = the tested HEAD, `reviewedSource` = 07-REVIEW.md's front matter `revision`, `reviewer` = its `reviewer` and `status: clean`. First check that only `.planning/` paths and 07-30's binding outputs changed between the two revisions.
+  - The SUMMARY lists every fix proved only by the strict build (Godot node code), with the rendered row that exercises it. It also lists every fix that changes Phase 6 behavior, for the affected-regression selection.
+  - A 07-31 repair that changes source needs a fresh review of the repair delta before the final selected-set pass, as in Phase 6's "Run 2 repair review" in 06-REVIEW.md.
+  - The human qualitative components stay Pending, and no listening claim is made (A-15).
+
+## Hand-off lists by round
 
 - **07-30.** Changed C# files: src/godot-game/core/RunCampDuty.Build.cs, src/godot-game/core/RunCampTerritory.cs, src/godot-game/core/RunCampEquipment.cs, src/godot-game/game/foundation/FoundationCampWindow.Food.cs, src/godot-game/game/foundation/FoundationCampWindow.People.cs, src/godot-game/game/foundation/FoundationCampSites.cs, src/godot-game/game/foundation/FoundationCampAudio.cs, src/godot-game/tests/verification/Phase07CampAudioTests.cs, src/godot-game/tests/verification/Phase07ReviewTests.cs (`current-replay.cjs --write`). Catalog and driver changes: src/godot-game/tools/game-tests/catalog.json, catalog.test.cjs, src/godot-game/tests/scenarios/phase07-headless-lan.cjs (`ac08-bindings.cjs --write` last). No content, copy or FoundationRoot.cs change.
 - **07-31.** Strict-build-only fixes: K-19 (Food and People row confirm sound) and 1C1-IN-01 (AU-26 hover on the Food and People rows, the camp tabs and the site order buttons), exercised by phase07.solo.people, phase07.solo.sales and phase07.solo.sites; the 1C1-WR-01 work pose by phase07.solo.main and phase07.solo.repairs; D-30 and D-29 by phase07.solo.window and the spectator rows. The rendered drivers changed in round 1 (phase07-solo.cjs, phase07-lan.cjs, phase06-rendered.cjs) are reviewed but not yet run. No fix changes Phase 6 behavior.
@@ -379,7 +462,9 @@ One lane R with 1 path (phase07-drivers.test.cjs), previous cfcc9bc, depth deep,
 - **07-30 and 07-31 (round 2).** Changed C# under src/godot-game/core, game/foundation and tests/verification (see the round-2 rows in 07-REVIEW.md Dispositions) for `current-replay.cjs --write`. catalog.cjs and the scenario drivers changed too, for `ac08-bindings.cjs --write` last. phase07.solo.repairs no longer ends in a ReferenceError (2R2-WR-01). The D-30 live-session rule is exercised in 07-31 by phase07.solo.window and the spectator rows. No content or copy key changed.
 - **Phase 10 (D-27, no Phase 7 credit).** The dropped four-peer headless LAN claims listed under K-21, K-25 (E164 guest pickup race against a hauler reservation; wall destruction during a race exchange), the three planned rendered four-player variants (now owner 10), and the third-peer halves dropped from E004 and CampWire (a bystander guest that receives no camp frame while another guest holds a scope).
 
-## Deviations so far
+- **07-30 and 07-31 (rounds 3 to 5).** Rounds 3 and 4 changed only src/godot-game/tests/scenarios/phase07-drivers.test.cjs (bf29554, 181ecdc), a node test of the rendered drivers: no C# file, content, copy key, FoundationRoot.cs, catalog or driver change. Round 5 changed nothing. No fix in any round changes Phase 6 behavior.
+
+## Deviations from Plan
 
 1. **[Order] Baseline Tier-1 run after the K-06 fold.** The F0 DLL run was taken at 427f77d (K-06 only) instead of PLAN_START; the source differs only by the fold, and 07-32's basic.pure passed at the identical PLAN_START source.
 2. **[Order] Task 2 code commits precede the Task 1 docs commit.** The ledger was written once, with the Task 2 dispositions, after the fixes; the docs commits follow the code commits.
@@ -394,3 +479,13 @@ One lane R with 1 path (phase07-drivers.test.cjs), previous cfcc9bc, depth deep,
 11. **[Orchestrator] D-30 live-session fix.** It came from a lane R1 question, not from a finding. The orchestrator ruled it a defect, and it was fixed test-first (ed944d4). It is recorded under "Answers to round 2 questions" rather than as a Dispositions row, and round 3 adjudicates it.
 12. **[Scope] 07-SCENARIOS.md round-2 amendment** (.planning only), the answer to lane R2's question 1.
 13. **[Orchestrator] 4R-IN-01 scope.** The fix goes beyond the finding's suggested one-line spread correction: by orchestrator direction the guard was rewritten on a tokenizer so that one fix covers every identifier-reading form, and the table-driven test also pins non-reads (strings, template text, comments, a regular expression, property names, keys, a method name, arrow parameters).
+14. **[Orchestrator] Ledger rows K-27 (D-30) and K-28 (D-27) added at close.** SCOPE_OK first failed on three paths changed by the creator-decision commits 1fd0474, ed944d4 and b06037c, which were recorded only in the question answers. The orchestrator ruled them legitimate, review-accepted changes; 32f64db adds Hand-off ledger rows naming their commits and paths. Only .planning/ changed, so REVIEW_BOUND still prints 54f1965; the check itself and the PLAN's files_modified are unchanged.
+
+## Known Stubs
+
+None.
+
+## Self-Check: PASSED
+
+- FOUND: .planning/phases/07-camp-economy-and-development/07-REVIEW.md, src/godot-game/tests/verification/Phase07ReviewTests.cs, src/godot-game/tests/verification/Phase07SerialGroup.cs
+- FOUND (ancestors of HEAD): 801f1af, 32f64db, 54f1965, 1fd0474, ed944d4, b06037c, 181ecdc
