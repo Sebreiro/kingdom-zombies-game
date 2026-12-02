@@ -9,9 +9,9 @@ provides: [07-REVIEW.md, Phase07ReviewTests, round-1 review request]
 affects: ["07-30", "07-31", "Phase 10"]
 ---
 
-# Phase 7 Plan 29: Whole-phase review and fixes (draft at the round-4 checkpoint)
+# Phase 7 Plan 29: Whole-phase review and fixes (draft at the round-5 checkpoint)
 
-**Draft.** Tasks 1 and 2 and Task 4 for rounds 1, 2 and 3 (fix path) are complete; the plan stops again at Task 3 (`checkpoint:human-action`) so the orchestrator can spawn the round-4 reviewers. The close path of a later Task 4 completes this file.
+**Draft.** Tasks 1 and 2 and Task 4 for rounds 1, 2, 3 and 4 (fix path) are complete; the plan stops again at Task 3 (`checkpoint:human-action`) so the orchestrator can spawn the round-5 reviewers. The close path of a later Task 4 completes this file.
 
 PLAN_START: 4047b237b428103db073f7d70991c1f59fa188ba
 BASE: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
@@ -329,6 +329,48 @@ The close path does not need front matter on earlier rounds' lanes. MERGED_OK (T
 
 One lane R with 1 path (phase07-drivers.test.cjs), previous d02cc8c, depth deep, agent gsd-code-reviewer. It adjudicates 3R-IN-01. `.local/temp/phase07-review/round-4/request.json` is written after the request commit, whose id is its `revision`.
 
+## Round 4 (Task 4, fix path)
+
+Resume signal: `round 4 reviewed: lanes R; reviewer model claude-opus-5-5`. HEAD equalled the request revision cfcc9bc at resume; LANES_WRITTEN 4 1.
+
+- **Merge (Step 0).** Lane R's body was appended verbatim under `### Round 4 — lane R (1 file, reviewer model claude-opus-5-5)`. Its front matter is valid: `status: issues_found`, info 1, total 1, matching the one heading `4R-IN-01`. MERGED_OK 4 1; DISPOSITIONS_OK 49.
+- **Adjudication.** Lane R accepted 3R-IN-01; its Dispositions row reads "Accepted in round" 4.
+- **Findings.** 0 P0/P1/P2, 1 P3 (4R-IN-01), Fixed. No fix-only boundary issue. Lane R asked no questions.
+- **Review rows.** K-05, K-08, K-10, K-14 and K-16 stay Reviewed from round 1.
+
+### Round 4 fix
+
+| Commit | Files (`git show --name-only --format=`) |
+| --- | --- |
+| 181ecdc | src/godot-game/tests/scenarios/phase07-drivers.test.cjs |
+
+Orchestrator direction: one fix that makes the guard cover every identifier-reading form of a finish evidence expression, by tokenizing (the repository has no JavaScript parser dependency). `tokenize` drops comments, turns a string, number or regular expression into one literal and keeps each template literal's interpolations; `callArguments` splits the call on tokens; `tokenReads` reads every free name and drops only names after `.` or `?.`, object keys, method names, accessor words and labels; `finishEvidence` collects the case's declarations from its tokens, so names declared inside an interpolation count.
+
+### RED output (written and run before the fix)
+
+- 4R-IN-01 `RenderedDrivers_FinishEvidence_ReadsEveryForm` (35 forms at RED, run through an extracted `finishEvidence` with the cfcc9bc internals; the 36th, template arrow parameter, was added with the fix): 13 of 35 failed (node reported 14 failures counting the parent test). Missed reads: spread in an array, spread in an object, spread of a call, spread argument, template interpolation, template brace in a string, template object (each `[]` instead of `probeCase:kits`), nested template (`b` and `$` instead of `kits`). False reads: arrow block body (`const`), block comment and line comment (`kits`), regular expression (`x`), method name (`kits`). After the fix all 36 pass.
+- With the 27c8ef9 phase07-solo.cjs copied in temporarily (restored with `git checkout --`), `RenderedDrivers_FinishEvidence_NamesDeclaredValues` fails with `repairsCase:kits`. With `...recruitPictures` (solo) and `...finals` (LAN) renamed temporarily (restored the same way), it fails with `peopleCase:recruitPicturez` and `sites:finalz`. The current drivers report no name.
+
+### Candidate gates before the round-5 request
+
+Tested revision 181ecdc (the last source commit; later commits change only .planning/).
+
+| Command | Invocation | Exit | Outcome |
+| --- | --- | --- | --- |
+| `check.cjs --pr` | 4471e32f-547a-442d-b6ec-300fb17c4070 | 0 | PASS 4/4; no baseline-rule entry |
+| `check.cjs --group phase06.headless` | d021002e-4174-4d3d-a24d-96e8e3ec055d | 0 | PASS 6/6 |
+| `check.cjs --group phase07.headless` | 4b03c283-3ebf-4352-bbac-1911f68b2f0b | 0 | PASS 15/15 |
+| `edge-check.cjs 7` | n/a | 0 | expected 168, no EDGE_ message |
+| `node --test` phase07-drivers, phase06-drivers, catalog | n/a | 0 | 351/351 |
+| `check.cjs --list` | n/a | 0 | listed |
+| MOVE_GUARD | n/a | 0 | MOVE_GUARD_OK 19 |
+
+Cleanup: `workspace-cleanup.cjs --apply --path` deleted the four `imported-game` payloads of 4471e32f, d021002e and 4b03c283 (two). Reports are kept. Free space after: 84.2 GiB checkout, 11.6 GiB profile.
+
+### Round 5 request
+
+One lane R with 1 path (phase07-drivers.test.cjs), previous cfcc9bc, depth deep, agent gsd-code-reviewer. It adjudicates 4R-IN-01. `.local/temp/phase07-review/round-5/request.json` is written after the request commit, whose id is its `revision`. Round 5 is the last round Task 4 Step 2 allows: if it reports any finding, Task 4 returns a checkpoint:decision instead of fixing.
+
 ## Hand-offs so far
 
 - **07-30.** Changed C# files: src/godot-game/core/RunCampDuty.Build.cs, src/godot-game/core/RunCampTerritory.cs, src/godot-game/core/RunCampEquipment.cs, src/godot-game/game/foundation/FoundationCampWindow.Food.cs, src/godot-game/game/foundation/FoundationCampWindow.People.cs, src/godot-game/game/foundation/FoundationCampSites.cs, src/godot-game/game/foundation/FoundationCampAudio.cs, src/godot-game/tests/verification/Phase07CampAudioTests.cs, src/godot-game/tests/verification/Phase07ReviewTests.cs (`current-replay.cjs --write`). Catalog and driver changes: src/godot-game/tools/game-tests/catalog.json, catalog.test.cjs, src/godot-game/tests/scenarios/phase07-headless-lan.cjs (`ac08-bindings.cjs --write` last). No content, copy or FoundationRoot.cs change.
@@ -351,3 +393,4 @@ One lane R with 1 path (phase07-drivers.test.cjs), previous d02cc8c, depth deep,
 10. **[Format] Round-2 lane files had no front matter.** Neither reviewer output starts with YAML front matter. The plan's rule calls such a lane malformed and asks for a Task 3 rerun. The orchestrator had already directed the merge and the round-2 fixes, so the executor merged both bodies verbatim and wrote no lane status. MERGED_OK cannot pass for round 2, because the check splits each lane file on `---` and finds no front matter. The round-3 lanes must write front matter again, because the close path needs `status: clean`.
 11. **[Orchestrator] D-30 live-session fix.** It came from a lane R1 question, not from a finding. The orchestrator ruled it a defect, and it was fixed test-first (ed944d4). It is recorded under "Answers to round 2 questions" rather than as a Dispositions row, and round 3 adjudicates it.
 12. **[Scope] 07-SCENARIOS.md round-2 amendment** (.planning only), the answer to lane R2's question 1.
+13. **[Orchestrator] 4R-IN-01 scope.** The fix goes beyond the finding's suggested one-line spread correction: by orchestrator direction the guard was rewritten on a tokenizer so that one fix covers every identifier-reading form, and the table-driven test also pins non-reads (strings, template text, comments, a regular expression, property names, keys, a method name, arrow parameters).

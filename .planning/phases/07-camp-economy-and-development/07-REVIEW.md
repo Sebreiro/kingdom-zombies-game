@@ -1614,6 +1614,87 @@ _Depth: deep_
 - Awaiting adjudication (lane R): 3R-IN-01.
 - Request file: .local/temp/phase07-review/round-4/request.json (ignored), revision = the commit that records this request. Lane files must carry the reviewer front matter (`status`, findings counts), which the close path reads.
 
+### Round 4 — lane R (1 file, reviewer model claude-opus-5-5)
+
+# Phase 7 round 4, lane R: round-3 fix
+
+**Scope.** The one lane-R path of `.local/temp/phase07-review/round-4/request.json`, reviewed as `git diff d02cc8c cfcc9bc -- src/godot-game/tests/scenarios/phase07-drivers.test.cjs`. The only source commit in the range is bf29554; cfcc9bc changes only .planning/. I read the current `stripped`, `declaredNames`, `callArguments`, `evidenceReads`, `RenderedDrivers_EvidenceReads_KeepTernaryConsequent` and `RenderedDrivers_FinishEvidence_NamesDeclaredValues` (phase07-drivers.test.cjs:70-74, 669-805). I followed these consumers and shared inputs read-only: every `run.finish(` call in phase07-solo.cjs (8) and phase07-lan.cjs (3), and `finish(state, id, peers, start, observations, pictures)` in phase06-rendered.cjs:414. D-01 to D-31 are settled.
+
+## Summary
+
+- **Adjudication.** 3R-IN-01 is accepted. bf29554 removes only a key that directly follows `{` or `,`, then reads every free identifier. The new node test pins the ternary consequent and fails on the d02cc8c `evidenceReads`. The 2R2-WR-01 shape (`repairsCase:kits` in the 27c8ef9 phase07-solo.cjs) is still caught.
+- **Forms the drivers use.** I checked each form against the guard's own extracted code, with one undeclared name per probe. These are all caught: a shorthand property, `key: value`, a member read, a ternary consequent, a ternary alternate, a ternary inside a nested object, a nested object (key or shorthand), the first or second call argument, an arrow body, an evidence array, a comparison, `?.`, `??`, `.length` and a plain pictures-array element. Over the current drivers the guard reports no name: solo 8/8 finishes clean, LAN 3/3 clean. So it does not falsely flag the current drivers.
+- **Template literals.** These are not checked, because `stripped` replaces a whole template literal, including `${…}`, with `''`. The drivers use no template literal in code: every backtick in phase07-solo.cjs and phase07-lan.cjs is in a comment. So this is not raised.
+- **New defect.** One P3 (4R-IN-01). A spread operand (`...name`) is never read, because of the `(?<![\w$.])` lookbehind that bf29554 kept. The drivers do use this form: 4 of their 11 finish calls spread a name into the pictures argument.
+
+### Adjudication
+
+| ID | accepted or rejected | reason |
+| --- | --- | --- |
+| 3R-IN-01 | accepted | bf29554 (phase07-drivers.test.cjs:753-754) applies `text.replace(/([{,]\s*)[A-Za-z_$][\w$]*\s*:/g, '$1')` and then matches free identifiers without the `(?!\s*:)` lookahead, as the round-3 correction suggested. **Regression:** `RenderedDrivers_EvidenceReads_KeepTernaryConsequent` (:759-763). I ran the d02cc8c `evidenceReads`, extracted from `git show d02cc8c:…`, over the test's inputs. It drops `kits` from `shots > 0 ? kits : null`, and `b` from `{first: a ? b : c, …}`. So both assertions fail before the fix, which matches the recorded RED. Both pass after it. **Still catches 2R2-WR-01:** the current guard, run over `git show 27c8ef9:…/phase07-solo.cjs`, reports `["repairsCase:kits"]`. **No false drops in valid JS:** the key strip can drop only an identifier that directly follows `{` or `,` and is followed by `:`. In an expression, that is only an object key or a destructuring key, because a ternary consequent follows `?` and a conditional operand cannot contain a bare comma. **No false flags:** current drivers report `missing []`, and `node --test` passes 314/314. |
+
+## Info
+
+### 4R-IN-01: [P3] The finish-evidence guard never reads a spread operand, and the drivers spread names into 4 of their 11 finish calls
+
+- **File and line:** `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:754` (`evidenceReads`, the lookbehind `(?<![\w$.])` in `/(?<![\w$.])([A-Za-z_$][\w$]*)(?![\w$])/g`). Consumer: `RenderedDrivers_FinishEvidence_NamesDeclaredValues` (:767-790), which checks `parts.slice(1)`, that is, both the observations and the pictures arguments.
+- **Triggering conditions:**
+  - The lookbehind rejects an identifier preceded by `.`, so that property names are skipped. It also rejects the operand of the spread `...`, whose last character is `.`.
+  - The current drivers spread a local into the pictures argument of `run.finish` at phase07-solo.cjs:946 (`...recruitPictures`), phase07-lan.cjs:222 (`...full`), :301 (`...pictures`) and :377 (`...opened, ...finals`).
+  - The guard's `reads` output for peopleCase leaves out `recruitPictures`, although `final` and `headerShot` from the same array are kept.
+  - **Probe:** I extracted the guard functions from the current file into the scratchpad and ran the guard's own loop over a synthetic case in which `kits` is declared nowhere. The guard reports nothing (`MISSED`) for `[shot, ...kits]`, `{withdrawn, ...kits}` and `[shot, ...kits.map(x => x)]`. It reports `kits` for `[shot, kits]`.
+- **Consequence:** test quality only. The names the drivers spread today are all declared (solo:854; lan:200, 297, 331, 373). A rename or misspelling of one of them is a realistic edit, for example a renamed `recruitPictures` or `finals`. It would pass `node --test` and the candidate gates. Evaluating the `run.finish` arguments would then throw a ReferenceError, only after the whole rendered case has run in 07-31. 2R2-WR-01 named exactly this cost, and the test comment (:765-766) and the `evidenceReads` comment (:750, "every free identifier") claim to prevent it.
+- **Rule:** O-11 (a guard asserts its claim and can fail), O-12 (driver checks have no false-positive pass), docs/workflow/code-review.md step 3.
+- **Status:** the false negative is confirmed by a synthetic probe. The drivers use this form, but no current driver triggers the defect.
+- **Suggested correction:** turn spreads into whitespace before matching, while still skipping a single-dot property access. For example, `const values = text.replace(/([{,]\s*)[A-Za-z_$][\w$]*\s*:/g, '$1').replace(/\.\.\./g, ' ');`. A scratchpad check of this form gives `['shot', 'kits']` for `[shot, ...kits]` and `['a', 'kits', 'c']` for `{a, ...kits, b: c.d}`, and leaves the 3R-IN-01 inputs unchanged. Add a case such as `evidenceReads(' [shot, ...kits]')` to `RenderedDrivers_EvidenceReads_KeepTernaryConsequent`, or to a sibling test, to pin it.
+
+### Questions (not defect findings)
+
+None. I note one accepted precision limit here, not as a finding. `declaredNames` is scope-insensitive within a case function. A name that is declared only in a sibling block, for example a `const` inside a loop body, satisfies the guard even when the finish call cannot see it (probe: `MISSED`). Closing this would need a real parser rather than a regex, and the 2R2-WR-01 defect class (a name declared nowhere) is caught. I record it as a limit of the guard, not as a defect.
+
+### Checks actually run
+
+- Read `request.json`. Read the round-3 R.md, and the review brief of 07-REVIEW.md: authorities, O-01 to O-14, finding format and evidence limits. Read the round-3 lane body, merge record, round-4 request and Dispositions rows, and the 07-29-SUMMARY "Round 3" section (RED output, candidate gates). Read docs/workflow/code-review.md, docs/code/review-checklist.md and docs/code/review.md. Read the 07-CONTEXT decision list (D-20 to D-31). The SPEC, UI-SPEC, SCENARIOS, REQUIREMENTS and the 07-26/28/32 SUMMARY files have no bearing on this one test-file guard, and no ruling here depends on them.
+- `git log --oneline d02cc8c..cfcc9bc` (bf29554, cfcc9bc), `git diff --stat`, and `git diff d02cc8c cfcc9bc` for the lane path and the two .planning files.
+- Greps:
+  - `run.finish`, spread operands and backticks in phase07-solo.cjs and phase07-lan.cjs;
+  - the declarations of the spread names;
+  - `finish` in phase06-rendered.cjs.
+- Scratchpad scripts (`r4/extract.cjs` and `r4/probe.cjs`). They extract `stripped`, `declaredNames`, `keywords`, `callArguments` and `evidenceReads` from a given test-file revision, then apply the guard's own finish loop:
+  - over the current solo and LAN drivers, printing every finish's arguments and reads: missing `[]`, `[]`;
+  - over `git show 27c8ef9:…/phase07-solo.cjs`: `["repairsCase:kits"]`;
+  - over 22 synthetic evidence forms, against the d02cc8c and the cfcc9bc guard. The ternary-consequent forms change from MISSED to caught. The spread, template-literal and block-scope forms are MISSED in both.
+- An inline `node -e` check of the suggested spread correction.
+- `node --test tests/scenarios/phase07-drivers.test.cjs tests/scenarios/phase06-drivers.test.cjs tools/game-tests/catalog.test.cjs` (from src/godot-game): 314 tests, 314 pass, 0 fail.
+- Not run: the strict build, Tier-1, `edge-check.cjs`, `check.cjs`, and any headless, rendered or LAN group. The 07-29-SUMMARY candidate gates at bf29554 are quoted, not re-run.
+
+### Evidence limits
+
+- This is an AI review of lane R at cfcc9bc only. It supplies no rendered, LAN window, platform or human pass. The human qualitative components of docs/code/review.md stay Pending, and no merge is authorized.
+- The guard probes run code extracted from the test file, not the `node --test` harness. The current-driver results match the passing harness run.
+- No rendered case has run (O-14, 07-31). So the ReferenceError consequence in 4R-IN-01 is inferred from JavaScript evaluation order, not observed.
+- `escape` in windowCase's evidence is filtered as a global (`entry in globalThis`). This is correct for this guard's purpose, because an undeclared global name would not throw.
+- O-14 exclusions were respected.
+
+_Reviewed: 2026-12-02_
+_Reviewer: Claude (gsd-code-reviewer), lane R, round 4_
+_Depth: deep_
+
+### Round 4 merge record
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, matching its one `4R-IN-` heading. MERGED_OK 4 1; the body above is verbatim.
+- Adjudication copied into Dispositions: 3R-IN-01 reads "Accepted in round" 4.
+- Lane R asked no questions; its one noted precision limit (`declaredNames` is scope-insensitive within a case function) is recorded by the lane as an accepted limit, not a finding. Review rows K-05, K-08, K-10, K-14 and K-16 stay Reviewed from round 1; no round-4 finding names them.
+- 4R-IN-01 (P3) is Fixed test-first (Dispositions). By orchestrator direction the fix replaces the regular-expression guard with a small tokenizer, so that one fix covers every identifier-reading form of a finish evidence expression rather than one form per round.
+
+### Round 5 request
+
+- Previous revision: cfcc9bcd2c284207953a46d7a403c2ddfa0d903e (round 4). Scope: `git diff --name-only --no-renames --diff-filter=d cfcc9bc HEAD` without .planning/ paths, 1 path, one lane R (src/godot-game/tests/scenarios/phase07-drivers.test.cjs).
+- Round-4 fix: 181ecdc (4R-IN-01). By orchestrator direction it replaces the regular-expression guard with a small tokenizer (`tokenize`, a token `callArguments` and `tokenReads`), so that one fix covers every identifier-reading form of a finish evidence expression: spread operands, template interpolations, computed keys, shorthand, `key: value`, ternaries, calls, member roots and arrow bodies. RED-first node test RenderedDrivers_FinishEvidence_ReadsEveryForm (36 forms; 13 of the 35 present at RED failed on the cfcc9bc guard).
+- Candidate gates at 181ecdc (the last source revision; later commits change only .planning/): `check.cjs --pr` 4471e32f-547a-442d-b6ec-300fb17c4070 exit 0, PASS 4/4; `--group phase06.headless` d021002e-4174-4d3d-a24d-96e8e3ec055d PASS 6/6; `--group phase07.headless` 4b03c283-3ebf-4352-bbac-1911f68b2f0b PASS 15/15; `edge-check.cjs 7` expected 168, no EDGE_ message; `node --test` phase07-drivers, phase06-drivers and catalog 351/351; `check.cjs --list` exit 0; MOVE_GUARD_OK 19.
+- Awaiting adjudication (lane R): 4R-IN-01.
+- Request file: .local/temp/phase07-review/round-5/request.json (ignored), revision = the commit that records this request. Lane files must carry the reviewer front matter (`status`, findings counts), which the close path reads. Round 5 is the last round the plan allows (Task 4 Step 2).
+
 ## Dispositions
 
 | ID | P | Disposition | Files | Commit | Test | Accepted in round |
@@ -1667,7 +1748,8 @@ _Depth: deep_
 | 2R2-IN-03 | P3 | Fixed | src/godot-game/tests/verification/Phase07CampSeamTests.cs, src/godot-game/tests/scenarios/phase07-lan.cjs | e949f4e, 0c9a442 | Comments back on RejectFor and contest (no behavior) | 3 |
 | 2R2-IN-04 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-headless-lan.cjs | 1bb83cd | Tautology removed; the stash money must rise by stock x meat price; phase07.headless.lan run of the round-3 candidate gates | 3 |
 | 2R2-IN-05 | P3 | Fixed | src/godot-game/tools/game-tests/catalog.cjs, src/godot-game/tools/game-tests/catalog.test.cjs | a179421 | node test Phase07Catalog_RenderedInputs_ReselectRows covers project.godot and KingdomZombies.csproj for phase07.inspection (RED: game/project.godot phase07.inspection); no catalog row added | 3 |
-| 3R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | bf29554 | node test RenderedDrivers_EvidenceReads_KeepTernaryConsequent (RED: `kits` dropped from a ternary consequent); evidenceReads drops only keys after `{` or `,`; RenderedDrivers_FinishEvidence_NamesDeclaredValues still fails on the 27c8ef9 phase07-solo.cjs | |
+| 3R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | bf29554 | node test RenderedDrivers_EvidenceReads_KeepTernaryConsequent (RED: `kits` dropped from a ternary consequent); evidenceReads drops only keys after `{` or `,`; RenderedDrivers_FinishEvidence_NamesDeclaredValues still fails on the 27c8ef9 phase07-solo.cjs | 4 |
+| 4R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 181ecdc | node test RenderedDrivers_FinishEvidence_ReadsEveryForm, 36 forms (RED on the cfcc9bc guard: 4 spreads and 4 template interpolations missed, and false reads from comments, a regular expression, a method name and an arrow block body); the guard tokenizes; RenderedDrivers_FinishEvidence_NamesDeclaredValues still fails on the 27c8ef9 phase07-solo.cjs (repairsCase:kits) and on a renamed spread operand | |
 
 ## Final disposition
 
