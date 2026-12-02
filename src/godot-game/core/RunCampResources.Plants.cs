@@ -126,8 +126,7 @@ internal static partial class RunCampResources
             RunCampPeople.Activity? activity = _people.ActivityOf(survivorId: survivor.Id);
             int index = activity is { Kind: RunCampPeople.ActivityKind.Gathering, Stage: 1, TargetId: { } target }
                     ? IndexOf(plantId: target) : -1;
-            if (activity is null || index < 0 || _candidate.Population.Leases.Any(predicate: lease =>
-                    StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivor.Id))
+            if (activity is null || index < 0 || _candidate.Population.Leased(survivorId: survivor.Id)
                     || Site(definitions: _definitions, plantId: _plants[index].Id) is not { } site)
             {
                 return;

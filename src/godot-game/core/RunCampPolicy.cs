@@ -35,7 +35,7 @@ internal static class RunCampPolicy
         RunCamp.Bundle bundle = candidate;
         foreach (RunPopulation.Survivor survivor in candidate.Population.Ordinary())
         {
-            if (Leased(population: candidate.Population, survivorId: survivor.Id))
+            if (candidate.Population.Leased(survivorId: survivor.Id))
             {
                 continue;
             }
@@ -70,8 +70,7 @@ internal static class RunCampPolicy
     {
         RunPopulation.Survivor? survivor = candidate.Population.Survivors.FirstOrDefault(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.Id, y: activity.SurvivorId));
-        if (survivor is null || !candidate.World.Reachable(actor: candidate.World.ActorContact(survivor: survivor),
-                kind: RunWorld.Access.Stash, id: RunWorld.StashId))
+        if (survivor is null || !RunCampSupplies.AtStash(world: candidate.World, survivor: survivor))
         {
             return (candidate, activity);
         }
@@ -155,7 +154,7 @@ internal static class RunCampPolicy
         FoundationSession.RunPublication frame = root;
         foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
         {
-            if (!Leased(population: root.Population, survivorId: survivor.Id)
+            if (!root.Population.Leased(survivorId: survivor.Id)
                     && frame.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind
                             == RunCampPeople.ActivityKind.Defending)
             {
@@ -191,6 +190,24 @@ internal static class RunCampPolicy
                 elapsedMilliseconds: root.ElapsedMilliseconds, definitions: root.Definitions,
                 population: bundle.Population, inventory: bundle.Inventory, combat: bundle.Combat, loot: root.Loot,
                 succession: root.Succession, camp: bundle.Camp);
+    }
+
+    /// <summary>
+    /// Gets the nearest living hostile to the survivor by squared contact distance, ties by ordinal ID: the one
+    /// defend-target rule of the policy and the guard role (07-29 1B-IN-03).
+    /// </summary>
+    internal static RunPopulation.Survivor? NearestHostile(RunCamp.Bundle bundle, RunPopulation.Survivor survivor)
+    {
+        (decimal x, decimal y) origin = RunCombat.Contact(world: bundle.World, survivor: survivor);
+        return bundle.Population.Survivors.Where(predicate: target => target.Hostile && target.Health > 0)
+                .OrderBy(keySelector: target =>
+                {
+                    (decimal x, decimal y) contact = RunCombat.Contact(world: bundle.World, survivor: target);
+                    decimal dx = contact.x - origin.x;
+                    decimal dy = contact.y - origin.y;
+                    return dx * dx + dy * dy;
+                })
+                .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal).FirstOrDefault();
     }
 
     private static FoundationSession.RunPublication Strike(FoundationSession.RunPublication frame, string survivorId)
@@ -436,31 +453,11 @@ internal static class RunCampPolicy
         return new Turn(candidate: candidate, activity: activity, original: turn.Original, done: done);
     }
 
-    private static RunPopulation.Survivor? NearestHostile(RunCamp.Bundle bundle, RunPopulation.Survivor survivor)
-    {
-        (decimal x, decimal y) origin = RunCombat.Contact(world: bundle.World, survivor: survivor);
-        return bundle.Population.Survivors.Where(predicate: target => target.Hostile && target.Health > 0)
-                .OrderBy(keySelector: target =>
-                {
-                    (decimal x, decimal y) contact = RunCombat.Contact(world: bundle.World, survivor: target);
-                    decimal dx = contact.x - origin.x;
-                    decimal dy = contact.y - origin.y;
-                    return dx * dx + dy * dy;
-                })
-                .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal).FirstOrDefault();
-    }
-
     private static bool Works(Context context, RunPopulation.Survivor survivor, string work)
     {
         return context.Interval.Definitions.Camp.Jobs.TryGetRole(id: survivor.Role,
                 role: out RunCampDefinitions.Role? role)
                 && role.Work.Contains(item: work, equalityComparer: StringComparer.Ordinal);
-    }
-
-    private static bool Leased(RunPopulation population, string survivorId)
-    {
-        return population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
-                y: survivorId));
     }
 
     private static bool Safety(RunCampPeople.ActivityKind kind)

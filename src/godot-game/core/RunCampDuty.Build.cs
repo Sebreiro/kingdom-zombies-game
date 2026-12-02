@@ -100,7 +100,7 @@ internal static partial class RunCampDuty
             RunCampPeople.State people = root.Camp.People;
             foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
             {
-                if (Leased(population: root.Population, survivorId: survivor.Id)
+                if (root.Population.Leased(survivorId: survivor.Id)
                         || Worker(definitions: root.Definitions, survivor: survivor)
                         || people.ActivityOf(survivorId: survivor.Id) is not { } stale || !Work(kind: stale.Kind))
                 {
@@ -173,7 +173,7 @@ internal static partial class RunCampDuty
                     !StringComparer.Ordinal.Equals(x: other.Id, y: survivor.Id)
                             && (!incumbent || string.CompareOrdinal(strA: other.Id, strB: survivor.Id) < 0)
                             && Worker(definitions: definitions, survivor: other)
-                            && !Leased(population: candidate.Population, survivorId: other.Id)
+                            && !candidate.Population.Leased(survivorId: other.Id)
                             && Holds(activity: people.ActivityOf(survivorId: other.Id), work: work));
         }
 
@@ -298,7 +298,7 @@ internal static partial class RunCampDuty
                 RunCampPeople.Activity activity, decimal x)
         {
             RunWorld world = candidate.World;
-            if (Roles.AtStash(world: world, survivor: survivor))
+            if (RunCampSupplies.AtStash(world: world, survivor: survivor))
             {
                 return activity.Kind == RunCampPeople.ActivityKind.Idle ? null : new RunCampPolicy.Outcome(
                         candidate: candidate,
@@ -329,12 +329,6 @@ internal static partial class RunCampDuty
         {
             return activity is not null && activity.Kind == work.Kind && activity.Reason is null
                     && StringComparer.Ordinal.Equals(x: activity.TargetId, y: work.TargetId);
-        }
-
-        private static bool Leased(RunPopulation population, string survivorId)
-        {
-            return population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
-                    y: survivorId));
         }
 
         /// <summary>One paid task a worker can claim: target, work kind, ground x, accrual reach and rank.</summary>

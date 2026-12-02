@@ -163,6 +163,15 @@ internal sealed class RunPopulation
     }
 
     /// <summary>Lists living, non-hostile survivors in ordinal ID order; the single ordinary filter.</summary>
+    /// <summary>
+    /// Is true while a player lease controls the survivor: the one leased rule every camp duty skips (07-29
+    /// 1B-IN-03).
+    /// </summary>
+    internal bool Leased(string survivorId)
+    {
+        return Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivorId));
+    }
+
     internal ImmutableArray<Survivor> Ordinary()
     {
         return [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl)

@@ -185,7 +185,7 @@ internal static partial class RunCampDuty
             FoundationSession.RunPublication frame = root;
             foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
             {
-                if (!Leased(population: root.Population, survivorId: survivor.Id))
+                if (!root.Population.Leased(survivorId: survivor.Id))
                 {
                     frame = Arm(frame: frame, survivorId: survivor.Id);
                     frame = Eat(frame: frame, survivorId: survivor.Id);
@@ -442,10 +442,5 @@ internal static partial class RunCampDuty
                     && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));
         }
 
-        private static bool Leased(RunPopulation population, string survivorId)
-        {
-            return population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
-                    y: survivorId));
-        }
     }
 }
