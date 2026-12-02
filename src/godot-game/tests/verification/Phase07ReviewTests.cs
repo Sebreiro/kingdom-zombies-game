@@ -330,6 +330,41 @@ public sealed class Phase07ReviewTests
                 .ShouldBe(expected: camp.status);
     }
 
+    /// <summary>
+    /// D-30 (2026-12-02; lane C2 question 3): E at the main building before this epoch's first camp scope arrives
+    /// opens the camp window in its opening state, never the Phase 6 nearby workspace; the public world's own People
+    /// row decides while the scope is absent, and away from the main building E still delegates.
+    /// </summary>
+    [Fact]
+    public void CampWindow_ScopeNotYetArrived_OpensInOpeningState()
+    {
+        var solo = new FoundationCoordinator(playerId: "p1", label: "Host");
+        solo.Start(host: false, read: Phase06LoadTests.Resource);
+        solo.Update(elapsedMilliseconds: 0);
+        Phase07SaleTests.Near(session: Phase06PublicationTests.Session(coordinator: solo));
+        solo.RequestRunCamp(open: true).ShouldBeTrue();
+        solo.Update(elapsedMilliseconds: 0);
+        (string owner, long epoch, long _) = solo.LocalRunControl.ShouldNotBeNull();
+        FoundationRunReadback readback = solo.ReadRunRender().ShouldNotBeNull();
+        var early = new FoundationRunReadback(roster: readback.Roster, world: readback.World,
+                views: readback.Views.Remove(key: Model.CampScope), feedback: null);
+        Model.WorldAtMainBuilding(readback: early, survivor: owner).ShouldBeTrue();
+        var model = new Model();
+        model.Observe(signal: Model.Read(readback: early, epoch: epoch), epoch: epoch, connected: true)
+                .ShouldBe(expected: Model.Closing.None);
+        model.Current.ShouldBeNull();
+        model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
+                worldAtMainBuilding: Model.WorldAtMainBuilding(readback: early, survivor: owner)).ShouldBe(
+                        expected: Model.Route.Open);
+        model.Show(epoch: epoch);
+        (model.Open, model.Pending).ShouldBe(expected: (true, true));
+        model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch, connected: true)
+                .ShouldBe(expected: Model.Closing.None);
+        (model.Open, model.Pending).ShouldBe(expected: (true, false));
+        new Model().Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
+                worldAtMainBuilding: false).ShouldBe(expected: Model.Route.Delegate);
+    }
+
     private const string Clearing = "left.clearing.1";
 
     /// <summary>Finds one structure record of a parsed snapshot.</summary>

@@ -43,7 +43,9 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
                 return true;
         }
 
-        switch (_model.Decide(command: command, workspaceOpen: !_model.Open && _inventory.CapturesWorld))
+        switch (_model.Decide(command: command, workspaceOpen: !_model.Open && _inventory.CapturesWorld,
+                worldAtMainBuilding: Model.WorldAtMainBuilding(readback: _readback,
+                        survivor: _coordinator()?.LocalRunControl?.survivorId)))
         {
             case Model.Route.Open:
                 return Open();
@@ -245,7 +247,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
     private bool Open()
     {
-        _model.Show(epoch: _model.Current?.Epoch ?? 0);
+        _model.Show(epoch: _epoch);
         if (_inventory.OpenCamp(header: DrawHeader))
         {
             return true;

@@ -106,6 +106,35 @@ internal sealed class FoundationCampInteraction
         return new Signal(epoch: epoch, atMainBuilding: at.ValueKind is JsonValueKind.True);
     }
 
+    /// <summary>
+    /// Reads the survivor's own public People row AtMainBuilding (the host's main-building rule of the camp scope) so E
+    /// at the main building opens the window before this epoch's first scope arrives (D-30). A missing world, row or
+    /// non-boolean value gives false (fail closed), so E keeps its delegated route.
+    /// </summary>
+    internal static bool WorldAtMainBuilding(FoundationRunReadback? readback, string? survivor)
+    {
+        if (survivor is null || readback?.World is not { ValueKind: JsonValueKind.Object } world
+                || !world.TryGetProperty(propertyName: "People", value: out JsonElement people)
+                || people.ValueKind is not JsonValueKind.Array)
+        {
+            return false;
+        }
+
+        foreach (JsonElement row in people.EnumerateArray())
+        {
+            if (row.ValueKind is JsonValueKind.Object
+                    && row.TryGetProperty(propertyName: "Id", value: out JsonElement id)
+                    && id.ValueKind is JsonValueKind.String && StringComparer.Ordinal.Equals(x: id.GetString(),
+                            y: survivor))
+            {
+                return row.TryGetProperty(propertyName: "AtMainBuilding", value: out JsonElement at)
+                        && at.ValueKind is JsonValueKind.True;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Gets the camp Stash tab's bag window and item menu frame, from the header row to y 640.</summary>
     internal static Rect StashLimit(Rect bounds)
     {
@@ -193,14 +222,19 @@ internal sealed class FoundationCampInteraction
 
     /// <summary>
     /// Routes E, I and Escape. Closed, E opens the window only at the main building with the own workspace closed
-    /// (D-01, UA-3); every other command keeps its delivered Phase 6 route. Open, E is consumed and I closes (D-03).
+    /// (D-01, UA-3): the camp scope's signal decides, and before this epoch's first scope arrives the survivor's own
+    /// public People row decides (<paramref name="worldAtMainBuilding"/>), so the window opens in its opening state
+    /// rather than the Phase 6 nearby workspace (D-30). Every other command keeps its delivered Phase 6 route. Open,
+    /// E is consumed and I closes (D-03).
     /// </summary>
-    internal Route Decide(FoundationInput.WorkspaceCommand command, bool workspaceOpen)
+    internal Route Decide(FoundationInput.WorkspaceCommand command, bool workspaceOpen,
+            bool worldAtMainBuilding = false)
     {
         if (!Open)
         {
-            return command is FoundationInput.WorkspaceCommand.Interact && !workspaceOpen
-                    && Current is { AtMainBuilding: true } ? Route.Open : Route.Delegate;
+            bool atMain = Current is { AtMainBuilding: true } || Current is null && worldAtMainBuilding;
+            return command is FoundationInput.WorkspaceCommand.Interact && !workspaceOpen && atMain ? Route.Open
+                    : Route.Delegate;
         }
 
         return command switch
