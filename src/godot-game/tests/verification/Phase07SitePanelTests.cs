@@ -316,6 +316,113 @@ public sealed class Phase07SitePanelTests
     }
 
     /// <summary>
+    /// 07-27 finding 4, real guest wire: the action result and the private camp scope of an accepted camp-build reach
+    /// the guest before its public world, so the scope has no row for the tower (a frame has none) while the world
+    /// still shows it Unbuilt. The open panel keeps the tower, shows camp.success.order, keeps it on the Frame row,
+    /// and closes with access lost only once the guest's public position is beyond 3 u.
+    /// </summary>
+    [Fact]
+    public void SiteReach_GuestScopeBeforeWorld_KeepsOrderedSiteOpen()
+    {
+        FoundationCampCopy copy = Phase07CampTabTests.English();
+        var room = new Phase06PublicationTests.Room(read: Phase06LoadTests.Resource);
+        FoundationCoordinator guest = room.Join(sender: 2);
+        guest.RequestRunCamp(open: true).ShouldBeTrue();
+        room.Exchange(sender: 2, guest: guest);
+        (string survivor, long epoch, long _) = guest.LocalRunControl.ShouldNotBeNull();
+        _ = Phase07SaleTests.Carry(session: Phase06PublicationTests.Session(coordinator: room.Host),
+                definitionId: "IT-01", quantity: 40, owner: survivor);
+        FoundationRunReadback near = GuestWalk(room: room, guest: guest, survivor: survivor, epoch: epoch);
+        var model = new Model();
+        GuestObserve(model: model, readback: near, epoch: epoch, survivor: survivor).ShouldBe(
+                expected: Model.Closing.None);
+        model.ShowSite(epoch: epoch).ShouldBeTrue();
+        model.Site.ShouldBe(expected: Tower);
+        var sites = new Sites();
+        Sites.View view = sites.Build(copy: copy, readback: near, epoch: epoch, survivor: survivor, generation: epoch,
+                site: Tower, result: null, inFlight: null, now: 0);
+        Model.Terms terms = Sites.Order(view: view, kind: "camp-build").ShouldNotBeNull();
+        model.Track(tab: Model.Tab.Main, terms: terms, receipt: guest.SubmitRunAction(kind: terms.Kind,
+                request: terms.Request), watermark: 0, now: 10).ShouldBeNull();
+        room.Exchange(sender: 2, guest: guest);
+        FoundationRunReadback gap = guest.ReadRunRender().ShouldNotBeNull();
+        Sites.Sites(world: gap.World).Single(predicate: site => Same(left: site.Id, right: Tower)).State.ShouldBe(
+                expected: "Unbuilt");
+        Sites.Offers(readback: gap, epoch: epoch).ShouldNotBeNull().ShouldNotContain(
+                elementPredicate: offer => Same(left: offer.TargetId, right: Tower));
+        Sites.InReach(readback: gap, epoch: epoch, survivor: survivor).ShouldNotBeNull().ShouldBeEmpty();
+        GuestObserve(model: model, readback: gap, epoch: epoch, survivor: survivor).ShouldBe(
+                expected: Model.Closing.None);
+        model.Site.ShouldBe(expected: Tower);
+        model.Resolve(feedback: gap.Feedback, now: 20).ShouldNotBeNull().Accepted.ShouldBeTrue();
+        sites.Build(copy: copy, readback: gap, epoch: epoch, survivor: survivor, generation: epoch, site: Tower,
+                result: model.Result(tab: Model.Tab.Main, now: 20), inFlight: model.InFlight, now: 20).FeedbackId
+                .ShouldBe(expected: "camp.success.order");
+        room.Exchange(sender: 2, guest: guest, elapsed: 100);
+        FoundationRunReadback frame = guest.ReadRunRender().ShouldNotBeNull();
+        Sites.Sites(world: frame.World).Single(predicate: site => Same(left: site.Id, right: Tower)).State.ShouldBe(
+                expected: "Frame");
+        GuestObserve(model: model, readback: frame, epoch: epoch, survivor: survivor).ShouldBe(
+                expected: Model.Closing.None);
+        for (int step = 0; step < 300 && model.Site is not null; step++)
+        {
+            guest.SubmitRunMotion(direction: 1, sprint: false, jump: false).ShouldBeTrue();
+            room.Exchange(sender: 2, guest: guest, elapsed: 100);
+            FoundationRunReadback walked = guest.ReadRunRender().ShouldNotBeNull();
+            Model.Closing closing = GuestObserve(model: model, readback: walked, epoch: epoch, survivor: survivor);
+            decimal distance = Math.Abs(value: PublicX(world: walked.World, survivor: survivor) - Sites.Sites(
+                    world: walked.World).Single(predicate: site => Same(left: site.Id, right: Tower)).X);
+            if (closing is Model.Closing.None)
+            {
+                distance.ShouldBeLessThanOrEqualTo(expected: Sites.FrameReachSubunits);
+                continue;
+            }
+
+            (closing, distance > Sites.FrameReachSubunits).ShouldBe(expected: (Model.Closing.AccessLost, true));
+            model.CloseSite();
+        }
+
+        model.Site.ShouldBeNull();
+    }
+
+    /// <summary>
+    /// The open-site hold of finding 4 on seeded inconsistent readbacks: an open Wall or Tower with no camp-scope row
+    /// stays in reach within exactly 3 u of (site X, Ground) whatever its public state (Unbuilt before a frame shows,
+    /// Destroyed before a rebuild frame shows, Completed before the scope's new rows), and not at 3.001 u. Sites that
+    /// are not open, and clearings, keep 07-24's rule.
+    /// </summary>
+    [Fact]
+    public void SiteReach_OpenSiteWithoutRow_HoldsOnlyWithinThreeUnits()
+    {
+        object[] sites =
+        [
+            Site(id: Wall, kind: "Wall", x: -25_000, state: "Unbuilt"),
+            Site(id: Tower, kind: "Tower", x: -21_000, tier: 1, state: "Destroyed", health: 0, maximum: 300),
+            Site(id: "left.wall.2", kind: "Wall", x: -19_000, state: "Completed", health: 250, maximum: 250),
+            Site(id: "left.clearing.1", kind: "Clearing", x: -22_000, tier: 0, state: "Unbuilt"),
+        ];
+        Reach(readback: Seeded(sites: sites, rows: [], actorX: -22_000)).ShouldBeEmpty();
+        Held(readback: Seeded(sites: sites, rows: [], actorX: -22_000), open: Wall).ShouldBe(expected: [Wall]);
+        Held(readback: Seeded(sites: sites, rows: [], actorX: -21_999), open: Wall).ShouldBeEmpty();
+        Held(readback: Seeded(sites: sites, rows: [], actorX: -25_000, actorY: -3_000), open: Wall).ShouldBe(
+                expected: [Wall]);
+        Held(readback: Seeded(sites: sites, rows: [], actorX: -25_000, actorY: -3_001), open: Wall).ShouldBeEmpty();
+        Held(readback: Seeded(sites: sites, rows: [], actorX: -22_000), open: Tower).ShouldBe(expected: [Tower]);
+        Held(readback: Seeded(sites: sites, rows: [], actorX: -24_001), open: Tower).ShouldBeEmpty();
+        Held(readback: Seeded(sites: sites, rows: [], actorX: -22_000), open: "left.wall.2").ShouldBe(
+                expected: ["left.wall.2"]);
+        Held(readback: Seeded(sites: sites, rows: [], actorX: -22_000), open: "left.clearing.1").ShouldBeEmpty();
+        object[] build = [Row(kind: "camp-build", target: Wall, price: 20, status: "Accepted")];
+        Held(readback: Seeded(sites: sites, rows: build, actorX: -22_000), open: Tower).ShouldBe(
+                expected: [Tower, Wall]);
+        Held(readback: Seeded(sites: sites, rows: build, actorX: -10_000), open: Wall).ShouldBe(expected: [Wall]);
+        Sites.InReach(readback: Seeded(sites: sites, rows: [], actorX: -22_000), epoch: BaseEpoch() + 1,
+                survivor: Owner, open: Wall).ShouldBeNull();
+        Sites.InReach(readback: Seeded(sites: sites, rows: [], actorX: -22_000), epoch: BaseEpoch(), survivor: null,
+                open: Wall).ShouldNotBeNull().ShouldBeEmpty();
+    }
+
+    /// <summary>
     /// AC-40, UIC-16: the status lines name tier and tier name for completed and destroyed structures, the frame or
     /// destroyed state, health with its fraction and the benefits; an upgrade keeps the old tier's lines.
     /// </summary>
@@ -947,6 +1054,28 @@ public sealed class Phase07SitePanelTests
     private static ImmutableArray<string> Reach(FoundationRunReadback readback)
     {
         return Sites.InReach(readback: readback, epoch: BaseEpoch(), survivor: Owner).ShouldNotBeNull();
+    }
+
+    /// <summary>Gets the seeded in-reach list with the given site open in the panel.</summary>
+    private static ImmutableArray<string> Held(FoundationRunReadback readback, string open)
+    {
+        return Sites.InReach(readback: readback, epoch: BaseEpoch(), survivor: Owner, open: open).ShouldNotBeNull();
+    }
+
+    /// <summary>Feeds a model a guest readback's signal and in-reach list with its open site.</summary>
+    private static Model.Closing GuestObserve(Model model, FoundationRunReadback readback, long epoch, string survivor)
+    {
+        _ = model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch, connected: true);
+        return model.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: survivor,
+                open: model.Site), cleared: false, epoch: epoch, connected: true);
+    }
+
+    /// <summary>Gets the survivor's X from the public Actors rows.</summary>
+    private static decimal PublicX(JsonElement? world, string survivor)
+    {
+        return world.ShouldNotBeNull().GetProperty(propertyName: "Actors").EnumerateArray().Single(
+                predicate: actor => Same(left: actor.GetProperty(propertyName: "Id").GetString(), right: survivor))
+                .GetProperty(propertyName: "X").GetDecimal();
     }
 
     private static Model.Terms Build(string site)

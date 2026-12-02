@@ -133,8 +133,10 @@ internal sealed class FoundationCampSites
     /// <see cref="FrameReachSubunits"/> of (site X, Ground), inclusive, like the host's InReach; this display-only
     /// rule lets the panel open on a frame's paid progress (D-15). The main building's reach is AtMainBuilding.
     /// </summary>
-    internal static ImmutableArray<string>? InReach(FoundationRunReadback? readback, long epoch, string? survivor)
+    internal static ImmutableArray<string>? InReach(FoundationRunReadback? readback, long epoch, string? survivor,
+            string? open = null)
     {
+        _ = open;
         if (readback is null || Offers(readback: readback, epoch: epoch) is not { } offers)
         {
             return null;
