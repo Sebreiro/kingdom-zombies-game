@@ -20,19 +20,21 @@ const FarStepMs = 180_000;
 const EdgeWindowMs = 5000;
 const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 10_000;
+// Recalibrated by 07-27 Task 3: 1.4 x the slower of two measured solo runs (3793371a, 92515557), rounded up to
+// 10 000 ms with a 60 000 ms floor.
 const caseAllowanceMs = {
-  'phase07.headless.clock': 180_000,
-  'phase07.headless.sales': 180_000,
-  'phase07.headless.roles': 180_000,
-  'phase07.headless.gathering': 180_000,
-  'phase07.headless.hunting': 180_000,
-  'phase07.headless.safety': 180_000,
-  'phase07.headless.hauling': 180_000,
-  'phase07.headless.walls': 180_000,
-  'phase07.headless.repairs': 300_000,
-  'phase07.headless.main-tiers': 300_000,
-  'phase07.headless.guards': 180_000,
-  'phase07.headless.clearing': 300_000,
+  'phase07.headless.clock': 60_000,
+  'phase07.headless.sales': 60_000,
+  'phase07.headless.roles': 60_000,
+  'phase07.headless.gathering': 60_000,
+  'phase07.headless.hunting': 60_000,
+  'phase07.headless.safety': 60_000,
+  'phase07.headless.hauling': 60_000,
+  'phase07.headless.walls': 60_000,
+  'phase07.headless.repairs': 90_000,
+  'phase07.headless.main-tiers': 60_000,
+  'phase07.headless.guards': 60_000,
+  'phase07.headless.clearing': 200_000,
 };
 
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
@@ -1816,6 +1818,10 @@ async function clearing(state) {
   await openSite(state, peer, one);
   const order1 = await siteOrder(state, peer, 'camp-clear');
   assert.equal(order1.charged, price1, 'first clearing price');
+  // The workers set out from where the idle survivors wait at the fire (D-25).
+  const waitingX = ordinary(order1.result).filter(entry => entry.Role === 'unassigned' && entry.AtMainBuilding)
+    .map(entry => xOf(order1.result, entry.Id));
+  const fire = waitingX.length ? waitingX.reduce((total, x) => total + x, 0) / waitingX.length : 0;
   const working1 = await waitCamp(state, peer, row => site(row, one)?.Workers > 0, one + ' workers at work',
     {limitMs: 60_000});
   const dispatch1 = elapsedOf(working1) - elapsedOf(order1.result);
@@ -1831,7 +1837,6 @@ async function clearing(state) {
   // Past the destroyed first portal to left.clearing.2, timed so its workers start shortly before nightfall.
   await standAt(state, peer, x2 + extent - 3000, x2 + extent - 2000, 'stand at ' + two);
   const passed = await sample(state, peer, row => xOf(row) < portal1, 'past the destroyed portal');
-  const fire = 0;
   const distance = x => Math.abs(x + extent - fire);
   const dispatch2 = Math.ceil(dispatch1 * distance(x2) / distance(x1));
   const nightfall = world(current(peer)).Clock.PhaseEndsAt;
@@ -1919,7 +1924,7 @@ async function clearing(state) {
     blocked: pair.map(id => eligibility(blocked, 'camp-build', id)), order1: {status: order1.status,
       charged: order1.charged, feedback: order1.feedback}, dispatch1, cleared1: cleared1.frame,
     unlocked: pair.map(id => eligibility(unlocked, 'camp-build', id)), stash: {before: definitions(stashBefore),
-      cleared: definitions(stashCleared)}, passed: xOf(passed), timing: {nightfall, dispatch2, buyAt,
+      cleared: definitions(stashCleared)}, passed: xOf(passed), timing: {fire, nightfall, dispatch2, buyAt,
       ordered: elapsedOf(order2.result), working: elapsedOf(working2), lead}, order2: {status: order2.status,
       charged: order2.charged}, night: atNight, crew, dawn: elapsedOf(dawn), cleared2: site(cleared2, two),
     outer: eligibility(outer, 'camp-build', wall3), order3: {status: order3.status, charged: order3.charged},
