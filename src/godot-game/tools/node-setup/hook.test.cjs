@@ -189,15 +189,23 @@ test('node-path.ps1 prints the shared node.exe, and gsd-check-update.cmd runs it
     fs.copyFileSync(probeJs(base), path.join(hooks, 'gsd-check-update.js'));
     for (const name of ['node-path.ps1', 'shared-root.ps1']) fs.copyFileSync(path.join(__dirname, name), path.join(setup, name));
     fs.copyFileSync(MANIFEST, path.join(verification, 'toolchain.json'));
-    const run = value => spawnSync('cmd.exe', ['/d', '/c', path.join(hooks, 'gsd-check-update.cmd'), 'arg'],
+    const run = (value, extra = {}) => spawnSync('cmd.exe', ['/d', '/c', path.join(hooks, 'gsd-check-update.cmd'), 'arg'],
       {cwd: base, input: '{"hook":"SessionStart"}', encoding: 'utf8', windowsHide: true,
-        env: {...BASE_ENV, PATH: NODE_FREE, KZ_SHARED_LOCAL: value}});
+        env: {...BASE_ENV, PATH: NODE_FREE, KZ_SHARED_LOCAL: value, ...extra}});
     result = run(shared.root);
     assert.equal(result.status, 3, result.stderr);
     const report = JSON.parse(result.stdout);
     assert.ok(samePath(report.exec, shared.exe), report.exec);
     assert.deepEqual(report.argv, ['arg']);
     assert.equal(report.stdin, '{"hook":"SessionStart"}');
+    // An explicit GSD_NODE_PATH that names a file comes before the shared Node; one that names a folder is ignored.
+    const explicit = placeNode(path.join(base, 'explicit-node'));
+    result = run(shared.root, {GSD_NODE_PATH: explicit});
+    assert.equal(result.status, 3, result.stderr);
+    assert.ok(samePath(JSON.parse(result.stdout).exec, explicit), result.stdout);
+    result = run(shared.root, {GSD_NODE_PATH: path.dirname(explicit)});
+    assert.equal(result.status, 3, result.stderr);
+    assert.ok(samePath(JSON.parse(result.stdout).exec, shared.exe), result.stdout);
     result = run(empty);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, '');
