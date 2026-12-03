@@ -617,9 +617,10 @@ function verifyProducerStage(report, selected, stage, receipt, context) {
       || receipt.testUid !== tests[0].extra?.id) reject('PRODUCER_STAGE_IDENTITY', stage.id);
   for (const key of ['nonce', 'input', 'tool', 'platform']) if (!context[key] || receipt[key] !== context[key]) reject('PRODUCER_STAGE_STALE', key);
 }
-// D-34 (07-31 F29): the staged compile proofs measured over 45 s per child run each child at their case's own
-// childTimeoutMs (75 000); every other staged child keeps 45 s. A caller's pinned callerStages.childMs is this value.
-const LONG_STAGED_CASES = Object.freeze(['ac-08.complete', 'rules.godot-companion-negative']);
+// D-34 (07-31 F29) and D-35 (07-31 F43): the staged compile proofs measured over 45 s per child run each child at
+// their case's own childTimeoutMs (75 000); every other staged child keeps 45 s. A caller's pinned
+// callerStages.childMs is this value.
+const LONG_STAGED_CASES = Object.freeze(['ac-08.complete', 'rules.godot-companion-negative', 'core.permissions']);
 function stagedChildMs(item) {
   return LONG_STAGED_CASES.includes(item.id) ? item.childTimeoutMs : 45000;
 }

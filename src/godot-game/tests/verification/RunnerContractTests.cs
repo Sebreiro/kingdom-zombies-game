@@ -577,10 +577,10 @@ public sealed class RunnerContractTests
     }
 
     /// <summary>
-    /// D-34: only ac-08.complete and rules.godot-companion-negative run 75 s staged children; every other staged
-    /// child keeps 45 s (90 s for the Windows authentication and fixed-replay stages), and callerPlan rejects a
-    /// caller whose pinned childMs differs from its case's limit even when its overallMs is consistent with that
-    /// wrong childMs, so only the childMs pin can reject it.
+    /// D-34, D-35: only ac-08.complete, rules.godot-companion-negative and core.permissions run 75 s staged children;
+    /// every other staged child keeps 45 s (90 s for the Windows authentication and fixed-replay stages), and
+    /// callerPlan rejects a caller whose pinned childMs differs from its case's limit even when its overallMs is
+    /// consistent with that wrong childMs, so only the childMs pin can reject it.
     /// </summary>
     private static void VerifyStagedChildLimits()
     {
@@ -604,7 +604,14 @@ public sealed class RunnerContractTests
                 + "'rules.godot-callsite-boundary']){a.equal(c.callerPlan(find(id),root,rep).childMs,45000)}"
                 + "const perm=require('./src/godot-game/tools/gameplay-checks/required-cases.json')"
                 + ".cases.find(r=>r.id==='core.permissions');"
-                + "a.equal(c.callerPlan(perm,root,rep).childMs,45000);"
+                + "a.equal(c.callerPlan(perm,root,rep).childMs,75000);"
+                + "a.equal(perm.callerStages.overallMs,180000+perm.callerStages.stages.length*78000);"
+                + "for(const [stage,p,ms] of [['foundation-boundary-reproduction-changed','win32-x64',75000],"
+                + "['foundation-origin-fixed','win32-x64',90000],['foundation-origin-fixed','linux-x64',75000]]){"
+                + "a.equal(c.producerStageTimeout(perm,{id:stage},p),ms,stage+' '+p)}"
+                + "const slow=structuredClone(perm);slow.callerStages.childMs=45000;"
+                + "slow.callerStages.overallMs=180000+slow.callerStages.stages.length*48000;"
+                + "a.throws(()=>c.callerPlan(slow,root,rep),e=>e.diagnostic==='CALLER_PLAN');"
                 + "a.throws(()=>c.callerPlan(find('R-50.positive'),root,{...rep,keys:[]}),"
                 + "e=>e.diagnostic==='CALLER_PLAN');"
                 + "const neg=find('rules.godot-companion-negative');"
