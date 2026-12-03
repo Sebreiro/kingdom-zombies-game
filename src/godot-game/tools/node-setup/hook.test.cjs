@@ -64,9 +64,10 @@ function launch(launcher, args, {env = {}, input = '', cwd = ROOT, pathValue = N
   return {exit: result.status, stdout: result.stdout, stderr: result.stderr};
 }
 const stderrLines = result => result.stderr.split(/\r?\n/).filter(Boolean);
-// Fails open: exit 0, nothing on stdout, exactly one stderr line.
+// Fails open but visibly: exit 1 (Claude Code shows the stderr line and does not block; only exit 2 blocks), nothing
+// on stdout, exactly one stderr line.
 function assertHint(result, pattern, label) {
-  assert.equal(result.exit, 0, label + ': ' + result.stderr);
+  assert.equal(result.exit, 1, label + ': ' + result.stderr);
   assert.equal(result.stdout, '', label);
   assert.equal(stderrLines(result).length, 1, label + ': ' + result.stderr);
   assert.match(stderrLines(result)[0], pattern, label);
@@ -123,7 +124,7 @@ test('hook.sh runs a .sh hook with the shared Node first on PATH and passes its 
   assert.equal(input, 'in');
 });
 
-test('hook.sh without any Node, or with a refused KZ_SHARED_LOCAL, exits 0 with one hint naming setup.sh', t => {
+test('hook.sh without any Node, or with a refused KZ_SHARED_LOCAL, exits 1 with one hint naming setup.sh', t => {
   const base = scratch(t), probe = probeJs(base), empty = path.join(base, 'empty');
   fs.mkdirSync(empty);
   assertHint(launch(LAUNCHER, [probe], {env: {KZ_SHARED_LOCAL: empty}}), HINT, 'empty shared root');
@@ -156,7 +157,7 @@ test('hook.sh in a linked worktree resolves the Node in the main checkout .local
   assert.equal(fs.existsSync(path.join(linked, '.local')), false, 'the launcher writes nothing');
 });
 
-test('hook.sh exits 0 with one stderr line for a missing hook, no hook or an unsupported extension', t => {
+test('hook.sh exits 1 with one stderr line for a missing hook, no hook or an unsupported extension', t => {
   const base = scratch(t), shared = sharedNode(), text = path.join(base, 'hook.txt');
   fs.writeFileSync(text, 'x');
   const env = {KZ_SHARED_LOCAL: shared.root};

@@ -3,20 +3,21 @@
 # PATH that session-path.sh writes, so every tracked hook command goes through this file:
 #   sh "$CLAUDE_PROJECT_DIR"/src/godot-game/tools/node-setup/hook.sh "$CLAUDE_PROJECT_DIR"/.claude/hooks/<file> [args...]
 # Node: the shared Node (kz_shared_node in shared-root.sh, the rule session-path.sh uses), else an absolute node on
-# PATH. Without one it prints one hint on stderr and exits 0, so a missing Node never blocks a tool call. .js, .cjs and
-# .mjs hooks run on that Node; .sh hooks run with bash (or sh) with the Node folder first on PATH. exec keeps stdin,
-# stdout and the hook's exit status, so a blocking exit 2 still blocks. It never writes a file.
+# PATH. Without one, or without a supported hook file, it prints one hint on stderr and exits 1: Claude Code shows
+# that hint as a hook error and does not block the tool call (only exit 2 blocks). .js, .cjs and .mjs hooks run on that
+# Node; .sh hooks run with bash (or sh) with the Node folder first on PATH. exec keeps stdin, stdout and the hook's exit
+# status, so a blocking exit 2 still blocks. It never writes a file.
 hook=${1:-}
 [ $# -eq 0 ] || shift
 name=${hook##*/}
 name=${name##*\\}
 if [ -z "$hook" ] || [ ! -f "$hook" ]; then
   echo "hook.sh: no hook file ${hook:-(none given)}" >&2
-  exit 0
+  exit 1
 fi
 case $name in
   *.js|*.cjs|*.mjs|*.sh) ;;
-  *) echo "hook.sh: unsupported hook type $name" >&2; exit 0 ;;
+  *) echo "hook.sh: unsupported hook type $name" >&2; exit 1 ;;
 esac
 
 # The checkout is this file's path without its tracked suffix; no git process for it, because hooks run on every call.
@@ -46,7 +47,7 @@ else
 fi
 if [ -z "$node" ]; then
   echo "hook.sh: no Node for $name; install the shared Node: sh src/godot-game/tools/node-setup/setup.sh (docs/workflow/setup.md)" >&2
-  exit 0
+  exit 1
 fi
 
 case $name in
