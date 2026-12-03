@@ -109,7 +109,7 @@ test('ac-08 caller repository stages follow each derived source stage, and other
     assert.equal(next.stages.length, item.callerStages.stages.length + 1, item.id);
     assert.ok(next.stages.some(stage => stage.id === prefix + '-repository-sources-' + sources
       && stage.sourceStageId === 'repository-sources-' + sources), item.id + ' names the new source stage');
-    assert.equal(next.overallMs, 180000 + next.stages.length * 48000, item.id);
+    assert.equal(next.overallMs, 180000 + next.stages.length * (item.callerStages.childMs + 3000), item.id);
   }
 });
 

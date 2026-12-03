@@ -332,8 +332,8 @@ function callerPlan(item, root) {
   if (!identity || item.test !== identity[0] || spec?.diagnostic !== identity[1]
       || spec.method !== 'KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction'
       || spec.catalog !== (item.id === 'core.permissions' ? 'src/godot-game/tools/gameplay-checks/required-cases.json' : 'src/godot-game/tools/verification/required-cases.json')
-      || spec.childMs !== 45000 || spec.setupMs !== 60000 || !Array.isArray(spec.stages) || !spec.stages.length
-      || spec.overallMs !== 180000 + spec.stages.length * 48000
+      || spec.childMs !== stagedChildMs(item) || spec.setupMs !== 60000 || !Array.isArray(spec.stages) || !spec.stages.length
+      || spec.overallMs !== 180000 + spec.stages.length * (spec.childMs + 3000)
       || spec.repositorySha256 !== digest(JSON.stringify(callerRepository(root)))) reject('CALLER_PLAN', item.id);
   const published = read(inside(root, spec.catalog)).cases.filter(row => row.id === item.id);
   if (published.length !== 1 || JSON.stringify(published[0]) !== JSON.stringify(item)) reject('CALLER_CATALOG_BINDING', item.id);
@@ -614,6 +614,12 @@ function verifyProducerStage(report, selected, stage, receipt, context) {
       || receipt.testUid !== tests[0].extra?.id) reject('PRODUCER_STAGE_IDENTITY', stage.id);
   for (const key of ['nonce', 'input', 'tool', 'platform']) if (!context[key] || receipt[key] !== context[key]) reject('PRODUCER_STAGE_STALE', key);
 }
+// D-34 (07-31 F29): the staged compile proofs measured over 45 s per child run each child at their case's own
+// childTimeoutMs (75 000); every other staged child keeps 45 s. A caller's pinned callerStages.childMs is this value.
+const LONG_STAGED_CASES = Object.freeze(['ac-08.complete', 'rules.godot-companion-negative']);
+function stagedChildMs(item) {
+  return LONG_STAGED_CASES.includes(item.id) ? item.childTimeoutMs : 45000;
+}
 function producerStageTimeout(item, stage, platform) {
   const windows = /^win32-x64(?:-|$)/.test(platform);
   const fixedReplay = item.id === 'engine.generated-origin' && stage.id === 'origin-fixed'
@@ -621,7 +627,7 @@ function producerStageTimeout(item, stage, platform) {
   const repositoryAuthentication = item.id === 'ac-08.complete' && stage.id === 'repository-auth'
     || item.id === 'R-50.positive' && stage.id === 'r50-repository-auth'
     || item.id === 'rules.exemptions' && stage.id === 'exempt-repository-auth';
-  return windows && (fixedReplay || repositoryAuthentication) ? 90000 : 45000;
+  return windows && (fixedReplay || repositoryAuthentication) ? Math.max(90000, stagedChildMs(item)) : stagedChildMs(item);
 }
 
 async function runProducerStages(item, context, executable, assembly) {
@@ -634,7 +640,7 @@ async function runProducerStages(item, context, executable, assembly) {
   let permissionPayload;
   fs.writeFileSync(log, 'Explicit aggregate of executed bounded stages; original monolithic UID is not executed.\n', { flag: 'wx' });
   fs.writeFileSync(path.join(context.directory, 'producer-selection.json'), JSON.stringify({ caseId: item.id, originalMethod: item.test,
-    monolithicExecuted: false, childMs: 45000, setupMs: 60000, plan: spec }, null, 2), { flag: 'wx' });
+    monolithicExecuted: false, childMs: stagedChildMs(item), setupMs: 60000, plan: spec }, null, 2), { flag: 'wx' });
   fs.writeFileSync(path.join(context.directory, 'producer-union-controls.json'), JSON.stringify(producerUnionControls(item, context), null, 2), { flag: 'wx' });
   if (item.repositoryStages || caller) fs.writeFileSync(path.join(context.directory, "repository-controls.json"), JSON.stringify(repositoryControls(payloadOwner, context), null, 2), { flag: "wx" });
   const discovered = await command(executable, [assembly, '--filter-method', spec.method, '--list-tests', 'json'], context, 'producer-discovery');
@@ -808,7 +814,8 @@ async function main(root, args) {
   if (status !== 'pass') process.exitCode = 1;
 }
 module.exports = { reconcile, select, snapshot, verifyReport, inside, caseTimeout, producerPlan, verifyProducerUnion, producerUnionControls, repositoryPlan, repositoryControls, verifyRepositoryPayload, verifyRepositorySources,
-  callerPlan, callerBindings, verifyCallerResult, callerEvidenceControls, runProducerStages, command, killTree, main };
+  callerPlan, callerBindings, verifyCallerResult, callerEvidenceControls, runProducerStages, command, killTree, main,
+  stagedChildMs, producerStageTimeout };
 if (require.main === module) main(path.resolve(__dirname, '../../../..'), process.argv.slice(2)).catch(error => {
   console.error(`${error.diagnostic ?? 'CHECK_ERROR'}: ${error.message}`); process.exitCode = 1;
 });

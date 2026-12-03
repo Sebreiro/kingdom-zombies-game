@@ -8492,6 +8492,7 @@
     },
     {
       "id": "edge.rule-05.ordering",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-04",
@@ -11043,6 +11044,7 @@
     },
     {
       "id": "R-58.negative",
+      "childTimeoutMs": 75000,
       "group": "rules",
       "rule": "R-58",
       "owner": "01-05..01-09",
@@ -13669,6 +13671,7 @@
     },
     {
       "id": "rules.generated-callsite-boundary",
+      "childTimeoutMs": 75000,
       "group": "rules",
       "rule": "R-38",
       "owner": "01-05",
@@ -17904,6 +17907,7 @@
     },
     {
       "id": "rules.generated-syntax-boundary",
+      "childTimeoutMs": 75000,
       "group": "rules",
       "rule": "AC-08",
       "owner": "01-07",
@@ -18048,6 +18052,7 @@
     },
     {
       "id": "rules.xunit-producer-relocation",
+      "childTimeoutMs": 75000,
       "group": "rules",
       "rule": "RULE-03",
       "owner": "01-08",
@@ -18084,6 +18089,7 @@
     },
     {
       "id": "rules.xunit-producer-bypass",
+      "childTimeoutMs": 75000,
       "group": "rules",
       "rule": "RULE-03",
       "owner": "01-08",
@@ -18418,7 +18424,7 @@
     },
     {
       "id": "rules.godot-companion-negative",
-      "childTimeoutMs": 60000,
+      "childTimeoutMs": 75000,
       "group": "rules",
       "rule": "RULE-03",
       "owner": "01-08",
@@ -18439,9 +18445,9 @@
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_HANDWRITTEN_SCR0001",
         "repositorySha256": "e4af6915dffca98c835cccc8783c41e821aa1ddee4c954d005749e81ec98721a",
-        "childMs": 45000,
+        "childMs": 75000,
         "setupMs": 60000,
-        "overallMs": 516000,
+        "overallMs": 726000,
         "stages": [
           {
             "id": "companion-negative-baseline",
@@ -18884,6 +18890,7 @@
     },
     {
       "id": "graph.type-base",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-09",
@@ -18902,6 +18909,7 @@
     },
     {
       "id": "graph.type-interface",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-09",
@@ -18920,6 +18928,7 @@
     },
     {
       "id": "graph.type-generic",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-09",
@@ -18938,6 +18947,7 @@
     },
     {
       "id": "graph.type-attribute",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-09",
@@ -18956,6 +18966,7 @@
     },
     {
       "id": "graph.type-signature",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-09",
@@ -18974,6 +18985,7 @@
     },
     {
       "id": "graph.type-field",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-09",
@@ -18992,6 +19004,7 @@
     },
     {
       "id": "graph.type-body",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-09",
@@ -19010,6 +19023,7 @@
     },
     {
       "id": "graph.type-lambda",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-09",
@@ -19028,6 +19042,7 @@
     },
     {
       "id": "graph.type-async",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-09",
@@ -19046,6 +19061,7 @@
     },
     {
       "id": "graph.type-iterator",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "RULE-05",
       "owner": "01-09",
@@ -19100,6 +19116,7 @@
     },
     {
       "id": "graph.transitive-compiler",
+      "childTimeoutMs": 75000,
       "group": "graph",
       "rule": "R-53",
       "owner": "01-09",
@@ -19316,6 +19333,7 @@
     },
     {
       "id": "state.uncontrolled",
+      "childTimeoutMs": 75000,
       "group": "state",
       "rule": "RULE-07",
       "owner": "01-10",
