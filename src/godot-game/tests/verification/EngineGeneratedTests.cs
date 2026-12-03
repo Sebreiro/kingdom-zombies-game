@@ -306,7 +306,7 @@ public sealed class EngineGeneratedTests
                 inventory: item.Inventory, key: item.Key, fixture: item.Fixture)))).GetAwaiter().GetResult();
     }
 
-    private const string ObservationHash = "269b35849296cc035e9c8a717b4231c52ba42ca8c4a353d42a020fe1c37a5485";
+    private const string ObservationHash = "14904963247c16e0f21d006ddcc47e65cb71423547ca47995873b72ea7336132";
     private static string? _producerStage;
     private static int _producerReceipt;
     private static readonly System.Threading.Lock _producerLock = new();
@@ -392,7 +392,7 @@ public sealed class EngineGeneratedTests
             Hash(bytes: Encoding.UTF8.GetBytes(s: source)).ShouldBe(expected: Text(row: row, name: "textSha256"));
             string packagePath = WorkspacePaths.Physical(identity: Text(row: row, name: "package"));
             Hash(bytes: File.ReadAllBytes(path: Local(path: packagePath))).ShouldBe(
-                    expected: "ce2beb0b75bfb81b94982bdaf7234fc681edd4cf024606c6baf6e40625e0ca4e");
+                    expected: "d6f51b66fa17550bcfcbc38aae340e71f1c7298b24236df0935e4edcd67454be");
             Text(row: row, name: "producer").ShouldBe(expected: "Godot.SourceGenerators/4.7.2");
             SyntaxTree tree = CSharpSyntaxTree.ParseText(text: source, path: file,
                     options: new CSharpParseOptions(preprocessorSymbols: ["TOOLS"]),
@@ -876,7 +876,7 @@ public sealed class EngineGeneratedTests
         if (StringComparer.Ordinal.Equals(x: producer, y: "Godot.SourceGenerators/4.7.2"))
         {
             Text(row: inventory, name: "packageSha256").ShouldBe(
-                    expected: "ce2beb0b75bfb81b94982bdaf7234fc681edd4cf024606c6baf6e40625e0ca4e");
+                    expected: "d6f51b66fa17550bcfcbc38aae340e71f1c7298b24236df0935e4edcd67454be");
         }
 
         JsonElement[] inputs = [.. inventory.GetProperty(propertyName: "sourceInputs").EnumerateArray()];

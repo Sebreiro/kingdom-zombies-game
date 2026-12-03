@@ -46,7 +46,7 @@ jobs:
         with:
           path: |
             .local/downloads/godot
-            .local/nuget/packages
+            .local/nuget/global-packages
             .local/nuget/http
           key: game-basic-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/godot-game/**/packages.lock.json', 'src/godot-game/tools/verification/toolchain.json', 'src/godot-game/NuGet.config') }}
       - name: Run basic checks

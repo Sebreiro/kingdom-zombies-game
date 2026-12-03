@@ -6209,19 +6209,19 @@
         "bindings": [
           {
             "path": "docs/code/generated-callsite-adaptations.json",
-            "sha256": "a2bd41043b0990a61d4210192e0a4a8fb1a3307cfa36af74e2d2287a2bb9ebd0"
+            "sha256": "4e5b07f68ff974aa008f362f4a531a2a9b2e203585062ad57219e7043c8e260c"
           },
           {
             "path": "docs/code/engine-generated-spans.json",
-            "sha256": "b0c4055ac014eeefc49476ab6ec47bbf5cf2697761c96ef29934d736a278d69f"
+            "sha256": "52b295fc89bb52d704f154753f751a153ebb242ea68dd1f4bceee00cb3aa1174"
           },
           {
             "path": "docs/code/generated-layout-adaptations.json",
-            "sha256": "86e8a8fe6b2aece8b4a47a7d32be2bdfcc339160e85e752b20e2a77768f395bb"
+            "sha256": "bd7b23cd053e7799fd6e078803e32db43c256d18cad97c9a77f21852ad33d1e0"
           },
           {
             "path": "docs/code/engine-adaptations.json",
-            "sha256": "7fbc633b3f00a848555d54975ff64f7d80ef67122cea1a7090c0c0409218003e"
+            "sha256": "3270840b69600c6c5e484bed838a385b7d102e457e3b98952c3131ebd06eb545"
           },
           {
             "path": "docs/code/exemptions.json",
@@ -6333,7 +6333,7 @@
               "KZ-EX-INSPECTION03-CALLS-8"
             ],
             "sourceInputsSha256": "3de4363f81b9f2fd4e9923027f7f1a10f5134a87e213e6384be3bcff2c4caf59",
-            "observationsSha256": "269b35849296cc035e9c8a717b4231c52ba42ca8c4a353d42a020fe1c37a5485"
+            "observationsSha256": "14904963247c16e0f21d006ddcc47e65cb71423547ca47995873b72ea7336132"
           },
           {
             "id": "inspection26-lifecycle",
@@ -6348,7 +6348,7 @@
               "KZ-EX-INSPECTION26-CALLS-8"
             ],
             "sourceInputsSha256": "1dac6bc39f6d0fb7b4f84564fa75f2ac35460dd4160bad8fcab01d25c8c16621",
-            "observationsSha256": "ae4e2c92aa344cc9536b143e5fc5a942db411a420d34112f2cee94d2ad2a99cb"
+            "observationsSha256": "3f4b09774dd7cfa8293d946e63cd8dc2ba25c88737b96888ba39d93494963b2c"
           },
           {
             "id": "inspection23-final-5943a86f6eb2",
@@ -6363,7 +6363,7 @@
               "KZ-EX-INSPECTION23-CALLS-8"
             ],
             "sourceInputsSha256": "5943a86f6eb2c875c8a990db1b1dedd884133c0fba5fbe5e1358e22f9dd369da",
-            "observationsSha256": "c7bb484774af361c9f5e2429d5a8354f59be1d73625c9fb1e9fbbf2532e9741d"
+            "observationsSha256": "03517d89de63974e193fb403c9c39fc2553b2b33425a9d80632dfcbfc9eaeb14"
           }
         ],
         "stages": [
@@ -18633,7 +18633,7 @@
         "registries": {
           "spans": {
             "path": "docs/code/engine-generated-spans.json",
-            "sha256": "b0c4055ac014eeefc49476ab6ec47bbf5cf2697761c96ef29934d736a278d69f",
+            "sha256": "52b295fc89bb52d704f154753f751a153ebb242ea68dd1f4bceee00cb3aa1174",
             "cohorts": [
               {
                 "id": "phase1-baseline",
@@ -19101,7 +19101,7 @@
           },
           "calls": {
             "path": "docs/code/generated-callsite-adaptations.json",
-            "sha256": "a2bd41043b0990a61d4210192e0a4a8fb1a3307cfa36af74e2d2287a2bb9ebd0",
+            "sha256": "4e5b07f68ff974aa008f362f4a531a2a9b2e203585062ad57219e7043c8e260c",
             "cohorts": [
               {
                 "id": "phase1-baseline-mtp",
@@ -19694,7 +19694,7 @@
         "registries": {
           "spans": {
             "path": "docs/code/engine-generated-spans.json",
-            "sha256": "b0c4055ac014eeefc49476ab6ec47bbf5cf2697761c96ef29934d736a278d69f",
+            "sha256": "52b295fc89bb52d704f154753f751a153ebb242ea68dd1f4bceee00cb3aa1174",
             "cohorts": [
               {
                 "id": "phase1-baseline",
@@ -20162,7 +20162,7 @@
           },
           "calls": {
             "path": "docs/code/generated-callsite-adaptations.json",
-            "sha256": "a2bd41043b0990a61d4210192e0a4a8fb1a3307cfa36af74e2d2287a2bb9ebd0",
+            "sha256": "4e5b07f68ff974aa008f362f4a531a2a9b2e203585062ad57219e7043c8e260c",
             "cohorts": [
               {
                 "id": "phase1-baseline-mtp",
@@ -21956,7 +21956,7 @@
   "uniquenessPolicy": "Reject all duplicate keys, pins, case IDs and candidates, including identical declarations; do not pick a winner.",
   "callerAuthority": {
     "registry": "docs/code/generated-callsite-adaptations.json",
-    "sha256": "a2bd41043b0990a61d4210192e0a4a8fb1a3307cfa36af74e2d2287a2bb9ebd0",
+    "sha256": "4e5b07f68ff974aa008f362f4a531a2a9b2e203585062ad57219e7043c8e260c",
     "collisionRowIds": [
       "KZ-EX-GODOT-CALLS-1",
       "KZ-EX-GODOT-CALLS-2",

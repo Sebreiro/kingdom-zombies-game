@@ -19,7 +19,7 @@ The separate assemblies keep their existing dependency boundaries. Moving them b
 | File | Purpose |
 | --- | --- |
 | [global.json](global.json) | Exact .NET SDK selection |
-| [NuGet.config](NuGet.config) | Approved package sources and verified local Godot feed |
+| [NuGet.config](NuGet.config) | The nuget.org package source and the `.local/nuget/global-packages` folder |
 | [Directory.Build.props](Directory.Build.props) | Shared language, nullable, warning, analysis and version settings |
 | [Directory.Build.targets](Directory.Build.targets) | Analyzer build edge and scoped banned API files |
 | [Directory.Packages.props](Directory.Packages.props) | Central exact package versions |

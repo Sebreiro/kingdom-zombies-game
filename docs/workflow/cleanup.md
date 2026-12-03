@@ -73,7 +73,7 @@ Within one task, keep reports immutable and reuse them as [verification](verific
 
 | Location | Content | At task end |
 | --- | --- | --- |
-| `.local/tools/`, `.local/downloads/`, `.local/nuget/` | Node, Godot and the Linux VM; pinned archives and export templates; NuGet packages, HTTP cache and scratch, and the checkout's verified package feed | Keep |
+| `.local/tools/`, `.local/downloads/`, `.local/nuget/` | Node, Godot and the Linux VM; pinned archives and export templates; NuGet `global-packages`, HTTP cache and scratch, and the retired `packages` and `feed` folders | Keep |
 | `.local/runs/`, `.local/temp/` and every other `.local/` entry | Runs, completions, controls, probes, generated media, temporary files, CLI homes and drafts such as pull request bodies | Delete |
 | `.local/locks/` | Runner and toolchain locks; see the lock rule below | Delete only when empty; a file there blocks `--apply` |
 | Legacy `.phase1/` folders `cache`, `cli-home`, `dotnet-home`, `feed`, `http-cache`, `packages`, `tools` | Toolchain caches from before the `.local/` layout | Keep until `workspace-migrate.cjs` retires them; see [setup](setup.md#moving-a-checkout-to-the-local-folder) |
@@ -85,7 +85,7 @@ Within one task, keep reports immutable and reuse them as [verification](verific
 
 The command keeps and reports a folder that contains a repository or cannot be scanned. Tools tests remove the temporary folders, control repositories and shared roots they create after each test, so a test run leaves no such folder behind. After cleanup, rerun the [setup](setup.md) isolation step before direct builds; it recreates `.local/temp`.
 
-The `.local/` folder sits at the root of every checkout. In a linked worktree, `.local/tools/`, `.local/downloads/` and `.local/nuget/` normally stay empty, because those caches are shared once per repository from the main checkout's `.local/` (the shared root); the checkout's own verified package feed is the exception. Runs and temp always stay in the checkout that produced them. Cleanup in a worktree never touches the shared root. [workspace-paths.cjs](../../src/godot-game/tools/workspace-paths.cjs) resolves every location; the [layout policy](../architecture/repository-layout.md#commands-and-generated-state) describes the sharing.
+The `.local/` folder sits at the root of every checkout. In a linked worktree, `.local/tools/`, `.local/downloads/` and `.local/nuget/` normally stay empty, because those caches are shared once per repository from the main checkout's `.local/` (the shared root). A Godot editor opened in a linked worktree without `--print-env` fills that worktree's `.local/nuget/global-packages/`; that is safe, Git ignores it, and it is removed with the worktree. Runs and temp always stay in the checkout that produced them. Cleanup in a worktree never touches the shared root. [workspace-paths.cjs](../../src/godot-game/tools/workspace-paths.cjs) resolves every location; the [layout policy](../architecture/repository-layout.md#commands-and-generated-state) describes the sharing.
 
 The repository [ignore rules](../../.gitignore) cover `.local/` and, until the migration retires them, the legacy top-level `.phaseN` folders. Do not write task outputs to other ignored locations. A new output location is a `.local/runs/<tool>` or `.local/temp/<purpose>` folder resolved through `workspace-paths.cjs`; anything else needs an update to the ignore rules, this page and the cleanup command together.
 

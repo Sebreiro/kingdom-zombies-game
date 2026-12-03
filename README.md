@@ -30,4 +30,4 @@ dotnet restore KingdomZombies.slnx --locked-mode --disable-parallel -p:NuGetAudi
 dotnet build KingdomZombies.slnx --no-restore --disable-build-servers -p:UseSharedCompilation=false -nodeReuse:false -p:NuGetAudit=false
 ```
 
-First complete the isolated environment and verified engine-feed preparation in [setup](docs/workflow/setup.md). A fresh checkout does not yet contain that feed.
+First complete the isolated environment in [setup](docs/workflow/setup.md). Restore downloads the pinned Godot packages from nuget.org, so a fresh checkout needs no other preparation.
