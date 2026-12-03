@@ -11,7 +11,7 @@ const run = require('./phase06-rendered.cjs');
 const {helpers: native} = require('./phase06-headless.cjs');
 const {helpers: camp7} = require('./phase07-headless.cjs');
 const solo = require('./phase07-solo.cjs');
-const {shot, hintFits, panelRules, openCamp, selectTab, withdrawMoney, walkTo, openSite, escapeSite, activate,
+const {shot, hintFits, panelRules, toMain, openCamp, selectTab, withdrawMoney, walkTo, openSite, escapeSite, activate,
   typeText, eventsSince, record, stopRecording, oneCuePerEvent, campContent, sitePanels} = solo.helpers;
 const {key, actor} = run;
 
@@ -45,6 +45,18 @@ function campPrivacy(rows) {
 
 // Finds the one accepted click of a contest, or fails with CAMP_CONTEST before any loser is derived (07-29
 // 1E-IN-06: no accepted click once read clicks[2] and threw a TypeError with the wrong diagnosis).
+// The site hint a guest's world help must show (UA-6, 07-31 Run 2 F42): with every panel closed it names the nearest
+// site in reach, which is the first of the hint draw's Reach and the site E opened first (`seen`, from openSite); its
+// text uses the title that site's panel drew. Anything else fails with CAMP_HINT.
+function guestSiteHint(hintDraw, seen) {
+  const nearest = hintDraw?.input?.campWindow?.Reach?.[0];
+  if (!nearest || seen?.site !== nearest || seen.reach?.[0] !== nearest || typeof seen.title !== 'string'
+    || !seen.title) {
+    throw new Error('CAMP_HINT nearest ' + nearest + ' opened ' + seen?.site);
+  }
+  return run.copy('camp.hint.site', {site: seen.title});
+}
+
 function winnerIndexOf(statuses) {
   const winners = statuses.filter(status => status === 'Accepted').length;
   if (winners !== 1) throw new Error('CAMP_CONTEST ' + winners + ' winners');
@@ -157,8 +169,12 @@ async function purchase(state, id) {
   const price = camp7.recruitPrice(rules);
   const [buyer] = guests;
   const leaver = guests.at(-1);
-  const hint = await turn(state, buyer, () => run.after(buyer, draw => draw.input.campWindow?.AtMainBuilding === true
-    && hintFits(draw, run.copy('camp.hint.main')), 'the guest hint at the main building'));
+  // The guest spawns away from the main building, so it walks there before its hint is judged (07-31 Run 2 F40).
+  const hint = await turn(state, buyer, async () => {
+    const reach = await toMain(state, buyer);
+    return run.after(buyer, draw => draw.input.campWindow?.AtMainBuilding === true
+      && hintFits(draw, run.copy('camp.hint.main')), 'the guest hint at the main building', reach.drawFrame - 1);
+  });
   for (const peer of [buyer, host]) await turn(state, peer, async () => {
     await openCamp(state, peer);
     await withdrawMoney(state, peer, 1);
@@ -323,11 +339,17 @@ async function sites(state, id) {
     hints[peer.role] = await run.after(peer, draw => draw.input.campWindow?.Reach?.includes(wall)
       && draw.controls.some(entry => entry.path === 'Hint' && entry.visible), peer.role + ' site hint');
   });
-  const panels = [];
-  for (const peer of [one, other]) await turn(state, peer, async () => panels.push(await openSite(state, peer, wall)));
+  const panels = [], seen = {};
+  for (const peer of [one, other]) await turn(state, peer, async () => {
+    seen[peer.role] = {};
+    panels.push(await openSite(state, peer, wall, seen[peer.role]));
+  });
+  // With several sites in reach the world hint names the nearest one, the site E opens (UA-6; FoundationCamp-
+  // Interaction.ReachId). At left.wall.1 that is left.tower.1, which comes into reach first (07-31 Run 2 F42).
   const title = panels[0].controls.find(entry => entry.visible && entry.path.endsWith('/SiteTitle')).text;
   const guest = guests[0];
-  assert(hintFits(hints[guest.role], run.copy('camp.hint.site', {site: title})), 'the guest site hint within 97 px');
+  const guestHint = guestSiteHint(hints[guest.role], seen[guest.role]);
+  assert(hintFits(hints[guest.role], guestHint), 'the guest site hint within 97 px');
   const opened = await Promise.all([one, other].map(peer => shot(state, peer, 'sites-panel-' + peer.role,
     (row, draw) => row.campWindow?.Site === wall && panelRules(draw))));
   const carried = Object.fromEntries(state.peers.map(peer => [peer.role, money(run.last(peer).input)]));
@@ -372,8 +394,8 @@ async function sites(state, id) {
   assert(woods.every(count => count === 1), 'one complete-wood entry on each peer');
   const finals = await Promise.all(state.peers.map(peer => shot(state, peer, 'sites-completed-' + peer.role, row =>
     camp7.site(row, wall)?.State === 'Completed')));
-  return run.finish(state, id, state.peers, start, {title, statuses, judged, corrected, orderEvents, payments, denied,
-    working: working.frame, during, work: work.map(draw => draw.drawFrame), completed: completed.frame,
+  return run.finish(state, id, state.peers, start, {title, seen, guestHint, statuses, judged, corrected, orderEvents,
+    payments, denied, working: working.frame, during, work: work.map(draw => draw.drawFrame), completed: completed.frame,
     done: done.map(draw => draw.drawFrame), completions, woods, steps: state.steps}, [...opened, ...finals]);
 }
 
@@ -411,5 +433,5 @@ module.exports = {open: context => run.open(context, rolesFor(context.selectedCa
     Object.entries(bodies).map(([name, body]) => ['phase07.lan.' + name + suffix, async state => {
       try { return await body(state, 'phase07.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),
-  helpers: {rolesFor, startCamp, contest, winnerIndexOf, campPrivacy, converge, caseAllowanceMs, sessionAllowanceMs,
-    resetAllowanceMs}};
+  helpers: {rolesFor, startCamp, contest, winnerIndexOf, guestSiteHint, purchase, campPrivacy, converge,
+    caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs}};

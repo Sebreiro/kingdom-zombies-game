@@ -409,27 +409,41 @@ async function windowCase(state) {
   [stashShot, bagShot, peopleShot, pictures.Food, pictures.Main, nightWarning.picture]);
 }
 
-// The four Stash-tab layout changes (07-13): no Nearby inventories heading, Choose a nearby inventory at (824, 158),
-// and the Carried storage caption at (360, 116), unclipped and ending at least 16 px before the first tab.
+// The Stash-tab layout changes of the default (not nearby-list) mode (07-13, 07-UI-SPEC "Stash tab"): no Nearby
+// inventories heading, the accent NearbyTarget button naming the preselected stash at (824, 158), and the Carried
+// storage caption at (360, 116), unclipped and ending at least 16 px before the first tab. The Choose a nearby
+// inventory label is drawn only in nearby-list mode (07-31 Run 2 F33).
 function stashLayout(draw) {
   const header = campHeader(draw);
-  const choose = visible(draw).find(entry => entry.text === 'Choose a nearby inventory');
+  const target = found(draw, stashPanels + 'NearbyTarget');
   const caption = visible(draw).find(entry => entry.text === 'Carried storage');
-  if (!header || visible(draw).some(entry => entry.text === 'Nearby inventories') || !choose || !caption) return null;
-  const [chooseBox, captionBox] = [edges(choose), edges(caption)];
-  if (!near(chooseBox.left, 824) || !near(chooseBox.top, 158) || !near(captionBox.left, 360)
+  if (!header || visible(draw).some(entry => entry.text === 'Nearby inventories'
+    || entry.text === 'Choose a nearby inventory') || !target || !/^Stash\b/.test(String(target.text)) || !caption) {
+    return null;
+  }
+  const [targetBox, captionBox] = [edges(target), edges(caption)];
+  if (!near(targetBox.left, 824) || !near(targetBox.top, 158) || !near(captionBox.left, 360)
     || !near(captionBox.top, 116) || caption.clipped !== false
     || captionBox.right > header.tabs.Stash.left - 16 + slack) return null;
-  return {choose: chooseBox, caption: captionBox};
+  return {target: targetBox, caption: captionBox};
 }
 
-// UIC-10, D-04: every camp window and workspace control inside the Surface; bag windows and item menus inside the camp
-// Stash clamp.
+// The drawn extent of an observed control lies inside a region within half a pixel (D-32); a control that draws
+// nothing is inside every region.
+function drawnInside(entry, region) {
+  const box = drawnBox(entry);
+  return !box || box.left >= region.left - slack && box.top >= region.top - slack
+    && box.right <= region.right + slack && box.bottom <= region.bottom + slack;
+}
+
+// UIC-10, D-04: every camp window and workspace control draws inside the Surface; bag windows and item menus inside
+// the camp Stash clamp. Judged on the drawn extent, not the full rect (D-32, 07-31 Run 2 F33: the equipment labels'
+// rects reach y 673 while their text ends by y 457).
 function clamped(draw) {
   const shown = visible(draw);
-  return shown.filter(entry => /^(?:CampWindow|InventoryWorkspace)\//.test(entry.path)).every(entry => inside(entry,
-    Surface)) && shown.filter(entry => /\/(?:Bag_\d+|ItemMenu)\//.test(entry.path)).every(entry => inside(entry,
-    StashClamp));
+  return shown.filter(entry => /^(?:CampWindow|InventoryWorkspace)\//.test(entry.path)).every(entry => drawnInside(
+    entry, Surface)) && shown.filter(entry => /\/(?:Bag_\d+|ItemMenu)\//.test(entry.path)).every(entry => drawnInside(
+    entry, StashClamp));
 }
 
 // D-03, E168: with the item menu open over the bag window, D held for 500 ms leaves the actor in place over at least
@@ -706,12 +720,22 @@ async function selectRow(state, peer, id) {
   return run.committed(peer, row => row.campWindow?.Selected === id, 'roster selects ' + id, clicked);
 }
 
-// Opens the site panel of `siteId` with E (and the selector when E opens the other site), as 07-24 delivers it.
-async function openSite(state, peer, siteId) {
+// Opens the site panel of `siteId` with E (and the selector when E opens the other site), as 07-24 delivers it. When
+// `seen` is given, it receives the in-reach list at the press and the site and drawn title of the panel E opened
+// first (the nearest site, which the world hint names: 07-31 Run 2 F42).
+async function openSite(state, peer, siteId, seen = null) {
   const reach = await run.committed(peer, row => row.campWindow?.Reach?.includes(siteId) && !row.campWindow.Site,
     siteId + ' in reach');
   await run.tap(state, peer, key.interact);
   let open = await run.committed(peer, row => !!row.campWindow?.Site, 'E opens a site panel', reach.drawFrame);
+  if (seen) {
+    const first = open.input.campWindow.Site;
+    const titled = await run.after(peer, draw => draw.input.campWindow?.Site === first
+      && !!siteControl(draw, 'SiteTitle') && draw.input.campWindow.Pending !== true, 'site panel E opened drawn',
+    open.drawFrame - 1);
+    Object.assign(seen, {reach: [...reach.input.campWindow.Reach], site: first,
+      title: siteControl(titled, 'SiteTitle').text});
+  }
   if (open.input.campWindow.Site !== siteId) {
     await siteList(state, peer, true);
     await activate(state, peer, sitePanels + 'SiteChoices/Rows/SiteChoice_' + nodeName(siteId));
@@ -1673,7 +1697,8 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
     'phase07.solo.danger': dangerCase,
   })),
   Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx,
-  helpers: {shot, actionRowUncovered, campHeader, sameHeader, hintFits, inside, emptyPoint, openCamp, selectTab,
+  helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
+    toMain, openCamp, selectTab,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
     stepTo, playsSince, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,

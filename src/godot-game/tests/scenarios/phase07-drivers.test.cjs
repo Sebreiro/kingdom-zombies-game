@@ -664,6 +664,74 @@ test('CampHeader_Geometry_MatchesUa2', async t => {
   });
 });
 
+// 07-31 Run 2 F33: the default Stash tab names the preselected stash on the accent NearbyTarget button at (824, 158);
+// the Choose a nearby inventory label belongs to nearby-list mode only (07-UI-SPEC "Stash tab", change 4).
+test('StashLayout_DefaultTab_NearbyTargetNotChoosePrompt', async t => {
+  const {stashLayout} = solo.helpers;
+  const stashDraw = (extra = []) => ({input: {campWindow: {Open: true, Tab: 'Stash'}}, controls: [
+    ...headerOf(stashFamily), placedAt(stashFamily + 'CarriedStorage/Caption', 'Carried storage', 360, 116, 520, 152),
+    ...extra]});
+  const target = (text = 'Stash · foundation.stash', left = 824, top = 158) => pressable(stashFamily + 'NearbyTarget',
+    text, left, top, left + 414, top + 40);
+  await t.test('the Run 2 default Stash draw is accepted', () => {
+    const layout = stashLayout(stashDraw([target()]));
+    assert.deepEqual([layout.target.left, layout.target.top, layout.caption.left], [824, 158, 360]);
+    assert.notEqual(stashLayout(stashDraw([target('Stash')])), null, 'one nearby inventory');
+  });
+  await t.test('a missing, moved or non-stash target fails', () => {
+    assert.equal(stashLayout(stashDraw()), null);
+    assert.equal(stashLayout(stashDraw([target(undefined, 824, 159)])), null, 'top 159');
+    assert.equal(stashLayout(stashDraw([target(undefined, 823, 158)])), null, 'left 823');
+    assert.equal(stashLayout(stashDraw([target('Survivor 2')])), null, 'another inventory');
+  });
+  await t.test('the nearby-list prompt or the Nearby inventories heading fails the default layout', () => {
+    for (const text of ['Choose a nearby inventory', 'Nearby inventories']) {
+      assert.equal(stashLayout(stashDraw([target(), placedAt(stashFamily + 'Prompt', text, 824, 158, 1238, 196)])),
+        null, text);
+    }
+  });
+  await t.test('a clipped caption or one reaching the tab strip fails', () => {
+    const caption = draw => draw.controls.find(entry => entry.text === 'Carried storage');
+    const clipped = stashDraw([target()]);
+    caption(clipped).clipped = true;
+    const wide = stashDraw([target()]);
+    Object.assign(caption(wide), {x: (360 + 684.6) / 2, width: 684.6 - 360});
+    assert.equal(stashLayout(clipped), null);
+    assert.equal(stashLayout(wide), null, 'ends 15.4 px before the Stash tab');
+  });
+});
+
+// 07-31 Run 2 F33 (D-32): the Surface and Stash clamps judge each control's drawn extent, not its full rect.
+test('Clamped_DrawnExtent_JudgedNotRect', async t => {
+  const {clamped} = solo.helpers;
+  const slotLabel = drawn => placedAt(stashFamily + 'equipment_body-armor/Label', 'Body armor', 44, 438, 132, 673,
+    drawn === undefined ? {} : {drawn});
+  const draw = extra => ({input: {campWindow: {Open: true, Tab: 'Stash'}}, controls: [...headerOf(stashFamily),
+    ...extra]});
+  await t.test('a slot label whose rect leaves the Surface but whose text ends by y 457 is accepted', () => {
+    assert.equal(clamped(draw([slotLabel({left: 44, top: 438, right: 132, bottom: 457})])), true);
+    assert.equal(clamped(draw([slotLabel(null)])), true, 'a control that draws nothing');
+  });
+  await t.test('a drawn extent outside the Surface still fails', () => {
+    assert.equal(clamped(draw([slotLabel({left: 44, top: 600, right: 132, bottom: 641})])), false, 'bottom 641');
+    assert.equal(clamped(draw([slotLabel({left: 44, top: 600, right: 132, bottom: 640.5})])), true, 'half a pixel');
+    assert.equal(clamped(draw([slotLabel({left: 23, top: 438, right: 132, bottom: 457})])), false, 'left 23');
+  });
+  await t.test('a control without a drawn field is judged by its full rect', () => {
+    assert.equal(clamped(draw([slotLabel()])), false);
+  });
+  await t.test('bag windows and item menus are judged against the Stash clamp from y 160', () => {
+    const bag = (top, drawn) => placedAt(stashFamily + 'Bag_7/MoveBag', 'Backpack', 400, top, 600, top + 30,
+      drawn ? {drawn} : {});
+    assert.equal(clamped(draw([bag(160)])), true);
+    assert.equal(clamped(draw([bag(150)])), false, 'over the tab strip');
+    assert.equal(clamped(draw([bag(150, {left: 400, top: 160, right: 600, bottom: 180})])), true, 'drawn from 160');
+    const menu = placedAt(stashFamily + 'ItemMenu/Use', 'Use', 400, 620, 600, 650, {drawn: {left: 400, top: 620,
+      right: 600, bottom: 650}});
+    assert.equal(clamped(draw([menu])), false, 'an item menu drawn past y 640');
+  });
+});
+
 test('CampCopy_CatalogRows_Formatted', async t => {
   const rows = new Map(JSON.parse(fs.readFileSync(path.join(repository, 'src/godot-game/game/content/text/en.json'),
     'utf8')).rows.map(row => [row.id, row]));
@@ -1204,6 +1272,67 @@ test('Contest_RestingDraw_DecidesSentOrCorrected', async t => {
       assert.throws(() => contest({...base, sent: true, receipt: 'FiresideFull', ...change}), message);
     });
   }
+});
+
+// 07-31 Run 2 F42: at left.wall.1 the guest has left.tower.1 and left.wall.1 in reach, and its hint names the nearest
+// one (the first of Reach), the site E opens first; the driver judges that title, not the wall's.
+test('GuestSiteHint_NearestSiteInReach_Named', async t => {
+  const {guestSiteHint} = lanRendered().helpers;
+  const {hintFits} = solo.helpers;
+  const reach = ['left.tower.1', 'left.wall.1'];
+  const hintDraw = text => ({input: {campWindow: {Open: false, Reach: reach}}, controls: [placedAt('Hint', text, 636,
+    36, 926, 72)]});
+  const run2 = hintDraw('Move: A / D or Left / Right arrows. Esc: Main menu.\nTower 1 (left) in reach (E).');
+  const seen = {reach, site: 'left.tower.1', title: 'Tower 1 (left)'};
+  await t.test('the Run 2 guest hint names the tower E opened first and fits', () => {
+    const expected = guestSiteHint(run2, seen);
+    assert.equal(expected, 'Tower 1 (left) in reach (E).');
+    assert.equal(hintFits(run2, expected), true);
+    assert.equal(hintFits(run2, rendered.copy('camp.hint.site', {site: 'Wall 1 (left)'})), false,
+      'the Run 2 expectation (the wall) fails');
+  });
+  await t.test('a hint of another site than the one E opened first is rejected', () => {
+    assert.throws(() => guestSiteHint(run2, {...seen, site: 'left.wall.1', title: 'Wall 1 (left)'}),
+      /CAMP_HINT nearest left\.tower\.1 opened left\.wall\.1/);
+    assert.throws(() => guestSiteHint(run2, {...seen, reach: [...reach].reverse()}), /CAMP_HINT/,
+      'another nearest site at the press');
+  });
+  await t.test('a missing reach, opened site or title is rejected', () => {
+    assert.throws(() => guestSiteHint({input: {campWindow: {Reach: []}}, controls: []}, seen), /CAMP_HINT/);
+    assert.throws(() => guestSiteHint(run2, null), /CAMP_HINT/);
+    assert.throws(() => guestSiteHint(run2, {...seen, title: ''}), /CAMP_HINT/);
+  });
+});
+
+// 07-31 Run 2 F40: the guest spawns away from the main building, so the purchase case walks it there (toMain) before
+// it judges the guest's main-building hint from that walk's draw on.
+test('LanPurchase_GuestWalksToMainBeforeHint', async () => {
+  const calls = [], stop = new Error('stop after the hint');
+  const row = {snapshot: {SessionId: 's', Participants: [{Ready: true}, {Ready: true}]}, frame: 1,
+    phase06: {epoch: 1, control: {}, World: {Elapsed: 1, Actors: Array.from({length: 8}, (_, index) => ({Id: 'a'
+      + index}))}, Views: {}}};
+  const draw = {drawFrame: 10, input: row, controls: []};
+  const stubRun = {...rendered, enter: async () => ({snapshot: row.snapshot}), join: async () => {},
+    committed: async () => draw, privacy: () => {}, focus: async (state, peer) => { calls.push('focus ' + peer.role); },
+    after: async (peer, predicate, label, minimum) => {
+      calls.push('after ' + peer.role + ' ' + minimum);
+      const main = rendered.copy('camp.hint.main');
+      const reached = {input: {campWindow: {AtMainBuilding: true}}, controls: [placedAt('Hint', 'Move.\n' + main,
+        636, 36, 926, 72)]};
+      assert.equal(predicate(reached), true, 'the hint at the main building is accepted');
+      assert.equal(predicate({...reached, input: {campWindow: {AtMainBuilding: false}}}), false);
+      return reached;
+    }};
+  const soloStub = {...solo, helpers: {...solo.helpers, record: () => () => [],
+    toMain: async (state, peer) => { calls.push('toMain ' + peer.role); return {drawFrame: 50}; },
+    openCamp: async () => { throw stop; }}};
+  const camp7Stub = {helpers: {...require('./phase07-headless.cjs').helpers, content: () => ({}),
+    recruitPrice: () => 12}};
+  const driver = loadWith(lanRenderedFile, {'./phase06-rendered.cjs': stubRun, './phase07-solo.cjs': soloStub,
+    './phase07-headless.cjs': camp7Stub});
+  const state = {peers: [{role: 'host'}, {role: 'guest-1'}], input: {records: []}, root: repository};
+  await assert.rejects(driver.helpers.purchase(state, 'phase07.lan.purchase'), error => error === stop);
+  assert.deepEqual(calls, ['focus guest-1', 'toMain guest-1', 'after guest-1 49', 'focus guest-1']);
 });
 
 test('CampPrivacy_PrivateFields_Rejected', async t => {
