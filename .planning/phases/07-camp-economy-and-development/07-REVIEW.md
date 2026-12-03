@@ -2062,7 +2062,7 @@ Verdict: clean. Reviewed source 54f1965b345c7294a1fa82719c0ae8f235fadfa9. Review
 
 ## 07-31 repair round 1 review
 
-**Status: reviewed (2026-12-03), dispositions awaiting a fresh round.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the 07-31 Run 1 repairs (F11–F24, F26–F28, F31, F32) as `git diff 58d9439 c4e65b0` over 31 paths at deep depth. Its status is `issues_found` with four P3 findings (repair1R-IN-01 to IN-04), disposed below. The front matter binding (`revision` 54f1965) is unchanged: this entry is the review of the repair delta 58d9439..c4e65b0, and the fix delta c4e65b0..HEAD goes to the repair-2 round named below.
+**Status: reviewed (2026-12-03); all four dispositions accepted in repair-2 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the 07-31 Run 1 repairs (F11–F24, F26–F28, F31, F32) as `git diff 58d9439 c4e65b0` over 31 paths at deep depth. Its status is `issues_found` with four P3 findings (repair1R-IN-01 to IN-04), disposed below. The front matter binding (`revision` 54f1965) is unchanged: this entry is the review of the repair delta 58d9439..c4e65b0, and the fix delta c4e65b0..HEAD went to the repair-2 round below.
 
 ### Repair round 1, lane R (31 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
 
@@ -2223,10 +2223,10 @@ All five focus questions resolve without a blocking or P2 defect. Four P3 findin
 
 | ID | P | Disposition | Files | Commit | Test | Accepted in round |
 | --- | --- | --- | --- | --- | --- | --- |
-| repair1R-IN-01 | P3 | Fixed | src/godot-game/game/foundation/FoundationPresentation.cs, src/godot-game/game/foundation/FoundationDrawObserver.cs, src/godot-game/tests/verification/Phase07WorldCueTests.cs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs | ce59b3a (bindings 0eb10e6, 693559b, 540ae71) | Phase07WorldCueTests.DrawnExtent_TextBand_FollowsAlignmentAndCap and DrawnExtent_Clipped_IntersectsEveryAncestor execute the observer's own arithmetic (FoundationPresentation.TextBand, Clipped): Top, Centre and Bottom offsets, margins, line spacing, the rect cap, Fill and zero lines, nested clips, disjoint and touching clips to null; the phase06 pins hold the observer's calls and its VerticalAlignment mapping | pending (repair-2) |
-| repair1R-IN-02 | P3 | Fixed | src/godot-game/tools/lan-checks/network.cjs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs | 64deefa | node test Tracer_HoldStart_BothPeersRelative_MissingActorCoded (a host at -6200 is its own baseline) | pending (repair-2) |
-| repair1R-IN-03 | P3 | Fixed | src/godot-game/tools/lan-checks/network.cjs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs | 64deefa | node test Tracer_HoldStart_BothPeersRelative_MissingActorCoded: GUEST_ACTOR_REQUIRED and HOST_ACTOR_REQUIRED instead of a TypeError | pending (repair-2) |
-| repair1R-IN-04 | P3 | Fixed | src/godot-game/tests/scenarios/phase06-drivers.test.cjs | 64deefa | node test Tracer_GuestMovement_JudgedFromHoldStart adds Δ 300 (null), Δ 301 (revision returned) and Δ −400 (null) | pending (repair-2) |
+| repair1R-IN-01 | P3 | Fixed | src/godot-game/game/foundation/FoundationPresentation.cs, src/godot-game/game/foundation/FoundationDrawObserver.cs, src/godot-game/tests/verification/Phase07WorldCueTests.cs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs | ce59b3a (bindings 0eb10e6, 693559b, 540ae71) | Phase07WorldCueTests.DrawnExtent_TextBand_FollowsAlignmentAndCap and DrawnExtent_Clipped_IntersectsEveryAncestor execute the observer's own arithmetic (FoundationPresentation.TextBand, Clipped): Top, Centre and Bottom offsets, margins, line spacing, the rect cap, Fill and zero lines, nested clips, disjoint and touching clips to null; the phase06 pins hold the observer's calls and its VerticalAlignment mapping | repair-2 |
+| repair1R-IN-02 | P3 | Fixed | src/godot-game/tools/lan-checks/network.cjs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs | 64deefa | node test Tracer_HoldStart_BothPeersRelative_MissingActorCoded (a host at -6200 is its own baseline) | repair-2 |
+| repair1R-IN-03 | P3 | Fixed | src/godot-game/tools/lan-checks/network.cjs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs | 64deefa | node test Tracer_HoldStart_BothPeersRelative_MissingActorCoded: GUEST_ACTOR_REQUIRED and HOST_ACTOR_REQUIRED instead of a TypeError | repair-2 |
+| repair1R-IN-04 | P3 | Fixed | src/godot-game/tests/scenarios/phase06-drivers.test.cjs | 64deefa | node test Tracer_GuestMovement_JudgedFromHoldStart adds Δ 300 (null), Δ 301 (revision returned) and Δ −400 (null) | repair-2 |
 
 Notes on the dispositions:
 
@@ -2235,3 +2235,214 @@ Notes on the dispositions:
 - **D-33 and D-34 in the same delta.** 64deefa also starts `network.idle-poll`'s window at the first full frame after Host ready (D-33; node test IdlePoll_WindowFromFirstFullFrame_LaterStallFails proves that a 251 ms gap right after the first full frame, and one mid-window, still fail). 48b9697 and 909757f give the Run 1 `CHILD_TIMEOUT` cases of `verification.rules`, `verification.graph` and `state.uncontrolled` a 75 000 `childTimeoutMs`, let the staged children of `ac-08.complete` and `rules.godot-companion-negative` use it, and pin a caller's `childMs` and `overallMs` to it (D-34). RunnerContractTests `VerifyStagedChildLimits` proves every other staged child and caller plan keeps 45 s and that `callerPlan` rejects a mismatched `childMs`.
 - **Question 1 (R-73).** Left to the human qualitative reviewer; the executor's reading is in the 07-31 hand-back. No rule text changed.
 - **Questions 2 and 3.** Rendered-run matters (UIH reveal, loaded walk deadline); no code change.
+
+## 07-31 repair round 2 review
+
+**Status: reviewed (2026-12-03), one disposition awaiting a fresh round.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair-1 fix delta and the D-33 and D-34 implementation as `git diff c4e65b0 4fe10c1` over 12 paths at deep depth. It accepts the four repair-1 dispositions. Its status is `issues_found` with one P3 finding (repair2R-IN-01), disposed below. The front matter binding (`revision` 54f1965) is unchanged: this entry is the review of the delta c4e65b0..4fe10c1, and the fix delta 4fe10c1..HEAD goes to the repair-3 round named below.
+
+### Repair round 2, lane R (12 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-2/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-2
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-03
+depth: deep
+revision: 4fe10c1ae21d5550fc212b9ea210b502e6bf5348
+base_revision: c4e65b0d311277f5814ca80e8735812620da52ec
+files_reviewed: 12
+files_reviewed_list:
+  - docs/code/engine-generated-spans.json
+  - src/godot-game/game/foundation/FoundationDrawObserver.cs
+  - src/godot-game/game/foundation/FoundationPresentation.cs
+  - src/godot-game/tests/scenarios/phase06-drivers.test.cjs
+  - src/godot-game/tests/verification/Phase07WorldCueTests.cs
+  - src/godot-game/tests/verification/RunnerContractTests.cs
+  - src/godot-game/tools/gameplay-checks/required-cases.json
+  - src/godot-game/tools/lan-checks/network.cjs
+  - src/godot-game/tools/verification/ac08-bindings.cjs
+  - src/godot-game/tools/verification/bindings.test.cjs
+  - src/godot-game/tools/verification/check.cjs
+  - src/godot-game/tools/verification/required-cases.json
+findings:
+  critical: 0
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 2, lane R: repair1R-IN-01..04, D-33 and D-34
+
+**Scope.** The 12 lane-R paths of `.local/temp/phase07-review/repair-2/request.json`, reviewed as `git diff c4e65b0 4fe10c1` over those paths. The source commits are 64deefa, 48b9697, ce59b3a and 909757f. The binding commits are 0eb10e6, 693559b and 540ae71. 4fe10c1 is HEAD and the tree is clean.
+
+I read every hand-written hunk in full. I also read the callers and consumers they depend on:
+- `waitFor`, `frames`, `actor`, `coherent`, `lifetime` and `tracer` in network.cjs;
+- `caseTimeout`, `callerPlan`, `verifyCallerResult`, `runProducerStages` and the main loop's staged branch (check.cjs:778) in check.cjs;
+- `deriveCallerStages` and `check` in ac08-bindings.cjs;
+- the observer's full `ObserveControl`;
+- `FoundationCampAudio.Load`, `Pick`, `Chosen`, `Start` and `Played`, plus FoundationRoot's audio calls (R-73 note).
+
+## Summary
+
+The four repair-1 findings are fixed. D-33 and D-34 are implemented as the creator decided. One P3 test-strength gap remains.
+
+### Adjudication of the repair-1 findings
+
+| ID | Recorded disposition | Verdict | Basis |
+| --- | --- | --- | --- |
+| repair1R-IN-01 | Fixed (ce59b3a) | **Fixed** | See below. |
+| repair1R-IN-02 | Fixed (64deefa) | **Fixed** | See below. |
+| repair1R-IN-03 | Fixed (64deefa) | **Fixed** | See below. |
+| repair1R-IN-04 | Fixed (64deefa) | **Fixed** | See below. |
+
+**repair1R-IN-01.**
+- `TextBand` and `Clipped` reproduce the removed arithmetic exactly:
+  - the Fill and zero-line guards;
+  - the cap at the rect height (`min(height, mT + n·lh + (n−1)·ls + mB)`);
+  - the Centre offset `(H − band)/2` and the Bottom offset `top + H − band`.
+- The clip fold matches `Rect2.Intersection` followed by `HasArea`. A disjoint or touching clip yields null, and later clips cannot bring the area back, because max/min keep an inverted extent inverted.
+- I checked every expected value in `DrawnExtent_TextBand_FollowsAlignmentAndCap` and `DrawnExtent_Clipped_IntersectsEveryAncestor` by hand: 706.5, 813, 678/79, 756/79, the caps, the nested clips and the touching edges. They are right, so these Tier-1 tests now execute the band and clip arithmetic.
+- The engine-side wiring is held by the phase06 regex pins. This wiring is the StyleBoxEmpty gate, the `VerticalAlignment` → `TextAlignment` mapping, the values passed, and the ClipContents ancestor walk. Pins are the strongest window-free proof available, because the Tier-1 project has no GodotSharp reference (07-REVIEW.md note).
+- FoundationPresentation.cs is engine-free and already linked (KingdomZombies.Phase1.Tests.csproj:11).
+
+**repair1R-IN-02.**
+- `holdStart` takes `hostFrom` from the guest's ready snapshot, and network.cjs:221 compares `agreement.host` with it.
+- `Tracer_HoldStart_BothPeersRelative_MissingActorCoded` proves that a host at −6200 is its own baseline.
+- Limit: the comparison line itself runs only inside the process-level `tracer`. Changing it back to `-8000` would still pass every node test, so it is proven only by the next `network.tracer` run. I record this as an evidence limit, not as a new finding.
+
+**repair1R-IN-03.** `GUEST_ACTOR_REQUIRED` and `HOST_ACTOR_REQUIRED` replace the TypeError. The node test covers a missing guest, a missing host and a missing snapshot.
+
+**repair1R-IN-04.** The rows at Δ 300 (null), Δ 301 (revision 9) and Δ −400 (null) are present. By reading the code, I confirmed that changing `<=` to `<` fails the Δ 300 row.
+
+### D-33 (idle-poll window)
+
+`idleWindow` excuses exactly one gap: the gap from the first `ready` row to the next row. The judged window starts at `rows[ready+1]`, and every later gap must be ≤ 250 ms, with at least 60 rows over at least 2 s.
+
+**Does a stall after the first frame still fail? Yes.**
+- `requireTrue` throws inside the `waitFor` predicate, and `waitFor` propagates the error (network.cjs:124).
+- The test fails a 251 ms gap directly after the first full frame, and one mid-window. It accepts exactly 250 ms, rejects fewer than 60 frames, and records `firstFrameMilliseconds`.
+- Starting the window at `ready+2` would hide the 251 ms row, so that mutation is also caught.
+
+**Can the "first frame" be chosen so that a real stall is hidden?**
+- The first frame is not chosen by a timing heuristic. It is the first `coordinator.Ready` row (FoundationDiagnostics.cs:79) plus one.
+- I replayed `idleWindow` over all six recorded `network.idle-poll/idle-host/frames.ndjson` runs (fcecaa85, 4b4a559a, 3f4a513f, 55778786, d1259758, cbc0cbb7). The excused gap is always the 315–327 ms gap into frame `ready+1`, and no other gap above 100 ms comes after it. All six recordings end before 2 s, so the function returns null on each and none can show a full pass.
+- Residual, by decision: the excused gap has no ceiling. A multi-second freeze landing exactly on that one gap would pass and appear only as `firstFrameMilliseconds` evidence. D-33 says the gap is "not judged", so this is a question (Q1), not a finding.
+
+### D-34 (75 s child limit)
+
+**Case scope.**
+- The set of cases with `childTimeoutMs: 75000` equals the set of Run 1 `CHILD_TIMEOUT` failures in `.local/runs/game-tests/40c5afc3-…/summary.json`. Both sets hold 20 cases and neither has an extra case.
+- They are 7 in group `rules` (ac-08.complete was already 75 000, and rules.godot-companion-negative went from 60 000 to 75 000), 12 in `graph` and `state.uncontrolled`. `runner.process.timeout` is a passing negative control and is rightly excluded.
+- Every other case keeps the 45 s default. The RunnerContractTests list pin asserts the complete `childTimeoutMs` set, and I executed it: it passes. `caseTimeout` rows show 45 s for `state.random-scope`, `R-67.negative` and `rules.godot-companion-positive`.
+- Staged cases skip `caseTimeout` (check.cjs:778), so the case value reaches staged children only through `stagedChildMs`.
+
+**Staged children.** `stagedChildMs` is a closed list of `ac-08.complete` and `rules.godot-companion-negative`. I enumerated every staged case in both catalogs:
+
+| Case | Child limit |
+| --- | --- |
+| ac-08.complete | 75 s (90 s for Windows repository-auth) |
+| rules.godot-companion-negative | 75 s |
+| R-50.positive | 45 s (90 s for Windows repository-auth) |
+| rules.exemptions | 45 s (90 s for Windows repository-auth) |
+| rules.godot-companion-positive | 45 s |
+| rules.godot-callsite-boundary | 45 s |
+| engine.generated-origin | 45 s (90 s for Windows origin-fixed) |
+| engine.generated-boundary | 45 s, although its case limit is 120 s |
+| core.permissions | 45 s (90 s for Windows foundation-origin-fixed) |
+
+The evidence supports the 75 s limit:
+- In the earlier verification run fe344382, ac-08's `repository-companion-cohort-2` took 44.9 s, and the progress ends after cohort-2. This fits Run 1's ac-08 timeout coming from that companion-cohort family.
+- In ded7a9d2, companion-negative's children took 35.6–58.4 s. Companion-positive's children took at most 35.5 s in fe344382, so keeping them at 45 s is consistent.
+
+**callerPlan 45 s pin.**
+- `spec.childMs !== stagedChildMs(item)` replaces the literal 45000. `overallMs` is `180000 + n·(childMs + 3000)`, and ac08-bindings derives the same formula from the catalog's `childMs`.
+- For rules.godot-companion-negative: 180 000 + 7 × 78 000 = 726 000. This matches the catalog.
+- The test isolation gap is repair2R-IN-01.
+
+### R-73 note (camp audio variant pick): confirmed presentation-only
+
+This note is for later reviewers. The pick fits R-73's intent ("controlled time/random choices fit game semantics and replay compatibility"), and it should not be re-flagged as an evasion of RANDOM_SCOPE. Evidence:
+- `FoundationCampAudio.Load` seeds once from `Time.GetTicksUsec()` (FoundationCampAudio.Player.cs:79). `Draw(seed, serial)` is a pure SplitMix64 finalizer (FoundationCampAudio.cs:96).
+- Its only consumer is `Pick` → `Chosen`/`Interface` → `Start`, which only selects `_streams[play.SampleId]` for a local `AudioStreamPlayer` (Player.cs:198–209, 290).
+- The class only reads `FoundationRunReadback`. FoundationRoot calls just `Observe`, `ObserveWork`, `Interface`, `Reset`, `Dispose` and `Played` (FoundationRoot.cs:27, 191, 204, 438–442, 486). Nothing feeds the coordinator, commands, Core state, snapshots or replay.
+- Even the diagnostic `Played` list records `eventId:kind:routeId`, not the sample id (Player.cs:295). So the random choice does not reach driver evidence either, and the replayed or authoritative state is unaffected.
+
+### Bindings
+
+- All three `--check` modes pass at 4fe10c1.
+- The sha256 values of engine-generated-spans.json (d35fd222…), FoundationDrawObserver.cs (14aaa2a9…), FoundationPresentation.cs (1ee1f785…), Phase07WorldCueTests.cs (2de93991…) and RunnerContractTests.cs (ae1ccf52…) equal their pins in required-cases.json.
+- The callers' `repositorySha256` (8b2facd5…) matches ac08-bindings `--check` in both catalogs.
+
+## Info
+
+### repair2R-IN-01: [P3] The D-34 "callerPlan rejects a mismatched childMs" proof does not isolate the childMs pin; deleting the pin leaves the test green
+
+- **File:** `src/godot-game/tests/verification/RunnerContractTests.cs:606-609` (the mismatch loop in `VerifyStagedChildLimits`), for `src/godot-game/tools/verification/check.cjs:335` (`spec.childMs !== stagedChildMs(item)`).
+- **Defect.** The test sets `r.callerStages.childMs` to the wrong value but leaves `overallMs` at the catalog's value. Then `spec.overallMs !== 180000 + n·(spec.childMs + 3000)` on the next line rejects with the same `CALLER_PLAN` diagnostic. The test therefore cannot tell the childMs pin from the overallMs pin. The doc comment (line 581) and 07-REVIEW.md both claim it proves that "callerPlan rejects a caller whose pinned childMs differs from its case's limit".
+- **Failure scenario (confirmed by mutation).** I ran the test's exact node script against a scratch copy of check.cjs with `|| spec.childMs !== stagedChildMs(item)` deleted. The script still printed success, so the mutant survives. With that pin gone, a catalog edit that sets a caller's `childMs` and `overallMs` consistently passes `callerPlan`. One example is companion-positive at 75 000/`overallMs` 180 000 + n·78 000. `ac08-bindings --check` also passes, because `deriveCallerStages` reads `childMs` from the same catalog. Yet `runProducerStages` still runs those children at `stagedChildMs` (45 s). The pinned plan then misstates the real child limit and widens the `CALLER_AGGREGATE_DEADLINE` budget, and no test reports it. This is the D-34 "and a test proves it" clause.
+- **Fix.** In the mismatch loop, set `overallMs` consistently so that only the childMs pin can reject. For example: `r.callerStages.childMs=ms;r.callerStages.overallMs=180000+r.callerStages.stages.length*(ms+3000);`. Keep the `e.diagnostic==='CALLER_PLAN'` predicate. `CALLER_PLAN` is checked before `CALLER_CATALOG_BINDING`, so the pin's own rejection is the one observed. Optionally, also assert `callerPlan(core.permissions).childMs===45000` from the gameplay-checks catalog, the one staged caller the test omits. I ran it, and it is 45 000 today.
+
+## Questions (not defect findings)
+
+1. **D-33 ceiling.** The excused gap into the first full frame is unbounded by design. Does the creator want a generous cap, for example ≤ 1 000 ms? With a cap, a future multi-second first-frame freeze would fail instead of appearing only as `firstFrameMilliseconds` evidence. Without a cap, the current code matches D-33.
+2. **D-33 placement stability.** All six recordings put the hitch at `ready+1`, and the hitch also follows a ~440 ms gap into the ready frame itself. If a later change moved the projection one frame later, the hitch would land on a judged gap and fail. That is the strict side, so I do not raise it as a defect, but it could look like a flake.
+
+## Checks actually run
+
+- `node src/godot-game/tools/verification/current-replay.cjs --check` → `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 f03bd65e…`.
+- `node src/godot-game/tools/verification/asset-bindings.cjs --check` → `PASS asset-bindings modules=423 valid=180`.
+- `node src/godot-game/tools/verification/ac08-bindings.cjs --check` → `PASS ac08-bindings 4fe10c1ae21d rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=8b2facd5…`.
+- Unit and driver tests:
+  - `node --test …/phase06-drivers.test.cjs` → 164/164.
+  - `phase07-drivers.test.cjs` → 166/166.
+  - `bindings.test.cjs` → 21/21.
+  - `lan-checks/*.test.cjs` → 20/20.
+- `node src/godot-game/tools/game-tests/check.cjs --list` → exit 0.
+- The node scripts embedded in RunnerContractTests ran directly, both passing:
+  - the `childTimeoutMs` list pin;
+  - `VerifyStagedChildLimits` → `STAGED_CHILD_LIMITS_VALIDATED`.
+- Mutation of `check.cjs:335` in a scratch copy: the test script still passes (repair2R-IN-01). The scratch copy is deleted.
+- Programmatic diff of the Run 1 `CHILD_TIMEOUT` set against the catalog's 75 000 set: 20 = 20, no difference.
+- Replay of `idleWindow` over the six recorded idle-poll frame logs.
+- sha256 of the five bound files against their pins.
+
+## Evidence limits
+
+- I did not build C# or run Tier-1 C# tests. Phase07WorldCueTests 24/24 and `runner.selection` come from 07-31-SUMMARY.md (ded7a9d2). I verified the new tests' expected values by hand.
+- I launched no game window, LAN, rendered or phase-end run. These claims have no live confirmation:
+  - D-33's pass on a real host;
+  - the tracer's `hostFrom` comparison;
+  - D-34's 75 s for `ac-08.complete` (not in ded7a9d2);
+  - the D-32 band against a real Label.
+- The human qualitative components (R-73 among them) stay Pending. The note above is AI evidence for that reviewer, not a pass. No merge is authorized.
+
+### Repair round 2 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, matching its one `repair2R-IN-` heading. The body above is verbatim.
+- Reviewed revision 4fe10c1ae21d5550fc212b9ea210b502e6bf5348, base c4e65b0d311277f5814ca80e8735812620da52ec, 12 files.
+- Adjudication copied into the repair round 1 table: repair1R-IN-01, repair1R-IN-02, repair1R-IN-03 and repair1R-IN-04 read "Accepted in round" repair-2. The reviewer's evidence limit on repair1R-IN-02 (the `hostFrom` comparison line runs only inside the process-level `tracer`, so only the next `network.tracer` run proves it) is recorded as an evidence limit, not a finding.
+- repair2R-IN-01 is fixed by the 07-31 executor (an AI agent, claude-opus-5-5) as the reviewer suggested. A fresh round (repair-3) adjudicates it; the executor writes no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair2R-IN-01 | P3 | Fixed | src/godot-game/tests/verification/RunnerContractTests.cs | 3bc6f3b (bindings a2978f5) | RunnerContractTests `VerifyStagedChildLimits` (case runner.selection): the mismatch loop also sets `overallMs` to 180000 + n·(wrong childMs + 3000), so only the childMs pin (check.cjs:335) can return `CALLER_PLAN`. Mutation: with `\|\| spec.childMs !== stagedChildMs(item)` deleted from check.cjs, the test's script fails (the clone reaches `CALLER_CATALOG_BINDING`); with the pin restored it prints `STAGED_CHILD_LIMITS_VALIDATED` | pending (repair-3) |
+
+Notes on the dispositions:
+
+- **repair2R-IN-01, optional `core.permissions` assertion not added.** An extra `callerPlan` call for `core.permissions` hashes the caller repository once more (about 0.8 s on this machine). With it the script took 4.8 s and the test failed at the 5 s `ProofProtocol.Node` limit (runner.selection, verification run e4375c66-3e07-4488-9129-e730003edd63). Without it the script takes about 4.0 s. `core.permissions` keeps its 45 s child limit through `stagedChildMs`, which is a closed list of two cases, and `ac08-bindings --check` re-derives its caller plan.
+- **R-73 note (camp audio variant pick).** Recorded as the reviewer wrote it: the pick is presentation-only and should not be re-flagged as an evasion of RANDOM_SCOPE. This is AI evidence for the human qualitative reviewer, not a pass; R-73 stays Pending.
+- **Question 1 (D-33 ceiling).** Recorded as a question, not a finding. The current code has no cap on the excused gap into the first full frame, which matches D-33 ("not judged"). Whether to add a generous cap (for example ≤ 1 000 ms) is the creator's decision; no code changed.
+- **Question 2 (D-33 placement stability).** Recorded as a question, not a finding. A later hitch on a judged gap fails, which is the strict side; no code changed.
+
+### Repair round 3 request
+
+- Previous revision: 4fe10c1ae21d5550fc212b9ea210b502e6bf5348 (repair-2). Scope: the paths changed in 4fe10c1..HEAD without .planning/ paths, 3 paths, one lane R (src/godot-game/tests/verification/RunnerContractTests.cs, src/godot-game/tools/gameplay-checks/required-cases.json, src/godot-game/tools/verification/required-cases.json).
+- Fix: 3bc6f3b (repair2R-IN-01). Bindings: a2978f5 (`ac08-bindings --write`: rows 711, callers 6, repositorySha256 ec08cbfe1e3f).
+- Checks at a2978f5: `current-replay --check` PASS (sourceInputsSha256 f03bd65e70d3, unchanged); `asset-bindings --check` PASS modules=423 valid=180; `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6; `check.cjs --cases runner.phase-required,runner.selection` 15417059-54ca-489b-b5d3-eaf2dc86fc16 PASS 2/2; `node --test` bindings 21/21, phase06-drivers 164/164, phase07-drivers 166/166, lan-checks 20/20; `game-tests/check.cjs --list` exit 0. No game window, rendered, LAN or phase-end run.
+- Awaiting adjudication (lane R): repair2R-IN-01.
+- Request file: .local/temp/phase07-review/repair-3/request.json (ignored), revision = the commit that records this request.
