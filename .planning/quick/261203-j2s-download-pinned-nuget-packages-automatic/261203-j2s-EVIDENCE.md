@@ -164,3 +164,83 @@ Paths are relative to the worktree root. `<shared>` is the main checkout's `.loc
 - `session-path.test.cjs` was not changed; its `repository()` copy list did not need the new files.
 - The docs group was not run in this task; Task 3's docs run covers the new setup.md paragraph and its links to `hook.sh` and `node-path.ps1`.
 - Scratch under `.local/temp/j2s-notes/` (`cmp/`, `empty-root/`, `t2-run.log`, `t2-verify.log`) is ignored and left for Task 3's cleanup with the other notes.
+
+## Task 3
+
+### Starting state (2026-12-03)
+
+- Branch feature/261203-j2s-nuget-auto-restore at 869d57c (`docs(quick-261203-j2s): record task 2 evidence`). Precondition met: both evidence commits present; tracked tree clean for src, docs, README.md, .claude, .codex, .github; `$NUGET_PACKAGES` after `--print-env` = `<shared>/nuget/global-packages`, whose `godot.sourcegenerators/4.7.2/godot.sourcegenerators.4.7.2.nupkg` has SHA-256 d6f51b66fa17550bcfcbc38aae340e71f1c7298b24236df0935e4edcd67454be.
+- Free space at start: C: 12G, D: 49G (df -h).
+
+### Commits
+
+- `8bc5453` feat(quick-261203-j2s): retarget generator provenance to the nuget.org nupkg and document the packages folder (steps 2-6)
+- `26bb012` build(quick-261203-j2s): rebind the asset catalog to the feed-free export modules (step 7, asset-bindings --write)
+- `5f797ef` build(quick-261203-j2s): rebind ac-08 source sets and add the hook launcher files (step 7, ac08-bindings --write round 1)
+- `8cfdcf3` fix(quick-261203-j2s): build the guard's user and home folder fixtures from fragments (deviation 1)
+- `edb433d` fix(quick-261203-j2s): recompute the register baseline hashes after the provenance retarget (deviation 2)
+- `7b8c52d` build(quick-261203-j2s): rebind ac-08 source sets after the baseline hash update (ac08-bindings --write after deviation 2)
+
+### Step 2: provenance retarget
+
+- One scratch script did exact raw-text replacement in the five registers: 501 `package` values `.phase1/feed/Godot.SourceGenerators.4.7.2.nupkg` became `.phase1/packages/godot.sourcegenerators/4.7.2/godot.sourcegenerators.4.7.2.nupkg`; 504 archive generator hashes `ce2beb0b75bf…` became d6f51b66…54be (spans 449, callsite 47, layout 5, syntax 2, engine-adaptations 1).
+- Before writing, sha256 of `JSON.stringify(observations)` reproduced every recorded `observationsSha256`. Recomputed after the replacement, identical in both producer registries and equal to the plan's values: inspection03-08035ba `269b35849296…` → 14904963247c16e0f21d006ddcc47e65cb71423547ca47995873b72ea7336132; inspection26-lifecycle `ae4e2c92aa34…` → 3f4b09774dd7cfa8293d946e63cd8dc2ba25c88737b96888ba39d93494963b2c; inspection23-final-5943a86f6eb2 `c7bb484774af…` → 03517d89de63974e193fb403c9c39fc2553b2b33425a9d80632dfcbfc9eaeb14. Each old value was also replaced once in `src/godot-game/tools/verification/required-cases.json`. `observationInventorySha256` (3f118fc3…) is unchanged.
+- C# constants (step 3): EngineGeneratedTests.cs (two package expectations, `ObservationHash`), ExemptionValidator.cs (engine package identity in the origin check and ValidateOriginCells, packageSha256 cell, the inspection23 and inspection26 constants), PinEdgeTests.cs (`project/NuGet.config actual declarations`).
+- `docs/code/provenance/`, `.planning/phases/` and existing `.planning/quick/` files untouched (history gate below).
+
+### Step 5: register file rebind
+
+- Old (HEAD) → new sha256, replaced in the verification catalog (the gameplay catalog held none): spans b0c4055a… → 52b295fc89bb52d704f154753f751a153ebb242ea68dd1f4bceee00cb3aa1174 (3 occurrences), callsite a2bd4104… → 4e5b07f68ff974aa008f362f4a531a2a9b2e203585062ad57219e7043c8e260c (4), layout 86e8a8fe… → bd7b23cd053e7799fd6e078803e32db43c256d18cad97c9a77f21852ad33d1e0 (1), engine-adaptations 7fbc633b… → 3270840b69600c6c5e484bed838a385b7d102e457e3b98952c3131ebd06eb545 (1). The syntax register (c8439845… → 762505e2…) is unbound.
+
+### Step 6: docs and CI
+
+- `.github/workflows/basic-checks.yml` caches `.local/nuget/global-packages`.
+- `docs/workflow/setup.md`: per-checkout list without the feed; isolation paragraph names `.local/nuget/global-packages/` and the native-only engine archive; tool/locked-restore paragraph says nothing is prepared before restore; migration step 3 says the legacy feed and package cache are deleted; new `## NuGet packages` section (globalPackagesFolder, cleared fallbacks, nuget.org only, `%USERPROFILE%\.nuget\packages` untouched, the NUGET_PACKAGES override and editor scratch caveat, integrity, retired folders, NU1403 recovery). Task 2's agent-sessions paragraph is unchanged.
+- verification.md, cleanup.md (keep row and linked-worktree paragraph), repository-layout.md (`nuget/` row, historical rows), src/godot-game/README.md (NuGet.config row) and README.md (line 33) updated. Retired-feed wording gate: 0 lines (baseline 9).
+
+### Step 7: bindings
+
+- `asset-bindings.cjs --check` was stale after Task 1 (`export-layout.cjs` and `check.cjs` moduleSha256, `SUPPORT_CASE_BINDING export.layout`); `--write` cascaded into the asset catalog, delivery.json and pack-index.json (`PASS asset-bindings modules=423 valid=180`), committed as 26bb012.
+- `ac08-bindings.cjs --write` round 1 (5f797ef): six C# test source hashes, `sourceSetSha256`, three new `outside-validator` rows (`node-setup/hook.sh`, `hook.test.cjs`, `node-path.ps1`, sha256 null like the other node-setup rows), caller `repositorySha256` 4db3e177… → 1b6da694… (five verification and one gameplay row). `--check` passed after one round. After deviation 2, round 2 (7b8c52d) rebound the five changed C# tests (`repositorySha256` → 2ddaa0b1299fbb72aa2b59d164543fc70416168a45ae63bb99b25027f76d2ce4); `--check` passed again. Two rounds in total, within the limit of three.
+
+### Deviations
+
+1. [Rule 1] Verify attempt 1 (revision 5f797ef) stopped at the diff-scoped machine-path gate. Task 2's `src/godot-game/tools/node-setup/hook.test.cjs` held two guard fixtures with literal user and home folder text (`/Users/u/.cache/codex-runtimes/...` inside `drive(...)`, `/home/u/.nvm/...`). Commit 8cfdcf3 builds them with a `userFolder(folder, rest)` fragment helper, like the existing `drive()` helper. hook.test.cjs 9/9 pass; the gate finds 0 lines.
+2. [Rule 1, plan gap] Verify attempt 2 (revision 8cfdcf3, 14:15:33Z-14:25:49Z) passed every gate up to check.cjs, docs 36/36 and pins 27/27, but the 33 cases gave `FAIL 23/33` with ten failures: ac-08.complete, edge.rule-03.adjacency, R-50.positive, rules.generated-callsite-origin, rules.suppression-duplicate, rules.godot-companion-positive and -negative, rules.exemptions, engine.generated-origin and engine.generated-boundary. Cause: the C# tests also pin `CanonicalHash` of fixed register rows, which hold the retargeted package identity; the plan did not list them. A node recomputation (compact JSON) reproduces all four old values at origin/dev; the new values equal the actual values the failing assertions printed. Commit edb433d updates them in EngineGeneratedTests.cs, ExemptionTests.cs, ExemptionValidator.cs, GeneratedCallSiteAdapterTests.cs and GodotCallSiteAdapterTests.cs:
+   - engine-adaptations `local`: 392edce1377f… → 5f72531bb3fcf67774a9612502feecefb96b45aef194b854a9e125e74bde146a
+   - generated-layout `members`: 7a761b178f59… → c97ce48c1c197cedc1fb176b810fd72b9b9ac5b3da5b9ab4e10df0848107344b
+   - generated-callsite first 18 `local` rows: 1900d6a9acc3… → c5ddb21a867794cc870301762abd57c9d6e81237570003bfc7c2eef98b3ff989
+   - engine-generated-spans first 220 `local` rows: 980c2a80d56f… → 6e5bc2ddd50044ee31cdd5e89614a8587bb2f03a4915db33f871036ed242fce4
+
+### Timeouts under concurrent load (no code change)
+
+- At revision 7b8c52d, a probe of the 33 cases alone (from 14:27Z, about 26 minutes) gave `FAIL 31/33` (summary nonce 17ec77f6-f251-44ab-805e-a32b24e62e72): CHILD_TIMEOUT in the last bounded stage of ac-08.complete (repository-companion-cohort-4, deadline 75000 ms) and rules.godot-companion-negative (companion-negative-calls-4, 60000 ms), after every earlier stage of both had passed. The two alone: `PASS 2/2` (5a079f71-cee5-43b6-b4bd-ee80c36b5850).
+- Verify attempt 3 (revision 7b8c52d, 15:22:38Z-16:14:24Z) passed every gate up to check.cjs, docs `PASS 36/36` (6a573f49-fbaf-4dd7-b637-1aa1601231fd) and pins `PASS 27/27` (3731df47-dd4b-4ff7-ace9-1039759b19ff); the 33 cases gave `FAIL 29/33` (1272a828-b8b4-443a-805e-d7f9188129fc), four CHILD_TIMEOUT (ac-08.complete, rules.generated-syntax-boundary, rules.godot-companion-negative, engine.generated-boundary) and no assertion failure. During this run the Phase 7 worktree ran its own phase-end `game-tests/check.cjs --failed` and a `verification/check.cjs --cases ac-08.complete,...` run on the same machine. The four alone during that load (16:14:54Z-16:35:37Z): `FAIL 1/4` (a76aa880-db7e-4dd8-baa1-c3e61a2a9005), three timeouts. The Phase 7 runs had ended by 16:35Z.
+
+### Verify command, final run (revision 7b8c52d): pass
+
+- Command: the Task 3 `<automated>` command, verbatim, with each captured check.cjs output also printed. Tested revision `7b8c52dec48eb1ced6f36d67260cf9f7b42a72ff`, 16:35:46Z-17:22:26Z, no Phase 7 check run active. Exit status 0.
+- Free space before: D: 58.0 GiB, C: 11.2 GiB (cleanup dry run before attempt 3; nothing heavy ran in between apart from attempt 3 and the four-case rerun).
+- Gates: retired identity, archive hash and old observation hashes in docs/code (provenance excluded) and src: 0 files (baseline 9). Packages-folder identity in docs/code: 501 (baseline 0). Retired-feed docs wording: 0. `global-packages` and `NUGET_PACKAGES` in setup.md: present. Machine paths in non-planning lines added since origin/dev: 0. Tracked tree clean.
+- `PASS ac08-bindings 7b8c52dec48e rows=615 checked=301 sourceStages=19 callers=6 repositorySha256=2ddaa0b1299fbb72aa2b59d164543fc70416168a45ae63bb99b25027f76d2ce4`
+- `PASS asset-bindings modules=423 valid=180`
+- `PASS current-replay 57 historical, 23 changed, 22 added; sourceInputsSha256 7df4e2f00b2a9d7cf5eddf190b82c6a634e197ba865a97c47cc20ff278f6fec6`
+- `node --test` bindings.test.cjs, workspace-paths.test.cjs, hook.test.cjs: tests 47, pass 47, fail 0.
+- Rebind gates: `PASS ac08 current, callers=6 staged=9 registries=4`, `PASS assets modules=423 base=423 check passed`, `PASS history 560 records unchanged`.
+- `check.cjs --group docs`: `PASS 36/36 selected obligations`, summary nonce 7b866544-1a5c-4627-90fd-2c948934344e.
+- `check.cjs --group pins`: `PASS 27/27 selected obligations`, nonce f02d4a9f-8429-4aed-b3da-c8b03351c6a8.
+- `check.cjs --cases` (the 33 exemption, generated-adapter and engine-generated cases): `PASS 33/33 selected obligations`, nonce 787edef5-2dc8-4053-b024-ce4e247d2e69.
+- User PATH entries naming `kz-261203-j2s`: 0.
+- Free space after: D: 40.5 GiB, C: 11.2 GiB (cleanup dry run).
+
+### Shared folders after the checks
+
+- Shared `nuget/packages`: dir mtime 2026-11-23 17:08:54.517794400 +0100, newest file 2026-11-23 17:08:54.5488008, 1904 files; identical to the Task 1 "before" values.
+- Shared `nuget/feed`: dir mtime 2026-11-13 18:02:56.373352400 +0100, newest file 2026-08-17 03:57:16, 4 files; identical to the Task 1 "before" values.
+- Shared `nuget/global-packages`: 42 package folders.
+
+### Cleanup
+
+- `dotnet build-server shutdown` in the `--print-env` shell: MSBuild server and VB/C# compiler server shut down; no dotnet process was left running.
+- Deleted with `workspace-cleanup.cjs --apply --path`: `.local/temp/editor-proof` (621 MB, both Task 1 proof runs; their results are in the Task 1 section) and `.local/temp/j2s-retarget` (the retarget, docs-edit and canonical-hash scripts). Free space after: D: 41.1 GiB, C: 11.2 GiB. `.local/temp/j2s-notes` is deleted after this section is committed. Other `.local/temp` and `.local/runs` content is test-run output left for task-end cleanup.
+- User PATH: 0 entries under this worktree.
