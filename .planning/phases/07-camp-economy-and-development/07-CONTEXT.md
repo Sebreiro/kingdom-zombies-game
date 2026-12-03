@@ -99,6 +99,8 @@ Research and planning can choose exact panel dimensions, responsive layout and s
 
 - **D-31 (creator, 2026-12-02; 07-29 round 1, lane C1 question 2):** A completed repair plays the same completion sound as other finished paid work. No change.
 
+- **D-32 (creator, 2026-12-03; 07-31 Run 1, F14 to F17):** The equipment-slot labels' rects (for example `Right hand`, 88 × 235 inside a 60 px slot) are a driver issue, not a product issue. The action-row coverage check judges each control's drawn or clipped extent, including scroll-container clipping of the roster rows, instead of its full rect. It stays strict: a control that really draws over the action row still fails, and a test proves it.
+
 ## Canonical References
 
 Read the applicable references before planning or implementing. These are complete repository-relative paths.
