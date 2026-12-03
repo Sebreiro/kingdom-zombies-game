@@ -105,6 +105,8 @@ Research and planning can choose exact panel dimensions, responsive layout and s
 
 - **D-34 (creator, 2026-12-03; 07-31 Run 1, F29, F30 and `state.uncontrolled`):** The compile proofs that hit the 45 s child limit in Run 1 get a per-case `childTimeoutMs` of 75 000 (about 1.5 × the measured 49.4–49.5 s on an idle machine). This covers every `CHILD_TIMEOUT` case of `verification.rules` (F29), of `verification.graph` (F30) and `state.uncontrolled`, and nothing else; the 45 s default stays for every other case. Staged children follow the same rule: the two staged cases among them (`ac-08.complete`, `rules.godot-companion-negative`) run each child at the case's 75 000, `callerPlan` pins a caller's `childMs` to that value instead of a fixed 45 000, and a caller's `overallMs` follows its `childMs`. Every other staged case keeps 45 s children, and a test proves it.
 
+- **D-35 (creator, 2026-12-03; 07-31 Run 2, F43):** `gameplay-checks.core.permissions` gets a per-case child limit of 75 000 ms, the same treatment as D-34: its stage `foundation-boundary-reproduction-changed` took 45.25 s against the 45 s limit. Each of its staged children runs at 75 s (its Windows fixed-replay stage `foundation-origin-fixed` stays at 90 s), `callerPlan` pins its `callerStages.childMs` to 75 000, and its `overallMs` follows that `childMs`. Every case not covered by D-34 or D-35 keeps 45 s, and the proof that pinned `core.permissions` at 45 s now pins it at 75 s and the rest at 45 s.
+
 ## Canonical References
 
 Read the applicable references before planning or implementing. These are complete repository-relative paths.
