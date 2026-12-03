@@ -2,9 +2,10 @@
 
 // Phase 7 rendered LAN scenarios (07-28): a host and one guest on the development PC, two owned 1280x720 windows on
 // one loopback port (06-CONTEXT D-49). Each case has a planned `.four-player` variant run with a host and three
-// guests, owned by Phase 10 (07-CONTEXT D-27: four-player testing is Phase 10) and never selected in Phase 7. Only the focused peer moves (FoundationInput.WorldAllowed), contested
-// clicks come from the same resting draws and are judged by the Phase 6 resting-draw rule, and cross-peer waits
-// assert no delivery latency (B-14).
+// guests, owned by Phase 10 (07-CONTEXT D-27: four-player testing is Phase 10) and never selected in Phase 7. Only
+// the focused peer moves (FoundationInput.WorldAllowed). Contested clicks are made peer by peer: each peer is focused,
+// its own resting draw is read and its click follows, so the second peer's resting draw comes after the first peer's
+// click; each is judged by the Phase 6 resting-draw rule. Cross-peer waits assert no delivery latency (B-14).
 
 const assert = require('node:assert/strict');
 const run = require('./phase06-rendered.cjs');
@@ -144,7 +145,7 @@ async function turn(state, peer, action) {
 const hostSteps = (state, host, peer, predicate, label, limitMs = 300_000) => camp7.waitCamp(state, peer, predicate,
   label, {host, limitMs});
 
-// Two contested clicks, one per peer in order, with no wait between them but each peer's focus (D-49 turn-taking:
+// Two contested clicks, one per peer in order, one focus round trip apart (D-49 turn-taking:
 // the input driver refuses a click on a window that is not in the foreground, 07-31 Run 3 F49 DRIVER_MOUSE_FOCUS).
 // Each click follows that peer's resting draw, read after its focus, and whether its control was enabled there
 // decides a sent request (the Phase 6 resting-draw rule). Returns each peer's resting draw and that decision.
@@ -312,8 +313,8 @@ async function sales(state, id) {
   assert.equal(state.input.records.filter(entry => entry.pid === other.pid).length, otherInputs,
     'the clamp needs no input on the other peer');
   const convergences = [await converge(state, 'first sale')];
-  // Both bring the quantity to the stock (the clamped peer is already there); the two Sell clicks come from the same
-  // resting draws.
+  // Both bring the quantity to the stock (the clamped peer is already there); the two Sell clicks follow in turn, each
+  // from its own peer's resting draw read after that peer's focus (and, for the second, after the first click).
   for (const peer of [one, other]) await atStock(peer);
   const before = Object.fromEntries(state.peers.map(peer => [peer.role, header(run.last(peer).input)?.Foods
     ?.find(entry => entry.DefinitionId === food)?.Stock]));
