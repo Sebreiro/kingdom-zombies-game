@@ -679,6 +679,28 @@ public sealed class Phase07WorldCueTests
         Audio.Variant(route: confirm, previous: confirm.Variants[0], draw: 5).ShouldBe(expected: confirm.Variants[0]);
     }
 
+    /// <summary>
+    /// The presentation-only draw (R-73: no System.Random outside Core's ReplayRandom) is a pure function of the
+    /// player seed and pick serial, nonnegative, and spreads a two-variant route's first picks evenly.
+    /// </summary>
+    [Fact]
+    public void CueAudio_PresentationDraw_SpreadsWithoutRandom()
+    {
+        Audio.Draw(seed: 7, serial: 3).ShouldBe(expected: Audio.Draw(seed: 7, serial: 3));
+        Audio.Draw(seed: 7, serial: 3).ShouldNotBe(expected: Audio.Draw(seed: 7, serial: 4));
+        Audio.Draw(seed: 7, serial: 3).ShouldNotBe(expected: Audio.Draw(seed: 8, serial: 3));
+        int[] odd = [0, 0];
+        for (long serial = 0; serial < 2000; serial++)
+        {
+            int draw = Audio.Draw(seed: int.MaxValue, serial: serial);
+            draw.ShouldBeGreaterThanOrEqualTo(expected: 0);
+            odd[draw % 2]++;
+        }
+
+        odd.ShouldAllBe(elementPredicate: count => count > 900);
+        Source(name: "FoundationCampAudio.Player.cs").ShouldNotContain(expected: "Random(");
+    }
+
     /// <summary>The camp window raises AU-25 and AU-26 requests, and ButtonAt connects press and mouse entry.</summary>
     [Fact]
     public void CueSource_WindowHooks_RouteInterfaceSounds()

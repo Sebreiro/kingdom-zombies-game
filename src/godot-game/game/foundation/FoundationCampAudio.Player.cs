@@ -155,13 +155,14 @@ internal sealed partial class FoundationCampAudio : IDisposable
     private readonly Dictionary<string, AudioStreamWav> _streams;
     private readonly Ledger _ledger;
     private readonly Progress _progress;
-    private readonly Random _random;
+    private readonly int _seed;
     private readonly Dictionary<string, string> _lastVariant = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, long> _interfaceAt = new(comparer: StringComparer.Ordinal);
     private readonly List<Active> _active = [];
     private readonly List<string> _played = [];
     private Node? _container;
     private long _serial;
+    private long _draws;
 
     private FoundationCampAudio(MainThreadGateway gateway, Catalog catalog, Dictionary<string, AudioStreamWav> streams,
             int seed)
@@ -171,7 +172,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
         _streams = streams;
         _ledger = new Ledger(routes: catalog.Routes);
         _progress = new Progress(routes: catalog.Routes);
-        _random = new Random(Seed: seed);
+        _seed = seed;
     }
 
     /// <summary>Finds the one pack sample of every variant of every 07-25 trigger route.</summary>
@@ -199,12 +200,12 @@ internal sealed partial class FoundationCampAudio : IDisposable
                 sampleId: Pick(routeId: play.RouteId, units: 0), priority: play.Priority) : play;
     }
 
-    /// <summary>Picks a route's sample with the presentation-only random stream; it never touches host state.</summary>
+    /// <summary>Picks a route's sample with the presentation-only <see cref="Draw"/>, never host state.</summary>
     private string Pick(string routeId, int units)
     {
         _ = units;
         string sample = Variant(route: _catalog.Routes[routeId], previous: _lastVariant.GetValueOrDefault(key: routeId),
-                draw: _random.Next());
+                draw: Draw(seed: _seed, serial: _draws++));
         _lastVariant[routeId] = sample;
         return sample;
     }

@@ -88,6 +88,19 @@ internal sealed partial class FoundationCampAudio
                 ? route.Variants[(index + 1) % count] : route.Variants[index];
     }
 
+    /// <summary>
+    /// Draws the presentation-only variant choice for the <paramref name="serial"/>-th pick of a player seeded with
+    /// <paramref name="seed"/>: the SplitMix64 finalizer of their combination, so successive picks spread uniformly
+    /// without a System.Random stream (Core's ReplayRandom owns the only one, R-73). It never touches host state.
+    /// </summary>
+    internal static int Draw(int seed, long serial)
+    {
+        ulong mixed = unchecked(((ulong)(uint)seed << 32) ^ (ulong)serial) + 0x9E3779B97F4A7C15UL;
+        mixed = unchecked((mixed ^ (mixed >> 30)) * 0xBF58476D1CE4E5B9UL);
+        mixed = unchecked((mixed ^ (mixed >> 27)) * 0x94D049BB133111EBUL);
+        return (int)((mixed ^ (mixed >> 31)) & int.MaxValue);
+    }
+
     /// <summary>Binds a committed camp event kind to its one-route cue key, or returns null.</summary>
     internal static string? EventCue(string eventKind)
     {
