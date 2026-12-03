@@ -795,7 +795,7 @@ internal sealed class FoundationCampCueState
             return _rects.TryGetValue(key: (pack, key), value: out Rect rect) ? rect : null;
         }
 
-        /// <summary>Gets a pack's atlas resource path (res://), or null when the pack was not parsed.</summary>
+        /// <summary>Gets a pack's atlas resource path (a res:// path), or null when the pack was not parsed.</summary>
         internal string? Atlas(string pack)
         {
             return _atlases.GetValueOrDefault(key: pack);
