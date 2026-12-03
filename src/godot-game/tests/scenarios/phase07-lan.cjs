@@ -43,8 +43,6 @@ function campPrivacy(rows) {
   return rows.length;
 }
 
-// Finds the one accepted click of a contest, or fails with CAMP_CONTEST before any loser is derived (07-29
-// 1E-IN-06: no accepted click once read clicks[2] and threw a TypeError with the wrong diagnosis).
 // The site hint a guest's world help must show (UA-6, 07-31 Run 2 F42): with every panel closed it names the nearest
 // site in reach, which is the first of the hint draw's Reach and the site E opened first (`seen`, from openSite); its
 // text uses the title that site's panel drew. Anything else fails with CAMP_HINT.
@@ -57,6 +55,8 @@ function guestSiteHint(hintDraw, seen) {
   return run.copy('camp.hint.site', {site: seen.title});
 }
 
+// Finds the one accepted click of a contest, or fails with CAMP_CONTEST before any loser is derived (07-29
+// 1E-IN-06: no accepted click once read clicks[2] and threw a TypeError with the wrong diagnosis).
 function winnerIndexOf(statuses) {
   const winners = statuses.filter(status => status === 'Accepted').length;
   if (winners !== 1) throw new Error('CAMP_CONTEST ' + winners + ' winners');
