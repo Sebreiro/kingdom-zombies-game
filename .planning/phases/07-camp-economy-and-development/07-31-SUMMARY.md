@@ -330,6 +330,40 @@ Creator decisions D-35 (F43) and D-36 (F38: a driver artifact, option B) are in 
 - Desktop: the maximized Claude window was minimized at 20:02:26Z; no other window covered the slots. MSI Afterburner and RTSS draw an OSD into the game frames (user applications, not stopped).
 - No source change in this step; the executor stopped for the repair round 3 hand-off (orchestrator direction: any source change goes through a fresh executor and review).
 
+## Phase-end Task 2 (2026-12-03): repair round 3, awaiting the repair-9 review
+
+Repair round 3 repairs the seven Run 3 failures (F44–F50), all in the test drivers; no game, content or binding input changed. Causes, proofs and fix commits per F are in 07-RENDERED-EVIDENCE.md "Repair round 3". No game window, rendered, LAN or phase-end run in this round.
+
+| Commit | Subject | Test (phase07-drivers) |
+| --- | --- | --- |
+| 7d90c86 | fix: horizontal track click stays in the visible bar and reports its geometry (F44, shared `asset-pipeline/scenarios.cjs`) | ClickPoint_HorizontalTrack_StaysInsideTheVisibleBar |
+| a529199 | fix: `contested` focuses each peer before its click (F49) | Contested_EachPeerFocusedBeforeItsClick |
+| eba4c1a | fix: solo driver repairs F45, F46, F47, F48, F50 | FillBag_EmptyEquippedBag_GetsTheCarriedItem, SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst, RouteSpaced_HeaderClick_WaitsTheRouteCooldown, AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus, QuickWithdraw_PendingRequest_NotDeniedAndNotPressed |
+| f987037 | docs: 07-SCENARIOS row 1 drags the berries into an empty bag (F45) | — |
+
+- F47 is driver timing, proven from code and Run 3's frame clocks (gap 25–54 ms against the authored 40 ms `ui.action.confirm` cooldown; no player clicks a second, different button that fast), so no decision checkpoint. Header clicks now wait a route cooldown after the newest draw, and the spacing is recorded with the click's plays.
+- F50's deeper cause: `quickWithdraw` took the guest's unrelated `workspace` receipt (sequence 6) for a denied withdrawal; it now judges only `quick` receipts, and `dragItem` waits for no pending-request text before pressing.
+- F44 stays a strong lead, not proven (the bar rect was never recorded); the error now reports it. The fix changes only a horizontal track that a clip cuts; every other `clickControl` call (phase5-hub, phase06 and phase07 inspection drivers) keeps its point, as the test shows over 1 000+ shapes.
+
+### Checks at f987037
+
+- Three `--check` modes PASS, no rebinding (`ac08-bindings f987037955bd rows=711 checked=393 … repositorySha256=4310478091d6…`, `current-replay … f03bd65e70d3`, `asset-bindings modules=423 valid=180`).
+- `check.cjs --case basic.strict-build,basic.pure` PASS 2/2 (`e5ba746f-0669-4cfd-8e35-765919a1e410`).
+- Affected window-free groups: `phase07.headless` PASS 15/15 (`c788d0e0-…`), `phase07.headless.lan` PASS 3/3 (`7113d78f-…`), `phase06.headless` PASS 6/6 (`db56a00e-…`); their `imported-game` payloads were deleted with `workspace-cleanup.cjs`.
+- `node --test`: phase07-drivers 244/244, phase06-drivers 164/164, asset-pipeline 11/11, bindings and game-tests catalog/runner/basic 77/77, lan-checks 20/20.
+
+### Deviations
+
+1. **[Rule 1] F50 root cause.** Beyond the requested pending wait, `quickWithdraw`'s denial predicate now requires a `quick` receipt; without it the guest would still equip a bag after a slow but successful withdrawal.
+2. **[Rule 2] 07-SCENARIOS row 1** names the bag drag (F45).
+3. **Existing 07-31 tests updated.** `SelectTab_ActiveTab_NotClickedAgain` and `DragItem_WaitsForPressAndBegunDrag` now expect the cooldown and pending waits before the click and press; their claims are unchanged.
+4. **Commit split.** The test file's per-F blocks were staged per commit with `git update-index --cacheinfo`, so 7d90c86 and a529199 each carry only their own test.
+
+### Hand-offs
+
+- Next: the repair-9 review of 5e29d9c..HEAD (request `.local/temp/phase07-review/repair-9/request.json`), then the focused attempt against Run 1's report and the fresh full `--phase-end`.
+- A repeat F44 failure now records the bar's rect and visible part, which would prove or refute the lead.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
