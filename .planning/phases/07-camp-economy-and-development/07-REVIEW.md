@@ -2,13 +2,19 @@
 phase: 07-camp-economy-and-development
 status: clean
 depth: deep
-revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
+revision: 800bbc26692ea7653bb60a5117ddce4e4823cd6c
+previous_revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewed: 2026-12-02T17:59:47Z
 reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
-rounds: 5
-files_reviewed: 167
+rounds: 10
+repair_rounds: 5
+repair_range: 58d9439863dee3390026f88652034377e588a107..800bbc26692ea7653bb60a5117ddce4e4823cd6c
+repair_reviewed: 2026-12-03
+files_reviewed: 185
 files_reviewed_list:
+  - docs/code/engine-generated-spans.json
+  - docs/content/fields.md
   - src/godot-game/core/FoundationSession.cs
   - src/godot-game/core/FoundationSnapshot.cs
   - src/godot-game/core/KingdomZombies.Core.csproj
@@ -58,10 +64,17 @@ files_reviewed_list:
   - src/godot-game/core/RunSnapshotDocument.cs
   - src/godot-game/core/RunStash.cs
   - src/godot-game/core/RunWorld.cs
+  - src/godot-game/game/content/fixtures/crowds.json
   - src/godot-game/game/content/pack-index.json
   - src/godot-game/game/content/packs/compatibility.json
   - src/godot-game/game/content/packs/delivery.json
+  - src/godot-game/game/content/packs/player-identities.json
   - src/godot-game/game/content/packs/text-data.json
+  - src/godot-game/game/content/packs/ui-camp.json
+  - src/godot-game/game/content/packs/ui-identity.json
+  - src/godot-game/game/content/packs/ui-inventory.json
+  - src/godot-game/game/content/packs/ui-legacy-stash.json
+  - src/godot-game/game/content/packs/ui-map-warnings.json
   - src/godot-game/game/content/text/en.json
   - src/godot-game/game/content/text/expanded.json
   - src/godot-game/game/foundation/Foundation.tscn
@@ -100,6 +113,7 @@ files_reviewed_list:
   - src/godot-game/game/foundation/FoundationInventoryWorkspace.cs
   - src/godot-game/game/foundation/FoundationNativeRegression.cs
   - src/godot-game/game/foundation/FoundationPeerBinding.cs
+  - src/godot-game/game/foundation/FoundationPresentation.cs
   - src/godot-game/game/foundation/FoundationProtocol.cs
   - src/godot-game/game/foundation/FoundationPublicWorld.cs
   - src/godot-game/game/foundation/FoundationRoot.cs
@@ -168,14 +182,22 @@ files_reviewed_list:
   - src/godot-game/tests/verification/Phase07WorkerTests.cs
   - src/godot-game/tests/verification/Phase07WorldCueTests.cs
   - src/godot-game/tests/verification/Phase07WorldTests.cs
+  - src/godot-game/tests/verification/RunnerContractTests.cs
   - src/godot-game/tools/asset-pipeline/cases/text-data.cjs
+  - src/godot-game/tools/asset-pipeline/content.cjs
   - src/godot-game/tools/asset-pipeline/required-cases.json
   - src/godot-game/tools/game-tests/catalog.cjs
   - src/godot-game/tools/game-tests/catalog.json
   - src/godot-game/tools/game-tests/catalog.test.cjs
   - src/godot-game/tools/game-tests/headless.cjs
   - src/godot-game/tools/gameplay-checks/rendered.cjs
+  - src/godot-game/tools/gameplay-checks/required-cases.json
   - src/godot-game/tools/lan-checks/evidence.cjs
+  - src/godot-game/tools/lan-checks/network.cjs
+  - src/godot-game/tools/verification/ac08-bindings.cjs
+  - src/godot-game/tools/verification/bindings.test.cjs
+  - src/godot-game/tools/verification/check.cjs
+  - src/godot-game/tools/verification/required-cases.json
 findings:
   critical: 0
   warning: 0
@@ -188,6 +210,13 @@ findings_all_rounds:
   p3: 38
   total: 49
   gate_raised_p2: 2
+findings_repair_rounds:
+  p0: 0
+  p1: 0
+  p2: 1
+  p3: 7
+  total: 8
+  open: 0
 ---
 
 # Phase 7 whole-phase code review

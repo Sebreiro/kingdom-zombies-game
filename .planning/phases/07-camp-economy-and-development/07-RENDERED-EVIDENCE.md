@@ -4,7 +4,7 @@ This record holds the Phase 7 phase-end runs on the development Windows desktop,
 
 ## Current status
 
-**Not accepted.** The selection and the known pre-existing failures below were declared before Run 1. Run 1 (`40c5afc3-3bf1-4bff-a8e2-737c9cdaf659`, revision `58d9439`) failed: 155 passed, 33 failed and 8 blocked of 196. Eight declared rows failed with their signature; `asset-pipeline.runner.prelaunch-source` failed with another message. Of the two Critical smoke cases, `gameplay-checks.rendered.tracer` was blocked by a user window that covered the game slots (an unmet desktop precondition), and `lan-checks.rendered.walkers` passed. The repair cycle (Task 2) has not started. No case is credited as a Phase 7 pass until the final selected-set run is recorded and accepted.
+**Not accepted.** The selection and the known pre-existing failures below were declared before Run 1. Run 1 (`40c5afc3-3bf1-4bff-a8e2-737c9cdaf659`, revision `58d9439`) failed: 155 passed, 33 failed and 8 blocked of 196. Eight declared rows failed with their signature; `asset-pipeline.runner.prelaunch-source` failed with another message. Of the two Critical smoke cases, `gameplay-checks.rendered.tracer` was blocked by a user window that covered the game slots (an unmet desktop precondition), and `lan-checks.rendered.walkers` passed. Repair round 1 (below) fixed every Run 1 failure; its source delta 58d9439..800bbc2 was reviewed clean in repair-5. The focused attempt is next. No case is credited as a Phase 7 pass until the final selected-set run is recorded and accepted.
 
 ## Pre-run declarations
 
@@ -344,3 +344,35 @@ Opened at native 1280×720 and compared with 07-UI-SPEC:
 None are presented from Run 1, because it is not final. Task 3 presents J1–J5 from the final selected-set run.
 
 Run 1 recorded: phase-end invocation 40c5afc3-3bf1-4bff-a8e2-737c9cdaf659, revision 58d9439863dee3390026f88652034377e588a107.
+
+## Repair round 1
+
+One repair round covers every Run 1 failure. Its source delta went through five review rounds (repair-1 to repair-5) until the reviewer returned a clean verdict. Diagnosis, proofs and per-commit tests are in 07-31-SUMMARY.md ("Phase-end Task 2"). Creator decisions D-32, D-33 and D-34 are in 07-CONTEXT.md.
+
+| Rows | Cause (proven from Run 1 artifacts) | Class | Fix commit |
+| --- | --- | --- | --- |
+| F1–F10 | A user Explorer window covered the game slots (minimized mid-run, 23:36Z) | Environment | None; every visible window over the slots is minimized before each rendered run |
+| F11–F13 | The privacy scan read a site's public `Health` (UA-13 bars) as a private member | Driver | ae3af2b |
+| F14, F15, F17 | Control rects that cross the action row while their drawn text does not (D-32) | Driver | ed5a1d3, ce59b3a |
+| F16 | The repair shot waited for a nonexistent `Repair:<site>` cue key | Driver | ed5a1d3 |
+| F18, F19 | Long walks exceeded the fixed 12 s render deadline | Driver | ed5a1d3 |
+| F20 | A tab click plays confirm and then the hover of the tab under the pointer; the driver allowed one play | Driver | ed5a1d3 |
+| F21 | stash-first waited for a prompt drawn only while the target list is open | Driver | ae3af2b |
+| F22 | `FoundationRoot.ObserveCamp` touched the engine without its own guard | Rule (`foundation-native-methods`) | b190a33 |
+| F23, F28 | A doc comment's bare `(res://)` read as an undeclared resource | Rule (`UNDECLARED_RESOURCE`) | 4d60e3c |
+| F24, F26 | The guest spawns east of the tracer's absolute line in Phase 7 | Driver | ae3af2b, 64deefa |
+| F25 | One 315–323 ms first frame after Host ready (D-33) | Driver, by decision | 64deefa |
+| F27 | `System.Random` in the camp audio sample pick | Rule (`RANDOM_SCOPE`) | 26c8995 |
+| F29, F30, `state.uncontrolled` | Compile proofs at 49.4–56.3 s against the 45 s child limit (D-34) | Limit, by decision | 48b9697, 909757f, 3bc6f3b, bebc5f4, a8223ff |
+| F31 | UI-27 opens on `forms.error`, so choosing it was no transition | Driver | ed5a1d3 |
+| F32 | The form scrollbar is clipped by the Settings Viewport scroll | Driver | ed5a1d3 |
+
+Bindings: 2096e21, 5342ae3, 49fd73d, 07f7488, c4e65b0 (round 1); 0eb10e6, 693559b, 540ae71 (D-33, D-34 and repair1R); a2978f5, 3a6891a, df480a0 (ac-08 after each later proof fix). All three binding `--check` modes pass at df480a0 (repair-5 reviewer: `PASS ac08-bindings 800bbc26692e rows=711 checked=393 sourceStages=25 callers=6`, `PASS current-replay … f03bd65e`, `PASS asset-bindings modules=423 valid=180`).
+
+Allowance changes: none. No Phase 7 rendered or inspection row has a new passing measurement yet. Step 2 is applied to the focused attempt's measurements.
+
+Review identity: fresh gsd-code-reviewer subagents (claude-opus-5-5, lane R), spawned by the orchestrator, one per round, deep depth, over the chained deltas 58d9439..c4e65b0 (repair-1, 31 paths), c4e65b0..4fe10c1 (repair-2, 12), 4fe10c1..df8c40e (repair-3, 3), df8c40e..3c385f7 (repair-4, 4) and 3c385f7..800bbc2 (repair-5, 3). The union of the five lanes equals `git diff --name-only 58d9439..800bbc2` without `.planning/` (36 paths). Findings over the five rounds: one P2 and seven P3, all fixed and accepted. Repair-5 is `clean` on 800bbc26692ea7653bb60a5117ddce4e4823cd6c (07-REVIEW.md "07-31 repair round 5 review"). The 07-REVIEW.md front matter now records `revision` 800bbc2, `rounds` 10 (`repair_rounds` 5) and 185 reviewed files.
+
+Newly affected cases: phase06.solo.world,phase06.solo.movement,phase06.solo.inventory,phase06.solo.combat,phase06.solo.life,phase06.headless.world,phase06.headless.start,phase06.headless.inventory,phase06.headless.combat,phase06.headless.lifecycle,phase06.headless.lan-privacy,phase07.solo.sales,verification.engine,verification.runner,verification.register,gameplay-checks.core.authority,gameplay-checks.core.input,gameplay-checks.core.lifecycle,gameplay-checks.runner.processes,gameplay-checks.runner.repeatability,lan-checks.core.authority,lan-checks.core.permissions,lan-checks.core.admission,lan-checks.core.ordering,lan-checks.core.protocol,lan-checks.network.four-peer,lan-checks.core.lifecycle,lan-checks.network.lifecycle,lan-checks.adapters.discovery,lan-checks.adapters.profiles,lan-checks.network.discovery-profile,lan-checks.core.input,lan-checks.adapters.substitutions,lan-checks.runner.timing,lan-checks.runner.integrity,lan-checks.runner.processes,lan-checks.runner.repeatability,lan-checks.rendered.entry,lan-checks.rendered.browser,lan-checks.rendered.join-errors,lan-checks.rendered.profiles,lan-checks.rendered.moving-join,lan-checks.rendered.focus,lan-checks.rendered.guest-lifecycle,lan-checks.rendered.host-end,lan-checks.rendered.host-loss,asset-pipeline.source.publication,asset-pipeline.layouts.identity,asset-pipeline.layouts.identity-integrity,asset-pipeline.layouts.inventory,asset-pipeline.layouts.legacy-target,asset-pipeline.layouts.camp,asset-pipeline.layouts.map-warnings,asset-pipeline.appearance.corpses,asset-pipeline.appearance.crowds,asset-pipeline.layouts.application-icon,asset-pipeline.content.source-relations,asset-pipeline.content.domain-relations,asset-pipeline.content.census,asset-pipeline.content.native-permissions,asset-pipeline.hub.source,asset-pipeline.source.packaged-expectations,asset-pipeline.text.catalog,asset-pipeline.text.compatibility,asset-pipeline.text.support-catalog,asset-pipeline.text.support-native,asset-pipeline.export.hub-consumer,asset-pipeline.export.portability,asset-pipeline.UIH.UI-FORMS-CONTROLS.empty,asset-pipeline.UIH.UI-FORMS-CONTROLS.loading,asset-pipeline.UIH.UI-FORMS-CONTROLS.partial,asset-pipeline.rendered.hub-navigation
+
+The 72 newly affected cases are all in the declared selection and all passed in Run 1. By orchestrator direction the focused attempt reruns the 41 failed and blocked Run 1 rows; the newly affected rows run in the fresh full selected-set run that follows a passing focused attempt, instead of in a separate `--case` invocation (deviation from Step 8, recorded in 07-31-SUMMARY.md).
