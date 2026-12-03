@@ -284,8 +284,8 @@ function callerRepository(root) {
   if (!owner) reject('CALLER_REPOSITORY_REQUIRED', 'ac-08.complete');
   return repositoryPlan(owner, root);
 }
-function callerExpected(item, root) {
-  const repository = callerRepository(root), stage = (prefix, key, action, extra = {}) => ({ id: prefix + '-' + key, action, ...extra });
+function callerExpected(item, root, repository) {
+  const stage = (prefix, key, action, extra = {}) => ({ id: prefix + '-' + key, action, ...extra });
   const sources = prefix => repository.stages.filter(row => ['repository-auth', 'repository-shape', 'repository-sources'].includes(row.action))
     .map(row => stage(prefix, row.id, 'repository', { sourceStageId: row.id }));
   const authority = read(inside(root, 'src/godot-game/tools/verification/required-cases.json')).callerAuthority;
@@ -319,7 +319,10 @@ function callerExpected(item, root) {
     default: reject('CALLER_CASE_UNKNOWN', item.id);
   }
 }
-function callerPlan(item, root) {
+// callerPlan derives the ac-08 repository plan at most once per call, only after the cheaper pins hold, and uses it
+// for both the repository pin and the expected stages. A caller validating several plans against one unchanged root
+// may pass callerRepository(root) once instead.
+function callerPlan(item, root, repository) {
   const identities = {
     'R-50.positive': ['KingdomZombies.Phase1.Tests.ExemptionTests.Generate_ExactObservedPermissions_AcceptsOwnedSources', 'EXEMPTIONS_EXACT'],
     'rules.exemptions': ['KingdomZombies.Phase1.Tests.ExemptionTests.Validate_RealSuppressionBypass_RequiresSourceGuard', 'UNREGISTERED_REAL_BUILD_SUPPRESSION'],
@@ -334,10 +337,10 @@ function callerPlan(item, root) {
       || spec.catalog !== (item.id === 'core.permissions' ? 'src/godot-game/tools/gameplay-checks/required-cases.json' : 'src/godot-game/tools/verification/required-cases.json')
       || spec.childMs !== stagedChildMs(item) || spec.setupMs !== 60000 || !Array.isArray(spec.stages) || !spec.stages.length
       || spec.overallMs !== 180000 + spec.stages.length * (spec.childMs + 3000)
-      || spec.repositorySha256 !== digest(JSON.stringify(callerRepository(root)))) reject('CALLER_PLAN', item.id);
+      || spec.repositorySha256 !== digest(JSON.stringify(repository ??= callerRepository(root)))) reject('CALLER_PLAN', item.id);
   const published = read(inside(root, spec.catalog)).cases.filter(row => row.id === item.id);
   if (published.length !== 1 || JSON.stringify(published[0]) !== JSON.stringify(item)) reject('CALLER_CATALOG_BINDING', item.id);
-  if (JSON.stringify(spec.stages) !== JSON.stringify(callerExpected(item, root))
+  if (JSON.stringify(spec.stages) !== JSON.stringify(callerExpected(item, root, repository))
       || new Set(spec.stages.map(row => row.id)).size !== spec.stages.length) reject('CALLER_RESPONSIBILITY_UNION', item.id);
   return spec;
 }
@@ -814,7 +817,7 @@ async function main(root, args) {
   if (status !== 'pass') process.exitCode = 1;
 }
 module.exports = { reconcile, select, snapshot, verifyReport, inside, caseTimeout, producerPlan, verifyProducerUnion, producerUnionControls, repositoryPlan, repositoryControls, verifyRepositoryPayload, verifyRepositorySources,
-  callerPlan, callerBindings, verifyCallerResult, callerEvidenceControls, runProducerStages, command, killTree, main,
+  callerRepository, callerPlan, callerBindings, verifyCallerResult, callerEvidenceControls, runProducerStages, command, killTree, main,
   stagedChildMs, producerStageTimeout };
 if (require.main === module) main(path.resolve(__dirname, '../../../..'), process.argv.slice(2)).catch(error => {
   console.error(`${error.diagnostic ?? 'CHECK_ERROR'}: ${error.message}`); process.exitCode = 1;
