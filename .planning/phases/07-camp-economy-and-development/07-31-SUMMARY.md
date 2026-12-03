@@ -402,6 +402,22 @@ The repair-11 review (lane R, `clean`, no finding) accepted repair10R-IN-01 and 
 
 - Next: the focused rendered rerun of the rows still failing after Run 3, then the fresh full `--phase-end`.
 
+## Phase-end Task 2 (2026-12-04): Run 4 failed, repair round 4 awaiting the repair-12 review
+
+Run 4 (`7436c5e0-16ec-4da8-97d7-2c1a15f9df23`, `--failed` against Run 3, at 887086f, clean, 326 s) failed with 2 passed, 15 failed of 17: `phase07.solo.window` (F45) and `phase07.solo.danger` (F48) pass; the nine declared rows failed with their declared signatures. Desktop: the clear passes minimized nothing (the Claude window was already minimized; only `TextInputHost` and `Progman` visible); the foreground held only owned Godot windows, the runner's focus window and `Progman` during rendered work. Full record: 07-RENDERED-EVIDENCE.md "Run 4".
+
+| F | Case | Cause (driver, proven) | Fix commit |
+| --- | --- | --- | --- |
+| F44 | UI-FORMS-CONTROLS overflow, long-text | The Settings Viewport's horizontal bar (y 1 014) lies below the library scroll's visible part (y 584); `reveal` now pages nested scrolls innermost first, judging the inner by its own clips and revealing each bar band through the outer | ed22fbc |
+| F51 | `phase07.solo.people` | The roster row's name is a child label, the row's own text is empty (`rosterNamed`) | ed22fbc |
+| F52 | `phase07.solo.main` | The upgrades spent the carried money, so the repair was disabled; the disabled `Highest tier reached.` block was counted as a second order (`topUp`, `repairQuote`) | ed22fbc, a0811df |
+| F53 | `phase07.lan.sales` | The unsent loser correctly shows `No Meat in the stash.`; the driver waited for the all-food-gone heading (`soldOut`) | ed22fbc, a0811df |
+| F54 | `phase07.lan.sites` | The guest's click landed one frame after the host's order removed Build; sent is now read from the peer's draws after the click (`clickOutcome`) | ed22fbc, a0811df |
+
+- Checks at a0811df: three `--check` modes PASS, no rebinding; strict build `9940521c-…` PASS 2/2; `phase07.headless` `e0cc91d0-…` 15/15, `phase07.headless.lan` `a4db0560-…` 3/3, `phase06.headless` `b13d84f7-…` 6/6; `node --test` phase07-drivers 263/263, phase06-drivers 164/164, game-tests 56/56, lan-checks 20/20, asset-pipeline 11/11, bindings 21/21. No game window in this round.
+- Executor note: the only edit to the previous executor's staged repairs is a missing space in the scenarios.cjs export list.
+- Next: the repair-12 review of 887086f..HEAD (`.local/temp/phase07-review/repair-12/request.json`), then a focused attempt against Run 4's report.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)

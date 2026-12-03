@@ -525,3 +525,47 @@ Review: the repair-9 review of 5e29d9c..5c00451 found four driver issues (07-REV
 - F50 follow-up (repair9R-IN-02): the pending-request wait no longer takes the nearby-selector placeholder `Opening inventory…` for a request. Rereading Run 3 showed draw 898's `@Label@646` was that placeholder; F50's wait rests on `NearbyFeedback` (draws 903–909), unchanged.
 
 Next: the repair-10 review of 5c00451..HEAD (`.local/temp/phase07-review/repair-10/request.json`), then a focused attempt against Run 1's report.
+
+## Run 4: focused repair attempt
+
+Run 4 failed. Repair round 3 carried `phase07.solo.window` (F45) and `phase07.solo.danger` (F48) to a pass; the other four Phase 7 rendered rows moved past their Run 3 failure points (F46, F47, F49, F50) and stop at later steps, and F44 fails again, now with its geometry recorded. A repair round 4 is needed.
+
+| Field | Value |
+| --- | --- |
+| Invocation | `7436c5e0-16ec-4da8-97d7-2c1a15f9df23` |
+| Tested revision | `887086fea5ce23ebc9d46d96c0688cd8ed179fd4` (`clean` true, `sourceChanged` false), the commit `docs(07-31): merge the clean repair-11 review; repair round 3 closed`; only `.planning/` differs from the reviewed d742e0b |
+| Review record | `.local/temp/phase07-review.json` (ignored): revision `887086f…`, status `clean`, reviewedSource `d742e0b2aae66fb1c681bbe22dc1de8f78202862`, repair rounds repair-1 to repair-11 over 58d9439..d742e0b, the kept `repinReview` block |
+| Command | `node src/godot-game/tools/game-tests/check.cjs --failed .local/runs/game-tests/c647c254-2150-42f5-8ec6-c7163e3e050b/summary.json --review .local/temp/phase07-review.json` (`repairOf` Run 3), through `.local/temp/phase07-end/launch.sh run-4 …`, console to `.local/temp/phase07-end/run-4.log` |
+| Environment | As Run 3: Windows 10 Enterprise LTSC 2021 (10.0.19044), Node 24.22.1, Godot 4.7.2 Mono, one 3840×2160 monitor, 1280×720 game windows, no VM. Two-player rendered LAN (host and one guest, D-27) |
+| Window minimize | The desktop-clear passes at 22:30:18.633Z and 22:30:19.378Z minimized nothing: the Claude window (pid 37052, hwnd 592192) was already minimized, and the visible windows were only the cloaked `TextInputHost` and the desktop `Progman` (`.local/temp/phase07-end/windows-run-4.txt`, `minimize.log`); no window was closed |
+| Foreground during rendered work | The minimized Claude window held the foreground at launch (22:30:19Z); from 22:30:57Z only owned Godot windows, the runner's `Owned LAN focus observation` window (22:32:07Z) and the desktop `Progman` between groups (22:31:50, 22:32:58, 22:35:35Z) (`.local/temp/phase07-end/foreground-run-4.log`) |
+| Timing | Started `2026-12-03T22:30:19.303Z`, finished `2026-12-03T22:35:45.796Z` (326.493 s) |
+| Runner status | `fail`: 2 passed, 15 failed, 0 blocked of 17 |
+| summary.json SHA-256 | `2e3766f52091ee38db799c65192e3280c451b90b2c94949ce99e391608157d21` |
+| Disk | D: 47 189 MiB free at the start, 46 312 MiB at 22:35:19Z; C: 11 425 → 11 427 MiB (`disk-run-4.log`) |
+
+Groups: `phase07.solo` 67 967 ms, `phase07.lan` 68 759 ms, `asset-pipeline.headless` 13 482 ms, `phase07.inspection` 145 789 ms.
+
+Passed (2): `phase07.solo.window` (F45, 7 764 ms) and `phase07.solo.danger` (F48, 9 678 ms).
+
+Declared rows: all nine failed with their declared signature (`unrelated-passing-case`, `CAPTURED_ROOT_REQUIRED` twice, `CHILD_FAILED` four times, `RESOURCE_MISSING`, `EXPORT_SOURCE_CASE`). None passed, so no declaration is removed.
+
+Failures for repair round 4 (all driver defects, proven from Run 4's own artifacts; no game or content file changed):
+
+| F | Case | Run 4 result | Cause | Fix commit |
+| --- | --- | --- | --- | --- |
+| F44 | `asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow`, `long-text` (41 415 and 39 224 ms) | `HUB_SMOKE_CONTROL_OUTSIDE_CLIENT …/Settings/Frame/Viewport/_h_scroll point=1248,1022 rect=855,1014,1248,16 visible=855,1014,1256,584` | Proven by the recorded geometry: the Settings Viewport is a scroll nested inside the library scroll. Its horizontal bar lies at y 1 014, wholly below the library scroll's visible part (ending at y 584), so no Viewport page alone can make it clickable. `reveal` now takes the scrolls innermost first (`pageForm` passes the Viewport, then `LibraryScroll`): the inner scroll is judged by its own clips (`innerClips`), each of its bar clicks first reveals that bar's band through the outer scroll (`edgeBand` gains the horizontal right/left band), and the outer scroll then reveals the target | ed22fbc |
+| F51 | `phase07.solo.people` (15 111 ms) | `RENDERED_DEADLINE solo people-recruit-0-highlight` | A roster row is a Button with no text of its own: `Survivor_survivor-09` drew text "" (tooltip "Survivor 9"), its name the child label `@Label@963` (draw 565). `rosterNamed` reads the row's direct child label exactly | ed22fbc |
+| F52 | `phase07.solo.main` (18 366 ms) | `RENDERED_DEADLINE solo main-repair` | The two upgrades spent all carried money, so the repair block read `Need 400 carried money; you carry 0.`, disabled, without the explanation (draw 1639); and the tier-3 upgrade block stays drawn, disabled, as `Highest tier reached.` (07-24 HighestTier), which the old predicate counted as a second order. The case now tops up the fee first (`topUp`), and `repairQuote` wants one enabled repair at the fee with `camp.explain.repair` beside only the disabled highest-tier block | ed22fbc, a0811df |
+| F53 | `phase07.lan.sales` (17 936 ms) | `RENDERED_DEADLINE guest-1 the loser view corrected` | The unsent loser correctly drew `No Meat in the stash.` (`camp.food.empty.selected`) in SaleFeedback from draw 335 on; fruit and berries remain, so the all-stock-zero `camp.food.empty.heading` the driver waited for is never drawn. `soldOut` judges stock 0, Sell disabled and the selected-food empty line | ed22fbc, a0811df |
+| F54 | `phase07.lan.sites` (32 195 ms) | `SUBJECT_TIMEOUT guest-1 camp-build receipt` | The guest's resting draw (2069) still showed Build enabled; the host's order reached the guest's panel at draw 2073 (no Build block) and the click landed after it, so no request and no receipt followed. A click's sent decision is now read from that peer's own draws after its resting draw (`clickOutcome`: the pending copy or a newer receipt of the kind means sent; the control no longer enabled without either means unsent) | ed22fbc, a0811df |
+
+Allowances: the new passing measurements `phase07.solo.window` 7 764 ms and `danger` 9 678 ms are far below 1/1.4 of their case-plus-reset allowances, so no change.
+
+Bindings: no hashed input changed; all three `--check` modes pass at a0811df (`PASS ac08-bindings … rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4310478091d6…`, `PASS current-replay … f03bd65e70d3`, `PASS asset-bindings modules=423 valid=180`).
+
+Window-free checks at a0811df on a clean tree (no game window): `check.cjs --case basic.strict-build,basic.pure` PASS 2/2 (`9940521c-aa4b-4ca7-b263-d29f2f6e5bef`); `--group phase07.headless` PASS 15/15 (`e0cc91d0-56aa-4993-8282-4f23041a92c7`), `--group phase07.headless.lan` PASS 3/3 (`a4db0560-e1ac-4755-9d70-8dd8080c6114`), `--group phase06.headless` PASS 6/6 (`b13d84f7-e86a-4777-9e8f-be657ca55134`); their `imported-game` payloads were deleted with `workspace-cleanup.cjs`. `node --test`: phase07-drivers 263/263, phase06-drivers 164/164, game-tests catalog/runner/basic 56/56, lan-checks 20/20, asset-pipeline 11/11, bindings 21/21. The rendered rows wait for the next focused attempt.
+
+Run 4 recorded: failed invocation 7436c5e0-16ec-4da8-97d7-2c1a15f9df23, revision 887086fea5ce23ebc9d46d96c0688cd8ed179fd4.
+
+Next: the repair-12 review of 887086f..HEAD (`.local/temp/phase07-review/repair-12/request.json`), then a focused attempt against Run 4's report.
