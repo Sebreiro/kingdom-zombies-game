@@ -579,7 +579,8 @@ public sealed class RunnerContractTests
     /// <summary>
     /// D-34: only ac-08.complete and rules.godot-companion-negative run 75 s staged children; every other staged
     /// child keeps 45 s (90 s for the Windows authentication and fixed-replay stages), and callerPlan rejects a
-    /// caller whose pinned childMs differs from its case's limit.
+    /// caller whose pinned childMs differs from its case's limit even when its overallMs is consistent with that
+    /// wrong childMs, so only the childMs pin can reject it.
     /// </summary>
     private static void VerifyStagedChildLimits()
     {
@@ -606,6 +607,7 @@ public sealed class RunnerContractTests
                 + "for(const [id,ms] of [['rules.godot-companion-negative',45000],"
                 + "['rules.godot-companion-positive',75000]]){"
                 + "const r=structuredClone(find(id));r.callerStages.childMs=ms;"
+                + "r.callerStages.overallMs=180000+r.callerStages.stages.length*(ms+3000);"
                 + "a.throws(()=>c.callerPlan(r,root),e=>e.diagnostic==='CALLER_PLAN')}"
                 + "console.log('STAGED_CHILD_LIMITS_VALIDATED')";
         (int Exit, string Output) result = ProofProtocol.Node(script: script);
