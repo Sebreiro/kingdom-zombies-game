@@ -4,7 +4,7 @@ This record holds the Phase 7 phase-end runs on the development Windows desktop,
 
 ## Current status
 
-**Not accepted. No run yet.** The selection and the known pre-existing failures below are declared before Run 1. No case is credited as a Phase 7 pass until the final selected-set run is recorded and accepted.
+**Not accepted.** The selection and the known pre-existing failures below were declared before Run 1. Run 1 (`40c5afc3-3bf1-4bff-a8e2-737c9cdaf659`, revision `58d9439`) failed: 155 passed, 33 failed and 8 blocked of 196. Eight declared rows failed with their signature; `asset-pipeline.runner.prelaunch-source` failed with another message. Of the two Critical smoke cases, `gameplay-checks.rendered.tracer` was blocked by a user window that covered the game slots (an unmet desktop precondition), and `lan-checks.rendered.walkers` passed. The repair cycle (Task 2) has not started. No case is credited as a Phase 7 pass until the final selected-set run is recorded and accepted.
 
 ## Pre-run declarations
 
@@ -115,3 +115,232 @@ Free space (cleanup dry run): before the Step 1 cleanup, checkout drive 78.2 GiB
 ### Acceptance rule
 
 The phase-end check passes when every selected row passes, except the declared rows above that fail with their declared signature. Any other failed or blocked row is a failure for the repair cycle, and so is a declared row that fails with another message. A declared row that passes is a pass. P1–P4 and the creator's image judgments are recorded separately and never come from the runner's exit code.
+
+## Run 1: initial phase-end selection
+
+Run 1 failed. It is recorded here as it happened, with its original failure results. It is not final: the repair cycle (Task 2) follows.
+
+| Field | Value |
+| --- | --- |
+| Invocation | `40c5afc3-3bf1-4bff-a8e2-737c9cdaf659` |
+| Tested revision | `58d9439863dee3390026f88652034377e588a107` (`clean` true, `sourceChanged` false), the commit `docs(07-31): declare the Phase 7 phase-end selection and known failures` |
+| Review record | `.local/temp/phase07-review.json` (ignored, never staged): revision `58d9439863dee3390026f88652034377e588a107`, reviewedSource `54f1965b345c7294a1fa82719c0ae8f235fadfa9`, reviewedRange `c012a6c..54f1965`, reviewer "gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator (07-REVIEW.md, rounds 1-5, clean on 54f1965); the repin delta b8255b6..ed3f395 reviewed by a fresh gsd-code-reviewer (claude-opus-5-5, lane R), RP-IN-01 [P3] Deferred (follow-up), accepted risk; …", status `clean`, plus a `repinReview` block (range `b8255b6..ed3f395`, `issues_found`, RP-IN-01 disposition). The `codeReview` check printed `clean true true` immediately before launch |
+| Comparison base | `origin/dev` at `c012a6c61a92c899384c9d49ddd3c6c96fdfa445` (fetched before the run), 271 changed paths in the report |
+| Command | `node src/godot-game/tools/game-tests/check.cjs --phase-end --phase 7 --review .local/temp/phase07-review.json`, detached, console to `.local/temp/phase07-end/run-1.log` |
+| Environment | Windows 10 Enterprise LTSC 2021 x64 (10.0.19044.3086), Node 24.22.1, .NET SDK 10.0.404 with runtime 10.0.15, Godot 4.7.2 Mono (`4.7.2.stable.mono.official.ed1daf0bf`), the development desktop (one 3840×2160 monitor at 300% scaling), each game window at 1280×720, no VM. PowerShell for the native-permissions discovery: the shared `D:\Work\Games\KingdomZombies\.local\tools\pwsh\7.6.9\pwsh.exe`, SHA-256 `2a6769a3330dc1084d0154bfde7d164ab750ca7f700f313f9d417c1be78b2233`, `pwsh -NoProfile -Command $PSVersionTable.PSVersion` → `7.6.9`. No `pwsh` was on PATH (`which pwsh` found none), so the census fallback could not have run (RP-IN-01). CPython: the shared `python/3.12.14` install (repin) |
+| Window minimize | Before launch: `2026-12-02T23:17:44.867Z claude.exe pid=32484 hwnd=58984652 IsIconic before=False after=True`. The Claude window restored itself at 23:26:01Z and was minimized again at 23:26:58Z |
+| Foreground during rendered work | **Precondition not met at launch.** The foreground after the minimize was a user Explorer folder window (`explorer` pid 8508, hwnd 790686, title "KingdomZombies", class `CabinetWClass`), covering physical 0,0–3417,1800, so it covered the game and LAN window slots. It took the foreground back from the solo and LAN game windows (23:20:42Z, 23:32:32Z) and held it when `gameplay-checks.rendered` started. The executor minimized it at 23:36:42.971Z with `ShowWindow(hwnd, 6)` (`IsIconic before=False after=True`); no user window was closed and no foreign process was killed. Two `Settings` windows were cloaked (DWM cloaked 2) and left alone. From 23:36:43Z the foreground was the taskbar or the desktop (`Progman`) between groups, and only owned Godot windows held it during rendered work: `lan-checks.rendered` 23:42:51–23:44:10Z, `phase06.inspection` 01:45:54–02:15:24Z, `phase07.inspection` 02:16:06–02:25:44Z, hub 02:26:24–02:28:11Z. The log is `.local/temp/phase07-end/foreground.log` |
+| Timing | Started `2026-12-02T23:17:49.035Z`, finished `2026-12-03T04:27:39.775Z` (18 590.740 s) |
+| Runner status | `fail`, exit 1: 155 passed, 33 failed, 8 blocked of 196, with P1–P4 pending review |
+| Disposition | Not final. 8 of the 9 declared rows failed with their declared signature. `asset-pipeline.runner.prelaunch-source` failed with another message (`UNDECLARED_RESOURCE`), so it is a repair-cycle failure. 32 other rows failed or were blocked (F1–F32 below) |
+| Selection | 196 required checks: phase baseline 53, due in this phase 17, declared input changed 29, Critical smoke 2, affected regressions 95 (`foundation, solo-proof` 6, `foundation, solo-rendered` 8, `foundation, lan, lan-proof` 20, `foundation, lan, lan-rendered` 9, `asset-source` 46, `asset-source, asset-live-support` 5, `inspection, asset-rendered` 1). Equal to the declared dry selection |
+| summary.json SHA-256 | `3939d982285194e427026da47a53dd0ddbf4a8d4824c10e37326c1caaf0d5c57` |
+| Disk | D: 83 733 MiB free at 23:17Z (start), 58 857 MiB at 04:27Z (lowest and end); C: 11 869 → 11 862 MiB. No sweep was needed (the 6 GiB threshold was never approached). The log is `.local/temp/phase07-end/disk.log` |
+
+### Omissions
+
+155 rows omitted without credit, as declared: Phase 11 37, Phase 10 8, Phase 9 44, Phase 8 25, Phase 7 12 (the twelve release rows, D-20), Phase 6 4, Phase 5 25.
+
+### Groups
+
+| Group | Pass | Fail | Blocked | Launches | Wall time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| basic | 4 | 0 | 0 | 1 | 112.676 s |
+| phase06.solo | 5 | 1 | 0 | 1 | 40.617 s |
+| phase06.lan | 2 | 1 | 0 | 2 | 27.734 s |
+| phase06.headless | 6 | 0 | 0 | 5 | 40.122 s |
+| phase06.packaged | 1 | 0 | 0 | 6 | 81.291 s |
+| phase07.headless | 12 | 0 | 0 | 1 | 353.364 s |
+| phase07.headless.lan | 3 | 0 | 0 | 2 | 88.595 s |
+| phase07.solo | 1 | 7 | 0 | 1 | 125.703 s |
+| phase07.lan | 0 | 3 | 0 | 2 | 20.998 s |
+| gameplay-checks.headless | 5 | 2 | 0 | 0 | 65.165 s |
+| gameplay-checks.rendered | 0 | 1 | 8 | 1 | 11.191 s |
+| lan-checks.headless | 17 | 3 | 0 | 12 | 515.726 s |
+| lan-checks.rendered | 10 | 0 | 0 | 6 | 99.850 s |
+| asset-pipeline.headless | 62 | 9 | 0 | 10 | 7 270.814 s |
+| phase06.inspection | 18 | 0 | 0 | 1 | 1 812.017 s |
+| phase07.inspection | 3 | 3 | 0 | 1 | 618.907 s |
+| asset-pipeline.rendered | 1 | 0 | 0 | 1 | 147.591 s |
+| verification.rules | 0 | 1 | 0 | 0 | 4 634.376 s |
+| verification.graph | 0 | 1 | 0 | 0 | 1 008.772 s |
+| verification.engine | 1 | 0 | 0 | 0 | 1 055.355 s |
+| verification.runner, pins, register, docs | 4 | 0 | 0 | 0 | 74.177 / 111.252 / 82.334 / 67.527 s |
+| verification.state | 0 | 1 | 0 | 0 | 124.119 s |
+
+Rendered LAN ran a host and one guest (`phase06.lan` and `phase07.lan` each 2 launches; D-27, D-49). The asset-pipeline headless rows ran 7 270.814 s in total.
+
+### Case outcomes and failure history
+
+Passed (155):
+- **basic (4):** `basic.strict-build`, `basic.repository`, `basic.pure`, `basic.headless`.
+- **phase06 (18):** solo `world`, `movement`, `inventory`, `combat`, `life`; LAN `conflicts`, `succession` (host and one guest); all six `phase06.headless` rows; `phase06.packaged`; all 18 `phase06.inspection` rows.
+- **phase07 (19):** all twelve `phase07.headless` rows, all three `phase07.headless.lan` rows (two peers), `phase07.solo.sales`, and `asset-pipeline.UIH.UI-FORMS-CONTROLS.{empty, loading, partial}`.
+- **gameplay-checks (5):** `core.authority`, `core.input`, `core.lifecycle`, `runner.processes`, `runner.repeatability`.
+- **lan-checks (27):** 17 headless rows (all but the three below) and all ten rendered rows, including the Critical smoke `lan-checks.rendered.walkers`.
+- **asset-pipeline (63):** 62 headless rows, including `content.census` and `content.native-permissions`, and `rendered.hub-navigation` (P1–P4 pending review).
+- **verification (5):** `engine`, `runner`, `pins`, `register`, `docs`.
+
+Declared rows (signature check):
+
+| Case | Observed message | Signature matched |
+| --- | --- | --- |
+| `asset-pipeline.audio.feasibility` | `CAPTURED_ROOT_REQUIRED common.bow audio-feasibility extract: …` | yes |
+| `asset-pipeline.media.conversion` | `CAPTURED_ROOT_REQUIRED common.bow media conversion-controls: …` | yes |
+| `asset-pipeline.media.scale` | `CHILD_FAILED common.bow portable-scale {"code":1}` | yes |
+| `asset-pipeline.bodies.b-wide` | `CHILD_FAILED common.bow body-source-b {"code":1}` | yes |
+| `asset-pipeline.bodies.complete-fit` | `CHILD_FAILED common.bow body-source-b {"code":1}` | yes |
+| `asset-pipeline.buildings.defense-state` | `CHILD_FAILED common.bow defenses-guard-source {"code":1}` | yes |
+| `asset-pipeline.export.profile` | `RESOURCE_MISSING common.bow .local/temp/asset-pipeline/checkpoints/04-02-entry-93386745/manifest.json` | yes |
+| `asset-pipeline.export.layout` | `EXPORT_SOURCE_CASE .local/runs/asset-pipeline/81c4c6a6-…/ExportDebug/source/src/core/obj/ExportDebug/net10.0/.NETCoreApp,Version=v10.0.AssemblyAttributes.cs` | yes |
+| `asset-pipeline.runner.prelaunch-source` | `Error: UNDECLARED_RESOURCE ), at requireTrue (…gameplay-checks/rendered.cjs:8:58) at validateReferences (…)` | **no** (declared `unrelated-passing-case`); F28 |
+
+Failures for the repair cycle (original results; cause proven from the named artifact, or marked inferred):
+
+| F | Case | Status | Original result | Cause |
+| --- | --- | --- | --- | --- |
+| F1 | `gameplay-checks.rendered.menu` | fail | `INPUT_EXIT 1: OWNED_FOCUS_UNACKNOWLEDGED expectedWindow=19857726 expectedPid=29108 actualWindow=790686 actualPid=8508` | Environment, proven: hwnd 790686 / pid 8508 is the user Explorer window in `foreground.log` and the window list (precondition not met) |
+| F2–F9 | `gameplay-checks.rendered.tracer` (Critical smoke), `gameplay-checks.rendered.directions`, `gameplay-checks.rendered.distance`, `gameplay-checks.rendered.world`, `gameplay-checks.rendered.lifecycle`, `gameplay-checks.rendered.focus`, `gameplay-checks.rendered.quit`, `gameplay-checks.rendered.resources` | blocked | `SESSION_UNUSABLE INPUT_EXIT 1: OWNED_FOCUS_UNACKNOWLEDGED … actualWindow=790686 actualPid=8508` | Same as F1 (the session became unusable after F1) |
+| F10 | `phase07.lan.purchase` | fail | `DRIVER_ACK … DRIVER_MOUSE_POINT_NOT_OWNED target=37490184 point=2016,576 covering window=790686 pid=8508 process=explorer owned=False title='KingdomZombies' rect=0,0,3417,1800` | Environment, proven by the message: the Explorer window covered the host slot |
+| F11 | `phase06.lan.population` | fail | `private fields absent from public publication` | Driver assertion, proven: `phase06-headless.cjs` `privacy()` rejects any `"Health"` key in `phase06.World`. The rendered fixture's public `World.Sites` (23 rows, Phase 7 `RunProjections.Camp.CampSites`, every peer) carries `"Health"` (null or the structure health) in every draw of `67073014-…/host/draws.ndjson` and `guest-1/draws.ndjson`; no other World key matched. The headless `lan-privacy` fixture has 0 sites and passed |
+| F12, F13 | `phase07.lan.sales`, `phase07.lan.sites` | fail | `private fields absent from public publication` | Same as F11 (`phase07-lan.cjs` calls `run.privacy`) |
+| F14 | `phase07.solo.window` | fail | `RENDERED_DEADLINE solo window-stash` | Driver rule, proven: in all 812 Stash-tab draws `actionRowUncovered` is false only because `InventoryWorkspace/InventoryPanels/equipment_{right-hand, gloves, body-armor}/Label` report rects that end at y 649–673 inside the action row (e.g. `Right hand` 88×235 at y 531.5) while the slot is 60 px tall; the drawn text is one line inside the slot (Phase 6 capture `draw-inventory-equipped-4.png`). The rule judges full control rects, not their drawn or clipped extent. Product side (label rect taller than its slot) to be decided in Task 2 |
+| F15 | `phase07.solo.people` | fail | `RENDERED_DEADLINE solo people-header` | Same rule, proven: 1 516 People-tab draws fail only on `CampWindow/CampPanels/CampContent/Roster/RosterRows/Survivor_survivor-07` (y 656–720) and its labels; `Roster` is a `ScrollContainer` (FoundationCampWindow.People.cs:42), so the row is scrolled content clipped by the roster, not drawn over the action row (inferred from the container; no capture exists) |
+| F16, F17 | `phase07.solo.repairs`, `phase07.solo.danger` | fail | `RENDERED_DEADLINE solo repairs-progress`, `RENDERED_DEADLINE solo danger-cue` | Inferred: the same `shot` wrapper (`actionRowUncovered`) over People-tab or panel draws; to prove in Task 2 Step 1 |
+| F18 | `phase07.solo.sites` | fail | `RENDERED_DEADLINE solo walk to -75000` | Driver deadline, proven: the survivor walked steadily left at about 3 000 subunits per second (x −22 847 at frame 2340 to −55 847 at frame 3000) when the shared 12 s `render.until` deadline expired; the walk needs about 18 s |
+| F19 | `phase07.solo.night` | fail | `RENDERED_DEADLINE solo walk to 40000` | Inferred: same 12 s walk deadline |
+| F20 | `phase07.solo.main` | fail | `CampTab_Stash plays at most one AU-26 entry: 0:Interface:ui.action.confirm,0:Interface:ui.action.hover` | Driver assertion against delivered behavior, proven by the message: the click plays the AU-26 hover (added to the camp tabs by 07-29 fix 1C1-IN-01) and the confirm; the driver's 07-25 rule allows one entry in total |
+| F21 | `phase06.solo.stash` | fail | `RENDERED_DEADLINE solo stash-first` | Not yet proven; Task 2 Step 1 |
+| F22 | `gameplay-checks.core.permissions` | fail | `foundation-native-methods` | Not yet proven; inferred: Phase 7 native method uses absent from the gameplay-checks permission inventory |
+| F23 | `gameplay-checks.runner.integrity` | fail | `INPUT_EXIT 2: failed KingdomZombies.Phase1.Tests.FoundationRunnerTests.Evidence_InvalidRecords_CannotPass … Error: UNDECLARED_RESOURCE ), at requireTrue (…gameplay-checks/rendered.cjs:8:58) at validateReferences` | Not yet proven; inferred: a resource reference that the gameplay-checks reference validator does not declare (shared with F28) |
+| F24 | `lan-checks.network.tracer` | fail | `SYNTHETIC_HOLD_MUST_SURVIVE_NATIVE_POLL` | Not yet proven |
+| F25 | `lan-checks.network.idle-poll` | fail | `IDLE_POLL_STALLED_UPDATES` | Partly proven: `network.idle-poll/idle-host/frames.ndjson` has one 315 ms gap at frame 12, right after Host ready (limit 250 ms); all other gaps are short (median 7 ms). Cause of the first-frame stall not yet proven |
+| F26 | `lan-checks.runner.tracer` | fail | `SYNTHETIC_HOLD_MUST_SURVIVE_NATIVE_POLL` | Not yet proven (same signature as F24) |
+| F27 | `verification.state` | fail | `state.random-scope: … ControlledInputPolicy.Validate(compilation) should be empty but had 5 items: RANDOM_SCOPE: src/godot-game/game/foundation/FoundationCampAudio.Player.cs:157,21, :173,22, :173,29, :206,30, …` | Proven by the message: Phase 7 camp audio uses randomness outside the controlled scope (a Phase 1 rule finding in product code) |
+| F28 | `asset-pipeline.runner.prelaunch-source` | fail | `Error: UNDECLARED_RESOURCE ), at requireTrue (…gameplay-checks/rendered.cjs:8:58) at validateReferences (…)` | Declared row with another signature; inferred shared cause with F23 |
+| F29 | `verification.rules` | fail | `test`: 444/451, `CHILD_TIMEOUT` in `ac-08.complete`, `R-58.negative`, `rules.generated-callsite-boundary`, `rules.generated-syntax-boundary`, `rules.xunit-producer-relocation`, `rules.xunit-producer-bypass`, `rules.godot-companion-negative` (verification run `fe344382-707e-469b-b119-58a9a3e32d32`) | Proven as timeouts by the suite report; whether the per-child limits or a slowdown is the cause is not yet proven |
+| F30 | `verification.graph` | fail | `test`: 15/27, 12 `CHILD_TIMEOUT` (`edge.rule-05.ordering`, `graph.type-*`, `graph.transitive-compiler`; verification run `ce332d13-13a7-4bb1-bcab-a8c31988895b`) | As F29 |
+| F31 | `asset-pipeline.UIH.UI-FORMS-CONTROLS.error` | fail | `RENDERED_NATIVE_TRANSITION asset-pipeline.UIH.UI-FORMS-CONTROLS.error show-error` | Not yet proven |
+| F32 | `asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow`, `asset-pipeline.UIH.UI-FORMS-CONTROLS.long-text` | fail | `INSPECTION_SCROLL_REQUIRED /root/Inspection/Shell/Workspace/Preview/Surface/Current/ResourcePreview/Art/LibraryScroll/Surface/Settings/Frame/Viewport/Extent/Canvas/LocalScroll/_v_scroll clipWidth=417 …` | Not yet proven |
+
+Replay commands:
+- One case: `node src/godot-game/tools/game-tests/check.cjs --case <id> --review .local/temp/phase07-review.json`.
+- The failed and blocked rows: `node src/godot-game/tools/game-tests/check.cjs --failed .local/runs/game-tests/40c5afc3-3bf1-4bff-a8e2-737c9cdaf659/summary.json --review .local/temp/phase07-review.json`.
+
+### Phase 7 observations
+
+- `campCues`: only `phase07.solo.sales` and the three UIH rows passed among the rendered Phase 7 rows, so the AU-12, 13, 14, 16, 17, 20, 25 and 26 observations that the other rows assert were not reached in Run 1. F20 shows the camp tab click playing `ui.action.hover` and `ui.action.confirm` (AU-26). They are recorded for the final run. No listening verdict is made (A-15).
+- LAN contests: none ran. All three `phase07.lan` rows failed before their contest (F10, F12, F13), so no sent-loser or corrected-view path occurred.
+- `CAMP_PRECONDITION`: none raised.
+- Site `bodyFits`: not recorded, because `phase07.solo.sites` failed (F18) before `run.finish`.
+
+### Allowances against measured durations
+
+| Case | Case-plus-reset allowance (ms) | Measured `durationMs` | Ratio | Status | Action |
+| --- | ---: | ---: | ---: | --- | --- |
+| `phase07.solo.window` | 260000 | 14504 | 17.93 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `phase07.solo.people` | 380000 | 14205 | 26.75 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `phase07.solo.sales` | 200000 | 2984 | 67.02 | pass | None (at least 1.4x) |
+| `phase07.solo.sites` | 440000 | 20641 | 21.32 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `phase07.solo.repairs` | 440000 | 25211 | 17.45 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `phase07.solo.main` | 440000 | 3162 | 139.15 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `phase07.solo.night` | 320000 | 13984 | 22.88 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `phase07.solo.danger` | 260000 | 13716 | 18.96 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `phase07.lan.purchase` | 390000 | 1288 | 302.80 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `phase07.lan.sales` | 390000 | 826 | 472.15 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `phase07.lan.sites` | 390000 | 576 | 677.08 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `asset-pipeline.UIH.UI-FORMS-CONTROLS.empty` | 95000 | 59357 | 1.60 | pass | None (at least 1.4x) |
+| `asset-pipeline.UIH.UI-FORMS-CONTROLS.loading` | 95000 | 53658 | 1.77 | pass | None (at least 1.4x) |
+| `asset-pipeline.UIH.UI-FORMS-CONTROLS.error` | 95000 | 24760 | 3.84 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `asset-pipeline.UIH.UI-FORMS-CONTROLS.partial` | 95000 | 54453 | 1.74 | pass | None (at least 1.4x) |
+| `asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow` | 150000 | 166366 | 0.90 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+| `asset-pipeline.UIH.UI-FORMS-CONTROLS.long-text` | 150000 | 171293 | 0.88 | fail | No passing measurement yet; recalibrate from the first passing run (Task 2 Step 2) |
+
+Only three Phase 7 rendered or inspection cases passed. The 1.4× rule (Task 2 Step 2) is applied to the first passing measurement of each case.
+
+Headless rows, for information (`durationMs`): `phase07.headless.clock` 2 964, `sales` 5 749, `roles` 2 621, `gathering` 2 527, `hunting` 10 179, `safety` 5 728, `hauling` 25 122, `walls` 26 752, `repairs` 60 612, `main-tiers` 37 778, `guards` 14 370, `clearing` 140 453; `phase07.headless.lan.races` 27 206, `orders` 41 288, `spectator` 7 968.
+
+### Image identities
+
+Every Phase 7 rendered and inspection capture, every Phase 6 solo and LAN capture of this run, and the hub P1–P4 captures:
+
+| Group | Image (relative to the invocation directory) | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.empty-open-forms-resource.png` | 112213 | `7c1c2bdf1280c3ba99d03335eaa341e7018fa7445a80b06d04d8245e343c6bf8` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.empty-recovery-reset-1.png` | 129221 | `1b12b9c846703c63756f44130944e6188e71f8251ae0dba63267f8a1a6604cea` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.empty-show-empty.png` | 108377 | `c9b74ee118c5b8fcb82f0738caf62e380d5222a56e5dd9ebe574d57c9296c39e` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.error-open-forms-resource.png` | 111281 | `64cdd4a5b84d5cb5b6a92cceac4b187924ca74b7d5a0801a1dd400581b0c0161` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.error-recovery-reset-2.png` | 129286 | `9f9a099e914786f0cd1b21297062aaafa628785f88f138dade8dc9df984e7939` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.loading-open-forms-resource.png` | 112140 | `bdad696d6af915b75dd9dc8640b26beeec1d84f79a4cabc26d4c64a76d26104b` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.loading-recovery-reset-1.png` | 129499 | `b9caba43096ac9398122fdef053764d9a2610e1203148c8f0c8cb5a372c1d64a` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.loading-show-loading.png` | 109156 | `6ca1644357ca45c065d1d2ccc359ec0335f6e8cf959a9344876cbb169139d653` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.long-text-open-forms-resource.png` | 112234 | `f18a7cea63ecb5e5bd2822d854460ff62997bbafb51aaf841a3612cd11368055` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.long-text-show-long-text.png` | 109537 | `7362e0c82c92f3838463ffa5ad2d99b0be0ba11035e7db6a875b9dc48c2bd7d7` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow-open-forms-resource.png` | 111096 | `c5620146c8c2d048cb88810ab454a9b9332f2d7138ed7b3c877f198abcf81650` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow-recovery-reset-2.png` | 129387 | `e5ee695b22e7032a4d36bb4ff7740b665e53b37454be93fa09dd8ee8ff1cbdb7` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow-show-overflow.png` | 109190 | `a8a825eb5838be6ae22d3d4eaaafa1b1dab876077fe9b8cdda781a0293705cec` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.partial-open-forms-resource.png` | 112264 | `f2f8dce7f777ed84128db2c3139565960267598f39289d1ca2616eab3e78f512` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.partial-recovery-reset-1.png` | 129405 | `ee032617cb1b44a6c35233810ad5550cf4f420884c4bc9c13650de5f9a8b6a60` |
+| phase07.inspection | `2013518e-c9c4-4ec0-bb66-eae7748de54c/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.partial-show-partial.png` | 108000 | `fa5f3c23e2fe317d5632376f037b416b9f49deb2dd87417faa62c013533f02b3` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-combat-broken-defense-13.png` | 54666 | `2817ddb495b8d232b0bc77f16536a27978753ba608a0816173fe2092138e076d` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-combat-empty-12.png` | 54017 | `8ec0f4a26f978e6e98867e3d48b21b488317504bea305fb736809b3081494dae` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-combat-fired-11.png` | 54313 | `9884f3c772bd50895df4847115844d2289caa835fc4d4b9066d0565e5fef6fc9` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-combat-ready-10.png` | 54430 | `9ed1b5a301e5283100ffc7d44c1a044010ef718dd19226f9dd74d045ad1d8609` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-inventory-equipped-4.png` | 83917 | `6140c3f80bb34469957245651fffc65f990b44e9417bb2e60ff2a6cd3a27bf3e` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-inventory-nested-5.png` | 98178 | `4fe919c4316b65800830fb26f44a3d331593adc870410cbe42d75d783b4b1f77` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-inventory-rotated-7.png` | 93259 | `10377a78b1b61a510fcbf29ea1ff4d607fe11085384415c83b60670dcc293870` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-inventory-split-6.png` | 110249 | `e89e08602249bd5668312ab66bc0bed1efed2489267e5a073c0562f5c791941b` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-life-cleanup-17.png` | 54935 | `03fb5c4ac7f5f0a2fa5f98ad8adab875e35501e62eecad60b7eb94eb877bc586` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-life-death-14.png` | 31616 | `3cd4a2dc6da7c21c27ba4aa1fc251c5ac72be8580ab37d08fe5366a0531ac719` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-life-distant-cut-19.png` | 55408 | `fb407c7cb283d98185bc0895ac07d635fd495719def281b5fe20512405b63595` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-life-distant-death-18.png` | 27840 | `270fbdd5a5c9001e198b76f7f72f16a4822372881df54b13a7c20113e2c7cf73` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-life-ready-15.png` | 27482 | `2c2b1e02f0d53d33537c35e0713c1b590d9846fa835ed87d52315d95ce6174db` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-life-transfer-16.png` | 54948 | `5db6dc32817d4464219b37f7da800e18717c6bcb990d1ea235ebf7c88b90a279` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-movement-air-3.png` | 55616 | `5cbfdfe1499aab4cb800115e923d0baca8e420d308f8d6f38783eeded6be9139` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-movement-sprint-2.png` | 54913 | `42260b30d22e7ca5d3614009ef37e355ac560437072d9de825bf2492250640ea` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-nearby-outline-0-8.png` | 114221 | `e657e12916fc4bbb4ca69e00a8dc2331a9ed91442d17815a18cba45bd138eab6` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-nearby-outline-1-9.png` | 114285 | `70732f77931c37bbf080160e054db003ecb3ce05708684d28bcf852fa7c5cde4` |
+| phase06.solo | `64c64cd9-cc48-43b6-9a35-c942d22ffcc7/solo/draw-world-walked-1.png` | 54470 | `ff070fc44c0b1355cff54e530701d65f2a9733403cf936a02715fc788c83dc3e` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/guest-1/draw-conflict-current-guest-1-3.png` | 58130 | `018088da11441fa4cf4094159f0aa874aecaa33b82f40be4a4f0689d85a81fa4` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/guest-1/draw-conflict-original-guest-1-1.png` | 118803 | `e8cad1d4be0dc682f8194d6c2ee24a0977758cfc54c5a13099232194b8096de0` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/guest-1/draw-conflict-revoked-2.png` | 58171 | `c33d696d98405bf8892ac9f815d91e4d62608f68343d82fbc9140a21b258154f` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/guest-1/draw-succession-current-guest-1-4.png` | 61770 | `ab0841bacaef5682a93381be7c56b1ab7a0e5bd8f6045dbff6aa873d5b59cd80` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/host/draw-conflict-current-host-2.png` | 125405 | `0a7cdfb5c8c9f5a1c9717e72687ca339ff9cb0206a3e4233ef272e2a76bcc527` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/host/draw-conflict-original-host-1.png` | 122661 | `81a7d5859369544cc5a06f829240d8a63c3325d51100e0880ad86b1a7e41ca6f` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/host/draw-succession-chosen-7.png` | 42345 | `1c33c1065ac520c20d1f2473e7732b369114027c83af3774bfb3e7e309de7363` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/host/draw-succession-current-host-9.png` | 69288 | `ab1b55bd86ea313837fdceb971aaa2629a98f0498e8ec1d4be86f139592d2904` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/host/draw-succession-death-3.png` | 46272 | `9d9497e1470fbf3e50d55a7c10d1e3d4455f3fc377354a602e21c5552d56c5e4` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/host/draw-succession-lost-5.png` | 48570 | `994060c2755e1488f69a065a47f6a93dd040d2bf8f22d9e00b334567db9e9c01` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/host/draw-succession-next-4.png` | 43375 | `2ad0b70caeb16cb7b2321922ab17eb7c0ef52bd68b80b42d596c2027644397c9` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/host/draw-succession-previous-6.png` | 43619 | `6a7322e3c64714d9d2fc05f645ee90b6067c55df5aca7368c80f4f9102b42e2f` |
+| phase06.lan | `67073014-a119-48cf-9006-42c23c100df9/host/draw-succession-transfer-8.png` | 69293 | `5fc0d742d87b25e68164bef8c058587ad2119bb74a205bad02eafe33071e1afe` |
+| phase07.solo | `f9789e07-1c4e-42bf-968e-d4cf1756335a/solo/draw-main-status-5.png` | 96210 | `6cad7486c61a5206b637f5f7c9fbea407811deb5be245d4656cc6802b1895b65` |
+| phase07.solo | `f9789e07-1c4e-42bf-968e-d4cf1756335a/solo/draw-sales-empty-3.png` | 118070 | `af30ee2776b349748b24d454d69d36265478571d0f27d6775c3433b6b4aa959d` |
+| phase07.solo | `f9789e07-1c4e-42bf-968e-d4cf1756335a/solo/draw-sales-quote-1.png` | 104343 | `1e08a303d118e6639250ffa78951657ab4c3afd1c9254a5587eb34dea8421edf` |
+| phase07.solo | `f9789e07-1c4e-42bf-968e-d4cf1756335a/solo/draw-sales-sold-2.png` | 114596 | `1d602e4512fac9bfdeb206494a43721e4bbc62d1708d785c1f24cd0dfcbfd815` |
+| phase07.solo | `f9789e07-1c4e-42bf-968e-d4cf1756335a/solo/draw-sites-panel-4.png` | 67734 | `756ed6febea90752c11f7e398b3030af2e2fa974ac92548ef69365e161990b3c` |
+| hub P1 source-details | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-source-details.png` (checkout-relative) | 145371 | `68e60716043955053bbadcd3b511dfb301242463e862828c82249a0117fb6ceb` |
+| hub P1 category-6 | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-category-6.png` (checkout-relative) | 130360 | `73f91734c219d936175fdb6a31b7b8ca912cf494bc48e446a50e0cea81998557` |
+| hub P1 category-7 | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-category-7.png` (checkout-relative) | 131001 | `6f432d3142195d3942a571341e7ab5e25bbb4c2bffaef2a0e294b0099178da6c` |
+| hub P2 category-0 | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-category-0.png` (checkout-relative) | 130128 | `d977a39854832ed2fed9df06c661c892de0a1b664d4efa52efaa2128c40efd9e` |
+| hub P2 category-3 | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-category-3.png` (checkout-relative) | 136253 | `91040cd517402b1e7b7b933eb655824a868c4c2d782fc316d74af4647174bf14` |
+| hub P3 category-1 | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-category-1.png` (checkout-relative) | 129204 | `c7f2b08f7c483b06ebc7ed6806509e9e9338bf3f43336d48aab212a01d06aa0a` |
+| hub P3 category-2 | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-category-2.png` (checkout-relative) | 142263 | `82f3e7e865836cea8f9a12dfde9886a484fa85ea051741b14952e271aa828ccd` |
+| hub P3 category-3 | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-category-3.png` (checkout-relative) | 136253 | `91040cd517402b1e7b7b933eb655824a868c4c2d782fc316d74af4647174bf14` |
+| hub P3 category-4 | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-category-4.png` (checkout-relative) | 141817 | `020b7bf442ffc3cbb5a436049c82e83649d7b27ddac15a9a0612d5f341ffb278` |
+| hub P4 death-step | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-death-step.png` (checkout-relative) | 79602 | `9f400bd585f425dcea738937d55fa0d20707a9705817146c6022851572207cce` |
+| hub P4 death-retired | `.local/runs/asset-pipeline/21a7d71d-8ae9-4593-b08d-fbed70c2a214/hub/rendered.hub-smoke-death-retired.png` (checkout-relative) | 79559 | `95aafc06d54f144dc41f4efdc702bd8676542a0789f694f938bfb19e91cf68d4` |
+
+### Agent image notes (findings, not judgments)
+
+Opened at native 1280×720 and compared with 07-UI-SPEC:
+- `f9789e07-…/solo/draw-sales-quote-1.png` (Food sales): the active tab has the yellow outline, the HUD action row below the window is uncovered, the food rows show produced item art, and the quote lines (unit price, proceeds, stash money after sale) and the proceeds note are unclipped.
+- `f9789e07-…/solo/draw-main-status-5.png` (Main building): header and tabs as UA-2; the health bar is a salmon fill under `Health 600 / 600`; `Repair to full health · 50 money` is drawn in the same style as the enabled upgrade button although the line below says `Already at full health.` (a finding for the creator: whether it reads as disabled).
+- `f9789e07-…/solo/draw-sites-panel-4.png` (site panel, Tower 1 (left)): the `Orders` heading uses a heavier, different typeface from `Paid work` and the title; the `Build Tower · 40 money` button sits between two yellow rules; the panel stays above the HUD action row.
+- No third-party overlay in these three. The other Phase 7 solo captures (`sales-empty`, `sales-sold`), the UIH captures and the Phase 6 captures of this run were not opened, because Run 1 is not final; the final run's notes cover every picture.
+
+### Pending judgments
+
+None are presented from Run 1, because it is not final. Task 3 presents J1–J5 from the final selected-set run.
+
+Run 1 recorded: phase-end invocation 40c5afc3-3bf1-4bff-a8e2-737c9cdaf659, revision 58d9439863dee3390026f88652034377e588a107.
