@@ -3368,3 +3368,153 @@ The `winnerIndexOf` comment now sits directly above `function winnerIndexOf` (la
 - Adjudication copied into the repair round 7 table: repair7R-IN-01 and repair7R-IN-02 read "Accepted in round" repair-8.
 - No new disposition. Every repair-round finding (repair1R-IN-01 to repair7R-IN-02) now reads "Accepted in round", so the 07-31 repair cycle closed clean at the reviewed HEAD 5c3533a. Task 2 of 07-31 resumes with the focused rendered attempt.
 - Front matter (07-31 Task 2 Step 6): `revision` 800bbc2 → 5c3533a (`previous_revision` 54f1965 kept), `rounds` 10 → 13, `repair_rounds` 5 → 8, `repair_range` 58d9439..5c3533a, `files_reviewed` 185 → 188 (adds the three repair-6 paths not yet listed: `src/godot-game/tools/game-tests/runner.test.cjs`, `src/godot-game/tools/game-tests/suites.cjs`, `src/godot-game/tools/gameplay-checks/check.cjs`), `findings_repair_rounds` P2 2, P3 12, total 14, open 0 (repair-6: one P2 and three P3; repair-7: two P3; repair-8: none). The union of the repair-6, repair-7 and repair-8 lanes equals `git diff --name-only 800bbc2..5c3533a` without `.planning/` (10 paths).
+
+## 07-31 repair round 9 review
+
+**Status: reviewed (2026-12-03), `issues_found`; every finding is fixed and awaits adjudication in repair-10 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed repair round 3 (Run 3 driver repairs F44–F50) as `git diff 5e29d9c 5c00451` over 4 paths at deep depth. It found one P2 warning (repair9R-WR-01, necessity), one P3 warning (repair9R-WR-02) and two P3 infos (repair9R-IN-01, repair9R-IN-02), disposed below. The front matter binding (`revision` 5c3533a) is unchanged: this entry is the review of the delta 5e29d9c..5c00451, and the fix delta 5c00451..HEAD goes to the repair-10 round named below.
+
+### Repair round 9, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-9/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-9
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-03
+depth: deep
+revision: 5c00451606777adeb64fdfa48c42f5093c5e4c9e
+base_revision: 5e29d9cbc85ebec50559084f9bb392e684db68a1
+files_reviewed: 4
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tests/scenarios/phase07-lan.cjs
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+findings:
+  critical: 0
+  warning: 2
+  info: 2
+  total: 4
+  necessity: 1
+status: issues_found
+```
+
+# Phase 7 repair round 9, lane R: repair round 3 (Run 3 F44–F50)
+
+**Scope.** This review covers the 4 lane-R paths of `.local/temp/phase07-review/repair-9/request.json`, as `git diff 5e29d9c 5c00451` over those paths. The commits are 7d90c86 (F44), a529199 (F49), eba4c1a (F45–F48, F50) and f987037 (07-SCENARIOS row 1). I traced the changed helpers into the game source they depend on:
+
+- `FoundationCampAudio.Player.Interface`, `FoundationRoot._Process` and `FoundationDrawObserver` (F47 clocks);
+- `RunCombat.CoolingDown`/`Pay` and `RunCombatFixture.Trigger` (F48);
+- `FoundationInventoryWorkspace*.cs` `ReportAction` and the placeholder labels (F50);
+- `FoundationCoordinator*` `RunActionFeedback` (F50);
+- `FoundationCampWindow.People` (F46);
+- `phase06-rendered.cjs` `focus`/`after`/`click` (F49);
+- `scenarios.cjs` `reveal`/`clippingRects`/`requireUnclipped` (F44).
+
+I also checked the Run 3 F44–F50 records and the Repair round 3 table in 07-RENDERED-EVIDENCE.md:486-516. The tree was clean at the start and at the end.
+
+## Summary
+
+I found no loosened test that hides a game defect, with one exception. F48's single `Cooldown` retry can only fire on a game defect, and it then passes silently (WR-01). F49 is a necessary driver fix, but the acceptance contract still describes the old choreography (WR-02).
+
+| F | Verdict |
+| --- | --- |
+| F44 | **Real fix.** `clickPoint` changes only a horizontal track that a clip cuts. I checked this by reading the code and the 1 000+ shape equivalence test. `clippingRects` now also runs for `_h_scroll`, which is only an extra read. `reveal` still stops after 20 attempts. `pointDetail` reports the point, the rect and the visible part. The cause is still a lead, as the evidence says. |
+| F45 | **Real fix, spec intact.** Neither the spec nor the UI-SPEC sets which carried container a quick transfer fills. The game fills the first container with room (`TransferQuick`, automatic placement), so an empty bag window is not a game defect. Row 1 still right-clicks an item inside the equipped bag. The drag also tests deliberate placement, and the quick-slot reference still follows the stack (spec :283). `fillBag` does nothing when the bag already has contents. |
+| F46 | **Terminates.** The loop is limited to 48 Tabs. Each `after` call has its deadline, and a Tab that does not move focus fails. A missing row ends in `CAMP_PRECONDITION … never focused`. Focusing a row does not select it: `Pressed` selects (People.cs:259). Doc gap: IN-01. |
+| F47 | **Proven.** `nowMilliseconds` is `GetTicksMsec` at the start of `_Process` (FoundationRoot.cs:145). `Interface` plays at `GetTicksMsec` in the same `_Process` (:439, Player.cs:121). `drawMicroseconds` is `GetTicksUsec`, so all three use one clock. Plays 25–54 ms apart, measured against the authored 40 ms (`now - last < cooldown`), is consistent with the skip. A player cannot click a second, different control within 40 ms, so a real player's tab click keeps its confirm sound. Both header-click paths (`selectTab`, `closeCamp`) wait. |
+| F48 | **Masking risk.** See WR-01. |
+| F49 | **Real fix.** D-49 requires a focus before each peer's click. The contract text is stale. See WR-02. |
+| F50 | **Real fix.** `RunActionFeedback` takes only final statuses, set from the host result (GuestPublication.cs:152, RunWire.cs:59), so a `quick` receipt that is not `Applied` is a denial. `requestPending`'s texts match Input.cs:586-589. `after` has a deadline, so the wait cannot hang. Matcher scope: IN-02. |
+
+## Warnings
+
+### repair9R-WR-01: the `Cooldown` retry can only pass a cooldown defect (P2)
+
+**File:** `src/godot-game/tests/scenarios/phase07-solo.cjs:1001-1027` (retry at :1024-1025, record only at :1919)
+**Category:** necessity
+
+**Defect.** The game rejects an attack while `ElapsedMilliseconds < AttackAvailableAt`, and accepting an attack sets `AttackAvailableAt = Elapsed + rule.Interval` (RunCombat.cs:135, :147). `aimedAttack` already waits until `Elapsed >= state.aimedAt + 1200`, where `aimedAt` is the Elapsed of the previous receipt frame. That value is not earlier than the time the attack was accepted. The danger session resets `aimedAt` (:1850) and makes no earlier stand-in attack. So in a correct game a `Cooldown` after that wait cannot happen.
+
+**Failure scenario.** Suppose a regression makes the bow cooldown longer than authored, scaled up to 2× the interval, or leaves a stale `AttackAvailableAt`. The first request is then refused, the retry is accepted, and the case passes. The refusal lands only in `aimed`, and no assertion reads it.
+
+**Fix.** Treat `Cooldown` after a full interval wait as a failure, for example `CAMP_BOW_COOLDOWN` with the two Elapsed values. If the receipt frame's Elapsed can come before the time of acceptance, add a one-tick margin to the wait instead. Either way, assert that every `aimed` entry is `Accepted`.
+
+### repair9R-WR-02: the contest contract still says "same resting draws, back to back" (P3)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-SCENARIOS.md:113`, `:119`, `:120`; `src/godot-game/tests/scenarios/phase07-lan.cjs:5-6`, `:315-316`
+
+**Defect.** `contested` (lan.cjs:151-162) now works peer by peer:
+
+1. It focuses the peer. The focus acknowledgement is followed by a draw that shows the window focused (phase06-rendered.cjs:243-247).
+2. It reads that peer's own resting draw.
+3. It clicks.
+
+As a result, the second peer's resting draw is read after the first peer's click. The contract and the comments still state that both control points come from the same resting draws, with no wait between the clicks.
+
+**Failure scenario.** The second peer's resting draw can already show the winner's commit. That pushes runs towards the unsent/`corrected` path. `contest` accepts both paths, so this is not masking. But the rendered evidence ("which path occurred") is then judged against a choreography that the driver no longer runs.
+
+**Fix.** Restate 07-SCENARIOS:113 and rows 2–3 as follows: the peers are focused in turn (D-49), each click follows that peer's own resting draw, and the delay is one focus round trip. Update the lan.cjs comments to match. Optionally, record each peer's resting `drawFrame` and `nowMilliseconds` in the case evidence.
+
+## Info
+
+### repair9R-IN-01: row 2 does not mention the Tab presses before roster clicks (P3)
+
+**File:** `src/godot-game/tests/scenarios/phase07-solo.cjs:865-889`; `07-SCENARIOS.md:100` (row 2)
+
+All five `selectRow` calls (:1098, :1151, :1171, :1180, :1752) can now press Tab up to 48 times before the click. Row 2's production input says "select the controlled survivor's row" and does not mention these presses. The limit of 48 has no stated basis, such as the number of focusable controls on People. **Fix:** name the Tab-into-view step in row 2 and derive or explain the limit.
+
+### repair9R-IN-02: `requestPending` also matches the nearby placeholder label (P3)
+
+**File:** `src/godot-game/tests/scenarios/phase07-solo.cjs:312-318`
+
+Two different labels match the same pattern, the path `InventoryWorkspace/InventoryPanels/@Label@N` with the text `Opening inventory…`:
+
+- the `ReportAction` feedback label (`_message` on `_content`, FoundationInventoryWorkspace.cs:271);
+- the nearby-selector placeholder (External.cs:150, :189-193), which is not a request.
+
+The placeholder is temporary in the camp Stash tab. If it ever persists, `dragItem` times out under the label "no pending workspace request". **Fix:** match the feedback label by its rect (336, 464), or give it a name in production.
+
+## Checks actually run (at 5c00451)
+
+- `node --test phase07-drivers.test.cjs` → 244/244.
+- `node --test phase06-drivers.test.cjs` → 164/164.
+- `ac08-bindings --check` → `PASS … 5c0045160677 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4310478091d6…`.
+- `current-replay --check` → `PASS 57 historical, 25 changed, 40 added; sourceInputsSha256 f03bd65e70d3…`.
+- `asset-bindings --check` → `PASS modules=423 valid=180`.
+
+## Evidence limits
+
+- These checks run without a game window. I made no game window, rendered, LAN or phase-end run, so none of F44–F50 is proven fixed in a run.
+- F44's cause remains unproven.
+- No tracked file was edited. Human qualitative components stay Pending, and no merge is authorized.
+
+### Repair round 9 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 2, info 2, total 4, necessity 1, matching its `repair9R-WR-01`, `repair9R-WR-02`, `repair9R-IN-01` and `repair9R-IN-02` headings. The body above is verbatim.
+- Reviewed revision 5c00451606777adeb64fdfa48c42f5093c5e4c9e, base 5e29d9cbc85ebec50559084f9bb392e684db68a1, 4 files.
+- Repair-9 opened a new review cycle after the clean repair-8, so it had nothing to adjudicate.
+- All four findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5). A fresh round (repair-10) adjudicates them; the executor writes no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair9R-WR-01 | P2 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 6d6e118 | `AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus` (phase07-drivers): a `Cooldown` receipt after the full interval wait fails with `CAMP_BOW_COOLDOWN` naming both Elapsed values, sends no second request and leaves `aimedAt` at the last accepted request; another refusal fails as `CAMP_PRECONDITION`. `allAimedAccepted` (called where the danger case records `aimed`) fails with `CAMP_AIMED_REFUSED` on an empty list or any entry that is not Accepted. The Cooldown retry is removed | pending (repair-10) |
+| repair9R-WR-02 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md, src/godot-game/tests/scenarios/phase07-lan.cjs | a79605e | Documentation: the Contests bullet and LAN rows 2 and 3 say the peers are focused in turn (D-49), each click follows that peer's own resting draw read after its focus (the second after the first click), one focus round trip apart, and that the second resting draw may already show the winner's commit (the unsent path). The lan.cjs header, `contested` and sales comments match. `Contested_EachPeerFocusedBeforeItsClick` already pins the order | pending (repair-10) |
+| repair9R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md | 6d6e118, a79605e | `SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst`: the fixed 48 is replaced by `rosterTabLimit`, the visible interactive controls of the draw before the first press (one Tab cycle; 102 for a roster at the DT-07 `populationCap` of 100 plus two controls; labels and hidden rows not counted); a Tab that returns the focus to a control already held fails at once ("not in the Tab cycle"), and the walk stops after `limit` presses ("never focused within 5 Tab presses"). Row 2 names the Tab presses before every roster-row click and their bound | pending (repair-10) |
+| repair9R-IN-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 6d6e118 | `QuickWithdraw_PendingRequest_NotDeniedAndNotPressed`: `NearbyFeedback` counts with any of the four pending texts; an unnamed direct InventoryPanels label counts only with `Moving item…` or `Consuming food…`, the texts `ReportAction` can write to the workspace feedback label (select and browse are always nearby, Input.cs `Send`). The nearby-selector placeholder (`Opening inventory…`, and a browse text on it) is not pending, alone or beside a real `NearbyFeedback` request | pending (repair-10) |
+
+Notes on the dispositions:
+
+- **repair9R-WR-01, no margin.** RunCombat.cs:135 refuses while `ElapsedMilliseconds < AttackAvailableAt` and :147 sets `AttackAvailableAt = ElapsedMilliseconds + interval` on acceptance. Elapsed is a whole `long` that never decreases, and the receipt row is published after the accepted attack, so the receipt's Elapsed is not earlier than the acceptance; the bow interval is 1.2 s, exactly 1 200 ms. A request sent once a row shows `Elapsed >= aimedAt + 1200` is decided at an Elapsed of at least that, so no tick margin is justified and none was added.
+- **repair9R-IN-02, Run 3 draw 898 reread.** Rereading Run 3 guest-1's draws showed that the `@Label@646` with `Opening inventory…` (x 824–1238, the nearby column) was the selector placeholder, not the workspace feedback label; the earlier test cited it as a pending request. The test now cites it as the placeholder. No pending text was matched on the workspace feedback label in Run 3; F50's pending wait rests on `NearbyFeedback` (`Moving item…`, draws 903–909), which is unchanged.
+- **repair9R-IN-01, bound derived.** The observer records every visible `BaseButton` and `LineEdit` as `interactive` (FoundationDrawObserver.Interactive), roster rows scrolled out of view included, so their count bounds one Tab cycle. The cycle check also stops a walk that loops through fewer controls.
+
+### Repair round 10 request
+
+- Previous revision: 5c00451606777adeb64fdfa48c42f5093c5e4c9e (repair-9). Scope: the paths changed in 5c00451..HEAD without .planning/ paths, 3 paths, one lane R (src/godot-game/tests/scenarios/phase07-drivers.test.cjs, src/godot-game/tests/scenarios/phase07-lan.cjs, src/godot-game/tests/scenarios/phase07-solo.cjs). 07-SCENARIOS.md (WR-02, IN-01) is in required reading.
+- Fixes: 6d6e118 (repair9R-WR-01, repair9R-IN-01, repair9R-IN-02), a79605e (repair9R-WR-02, repair9R-IN-01 row 2). No rebinding needed.
+- Checks at a79605e: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6 (repositorySha256 4310478091d6, unchanged); `current-replay --check` PASS (f03bd65e70d3); `asset-bindings --check` PASS modules=423 valid=180; `game-tests/check.cjs --case basic.strict-build,basic.pure` 9ecb2365-415a-4b34-a2b3-8d46af8c15ec PASS 2/2; `node --test` phase07-drivers 249/249, phase06-drivers 164/164, runner 19/19, lan-checks 20/20. The affected window-free groups are recorded under "Repair round 10 window-free groups" below (a first `--group phase07.headless` run, 97f17965-022a-49dd-b9ee-93d0205de6f4, was not credited: `Source changed during execution`, a docs edit during the run). No game window, rendered, LAN or phase-end run.
+- Awaiting adjudication (lane R): repair9R-WR-01, repair9R-WR-02, repair9R-IN-01, repair9R-IN-02.
+- Request file: .local/temp/phase07-review/repair-10/request.json (ignored), revision = the commit that records this request.

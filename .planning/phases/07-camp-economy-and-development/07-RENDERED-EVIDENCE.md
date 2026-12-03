@@ -517,4 +517,11 @@ Shared code (F44): `clickControl` serves phase5-hub (`WORLD_SCROLL_BAR` `_v_scro
 
 Window-free checks at f987037 (no game window): `check.cjs --case basic.strict-build,basic.pure` PASS 2/2 (`e5ba746f-0669-4cfd-8e35-765919a1e410`); the affected window-free groups (`tests/scenarios/` impact) `--group phase07.headless` PASS 15/15 (`c788d0e0-6a8d-41d8-b7e9-2df58b5e19a1`, with the three `phase07.headless.lan` rows), `--group phase07.headless.lan` PASS 3/3 (`7113d78f-c6b8-4218-926e-56aabe8eaf56`), `--group phase06.headless` PASS 6/6 (`db56a00e-a4f2-42ca-9491-f0aca5f0c271`). `node --test`: phase07-drivers 244/244, phase06-drivers 164/164, asset-pipeline 11/11, bindings, catalog, runner and basic 77/77, lan-checks 20/20. The other affected rows (phase06/phase07 solo, LAN and inspection, the hub smoke) open game windows and wait for the next focused attempt.
 
-Review: the repair-9 review of 5e29d9c..HEAD is requested (`.local/temp/phase07-review/repair-9/request.json`). Next: that review, then a focused attempt against Run 1's report.
+Review: the repair-9 review of 5e29d9c..5c00451 found four driver issues (07-REVIEW.md "07-31 repair round 9 review"), all fixed without a game window:
+
+- F48 follow-up (repair9R-WR-01): `aimedAttack` no longer retries a `Cooldown`. After the full bow-interval wait a refusal can only be a game cooldown defect, so it fails as `CAMP_BOW_COOLDOWN`, and the danger record requires every `aimed` entry Accepted. No tick margin: RunCombat refuses only while `Elapsed < AttackAvailableAt`, Elapsed is a whole never-decreasing count, and the receipt row follows the acceptance.
+- F49 follow-up (repair9R-WR-02): 07-SCENARIOS Contests and LAN rows 2–3 now describe the per-peer choreography. The second peer's resting draw is read after the first click, one focus round trip later, so a run's "which path occurred" is judged against what the driver does.
+- F46 follow-up (repair9R-IN-01): the roster Tab walk is bounded by the draw's visible interactive controls (one Tab cycle) instead of 48, and a closed cycle fails at once; row 2 names the presses.
+- F50 follow-up (repair9R-IN-02): the pending-request wait no longer takes the nearby-selector placeholder `Opening inventory…` for a request. Rereading Run 3 showed draw 898's `@Label@646` was that placeholder; F50's wait rests on `NearbyFeedback` (draws 903–909), unchanged.
+
+Next: the repair-10 review of 5c00451..HEAD (`.local/temp/phase07-review/repair-10/request.json`), then a focused attempt against Run 1's report.

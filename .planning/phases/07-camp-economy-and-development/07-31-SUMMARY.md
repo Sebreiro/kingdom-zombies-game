@@ -364,6 +364,26 @@ Repair round 3 repairs the seven Run 3 failures (F44–F50), all in the test dri
 - Next: the repair-9 review of 5e29d9c..HEAD (request `.local/temp/phase07-review/repair-9/request.json`), then the focused attempt against Run 1's report and the fresh full `--phase-end`.
 - A repeat F44 failure now records the bar's rect and visible part, which would prove or refute the lead.
 
+## Phase-end Task 2 (2026-12-03): repair-9 follow-up, awaiting the repair-10 review
+
+The repair-9 review (lane R, `issues_found`: one P2, three P3) is merged into 07-REVIEW.md with dispositions. All four are fixed in the test drivers and the scenario contract; no game, content or binding input changed, and no game window, rendered, LAN or phase-end run was made.
+
+| Commit | Subject | Findings | Test (phase07-drivers) |
+| --- | --- | --- | --- |
+| 6d6e118 | fix: no Cooldown retry in `aimedAttack`; Tab walk bounded by the draw; placeholder not a pending request | repair9R-WR-01, repair9R-IN-01, repair9R-IN-02 | AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus, SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst, QuickWithdraw_PendingRequest_NotDeniedAndNotPressed |
+| a79605e | docs: contest contract and row 2 Tab walk match the drivers | repair9R-WR-02, repair9R-IN-01 | Contested_EachPeerFocusedBeforeItsClick (unchanged) |
+
+### Deviations
+
+1. **No tick margin (repair9R-WR-01).** RunCombat.cs:135/147 and the whole, never-decreasing Elapsed show that the receipt's Elapsed is not earlier than the acceptance, so the 1 200 ms wait suffices; a Cooldown after it now fails as `CAMP_BOW_COOLDOWN`.
+2. **[Rule 1] Run 3 draw 898 reread (repair9R-IN-02).** Its `@Label@646` `Opening inventory…` was the nearby-selector placeholder, which the repair round 3 test had cited as a pending request. The test now cites it as the placeholder. `Opening inventory…` and `Opening stash page…` never reach the workspace feedback label (select and browse are always nearby).
+3. **Derived bound (repair9R-IN-01).** The fixed 48 Tab presses became `rosterTabLimit`, the visible interactive controls of the draw, plus a closed-cycle failure; 48 would not cover a roster at the DT-07 `populationCap` of 100.
+4. **Uncredited group run.** `--group phase07.headless` 97f17965-… was not credited because a docs edit landed during it (`Source changed during execution`). The rerun on a clean tree is recorded in 07-REVIEW.md "Repair round 10 window-free groups".
+
+### Hand-offs
+
+- Next: the repair-10 review of 5c00451..HEAD (request `.local/temp/phase07-review/repair-10/request.json`), then the focused attempt against Run 1's report and the fresh full `--phase-end`.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
