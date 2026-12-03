@@ -2603,7 +2603,7 @@ Notes on the dispositions:
 
 ## 07-31 repair round 4 review
 
-**Status: reviewed (2026-12-03), one disposition awaiting a fresh round.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair3R-WR-01 and repair3R-IN-01 fix delta as `git diff df8c40e 3c385f7` over 4 paths at deep depth. It accepts repair3R-WR-01 and repair3R-IN-01. Its status is `issues_found` with one P3 finding (repair4R-IN-01), disposed below. The front matter binding (`revision` 54f1965) is unchanged: this entry is the review of the delta df8c40e..3c385f7, and the fix delta 3c385f7..HEAD goes to the repair-5 round named below.
+**Status: reviewed (2026-12-03); the one disposition was accepted in repair-5 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair3R-WR-01 and repair3R-IN-01 fix delta as `git diff df8c40e 3c385f7` over 4 paths at deep depth. It accepts repair3R-WR-01 and repair3R-IN-01. Its status is `issues_found` with one P3 finding (repair4R-IN-01), disposed below. The front matter binding (`revision` 54f1965) is unchanged: this entry is the review of the delta df8c40e..3c385f7, and the fix delta 3c385f7..HEAD goes to the repair-5 round named below.
 
 ### Repair round 4, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
 
@@ -2766,7 +2766,7 @@ I ran each row in a scratch copy outside the repository: check.cjs with its thre
 
 | ID | P | Disposition | Files | Commit | Test | Accepted in round |
 | --- | --- | --- | --- | --- | --- | --- |
-| repair4R-IN-01 | P3 | Fixed | src/godot-game/tests/verification/RunnerContractTests.cs | a8223ff (bindings df480a0) | RunnerContractTests `VerifyStagedChildLimits` (case runner.selection): before `const neg=`, the script passes `R-50.positive` a supplied repository `{...rep,keys:[]}` and expects `CALLER_PLAN`. `callerExpected` does not read `keys`, so only the `repositorySha256` conjunct (check.cjs:340) can reject it. Mutation: with that conjunct replaced by `(repository ??= callerRepository(root), false)` in check.cjs, the test's script exits 1 (`Missing expected exception`); with check.cjs restored it exits 0 and prints `STAGED_CHILD_LIMITS_VALIDATED`. Script time, 6 runs via `node -e` from the repository root: 1139–1158 ms; the 5 s `ProofProtocol.Node` limit is unchanged | pending (repair-5) |
+| repair4R-IN-01 | P3 | Fixed | src/godot-game/tests/verification/RunnerContractTests.cs | a8223ff (bindings df480a0) | RunnerContractTests `VerifyStagedChildLimits` (case runner.selection): before `const neg=`, the script passes `R-50.positive` a supplied repository `{...rep,keys:[]}` and expects `CALLER_PLAN`. `callerExpected` does not read `keys`, so only the `repositorySha256` conjunct (check.cjs:340) can reject it. Mutation: with that conjunct replaced by `(repository ??= callerRepository(root), false)` in check.cjs, the test's script exits 1 (`Missing expected exception`); with check.cjs restored it exits 0 and prints `STAGED_CHILD_LIMITS_VALIDATED`. Script time, 6 runs via `node -e` from the repository root: 1139–1158 ms; the 5 s `ProofProtocol.Node` limit is unchanged | repair-5 |
 
 Notes on the dispositions:
 
@@ -2779,3 +2779,115 @@ Notes on the dispositions:
 - Checks at df480a0: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6; `current-replay --check` PASS (sourceInputsSha256 f03bd65e70d3, unchanged); `asset-bindings --check` PASS modules=423 valid=180; `check.cjs --cases runner.phase-required,runner.selection` 1da0601d-f36c-48e5-b895-d5a9f11546f6 PASS 2/2; `node --test` bindings 21/21, phase06-drivers 164/164, phase07-drivers 166/166, lan-checks 20/20; `game-tests/check.cjs --list` exit 0. No game window, rendered, LAN or phase-end run.
 - Awaiting adjudication (lane R): repair4R-IN-01.
 - Request file: .local/temp/phase07-review/repair-5/request.json (ignored), revision = the commit that records this request.
+
+## 07-31 repair round 5 review
+
+**Status: reviewed (2026-12-03), clean. The 07-31 repair cycle is closed.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair4R-IN-01 fix delta as `git diff 3c385f7 800bbc2` over 3 paths at deep depth. It accepts repair4R-IN-01 and raises no finding (status `clean`). The front matter binding (`revision` 54f1965) is unchanged: this entry is the review of the delta 3c385f7..800bbc2. No fix delta remains, so no repair-6 round is requested.
+
+### Repair round 5, lane R (3 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-5/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-5
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-03
+depth: deep
+revision: 800bbc26692ea7653bb60a5117ddce4e4823cd6c
+base_revision: 3c385f78ecc1d7077f8cb7fcce705d533c60af0d
+files_reviewed: 3
+files_reviewed_list:
+  - src/godot-game/tests/verification/RunnerContractTests.cs
+  - src/godot-game/tools/gameplay-checks/required-cases.json
+  - src/godot-game/tools/verification/required-cases.json
+findings:
+  critical: 0
+  warning: 0
+  info: 0
+  total: 0
+  necessity: 0
+status: clean
+```
+
+# Phase 7 repair round 5, lane R: repair4R-IN-01
+
+**Scope.** The 3 lane-R paths of `.local/temp/phase07-review/repair-5/request.json`, reviewed as `git diff 3c385f7 800bbc2` over those paths. The commits are a8223ff (fix), df480a0 (bindings) and 800bbc2 (ledger). I also checked the 07-REVIEW.md merge in 800bbc2. 800bbc2 is HEAD, and the tree was clean at the start and at the end.
+
+I read the changed hunks and the code they depend on:
+- `callerPlan`, `callerExpected` and `callerRepository` in check.cjs:281-346;
+- `repositoryPlan` in check.cjs:175-214, to confirm that `rep.keys` is a 42-entry array, so `keys:[]` really changes the digest;
+- `ProofProtocol.Node` in ProofProtocol.cs:56-82, which still has `WaitForExit(milliseconds: 5000)`.
+
+## Summary
+
+repair4R-IN-01 is **Fixed**. The new row is exactly the assertion proposed in repair-4, and it sits before `const neg=`. Here is why it isolates the pin:
+- The other conjuncts of `callerPlan` do not read `repository`.
+- `CALLER_CATALOG_BINDING` reads the catalog, not the repository.
+- `callerExpected` reads only `repository.stages` and `repository.cohorts`. A spread with `keys:[]` leaves both unchanged.
+- So only the `repositorySha256` conjunct (check.cjs:340) can throw `CALLER_PLAN` for this row, and the ledger's claim is accurate.
+
+The row also kills a second mutant that was not asked about: ignoring the supplied copy (`??=` replaced by `=`). That mutant pins against a fresh derivation, accepts the altered copy, and fails with `Missing expected exception`.
+
+The bindings and the ledger are consistent. I found no defect in the diff.
+
+### Adjudication
+
+| ID | Recorded disposition | Verdict | Basis |
+| --- | --- | --- | --- |
+| repair4R-IN-01 | Fixed (a8223ff, bindings df480a0) | **Fixed** | Mutation matrix and timing below |
+
+### Mutation matrix
+
+All runs used a scratch copy outside the repository:
+- check.cjs had its three relative `require`s made absolute.
+- The script is the test's exact script, extracted programmatically from the C# concatenation in RunnerContractTests.cs at HEAD.
+- Each run used `node -e` from the repository root.
+
+| check.cjs | Result |
+| --- | --- |
+| as committed (in place, not mutated) | exit 0, `STAGED_CHILD_LIMITS_VALIDATED` |
+| scratch copy, unmutated | exit 0, `STAGED_CHILD_LIMITS_VALIDATED` |
+| `repositorySha256` conjunct replaced by `(repository ??= callerRepository(root), false)` | **exit 1**, `Missing expected exception` at column 1416, which is the new `a.throws` (it starts at offset 1413) |
+| `repository ??=` replaced by `repository =` (supplied copy ignored) | **exit 1**, `Missing expected exception` at the same row |
+
+### Timing (window-free)
+
+- Committed script, 4 runs: 1415, 1200, 1588 and 1245 ms.
+- Unmutated scratch copy, 3 runs: 1114, 1864 and 1132 ms.
+- All runs are well under the 5 s `ProofProtocol.Node` limit.
+- `check.cjs --case runner.selection` → `PASS 1/1`, run `ff760cc6-4182-4e79-9630-472026465537`. The summary's `revision` is 800bbc2.
+
+### Bindings and ledger
+
+- `ac08-bindings --check` → `PASS ac08-bindings 800bbc26692e rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=c182dda899ac…`.
+- `current-replay --check` → `PASS … sourceInputsSha256 f03bd65e…` (unchanged).
+- `asset-bindings --check` → `PASS modules=423 valid=180`.
+- `node --test bindings.test.cjs` → 21/21.
+- The sha256 of RunnerContractTests.cs is `1b15b458…`, which equals the new pin at verification/required-cases.json:5895. `sourceSetSha256` is rederived. All six callers moved from `f3065988…` to `c182dda8…`: five in verification and `core.permissions` in gameplay-checks. Their `childMs`, `setupMs` and `overallMs` are unchanged.
+- No file under `src/` or `docs/` still contains `f3065988…`, `8f617b1c…` or `05c33a84…`.
+- The repair-4 R.md front matter equals the fenced `yaml` block in 07-REVIEW.md. The body equals the merged body after LF normalisation and trimming. Both were compared programmatically.
+- The repair-3 rows read "Accepted in round" `repair-4`. repair4R-IN-01 reads `pending (repair-5)`.
+- The repair-5 request block matches request.json: previous 3c385f7, 3 paths, lane R.
+- The disposition's line reference (check.cjs:340) and its counts (rows 711, callers 6) are correct.
+
+## Checks actually run
+
+- The mutation matrix and the timed runs above. The scratch copies are in the session scratchpad. No tracked file was edited.
+- The three `--check` modes, `node --test bindings.test.cjs`, and `check.cjs --case runner.selection`.
+- Hash pins, a stale-hash search, and a programmatic verbatim comparison of the repair-4 merge.
+
+## Evidence limits
+
+- `runner.selection` was the only C# case I ran.
+- I launched no game window, LAN, rendered or phase-end run.
+- The run folder `.local/runs/verification/ff760cc6-…` is left for task-end cleanup.
+- Human qualitative components stay Pending. No merge is authorized.
+
+### Repair round 5 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: clean`, findings critical 0, warning 0, info 0, total 0, and it has no `repair5R-` heading. The body above is verbatim.
+- Reviewed revision 800bbc26692ea7653bb60a5117ddce4e4823cd6c, base 3c385f78ecc1d7077f8cb7fcce705d533c60af0d, 3 files.
+- Adjudication copied into the repair round 4 table: repair4R-IN-01 reads "Accepted in round" repair-5.
+- No new disposition. Every repair-round finding (repair1R-IN-01 to repair4R-IN-01) now reads "Accepted in round", so the 07-31 repair cycle closed clean. Task 2 of 07-31 resumes with the focused rendered reruns.
