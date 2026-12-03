@@ -2238,7 +2238,7 @@ Notes on the dispositions:
 
 ## 07-31 repair round 2 review
 
-**Status: reviewed (2026-12-03), one disposition awaiting a fresh round.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair-1 fix delta and the D-33 and D-34 implementation as `git diff c4e65b0 4fe10c1` over 12 paths at deep depth. It accepts the four repair-1 dispositions. Its status is `issues_found` with one P3 finding (repair2R-IN-01), disposed below. The front matter binding (`revision` 54f1965) is unchanged: this entry is the review of the delta c4e65b0..4fe10c1, and the fix delta 4fe10c1..HEAD goes to the repair-3 round named below.
+**Status: reviewed (2026-12-03); its one disposition accepted in repair-3 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair-1 fix delta and the D-33 and D-34 implementation as `git diff c4e65b0 4fe10c1` over 12 paths at deep depth. It accepts the four repair-1 dispositions. Its status is `issues_found` with one P3 finding (repair2R-IN-01), disposed below. The front matter binding (`revision` 54f1965) is unchanged: this entry is the review of the delta c4e65b0..4fe10c1, and the fix delta 4fe10c1..HEAD goes to the repair-3 round named below.
 
 ### Repair round 2, lane R (12 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
 
@@ -2430,11 +2430,12 @@ This note is for later reviewers. The pick fits R-73's intent ("controlled time/
 
 | ID | P | Disposition | Files | Commit | Test | Accepted in round |
 | --- | --- | --- | --- | --- | --- | --- |
-| repair2R-IN-01 | P3 | Fixed | src/godot-game/tests/verification/RunnerContractTests.cs | 3bc6f3b (bindings a2978f5) | RunnerContractTests `VerifyStagedChildLimits` (case runner.selection): the mismatch loop also sets `overallMs` to 180000 + n·(wrong childMs + 3000), so only the childMs pin (check.cjs:335) can return `CALLER_PLAN`. Mutation: with `\|\| spec.childMs !== stagedChildMs(item)` deleted from check.cjs, the test's script fails (the clone reaches `CALLER_CATALOG_BINDING`); with the pin restored it prints `STAGED_CHILD_LIMITS_VALIDATED` | pending (repair-3) |
+| repair2R-IN-01 | P3 | Fixed | src/godot-game/tests/verification/RunnerContractTests.cs | 3bc6f3b (bindings a2978f5) | RunnerContractTests `VerifyStagedChildLimits` (case runner.selection): the mismatch loop also sets `overallMs` to 180000 + n·(wrong childMs + 3000), so only the childMs pin (check.cjs:335) can return `CALLER_PLAN`. Mutation: with `\|\| spec.childMs !== stagedChildMs(item)` deleted from check.cjs, the test's script fails (the clone reaches `CALLER_CATALOG_BINDING`); with the pin restored it prints `STAGED_CHILD_LIMITS_VALIDATED` | repair-3 |
 
 Notes on the dispositions:
 
-- **repair2R-IN-01, optional `core.permissions` assertion not added.** An extra `callerPlan` call for `core.permissions` hashes the caller repository once more (about 0.8 s on this machine). With it the script took 4.8 s and the test failed at the 5 s `ProofProtocol.Node` limit (runner.selection, verification run e4375c66-3e07-4488-9129-e730003edd63). Without it the script takes about 4.0 s. `core.permissions` keeps its 45 s child limit through `stagedChildMs`, which is a closed list of two cases, and `ac08-bindings --check` re-derives its caller plan.
+- **repair2R-IN-01, optional `core.permissions` assertion not added.** An extra `callerPlan` call for `core.permissions` hashes the caller repository once more (about 0.8 s on this machine). With it the script took 4.8 s and the test failed at the 5 s `ProofProtocol.Node` limit (runner.selection, verification run e4375c66-3e07-4488-9129-e730003edd63). Without it the script takes about 4.0 s. `core.permissions` keeps its 45 s child limit through `stagedChildMs`, which is a closed list of two cases, and `callerPlan` rejects a different pinned `childMs` when the case runs; at df8c40e no window-free test asserted it.
+  - *Correction (repair3R-IN-01, repair-3).* This note first said that `ac08-bindings --check` holds the 45 s limit. It does not: `deriveCallerStages` reads `childMs` from the catalog (ac08-bindings.cjs:206), so a consistent catalog edit passes `--check`. The catalog test that pins the cases without a long limit (`VerifyCapacityDeclarations`, case runner.selection, which pins the exact `childTimeoutMs` list) does not cover it either: that list is the verification catalog's, and `core.permissions` lives in the gameplay-checks catalog with no `childTimeoutMs`. bebc5f4 adds the assertion (`callerPlan(core.permissions).childMs` = 45 000 in `VerifyStagedChildLimits`). The "about 4.0 s" figure was also too optimistic (repair3R-WR-01).
 - **R-73 note (camp audio variant pick).** Recorded as the reviewer wrote it: the pick is presentation-only and should not be re-flagged as an evasion of RANDOM_SCOPE. This is AI evidence for the human qualitative reviewer, not a pass; R-73 stays Pending.
 - **Question 1 (D-33 ceiling).** Recorded as a question, not a finding. The current code has no cap on the excused gap into the first full frame, which matches D-33 ("not judged"). Whether to add a generous cap (for example ≤ 1 000 ms) is the creator's decision; no code changed.
 - **Question 2 (D-33 placement stability).** Recorded as a question, not a finding. A later hitch on a judged gap fails, which is the strict side; no code changed.
@@ -2446,3 +2447,156 @@ Notes on the dispositions:
 - Checks at a2978f5: `current-replay --check` PASS (sourceInputsSha256 f03bd65e70d3, unchanged); `asset-bindings --check` PASS modules=423 valid=180; `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6; `check.cjs --cases runner.phase-required,runner.selection` 15417059-54ca-489b-b5d3-eaf2dc86fc16 PASS 2/2; `node --test` bindings 21/21, phase06-drivers 164/164, phase07-drivers 166/166, lan-checks 20/20; `game-tests/check.cjs --list` exit 0. No game window, rendered, LAN or phase-end run.
 - Awaiting adjudication (lane R): repair2R-IN-01.
 - Request file: .local/temp/phase07-review/repair-3/request.json (ignored), revision = the commit that records this request.
+
+## 07-31 repair round 3 review
+
+**Status: reviewed (2026-12-03), two dispositions awaiting a fresh round.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair2R-IN-01 fix delta as `git diff 4fe10c1 df8c40e` over 3 paths at deep depth. It accepts repair2R-IN-01. Its status is `issues_found` with one P2 finding (repair3R-WR-01) and one P3 finding (repair3R-IN-01), disposed below. The front matter binding (`revision` 54f1965) is unchanged: this entry is the review of the delta 4fe10c1..df8c40e, and the fix delta df8c40e..HEAD goes to the repair-4 round named below.
+
+### Repair round 3, lane R (3 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-3/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-3
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-03
+depth: deep
+revision: df8c40eff094f069e02d89bf124cba450601f675
+base_revision: 4fe10c1ae21d5550fc212b9ea210b502e6bf5348
+files_reviewed: 3
+files_reviewed_list:
+  - src/godot-game/tests/verification/RunnerContractTests.cs
+  - src/godot-game/tools/gameplay-checks/required-cases.json
+  - src/godot-game/tools/verification/required-cases.json
+findings:
+  critical: 0
+  warning: 1
+  info: 1
+  total: 2
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 3, lane R: repair2R-IN-01
+
+**Scope.** The 3 lane-R paths of `.local/temp/phase07-review/repair-3/request.json`, reviewed as `git diff 4fe10c1 df8c40e` over those paths. The source commit is 3bc6f3b, the binding commit is a2978f5, and the ledger commit is df8c40e. I also checked the 07-REVIEW.md merge in df8c40e. df8c40e is HEAD and the tree is clean.
+
+I read the changed hunks in full, along with the code they depend on:
+- `callerPlan`, `stagedChildMs` and `producerStageTimeout` in check.cjs:322-343 and 618-631;
+- `deriveCallerStages` in ac08-bindings.cjs:206;
+- the source-set validation in check.cjs:180;
+- `ProofProtocol.Node` in ProofProtocol.cs:56-82.
+
+## Summary
+
+repair2R-IN-01 is fixed, and I confirmed this by mutation. The ac-08 rederivation is complete and consistent, and the 07-REVIEW.md merge is verbatim and accurate. I raise one test-reliability problem in the same proof:
+- `VerifyStagedChildLimits` runs at about 4.1–5.6 s against a hard 5 s cap. That problem predates this delta, but the ledger now records it as "about 4.0 s".
+- One ledger sentence overstates what `ac08-bindings --check` proves.
+
+### Adjudication
+
+| ID | Recorded disposition | Verdict | Basis |
+| --- | --- | --- | --- |
+| repair2R-IN-01 | Fixed (3bc6f3b, bindings a2978f5) | **Fixed** | Mutation below |
+
+**repair2R-IN-01.**
+- In the mismatch loop, the test now sets `overallMs = 180000 + n·(ms + 3000)`, so the overall-budget conjunct (check.cjs:336) holds for the wrong `childMs`.
+- `||` short-circuits, so the only conjunct on line 335 or 336 that can fail is `spec.childMs !== stagedChildMs(item)`. `setupMs`, `stages` and `repositorySha256` are unchanged clone values, and the unmutated run shows that they pass.
+- `CALLER_PLAN` is checked before `CALLER_CATALOG_BINDING` (check.cjs:338-339), so the pin's own diagnostic is the one observed.
+
+**Mutation.** I ran it in a scratch copy outside the repository. The copy is check.cjs with only its three relative `require`s made absolute. I ran the test's exact script, extracted from the C# string concatenation, via `node -e` from the repository root, the same way `ProofProtocol.Node` runs it.
+
+| check.cjs | Test script | Result |
+| --- | --- | --- |
+| original | fixed (df8c40e) | exit 0, `STAGED_CHILD_LIMITS_VALIDATED` |
+| original | pre-fix (without the `overallMs` line) | exit 0 |
+| childMs conjunct deleted | fixed | **exit 1**: `AssertionError … validation function … Received false`, `actual: Error: rules.godot-companion-negative`, `diagnostic: 'CALLER_CATALOG_BINDING'` |
+| childMs conjunct deleted | pre-fix | exit 0 (the mutant survives; this reproduces repair2R-IN-01) |
+| childMs conjunct deleted | fixed, companion-positive row only | **exit 1**, `diagnostic: 'CALLER_CATALOG_BINDING'` for `rules.godot-companion-positive` |
+
+So both mismatch rows now kill the mutant on their own. The doc comment at RunnerContractTests.cs:579-584 states the strengthened claim accurately. The optional `core.permissions` assertion was left out, and the ledger records why (see IN-01 for the accuracy of that reason).
+
+### ac-08 rederivation
+
+- `ac08-bindings --check` → `PASS ac08-bindings df8c40eff094 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=ec08cbfe…`.
+- `current-replay --check` → PASS (`sourceInputsSha256 f03bd65e…`, unchanged, as expected: RunnerContractTests is not a replay input).
+- `asset-bindings --check` → `PASS modules=423 valid=180`.
+- The sha256 of RunnerContractTests.cs in the working tree is `6ef080fa…`, which equals the pin at verification/required-cases.json:5895. The one `sourceSetSha256` change (line 6994) is produced by `ac08-bindings` (`sha256(JSON.stringify(sources))`, ac08-bindings.cjs:152), and `--check` re-validates it, as does `REPOSITORY_PLAN` (check.cjs:180).
+- All six callers' `repositorySha256` moved from `8b2facd5…` to `ec08cbfe…`: five in verification and `core.permissions` in gameplay-checks. Nothing else in the callers changed: `childMs`, `setupMs` and `overallMs` are identical.
+- A repository-wide search (excluding `.local/`) finds no remaining reference to the old hashes `ae1ccf52…`, `8b2facd5…` or `605214af…`.
+
+### 07-REVIEW.md merge
+
+- The repair-2 R.md front matter appears verbatim in the fenced `yaml` block. The body from `# Phase 7 repair round 2, lane R` up to `### Repair round 2 merge record` is byte-identical to R.md (13 691 characters, compared programmatically after LF normalisation).
+- The heading layout matches the repair-1 merge convention.
+- The repair-1 table now reads "Accepted in round" `repair-2` for IN-01..04, and the repair-1 status line was updated. That matches the repair-2 verdicts.
+- The repair1R-IN-02 `hostFrom` evidence limit is recorded as a limit, not a finding.
+- repair2R-IN-01 is recorded as `Fixed`, `pending (repair-3)`, with the right commits. The executor writes no acceptance of its own. The mutation claim in the Test cell matches what I observed, including the `CALLER_CATALOG_BINDING` detail.
+- The R-73 note is recorded as AI evidence, and R-73 stays Pending.
+- D-33 Q1 (cap) and Q2 (placement) are recorded as questions, not findings. They correctly state that the uncapped excused gap matches D-33's "not judged" (07-CONTEXT.md:104), and that the cap is the creator's decision. Q1 is still open.
+- The repair-3 request block matches request.json (previous 4fe10c1, 3 paths, lane R, revision df8c40e).
+
+## Warnings
+
+### repair3R-WR-01: [P2] `VerifyStagedChildLimits` runs at or above the 5 s `ProofProtocol.Node` cap, so `runner.selection` can fail without any defect
+
+- **File:** `src/godot-game/tests/verification/RunnerContractTests.cs:602-605` (four `callerPlan(find(id),root)` calls plus `callerPlan(neg,root)`), together with `src/godot-game/tests/verification/ProofProtocol.cs:74` (`WaitForExit(milliseconds: 5000)` → `TimeoutException`).
+- **Trigger.** Each successful `callerPlan` hashes the whole caller repository (`digest(JSON.stringify(callerRepository(root)))`, check.cjs:337). I profiled one call at 784–956 ms. The script makes five such calls, so its runtime is about 4.0–4.3 s before Node starts up.
+- **Measured.** I ran the fixed script 6 times on this 16-core machine at 7% CPU load: 5411, 4403, 5429, 4173, 4112 and 5569 ms. 3 of the 6 runs exceed 5 000 ms. The pre-fix script behaves the same (4159–5250 ms), so the overrun predates 3bc6f3b. It entered with 909757f, and repair-2 did not flag it.
+- **Consequence.** `runner.selection` throws `Controlled Node child exceeded 5 seconds` with nothing wrong in the code. That is a false failure of a required runner case, and it gets worse under suite load. Run e4375c66 already shows this exact timeout at 4.8 s. The ledger note at 07-REVIEW.md:2437 says the script is now "about 4.0 s" and treats that as safe. My measurements contradict that margin.
+- **Fix.** Pick one:
+  - Assert the 45 s cases without re-hashing. For each of the four ids, use `a.equal(c.stagedChildMs(find(id)),45000);a.equal(find(id).callerStages.childMs,45000)`. This is exactly the conjunct `callerPlan` evaluates. Keep the single full `callerPlan(neg,root)`. That removes about 3.2 s and also leaves room for the `core.permissions` assertion.
+  - Or give this proof an explicit, larger timeout through a `Node(script, timeoutMs)` overload.
+  - Re-run `runner.selection` several times after the change.
+
+## Info
+
+### repair3R-IN-01: [P3] The ledger reason for leaving out the `core.permissions` assertion overstates `ac08-bindings --check`
+
+- **File:** `.planning/phases/07-camp-economy-and-development/07-REVIEW.md:2437`.
+- **Issue.** The note says `core.permissions` keeps 45 s "through `stagedChildMs` … and `ac08-bindings --check` re-derives its caller plan". But `deriveCallerStages` reads `childMs` from the catalog (ac08-bindings.cjs:206), as repair2R-IN-01 itself established. A consistent catalog edit to 75 000 with a matching `overallMs` would still pass `--check`. Only `callerPlan`'s runtime pin (check.cjs:335) rejects it, and that happens when `core.permissions` runs, not in any test.
+- **Fix.** Reword the second clause, for example: "…and `callerPlan` rejects a different pinned `childMs` when the case runs; no window-free test asserts it". Alternatively, add the assertion after WR-01 frees the time budget.
+
+## Checks actually run
+
+- Mutation matrix above: original or mutant check.cjs × fixed or pre-fix script, plus the companion-positive row alone. The scratch copies were outside the repository (session scratchpad), and no tracked file was edited.
+- `ac08-bindings --check`, `current-replay --check` and `asset-bindings --check` → all PASS at df8c40e.
+- sha256 of RunnerContractTests.cs against its pin, and a repository-wide search for stale hashes.
+- Programmatic verbatim comparison of the repair-2 merge.
+- Timing: 3 + 6 wall-clock runs of the proof script, and a per-call `callerPlan` profile (×2).
+- I inspected the executor's runs `.local/runs/verification/15417059…` (pass) and `e4375c66…` (contains `Controlled Node child exceeded 5 seconds`).
+
+## Evidence limits
+
+- I did not build C# or run Tier-1 C# tests. I ran the C# proof's node script directly, the same way `ProofProtocol.Node` runs it.
+- My timings include node startup but not the .NET harness overhead. The 5 s cap applies to the node child only.
+- I launched no game window, LAN, rendered or phase-end run.
+- Human qualitative components (R-73 among them) stay Pending. No merge is authorized.
+
+### Repair round 3 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 1, total 2, matching its `repair3R-WR-01` and `repair3R-IN-01` headings. The body above is verbatim.
+- Reviewed revision df8c40eff094f069e02d89bf124cba450601f675, base 4fe10c1ae21d5550fc212b9ea210b502e6bf5348, 3 files.
+- Adjudication copied into the repair round 2 table: repair2R-IN-01 reads "Accepted in round" repair-3.
+- repair3R-WR-01 and repair3R-IN-01 are fixed by the 07-31 executor (an AI agent, claude-opus-5-5). A fresh round (repair-4) adjudicates them; the executor writes no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair3R-WR-01 | P2 | Fixed | src/godot-game/tools/verification/check.cjs, src/godot-game/tests/verification/RunnerContractTests.cs | bebc5f4 (bindings 3a6891a) | RunnerContractTests `VerifyStagedChildLimits` (case runner.selection). `callerPlan` derived the ac-08 repository plan twice per call (the repository pin and `callerExpected`), about 0.4 s each, so the script's five calls derived it ten times. It now derives it at most once per call, only after the cheaper pins hold, and takes an optional precomputed repository; `check.cjs` exports `callerRepository`. The script derives it once for the five 45 s callers; the `rules.godot-companion-negative` call keeps the two-argument path, so the fresh derivation stays exercised. Every assertion of the script is kept. Script time, 8 runs via `node -e` from the repository root: 1128, 1087, 1164, 1284, 1213, 1583, 1630 and 1115 ms (reviewer: 4112–5569 ms). The 5 s `ProofProtocol.Node` limit is unchanged | pending (repair-4) |
+| repair3R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-REVIEW.md, src/godot-game/tests/verification/RunnerContractTests.cs | bebc5f4 (ledger: this merge commit) | The repair-2 note no longer credits `ac08-bindings --check`; its correction names what held the limit at df8c40e (`stagedChildMs`'s closed list and `callerPlan`'s runtime pin, no window-free test). With the time freed by WR-01, `VerifyStagedChildLimits` now asserts `callerPlan(core.permissions).childMs` = 45 000 | pending (repair-4) |
+
+Notes on the dispositions:
+
+- **repair3R-WR-01, option chosen.** The reviewer's first option (assert `stagedChildMs` and the pinned `childMs` without `callerPlan`) would drop the full `callerPlan` validation of the four 45 s callers: repository pin, catalog binding and responsibility union. Sharing one derived repository keeps that validation and removes the repeated work instead. The second option (a larger timeout) was not taken: the limit stays 5 s.
+- **Mutation matrix (scratch copy of check.cjs, relative requires made absolute, the test's exact script).** Original → exit 0, `STAGED_CHILD_LIMITS_VALIDATED`. The `childMs` conjunct deleted → exit 1 (`CALLER_CATALOG_BINDING`): repair2R-IN-01's mutation is still killed. `core.permissions` added to `LONG_STAGED_CASES` → exit 1 (`CALLER_PLAN` for `core.permissions`): the new assertion pins it. The scratch copy is deleted.
+- **repair3R-IN-01, the suggested catalog test.** `VerifyCapacityDeclarations` (case runner.selection) pins the exact `childTimeoutMs` list of the verification catalog, so it pins which of those cases carry a long limit. It does not pin `core.permissions`, which lives in the gameplay-checks catalog and has no `childTimeoutMs`. The correction therefore names the code paths, and the new assertion is the test.
+
+### Repair round 4 request
+
+- Previous revision: df8c40eff094f069e02d89bf124cba450601f675 (repair-3). Scope: the paths changed in df8c40e..HEAD without .planning/ paths, 4 paths, one lane R (src/godot-game/tests/verification/RunnerContractTests.cs, src/godot-game/tools/gameplay-checks/required-cases.json, src/godot-game/tools/verification/check.cjs, src/godot-game/tools/verification/required-cases.json).
+- Fix: bebc5f4 (repair3R-WR-01, repair3R-IN-01). Bindings: 3a6891a (`ac08-bindings --write`: rows 711, callers 6, repositorySha256 f3065988903).
+- Checks at 3a6891a: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6; `current-replay --check` PASS (sourceInputsSha256 f03bd65e70d3, unchanged); `asset-bindings --check` PASS modules=423 valid=180; `check.cjs --cases runner.phase-required,runner.selection` c8dfb6e9-80a8-4194-adbe-36d42d5ffbc7 PASS 2/2 (built and run at 3a6891a); `check.cjs --cases runner.selection` 330c84e6-e919-4f21-9a38-6057f8b4b874 and 23aae7b3-022b-4c52-9a30-dde53eba54ba PASS 1/1; `node --test` bindings 21/21, phase06-drivers 164/164, phase07-drivers 166/166, lan-checks 20/20; `game-tests/check.cjs --list` exit 0. No game window, rendered, LAN or phase-end run.
+- Awaiting adjudication (lane R): repair3R-WR-01, repair3R-IN-01.
+- Request file: .local/temp/phase07-review/repair-4/request.json (ignored), revision = the commit that records this request.
