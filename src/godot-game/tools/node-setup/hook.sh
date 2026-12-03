@@ -20,7 +20,8 @@ case $name in
   *) echo "hook.sh: unsupported hook type $name" >&2; exit 1 ;;
 esac
 
-# The checkout is this file's path without its tracked suffix; no git process for it, because hooks run on every call.
+# The checkout is this file's path without its tracked suffix, found without git. kz_shared_node below still runs git
+# (plus uname, sed and cygpath) on every call to find the shared root.
 self=$0
 cygpath=
 if command -v cygpath >/dev/null 2>&1; then cygpath=1; self=$(cygpath -m "$self"); fi
