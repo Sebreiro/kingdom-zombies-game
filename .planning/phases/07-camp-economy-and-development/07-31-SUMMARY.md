@@ -32,6 +32,8 @@ decisions:
   - "Creator-approved repin (2026-12-02): CPython 3.12.14 is python-build-standalone cpython-3.12.14+20260929 install_only and PowerShell is 7.6.9, both in the shared root's .local/tools; the deleted private runtime is no longer a dependency"
   - "python.cjs and python.json join the asset-source impact; the 07-31 phase-end selection grows from 147 to 196 rows (49 tier-2 asset rows, no game window)"
   - "audio-feasibility current replay becomes revision 3 (new interpreter); revision 2 was the deleted runtime"
+  - "D-36: F38 is a driver artifact; the night case far-steps only while every ordinary survivor rests, then steps at most 1 000 ms"
+  - "The game-tests gameplay-checks child limit is derived from its selected cases' own deadlines (repair6R-IN-02)"
 plan_head_before: b8255b69b24b7474f5d3d20a3a867ccba988e93e
 ---
 
@@ -263,6 +265,50 @@ Review request: `.local/temp/phase07-review/repair-2/request.json`.
 - Worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`, branch `feature/07-camp-economy-and-development`, draft PR #18.
 - Reports to keep: Run 1 `.local/runs/game-tests/40c5afc3-3bf1-4bff-a8e2-737c9cdaf659/summary.json` (`--failed` reads it) and Run 2 `.local/runs/game-tests/3bce5e8f-5b08-432f-977f-044091bbb512/` (draws in `fd657230-…/solo`, `cce15977-…/{host,guest-1}`, inspection in `c9ab2480-…`). Logs: `.local/temp/phase07-end/{run-2.log, foreground-run-2.log, disk-run-2.log, minimize.log, launch.log}`. Launcher: `.local/temp/phase07-end/launch.sh <label> <guard-minutes> <check.cjs args>`, which clears the desktop, runs the watchers and the guard, then runs the check.
 - Next steps: Task 2 Step 1 for F33–F44. Fix the proven driver defects F33, F40 and F42. Prove F34–F39, F41 and F44. Get the creator's decision on F43. Then rebind, request the repair-6 review, run a focused attempt against Run 1's report, and run the fresh full `--phase-end`.
+
+## Phase-end Task 2 (2026-12-03): repair round 2 and the repair-6 follow-up, awaiting the repair-7 review
+
+Creator decisions D-35 (F43) and D-36 (F38: a driver artifact, option B) are in 07-CONTEXT.md. The repair-6 lane R review (one P2, three P3) is merged into 07-REVIEW.md with its dispositions. Causes and fixes per F are in 07-RENDERED-EVIDENCE.md "Repair round 2". No game window, rendered, LAN or phase-end run in this round.
+
+| Commit | Subject | Test |
+| --- | --- | --- |
+| 58a1d47 | docs: Run 2 and its diagnosis | — |
+| fd39a6a | docs: decision D-35 | — |
+| cd9749c | fix: 75 s staged child limit for `core.permissions` (D-35, F43) | RunnerContractTests `VerifyStagedChildLimits` |
+| 6cd6d3b | fix: F33, F40, F42 | phase07-drivers (StashLayout_DefaultTab…, Clamped_DrawnExtent…, GuestSiteHint_NearestSiteInReach_Named, LanPurchase_GuestWalksToMainBeforeHint) |
+| ce3b974 | fix: F34, F35, F36, F37, F39, F41 | phase07-drivers (one test each) |
+| e4587e8 | chore: ac08 bindings after D-35 | three `--check` PASS (repair-6 reviewer) |
+| efd748b | fix: `repairWalking` judges present workers only; `structureAttack` guard (repair6R-CR-01) | RepairWalking_OpenUnworkedRepair_Only |
+| 2a182fb | fix: + and Max disabled at the stock judged and recorded (repair6R-WR-01) | SelectMax_AtStock_NotClicked |
+| 4be2aed | docs: decision D-36 | — |
+| cb5c409 | fix: night case far-steps only while every survivor rests (D-36, F38) | NightSteps_FarStepWhileSurvivorWalks_Rejected |
+| 43c2e81 | fix: derived gameplay-checks child limit (repair6R-IN-02, D-35 note) | ChildLimit_GameplayChecks_CoversSelectedCaseDeadlines |
+| e56dfe2 | docs: 07-SCENARIOS rows 2, 3 and 7 (repair6R-IN-01, D-36) | — |
+
+### F38 (D-36)
+
+- Diagnosis: Run 2 frames 7438–7446 and the scratch reproduction (`.local/temp/f38/`, `F38_LongStepOvershoot`, `F38_OutOfRangeIdleHunter`). One 180 s step moves the walking hunter from 32 317 to 98 808, the next to −99 000, where it idles outside its hunting range; 1 s steps keep it between 4 000 and 37 000.
+- Driver: `restStepTo` judges `stepAllowed` before each step (a step over 1 000 ms needs every ordinary survivor Idle, at the main building and not walking, else `STEP_BOUNDS`). The night case reaches rest, far-steps to 25 s before nightfall, assigns the hunter (lead 20–25 s or `CAMP_PRECONDITION`), bounds the kill wait at 1 s before nightfall, follows a hunter that left the view and approaches nightfall in steps of at most 1 000 ms.
+- Specification gap recorded in 07-RENDERED-EVIDENCE.md (no return rule for an idle specialist outside its work range); not changed.
+
+### Window-free checks at e56dfe2
+
+- `ac08-bindings --check` `PASS … e56dfe2e369d rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4310478091d6…`; `current-replay --check` PASS (f03bd65e70d3); `asset-bindings --check` PASS modules=423 valid=180. No rebinding needed.
+- `game-tests/check.cjs --case basic.strict-build,basic.pure` PASS 2/2 (`5250c45c-6de6-4aac-97ac-4452df1e204c`).
+- `node --test`: phase07-drivers 216/216, phase06-drivers 164/164, bindings 21/21, game-tests catalog 34/34, runner 19/19, basic 3/3, lan-checks 20/20.
+- Affected window-free cases (the phase-end impact of the changed files is the gameplay-checks headless batch): the seven gameplay-checks headless cases (`core.authority`, `core.input`, `core.lifecycle`, `core.permissions`, `runner.integrity`, `runner.processes`, `runner.repeatability`). Attempt `889ea49d-007f-4cdb-bd54-564e900a35e0` at e56dfe2: the child passed 7/7 (`.local/runs/gameplay-checks/win32-x64/15a00471-…`, all 72 `core.permissions` stages at the D-35 75 s child limit, about 19 min), but the parent reported `Source changed during execution` for all seven because this executor edited these .planning documents while it ran; not credited. A clean rerun follows the docs commit and is recorded below.
+
+### Deviations
+
+1. **[Rule 2] `structureAttack` guard.** Beyond the reviewer's predicate fix, the guard is judged again on the row the clear-line wait settles on, as the review suggested, so a precondition lapsing during that wait fails instead of firing a late arrow.
+2. **[Rule 2] Night row of 07-SCENARIOS.** D-36 changes the row 7 steps, so it is updated with rows 2 and 3.
+3. **Repair round 2 commits recorded here.** The executor that made 58a1d47–e4587e8 did not record them in this summary; they are listed above.
+
+### Hand-offs
+
+- F44 (`_h_scroll` in UI-FORMS-CONTROLS overflow and long-text) is not yet diagnosed.
+- `warnedOpen` (window case) still far-steps with `stepTo`; it judges no survivor movement, so D-36 does not apply there.
+- Next: the repair-7 review of e4587e8..HEAD (request `.local/temp/phase07-review/repair-7/request.json`), then the focused attempt against Run 1's report and the fresh full `--phase-end`.
 
 ## Self-Check: PASSED
 

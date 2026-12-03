@@ -4,7 +4,7 @@ This record holds the Phase 7 phase-end runs on the development Windows desktop,
 
 ## Current status
 
-**Not accepted.** The selection and the known pre-existing failures below were declared before Run 1. Run 1 (`40c5afc3-3bf1-4bff-a8e2-737c9cdaf659`, revision `58d9439`) failed: 155 passed, 33 failed and 8 blocked of 196. Eight declared rows failed with their signature; `asset-pipeline.runner.prelaunch-source` failed with another message. Of the two Critical smoke cases, `gameplay-checks.rendered.tracer` was blocked by a user window that covered the game slots (an unmet desktop precondition), and `lan-checks.rendered.walkers` passed. Repair round 1 (below) fixed every Run 1 failure; its source delta 58d9439..800bbc2 was reviewed clean in repair-5. The focused attempt, Run 2 (`3bce5e8f-5b08-432f-977f-044091bbb512`, revision `962a2a6`), failed: 19 passed and 22 failed of 41. All nine declared rows failed with their signatures, and 13 rows (F33 to F44 below) fail for other reasons. Repair round 2 is in diagnosis. Three driver defects are proven (F33, F40, F42). F43 (`core.permissions` at the 45 s limit) needs a creator decision under D-34. F37 is partly proven, and seven causes are not yet proven. No case is credited as a Phase 7 pass until the final selected-set run is recorded and accepted.
+**Not accepted.** The selection and the known pre-existing failures below were declared before Run 1. Run 1 (`40c5afc3-3bf1-4bff-a8e2-737c9cdaf659`, revision `58d9439`) failed: 155 passed, 33 failed and 8 blocked of 196. Eight declared rows failed with their signature; `asset-pipeline.runner.prelaunch-source` failed with another message. Of the two Critical smoke cases, `gameplay-checks.rendered.tracer` was blocked by a user window that covered the game slots (an unmet desktop precondition), and `lan-checks.rendered.walkers` passed. Repair round 1 (below) fixed every Run 1 failure; its source delta 58d9439..800bbc2 was reviewed clean in repair-5. The focused attempt, Run 2 (`3bce5e8f-5b08-432f-977f-044091bbb512`, revision `962a2a6`), failed: 19 passed and 22 failed of 41. All nine declared rows failed with their signatures, and 13 rows (F33 to F44 below) fail for other reasons. Repair round 2 (below) repairs F33 to F43 in the drivers and limits, with creator decisions D-35 (F43) and D-36 (F38); F44 is not yet diagnosed. Its review round repair-6 found four issues, all fixed and awaiting the repair-7 review. No case is credited as a Phase 7 pass until the final selected-set run is recorded and accepted.
 
 ## Pre-run declarations
 
@@ -420,3 +420,32 @@ Failures for repair round 2 (cause proven from Run 2's own artifacts, or marked 
 Allowances (Step 2): the only new passing Phase 7 inspection measurement is `UI-FORMS-CONTROLS.error` at 65 988 ms; 1.4 × 65 988 = 92 384 ≤ its 95 000 case-plus-reset allowance, so no change.
 
 Run 2 recorded: failed invocation 3bce5e8f-5b08-432f-977f-044091bbb512, revision 962a2a609feb7123d65a906772fbc5beb09206bf.
+
+## Repair round 2
+
+Repair round 2 covers the Run 2 failures F33 to F43. Creator decisions D-35 (F43) and D-36 (F38) are in 07-CONTEXT.md. No game window, rendered, LAN or phase-end run was made in this round; every claim below rests on Run 2's own artifacts, the F38 reproduction (scratch xUnit project, `.local/temp/f38/`) and window-free tests.
+
+| F | Cause | Class | Fix commit |
+| --- | --- | --- | --- |
+| F33 | The default Stash tab draws the accent `NearbyTarget`, not the nearby-list prompt; the clamps judged full rects (D-32 class) | Driver, proven | 6cd6d3b |
+| F34 | The bag drag's press, threshold move and release raced the workspace (cause not proven; the race is removed: the drag waits for the drag-branch press, the placement preview and a destination draw) | Driver | ce3b974 |
+| F35 | Wall cue counts included the clearing's earlier `accepted-begin` | Driver | ce3b974 |
+| F36 | The extra repair arrow landed after the repair had closed; it is now fired while the workers still walk (07-SCENARIOS row 5). Repair-6 found its walking predicate never true (repair6R-CR-01) | Driver | ce3b974, efd748b |
+| F37 | `selectTab` clicked the already active Main tab, which is no transition | Driver | ce3b974 |
+| F38 | One 180 s `fixture-step` integrates the walking hunter's movement once, in one direction (07-RESEARCH Pitfall 4): Run 2 frames 7438–7446 carry it from X 32 317 to 98 808 and then to −99 000, where it idles out of its hunting range, so it was neither exterior nor in view at the last frame before nightfall. The reproduction confirms both steps and shows that 1 s steps keep it between X 4 000 and 37 000 | Driver, proven (D-36) | cb5c409 |
+| F39 | The danger stand let a living defense stand between the stand-in and the player | Driver | ce3b974 |
+| F40 | The purchase case judged the guest's main-building hint without walking it there | Driver, proven | 6cd6d3b |
+| F41 | Max is disabled at the stock that the clamp had already set; the driver clicked it. Repair-6 added the disabled-at-stock judgment (repair6R-WR-01) | Driver | ce3b974, 2a182fb |
+| F42 | With two sites in reach the hint names the nearest one (UA-6), not the wall | Driver, proven | 6cd6d3b |
+| F43 | `core.permissions` stage at the 45 s child limit | Limit, by decision (D-35) | cd9749c, 43c2e81 (suite limit, repair6R-IN-02) |
+| F44 | Not yet diagnosed (`_h_scroll` outside the client in UI-FORMS-CONTROLS overflow and long-text) | — | — |
+
+**F38 and D-36.** `phase07.solo.night` now waits until every ordinary survivor rests at the fire, far-steps to 25 000 ms before nightfall with each step judged at rest, and only then assigns the hunter (committed 20 000–25 000 ms before nightfall, else `CAMP_PRECONDITION`). From the job on, time moves by real time and steps of at most 1 000 ms, the kill wait ends 1 000 ms before nightfall, and the player walks toward a hunter that left the view. Run 2's timeline sets the lead: the hunter left the refuge distance about 7 s after its job, killed about 15.5 s after it and was back inside about 32 s after it. A step over 1 000 ms while a survivor does not rest throws `STEP_BOUNDS` before any request (`NightSteps_FarStepWhileSurvivorWalks_Rejected`).
+
+**Specification gap (recorded, not changed).** No rule brings an idle specialist back when it stands outside its work range. In the F38 reproduction a hunter idling at X −99 000, outside its hunting range (−72 000 to 72 000), stays Idle for 30 s of 1 s steps when a hostile stand-in stands at −40 000 or when no prey is left; it hunts again only with prey and no hostile. With nothing to do it never walks home. Under the D-36 driver no far step moves a working survivor, so the case no longer reaches that state; the gap stays for a later specification decision.
+
+Bindings: e4587e8 (`ac08-bindings --write` after D-35). The repair-6 fixes need no rebinding: all three `--check` modes pass at e56dfe2 (`PASS ac08-bindings e56dfe2e369d rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4310478091d6…`, `PASS current-replay … f03bd65e70d3`, `PASS asset-bindings modules=423 valid=180`).
+
+Review: repair-6 (lane R, claude-opus-5-5, deep) over 800bbc2..e4587e8, 7 paths, `issues_found` with one P2 and three P3; all four are fixed (07-REVIEW.md "07-31 repair round 6 review"). The fix delta e4587e8..HEAD is requested for repair-7.
+
+Allowance changes: none. Next: the repair-7 review, then a focused attempt against Run 1's report, then the fresh full `--phase-end`.

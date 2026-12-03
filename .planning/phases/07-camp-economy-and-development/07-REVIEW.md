@@ -2920,3 +2920,175 @@ All runs used a scratch copy outside the repository:
 - Reviewed revision 800bbc26692ea7653bb60a5117ddce4e4823cd6c, base 3c385f78ecc1d7077f8cb7fcce705d533c60af0d, 3 files.
 - Adjudication copied into the repair round 4 table: repair4R-IN-01 reads "Accepted in round" repair-5.
 - No new disposition. Every repair-round finding (repair1R-IN-01 to repair4R-IN-01) now reads "Accepted in round", so the 07-31 repair cycle closed clean. Task 2 of 07-31 resumes with the focused rendered reruns.
+
+## 07-31 repair round 6 review
+
+**Status: reviewed (2026-12-03), `issues_found`; every finding is fixed and awaits adjudication in repair-7 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair round 2 delta (Run 2 driver repairs F33–F37, F39–F42 and D-35 for F43) as `git diff 800bbc2 e4587e8` over 7 paths at deep depth. It found one P2 (repair6R-CR-01), one P3 warning (repair6R-WR-01) and two P3 infos (repair6R-IN-01, repair6R-IN-02), disposed below. The front matter binding (`revision` 800bbc2) is unchanged: this entry is the review of the delta 800bbc2..e4587e8, and the fix delta e4587e8..HEAD goes to the repair-7 round named below.
+
+### Repair round 6, lane R (7 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-6/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-6
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-03
+depth: deep
+revision: e4587e873f24d905e271056b3be054da88a11965
+base_revision: 800bbc26692ea7653bb60a5117ddce4e4823cd6c
+files_reviewed: 7
+files_reviewed_list:
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tests/scenarios/phase07-lan.cjs
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+  - src/godot-game/tests/verification/RunnerContractTests.cs
+  - src/godot-game/tools/gameplay-checks/required-cases.json
+  - src/godot-game/tools/verification/check.cjs
+  - src/godot-game/tools/verification/required-cases.json
+findings:
+  critical: 1
+  warning: 1
+  info: 2
+  total: 4
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 6, lane R: Run 2 driver repairs and D-35
+
+**Scope.** This review covers the 7 lane-R paths of `.local/temp/phase07-review/repair-6/request.json`, as `git diff 800bbc2 e4587e8` over those paths. The commits are fd39a6a (D-35), cd9749c (F43), 6cd6d3b (F33, F40, F42), ce3b974 (F34–F37, F39, F41) and e4587e8 (bindings). I also read the 07-SCENARIOS row 5 change and the D-35 text. I checked each driver claim against the game source and against Run 2's own frames, `fd657230…/solo/frames.ndjson`, which I read without modifying it. HEAD is e4587e8, and the tree was clean at the start and at the end.
+
+## Summary
+
+One repair is a deterministic regression. The **F36 precondition `repairWalking` can never hold** on production state, so `phase07.solo.repairs` will now always fail with `CAMP_PRECONDITION` (repair6R-CR-01). Its tier-1 test models game behaviour the game does not have.
+
+The other repairs fix real driver defects and do not loosen a game assertion:
+
+| Fix | Verdict |
+| --- | --- |
+| F33 | Correct. The game draws `NearbyTarget` at (800, 46) window-local, which is (824, 158) on screen (UI-SPEC lines 206–212). `drawnInside` is sound because every clipping ancestor is itself judged. |
+| F40 | Correct. |
+| F42 | The nearest-site hint is specified: 07-24-PLAN must-have UA-6 says "camp.hint.site with the nearest in-reach site's label", and the game's `ReachId` implements it. The driver's new rule (hint = the site E opens first) is stricter, not looser. |
+| F34 | The bag-equipped commit still proves the drag, so a no-op drag cannot be masked. |
+| F35 | The baseline-row logic is correct, and the 64-entry slide is tested. |
+| F37 | Correct. |
+| F39 | Not vacuous. `CAMP_WAIT` on the first hit stays, and an unreachable stand throws. |
+| F41 | Correct, but the disabled-at-stock rule is still unasserted (repair6R-WR-01). |
+
+D-35 is exact. It adds `core.permissions` with child 75 000 ms and overall 180 000 + 72 × 78 000 = 5 796 000 ms. Windows `foundation-origin-fixed` stays at 90 000 ms and Linux moves to 75 000 ms. The four other callers stay at 45 000 ms.
+
+## Critical Issues
+
+### repair6R-CR-01 (P2): `repairWalking` is always false, so the repairs case always fails
+
+**File:** `src/godot-game/tests/scenarios/phase07-solo.cjs:1384-1386`, used at `:1432-1434`. Its test is `phase07-drivers.test.cjs:1442-1452`.
+
+**Defect.** The predicate requires that no People row has `Activity === 'Repairing'` with `TargetId === site`. The game sets that activity as soon as it assigns the workers, while they are still walking.
+
+Run 2 shows this in frames.ndjson:
+- Frame 6390 (Elapsed 34 429) is the first frame with `Order: "Repair"`. It has `Workers: 0`, and survivor-02, 03 and 04 already have `Activity: "Repairing", TargetId: "right.wall.1"` at X 1 537.
+- Frames 6390–6408 keep that state: `Workers` 0 while the actors walk to X 20 530.
+- At frame 6409 (Elapsed 41 776), `Workers` becomes 3.
+- Before frame 6390, `Order` is null, so the predicate is false there too.
+
+**Failure scenario.** Every frame that `run.last` can return after `order()` makes `repairWalking` false. The case therefore always throws `CAMP_PRECONDITION the repair of right.wall.1 is already worked before the extra arrow`, so the focused attempt fails F36 again with a new signature. The unit row `'a survivor repairing' → false` encodes this non-production model, so the 205/205 pass hides the problem.
+
+**Fix.** Judge walking by the site's present-worker count only:
+```js
+const repairWalking = (row, siteId) => camp7.site(row, siteId)?.Order === 'Repair'
+  && !(camp7.site(row, siteId).Workers > 0);
+```
+Replace the test row with the Run 2 shape: `Workers` 0 and three `Repairing` rows → true.
+
+The Run 2 walk took about 7.3 s of host time, which leaves the arrow its flight time. Consider re-checking the predicate on the `before` row that `structureAttack` returns, because its clear-line wait can add near steps.
+
+## Warnings
+
+### repair6R-WR-01 (P3): the F41 skip relies on "Max disabled at stock" but never asserts it
+
+**File:** `src/godot-game/tests/scenarios/phase07-lan.cjs:251-255`
+
+**Defect.** 07-UI-SPEC:260 says "+ and Max are disabled at the current stock". No Phase 7 driver judges this rule:
+- `quoteMatches` and `quantityStep` do not judge it.
+- `solo.sales` checks disabled controls only on the empty screen.
+
+`selectMax` now skips the click whenever the quantity equals the stock, so Run 2's accidental evidence (a click that waited on a disabled control) is gone and nothing replaced it.
+
+**Failure scenario.** A regression that leaves Max or + enabled at stock passes every rendered case.
+
+**Fix.** In the at-stock branch, wait on a draw where `QuantityMax` and `QuantityIncrease` are visible and `disabled === true`, and record it.
+
+## Info
+
+### repair6R-IN-01 (P3): 07-SCENARIOS rows 2 and 3 no longer describe the drivers
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-SCENARIOS.md:119-120`
+
+- Row 2 says "Both activate Max". After F41 the clamped guest does not.
+- Row 3 says the hint uses "the panel's `SiteTitle`". After F42 it is the title of the panel E opened first, the tower, not the wall panel that the row then judges.
+
+Row 5 was updated for F36, so these two rows are inconsistent with it. **Fix:** amend both rows and cite 07-24-PLAN UA-6 for the nearest site.
+
+### repair6R-IN-02 (P3): the D-35 aggregate budget is larger than the suite limit
+
+**File:** `src/godot-game/tools/gameplay-checks/required-cases.json:47` compared with `src/godot-game/tools/game-tests/suites.cjs:13`
+
+`overallMs` is 5 796 000 (96.6 min). The game-tests limit for the whole `gameplay-checks` child is 70 min. A slow run is therefore killed as a suite timeout before `CALLER_AGGREGATE_DEADLINE` can name the case. The budget before this change, 3 636 000, fitted under the limit.
+
+There is no current failure: Run 2 reached stage 61 of 72 in about 19 min. **Fix:** record the relationship in D-35 or raise the suite limit.
+
+## Checks actually run
+
+- `ac08-bindings --check` → `PASS ac08-bindings e4587e873f24 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4310478091d6…`.
+- `current-replay --check` → `PASS … f03bd65e…`.
+- `asset-bindings --check` → `PASS modules=423 valid=180`.
+- `node --test bindings.test.cjs` → 21/21.
+- `node --test phase07-drivers.test.cjs` → 205/205.
+- The sha256 of RunnerContractTests.cs is `03cbe4e9…`, which equals the pin. No `3636000` is left in `src/` or `docs/`.
+- I extracted the `VerifyStagedChildLimits` script programmatically from the C# and ran it with `node -e` from the repository root. Each run exited 0 with `STAGED_CHILD_LIMITS_VALIDATED`, in 1 133, 1 139 and 1 161 ms.
+- Mutation matrix on scratch copies of check.cjs:
+
+  | Mutant | Result |
+  | --- | --- |
+  | `core.permissions` dropped from `LONG_STAGED_CASES` | exit 1, `CALLER_PLAN` |
+  | its fixed-replay 90 s branch removed | exit 1, 75000 ≠ 90000 |
+  | `rules.godot-companion-positive` added to the list | exit 1 |
+  | `engine.generated-boundary` added to the list | exit 1, 120000 ≠ 45000 |
+
+- Run 2 frames.ndjson streamed read-only: the repair timeline for CR-01 and the `Defenses` shape for F39.
+
+## Evidence limits
+
+- I did not run the C# case `runner.phase-required` that hosts the proof. Another session's MSBuild was running, and I did not want to rebuild the shared test assembly under it.
+- I launched no game window, LAN, rendered or phase-end run.
+- My scratch files are in the session scratchpad. No tracked file was edited.
+- Human qualitative components stay Pending. No merge is authorized.
+
+### Repair round 6 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 1, warning 1, info 2, total 4, matching its `repair6R-CR-01`, `repair6R-WR-01`, `repair6R-IN-01` and `repair6R-IN-02` headings. The body above is verbatim.
+- Reviewed revision e4587e873f24d905e271056b3be054da88a11965, base 800bbc26692ea7653bb60a5117ddce4e4823cd6c, 7 files.
+- Repair-6 opened a new review cycle after the clean repair-5, so it had nothing to adjudicate.
+- All four findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5). A fresh round (repair-7) adjudicates them; the executor writes no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair6R-CR-01 | P2 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | efd748b | `RepairWalking_OpenUnworkedRepair_Only` (phase07-drivers): the Run 2 shape (Order Repair, Workers 0, three Repairing survivors walking) holds; Workers 3 (frame 6409) or 1, no open repair or no such site does not. `repairWalking` judges only `Order === 'Repair'` and `!(Workers > 0)`. Following the reviewer's second point, `structureAttack` takes an optional guard judged again on the row its clear-line wait settles on; the repairs case passes `repairWalking` as that guard, and the test proves that no arrow is fired once workers arrived during the wait | pending (repair-7) |
+| repair6R-WR-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-lan.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 2a182fb | `SelectMax_AtStock_NotClicked`: `stockDisabled` requires `QuantityIncrease` and `QuantityMax` visible with `disabled === true` (07-UI-SPEC:260; the game's `Quote.Stepper` enabled rule is `Quantity < Stock`); an enabled + or Max, hidden or missing controls, or a quantity below the stock fail. `selectMax` waits on such a draw in both branches (already clamped and clicked), and the sales case records each as `maxDisabled` | pending (repair-7) |
+| repair6R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md | e56dfe2 | Documentation: row 2 says only a peer below the stock activates Max and adds the disabled-at-stock observation; row 3 names the nearest site in reach (07-24-PLAN UA-6, `left.tower.1` at the wall's stand). Row 7 (night) also follows D-36 | pending (repair-7) |
+| repair6R-IN-02 | P3 | Fixed | src/godot-game/tools/game-tests/suites.cjs, src/godot-game/tools/game-tests/runner.test.cjs, src/godot-game/tools/gameplay-checks/check.cjs, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md | 43c2e81 | `ChildLimit_GameplayChecks_CoversSelectedCaseDeadlines` (game-tests runner tests): the gameplay-checks child limit is derived as the sum of the selected cases' own deadlines (staged `setupMs + overallMs`, plain C# 180 000 ms command limit, rendered 0) plus a 5 min start margin, never below 70 min. The full headless batch is 7 236 000 ms (> core.permissions' 5 856 000); batches without core.permissions, the rendered batch and other adapters keep their base. Noted under D-35 | pending (repair-7) |
+
+Notes on the dispositions:
+
+- **repair6R-IN-02, option chosen.** Raising the fixed limit to cover the worst case would also let a hung rendered gameplay child run that long. The limit is derived per batch instead, from the deadlines the gameplay-checks catalog and `gameplay-checks/check.cjs` already declare, so a later budget change moves it with no second edit.
+- **Also in the repair-7 scope (not a finding): D-36 (F38).** The creator decided that F38 is a driver artifact (07-CONTEXT D-36). `phase07.solo.night` now far-steps into the evening before the hunter job, while every ordinary survivor rests at the fire, and uses steps of at most 1 000 ms after it (4be2aed, cb5c409; test `NightSteps_FarStepWhileSurvivorWalks_Rejected`).
+
+### Repair round 7 request
+
+- Previous revision: e4587e873f24d905e271056b3be054da88a11965 (repair-6). Scope: the paths changed in e4587e8..HEAD without .planning/ paths, 6 paths, one lane R (src/godot-game/tests/scenarios/phase07-drivers.test.cjs, src/godot-game/tests/scenarios/phase07-lan.cjs, src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tools/game-tests/runner.test.cjs, src/godot-game/tools/game-tests/suites.cjs, src/godot-game/tools/gameplay-checks/check.cjs).
+- Fixes: efd748b (repair6R-CR-01), 2a182fb (repair6R-WR-01), e56dfe2 (repair6R-IN-01), 43c2e81 (repair6R-IN-02); D-36 driver for F38: 4be2aed, cb5c409. No rebinding needed.
+- Checks at e56dfe2: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6 (repositorySha256 4310478091d6, unchanged); `current-replay --check` PASS (f03bd65e70d3); `asset-bindings --check` PASS modules=423 valid=180; `game-tests/check.cjs --case basic.strict-build,basic.pure` 5250c45c-6de6-4aac-97ac-4452df1e204c PASS 2/2; gameplay-checks headless batch `889ea49d-007f-4cdb-bd54-564e900a35e0`: child PASS 7/7 incl. all 72 `core.permissions` stages, parent `Source changed during execution` (docs edited during the run, not credited; clean rerun recorded in 07-31-SUMMARY.md); `node --test` phase07-drivers 216/216, phase06-drivers 164/164, bindings 21/21, game-tests catalog 34/34, runner 19/19, basic 3/3, lan-checks 20/20. No game window, rendered, LAN or phase-end run.
+- Awaiting adjudication (lane R): repair6R-CR-01, repair6R-WR-01, repair6R-IN-01, repair6R-IN-02.
+- Request file: .local/temp/phase07-review/repair-7/request.json (ignored), revision = the commit that records this request.
