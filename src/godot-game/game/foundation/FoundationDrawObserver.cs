@@ -229,27 +229,30 @@ internal sealed class FoundationDrawObserver
             Button => measured > room + 0.5f,
             _ => false,
         })) || Obstructed(control: control, rect: rect, enclosure: enclosure);
-        Rect2 drawn = rect;
-        if (control is Label words && words.GetThemeStylebox(name: "normal") is StyleBoxEmpty style
-                && words.VerticalAlignment is not VerticalAlignment.Fill && words.GetVisibleLineCount() > 0)
+        (float Top, float Height) band = (rect.Position.Y, rect.Size.Y);
+        if (control is Label words && words.GetThemeStylebox(name: "normal") is StyleBoxEmpty style)
         {
-            int lines = words.GetVisibleLineCount();
-            float band = Math.Min(val1: rect.Size.Y, val2: style.GetMargin(margin: Side.Top)
-                    + (lines * words.GetLineHeight()) + ((lines - 1) * words.GetThemeConstant(name: "line_spacing"))
-                    + style.GetMargin(margin: Side.Bottom));
-            float top = words.VerticalAlignment switch
-            {
-                VerticalAlignment.Center => rect.Position.Y + ((rect.Size.Y - band) / 2),
-                VerticalAlignment.Bottom => rect.End.Y - band,
-                _ => rect.Position.Y,
-            };
-            drawn = new Rect2(x: rect.Position.X, y: top, width: rect.Size.X, height: band);
+            band = FoundationPresentation.TextBand(top: rect.Position.Y, height: rect.Size.Y,
+                    alignment: words.VerticalAlignment switch
+                    {
+                        VerticalAlignment.Center => FoundationPresentation.TextAlignment.Center,
+                        VerticalAlignment.Bottom => FoundationPresentation.TextAlignment.Bottom,
+                        VerticalAlignment.Fill => FoundationPresentation.TextAlignment.Fill,
+                        _ => FoundationPresentation.TextAlignment.Top,
+                    }, lines: words.GetVisibleLineCount(), lineHeight: words.GetLineHeight(),
+                    lineSpacing: words.GetThemeConstant(name: "line_spacing"),
+                    marginTop: style.GetMargin(margin: Side.Top), marginBottom: style.GetMargin(margin: Side.Bottom));
         }
 
+        var clips = new List<(float Left, float Top, float Right, float Bottom)>();
         for (Node? node = control.GetParent(); node is Control parent; node = parent.GetParent())
         {
-            drawn = parent.ClipContents ? drawn.Intersection(b: parent.GetGlobalRect()) : drawn;
+            Rect2 clip = parent.GetGlobalRect();
+            if (parent.ClipContents) { clips.Add(item: (clip.Position.X, clip.Position.Y, clip.End.X, clip.End.Y)); }
         }
+
+        (float Left, float Top, float Right, float Bottom)? drawn = FoundationPresentation.Clipped(
+                extent: (rect.Position.X, band.Top, rect.End.X, band.Top + band.Height), clips: clips);
 
         _controls.Add(item: new { path, x = rect.GetCenter().X, y = rect.GetCenter().Y,
             session = control.GetMeta(name: "session", @default: "").AsString(),
@@ -262,8 +265,8 @@ internal sealed class FoundationDrawObserver
             interactive = Interactive(node: control), text, clipped, bounds = enclosure is { } region
                     ? new { left = region.Position.X, top = region.Position.Y, right = region.End.X,
                         bottom = region.End.Y } : null,
-            drawn = drawn.HasArea() ? new { left = drawn.Position.X, top = drawn.Position.Y, right = drawn.End.X,
-                bottom = drawn.End.Y } : null });
+            drawn = drawn is { } extent ? new { left = extent.Left, top = extent.Top, right = extent.Right,
+                bottom = extent.Bottom } : null });
     }
 
     /// <summary>

@@ -492,11 +492,26 @@ test('SettledView_OutsidePanel_Rejected', async t => {
     assert.match(source, pattern(String.raw`bounds = enclosure is \{ \} region`,
       String.raw`\? new \{ left = region\.Position\.X, top = region\.Position\.Y, right = region\.End\.X,`,
       String.raw`bottom = region\.End\.Y \} : null,`));
-    // D-32: the drawn extent (text band, then every clipping ancestor) is recorded beside the full rect.
-    assert.match(source, pattern(String.raw`drawn = drawn\.HasArea\(\) \? new \{ left = drawn\.Position\.X,`,
-      String.raw`top = drawn\.Position\.Y, right = drawn\.End\.X,`, String.raw`bottom = drawn\.End\.Y \} : null \}\);`));
-    assert.match(source, pattern(String.raw`drawn = parent\.ClipContents \? drawn\.Intersection\(b: parent\.GetGlobalRect\(\)\)`,
-      ': drawn;'));
+    // D-32: the drawn extent (text band, then every clipping ancestor) is recorded beside the full rect. The band and
+    // clip arithmetic is FoundationPresentation.TextBand and Clipped, executed by Phase07WorldCueTests
+    // (repair1R-IN-01); these pins hold the observer to calling them with the label's own values.
+    assert.match(source, pattern(String.raw`drawn = drawn is \{ \} extent \? new \{ left = extent\.Left, top = extent\.Top,`,
+      String.raw`right = extent\.Right,`, String.raw`bottom = extent\.Bottom \} : null \}\);`));
+    assert.match(source, pattern(String.raw`if \(control is Label words && words\.GetThemeStylebox\(name: "normal"\) is StyleBoxEmpty style\)`,
+      String.raw`\{`, String.raw`band = FoundationPresentation\.TextBand\(top: rect\.Position\.Y, height: rect\.Size\.Y,`,
+      String.raw`alignment: words\.VerticalAlignment switch`, String.raw`\{`,
+      String.raw`VerticalAlignment\.Center => FoundationPresentation\.TextAlignment\.Center,`,
+      String.raw`VerticalAlignment\.Bottom => FoundationPresentation\.TextAlignment\.Bottom,`,
+      String.raw`VerticalAlignment\.Fill => FoundationPresentation\.TextAlignment\.Fill,`,
+      String.raw`_ => FoundationPresentation\.TextAlignment\.Top,`,
+      String.raw`\}, lines: words\.GetVisibleLineCount\(\), lineHeight: words\.GetLineHeight\(\),`,
+      String.raw`lineSpacing: words\.GetThemeConstant\(name: "line_spacing"\),`,
+      String.raw`marginTop: style\.GetMargin\(margin: Side\.Top\), marginBottom: style\.GetMargin\(margin: Side\.Bottom\)\);`));
+    assert.match(source, pattern(String.raw`for \(Node\? node = control\.GetParent\(\); node is Control parent; node = parent\.GetParent\(\)\)`,
+      String.raw`\{`, String.raw`Rect2 clip = parent\.GetGlobalRect\(\);`,
+      String.raw`if \(parent\.ClipContents\) \{ clips\.Add\(item: \(clip\.Position\.X, clip\.Position\.Y, clip\.End\.X, clip\.End\.Y\)\); \}`));
+    assert.match(source, pattern(String.raw`drawn = FoundationPresentation\.Clipped\(`,
+      String.raw`extent: \(rect\.Position\.X, band\.Top, rect\.End\.X, band\.Top \+ band\.Height\), clips: clips\);`));
     assert.match(obstructed, pattern(String.raw`Rect2 inner = rect\.Grow\(by: -0\.5f\);`,
       String.raw`if \(enclosure is \{ \} region && !region\.Encloses\(b: inner\)\)`, String.raw`\{`, 'return true;'));
     assert.match(obstructed, pattern(String.raw`for \(int index = control\.GetIndex\(\) \+ 1;`,

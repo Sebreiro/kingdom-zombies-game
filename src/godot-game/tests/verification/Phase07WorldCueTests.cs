@@ -8,6 +8,7 @@ using KingdomZombies.Core;
 using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;
+using Align = KingdomZombies.Foundation.FoundationPresentation.TextAlignment;
 using Art = KingdomZombies.Foundation.FoundationCampCueState.Art;
 using Audio = KingdomZombies.Foundation.FoundationCampAudio;
 using Cue = KingdomZombies.Foundation.FoundationCampCueState.Cue;
@@ -701,6 +702,50 @@ public sealed class Phase07WorldCueTests
         Source(name: "FoundationCampAudio.Player.cs").ShouldNotContain(expected: "Random(");
     }
 
+    /// <summary>
+    /// D-32 drawn extent, executed (repair1R-IN-01): a Label's text band sits at its vertical alignment with margins,
+    /// lines and line spacing, capped at the rect; Fill and no visible line keep the rect.
+    /// </summary>
+    [Fact]
+    public void DrawnExtent_TextBand_FollowsAlignmentAndCap()
+    {
+        Band(alignment: Align.Top, lines: 1).ShouldBe(expected: (600f, 22f));
+        Band(alignment: Align.Center, lines: 1).ShouldBe(expected: (706.5f, 22f));
+        Band(alignment: Align.Bottom, lines: 1).ShouldBe(expected: (813f, 22f));
+        Band(alignment: Align.Fill, lines: 1).ShouldBe(expected: (600f, 235f));
+        Band(alignment: Align.Center, lines: 0).ShouldBe(expected: (600f, 235f));
+        FoundationPresentation.TextBand(top: 600, height: 235, alignment: Align.Center, lines: 3, lineHeight: 22,
+                lineSpacing: 4, marginTop: 2, marginBottom: 3).ShouldBe(expected: (678f, 79f));
+        FoundationPresentation.TextBand(top: 600, height: 235, alignment: Align.Bottom, lines: 3, lineHeight: 22,
+                lineSpacing: 4, marginTop: 2, marginBottom: 3).ShouldBe(expected: (756f, 79f));
+        Band(alignment: Align.Center, lines: 20).ShouldBe(expected: (600f, 235f));
+        Band(alignment: Align.Bottom, lines: 20).ShouldBe(expected: (600f, 235f));
+    }
+
+    /// <summary>
+    /// D-32 clipping, executed (repair1R-IN-01): every clipping ancestor cuts the extent in turn, and an extent that
+    /// leaves no area (disjoint or only touching) is null even if a later clip would cover it.
+    /// </summary>
+    [Fact]
+    public void DrawnExtent_Clipped_IntersectsEveryAncestor()
+    {
+        (float, float, float, float) extent = (10, 600, 98, 835);
+        FoundationPresentation.Clipped(extent: extent, clips: []).ShouldBe(expected: extent);
+        FoundationPresentation.Clipped(extent: extent, clips: [(0, 100, 1280, 650)])
+                .ShouldBe(expected: (10f, 600f, 98f, 650f));
+        FoundationPresentation.Clipped(extent: extent, clips: [(0, 100, 1280, 650), (40, 620, 1280, 720)])
+                .ShouldBe(expected: (40f, 620f, 98f, 650f));
+        FoundationPresentation.Clipped(extent: extent, clips: [(0, 100, 1280, 598)]).ShouldBeNull();
+        FoundationPresentation.Clipped(extent: extent, clips: [(0, 100, 1280, 600)]).ShouldBeNull();
+        FoundationPresentation.Clipped(extent: extent, clips: [(98, 0, 1280, 720)]).ShouldBeNull();
+        FoundationPresentation.Clipped(extent: extent, clips: [(0, 100, 1280, 598), (0, 0, 1280, 720)]).ShouldBeNull();
+        (float Top, float Height) band = Band(alignment: Align.Center, lines: 1);
+        FoundationPresentation.Clipped(extent: (10, band.Top, 98, band.Top + band.Height), clips: [(0, 100, 1280, 720)])
+                .ShouldBe(expected: (10f, 706.5f, 98f, 720f), customMessage: "a band partly inside the clip");
+        FoundationPresentation.Clipped(extent: (10, band.Top, 98, band.Top + band.Height), clips: [(0, 100, 1280, 696)])
+                .ShouldBeNull(customMessage: "a band wholly below the clip draws nothing");
+    }
+
     /// <summary>The camp window raises AU-25 and AU-26 requests, and ButtonAt connects press and mouse entry.</summary>
     [Fact]
     public void CueSource_WindowHooks_RouteInterfaceSounds()
@@ -737,6 +782,13 @@ public sealed class Phase07WorldCueTests
     private const string Wall = "left.wall.1";
     private const string Second = "survivor-02";
     private const string Clearing = "left.clearing.1";
+
+    /// <summary>The text band of an 88 × 235 slot label at y 600 with 22 px lines and no margins or spacing.</summary>
+    private static (float Top, float Height) Band(Align alignment, int lines)
+    {
+        return FoundationPresentation.TextBand(top: 600, height: 235, alignment: alignment, lines: lines,
+                lineHeight: 22, lineSpacing: 0, marginTop: 0, marginBottom: 0);
+    }
 
     /// <summary>Reads every part key of a packaged art pack with its atlas height.</summary>
     private static ImmutableDictionary<string, int> Heights(string path)
