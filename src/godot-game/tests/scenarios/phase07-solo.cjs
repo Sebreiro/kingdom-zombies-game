@@ -838,7 +838,9 @@ function defenseBetween(row, fromX, toX) {
 // Production arrows from the ranged stand-in at a structure (fixture-structure-attack), each judged by the
 // structure's health falling by the bow damage (or its destruction). Each waits up to 30 s of near steps for a clear
 // line, then raises CAMP_PRECONDITION instead of firing.
-async function structureAttack(state, peer, target, count) {
+// `guard` ({holds(row), label}), when given, is judged again on the row the clear-line wait settles on, right before
+// each arrow: that wait steps time, so a precondition true before it can lapse during it.
+async function structureAttack(state, peer, target, count, guard) {
   const rules = rulesOf(state);
   const damage = camp7.bowDamage(rules);
   const shots = [];
@@ -850,6 +852,7 @@ async function structureAttack(state, peer, target, count) {
     } catch (error) {
       throw new Error('CAMP_PRECONDITION survivor between the stand-in and ' + target + ': ' + error.message);
     }
+    if (guard && !guard.holds(before)) throw new Error('CAMP_PRECONDITION ' + guard.label);
     const health = camp7.site(before, target).Health;
     await run.fixture(state, peer, {action: 'fixture-structure-attack', Attacker: 'fixture.camp.ranged', Target: target});
     const hit = await nearUntil(state, peer, row => camp7.site(row, target)?.Health <= health - damage
@@ -1380,10 +1383,12 @@ async function bodyScroll(state, peer) {
 // ---------------------------------------------------------------------------------------------------------------
 // Case 5: paid repair under damage, ruin and rebuild, and the tower archer (D-16, UIC-15, AC-40, BUILD-03 to 07).
 
-// True while the site's repair order is open but nobody works it yet (the workers still walk there).
+// True while the site's repair order is open but nobody works it yet (the workers still walk there). The site's
+// present-worker count alone decides it: the game sets a worker's Activity to Repairing on the site as soon as it is
+// assigned, while it still walks (07-31 Run 2 frames 6390-6408: Workers 0 with three Repairing survivors walking;
+// repair-6 review repair6R-CR-01).
 const repairWalking = (row, siteId) => camp7.site(row, siteId)?.Order === 'Repair'
-  && !(camp7.site(row, siteId).Workers > 0)
-  && !world(row).People.some(entry => entry.Activity === 'Repairing' && entry.TargetId === siteId);
+  && !(camp7.site(row, siteId).Workers > 0);
 
 async function repairsCase(state) {
   const peer = at(state), start = started(state);
@@ -1429,10 +1434,10 @@ async function repairsCase(state) {
   // The extra arrow lands while the workers still walk to the open repair: a repair restores about 30 health a
   // second, so an arrow fired once they work can land after the closure (07-31 Run 2 F36: the dip read 220.6, the
   // repair closed at 250 before the impact and 228 never reached the expected 198.6).
-  if (!repairWalking(run.last(peer).input, wall)) {
-    throw new Error('CAMP_PRECONDITION the repair of ' + wall + ' is already worked before the extra arrow');
-  }
-  const dip = await structureAttack(state, peer, wall, 1);
+  const unworked = {holds: row => repairWalking(row, wall),
+    label: 'the repair of ' + wall + ' is already worked before the extra arrow'};
+  if (!unworked.holds(run.last(peer).input)) throw new Error('CAMP_PRECONDITION ' + unworked.label);
+  const dip = await structureAttack(state, peer, wall, 1, unworked);
   const working = await nearUntil(state, peer, row => camp7.site(row, wall)?.Workers > 0
     && world(row).People.some(entry => entry.Activity === 'Repairing' && entry.TargetId === wall), 'Repairing workers');
   const repairShot = await shot(state, peer, 'repairs-progress', (row, draw) => {

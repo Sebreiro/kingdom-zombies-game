@@ -1439,17 +1439,46 @@ test('DangerStand_DefenseBetween_Rejected', async t => {
 });
 
 // 07-31 Run 2 F36: the extra repair arrow is fired only while the workers still walk to the open repair.
-test('RepairWalking_OpenUnworkedRepair_Only', () => {
+// repair-6 review repair6R-CR-01: the game marks assigned workers Repairing while they still walk, so only the site's
+// present-worker count decides.
+test('RepairWalking_OpenUnworkedRepair_Only', async t => {
   const {repairWalking} = solo.helpers;
-  const row = (site, people = []) => ({phase06: {World: {Sites: [{Id: 'right.wall.1', ...site}], People: people}}});
-  assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}), 'right.wall.1'), true);
-  assert.equal(repairWalking(row({Order: 'Repair', Workers: 3}), 'right.wall.1'), false, 'workers on it');
-  assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}, [{Activity: 'Repairing', TargetId: 'right.wall.1'}]),
-    'right.wall.1'), false, 'a survivor repairing');
-  assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}, [{Activity: 'Repairing', TargetId: 'left.wall.1'}]),
-    'right.wall.1'), true, 'another site repaired');
-  assert.equal(repairWalking(row({Order: null, Workers: 0}), 'right.wall.1'), false, 'no open repair');
-  assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}), 'left.wall.1'), false, 'no such site');
+  const walkers = ['survivor-02', 'survivor-03', 'survivor-04'].map(Id => ({Id, Activity: 'Repairing',
+    TargetId: 'right.wall.1'}));
+  const row = (site, people = []) => ({phase06: {World: {Sites: [{Id: 'right.wall.1', X: 20_530, ...site}],
+    People: people, Actors: []}}});
+  await t.test('the Run 2 shape: Order Repair, Workers 0, three Repairing survivors walking', () => {
+    assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}, walkers), 'right.wall.1'), true);
+    assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}), 'right.wall.1'), true, 'nobody assigned yet');
+  });
+  await t.test('present workers, no open repair or no such site', () => {
+    assert.equal(repairWalking(row({Order: 'Repair', Workers: 3}, walkers), 'right.wall.1'), false, 'Run 2 frame 6409');
+    assert.equal(repairWalking(row({Order: 'Repair', Workers: 1}), 'right.wall.1'), false, 'one worker on it');
+    assert.equal(repairWalking(row({Order: null, Workers: 0}), 'right.wall.1'), false, 'no open repair');
+    assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}), 'left.wall.1'), false, 'no such site');
+  });
+  await t.test('the guard is judged again on the row the clear-line wait settles on', async () => {
+    const calls = [];
+    const load = settled => loadWith(soloFile, {
+      './phase06-rendered.cjs': {...rendered, fixture: async (state, peer, request) => { calls.push(request.action); }},
+      './phase07-headless.cjs': {helpers: {...require('./phase07-headless.cjs').helpers,
+        waitCamp: async (state, peer, predicate, label) => {
+          calls.push('wait ' + label);
+          if (label.startsWith('nobody between')) return settled;
+          throw new Error('stop at ' + label);
+        }}}});
+    const guard = {holds: shown => load(null).helpers.repairWalking(shown, 'right.wall.1'),
+      label: 'the repair of right.wall.1 is already worked before the extra arrow'};
+    const state = {root: repository};
+    await assert.rejects(load(row({Order: 'Repair', Workers: 3, Health: 228}, walkers)).helpers.structureAttack(state,
+      {role: 'solo'}, 'right.wall.1', 1, guard), /CAMP_PRECONDITION the repair of right\.wall\.1 is already worked/);
+    assert.deepEqual(calls, ['wait nobody between the stand-in and right.wall.1'], 'no arrow once workers arrived');
+    calls.length = 0;
+    await assert.rejects(load(row({Order: 'Repair', Workers: 0, Health: 228}, walkers)).helpers.structureAttack(state,
+      {role: 'solo'}, 'right.wall.1', 1, guard), /stop at arrow impact/);
+    assert.deepEqual(calls, ['wait nobody between the stand-in and right.wall.1', 'fixture-structure-attack',
+      'wait arrow impact on right.wall.1'], 'the arrow while the workers still walk');
+  });
 });
 
 // 07-31 Run 2 F34: the bag drag waits on the workspace between its steps.
