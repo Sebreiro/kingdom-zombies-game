@@ -149,6 +149,75 @@ Export payload (`export`, `portable`, `publish`, `source`, `templates`, `negativ
 - Run 1 report: `.local/runs/game-tests/40c5afc3-3bf1-4bff-a8e2-737c9cdaf659/summary.json` (keep it; `--failed` reads it). Logs: `.local/temp/phase07-end/{run-1.log, foreground.log, disk.log, minimize.log}`. The watchers are stopped.
 - Task 2 starts at Step 1 (diagnose). Run 1's imported-game payload is not yet deleted.
 
+## Phase-end Task 2 (2026-12-03): repair round 1, awaiting review and decisions
+
+Creator decision D-32 (2026-12-03) is recorded in 07-CONTEXT.md.
+
+### Diagnosis (Step 1), each proven from Run 1's own artifacts
+
+| Rows | Cause | Class | Fix |
+| --- | --- | --- | --- |
+| F1–F10 | A user Explorer window covered the game slots (minimized mid-run, 23:36Z); the inspection captures also show an on-screen-display overlay | Environment | None; the desktop is checked and cleared before every rendered run |
+| F11–F13 | The privacy scan read a site's public `Health` (UA-13 bars) as a private member | Driver | ae3af2b |
+| F14, F15, F17 | Slot labels' rects (for example `Right hand`, 88 × 235) cross the action row though their text does not (D-32) | Driver | ed5a1d3 |
+| F16 | The repair shot waited for a cue key `Repair:<site>` that does not exist; a repair is the site's `Work:<site>` bar with the repair label | Driver | ed5a1d3 |
+| F18, F19 | Long walks exceeded the fixed 12 s render deadline (DT-03: 3 u/s) | Driver | ed5a1d3 |
+| F20 | A tab click plays confirm, then the hover of the tab laid out under the pointer (07-29 1C1-IN-01); the driver allowed one play | Driver | ed5a1d3 |
+| F21 | stash-first waited for the choose prompt, which is drawn only while the target list is open; the preselected stash shows as `NearbyTarget` at y 158 | Driver | ae3af2b |
+| F22 | `FoundationRoot.ObserveCamp` touched the engine without its own guard | Rule (foundation-native-methods) | b190a33 |
+| F23, F28 | A doc comment's bare `(res://)` read as an undeclared resource | Rule (UNDECLARED_RESOURCE) | 4d60e3c |
+| F24, F26 | The guest spawns at -4544 in Phase 7, east of the tracer's absolute -7700 line, so movement "passed" before any hold frame | Driver | ae3af2b |
+| F25 | `network.idle-poll`: one 315–323 ms gap on the first frame after Host ready (Run 1 and diagnostic run 4b4a559a), all other gaps ≤ 45 ms | Decision | — |
+| F27 | `System.Random` in the camp audio sample pick (R-73 allows it only in Core `ReplayRandom`) | Rule (RANDOM_SCOPE) | 26c8995 |
+| F29, F30 | Staged and graph children hit the 45 s child limit (fixed by contract for caller stages). Run 1's record missed one more of this class: `verification.state` also had `state.uncontrolled` `CHILD_TIMEOUT` (run 3cf5003c) beside F27 | Decision | — |
+| F31 | UI-27 opens on `forms.error`, so choosing it was no transition | Driver | ed5a1d3 |
+| F32 | The form's scrollbar is clipped by the Settings Viewport scroll, which the outer library scroll cannot page | Driver | ed5a1d3 |
+
+### Allowances (Step 2)
+
+No change. The only passing Phase 7 rendered or inspection rows in Run 1 are `phase07.solo.sales` (2 984 ms, allowance 180 000) and UI-FORMS-CONTROLS empty, loading and partial (at most 59 357 ms; 1.4 × = 83 100 ≤ the 85 000 family allowance).
+
+### Repair deviations (files outside the task's `<files>`)
+
+FoundationRoot.cs, FoundationCampAudio.cs, FoundationCampAudio.Player.cs, FoundationCampCueState.cs, FoundationDrawObserver.cs, Phase07WorldCueTests.cs, phase06-headless.cjs, phase06-rendered.cjs, phase06-solo.cjs, phase06-drivers.test.cjs, lan-checks/network.cjs.
+
+Two commits each hold more than one cause, because the causes share files and hunk staging is not available: ed5a1d3 (Phase 7 drivers) and ae3af2b (Phase 6 drivers; it also carries the D-32 observer pin in phase06-drivers.test.cjs, so ed5a1d3 alone fails that pin). The spans registry pin (c4e65b0) is its own commit after ac-08 instead of inside the replay commit; ac-08 `--check` passes after it with the same `repositorySha256`.
+
+### Commits
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 1b37132 | docs(07-31): record creator decision D-32 | — |
+| 4d60e3c | fix: cue atlas doc comment (F23, F28) | `runner.integrity` PASS (945a4408) |
+| b190a33 | fix: camp observation folded into the guarded ShowWorld (F22) | `core.permissions` 72/72 stages PASS, incl. `foundation-native-methods` (945a4408) |
+| 26c8995 | fix: camp sample variety without System.Random (F27) | `state.random-scope` PASS (f63847be); `CueAudio_PresentationDraw_SpreadsWithoutRandom` (Phase07WorldCueTests 22/22) |
+| ed5a1d3 | fix: Phase 7 rendered and inspection drivers (F14–F20, F31, F32) | `ActionRow_DrawnExtent_JudgedNotRect` (a control drawn over the row still fails), `UiPlays_HeaderClick_TrueSequenceOnly`, `WalkDeadline_DistanceAtWalkSpeed`, forms recipe tests (phase07-drivers 166/166) |
+| ae3af2b | fix: Phase 6 privacy, stash and LAN tracer (F11–F13, F21, F24, F26) | `Privacy_PublicSiteHealth_OnlyMemberExcused`, `Tracer_GuestMovement_JudgedFromHoldStart` (phase06-drivers 162/162); lan-checks `network.tracer`, `runner.tracer` PASS (6e6984a8) |
+| 2096e21 | chore: current producer replay | `current-replay --check` PASS |
+| 5342ae3 | chore: FoundationRoot identity closure and field reference | Same 13-file set as 07-30 2d4ceb1, numstat 26/26; second documentation run unchanged |
+| 49fd73d | chore: asset catalog, delivery and pack-index cascade | `asset-bindings --check` PASS (modules 423, valid 180) |
+| 07f7488 | chore: ac-08 bindings | rows 711, callers 6 |
+| c4e65b0 | chore: producer stages pinned to the new spans registry | `ac08-bindings --check` PASS (rows 711, checked 393, K 25, repositorySha256 e4af6915dffc) |
+
+### Window-free checks (Step 4) at the repaired source
+
+- `basic.strict-build` PASS (bc7b2ca6). `catalog.test.cjs` 34/34, lan-checks node tests 20/20. `check.cjs --list` exit 0. `edge-check.cjs 7` expected 168.
+- `phase07.headless` 15/15 PASS (b57cd237, at 07f7488; the earlier 55776e6f stopped on `Source changed during execution` because commits landed mid-run), `phase07.headless.lan` 3/3 (bf275b18), `phase06.headless` 6/6 (fcc3260a).
+- All three binding `--check` modes PASS at c4e65b0.
+
+### Decisions needed (Step 1: product or tooling choices, not chosen here)
+
+- **F25 `network.idle-poll`.** The host's first frame after Host ready takes 315–323 ms (Run 1 and diagnostic 4b4a559a; every later gap ≤ 45 ms; limit 250 ms). Phase 6 passed, so Phase 7's first world projection (camp cues, art and audio) adds a one-time hitch. Options: (A) product: spread or pre-build the first projection so no frame exceeds 250 ms; (B) driver: start the 2 s idle window after the first full world projection, keep 250 ms, and record the first-frame cost as evidence. Recommendation: B, because the check proves idle ENet polling, and a one-time 0.3 s hitch at host start is not idle polling. A-12 forbids declaring it a known failure.
+- **F29, F30 (and `state.uncontrolled`).** Not machine load: run directly on an idle machine, `GraphTests.Inspect_BaseLeak_ReportsCompiledBoundary`, `Rule58_PurityViolation_Rejected` and `Build_UndeclaredTransitiveEngineType_ReportsCs0012` pass in 49.4–49.5 s each, over the 45 s child limit; the Phase 7 source growth slowed these compile proofs. Options: (A) per-case `childTimeoutMs` of about 1.5 × measured (75 000) on the timed-out non-staged cases, with the pinned RunnerContractTests list updated, plus a contract decision for the staged children, whose 45 s `childMs` is pinned in `callerPlan`; (B) raise the 45 s default; (C) speed up the proofs. Recommendation: A, because it keeps every other case's limit and sizes each raise from a measurement.
+
+### Desktop
+
+2026-12-03T12:34Z: two Windows Settings windows covered the game slots and were minimized (not closed). The Claude app window is maximized; it is minimized before each rendered run. No rendered run has started in this round.
+
+### Review request (Step 6)
+
+`.local/temp/phase07-review/repair-1/request.json`: round `repair-1`, RUN1_REV 58d9439863dee3390026f88652034377e588a107, repaired source c4e65b0d311277f5814ca80e8735812620da52ec, one lane R of 31 paths (12 hand-written sources and 19 binding outputs), deep depth, gsd-code-reviewer.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
