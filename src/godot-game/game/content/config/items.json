@@ -622,6 +622,11 @@
       },
       "handlingSound": "AU-18",
       "breakSound": null
+    },
+    {
+      "id": "IT-25",
+      "name": "zaloopa",
+      "nameKey": "item.IT-25.name"
     }
   ]
 }
