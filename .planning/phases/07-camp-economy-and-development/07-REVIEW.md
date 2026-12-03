@@ -2,16 +2,16 @@
 phase: 07-camp-economy-and-development
 status: clean
 depth: deep
-revision: 5c3533a87dadf2f6b8a09276005b457cc5b40209
+revision: d742e0b2aae66fb1c681bbe22dc1de8f78202862
 previous_revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewed: 2026-12-02T17:59:47Z
 reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
-rounds: 13
-repair_rounds: 8
-repair_range: 58d9439863dee3390026f88652034377e588a107..5c3533a87dadf2f6b8a09276005b457cc5b40209
+rounds: 16
+repair_rounds: 11
+repair_range: 58d9439863dee3390026f88652034377e588a107..d742e0b2aae66fb1c681bbe22dc1de8f78202862
 repair_reviewed: 2026-12-03
-files_reviewed: 188
+files_reviewed: 189
 files_reviewed_list:
   - docs/code/engine-generated-spans.json
   - docs/content/fields.md
@@ -186,6 +186,7 @@ files_reviewed_list:
   - src/godot-game/tools/asset-pipeline/cases/text-data.cjs
   - src/godot-game/tools/asset-pipeline/content.cjs
   - src/godot-game/tools/asset-pipeline/required-cases.json
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
   - src/godot-game/tools/game-tests/catalog.cjs
   - src/godot-game/tools/game-tests/catalog.json
   - src/godot-game/tools/game-tests/catalog.test.cjs
@@ -216,9 +217,9 @@ findings_all_rounds:
 findings_repair_rounds:
   p0: 0
   p1: 0
-  p2: 2
-  p3: 12
-  total: 14
+  p2: 3
+  p3: 16
+  total: 19
   open: 0
 ---
 
@@ -3525,7 +3526,7 @@ Notes on the dispositions:
 
 ## 07-31 repair round 10 review
 
-**Status: reviewed (2026-12-03), `issues_found`; all four repair-9 findings accepted, and the one new finding is fixed and awaits adjudication in repair-11 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair-9 fixes as `git diff 5c00451 f01e304` over 3 paths at deep depth. It resolved repair9R-WR-01, repair9R-WR-02, repair9R-IN-01 and repair9R-IN-02 and found one P3 info (repair10R-IN-01), disposed below. The front matter binding (`revision` 5c3533a) is unchanged: this entry is the review of the delta 5c00451..f01e304, and the fix delta f01e304..HEAD goes to the repair-11 round named below.
+**Status: reviewed (2026-12-03), `issues_found`; all four repair-9 findings accepted, and the one new finding is fixed and was accepted in repair-11 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair-9 fixes as `git diff 5c00451 f01e304` over 3 paths at deep depth. It resolved repair9R-WR-01, repair9R-WR-02, repair9R-IN-01 and repair9R-IN-02 and found one P3 info (repair10R-IN-01), disposed below. The front matter binding (`revision` 5c3533a) is unchanged: this entry is the review of the delta 5c00451..f01e304, and the fix delta f01e304..HEAD goes to the repair-11 round named below.
 
 ### Repair round 10, lane R (3 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
 
@@ -3606,7 +3607,7 @@ The tree was clean at the start and at the end.
 
 | ID | P | Disposition | Files | Commit | Test | Accepted in round |
 | --- | --- | --- | --- | --- | --- | --- |
-| repair10R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 98d459a | `AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus` (phase07-drivers): a `Cooldown` on the session's first aimed request (no `state.aimedAt`) fails with exactly `CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed 7496 on the session's first aimed request, with no earlier acceptance and no wait`, sent without a wait, naming no acceptance, wait or `undefined`, and leaves `aimedAt` unset; after the interval wait the message is pinned exactly as `… after the accepted one at 6367 and a 1200 ms wait`; an Accepted first request is sent without a wait and sets `aimedAt`. Refusal still fails and is not retried | pending (repair-11) |
+| repair10R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 98d459a | `AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus` (phase07-drivers): a `Cooldown` on the session's first aimed request (no `state.aimedAt`) fails with exactly `CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed 7496 on the session's first aimed request, with no earlier acceptance and no wait`, sent without a wait, naming no acceptance, wait or `undefined`, and leaves `aimedAt` unset; after the interval wait the message is pinned exactly as `… after the accepted one at 6367 and a 1200 ms wait`; an Accepted first request is sent without a wait and sets `aimedAt`. Refusal still fails and is not retried | repair-11 |
 
 ### Repair round 11 request
 
@@ -3615,3 +3616,70 @@ The tree was clean at the start and at the end.
 - Checks at 98d459a: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6 (repositorySha256 4310478091d6, unchanged); `current-replay --check` PASS (f03bd65e70d3); `asset-bindings --check` PASS modules=423 valid=180; `node --test` phase07-drivers 251/251, phase06-drivers 164/164, game-tests runner 19/19, catalog 34/34, basic 3/3, lan-checks 20/20. Only the rendered solo driver's error text and its driver test changed, so no window-free group is affected. No game window, rendered, LAN or phase-end run.
 - Awaiting adjudication (lane R): repair10R-IN-01.
 - Request file: .local/temp/phase07-review/repair-11/request.json (ignored), revision = the commit that records this request.
+
+## 07-31 repair round 11 review
+
+**Status: reviewed (2026-12-03), clean. The repair cycle of 07-31 repair round 3 is closed.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair-10 fix delta as `git diff f01e304 d742e0b` over 2 paths at deep depth. It accepts repair10R-IN-01 and raises no finding (status `clean`). No fix delta remains, so no repair-12 round is requested. The front matter now binds `revision` d742e0b, the clean reviewed HEAD (merge record below).
+
+### Repair round 11, lane R (2 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-11/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-11
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-03
+depth: deep
+revision: d742e0b2aae66fb1c681bbe22dc1de8f78202862
+base_revision: f01e3040627790fa89e0c1bc50029e91c3da85ba
+files_reviewed: 2
+files_reviewed_list:
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+findings:
+  critical: 0
+  warning: 0
+  info: 0
+  total: 0
+  necessity: 0
+status: clean
+```
+
+# Phase 7 repair round 11, lane R: repair-10 follow-up
+
+**Scope.** This review covers the 2 lane-R paths of `.local/temp/phase07-review/repair-11/request.json`, as `git diff f01e304 d742e0b` (fix commit 98d459a). It also covers the 07-REVIEW.md repair-10 merge and the 07-31-SUMMARY entry from d742e0b. I traced `aimedAttack` (phase07-solo.cjs:1030-1061) and its per-session reset in `dangerCase` (:1891-1893). The tree was clean at the start and at the end.
+
+## Adjudication
+
+| Finding | Verdict |
+| --- | --- |
+| repair10R-IN-01 | **Resolved.** `previous` holds `state.aimedAt` from before the request. `dangerCase` resets it to `undefined` at the start of each session (:1892), so `previous === undefined` means exactly "the session's first request, sent without a wait" (the wait is guarded by the same condition, :1033). In that case the Cooldown message names neither an acceptance, a wait nor `undefined`. The after-wait branch keeps the earlier text, and the test now pins it exactly. A Cooldown still throws before `state.aimedAt = elapsed`, so a refusal fails, is recorded in `aimed`, does not move `aimedAt`, and is not retried (the first-request test checks `calls` has one request and `aimedAt` stays undefined). The new Accepted-first test checks that no wait is made and `aimedAt` = 7496. The `then(() => assert.fail(...), caught => caught)` form cannot hide a resolved promise: the `assert.fail` thrown in the fulfillment handler is not caught by the sibling rejection handler. Only error text and the driver test change, so the binding inputs are unaffected. |
+
+## Merge check (07-REVIEW.md at d742e0b)
+
+- The repair-10 front matter (fenced) and body are byte-identical to `.local/temp/phase07-review/repair-10/R.md`. I checked this by script: the fenced YAML equals the file's front matter, and the body equals the text from its H1 to EOF.
+- The repair-9 status line and all four table rows now read accepted in repair-10, which matches the repair-10 adjudication. The repair-10 entry follows the earlier rounds' layout: status line, verbatim lane block, merge record, disposition table with "pending (repair-11)", and request section. Its counts (info 1, total 1) match the one heading.
+- The request section's scope (2 paths, `.planning/` excluded) matches request.json. The reported check results match what I ran (below).
+
+## Checks actually run (at d742e0b)
+
+- `node --test phase07-drivers.test.cjs` → 251/251 pass.
+- `ac08-bindings --check` → `PASS ac08-bindings d742e0b2aae6 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4310478091d6…`. This is unchanged from repair-10.
+- `current-replay --check` → `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 f03bd65e70d3…`.
+- `asset-bindings --check` → `PASS asset-bindings modules=423 valid=180`.
+
+## Evidence limits
+
+- No check needed a game window. I made no rendered, LAN or phase-end run, so the first-request Cooldown path is proven only by the stubbed driver test.
+- I did not re-run phase06-drivers, game-tests or lan-checks. The diff does not touch them.
+- No tracked file was edited. Human qualitative components stay Pending, and no merge is authorized.
+
+### Repair round 11 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: clean`, findings critical 0, warning 0, info 0, total 0, necessity 0, and it has no `repair11R-` heading. The body above is verbatim.
+- Reviewed revision d742e0b2aae66fb1c681bbe22dc1de8f78202862, base f01e3040627790fa89e0c1bc50029e91c3da85ba, 2 files.
+- Adjudication copied into the repair round 10 table: repair10R-IN-01 reads "Accepted in round" repair-11.
+- No new disposition. Every repair-round finding (repair1R-IN-01 to repair10R-IN-01) now reads "Accepted in round", so the 07-31 repair cycle of repair round 3 closed clean at the reviewed HEAD d742e0b. Task 2 of 07-31 resumes with the focused rendered rerun.
+- Front matter (07-31 Task 2): `revision` 5c3533a → d742e0b (`previous_revision` 54f1965 kept), `rounds` 13 → 16, `repair_rounds` 8 → 11, `repair_range` 58d9439..d742e0b, `files_reviewed` 188 → 189 (adds the repair-9 path not yet listed: `src/godot-game/tools/asset-pipeline/scenarios.cjs`), `findings_repair_rounds` P2 3, P3 16, total 19, open 0 (repair-9: one P2 and three P3; repair-10: one P3; repair-11: none). The union of the repair-9, repair-10 and repair-11 lanes equals `git diff --name-only 5c3533a..d742e0b` without `.planning/` (4 paths).

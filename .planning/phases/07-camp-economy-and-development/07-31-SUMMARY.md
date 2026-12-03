@@ -396,6 +396,12 @@ The repair-10 review (lane R, `issues_found`: one P3) accepted all four repair-9
 - Checks at 98d459a: the three `--check` modes PASS, no rebinding; `node --test` phase07-drivers 251/251, phase06-drivers 164/164, game-tests 56/56, lan-checks 20/20.
 - Next: the repair-11 review of f01e304..HEAD (request `.local/temp/phase07-review/repair-11/request.json`), then the focused attempt against Run 1's report and the fresh full `--phase-end`.
 
+## Phase-end Task 2 (2026-12-03): repair-11 clean, repair round 3 closed
+
+The repair-11 review (lane R, `clean`, no finding) accepted repair10R-IN-01 and is merged into 07-REVIEW.md. Every repair-round finding now reads accepted, so the repair cycle of repair round 3 closed clean at the reviewed HEAD d742e0b; the ledger front matter binds `revision` d742e0b (`rounds` 16, `repair_rounds` 11, `files_reviewed` 189, repair-round findings P2 3, P3 16, open 0). No source changed.
+
+- Next: the focused rendered rerun of the rows still failing after Run 3, then the fresh full `--phase-end`.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
