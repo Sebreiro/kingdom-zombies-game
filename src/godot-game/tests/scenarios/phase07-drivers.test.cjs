@@ -1538,13 +1538,29 @@ test('SelectMax_AtStock_NotClicked', async t => {
     assert.equal(atMax(row(0, 0), food), false, 'no stock');
     assert.equal(atMax({campWindow: null}, food), false);
   });
+  // repair-6 review repair6R-WR-01 (07-UI-SPEC: + and Max are disabled at the current stock).
+  const controls = (increase, max) => [
+    {path: 'CampWindow/CampPanels/CampContent/QuantityIncrease', visible: true, disabled: increase},
+    {path: 'CampWindow/CampPanels/CampContent/QuantityMax', visible: true, disabled: max}];
+  await t.test('+ and Max must both be visible and disabled', () => {
+    const {stockDisabled} = lanRendered().helpers;
+    assert.equal(stockDisabled({controls: controls(true, true)}), true);
+    assert.equal(stockDisabled({controls: controls(true, false)}), false, 'Max enabled at the stock');
+    assert.equal(stockDisabled({controls: controls(false, true)}), false, '+ enabled at the stock');
+    assert.equal(stockDisabled({controls: controls(true, true).map(entry => ({...entry, visible: false}))}), false,
+      'hidden controls');
+    assert.equal(stockDisabled({controls: controls(true, true).slice(1)}), false, 'no + drawn');
+    assert.equal(stockDisabled({}), false, 'no controls');
+  });
   const select = async shown => {
     const calls = [];
     const stubRun = {...rendered, last: () => ({drawFrame: 40, input: shown}),
-      committed: async (peer, predicate, label, minimum) => {
-        calls.push('committed ' + minimum);
-        assert.equal(predicate(row(7, 7)), true);
-        assert.equal(predicate(row(3, 7)), false);
+      after: async (peer, predicate, label, minimum) => {
+        calls.push('after ' + label + ' ' + minimum);
+        assert.equal(predicate({input: row(7, 7), controls: controls(true, true)}), true);
+        assert.equal(predicate({input: row(7, 7), controls: controls(true, false)}), false, 'Max enabled');
+        assert.equal(predicate({input: row(7, 7), controls: controls(false, true)}), false, '+ enabled');
+        assert.equal(predicate({input: row(3, 7), controls: controls(true, true)}), false, 'below the stock');
         return {drawFrame: 41, input: row(7, 7)};
       }};
     const soloStub = {...solo, helpers: {...solo.helpers,
@@ -1553,11 +1569,12 @@ test('SelectMax_AtStock_NotClicked', async t => {
     await driver.helpers.selectMax({}, {role: 'guest-1'}, food);
     return calls;
   };
-  await t.test('a peer at the stock waits without a click', async () => {
-    assert.deepEqual(await select(row(7, 7)), ['committed 39']);
+  const judged = 'after guest-1 quantity at the stock with + and Max disabled 39';
+  await t.test('a peer at the stock waits without a click on a draw with + and Max disabled', async () => {
+    assert.deepEqual(await select(row(7, 7)), [judged]);
   });
-  await t.test('a peer below the stock clicks Max once', async () => {
-    assert.deepEqual(await select(row(3, 7)), ['activate QuantityMax', 'committed 39']);
+  await t.test('a peer below the stock clicks Max once, then the same disabled rule is judged', async () => {
+    assert.deepEqual(await select(row(3, 7)), ['activate QuantityMax', judged]);
   });
 });
 

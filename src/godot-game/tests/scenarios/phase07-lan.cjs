@@ -248,11 +248,18 @@ const atMax = (row, food) => row?.campWindow?.Food === food && camp7.foodStock(r
 // Brings the peer's quantity to the stock with Max. Max is disabled while the quantity already equals the stock
 // (07-UI-SPEC: "+ and Max are disabled at the current stock"), so a peer the live clamp already set there is not
 // clicked (07-31 Run 2 F41: the clamped guest's Max click waited for an enabled control until RENDERED_DEADLINE).
+// Either way the peer rests on a draw at the stock whose + and Max are visible and disabled, which is judged
+// (repair-6 review repair6R-WR-01).
 async function selectMax(state, peer, food) {
   const before = run.last(peer);
   if (!atMax(before.input, food)) await activate(state, peer, campContent + 'QuantityMax');
-  return run.committed(peer, row => atMax(row, food), peer.role + ' quantity at the stock', before.drawFrame - 1);
+  return run.after(peer, draw => atMax(draw.input, food) && stockDisabled(draw),
+    peer.role + ' quantity at the stock with + and Max disabled', before.drawFrame - 1);
 }
+
+// 07-UI-SPEC: "+ and Max are disabled at the current stock".
+const stockDisabled = draw => ['QuantityIncrease', 'QuantityMax'].every(name => (draw?.controls ?? []).some(entry =>
+  entry.visible && entry.path === campContent + name && entry.disabled === true));
 
 async function sales(state, id) {
   const start = state.input.records.length;
@@ -271,7 +278,13 @@ async function sales(state, id) {
   const stock = camp7.foodStock(run.last(one).input, food);
   const carried = Object.fromEntries(state.peers.map(peer => [peer.role, money(run.last(peer).input)]));
   const stashBefore = header(run.last(one).input).StashMoney;
-  await turn(state, other, () => selectMax(state, other, food));
+  // The draws at the stock whose + and Max are judged disabled (07-UI-SPEC), one per selectMax.
+  const maxDisabled = [];
+  const atStock = async peer => {
+    const draw = await turn(state, peer, () => selectMax(state, peer, food));
+    maxDisabled.push({peer: peer.role, drawFrame: draw.drawFrame, quantity: draw.input.campWindow.Quantity});
+  };
+  await atStock(other);
   assert.equal(run.last(other).input.campWindow.Quantity, stock, 'Max on the other peer');
   // The first peer sells 3; the other's quantity falls to the new stock with no input of its own (D-13).
   const clampFrom = run.last(other);
@@ -294,7 +307,7 @@ async function sales(state, id) {
   const convergences = [await converge(state, 'first sale')];
   // Both bring the quantity to the stock (the clamped peer is already there); the two Sell clicks come from the same
   // resting draws.
-  for (const peer of [one, other]) await turn(state, peer, () => selectMax(state, peer, food));
+  for (const peer of [one, other]) await atStock(peer);
   const before = Object.fromEntries(state.peers.map(peer => [peer.role, header(run.last(peer).input)?.Foods
     ?.find(entry => entry.DefinitionId === food)?.Stock]));
   const clicks = await contested(state, [one, other], campContent + 'SellButton');
@@ -328,7 +341,7 @@ async function sales(state, id) {
     camp7.foodStock(row, food) === 0)));
   return run.finish(state, id, state.peers, start, {stock, firstSale: firstSale.input.campWindow,
     clamp: clamped.input.campWindow, before, statuses, judged, corrected, proceeds, cues, denied,
-    stash: [stashBefore, stashAfter], convergences, steps: state.steps}, [clampShot, ...pictures]);
+    stash: [stashBefore, stashAfter], maxDisabled, convergences, steps: state.steps}, [clampShot, ...pictures]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -447,5 +460,5 @@ module.exports = {open: context => run.open(context, rolesFor(context.selectedCa
     Object.entries(bodies).map(([name, body]) => ['phase07.lan.' + name + suffix, async state => {
       try { return await body(state, 'phase07.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),
-  helpers: {rolesFor, startCamp, contest, winnerIndexOf, guestSiteHint, purchase, atMax, selectMax, campPrivacy, converge,
+  helpers: {rolesFor, startCamp, contest, winnerIndexOf, guestSiteHint, purchase, atMax, selectMax, stockDisabled, campPrivacy, converge,
     caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs}};
