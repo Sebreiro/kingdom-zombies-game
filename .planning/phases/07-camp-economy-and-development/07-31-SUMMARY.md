@@ -218,6 +218,27 @@ Two commits each hold more than one cause, because the causes share files and hu
 
 `.local/temp/phase07-review/repair-1/request.json`: round `repair-1`, RUN1_REV 58d9439863dee3390026f88652034377e588a107, repaired source c4e65b0d311277f5814ca80e8735812620da52ec, one lane R of 31 paths (12 hand-written sources and 19 binding outputs), deep depth, gsd-code-reviewer.
 
+## Phase-end Task 2 (2026-12-03): repair round 1 follow-up, awaiting the repair-2 review
+
+Creator decisions D-33 (F25) and D-34 (F29, F30, `state.uncontrolled`) are recorded in 07-CONTEXT.md. The repair-1 lane R review (four P3, repair1R-IN-01 to IN-04) is merged into 07-REVIEW.md with its dispositions. No rendered, focused or phase-end run and no game window in this step.
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| ec8d107 | docs: decisions D-33, D-34 | — |
+| 64deefa | fix: idle window from the first full frame (D-33); relative, guarded tracer baselines (IN-02, IN-03, IN-04) | phase06-drivers 164/164 (IdlePoll_WindowFromFirstFullFrame_LaterStallFails, Tracer_HoldStart_BothPeersRelative_MissingActorCoded, the Δ 300/301/−400 rows); lan-checks node tests 20/20 |
+| 48b9697 | fix: 75 s child limit for the Run 1 timed-out compile proofs (D-34) | catalog, check.cjs `stagedChildMs`, ac08-bindings `overallMs` from `childMs`; bindings.test.cjs 21/21 |
+| ce59b3a | fix: D-32 drawn-extent arithmetic executed in Tier 1 (IN-01) | Phase07WorldCueTests 24/24 (two new) |
+| 909757f | fix: staged child-limit proofs in their own RunnerContractTests method (D-34) | `Reconcile_WrongAndEmptySelections_Rejected` (runner.selection, incl. VerifyStagedChildLimits) PASS |
+| 0eb10e6 | chore: current producer replay | `current-replay --check` PASS (25 changed; sourceInputsSha256 f03bd65e70d3) |
+| 693559b | chore: producer stages pinned to the new spans registry (d35fd2228e23) | — |
+| 540ae71 | chore: ac-08 bindings | `ac08-bindings --check` PASS (rows 711, checked 393, K 25, repositorySha256 8b2facd5541d) |
+
+Window-free checks at 540ae71: all three binding `--check` modes PASS; `check.cjs --case basic.strict-build,basic.pure` PASS 2/2 (90be4bc2); phase06-drivers 164/164, phase07-drivers 166/166, lan-checks 20/20, bindings.test 21/21. Verification `--cases runner.selection,R-58.negative,graph.type-base,graph.transitive-compiler,state.uncontrolled,rules.godot-companion-negative` PASS 6/6 (ded7a9d2): the four non-staged compile proofs took 49.6–56.3 s under their 77 s outer limit, and the companion-negative children 0.8–58.4 s under 75 s (four of seven over the old 45 s). Mutations: `<=from+300` to `<` fails Tracer_GuestMovement_JudgedFromHoldStart; starting the idle window at the ready frame fails IdlePoll_WindowFromFirstFullFrame_LaterStallFails.
+
+D-34 scope: `childTimeoutMs` 75 000 on the 20 Run 1 `CHILD_TIMEOUT` cases (seven of `verification.rules`, twelve of `verification.graph`, `state.uncontrolled`); `rules.godot-companion-negative` moves from 60 000 to 75 000 with `callerStages.childMs` 75 000 and `overallMs` 726 000. The staged children of `ac-08.complete` and `rules.godot-companion-negative` run at 75 s (Windows authentication stays 90 s); every other case and staged child keeps 45 s.
+
+Review request: `.local/temp/phase07-review/repair-2/request.json`.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)

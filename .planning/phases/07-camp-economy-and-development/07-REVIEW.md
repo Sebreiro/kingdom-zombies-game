@@ -2059,3 +2059,179 @@ All rounds: 49 reviewer findings (0 P0, 0 P1, 11 P2, 38 P3) and 2 gate-raised P2
 **Evidence limits.** This review supplies no rendered, LAN window, platform or human pass, and 07-29 opened no game window. The human qualitative components of docs/code/review.md stay Pending. The review authorizes no merge. Fixes proved only by the strict build (Godot node code) name, in Dispositions, the 07-31 rendered rows that exercise them. 07-30 may change only generated binding outputs after the reviewed revision; any other source change needs a fresh review of the delta before 07-31 runs.
 
 Verdict: clean. Reviewed source 54f1965b345c7294a1fa82719c0ae8f235fadfa9. Reviewer gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator.
+
+## 07-31 repair round 1 review
+
+**Status: reviewed (2026-12-03), dispositions awaiting a fresh round.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the 07-31 Run 1 repairs (F11–F24, F26–F28, F31, F32) as `git diff 58d9439 c4e65b0` over 31 paths at deep depth. Its status is `issues_found` with four P3 findings (repair1R-IN-01 to IN-04), disposed below. The front matter binding (`revision` 54f1965) is unchanged: this entry is the review of the repair delta 58d9439..c4e65b0, and the fix delta c4e65b0..HEAD goes to the repair-2 round named below.
+
+### Repair round 1, lane R (31 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-1/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-1
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-03
+depth: deep
+revision: c4e65b0d311277f5814ca80e8735812620da52ec
+base_revision: 58d9439863dee3390026f88652034377e588a107
+files_reviewed: 31
+files_reviewed_list:
+  - docs/code/engine-generated-spans.json
+  - docs/content/fields.md
+  - src/godot-game/game/content/fixtures/crowds.json
+  - src/godot-game/game/content/pack-index.json
+  - src/godot-game/game/content/packs/compatibility.json
+  - src/godot-game/game/content/packs/delivery.json
+  - src/godot-game/game/content/packs/player-identities.json
+  - src/godot-game/game/content/packs/text-data.json
+  - src/godot-game/game/content/packs/ui-camp.json
+  - src/godot-game/game/content/packs/ui-identity.json
+  - src/godot-game/game/content/packs/ui-inventory.json
+  - src/godot-game/game/content/packs/ui-legacy-stash.json
+  - src/godot-game/game/content/packs/ui-map-warnings.json
+  - src/godot-game/game/foundation/FoundationCampAudio.Player.cs
+  - src/godot-game/game/foundation/FoundationCampAudio.cs
+  - src/godot-game/game/foundation/FoundationCampCueState.cs
+  - src/godot-game/game/foundation/FoundationDrawObserver.cs
+  - src/godot-game/game/foundation/FoundationRoot.cs
+  - src/godot-game/tests/scenarios/phase06-drivers.test.cjs
+  - src/godot-game/tests/scenarios/phase06-headless.cjs
+  - src/godot-game/tests/scenarios/phase06-rendered.cjs
+  - src/godot-game/tests/scenarios/phase06-solo.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tests/scenarios/phase07-inspection.cjs
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+  - src/godot-game/tests/verification/Phase07WorldCueTests.cs
+  - src/godot-game/tools/asset-pipeline/content.cjs
+  - src/godot-game/tools/asset-pipeline/required-cases.json
+  - src/godot-game/tools/gameplay-checks/required-cases.json
+  - src/godot-game/tools/lan-checks/network.cjs
+  - src/godot-game/tools/verification/required-cases.json
+findings:
+  critical: 0
+  warning: 0
+  info: 4
+  total: 4
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 1, lane R: 07-31 Run 1 repairs (F11–F24, F26–F28, F31, F32)
+
+**Scope.** The 31 lane-R paths of `.local/temp/phase07-review/repair-1/request.json`, reviewed as `git diff 58d9439 c4e65b0` over those paths. The source commits are 4d60e3c, b190a33, 26c8995, ed5a1d3 and ae3af2b. The binding commits are 2096e21, 5342ae3, 49fd73d, 07f7488 and c4e65b0. HEAD is f548d3b. `git diff --name-only c4e65b0 f548d3b` lists only 07-31-SUMMARY.md, so the reviewed source is the source at HEAD.
+
+I read every hand-written hunk in full. I also read the callers, consumers and shared inputs the repairs depend on:
+- `render.until` (lan-checks/rendered.cjs:27; the default 12 s applies when `milliseconds` is undefined);
+- `camp7.content` (phase07-headless.cjs:228) and DT-03 `survivors.json`;
+- `FoundationCampCues.cs` (node naming `Cue_` + key with `:`/`.` replaced, Label children, Centre alignment);
+- `FoundationCampCueState.Key` and `Progress` (a repair is `Work:<site>` with copy `camp.cue.repair` = "Paid repair");
+- `FoundationInventoryWorkspace.External.DrawNearbySelector` ("Choose a nearby inventory" is drawn only by `DrawNearbyChoices`, that is only while the target list is open);
+- `FoundationCampAudio.Interface` (40 ms route cooldowns in audio/events.json), `Load` (seed from `Time.GetTicksUsec`) and `Variant`;
+- `ControlledInputPolicy` (RANDOM_SCOPE resolves `System.Random` symbols only);
+- the complete `ShowWorld`;
+- `scenarios.cjs` `reveal` and `clippingRects`;
+- the `tracer` body in network.cjs.
+
+## Summary
+
+All five focus questions resolve without a blocking or P2 defect. Four P3 findings remain.
+
+- **Action row (D-32).**
+  - `ObserveControl` narrows only a Label whose `normal` style box is `StyleBoxEmpty` and whose alignment is not Fill. It narrows it to its visible text band (margins + lines × line height + (lines − 1) × line_spacing, capped at the rect). It then intersects the result with every Control ancestor that has `ClipContents`. A Godot 4 ScrollContainer clips by default, so the roster rows are covered.
+  - Every other observed control keeps its full rect, clipped only by real clipping ancestors. The narrowing can only remove area that the engine does not draw. I checked the band arithmetic against Godot's Label layout: Centre offset (H − mT − mB − text)/2 + mT. `GetLineHeight()` is the maximum line height, so it over-estimates, which is the strict side. No theme in the game sets `paragraph_spacing`, no `LabelSettings` are used, and no `TopLevel` controls exist, so the band cannot under-cover.
+  - The driver still rejects a drawn extent that crosses y 648–696, and it judges an entry without the field by its full rect. The test covers both. The default serializer emits `drawn: null`, so `Object.hasOwn` is reliable.
+  - Gap: the C# band math has no executable proof (repair1R-IN-01).
+- **Privacy.** `publicWorld` removes only the top-level `Health` of each `World.Sites[]` row when `Sites` is an array. Nested members, actor Health, every other collection and a non-array `Sites` are still scanned. The test proves each case. This is narrow, and 07-UI-SPEC makes site health public (site status line and UA-13 bars).
+- **Walk deadline and tab sound.**
+  - The deadline is |Δx| ÷ (DT-03 3 u/s), which in subunits gives ms, plus 12 s. The predicate is still arrival-based, so a longer deadline only delays a real failure. It never passes one.
+  - `uiSequence` (`^(?:hover,)?route(?:,hover)?$`) is stricter than the old `≤ 1`. It now fails zero plays, a doubled click, the wrong route, two leading hovers and two trailing hovers. A trailing hover that arrives after `done` becomes the next click's optional leading hover, so the race is tolerated. The 40 ms cooldowns cannot suppress a confirm across one host round trip.
+- **Random.** `Draw(seed, serial)` is a pure SplitMix64 finalizer. Its output is deterministic per (seed, serial) and nonnegative. It is presentation-only and never reaches host state or snapshots. The seed is still the pre-existing `Time.GetTicksUsec()`. It satisfies the letter of RANDOM_SCOPE (the policy resolves `System.Random` only). Whether hand-rolled presentation randomness outside ReplayRandom fits R-73's intent is a human qualitative call (Question 1). It is not a defect here.
+- **ObserveCamp inlined.** The statements, their arguments and their order are identical to the removed method, and they sit at the same point in `ShowWorld` after its `RequireThread` and early return. There is no behavior change. `content.cjs` stamps FoundationRoot.cs as 25744 bytes, sha256 `fc0fe19f…2334`, which matches the file. The comment rewording is text-only.
+- **Other repairs.**
+  - The repair cue is now `Work:<site>` plus a drawn Label "Paid repair" at `CampCues/Cue_Work_<site>/Label`, which matches the C# names.
+  - stash-first now requires the NearbyTarget button at y 158 that starts with "Stash", plus `nearby.kind === 'Stash'`. This matches `DrawNearbySelector`.
+  - The tracer measures more than 300 subunits east of the guest's position at ready. P3 leftovers: repair1R-IN-02 and repair1R-IN-03.
+  - UIH: `leaveFirst` adds a real transition, and `pageForm` still requires `scroll_vertical > 0` after paging. The inner-viewport reveal is unproven until a rendered run (Question 2).
+- **Bindings.** The 19 binding outputs agree with their producers. All three `--check` modes pass at HEAD. The 5342ae3 closure touches the same 13 files as 07-30's 2d4ceb1, with hash-only edits plus the content.cjs stamp line.
+
+## Info
+
+### repair1R-IN-01: [P3] The D-32 drawn-extent computation in FoundationDrawObserver has no executable proof; only two source lines are regex-pinned
+
+- **File:** `src/godot-game/game/foundation/FoundationDrawObserver.cs:232-252` (Label text band), with the pins at `src/godot-game/tests/scenarios/phase06-drivers.test.cjs:494-499`.
+- **Defect.** D-32 says the check "stays strict: a control that really draws over the action row still fails, and a test proves it." `ActionRow_DrawnExtent_JudgedNotRect` (phase07-drivers.test.cjs:576) proves this only for the JS driver, using a hand-written synthetic `drawn` box. The C# code that produces `drawn` is not exercised by any test. That code covers the StyleBoxEmpty/Fill guard, the band height, the Top, Centre and Bottom offsets, and the `HasArea` → null rule. The phase06 pins match only the clip line and the output line.
+- **Failure scenario (confirmed by reading the tests).** Suppose a later edit miscomputes the band, for example by dropping `lines *`, inverting the Centre offset or using `rect.Position.Y` for Bottom. Every window-free proof still passes (phase06 162/162, phase07 166/166, Tier-1). The rendered rows would then accept a label whose real text sits on y 648–696, and nothing would report it. The current code is correct by inspection, but no test protects it.
+- **Rule.** D-32 ("a test proves it"); review brief O-11 and O-12 (each claim has a method that could fail).
+- **Suggested fix.** Extract the band as a pure internal static helper. Rect2 and VerticalAlignment are plain GodotSharp values. For example: `TextBand(Rect2 rect, float top, float bottom, int lines, float lineHeight, int spacing, VerticalAlignment alignment)`. Add a Tier-1 test of each alignment, the rect cap and the ancestor-clip intersection to null. Optionally, also have the rendered `finish` evidence assert `drawn ⊆ rect` for every control.
+
+### repair1R-IN-02: [P3] The tracer repair moves the guest to a relative baseline but still requires the host at the absolute Phase 6 spawn −8000
+
+- **File:** `src/godot-game/tools/lan-checks/network.cjs:199` (`requireTrue(actor(agreement.host,host.profile).PositionSubunits===-8000,'HOST_UNAUTHORIZED_MOVEMENT')`). The new comment at network.cjs:142-144 states the opposite premise.
+- **Defect.** The repair's own rationale is that Phase 7 spawns are no longer pinned to the Phase 6 lane, which is why the guest spawns at −4544. Yet the host's no-movement check still compares with the literal −8000, not with the host's position at the start of the hold.
+- **Failure scenario (assumed, latent).** The host spawns at −8000 today (network.tracer and runner.tracer passed in 6e6984a8). Any Phase 7+ camp or spawn change that moves the host start would fail `HOST_UNAUTHORIZED_MOVEMENT` even though the host never moved. This repeats F24 and F26 for the other peer.
+- **Suggested fix.** Read `hostFrom` from the host's frame at `ready` (for example `actor(frames(host).at(-1),host.profile).PositionSubunits` captured beside `from`). Then require `actor(agreement.host,host.profile).PositionSubunits===hostFrom`.
+
+### repair1R-IN-03: [P3] `from=actor(ready,guest.profile).PositionSubunits` dereferences without a guard, so a missing guest actor becomes a raw TypeError instead of a diagnostic code
+
+- **File:** `src/godot-game/tools/lan-checks/network.cjs:193`.
+- **Defect.** `ready` is selected only by the host participant count, guest `ready` and `nativeActors===2`. `DISTINCT_BINDINGS` checks that there are two distinct PlayerIds. Neither check proves that one of them is `guest.profile`. Before the repair, `coherent`'s `!actor(...)` guard skipped such rows, and the case failed with `RENDERED`/`waitFor` 'guest movement at both peers'.
+- **Failure scenario.** A profile/PlayerId mismatch, or a guest row in the ready snapshot that is not yet installed, now throws `TypeError: Cannot read properties of undefined (reading 'PositionSubunits')`. The case record loses its requireTrue code, which the lan-checks reports and known-failure signatures rely on.
+- **Suggested fix.** `const mine=actor(ready,guest.profile);requireTrue(!!mine,'GUEST_ACTOR_REQUIRED');const from=mine.PositionSubunits;`
+
+### repair1R-IN-04: [P3] `Tracer_GuestMovement_JudgedFromHoldStart` does not pin the 300-subunit boundary that the repair introduced
+
+- **File:** `src/godot-game/tests/scenarios/phase06-drivers.test.cjs:1809-1835` (rows at Δ 244 and Δ 344 only), for `network.cjs:152` (`<=from+300`).
+- **Defect.** The test does not pin the new threshold's edge cases, which are Tier-1 test material under the project's edge rule. These are exactly `from+300` (must be rejected), `from+301` (accepted) and a westward hold below `from`.
+- **Failure scenario.** Mutating `<=` to `<`, or `+300` to `+250`, keeps all 162 tests passing. The tracer could then pass on spawn jitter of 250–300 subunits before any hold frame, which is the F24 false pass in a smaller form.
+- **Suggested fix.** Add rows at Δ 300 (null), Δ 301 (Revision returned) and Δ −400 (null) to the existing test.
+
+### Questions (not defect findings)
+
+1. **R-73 intent (human component).** 26c8995 replaces `System.Random` with a hand-rolled SplitMix64 draw seeded from `Time.GetTicksUsec()`. This satisfies ControlledInputPolicy, which matches `System.Random` symbols only, and it is presentation-only (audio variant choice, not replayed state). Should the R-73 qualitative reviewer accept presentation randomness outside ReplayRandom by design? If so, record that disposition (for example in the register's qualitative note) so a later reviewer does not read the mixer as an evasion of the rule. I see no defect in the code. The test's `ShouldNotContain("Random(")` duplicates `state.random-scope` and is harmless.
+2. **UIH overflow and long-text reveal.** `pageForm` now reveals through `…/Settings/Frame/Viewport` only. `reveal` pages only the scroll it is given, but `clippingRects` intersects every clipping ancestor, the outer LibraryScroll among them. If the Settings frame is ever partly outside the outer LibraryScroll's view, the inner paging cannot reveal it, and the case ends in `INSPECTION_SCROLL_REQUIRED` again. Only the next rendered run can confirm the fix for F32.
+3. **Walk deadline and DT-03 load.** `walkDeadlineMs` uses the unloaded 3 u/s. DT-03 `load.minimumSpeedMultiplier` is 0.55, so a walk longer than about 44 u under severe load would time out falsely. Run 1 measured 3 000 subunits/s on F18's walk, and I found no loaded long walk among the current callers, so this is not a finding.
+4. F25 (idle-poll first-frame hitch) and F29/F30 (45 s child limit) are open creator decisions in 07-31-SUMMARY.md. They were not reviewed as code.
+
+### Checks actually run
+
+- `node src/godot-game/tools/verification/current-replay.cjs --check` → `PASS current-replay 57 historical, 24 changed, 40 added; sourceInputsSha256 1c5a598b…`.
+- `node src/godot-game/tools/verification/asset-bindings.cjs --check` → `PASS asset-bindings modules=423 valid=180`.
+- `node src/godot-game/tools/verification/ac08-bindings.cjs --check` → `PASS ac08-bindings f548d3b5a4f7 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=e4af6915…`.
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs` → 166 pass, 0 fail.
+- `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs` → 162 pass, 0 fail.
+- `node --test src/godot-game/tools/lan-checks/*.test.cjs` → 20 pass, 0 fail.
+- `node src/godot-game/tools/game-tests/check.cjs --list` → exit 0.
+- FoundationRoot.cs: 25744 bytes, sha256 `fc0fe19ff0c227217ede0637659bb6311e6afeb30a331e82e3b9f1a2085c2334`, which equals the content.cjs stamp.
+- `git show --stat 5342ae3` against `2d4ceb1`: the same 13 files and 26/26 line counts. A word-diff shows hash-only changes plus the stamp line.
+
+### Evidence limits
+
+- I did not build or run C# Tier-1 tests (`CueAudio_PresentationDraw_SpreadsWithoutRandom` and `state.random-scope` are cited from 07-31-SUMMARY.md).
+- I launched no game window, rendered run, LAN run or UIH run, so F14–F21, F24, F26, F31 and F32 have no rendered confirmation.
+- The observer's Label band was checked against Godot's Label layout by reading the code, not by measuring it in an engine.
+- Pre-existing and unchanged: the observer records only Button, Label and LineEdit controls plus the named custom controls. ColorRect and Panel backgrounds, such as cue backplates and bar tracks, are not judged against the action row either before or after D-32.
+- The human qualitative components stay Pending. No merge is authorized.
+
+### Repair round 1 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 4, total 4, matching its four `repair1R-IN-` headings. The body above is verbatim.
+- Reviewed revision c4e65b0d311277f5814ca80e8735812620da52ec, base 58d9439863dee3390026f88652034377e588a107, 31 files. f548d3b changes only 07-31-SUMMARY.md.
+- The four findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) after the creator's decisions D-33 and D-34 (07-CONTEXT.md), which close the two open decisions of the reviewer's question 4. A fresh round (repair-2) adjudicates them; the executor writes no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair1R-IN-01 | P3 | Fixed | src/godot-game/game/foundation/FoundationPresentation.cs, src/godot-game/game/foundation/FoundationDrawObserver.cs, src/godot-game/tests/verification/Phase07WorldCueTests.cs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs | ce59b3a (bindings 0eb10e6, 693559b, 540ae71) | Phase07WorldCueTests.DrawnExtent_TextBand_FollowsAlignmentAndCap and DrawnExtent_Clipped_IntersectsEveryAncestor execute the observer's own arithmetic (FoundationPresentation.TextBand, Clipped): Top, Centre and Bottom offsets, margins, line spacing, the rect cap, Fill and zero lines, nested clips, disjoint and touching clips to null; the phase06 pins hold the observer's calls and its VerticalAlignment mapping | pending (repair-2) |
+| repair1R-IN-02 | P3 | Fixed | src/godot-game/tools/lan-checks/network.cjs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs | 64deefa | node test Tracer_HoldStart_BothPeersRelative_MissingActorCoded (a host at -6200 is its own baseline) | pending (repair-2) |
+| repair1R-IN-03 | P3 | Fixed | src/godot-game/tools/lan-checks/network.cjs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs | 64deefa | node test Tracer_HoldStart_BothPeersRelative_MissingActorCoded: GUEST_ACTOR_REQUIRED and HOST_ACTOR_REQUIRED instead of a TypeError | pending (repair-2) |
+| repair1R-IN-04 | P3 | Fixed | src/godot-game/tests/scenarios/phase06-drivers.test.cjs | 64deefa | node test Tracer_GuestMovement_JudgedFromHoldStart adds Δ 300 (null), Δ 301 (revision returned) and Δ −400 (null) | pending (repair-2) |
+
+Notes on the dispositions:
+
+- **repair1R-IN-01.** The suggested helper with `Rect2` and `VerticalAlignment` parameters cannot be executed by Tier 1: the verification test project links engine-free foundation files only and has no GodotSharp reference. The arithmetic therefore moved to two engine-free static methods of the already linked FoundationPresentation.cs, with an engine-free `TextAlignment` that the observer maps from `VerticalAlignment`. No csproj link changed, so the `phase1-baseline-mtp` pin is untouched. The optional rendered `drawn ⊆ rect` assertion was not added; `Clipped` starts from the rect's own horizontal edges and a band capped at the rect height and offset inside it, and the tests check the band inside the rect for every alignment, including the capped rows.
+- **repair1R-IN-02.** The host's baseline is read from the guest's ready snapshot, the same observation that gives the guest's `from`, rather than from the host's own latest frame as suggested. Both baselines then come from one revision of the authoritative state, and `agreement.host` is already required to equal the guest's snapshot at its revision. The host's own latest frame can sit at a different revision from `ready`; the host does not move in either, so the choice changes no outcome, but one instrument keeps the comparison exact.
+- **D-33 and D-34 in the same delta.** 64deefa also starts `network.idle-poll`'s window at the first full frame after Host ready (D-33; node test IdlePoll_WindowFromFirstFullFrame_LaterStallFails proves that a 251 ms gap right after the first full frame, and one mid-window, still fail). 48b9697 and 909757f give the Run 1 `CHILD_TIMEOUT` cases of `verification.rules`, `verification.graph` and `state.uncontrolled` a 75 000 `childTimeoutMs`, let the staged children of `ac-08.complete` and `rules.godot-companion-negative` use it, and pin a caller's `childMs` and `overallMs` to it (D-34). RunnerContractTests `VerifyStagedChildLimits` proves every other staged child and caller plan keeps 45 s and that `callerPlan` rejects a mismatched `childMs`.
+- **Question 1 (R-73).** Left to the human qualitative reviewer; the executor's reading is in the 07-31 hand-back. No rule text changed.
+- **Questions 2 and 3.** Rendered-run matters (UIH reveal, loaded walk deadline); no code change.
