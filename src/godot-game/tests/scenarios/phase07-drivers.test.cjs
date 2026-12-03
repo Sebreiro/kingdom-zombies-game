@@ -1701,3 +1701,73 @@ test('Phase07Drivers_ContestWithoutWinner_FailsAsCampContest', () => {
   assert.throws(() => winnerIndexOf(['Accepted', 'Accepted']), /^Error: CAMP_CONTEST 2 winners$/);
   assert.equal(winnerIndexOf(['OrderInProgress', 'Accepted']), 1);
 });
+
+// 07-31 Run 3 F44: a horizontal track click took its point from the bar's full rect and skipped the clipping
+// ancestors; it now stays in the part of the bar they leave visible, like the vertical branch, and a refused point
+// reports the bar's geometry.
+test('ClickPoint_HorizontalTrack_StaysInsideTheVisibleBar', async t => {
+  const {clickPoint, pointDetail} = require('../../tools/asset-pipeline/scenarios.cjs');
+  // The click point before the repair, kept here to show which calls change.
+  const before = (bounds, clips, {firstRow = false, scrollPage = 0, across = false} = {}) => {
+    const {origin, width, height} = bounds;
+    const xOffset = across ? (scrollPage > 0 ? width - 18 : 12) : firstRow ? Math.min(width / 2, 24) : width / 2;
+    const yOffset = across ? height / 2 : scrollPage ? (scrollPage > 0 ? height - 18 : 12)
+      : firstRow ? Math.min(height / 2, 12) : height / 2;
+    const shown = firstRow || across ? [] : clips;
+    const scenarios = require('../../tools/asset-pipeline/scenarios.cjs');
+    const span = scrollPage || firstRow ? null : scenarios.visibleSpan(bounds, shown);
+    const columns = firstRow || across ? null : scenarios.visibleColumns(bounds, shown);
+    const track = scrollPage && !across ? scenarios.visibleSpan(bounds, shown) : null;
+    const x = Math.floor(columns && columns.right > columns.left ? (columns.left + columns.right) / 2
+      : origin[0] + xOffset);
+    const y = Math.floor(span && span.bottom > span.top ? (span.top + span.bottom) / 2
+      : track ? (scrollPage > 0 ? Math.min(origin[1] + yOffset, track.bottom - 8)
+        : Math.max(origin[1] + yOffset, track.top + 8)) : origin[1] + yOffset);
+    return {x, y};
+  };
+  // The Run 3 lead: the Settings Viewport bar starts at x 840 and runs past the library frame's right edge (about
+  // 1 250), where LibraryScroll clips it. The bar's own length was not recorded; 600 px stands for one past 1 280.
+  const library = {origin: [839, 302], width: 411, height: 400};
+  const bar = {origin: [840, 600], width: 600, height: 12};
+  await t.test('the Run 3 shape: the old point leaves the client, the new one stays in the visible bar', () => {
+    assert.deepEqual(before(bar, [library], {scrollPage: 1, across: true}), {x: 1422, y: 606});
+    const right = clickPoint(bar, [library], {scrollPage: 1, across: true});
+    assert.deepEqual(right, {x: 1242, y: 606});
+    assert(right.x < library.origin[0] + library.width && right.x < 1280);
+    assert.deepEqual(clickPoint(bar, [library], {scrollPage: -1, across: true}), {x: 852, y: 606});
+  });
+  await t.test('across the bar the point is the middle of its visible part', () => {
+    const low = {origin: [839, 302], width: 411, height: 302};
+    assert.deepEqual(clickPoint(bar, [low], {scrollPage: 1, across: true}), {x: 1242, y: 602});
+  });
+  await t.test('every other call keeps its point (the callers in phase5-hub, phase06/07 inspection)', () => {
+    const shapes = [];
+    for (const width of [12, 40, 405, 1200]) for (const height of [12, 48, 600]) for (const x of [-400, 0, 839, 1100]) {
+      for (const y of [-200, 0, 382, 700]) shapes.push({origin: [x, y], width, height});
+    }
+    const clipSets = [[], [library], [library, {origin: [0, 0], width: 1280, height: 720}],
+      [{origin: [949, 294], width: 600, height: 290}]];
+    let compared = 0;
+    for (const bounds of shapes) for (const clips of clipSets) {
+      for (const options of [{}, {firstRow: true}, {scrollPage: 1}, {scrollPage: -1}]) {
+        assert.deepEqual(clickPoint(bounds, clips, options), before(bounds, clips, options), JSON.stringify(
+          {bounds, clips, options}));
+        compared++;
+      }
+      // A horizontal bar its clips leave whole keeps the full-rect point.
+      const whole = clips.every(clip => clip.origin[0] <= bounds.origin[0] && clip.origin[1] <= bounds.origin[1]
+        && clip.origin[0] + clip.width >= bounds.origin[0] + bounds.width
+        && clip.origin[1] + clip.height >= bounds.origin[1] + bounds.height);
+      if (whole && bounds.width >= 32) for (const scrollPage of [1, -1]) {
+        assert.deepEqual(clickPoint(bounds, clips, {scrollPage, across: true}),
+          before(bounds, clips, {scrollPage, across: true}));
+        compared++;
+      }
+    }
+    assert(compared > 1000);
+  });
+  await t.test('a refused point reports the bar geometry and its visible part', () => {
+    assert.equal(pointDetail('/root/Viewport/_h_scroll', 1422, 606, bar, [library]),
+      '/root/Viewport/_h_scroll point=1422,606 rect=840,600,600,12 visible=840,600,1250,612');
+  });
+});

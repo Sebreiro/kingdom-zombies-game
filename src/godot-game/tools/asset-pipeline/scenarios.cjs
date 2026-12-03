@@ -1264,24 +1264,14 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
   }
   // Resolve controls from the owned live scene, including controls inside an authored scroll container.
   async function clickControl(node, {firstRow=false,scrollPage=0}={}) {
-    const bounds=await controlBounds(node), {origin,width,height}=bounds;
+    const bounds=await controlBounds(node), {width,height}=bounds;
     // Click a scrollbar track past its handle: below or above a vertical bar, right or left of a horizontal one.
     const across = Boolean(scrollPage) && node.endsWith('/_h_scroll');
     if (scrollPage) e.need(across ? height>0 && width>=32 : width>0 && height>=32, 'HUB_SMOKE_SCROLL_TRACK',node);
-    const xOffset = across ? (scrollPage>0 ? width-18 : 12) : firstRow ? Math.min(width/2,24) : width/2;
-    const yOffset = across ? height/2 : scrollPage ? (scrollPage>0 ? height-18 : 12)
-      : firstRow ? Math.min(height/2,12) : height/2;
-    // A click lands in the middle of the part its clipping ancestors leave visible.
-    const clips = firstRow || across ? [] : await clippingRects(node);
-    const span = scrollPage || firstRow ? null : visibleSpan(bounds,clips);
-    const columns = firstRow || across ? null : visibleColumns(bounds,clips);
-    // A vertical track click stays inside the visible part of a bar that a scroll view shows only in part.
-    const track = scrollPage && !across ? visibleSpan(bounds,clips) : null;
-    const x = Math.floor(columns && columns.right>columns.left ? (columns.left+columns.right)/2 : origin[0] + xOffset);
-    const y = Math.floor(span && span.bottom>span.top ? (span.top+span.bottom)/2
-      : track ? (scrollPage>0 ? Math.min(origin[1]+yOffset,track.bottom-8) : Math.max(origin[1]+yOffset,track.top+8))
-        : origin[1] + yOffset);
-    e.need(width>0 && height>0 && x>=0 && x<1280 && y>=0 && y<720, 'HUB_SMOKE_CONTROL_OUTSIDE_CLIENT',node);
+    const clips = firstRow ? [] : await clippingRects(node);
+    const {x,y} = clickPoint(bounds,clips,{firstRow,scrollPage,across});
+    e.need(width>0 && height>0 && x>=0 && x<1280 && y>=0 && y<720, 'HUB_SMOKE_CONTROL_OUTSIDE_CLIENT',
+      pointDetail(node,x,y,bounds,clips));
     await requireUnclipped(node,x,y);
     return {x,y};
   }
@@ -1464,6 +1454,35 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
     get usable(){return Boolean(pid && !terminal && !error);}};
 }
 
+// The client point of a control click. An ordinary click lands in the middle of the part its clipping ancestors
+// leave visible (`firstRow`: near the top-left of the first row instead). A track click (`scrollPage` 1 or -1) lands
+// past the handle, 18 pixels before the far end or 12 after the near end of the bar, along the bar (`across`: a
+// horizontal bar) and in the middle of its visible part across it. Along the bar the point is kept 8 pixels inside the
+// part of the bar its clipping ancestors leave visible: 07-31 Run 3 F44 paged the Settings Viewport's horizontal bar
+// from its full rect, which the outer library scroll clips, and clicked outside the client.
+function clickPoint(bounds,clips,{firstRow=false,scrollPage=0,across=false}={}) {
+  const {origin,width,height}=bounds;
+  const xOffset = across ? (scrollPage>0 ? width-18 : 12) : firstRow ? Math.min(width/2,24) : width/2;
+  const yOffset = across ? height/2 : scrollPage ? (scrollPage>0 ? height-18 : 12)
+    : firstRow ? Math.min(height/2,12) : height/2;
+  const shown = firstRow ? [] : clips;
+  const span = firstRow || (scrollPage && !across) ? null : visibleSpan(bounds,shown);
+  const columns = firstRow || across ? null : visibleColumns(bounds,shown);
+  const track = !scrollPage ? null : across ? visibleColumns(bounds,shown) : visibleSpan(bounds,shown);
+  const along = (start,offset,low,high) => scrollPage>0 ? Math.min(start+offset,high-8) : Math.max(start+offset,low+8);
+  const x = Math.floor(columns && columns.right>columns.left ? (columns.left+columns.right)/2
+    : track && across ? along(origin[0],xOffset,track.left,track.right) : origin[0] + xOffset);
+  const y = Math.floor(span && span.bottom>span.top ? (span.top+span.bottom)/2
+    : track && !across ? along(origin[1],yOffset,track.top,track.bottom) : origin[1] + yOffset);
+  return {x,y};
+}
+// The geometry a refused click point reports: the point, the control's rect and the part its clips leave visible.
+function pointDetail(node,x,y,bounds,clips) {
+  const rect=[bounds.origin[0],bounds.origin[1],bounds.width,bounds.height].map(Math.round).join(',');
+  const columns=visibleColumns(bounds,clips), span=visibleSpan(bounds,clips);
+  const shown=[columns.left,span.top,columns.right,span.bottom].map(Math.round).join(',');
+  return node+' point='+x+','+y+' rect='+rect+' visible='+shown;
+}
 // The vertical part of a control that every clipping ancestor leaves visible; empty when bottom <= top.
 function visibleSpan(bounds,clips) {
   let top=bounds.origin[1], bottom=top+bounds.height;
@@ -1929,7 +1948,7 @@ async function verifyCompletion(root, relative, registered) {
   return {status:'pass',invocation:final.invocation,executed:receipts.size,scope:'Current Windows resource delivery'};
 }
 
-module.exports = {visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
+module.exports = {clickPoint, pointDetail, visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
   selectCases, inheritedCases, selectionRows, impactClosure, validateSelection, currentReviewAdapter, prelaunch, currentIdentity, runId,
   finalRendered, latestPhase4Sources, sourceReceipts, inheritedBinding, completionSourceReceipts, recordInterruption, preWindowCases, verifyFixProof, coverageExpectation, validateDriver, reviewedDrivers,
   treePaths, savedNativeSnapshot, relaunchCase, packagedSubject, prepareSource, validateBuild, validateSourceProject,
