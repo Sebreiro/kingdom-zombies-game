@@ -177,16 +177,26 @@ function declarations(manifest, inputs) {
   if (one(/\bSdk="Godot.NET.Sdk\/([^"]+)"/g, 'Godot SDK') !== manifest.engine
       || one(/<TargetFramework>([^<]+)<\/TargetFramework>/g, 'framework') !== manifest.framework
       || one(/<LangVersion>([^<]+)<\/LangVersion>/g, 'language') !== manifest.language) fail('PINS_MISMATCH', 'project engine/framework/language');
+  // NuGet ignores XML comments, so this check does too. Every <add> element counts, whatever its attribute order and
+  // whether it is self-closing; key and value are read separately.
+  const nuget = inputs.nuget.replace(/<!--[\s\S]*?-->/g, '');
+  const attribute = (element, name) => {
+    const values = [...element.matchAll(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'g'))];
+    return values.length === 1 ? values[0][1] ?? values[0][2] : undefined;
+  };
+  const adds = text => [...text.matchAll(/<add\b[^>]*>/g)].map(([element]) => ({ key: attribute(element, 'key'), value: attribute(element, 'value') }));
   // Sources are read only inside <packageSources>, so the <config> add element is never counted as a source.
-  const sections = [...inputs.nuget.matchAll(/<packageSources>([\s\S]*?)<\/packageSources>/g)];
+  const sections = [...nuget.matchAll(/<packageSources\b[^>]*>([\s\S]*?)<\/packageSources>/g)];
   if (sections.length !== 1) fail('PINS_MISMATCH', 'NuGet.config needs exactly one packageSources element');
-  const sources = [...sections[0][1].matchAll(/<add\s+key="([^"]+)"\s+value="([^"]+)"[^>]*\/>/g)];
-  if (new Set(sources.map(row => row[1])).size !== sources.length || new Set(sources.map(row => row[2])).size !== sources.length) fail('PINS_CONFLICT', 'NuGet sources');
-  if (!Array.isArray(manifest.feeds) || manifest.feeds.length !== 1 || sources.length !== 1 || sources[0][2] !== manifest.feeds[0]) fail('PINS_MISMATCH', 'NuGet.config must declare only the official feed');
+  // Without a leading <clear />, user- and machine-level sources (and their source mappings) are inherited.
+  if (!/^\s*(?:<clear\s*\/>|<clear\s*>\s*<\/clear>)/.test(sections[0][1])) fail('PINS_MISMATCH', 'NuGet.config packageSources must start with <clear />');
+  const sources = adds(sections[0][1]);
+  if (new Set(sources.map(row => row.key)).size !== sources.length || new Set(sources.map(row => row.value)).size !== sources.length) fail('PINS_CONFLICT', 'NuGet sources');
+  if (!Array.isArray(manifest.feeds) || manifest.feeds.length !== 1 || sources.length !== 1 || sources[0].key !== 'nuget.org' || sources[0].value !== manifest.feeds[0]) fail('PINS_MISMATCH', 'NuGet.config must declare only the official feed');
   // The editor restores with this folder; runners override it with NUGET_PACKAGES.
-  const folders = [...inputs.nuget.matchAll(/<add\s+key="globalPackagesFolder"\s+value="([^"]*)"[^>]*\/>/g)];
-  if (folders.length !== 1 || folders[0][1] !== PACKAGES_FOLDER) fail('PINS_MISMATCH', `NuGet.config globalPackagesFolder must be ${PACKAGES_FOLDER}`);
-  const fallback = [...inputs.nuget.matchAll(/<fallbackPackageFolders>([\s\S]*?)<\/fallbackPackageFolders>/g)];
+  const folders = adds(nuget).filter(row => row.key === 'globalPackagesFolder');
+  if (folders.length !== 1 || folders[0].value !== PACKAGES_FOLDER) fail('PINS_MISMATCH', `NuGet.config globalPackagesFolder must be ${PACKAGES_FOLDER}`);
+  const fallback = [...nuget.matchAll(/<fallbackPackageFolders\b[^>]*>([\s\S]*?)<\/fallbackPackageFolders>/g)];
   if (fallback.length !== 1 || !/<clear\s*\/>/.test(fallback[0][1])) fail('PINS_MISMATCH', 'NuGet.config must clear fallbackPackageFolders');
 }
 
@@ -217,6 +227,13 @@ function pinControls(manifest) {
   reject('conflicting-global-sdk', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, global: inputs.global.replace('10.0.404', '8.0.100') }));
   reject('duplicate-framework', 'PINS_CONFLICT', () => declarations(manifest, { ...inputs, project: inputs.project.replace('</PropertyGroup>', '<TargetFramework>net10.0</TargetFramework></PropertyGroup>') }));
   reject('extra-nuget-source', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, nuget: inputs.nuget.replace('</packageSources>', '  <add key="extra" value="https://example.invalid/v3/index.json" />\n  </packageSources>') }));
+  reject('extra-nuget-source-reversed', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, nuget: inputs.nuget.replace('</packageSources>', '  <add value="https://example.invalid/v3/index.json" key="extra" />\n  </packageSources>') }));
+  reject('extra-nuget-source-element', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, nuget: inputs.nuget.replace('</packageSources>', '  <add key="extra" value="https://example.invalid/v3/index.json"></add>\n  </packageSources>') }));
+  reject('missing-nuget-clear', 'PINS_MISMATCH', () => {
+    const nuget = inputs.nuget.replace(/(<packageSources>\s*)<clear\s*\/>\s*/, '$1');
+    if (nuget === inputs.nuget) fail('PINS_CONTROL_FAILED', 'missing-nuget-clear found no <clear /> to remove');
+    declarations(manifest, { ...inputs, nuget });
+  });
   reject('missing-packages-folder', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, nuget: inputs.nuget.replace(/^.*key="globalPackagesFolder".*\r?\n/m, '') }));
   // A run-local copy of the restored Godot packages: the unchanged copy must pass, one changed contentHash must not.
   const stale = path.join(runDirectory(), 'stale-packages');
