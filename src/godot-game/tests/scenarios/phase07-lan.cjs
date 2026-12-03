@@ -5,12 +5,14 @@
 // guests, owned by Phase 10 (07-CONTEXT D-27: four-player testing is Phase 10) and never selected in Phase 7. Only
 // the focused peer moves (FoundationInput.WorldAllowed). Contested clicks are made peer by peer: each peer is focused,
 // its own resting draw is read and its click follows, so the second peer's resting draw comes after the first peer's
-// click; each is judged by the Phase 6 resting-draw rule. Cross-peer waits assert no delivery latency (B-14).
+// click; whether a click sent a request is read from that peer's own draws after it (07-31 Run 4 F54). Cross-peer
+// waits assert no delivery latency (B-14).
 
 const assert = require('node:assert/strict');
 const run = require('./phase06-rendered.cjs');
 const {helpers: native} = require('./phase06-headless.cjs');
 const {helpers: camp7} = require('./phase07-headless.cjs');
+const {draws} = require('../../tools/lan-checks/rendered.cjs');
 const solo = require('./phase07-solo.cjs');
 const {shot, hintFits, panelRules, toMain, openCamp, selectTab, withdrawMoney, walkTo, openSite, escapeSite, activate,
   typeText, eventsSince, record, stopRecording, oneCuePerEvent, campContent, sitePanels} = solo.helpers;
@@ -64,8 +66,8 @@ function winnerIndexOf(statuses) {
   return statuses.indexOf('Accepted');
 }
 
-// The Phase 6 resting-draw rule for one contested purchase (D-12, D-14, AC-07 two-player form): exactly one winner
-// charged once at the price, the loser uncharged; a sent losing request (its resting draw showed the control enabled)
+// The judgment of one contested purchase (D-12, D-14, AC-07 two-player form): exactly one winner
+// charged once at the price, the loser uncharged; a sent losing request (its draws after the click showed it sent)
 // has a denial receipt, an unsent one a corrected view. Anything else fails with CAMP_CONTEST.
 function contest({winner, loser, sent, receipt, before, after, price, accepted, denials, corrected}) {
   const fail = detail => { throw new Error('CAMP_CONTEST ' + detail); };
@@ -147,9 +149,14 @@ const hostSteps = (state, host, peer, predicate, label, limitMs = 300_000) => ca
 
 // Two contested clicks, one per peer in order, one focus round trip apart (D-49 turn-taking:
 // the input driver refuses a click on a window that is not in the foreground, 07-31 Run 3 F49 DRIVER_MOUSE_FOCUS).
-// Each click follows that peer's resting draw, read after its focus, and whether its control was enabled there
-// decides a sent request (the Phase 6 resting-draw rule). Returns each peer's resting draw and that decision.
-async function contested(state, peers, path) {
+// Each click follows that peer's resting draw, read after its focus. Whether it sent a request is read from that
+// peer's own draws after the resting draw (`clickOutcome`), not from the resting draw: in 07-31 Run 4 (F54) the
+// guest's resting draw was read 1.5 ms after its focus and still showed Build enabled, the winner's order reached the
+// guest's panel about one frame later, and the click landed after it, so no request and no receipt followed.
+// `kind` is the request kind and `pendingId` the copy its control shows while the request is in flight. Returns each
+// peer's resting draw, whether its control was enabled there, and the decision.
+async function contested(state, peers, path, kind, pendingId) {
+  const pending = run.copy(pendingId);
   const clicks = [];
   for (const peer of peers) {
     await run.focus(state, peer);
@@ -157,9 +164,44 @@ async function contested(state, peers, path) {
       peer.role + ' resting draw with ' + path);
     const point = resting.controls.find(entry => entry.path === path && entry.visible);
     await run.click(state, peer, point);
-    clicks.push({peer, resting, sent: point.disabled === false});
+    const later = native.contiguous(() => draws(peer), 'drawFrame', resting.drawFrame + 1);
+    later();
+    clicks.push({peer, resting, enabled: point.disabled === false, later});
+  }
+  for (const entry of clicks) {
+    const sequence = entry.resting.input?.runAction?.sequence ?? 0;
+    let sent = null;
+    await run.after(entry.peer, () => (sent = clickOutcome(entry.later(), path, kind, pending, sequence)) !== null,
+      entry.peer.role + ' click outcome on ' + path);
+    entry.sent = sent;
+    delete entry.later;
   }
   return clicks;
+}
+
+// The first of a peer's draws after its resting draw that decides its contested click: the pending copy drawn, or a
+// receipt of `kind` newer than the resting draw's `sequence` (a host's own request has no pending draw), means the
+// click sent a request; the control drawn no longer enabled without either means it did not, because the control
+// was gone or disabled when the click arrived. Null while the control is still enabled and nothing is decided.
+function clickOutcome(draws, path, kind, pending, sequence) {
+  for (const draw of draws) {
+    const action = draw.input?.runAction;
+    if (draw.controls.some(entry => entry.visible && entry.text === pending)) return true;
+    if (action?.kind === kind && (action.sequence ?? 0) > sequence) return true;
+    if (!draw.controls.some(entry => entry.visible && entry.path === path && entry.disabled === false)) return false;
+  }
+  return null;
+}
+
+// An unsent contested sale's corrected view: the food's stock 0, Sell disabled and the selected-food empty line
+// `camp.food.empty.selected` in SaleFeedback. Fruit and berries stay in the stash, so the all-stock-zero heading
+// `camp.food.empty.heading` (FoundationCampQuote: only when every stock is 0) is not drawn; 07-31 Run 4 F53 waited for
+// it while guest-1 drew `No Meat in the stash.` from draw 335 on.
+function soldOut(draw, food) {
+  const shown = name => draw.controls.find(entry => entry.visible && entry.path === campContent + name);
+  return camp7.foodStock(draw.input, food) === 0 && draw.input.campWindow?.Feedback === 'camp.food.empty.selected'
+    && shown('SellButton')?.disabled === true && shown('SaleFeedback')?.text === run.copy('camp.food.empty.selected',
+    {food: run.copy('item.' + food + '.name')});
 }
 
 // The receipt of a sent contested request, or null for an unsent one.
@@ -318,17 +360,16 @@ async function sales(state, id) {
   for (const peer of [one, other]) await atStock(peer);
   const before = Object.fromEntries(state.peers.map(peer => [peer.role, header(run.last(peer).input)?.Foods
     ?.find(entry => entry.DefinitionId === food)?.Stock]));
-  const clicks = await contested(state, [one, other], campContent + 'SellButton');
+  const clicks = await contested(state, [one, other], campContent + 'SellButton', 'camp-sell',
+    'camp.pending.selling');
   const receipts = await Promise.all(clicks.map(entry => receiptOf(state, entry, 'camp-sell')));
   const statuses = receipts.map(row => row?.runAction?.status ?? null);
   const accepted = clicks.filter((_, index) => statuses[index] === 'Accepted').map(entry => entry.peer.role);
   const winnerIndex = winnerIndexOf(statuses);
   const loserIndex = 1 - winnerIndex;
   const loser = clicks[loserIndex];
-  const corrected = !loser.sent && !!await run.after(loser.peer, draw => camp7.foodStock(draw.input, food) === 0
-    && draw.controls.some(entry => entry.visible && entry.path === campContent + 'SellButton' && entry.disabled)
-    && draw.controls.some(entry => entry.visible && entry.text === run.copy('camp.food.empty.heading')),
-  'the loser view corrected');
+  const corrected = !loser.sent && !!await run.after(loser.peer, draw => soldOut(draw, food),
+    'the loser view corrected');
   const after = Object.fromEntries(state.peers.map(peer => [peer.role, money(run.last(peer).input)]));
   const judged = contest({winner: clicks[winnerIndex]?.peer.role, loser: loser.peer.role, sent: loser.sent,
     receipt: statuses[loserIndex], before: carried, after, price: 0, accepted, denials: ['StaleQuote'], corrected});
@@ -389,7 +430,8 @@ async function sites(state, id) {
     (row, draw) => row.campWindow?.Site === wall && panelRules(draw))));
   const carried = Object.fromEntries(state.peers.map(peer => [peer.role, money(run.last(peer).input)]));
   const hostMark = run.last(host).input.frame;
-  const clicks = await contested(state, [one, other], sitePanels + 'SiteBody/SiteColumn/Order_camp-build');
+  const clicks = await contested(state, [one, other], sitePanels + 'SiteBody/SiteColumn/Order_camp-build',
+    'camp-build', 'camp.pending.order');
   const receipts = await Promise.all(clicks.map(entry => receiptOf(state, entry, 'camp-build')));
   const statuses = receipts.map(row => row?.runAction?.status ?? null);
   const winnerIndex = winnerIndexOf(statuses);
@@ -468,5 +510,5 @@ module.exports = {open: context => run.open(context, rolesFor(context.selectedCa
     Object.entries(bodies).map(([name, body]) => ['phase07.lan.' + name + suffix, async state => {
       try { return await body(state, 'phase07.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),
-  helpers: {rolesFor, startCamp, contest, contested, winnerIndexOf, guestSiteHint, purchase, atMax, selectMax, stockDisabled, campPrivacy, converge,
+  helpers: {rolesFor, startCamp, contest, contested, clickOutcome, soldOut, winnerIndexOf, guestSiteHint, purchase, atMax, selectMax, stockDisabled, campPrivacy, converge,
     caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs}};

@@ -219,7 +219,12 @@ test('FormsRecipes_DeclaredStates_ExpectAuthoredObservations', async t => {
     assert.equal(clicks.length, 1);
     assert(clicks[0][0].endsWith(contentPath + '/_v_scroll'));
     assert.equal(clicks[0][1].scrollPage, 1);
-    assert.match(clicks[0][1].scroll, /\/LibraryScroll\/Surface\/Settings\/Frame\/Viewport$/);
+    // 07-31 Run 4 F44: the Settings Viewport first, then the library scroll that holds it.
+    const [inner, outer, ...rest] = clicks[0][1].scroll;
+    assert.match(inner, /\/LibraryScroll\/Surface\/Settings\/Frame\/Viewport$/);
+    assert.match(outer, /\/ResourcePreview\/Art\/LibraryScroll$/);
+    assert.equal(rest.length, 0);
+    assert(inner.startsWith(outer + '/') && clicks[0][0].startsWith(inner + '/'));
   });
   await t.test('long-text keeps the accented title, wraps the expanded help and reaches the last control', async () => {
     const sample = authoredSample('long-text');
@@ -2000,23 +2005,138 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
 test('Contested_EachPeerFocusedBeforeItsClick', async () => {
   const calls = [];
   const sell = 'CampWindow/CampPanels/CampContent/SellButton';
+  const button = disabled => placedAt(sell, 'Sell', 900, 500, 1000, 540, {disabled});
+  // After its click the host draws its own camp-sell receipt (sequence 7 after 6) and the guest's Sell stays disabled.
+  const history = {host: [{drawFrame: 10, input: {runAction: {kind: 'camp-sell', sequence: 7}}, controls: [button(true)]}],
+    'guest-1': [{drawFrame: 10, input: {runAction: {kind: 'move', sequence: 3}}, controls: [button(true)]}]};
   const stubRun = {...rendered,
     focus: async (state, peer) => { calls.push('focus ' + peer.role); },
     after: async (peer, predicate, label) => {
       calls.push('after ' + label);
-      const draw = {drawFrame: 9, controls: [placedAt(sell, 'Sell', 900, 500, 1000, 540,
-        {disabled: peer.role !== 'host'})]};
+      if (!label.includes('resting draw')) {
+        assert.equal(predicate(), true);
+        return {};
+      }
+      const draw = {drawFrame: 9, input: {runAction: {kind: 'move', sequence: peer.role === 'host' ? 6 : 3}},
+        controls: [button(peer.role !== 'host')]};
       assert.equal(predicate(draw), true);
       assert.equal(predicate({controls: []}), false);
       return draw;
     },
     click: async (state, peer, point) => { calls.push('click ' + peer.role + ' ' + point.x + ',' + point.y); }};
-  const driver = loadWith(lanRenderedFile, {'./phase06-rendered.cjs': stubRun});
-  const clicks = await driver.helpers.contested({}, [{role: 'host'}, {role: 'guest-1'}], sell);
+  const driver = loadWith(lanRenderedFile, {'./phase06-rendered.cjs': stubRun,
+    '../../tools/lan-checks/rendered.cjs': {draws: peer => history[peer.role]}});
+  const clicks = await driver.helpers.contested({}, [{role: 'host'}, {role: 'guest-1'}], sell, 'camp-sell',
+    'camp.pending.selling');
   assert.deepEqual(calls, ['focus host', 'after host resting draw with ' + sell, 'click host 950,520', 'focus guest-1',
-    'after guest-1 resting draw with ' + sell, 'click guest-1 950,520']);
-  assert.deepEqual(clicks.map(entry => [entry.peer.role, entry.sent, entry.resting.drawFrame]),
-    [['host', true, 9], ['guest-1', false, 9]]);
+    'after guest-1 resting draw with ' + sell, 'click guest-1 950,520', 'after host click outcome on ' + sell,
+    'after guest-1 click outcome on ' + sell]);
+  assert.deepEqual(clicks.map(entry => [entry.peer.role, entry.enabled, entry.sent, entry.resting.drawFrame]),
+    [['host', true, true, 9], ['guest-1', false, false, 9]]);
+  assert(clicks.every(entry => !('later' in entry)));
+});
+
+// 07-31 Run 4 F54: guest-1's resting draw (2069) showed `Build Wall · 20 money` enabled; the host's order reached the
+// guest's panel at draw 2073 (no Build block), its click landed after that, and no camp-build receipt followed
+// (SUBJECT_TIMEOUT guest-1 camp-build receipt).
+test('ClickOutcome_DrawsAfterTheClick_DecideSent', async t => {
+  const {clickOutcome} = require('./phase07-lan.cjs').helpers;
+  const build = 'SitePanel/SitePanels/SiteBody/SiteColumn/Order_camp-build';
+  const pending = rendered.copy('camp.pending.order');
+  const draw = (drawFrame, runAction, controls) => ({drawFrame, input: {runAction}, controls});
+  const enabled = placedAt(build, 'Build Wall · 20 money', 832, 317, 1232, 349);
+  const move = {kind: 'move', status: 'Accepted', sequence: 11};
+  await t.test('the Run 4 guest: the order arrives before the click, so it sent nothing', () => {
+    const later = [draw(2070, move, [enabled]), draw(2071, move, [enabled]), draw(2072, move, [enabled]),
+      draw(2073, move, [])];
+    assert.equal(clickOutcome(later, build, 'camp-build', pending, 11), false);
+    assert.equal(clickOutcome(later.slice(0, 3), build, 'camp-build', pending, 11), null, 'still enabled: undecided');
+  });
+  await t.test('a sent guest click draws the pending copy before its receipt', () => {
+    const later = [draw(2070, move, [enabled]), draw(2071, move, [{...enabled, text: pending, disabled: true}]),
+      draw(2074, move, [])];
+    assert.equal(clickOutcome(later, build, 'camp-build', pending, 11), true);
+    const feedback = placedAt('SitePanel/SitePanels/SiteBody/SiteColumn/Feedback', pending, 832, 360, 1232, 380);
+    assert.equal(clickOutcome([draw(2071, move, [feedback])], build, 'camp-build', pending, 11), true,
+      'the pending copy in the panel feedback');
+  });
+  await t.test('the host draws its own receipt with no pending copy (Run 4 host frame 2131)', () => {
+    const accepted = {kind: 'camp-build', status: 'Accepted', sequence: 9};
+    assert.equal(clickOutcome([draw(2131, accepted, [])], build, 'camp-build', pending, 8), true);
+    assert.equal(clickOutcome([draw(2131, accepted, [])], build, 'camp-build', pending, 9), false,
+      'a receipt no newer than the resting draw is not this click');
+    assert.equal(clickOutcome([draw(2131, {...accepted, kind: 'camp-sell'}, [])], build, 'camp-build', pending, 8),
+      false, 'another kind is not this click');
+  });
+  await t.test('a control disabled or hidden after the click means no request', () => {
+    assert.equal(clickOutcome([draw(10, move, [{...enabled, disabled: true}])], build, 'camp-build', pending, 11),
+      false);
+    assert.equal(clickOutcome([draw(10, move, [{...enabled, visible: false}])], build, 'camp-build', pending, 11),
+      false);
+    assert.equal(clickOutcome([], build, 'camp-build', pending, 11), null);
+  });
+});
+
+// 07-31 Run 4 F51: the recruit's row `Survivor_survivor-09` drew text "" (tooltip "Survivor 9"); its name is the
+// child label `@Label@963`, its activity `@Label@964`.
+test('RosterNamed_RowWithoutText_ReadsItsNameLabel', () => {
+  const {rosterNamed} = solo.helpers;
+  const row = 'CampWindow/CampPanels/CampContent/Roster/RosterRows/Survivor_survivor-09';
+  const shown = (extra = []) => ({controls: [placedAt(row, '', 40, 359, 488, 423, {tooltip: 'Survivor 9',
+    interactive: true}), placedAt(row + '/@Label@964', 'Idle at the fireside', 52, 396, 476, 415),
+  placedAt(row + '/@Label@963', 'Survivor 9', 52, 366, 476, 390), ...extra]});
+  assert.equal(rosterNamed(shown(), 'survivor-09', 'Survivor 9'), true, 'Run 4 draw 565');
+  assert.equal(rosterNamed(shown(), 'survivor-09', 'Survivor 1'), false, 'an exact name, not a prefix');
+  assert.equal(rosterNamed(shown(), 'survivor-10', 'Survivor 9'), false, 'another row');
+  const hidden = shown();
+  hidden.controls[0] = {...hidden.controls[0], visible: false};
+  assert.equal(rosterNamed(hidden, 'survivor-09', 'Survivor 9'), false, 'the row itself must be drawn');
+  const nested = {controls: [shown().controls[0], placedAt(row + '/Inner/@Label@1', 'Survivor 9', 52, 366, 476, 390)]};
+  assert.equal(rosterNamed(nested, 'survivor-09', 'Survivor 9'), false, 'only a direct child label');
+});
+
+// 07-31 Run 4 F52: the damaged tier-3 Main tab drew `MainOrder_camp-repair` (`Repair to full health · 400 money`,
+// disabled for `Need 400 carried money; you carry 0.`) and `MainOrder_camp-upgrade` (`Highest tier reached.`,
+// disabled); the old predicate wanted exactly one MainOrder_ control.
+test('RepairQuote_DamagedTier3_OneEnabledRepairBesideTheHighestTierBlock', () => {
+  const {repairQuote} = solo.helpers;
+  const main = 'CampWindow/CampPanels/CampContent/';
+  const explain = rendered.copy('camp.explain.repair');
+  const highest = rendered.copy('camp.blocked.highest-tier');
+  const quote = ({repairDisabled = false, upgrade = highest, explained = true, extra = []} = {}) => ({controls: [
+    placedAt(main + 'MainOrder_camp-repair', 'Repair to full health · 400 money', 600, 400, 1000, 440,
+      {disabled: repairDisabled}),
+    placedAt(main + 'MainOrder_camp-upgrade', upgrade, 600, 460, 1000, 500, {disabled: true}),
+    ...(explained ? [placedAt(main + 'MainOrderNote_camp-repair', explain, 600, 440, 1000, 456)] : []), ...extra]});
+  assert.equal(repairQuote(quote(), 400), true, 'the Accepted repair beside the Run 4 upgrade block');
+  assert.equal(repairQuote(quote({repairDisabled: true, explained: false}), 400), false, 'Run 4 draw 1639');
+  assert.equal(repairQuote(quote(), 10), false, 'another fee');
+  assert.equal(repairQuote(quote({upgrade: 'Upgrade to tier 4 · 900 money'}), 400), false,
+    'a disabled upgrade block with another text');
+  assert.equal(repairQuote(quote({extra: [placedAt(main + 'MainOrder_camp-x', 'X · 5 money', 600, 520, 1000, 560)]}),
+    400), false, 'a second enabled order');
+  assert.equal(repairQuote(quote({explained: false}), 400), false, 'no repair explanation');
+});
+
+// 07-31 Run 4 F53: guest-1 (the unsent loser) drew `No Meat in the stash.` in SaleFeedback from draw 335 on; fruit and
+// berries remained, so the all-stock-zero heading never appeared.
+test('SoldOut_SelectedFoodEmpty_IsTheCorrectedView', () => {
+  const {soldOut} = require('./phase07-lan.cjs').helpers;
+  const content = 'CampWindow/CampPanels/CampContent/';
+  const foods = (meat) => [{DefinitionId: 'IT-10', Stock: meat}, {DefinitionId: 'IT-09', Stock: 10},
+    {DefinitionId: 'IT-08', Stock: 20}];
+  const view = ({meat = 0, feedback = 'camp.food.empty.selected', text = 'No Meat in the stash.',
+    disabled = true} = {}) => ({input: {campWindow: {Open: true, Tab: 'Food', Feedback: feedback},
+    phase06: {Views: {camp: {Header: {Foods: foods(meat)}}}}},
+  controls: [placedAt(content + 'SellButton', 'Sell 0 × Meat · 0 money', 900, 500, 1100, 540, {disabled}),
+    placedAt(content + 'SaleFeedback', text, 840, 560, 1240, 580)]});
+  const stock = require('./phase07-headless.cjs').helpers.foodStock;
+  assert.equal(stock(view().input, 'IT-10'), 0, 'the fixture shape reads as stock 0');
+  assert.equal(soldOut(view(), 'IT-10'), true, 'Run 4 guest-1 draw 337');
+  assert.equal(soldOut(view({meat: 7}), 'IT-10'), false);
+  assert.equal(soldOut(view({disabled: false}), 'IT-10'), false);
+  assert.equal(soldOut(view({feedback: 'camp.food.clamped'}), 'IT-10'), false);
+  assert.equal(soldOut(view({text: 'No food in the shared stash.'}), 'IT-10'), false);
 });
 
 // 07-31 Run 3 F50: the guest's workspace request 6 (Ready) was taken for a denied quick withdrawal, and its bag
@@ -2123,5 +2243,36 @@ test('ClickPoint_HorizontalTrack_StaysInsideTheVisibleBar', async t => {
   await t.test('a refused point reports the bar geometry and its visible part', () => {
     assert.equal(pointDetail('/root/Viewport/_h_scroll', 1422, 606, bar, [library]),
       '/root/Viewport/_h_scroll point=1422,606 rect=840,600,600,12 visible=840,600,1250,612');
+  });
+});
+
+// 07-31 Run 4 F44: `HUB_SMOKE_CONTROL_OUTSIDE_CLIENT …/Settings/Frame/Viewport/_h_scroll point=1248,1022
+// rect=855,1014,1248,16 visible=855,1014,1256,584`: the Viewport's whole bar lies below the library scroll's visible
+// part. A nested reveal judges the inner Viewport by its own clips and reveals each bar's band through the outer one.
+test('NestedReveal_InnerScroll_JudgedByItsOwnClipsAndBarBands', async t => {
+  const {innerClips, edgeBand, visibleSpan, clickPoint} = require('../../tools/asset-pipeline/scenarios.cjs');
+  const libraryPath = '/root/Preview/Art/LibraryScroll';
+  const viewportPath = libraryPath + '/Surface/Settings/Frame/Viewport';
+  const library = {ancestor: libraryPath, origin: [845, 300], width: 411, height: 284};
+  const viewport = {ancestor: viewportPath, origin: [855, 300], width: 1248, height: 730};
+  const local = {ancestor: viewportPath + '/Extent/Canvas/LocalScroll', origin: [871, 308], width: 1248, height: 704};
+  const bar = {origin: [855, 1014], width: 1248, height: 16};
+  await t.test('the Run 4 bar: no visible span through the library scroll, so it cannot be clicked there', () => {
+    const span = visibleSpan(bar, [viewport, library]);
+    assert(span.bottom <= span.top, JSON.stringify(span));
+    assert.deepEqual(clickPoint(bar, [viewport, library], {scrollPage: 1, across: true}), {x: 1248, y: 1022});
+  });
+  await t.test('the inner scroll keeps only itself and its descendants', () => {
+    assert.deepEqual(innerClips([local, viewport, library], viewportPath), [local, viewport]);
+    assert.deepEqual(innerClips([library], viewportPath), []);
+    assert.deepEqual(innerClips([{...library, ancestor: viewportPath + 'X'}], viewportPath), [],
+      'a sibling whose name extends the path is not a descendant');
+  });
+  await t.test('a horizontal bar reveals its right band for page 1 and its left band for page -1', () => {
+    assert.deepEqual(edgeBand(bar, 1, true), {origin: [855 + 1248 - 32, 1014], width: 32, height: 16});
+    assert.deepEqual(edgeBand(bar, -1, true), {origin: [855, 1014], width: 32, height: 16});
+    assert.deepEqual(edgeBand(bar, 0, true), bar);
+    assert.deepEqual(edgeBand({...bar, width: 24}, 1, true), {...bar, width: 24});
+    assert.deepEqual(edgeBand(bar, 1), bar, 'a 16 px bar has no vertical band, as before');
   });
 });

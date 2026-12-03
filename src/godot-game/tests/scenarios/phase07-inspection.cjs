@@ -241,11 +241,14 @@ function showState(suffix, sample) {
     ...declaredChecks[suffix](sample)], {library: true});
 }
 
-// Pages the form's local scroll, revealed through the Settings frame's own Viewport scroll that holds it: the outer
-// library scroll cannot page a track the inner Viewport clips (07-31 Run 1, clipWidth 417).
+// Pages the form's local scroll, revealed through the Settings frame's own Viewport scroll that holds it and then
+// through the library scroll that holds the Viewport. The library scroll alone cannot page a track the inner Viewport
+// clips (07-31 Run 1, clipWidth 417); the Viewport alone cannot page with a bar the library scroll hides (07-31 Run 4
+// F44: its horizontal bar at y 1 014, the library scroll's visible part ending at y 584).
 const settingsViewport = collection + '/Settings/Frame/Viewport';
+const formScrolls = Object.freeze([settingsViewport, libraryScroll]);
 const pageForm = (id, checks) => ({id, control: localScroll, checks: [positive(localScroll, 'scroll_vertical'),
-  ...checks], drive: driver => driver.click(localScroll + '/_v_scroll', {scrollPage: 1, scroll: settingsViewport})});
+  ...checks], drive: driver => driver.click(localScroll + '/_v_scroll', {scrollPage: 1, scroll: formScrolls})});
 
 // overflow scrolls its overflowed diagnostics; long-text proves the Phase 4 ui-kit observation
 // last-control-reachable for UI-FORMS-CONTROLS/long-text.

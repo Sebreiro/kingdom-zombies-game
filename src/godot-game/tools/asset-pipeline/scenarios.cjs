@@ -1296,34 +1296,47 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
         node+' point='+x+','+y+' clip='+clip.ancestor+' rect='+[left,top,clip.width,clip.height].map(Math.round).join(','));
     }
   }
-  // A track click needs the end it clicks in view, so a scrollbar paged by edge 1 (-1) reveals its bottom (top) band.
-  async function reveal(node,scroll,act,edge=0) {
-    e.need(node.startsWith(scroll+'/'),'INSPECTION_SCROLL_TARGET',node);
+  // A track click needs the end it clicks in view, so a scrollbar paged by edge 1 (-1) reveals its bottom (top) band,
+  // or its right (left) band when `across` (a horizontal bar). `scroll` is one scroll container or a list from the
+  // innermost to the outermost (nested): the inner one is paged until its own clips show the target, each of its bar
+  // clicks first reveals that bar's band through the outer ones, and the outer ones then reveal the target.
+  async function reveal(node,scroll,act,edge=0,across=false) {
+    const [inner,...outer]=[scroll].flat();
+    e.need(node.startsWith(inner+'/') && outer.every((entry,index) => inner.startsWith(entry+'/')
+      && (index===0 || outer[index-1].startsWith(entry+'/'))),'INSPECTION_SCROLL_TARGET',node);
     const trace=[];
     let height=0, width=0;
-    const bounds=async () => edgeBand(await controlBounds(node),edge);
+    const bounds=async () => edgeBand(await controlBounds(node),edge,across);
+    // A nested inner scroll is judged by its own clips only: the outer ones hide parts it cannot page into view.
+    const clips=async () => outer.length ? innerClips(await clippingRects(node),inner) : clippingRects(node);
+    const page=async (bar,direction) => {
+      if(outer.length) await reveal(inner+'/'+bar,outer,act,direction,bar==='_h_scroll');
+      const point=await clickControl(inner+'/'+bar,{scrollPage:direction});
+      await act('click',point.x,point.y,0);
+    };
     // A target right or left of a wide scroll view is first paged into view with the horizontal track.
     for(let attempt=0;;attempt++){
       budget();
-      const target=await bounds(), clip=await controlBounds(scroll);
+      const target=await bounds(), clip=await controlBounds(inner);
       width=clip.width;
-      const page=revealColumn(target,clip,visibleColumns(target,await clippingRects(node)));
-      if(page===0)break;
+      const direction=revealColumn(target,clip,visibleColumns(target,await clips()));
+      if(direction===0)break;
       if(attempt===20)throw new Error('INSPECTION_SCROLL_REQUIRED '+node+' clipWidth='+Math.round(width)+
         ' centerFromClipLeft='+trace.join(','));
-      trace.push(Math.round(target.origin[0]+target.width/2-clip.origin[0])+(page<0?'left':'right'));
-      const point=await clickControl(scroll+'/_h_scroll',{scrollPage:page});
-      await act('click',point.x,point.y,0);
+      trace.push(Math.round(target.origin[0]+target.width/2-clip.origin[0])+(direction<0?'left':'right'));
+      await page('_h_scroll',direction);
     }
     for(let attempt=0;attempt<20;attempt++){
       budget();
-      const target=await bounds(), clip=await controlBounds(scroll);
+      const target=await bounds(), clip=await controlBounds(inner);
       height=clip.height;
-      const page=revealPage(target,clip,visibleSpan(target,await clippingRects(node)));
-      if(page===0)return;
-      trace.push(Math.round(target.origin[1]+target.height/2-clip.origin[1])+(page<0?'up':'down'));
-      const point=await clickControl(scroll+'/_v_scroll',{scrollPage:page});
-      await act('click',point.x,point.y,0);
+      const direction=revealPage(target,clip,visibleSpan(target,await clips()));
+      if(direction===0) {
+        if(outer.length) await reveal(node,outer,act,edge,across);
+        return;
+      }
+      trace.push(Math.round(target.origin[1]+target.height/2-clip.origin[1])+(direction<0?'up':'down'));
+      await page('_v_scroll',direction);
     }
     throw new Error('INSPECTION_SCROLL_REQUIRED '+node+' clipHeight='+Math.round(height)+
       ' centerFromClipTop='+trace.join(','));
@@ -1377,7 +1390,7 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
       };
       await step.drive({
         async click(node, options) {
-          if (options?.scroll) await reveal(node,options.scroll,act,options.scrollPage ?? 0);
+          if (options?.scroll) await reveal(node,options.scroll,act,options.scrollPage ?? 0,node.endsWith('/_h_scroll'));
           const {x,y}=await clickControl(node,options);
           await act('click',x,y,0);
         },
@@ -1513,10 +1526,21 @@ function revealColumn(target,clip,columns) {
   if (columns.right-columns.left>=Math.min(target.width/2,16)) return 0;
   return target.origin[0]+target.width/2<clip.origin[0]+clip.width/2 ? -1 : 1;
 }
-// The 32-pixel end of a control that a track click past the handle needs: the bottom for 1, the top for -1.
-function edgeBand(bounds,edge) {
+// The 32-pixel end of a control that a track click past the handle needs: the bottom for 1, the top for -1; for a
+// horizontal bar (`across`) the right end for 1 and the left end for -1.
+function edgeBand(bounds,edge,across=false) {
+  if (across) {
+    if (!edge || bounds.width<=32) return bounds;
+    return {...bounds,origin:[edge>0 ? bounds.origin[0]+bounds.width-32 : bounds.origin[0],bounds.origin[1]],width:32};
+  }
   if (!edge || bounds.height<=32) return bounds;
   return {...bounds,origin:[bounds.origin[0],edge>0 ? bounds.origin[1]+bounds.height-32 : bounds.origin[1]],height:32};
+}
+// The clipping rects of a nested inner scroll container: the container itself and its descendants. 07-31 Run 4 F44:
+// the Settings Viewport (1 248 px wide, its horizontal bar at y 1 014) sits inside the library scroll, whose visible
+// part ends at y 584; judged with that outer clip, no page of the Viewport could show the form's bar.
+function innerClips(clips,inner) {
+  return clips.filter(clip => clip.ancestor===inner || clip.ancestor.startsWith(inner+'/'));
 }
 function resetSequence(steps,lifetime) {
   const reset=steps.at(-1);
@@ -1948,7 +1972,7 @@ async function verifyCompletion(root, relative, registered) {
   return {status:'pass',invocation:final.invocation,executed:receipts.size,scope:'Current Windows resource delivery'};
 }
 
-module.exports = {clickPoint, pointDetail, visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
+module.exports = {clickPoint, pointDetail, visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, innerClips, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
   selectCases, inheritedCases, selectionRows, impactClosure, validateSelection, currentReviewAdapter, prelaunch, currentIdentity, runId,
   finalRendered, latestPhase4Sources, sourceReceipts, inheritedBinding, completionSourceReceipts, recordInterruption, preWindowCases, verifyFixProof, coverageExpectation, validateDriver, reviewedDrivers,
   treePaths, savedNativeSnapshot, relaunchCase, packagedSubject, prepareSource, validateBuild, validateSourceProject,

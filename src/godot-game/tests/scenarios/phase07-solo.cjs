@@ -1117,6 +1117,15 @@ function groupsMatch(row, draw) {
     {group: run.copy(groupCopy(name)), count: count(name)})) && controlled.every(entry => entry && entry.y > headings[5].y);
 }
 
+// A roster row is a Button with no text of its own: its name and activity are two child labels (07-31 Run 4 F51:
+// `Survivor_survivor-09` drew text "" and tooltip "Survivor 9", its `@Label@963` "Survivor 9"). True when the row of
+// `id` is drawn with a direct child label that reads exactly `name` ("Survivor 1" is not "Survivor 10").
+function rosterNamed(draw, id, name) {
+  const rowPath = campContent + 'Roster/RosterRows/Survivor_' + id;
+  return !!found(draw, rowPath) && visible(draw).some(entry => nodePath.posix.dirname(entry.path) === rowPath
+    && entry.text === name);
+}
+
 const jobButtons = draw => roleIds.map(role => content(draw, 'Detail/DetailBody/Job_' + role));
 
 async function peopleCase(state) {
@@ -1166,8 +1175,7 @@ async function peopleCase(state) {
     const recruited = events.find(event => event.Kind === 'Recruited');
     const newcomer = camp7.person(done.input, recruited.Subject);
     assert.equal(newcomer.Role, 'unassigned');
-    const rowPath = 'Roster/RosterRows/Survivor_' + newcomer.Id;
-    const listed = draw => content(draw, rowPath)?.text?.startsWith(survivorName(newcomer));
+    const listed = draw => rosterNamed(draw, newcomer.Id, survivorName(newcomer));
     recruitPictures.push(await shot(state, peer, 'people-recruit-' + recruits.length + '-highlight', (row, draw) =>
       listed(draw) && world(row).Elapsed < recruited.At + 2000, done.drawFrame - 1));
     recruitPictures.push(await shot(state, peer, 'people-recruit-' + recruits.length + '-settled', (row, draw) =>
@@ -1719,6 +1727,19 @@ async function mainUpgrade(state, peer, rows, rules, target) {
     from: bought.before.input.frame, to: done.frame};
 }
 
+// The damaged tier-3 Main tab's quote: one enabled order block, the repair at the fixed fee with its explanation.
+// The upgrade block stays, disabled and unpriced, as `Highest tier reached.` (07-24: a tier-3 camp-upgrade row has a
+// null Price and HighestTier). 07-31 Run 4 F52 counted that block as a second priced order.
+function repairQuote(draw, fee) {
+  const orders = visible(draw).filter(entry => /\/MainOrder_[^/]+$/.test(entry.path));
+  const priced = orders.filter(entry => entry.disabled === false);
+  const others = orders.filter(entry => entry.disabled !== false);
+  return priced.length === 1 && priced[0].path.endsWith('/MainOrder_camp-repair')
+    && priced[0].text.includes(String(fee)) && others.every(entry => entry.path.endsWith('/MainOrder_camp-upgrade')
+      && entry.text === run.copy('camp.blocked.highest-tier'))
+    && visible(draw).some(entry => entry.text === run.copy('camp.explain.repair'));
+}
+
 async function mainCase(state) {
   const peer = at(state), start = started(state);
   const first = await run.enter(state, peer, 'camp-works');
@@ -1758,11 +1779,10 @@ async function mainCase(state) {
   await openCamp(state, peer);
   await selectTab(state, peer, 'Main');
   const fee = camp7.eligibility(run.last(peer).input, 'camp-repair', 'main')?.Price;
-  const repairBlock = await shot(state, peer, 'main-repair', (row, draw) => {
-    const priced = visible(draw).filter(entry => /\/MainOrder_[^/]+$/.test(entry.path));
-    return priced.length === 1 && priced[0].path.endsWith('/MainOrder_camp-repair')
-      && priced[0].text.includes(String(fee)) && visible(draw).some(entry => entry.text === run.copy('camp.explain.repair'));
-  });
+  // 07-31 Run 4 F52: the upgrades spent the carried money, so the repair block read `Need 400 carried money; you
+  // carry 0.` (disabled, no explanation). The fee is carried first, so the quote is the Accepted one.
+  withdrawn.push(await topUp(state, peer, fee, 'Main'));
+  const repairBlock = await shot(state, peer, 'main-repair', (row, draw) => repairQuote(draw, fee));
   assert.equal(fee, camp7.tierOf(rules, 'main-3').repairFee, 'the scope Price is the fixed fee');
   return run.finish(state, 'phase07.solo.main', [peer], start, {withdrawn, second, third, completes, guards,
     people: peopleBefore.length, population: populationBefore, hit, fee, steps: state.steps},
@@ -2008,7 +2028,7 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
     toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
     requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, rowInView, routeCooldownMs, routeSpaced,
-    bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit,
+    bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
