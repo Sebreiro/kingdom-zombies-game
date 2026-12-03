@@ -139,14 +139,17 @@ async function activate(peer,context,deadline,control){
   await input(peer,context,deadline,{action:'focus',control});await key(peer,context,deadline,4194309,true);await key(peer,context,deadline,4194309,false);
 }
 function actor(row,player){return row?.snapshot?.Participants.find(p=>p.Actor.PlayerId===player)?.Actor;}
-function coherent(peers,context){
+// The newest guest frame whose snapshot the host drew at the same revision, both ready with two native actors, once the
+// guest has walked more than 300 subunits east of `from`, its position when the hold began (Phase 7 spawns can start
+// east of the Phase 6 -8000 lane, so an absolute line would pass before the hold).
+function coherent(peers,context,from=-8000){
   const host=frames(peers[0]),guest=frames(peers[1]);
   const byRevision=new Map(host.filter(row=>row.snapshot).map(row=>[row.snapshot.Revision,row]));
   for(const current of guest.slice().reverse()){
     const match=byRevision.get(current.snapshot?.Revision);
     if(!match||!current.ready||!match.ready||current.nativeActors!==2||match.nativeActors!==2)continue;
     if(JSON.stringify(current.snapshot)!==JSON.stringify(match.snapshot))continue;
-    if(!actor(current,peers[1].profile)||actor(current,peers[1].profile).PositionSubunits<=-7700)continue;
+    if(!actor(current,peers[1].profile)||actor(current,peers[1].profile).PositionSubunits<=from+300)continue;
     for(const row of [current,match])requireTrue(row.nonce===context.nonce&&row.provenance==='read-only-state-observation','FRAME_IDENTITY');
     return {host:match,guest:current};
   }
@@ -187,8 +190,8 @@ async function tracer(context,item){
     requireTrue(install>=0&&ack>install,'BASELINE_ACK_ORDER');
     requireTrue(new Set(ready.snapshot.Participants.map(p=>p.Actor.PlayerId)).size===2&&new Set(ready.snapshot.Participants.map(p=>p.Actor.ActorId)).size===2&&new Set(ready.snapshot.Participants.map(p=>p.BindingId)).size===2,'DISTINCT_BINDINGS');
     requireTrue(host.pid!==guest.pid&&ready.pid===guest.pid,'REAL_PROCESS_IDENTITY');
-    const before=ready.inputEvents;await key(guest,context,deadline,68,true);
-    const agreement=await waitFor(peers,deadline,()=>coherent(peers,context),'guest movement at both peers');
+    const before=ready.inputEvents,from=actor(ready,guest.profile).PositionSubunits;await key(guest,context,deadline,68,true);
+    const agreement=await waitFor(peers,deadline,()=>coherent(peers,context,from),'guest movement at both peers');
     const holds=frames(guest).filter(row=>row.direction===1&&row.polledRight===true&&row.inputEvents>before);
     requireTrue(holds.length>=3,'SYNTHETIC_HOLD_MUST_SURVIVE_NATIVE_POLL');
     await key(guest,context,deadline,68,false);

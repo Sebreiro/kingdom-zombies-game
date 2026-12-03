@@ -491,7 +491,12 @@ test('SettledView_OutsidePanel_Rejected', async t => {
     assert.match(source, /\|\| Obstructed\(control: control, rect: rect, enclosure: enclosure\);/);
     assert.match(source, pattern(String.raw`bounds = enclosure is \{ \} region`,
       String.raw`\? new \{ left = region\.Position\.X, top = region\.Position\.Y, right = region\.End\.X,`,
-      String.raw`bottom = region\.End\.Y \} : null \}\);`));
+      String.raw`bottom = region\.End\.Y \} : null,`));
+    // D-32: the drawn extent (text band, then every clipping ancestor) is recorded beside the full rect.
+    assert.match(source, pattern(String.raw`drawn = drawn\.HasArea\(\) \? new \{ left = drawn\.Position\.X,`,
+      String.raw`top = drawn\.Position\.Y, right = drawn\.End\.X,`, String.raw`bottom = drawn\.End\.Y \} : null \}\);`));
+    assert.match(source, pattern(String.raw`drawn = parent\.ClipContents \? drawn\.Intersection\(b: parent\.GetGlobalRect\(\)\)`,
+      ': drawn;'));
     assert.match(obstructed, pattern(String.raw`Rect2 inner = rect\.Grow\(by: -0\.5f\);`,
       String.raw`if \(enclosure is \{ \} region && !region\.Encloses\(b: inner\)\)`, String.raw`\{`, 'return true;'));
     assert.match(obstructed, pattern(String.raw`for \(int index = control\.GetIndex\(\) \+ 1;`,
@@ -1784,6 +1789,49 @@ test('InspectionDriver_Budget_SumsSelectedCaseAllowances', async t => {
     assert.match(source, /processes\.timeBudget\(budgetMs\(context\.selectedCases\), controller\.signal\)/);
     assert.doesNotMatch(source, /17 \* 60_000/);
   });
+});
+
+// 07-31 Run 1 F11 to F13: a site's Health is public camp state (UA-13 bars), so it alone is excused from the scan.
+test('Privacy_PublicSiteHealth_OnlyMemberExcused', () => {
+  const row = world => ({phase06: {World: world}});
+  const scan = world => /"(?:Stamp|Quantity|ItemId|RootTime|Quick|Health|Stamina)"/
+    .test(JSON.stringify(native.publicWorld(row(world))));
+  assert.equal(scan({Actors: [{Id: 'a'}], Sites: [{Id: 'right.wall.1', Health: 250, Maximum: 250}]}), false);
+  assert.equal(scan({Actors: [{Id: 'a'}], Sites: [{Id: 'right.wall.1', Health: null}]}), false);
+  assert.equal(scan({Actors: [{Id: 'a', Health: 100}], Sites: []}), true, 'actor health stays private');
+  assert.equal(scan({Actors: [], Sites: [{Id: 'right.wall.1', Health: 250, Stamp: 3}]}), true,
+    'another private member inside a site is still found');
+  assert.equal(scan({Actors: [], Loot: [{Health: 1}]}), true, 'a world without Sites is scanned whole');
+});
+
+// 07-31 Run 1 F24, F26: the guest's Phase 7 spawn (-4544) already lies east of the old absolute -7700 line, so
+// movement is judged from the guest's own position when the hold began.
+test('Tracer_GuestMovement_JudgedFromHoldStart', t => {
+  const directory = scratch(t);
+  const [host, guest] = [fakePeer(directory, 'host', 1), fakePeer(directory, 'guest', 2)];
+  const snapshot = (revision, east) => ({Revision: revision, Participants: [
+    {Actor: {PlayerId: host.profile, PositionSubunits: -8000}},
+    {Actor: {PlayerId: guest.profile, PositionSubunits: east}}]});
+  const row = (revision, east) => ({nonce, provenance: 'read-only-state-observation', ready: true, nativeActors: 2,
+    snapshot: snapshot(revision, east)});
+  const write = (peer, rows) => fs.writeFileSync(path.join(peer.directory, 'frames.ndjson'),
+    rows.map(entry => JSON.stringify(entry) + '\n').join(''));
+  const context = {nonce};
+  write(host, [row(5, -4544)]);
+  write(guest, [row(5, -4544)]);
+  assert.equal(network.coherent([host, guest], context, -4544), null, 'the spawn itself is no movement');
+  write(host, [row(5, -4544), row(6, -4300)]);
+  write(guest, [row(5, -4544), row(6, -4300)]);
+  assert.equal(network.coherent([host, guest], context, -4544), null, '244 subunits is within the 300 margin');
+  write(host, [row(5, -4544), row(7, -4200)]);
+  write(guest, [row(5, -4544), row(7, -4200)]);
+  assert.equal(network.coherent([host, guest], context, -4544).guest.snapshot.Revision, 7);
+  write(guest, [row(7, -4200)]);
+  write(host, [row(7, -4100)]);
+  assert.equal(network.coherent([host, guest], context, -4544), null, 'peers disagreeing at a revision');
+  write(host, [row(8, -7600)]);
+  write(guest, [row(8, -7600)]);
+  assert.equal(network.coherent([host, guest], context).guest.snapshot.Revision, 8, 'the Phase 6 lane default');
 });
 
 // 07-29 1E-IN-08: copy() truncates hundredths from the received number's own decimal spelling, as

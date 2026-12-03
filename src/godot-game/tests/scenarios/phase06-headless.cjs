@@ -429,6 +429,15 @@ async function lifecycle(state) {
   return evidence(state, 'phase06.headless.lifecycle', [peer], {first, dead, ready, successor, cleanup});
 }
 
+// The public World a role receives, with each Phase 7 camp site's structure Health left out: every peer sees a site's
+// health in the site panel (07-UI-SPEC), so that one member is public. Every other site member and every other World
+// collection is still scanned for the private field names.
+function publicWorld(row) {
+  const world = row.phase06.World;
+  if (!Array.isArray(world.Sites)) return world;
+  return {...world, Sites: world.Sites.map(({Health, ...site}) => site)};
+}
+
 // Every role's own view: four headless roles, or a rendered host and guest on the development PC (06-CONTEXT D-49).
 function privacy(agreement, peers) {
   const count = peers.length;
@@ -447,7 +456,7 @@ function privacy(agreement, peers) {
     assert.equal(own(row).Header.SurvivorId, row.phase06.control);
     assert(own(row).Rows.length >= 3 && own(row).Rows.every(entry => entry.Location.TargetId === row.phase06.control));
     personal.push(...own(row).Rows.map(entry => entry.Id));
-    assert(!/"(?:Stamp|Quantity|ItemId|RootTime|Quick|Health|Stamina)"/.test(JSON.stringify(row.phase06.World)),
+    assert(!/"(?:Stamp|Quantity|ItemId|RootTime|Quick|Health|Stamina)"/.test(JSON.stringify(publicWorld(row))),
       'private fields absent from public publication');
   }
   assert.equal(new Set(personal).size, personal.length, 'recipient inventory instances are disjoint');
@@ -661,6 +670,7 @@ module.exports = {open, reset, close: state => close(state), cases: tracked({
   'phase06.headless.lifecycle': lifecycle,
   'phase06.headless.lan-privacy': lanPrivacy,
 }), helpers: {open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
-  evidence, privacy, inject, motionInterval, profileNames, receipt, receiptsAfter, contiguous, framesAfter, begin,
+  evidence, privacy, publicWorld, inject, motionInterval, profileNames, receipt, receiptsAfter, contiguous, framesAfter,
+  begin,
   tracked}};
 

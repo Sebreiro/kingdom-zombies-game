@@ -178,11 +178,12 @@ async function stash(state) {
   const joined = await run.enter(state, peer, 'field');
   const selection = await overlappingSelection(state, peer, joined);
   await run.stash(state, peer);
-  // The camp Stash tab (07-13): no Nearby inventories heading, and Choose a nearby inventory at y 158 on screen.
+  // The camp Stash tab (07-13): no Nearby inventories heading, and the preselected stash shown as the NearbyTarget
+  // button at y 158 on screen (D-01: E opens the camp window with the stash selected, so no choose-prompt is drawn).
   const first = await shot(state, peer, 'stash-first', (row, draw) => external(row)?.Header.Page === 1
     && external(row).Header.PageCount > 1 && row.nearby.kind === 'Stash' && row.campWindow?.Open === true
     && row.campWindow.Tab === 'Stash' && !draw.controls.some(entry => entry.visible && entry.text === 'Nearby inventories')
-    && draw.controls.some(entry => entry.visible && entry.text === 'Choose a nearby inventory'
+    && draw.controls.some(entry => entry.visible && entry.path.endsWith('/NearbyTarget') && entry.text.startsWith('Stash')
       && Math.abs(entry.y - entry.height / 2 - 158) <= 0.5));
   await run.choose(state, peer, named('NextStashPage'));
   const second = await shot(state, peer, 'stash-next', row => external(row)?.Header.Page === 2
