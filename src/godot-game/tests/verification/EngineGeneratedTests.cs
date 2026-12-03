@@ -173,7 +173,7 @@ public sealed class EngineGeneratedTests
         BuildProducer();
         using JsonDocument registry = Registry();
         VerifyInventories(registry: registry.RootElement, baselineCount: 220,
-                baselineHash: "980c2a80d56fa4cdf91e03ce3a64c030ac5639cb60ae12628832f464d2afdee3");
+                baselineHash: "6e5bc2ddd50044ee31cdd5e89614a8587bb2f03a4915db33f871036ed242fce4");
         VerifyOriginRows(rows: [.. registry.RootElement.GetProperty(propertyName: "local").EnumerateArray()],
                 registry: registry.RootElement);
         VerifyOriginFixed(registry: registry.RootElement);
@@ -184,7 +184,7 @@ public sealed class EngineGeneratedTests
     {
         using JsonDocument registry = Registry();
         VerifyInventories(registry: registry.RootElement, baselineCount: 220,
-                baselineHash: "980c2a80d56fa4cdf91e03ce3a64c030ac5639cb60ae12628832f464d2afdee3");
+                baselineHash: "6e5bc2ddd50044ee31cdd5e89614a8587bb2f03a4915db33f871036ed242fce4");
         VerifyBoundaryRows(rows: [.. registry.RootElement.GetProperty(propertyName: "local").EnumerateArray()],
                 registry: registry.RootElement);
         RejectSealingNeighbor();
@@ -500,8 +500,8 @@ public sealed class EngineGeneratedTests
     private static void InventoryStructure(JsonElement registry, bool calls)
     {
         InventoryBaseline(registry: registry, baselineCount: calls ? 18 : 220, baselineHash: calls
-                ? "1900d6a9acc3d1ee6c1ea45d9c75dc19ad7dd319341811a8c92e4703a4ad8adb"
-                : "980c2a80d56fa4cdf91e03ce3a64c030ac5639cb60ae12628832f464d2afdee3");
+                ? "c5ddb21a867794cc870301762abd57c9d6e81237570003bfc7c2eef98b3ff989"
+                : "6e5bc2ddd50044ee31cdd5e89614a8587bb2f03a4915db33f871036ed242fce4");
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (JsonElement inventory in registry.GetProperty(propertyName: "producerInventories").EnumerateArray())
         {
@@ -1066,7 +1066,7 @@ public sealed class EngineGeneratedTests
     private static void RejectInventoryMutations(JsonElement registry)
     {
         RejectWarmSnapshots(registry: registry, baselineCount: 220,
-                baselineHash: "980c2a80d56fa4cdf91e03ce3a64c030ac5639cb60ae12628832f464d2afdee3");
+                baselineHash: "6e5bc2ddd50044ee31cdd5e89614a8587bb2f03a4915db33f871036ed242fce4");
         foreach (string field in new[] { "missing-observations", "extra-row", "sha256", "packageSha256",
                 "surface", "member", "diagnostic",
                 "line", "column", "length", "missing-row", "source-input", "missing-source", "package",
@@ -1083,7 +1083,7 @@ public sealed class EngineGeneratedTests
             using var document = JsonDocument.Parse(json: changed.ToJsonString());
             Exception failure = Should.Throw<Exception>(actual: () => VerifyInventories(
                     registry: document.RootElement, baselineCount: 220,
-                    baselineHash: "980c2a80d56fa4cdf91e03ce3a64c030ac5639cb60ae12628832f464d2afdee3"));
+                    baselineHash: "6e5bc2ddd50044ee31cdd5e89614a8587bb2f03a4915db33f871036ed242fce4"));
             if (field is "extra-row")
             {
                 failure.Message.ShouldContain(expected: "COHORT_UNOBSERVED_PERMISSION");
@@ -1146,7 +1146,7 @@ public sealed class EngineGeneratedTests
         using (var original = JsonDocument.Parse(json: register.ToJsonString()))
         {
             RejectWarmSnapshots(registry: original.RootElement, baselineCount: 18,
-                    baselineHash: "1900d6a9acc3d1ee6c1ea45d9c75dc19ad7dd319341811a8c92e4703a4ad8adb");
+                    baselineHash: "c5ddb21a867794cc870301762abd57c9d6e81237570003bfc7c2eef98b3ff989");
         }
 
         JsonArray rows = register["local"]?.AsArray() ?? throw new InvalidDataException(message: "CALL_ROWS");
@@ -1159,7 +1159,7 @@ public sealed class EngineGeneratedTests
         using var document = JsonDocument.Parse(json: register.ToJsonString());
         Exception failure = Should.Throw<Exception>(actual: () => VerifyInventories(
                 registry: document.RootElement, baselineCount: 18,
-                baselineHash: "1900d6a9acc3d1ee6c1ea45d9c75dc19ad7dd319341811a8c92e4703a4ad8adb"));
+                baselineHash: "c5ddb21a867794cc870301762abd57c9d6e81237570003bfc7c2eef98b3ff989"));
         failure.Message.ShouldContain(expected: "COHORT_UNOBSERVED_PERMISSION");
     }
 

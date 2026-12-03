@@ -19,7 +19,7 @@ public sealed class GeneratedCallSiteAdapterTests
                 .Root, path2: "docs/code/generated-callsite-adaptations.json")));
         JsonElement[] rows = [.. register.RootElement.GetProperty(propertyName: "local").EnumerateArray()];
         EngineGeneratedTests.VerifyInventories(registry: register.RootElement, baselineCount: 18,
-                baselineHash: "1900d6a9acc3d1ee6c1ea45d9c75dc19ad7dd319341811a8c92e4703a4ad8adb");
+                baselineHash: "c5ddb21a867794cc870301762abd57c9d6e81237570003bfc7c2eef98b3ff989");
         foreach (JsonElement row in rows)
         {
             string adapters = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: (row

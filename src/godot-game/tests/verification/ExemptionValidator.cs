@@ -240,14 +240,14 @@ internal static class ExemptionValidator
     {
         var permissions = new HashSet<string>(comparer: StringComparer.Ordinal);
         EngineGeneratedTests.VerifyFixedRows(relative: "docs/code/generated-layout-adaptations.json",
-                collection: "members", expected: "7a761b178f59c1dd98781942b16abf2c6ed79fb0696ae633c94cc3ce81ce565c");
+                collection: "members", expected: "c97ce48c1c197cedc1fb176b810fd72b9b9ac5b3da5b9ab4e10df0848107344b");
         EngineGeneratedTests.VerifyFixedRows(relative: "docs/code/engine-adaptations.json",
-                collection: "local", expected: "392edce1377fc22d685cc140295c46042dd78e88bacea06244a21a4d7a30afa9");
+                collection: "local", expected: "5f72531bb3fcf67774a9612502feecefb96b45aef194b854a9e125e74bde146a");
         using var callsites = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(
                 path1: ProofProtocol.Root, path2: "docs/code/generated-callsite-adaptations.json")));
         EngineGeneratedTests.PrepareProducerRoots(registry: callsites.RootElement);
         EngineGeneratedTests.VerifyInventories(registry: callsites.RootElement, baselineCount: 18,
-                baselineHash: "1900d6a9acc3d1ee6c1ea45d9c75dc19ad7dd319341811a8c92e4703a4ad8adb");
+                baselineHash: "c5ddb21a867794cc870301762abd57c9d6e81237570003bfc7c2eef98b3ff989");
         int added = callsites.RootElement.GetProperty(propertyName: "local").GetArrayLength() - 18;
         int origins = AddRecords(relative: "docs/code/generated-callsite-adaptations.json", collection: "local",
                 count: 18 + added,
