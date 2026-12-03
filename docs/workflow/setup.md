@@ -64,10 +64,12 @@ Both scripts take `--check` to verify the archive and the installed Node without
 
 Agent sessions get the shared Node without a manual step:
 
-- Claude Code runs the SessionStart hook in the tracked `.claude/settings.json`, [session-path.sh](../../src/godot-game/tools/node-setup/session-path.sh). It appends the `export PATH=...` line to the session environment file, which changes `PATH` for later Bash tool calls. PowerShell tool calls do not receive it; run the PowerShell line above there. Claude Code asks once to accept new project hooks. The GSD-owned `.claude/settings.local.json` keeps its own hooks.
+- Claude Code runs the SessionStart hook in the tracked `.claude/settings.json`, [session-path.sh](../../src/godot-game/tools/node-setup/session-path.sh). It appends the `export PATH=...` line to the session environment file, which changes `PATH` for later Bash tool calls. PowerShell tool calls do not receive it; run the PowerShell line above there. Claude Code asks once to accept new project hooks.
 - Codex cannot change `PATH` for a session. Its SessionStart hook in the tracked `.codex/hooks.json` prints the exact PATH line as session context, and the agent prefixes its shell commands with it. Trust the hook once with `/hooks`. Alternatively, start `codex` from a shell that has already evaluated the setup script's line.
 
 Both hooks do nothing until the shared Node is installed, and never fail a session start.
+
+Hook processes do not receive that session `PATH`. Every hook command in the tracked `.claude/settings.local.json`, and the Codex check-update hook, therefore runs through the launcher [hook.sh](../../src/godot-game/tools/node-setup/hook.sh): `sh "$CLAUDE_PROJECT_DIR"/src/godot-game/tools/node-setup/hook.sh "$CLAUDE_PROJECT_DIR"/.claude/hooks/<file>`. Codex on Windows runs `.codex/hooks/gsd-check-update.cmd`, which finds Node with [node-path.ps1](../../src/godot-game/tools/node-setup/node-path.ps1). The launcher uses the shared Node, found by the same rule as the session hooks, then an absolute `node` on `PATH`; with neither it prints one hint on stderr and exits 0, so a missing Node never blocks a tool call. A GSD update or reinstall may rewrite these commands with machine-specific paths. `node --test src/godot-game/tools/node-setup/hook.test.cjs` then fails and names each command. To restore, rewrite each new or changed command to the launcher form and keep its matcher and timeout; do not restore the whole file from Git if the update added hooks.
 
 Confirmed defects in this engine version, with the workaround each one has in this repository, are listed in [engine defects](engine-defects.md). Check that page before you upgrade the engine or change how a harness starts it.
 
