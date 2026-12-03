@@ -17,6 +17,8 @@ let resolved;
 const where = () => resolved ??= workspace.locations(root);
 const runDirectory = () => where().runs('verification', nonce);
 const manifestPath = path.join(__dirname, 'toolchain.json');
+// NuGet.config globalPackagesFolder, relative to src/godot-game; in a main checkout it is the shared runner folder.
+const PACKAGES_FOLDER = '../../.local/nuget/global-packages';
 const timeoutMs = 60_000;
 const fail = (id, message) => { const error = new Error(message); error.diagnostic = id; throw error; };
 const hash = (file, algorithm = 'sha256') => crypto.createHash(algorithm).update(fs.readFileSync(file)).digest('hex');
@@ -136,7 +138,7 @@ async function command(label, executable, args, options = {}) {
 }
 
 function validateManifest(manifest) {
-  for (const key of ['engine', 'engineFullVersion', 'sdk', 'compiler', 'language', 'framework', 'node', 'runtime', 'editorRuntime', 'coverageTool', 'managedPackageArchive']) {
+  for (const key of ['engine', 'engineFullVersion', 'sdk', 'compiler', 'language', 'framework', 'node', 'runtime', 'editorRuntime', 'coverageTool']) {
     if (typeof manifest[key] !== 'string' || manifest[key].length === 0) fail('PINS_MISSING', key);
   }
   if (!Array.isArray(manifest.godotPackages)) fail('PINS_MISSING', 'four Godot packages required');
@@ -146,11 +148,11 @@ function validateManifest(manifest) {
     seen.add(item.id);
     if (item.version !== manifest.engine) fail('PINS_MISMATCH', `${item.id} differs from engine`);
     if (!/^[a-f0-9]{64}$/.test(item.sha256)) fail('PINS_MISSING', `${item.id} SHA-256`);
+    if (!/^[A-Za-z0-9+/]{86}==$/.test(item.contentHash ?? '')) fail('PINS_MISSING', `${item.id} contentHash`);
   }
   const required = ['Godot.NET.Sdk', 'Godot.SourceGenerators', 'GodotSharp', 'GodotSharpEditor'];
   if (manifest.godotPackages.length !== 4) fail('PINS_MISSING', 'four Godot packages required');
   if (required.some(id => !seen.has(id))) fail('PINS_MISSING', 'matching SDK/bindings/generator');
-  if (manifest.managedPackageArchive !== 'win32-x64' || !manifest.archives?.[manifest.managedPackageArchive]) fail('PINS_MISMATCH', 'canonical managed package archive');
   const supported = ['engine=4.7.2', 'engineFullVersion=4.7.2.stable.mono.official.ed1daf0bf', 'sdk=10.0.404', 'compiler=5.9.0-1.26529.119 (2ab2854867733112c84ac12c4273d7970ac3afdf)', 'language=14.0', 'framework=net10.0', 'node=24.22.1', 'runtime=10.0.15', 'editorRuntime=8.0.16', 'coverageTool=18.12.0'];
   for (const pair of supported) {
     const [key, value] = pair.split('=');
@@ -175,9 +177,27 @@ function declarations(manifest, inputs) {
   if (one(/\bSdk="Godot.NET.Sdk\/([^"]+)"/g, 'Godot SDK') !== manifest.engine
       || one(/<TargetFramework>([^<]+)<\/TargetFramework>/g, 'framework') !== manifest.framework
       || one(/<LangVersion>([^<]+)<\/LangVersion>/g, 'language') !== manifest.language) fail('PINS_MISMATCH', 'project engine/framework/language');
-  const sources = [...inputs.nuget.matchAll(/<add\s+key="([^"]+)"\s+value="([^"]+)"[^>]*\/>/g)];
-  if (new Set(sources.map(row => row[1])).size !== sources.length || new Set(sources.map(row => row[2])).size !== sources.length) fail('PINS_CONFLICT', 'NuGet sources');
-  if (sources.length !== 2 || manifest.feeds.some(feed => !sources.some(row => row[2] === feed))) fail('PINS_MISMATCH', 'NuGet official/local feeds');
+  // NuGet ignores XML comments, so this check does too. Every <add> element counts, whatever its attribute order and
+  // whether it is self-closing; key and value are read separately.
+  const nuget = inputs.nuget.replace(/<!--[\s\S]*?-->/g, '');
+  const attribute = (element, name) => {
+    const values = [...element.matchAll(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'g'))];
+    return values.length === 1 ? values[0][1] ?? values[0][2] : undefined;
+  };
+  const adds = text => [...text.matchAll(/<add\b[^>]*>/g)].map(([element]) => ({ key: attribute(element, 'key'), value: attribute(element, 'value') }));
+  // Sources are read only inside <packageSources>, so the <config> add element is never counted as a source.
+  const sections = [...nuget.matchAll(/<packageSources\b[^>]*>([\s\S]*?)<\/packageSources>/g)];
+  if (sections.length !== 1) fail('PINS_MISMATCH', 'NuGet.config needs exactly one packageSources element');
+  // Without a leading <clear />, user- and machine-level sources (and their source mappings) are inherited.
+  if (!/^\s*(?:<clear\s*\/>|<clear\s*>\s*<\/clear>)/.test(sections[0][1])) fail('PINS_MISMATCH', 'NuGet.config packageSources must start with <clear />');
+  const sources = adds(sections[0][1]);
+  if (new Set(sources.map(row => row.key)).size !== sources.length || new Set(sources.map(row => row.value)).size !== sources.length) fail('PINS_CONFLICT', 'NuGet sources');
+  if (!Array.isArray(manifest.feeds) || manifest.feeds.length !== 1 || sources.length !== 1 || sources[0].key !== 'nuget.org' || sources[0].value !== manifest.feeds[0]) fail('PINS_MISMATCH', 'NuGet.config must declare only the official feed');
+  // The editor restores with this folder; runners override it with NUGET_PACKAGES.
+  const folders = adds(nuget).filter(row => row.key === 'globalPackagesFolder');
+  if (folders.length !== 1 || folders[0].value !== PACKAGES_FOLDER) fail('PINS_MISMATCH', `NuGet.config globalPackagesFolder must be ${PACKAGES_FOLDER}`);
+  const fallback = [...nuget.matchAll(/<fallbackPackageFolders\b[^>]*>([\s\S]*?)<\/fallbackPackageFolders>/g)];
+  if (fallback.length !== 1 || !/<clear\s*\/>/.test(fallback[0][1])) fail('PINS_MISMATCH', 'NuGet.config must clear fallbackPackageFolders');
 }
 
 function pinControls(manifest) {
@@ -206,6 +226,41 @@ function pinControls(manifest) {
   reject('missing-global-sdk', 'PINS_MISSING', () => declarations(manifest, { ...inputs, global: '{"sdk":{}}' }));
   reject('conflicting-global-sdk', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, global: inputs.global.replace('10.0.404', '8.0.100') }));
   reject('duplicate-framework', 'PINS_CONFLICT', () => declarations(manifest, { ...inputs, project: inputs.project.replace('</PropertyGroup>', '<TargetFramework>net10.0</TargetFramework></PropertyGroup>') }));
+  reject('extra-nuget-source', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, nuget: inputs.nuget.replace('</packageSources>', '  <add key="extra" value="https://example.invalid/v3/index.json" />\n  </packageSources>') }));
+  reject('extra-nuget-source-reversed', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, nuget: inputs.nuget.replace('</packageSources>', '  <add value="https://example.invalid/v3/index.json" key="extra" />\n  </packageSources>') }));
+  reject('extra-nuget-source-element', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, nuget: inputs.nuget.replace('</packageSources>', '  <add key="extra" value="https://example.invalid/v3/index.json"></add>\n  </packageSources>') }));
+  reject('missing-nuget-clear', 'PINS_MISMATCH', () => {
+    const nuget = inputs.nuget.replace(/(<packageSources>\s*)<clear\s*\/>\s*/, '$1');
+    if (nuget === inputs.nuget) fail('PINS_CONTROL_FAILED', 'missing-nuget-clear found no <clear /> to remove');
+    declarations(manifest, { ...inputs, nuget });
+  });
+  reject('missing-packages-folder', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, nuget: inputs.nuget.replace(/^.*key="globalPackagesFolder".*\r?\n/m, '') }));
+  // A run-local packages folder with small stand-in packages pinned by a copy of the manifest, so this probe needs no
+  // prior restore: the unchanged folder must pass, one changed contentHash must not. The real restored packages are
+  // checked after restore by --probe engine and the game-test runner.
+  const stale = path.join(runDirectory(), 'stale-packages');
+  try {
+    const standIn = { ...manifest, godotPackages: manifest.godotPackages.map(pkg => {
+      const id = pkg.id.toLowerCase(), folder = path.join(stale, id, pkg.version), bytes = Buffer.from(`stand-in ${pkg.id} ${pkg.version}`);
+      const contentHash = crypto.createHash('sha512').update(bytes).digest('base64');
+      fs.mkdirSync(folder, { recursive: true });
+      fs.writeFileSync(path.join(folder, `${id}.${pkg.version}.nupkg`), bytes);
+      fs.writeFileSync(path.join(folder, '.nupkg.metadata'), JSON.stringify({ version: 2, contentHash }));
+      return { ...pkg, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), contentHash };
+    }) };
+    verifyGodotPackages(standIn, stale);
+    reject('stale-package-bytes', 'PACKAGE_HASH', () => {
+      const sharp = standIn.godotPackages.find(item => item.id === 'GodotSharp');
+      const metadata = path.join(stale, 'godotsharp', sharp.version, '.nupkg.metadata');
+      const changed = JSON.parse(fs.readFileSync(metadata, 'utf8'));
+      changed.contentHash = 'A'.repeat(86) + '==';
+      fs.writeFileSync(metadata, JSON.stringify(changed));
+      verifyGodotPackages(standIn, stale);
+    });
+  } finally {
+    // The stand-in folder is this run's own payload; pins-controls.json below records the result.
+    fs.rmSync(stale, { recursive: true, force: true });
+  }
   const permutation = Object.fromEntries(Object.entries(manifest).reverse());
   permutation.godotPackages = [...manifest.godotPackages].reverse();
   if (validateManifest(permutation) !== validateManifest(manifest)) fail('PINS_CONFLICT', 'Permutation changed selection');
@@ -285,21 +340,24 @@ async function acquire(manifest) {
   } finally { fs.closeSync(lockFd); fs.rmSync(lock, { force: true }); }
 }
 
+// Only the native archive is acquired; the Godot NuGet packages restore from nuget.org and are checked by
+// verifyGodotPackages after restore.
 async function acquireLocked(manifest) {
-  const platform = `${process.platform}-${process.arch}`;
-  const native = await acquireArchive(manifest, platform);
-  // The common locks and generated-source provenance pin the same managed package bytes on both OSes.
-  // Native execution still uses the actual platform archive, never the package donor executable.
-  const managed = platform === manifest.managedPackageArchive ? native
-    : await acquireArchive(manifest, manifest.managedPackageArchive);
-  const source = path.join(managed.engineDirectory, 'GodotSharp/Tools/nupkgs');
-  for (const pkg of manifest.godotPackages) {
-    const file = `${pkg.id}.${pkg.version}.nupkg`;
-    const input = path.join(source, file);
-    if (!fs.existsSync(input) || hash(input) !== pkg.sha256) fail('PACKAGE_HASH', file);
-    fs.copyFileSync(input, path.join(where().nuget.feed, file));
-  }
+  const native = await acquireArchive(manifest, `${process.platform}-${process.arch}`);
   return native.executable;
+}
+
+// Read-only check of the restored Godot packages: each nupkg SHA-256 and its .nupkg.metadata contentHash (the value
+// the lock pins; for signed packages it differs from .nupkg.sha512) must equal toolchain.json. Never deletes.
+function verifyGodotPackages(manifest, packagesRoot) {
+  for (const pkg of manifest.godotPackages) {
+    const id = pkg.id.toLowerCase(), folder = path.join(packagesRoot, id, pkg.version);
+    const nupkg = path.join(folder, `${id}.${pkg.version}.nupkg`), metadata = path.join(folder, '.nupkg.metadata');
+    if (!fs.existsSync(nupkg) || hash(nupkg) !== pkg.sha256) fail('PACKAGE_HASH', `${pkg.id} ${pkg.version} nupkg SHA-256 in ${folder}`);
+    let contentHash;
+    try { contentHash = JSON.parse(fs.readFileSync(metadata, 'utf8')).contentHash; } catch { contentHash = undefined; }
+    if (contentHash !== pkg.contentHash) fail('PACKAGE_HASH', `${pkg.id} ${pkg.version} contentHash in ${metadata}`);
+  }
 }
 
 function observedIdentity(name, actual, expected) {
@@ -363,15 +421,10 @@ function validateEnginePackages(manifest, locked) {
 async function engineProbe(manifest, engine) {
   const identity = await tools(manifest, engine);
   await infrastructureControls(manifest);
-  const config = path.join(runDirectory(), 'NuGet.config');
-  // Godot payloads come from the verified archive; shared analyzers use the mapped official feed.
-  fs.copyFileSync(path.join(root, 'src/godot-game/NuGet.config'), config);
-  // The copied configuration is run-local, so preserve the repository-relative feed identity explicitly.
-  const feed = 'value="../../.local/nuget/feed"', text = fs.readFileSync(config, 'utf8');
-  if (text.split(feed).length !== 2) fail('NUGET_FEED_REWRITE', 'NuGet.config must declare ' + feed + ' exactly once');
-  fs.writeFileSync(config, text.replace(feed, `value="${where().nuget.feed}"`));
-  const args = ['src/godot-game/game/KingdomZombies.csproj', '--configfile', config, '--disable-parallel', '-p:NuGetAudit=false'];
+  // The repository NuGet.config applies; NUGET_PACKAGES from environment() overrides its relative packages folder.
+  const args = ['src/godot-game/game/KingdomZombies.csproj', '--disable-parallel', '-p:NuGetAudit=false'];
   await command('restore', 'dotnet', ['restore', ...args], { diagnostic: 'RESTORE_FAILED' });
+  verifyGodotPackages(manifest, where().nuget.packages);
   const locked = readJson(path.join(project, 'packages.lock.json')).dependencies[manifest.framework];
   validateEnginePackages(manifest, locked);
   await command('restore-locked', 'dotnet', ['restore', ...args, '--locked-mode'], { diagnostic: 'RESTORE_FAILED' });
@@ -397,7 +450,7 @@ async function main() {
   const at = where();
   workspace.assertSharedIgnored(root);
   workspace.ensure(at.tools('godot'), at.downloads('godot'), at.cliHome, at.nuget.packages, at.nuget.http, at.nuget.scratch,
-    at.temp(), at.nuget.feed, path.dirname(at.locks.toolchain), runDirectory());
+    at.temp(), path.dirname(at.locks.toolchain), runDirectory());
   const args = process.argv.slice(2);
   const prepareOnly = args.length === 1 && args[0] === '--prepare';
   if (!prepareOnly && (args.length !== 2 || args[0] !== '--probe' || !['engine', 'pins', 'boundaries'].includes(args[1]))) {
@@ -418,7 +471,7 @@ async function main() {
   console.log(JSON.stringify({ nonce, probe, status: 'pass', evidenceKind: 'raw-compatibility-only', logs: path.relative(root, runDirectory()) }));
 }
 
-module.exports = { parseJson, validateManifest, declarations, observedIdentity, validateEnginePackages };
+module.exports = { parseJson, validateManifest, declarations, observedIdentity, validateEnginePackages, verifyGodotPackages };
 if (require.main === module) main().catch(error => {
   let logs = null;
   try { logs = runDirectory(); } catch {}

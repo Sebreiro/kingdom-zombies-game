@@ -65,7 +65,7 @@ public sealed class PinEdgeTests
         result.Output.ShouldStartWith(expected: "PINS_ORDERING ");
         ProofProtocol.Record(id: "edge.rule-01.ordering", diagnostic: "PINS_ORDERING",
                 location: "src/godot-game/tools/verification/toolchain.json, global.json, tool/"
-                        + "project/feed actual declarations");
+                        + "project/NuGet.config actual declarations");
     }
 
     /// <summary>Executes two real runs with unique invocation identities and unchanged declared input bytes.</summary>

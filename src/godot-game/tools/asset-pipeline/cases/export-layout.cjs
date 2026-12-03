@@ -83,7 +83,6 @@ async function compile(context){
       const data=bytes(ROOT,name);inputs[name]=hash(data);write(source,name,data);
     }
     write(context.directory,configuration+'/project-inputs.json',inputs);
-    fs.writeFileSync(inside(source,'src/godot-game/NuGet.config'),require('../export.cjs').feedConfig(ROOT));
     const project=inside(source,'src/godot-game/KingdomZombies.csproj'),publish=inside(context.directory,configuration+'/publish');
     const flags=['-p:NuGetAudit=false','-p:UseSharedCompilation=false','-nodeReuse:false',
       '-p:NuGetPackageRoot='+sharedFile('packages')+'/','-p:RestorePackagesPath='+sharedFile('packages')];

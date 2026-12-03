@@ -5,8 +5,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"D:/Work/Games/KingdomZombies/.codex/hooks/gsd-check-update.cmd\"",
-            "commandWindows": "\"D:/Work/Games/KingdomZombies/.codex/hooks/gsd-check-update.cmd\""
+            "command": "sh -c 'top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; exec sh \"$top/src/godot-game/tools/node-setup/hook.sh\" \"$top/.codex/hooks/gsd-check-update.js\"'",
+            "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"try { $top = git rev-parse --show-toplevel 2>$null; if ($top) { & (Join-Path $top '.codex/hooks/gsd-check-update.cmd') } } catch {}; exit 0\""
           }
         ]
       },

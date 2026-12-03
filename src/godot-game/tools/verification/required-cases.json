@@ -4290,7 +4290,7 @@
             "owners": [
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
-            "sha256": "c4aedc7250ea234d9c481f4b91f82792c63028b0ad77fab542a16e8a57a9c5e4"
+            "sha256": "584e4d29ae44b86af65c4a91b6fb7c3d1f7acb4128598211d0823d72c2e3fb83"
           },
           {
             "path": "src/godot-game/tests/verification/ConsumerCompilation.cs",
@@ -4490,7 +4490,7 @@
             "owners": [
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
-            "sha256": "ffdb0c6848af5f148960b0996e96c3e0be7dd9c8ecb50ba152d8d706e6a05d5d"
+            "sha256": "ca80430e7697b3a103f50521d89c4f6734a43c132b1735da04fce3bd81865982"
           },
           {
             "path": "src/godot-game/tests/verification/EngineOperationTests.cs",
@@ -4514,7 +4514,7 @@
             "owners": [
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
-            "sha256": "489397722677f6480f3d0608f5ccac069b87c53f80681430e8855193ea00b023"
+            "sha256": "43282777177f3b572a25ce902192309402a2b9086aa701820c5fd0fe4a76ef43"
           },
           {
             "path": "src/godot-game/tests/verification/ExemptionValidator.cs",
@@ -4522,7 +4522,7 @@
             "owners": [
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
-            "sha256": "c4894cf4d82feefe3b8fbb8029dd67bf2499d09ab48609fa8009ed0171adec5a"
+            "sha256": "a92aa6a222742d237dbc0abface3545c977a75b03e21c6b3b42f61c6571ba346"
           },
           {
             "path": "src/godot-game/tests/verification/FoundationCapturePublicationTests.cs",
@@ -4714,7 +4714,7 @@
             "owners": [
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
-            "sha256": "045dd1aa9e16d207a3c72a45bf41768e847c4ba11a0d16fa5d774ac713537d4b"
+            "sha256": "ed63a95afb3a88cffc79e180855169e384430f534dcf74bdf6bb5592d18535b4"
           },
           {
             "path": "src/godot-game/tests/verification/GeneratedCallSiteAdapters.cs",
@@ -4762,7 +4762,7 @@
             "owners": [
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
-            "sha256": "e460ff9396bdcc4d316b10aaa2b4e64129fa8fac8d747f41ef6a0d6a7faa775f"
+            "sha256": "45f3b9b83c9935cda4239f33347bf374fd1cbfad18f430570a6ab0ff648bba94"
           },
           {
             "path": "src/godot-game/tests/verification/GraphFixture.cs",
@@ -5000,7 +5000,7 @@
             "owners": [
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
-            "sha256": "f8a18100c991d0da14ea3a44819571e4fd55ca196c567209e981b992b76dab27"
+            "sha256": "ba06d41b3acea55adc550fa9aab25be4d0823da0cc7f39b9720459004d5a97f6"
           },
           {
             "path": "src/godot-game/tests/verification/PinsTests.cs",
@@ -5008,7 +5008,7 @@
             "owners": [
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
-            "sha256": "6f530b640fc1ed9deee53c96e4dfe71b8752719c61e7449d047164923e3d4dad"
+            "sha256": "f9bca3881d80bc60d34f6d19a9d460dd3f52e391779255f8056d01e77d3549cb"
           },
           {
             "path": "src/godot-game/tests/verification/ProjectEvaluator.cs",
@@ -5256,7 +5256,7 @@
             "owners": [
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
-            "sha256": "3a28be422f1619b3d6b376e08353475e57f14fad2f1b165c0ce823ff6905bac7"
+            "sha256": "caec4aa5c4d40f34a36ccb92668041ab558473a32def2f787463831f7e1025a5"
           },
           {
             "path": "src/godot-game/tests/verification/WorldInspectorTests.cs",
@@ -6049,6 +6049,24 @@
             "sha256": null
           },
           {
+            "path": "src/godot-game/tools/node-setup/hook.sh",
+            "kind": "outside-validator",
+            "owners": [],
+            "sha256": null
+          },
+          {
+            "path": "src/godot-game/tools/node-setup/hook.test.cjs",
+            "kind": "outside-validator",
+            "owners": [],
+            "sha256": null
+          },
+          {
+            "path": "src/godot-game/tools/node-setup/node-path.ps1",
+            "kind": "outside-validator",
+            "owners": [],
+            "sha256": null
+          },
+          {
             "path": "src/godot-game/tools/node-setup/session-path.ps1",
             "kind": "outside-validator",
             "owners": [],
@@ -6205,23 +6223,23 @@
             "sha256": null
           }
         ],
-        "sourceSetSha256": "4b3ac66bcbb7589bc64351583aa2bb2f0dfce3c4b31edafe9db4f3c18354bc03",
+        "sourceSetSha256": "2a6e5d375d6f7cb0508b4f5b4ef99dc6cd49ce55846ea6a9eca4aa98bcd690c3",
         "bindings": [
           {
             "path": "docs/code/generated-callsite-adaptations.json",
-            "sha256": "a2bd41043b0990a61d4210192e0a4a8fb1a3307cfa36af74e2d2287a2bb9ebd0"
+            "sha256": "4e5b07f68ff974aa008f362f4a531a2a9b2e203585062ad57219e7043c8e260c"
           },
           {
             "path": "docs/code/engine-generated-spans.json",
-            "sha256": "b0c4055ac014eeefc49476ab6ec47bbf5cf2697761c96ef29934d736a278d69f"
+            "sha256": "52b295fc89bb52d704f154753f751a153ebb242ea68dd1f4bceee00cb3aa1174"
           },
           {
             "path": "docs/code/generated-layout-adaptations.json",
-            "sha256": "86e8a8fe6b2aece8b4a47a7d32be2bdfcc339160e85e752b20e2a77768f395bb"
+            "sha256": "bd7b23cd053e7799fd6e078803e32db43c256d18cad97c9a77f21852ad33d1e0"
           },
           {
             "path": "docs/code/engine-adaptations.json",
-            "sha256": "7fbc633b3f00a848555d54975ff64f7d80ef67122cea1a7090c0c0409218003e"
+            "sha256": "3270840b69600c6c5e484bed838a385b7d102e457e3b98952c3131ebd06eb545"
           },
           {
             "path": "docs/code/exemptions.json",
@@ -6333,7 +6351,7 @@
               "KZ-EX-INSPECTION03-CALLS-8"
             ],
             "sourceInputsSha256": "3de4363f81b9f2fd4e9923027f7f1a10f5134a87e213e6384be3bcff2c4caf59",
-            "observationsSha256": "269b35849296cc035e9c8a717b4231c52ba42ca8c4a353d42a020fe1c37a5485"
+            "observationsSha256": "14904963247c16e0f21d006ddcc47e65cb71423547ca47995873b72ea7336132"
           },
           {
             "id": "inspection26-lifecycle",
@@ -6348,7 +6366,7 @@
               "KZ-EX-INSPECTION26-CALLS-8"
             ],
             "sourceInputsSha256": "1dac6bc39f6d0fb7b4f84564fa75f2ac35460dd4160bad8fcab01d25c8c16621",
-            "observationsSha256": "ae4e2c92aa344cc9536b143e5fc5a942db411a420d34112f2cee94d2ad2a99cb"
+            "observationsSha256": "3f4b09774dd7cfa8293d946e63cd8dc2ba25c88737b96888ba39d93494963b2c"
           },
           {
             "id": "inspection23-final-5943a86f6eb2",
@@ -6363,7 +6381,7 @@
               "KZ-EX-INSPECTION23-CALLS-8"
             ],
             "sourceInputsSha256": "5943a86f6eb2c875c8a990db1b1dedd884133c0fba5fbe5e1358e22f9dd369da",
-            "observationsSha256": "c7bb484774af361c9f5e2429d5a8354f59be1d73625c9fb1e9fbbf2532e9741d"
+            "observationsSha256": "03517d89de63974e193fb403c9c39fc2553b2b33425a9d80632dfcbfc9eaeb14"
           }
         ],
         "stages": [
@@ -9695,7 +9713,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "EXEMPTIONS_EXACT",
-        "repositorySha256": "4db3e1776ebc55f7b89dbc42b208de7aca75822a83da3e1208a984211f9dfb76",
+        "repositorySha256": "2ddaa0b1299fbb72aa2b59d164543fc70416168a45ae63bb99b25027f76d2ce4",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 1236000,
@@ -12960,7 +12978,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_CALLSITE_BOUNDARY_REJECTED",
-        "repositorySha256": "4db3e1776ebc55f7b89dbc42b208de7aca75822a83da3e1208a984211f9dfb76",
+        "repositorySha256": "2ddaa0b1299fbb72aa2b59d164543fc70416168a45ae63bb99b25027f76d2ce4",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 612000,
@@ -17376,7 +17394,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_COMPANION_COMPILED",
-        "repositorySha256": "4db3e1776ebc55f7b89dbc42b208de7aca75822a83da3e1208a984211f9dfb76",
+        "repositorySha256": "2ddaa0b1299fbb72aa2b59d164543fc70416168a45ae63bb99b25027f76d2ce4",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 516000,
@@ -17494,7 +17512,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_HANDWRITTEN_SCR0001",
-        "repositorySha256": "4db3e1776ebc55f7b89dbc42b208de7aca75822a83da3e1208a984211f9dfb76",
+        "repositorySha256": "2ddaa0b1299fbb72aa2b59d164543fc70416168a45ae63bb99b25027f76d2ce4",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 516000,
@@ -17647,7 +17665,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "UNREGISTERED_REAL_BUILD_SUPPRESSION",
-        "repositorySha256": "4db3e1776ebc55f7b89dbc42b208de7aca75822a83da3e1208a984211f9dfb76",
+        "repositorySha256": "2ddaa0b1299fbb72aa2b59d164543fc70416168a45ae63bb99b25027f76d2ce4",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 1236000,
@@ -18633,7 +18651,7 @@
         "registries": {
           "spans": {
             "path": "docs/code/engine-generated-spans.json",
-            "sha256": "b0c4055ac014eeefc49476ab6ec47bbf5cf2697761c96ef29934d736a278d69f",
+            "sha256": "52b295fc89bb52d704f154753f751a153ebb242ea68dd1f4bceee00cb3aa1174",
             "cohorts": [
               {
                 "id": "phase1-baseline",
@@ -19101,7 +19119,7 @@
           },
           "calls": {
             "path": "docs/code/generated-callsite-adaptations.json",
-            "sha256": "a2bd41043b0990a61d4210192e0a4a8fb1a3307cfa36af74e2d2287a2bb9ebd0",
+            "sha256": "4e5b07f68ff974aa008f362f4a531a2a9b2e203585062ad57219e7043c8e260c",
             "cohorts": [
               {
                 "id": "phase1-baseline-mtp",
@@ -19694,7 +19712,7 @@
         "registries": {
           "spans": {
             "path": "docs/code/engine-generated-spans.json",
-            "sha256": "b0c4055ac014eeefc49476ab6ec47bbf5cf2697761c96ef29934d736a278d69f",
+            "sha256": "52b295fc89bb52d704f154753f751a153ebb242ea68dd1f4bceee00cb3aa1174",
             "cohorts": [
               {
                 "id": "phase1-baseline",
@@ -20162,7 +20180,7 @@
           },
           "calls": {
             "path": "docs/code/generated-callsite-adaptations.json",
-            "sha256": "a2bd41043b0990a61d4210192e0a4a8fb1a3307cfa36af74e2d2287a2bb9ebd0",
+            "sha256": "4e5b07f68ff974aa008f362f4a531a2a9b2e203585062ad57219e7043c8e260c",
             "cohorts": [
               {
                 "id": "phase1-baseline-mtp",
@@ -21956,7 +21974,7 @@
   "uniquenessPolicy": "Reject all duplicate keys, pins, case IDs and candidates, including identical declarations; do not pick a winner.",
   "callerAuthority": {
     "registry": "docs/code/generated-callsite-adaptations.json",
-    "sha256": "a2bd41043b0990a61d4210192e0a4a8fb1a3307cfa36af74e2d2287a2bb9ebd0",
+    "sha256": "4e5b07f68ff974aa008f362f4a531a2a9b2e203585062ad57219e7043c8e260c",
     "collisionRowIds": [
       "KZ-EX-GODOT-CALLS-1",
       "KZ-EX-GODOT-CALLS-2",

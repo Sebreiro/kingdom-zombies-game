@@ -1,8 +1,10 @@
-# The KZ_SHARED_LOCAL rule on Windows, dot-sourced by setup.ps1 and session-path.ps1. workspace-paths.cjs,
-# shared-root.sh and WorkspacePaths.cs hold the same rule with the same messages; session-path.test.cjs runs one case
-# table through each script. The value is drive-qualified or UNC (a root-relative or MSYS /d/... form is refused,
-# never converted). It has no '.' or '..' segment, is not a filesystem or drive root, and is neither the checkout nor
-# inside it, except the checkout's own .local folder.
+# The KZ_SHARED_LOCAL rule on Windows, dot-sourced by setup.ps1, session-path.ps1 and node-path.ps1.
+# workspace-paths.cjs, shared-root.sh and WorkspacePaths.cs hold the same rule with the same messages;
+# session-path.test.cjs runs one case table through each script. The value is drive-qualified or UNC (a root-relative
+# or MSYS /d/... form is refused, never converted). It has no '.' or '..' segment, is not a filesystem or drive root,
+# and is neither the checkout nor inside it, except the checkout's own .local folder.
+# This file also holds the shared-Node resolution (Get-KzSharedNode) that session-path.ps1 and node-path.ps1, the Node
+# lookup of the Codex hook gsd-check-update.cmd, share; kz_shared_node in shared-root.sh is its shell twin.
 
 # A path for comparison only: backslashes become '/'; repeated separators collapse except a leading '//'; trailing
 # separators are dropped.
@@ -54,4 +56,30 @@ function Get-KzIgnoreProblem([string]$shared) {
   } finally { $ErrorActionPreference = $previous }
   return "$shared is not ignored by Git in $top; on a branch older than the .local layout, add the line /.local/ " +
     "to that checkout's .git/info/exclude (docs/workflow/setup.md)"
+}
+
+# The pinned shared node.exe for the checkout $top, or $null; it never writes anything. The version is the top-level
+# "node" pin in $top's toolchain.json. The shared root is KZ_SHARED_LOCAL when the rule above accepts it, else the main
+# checkout's .local found through the Git common dir. Returns the full path only when the executable exists.
+function Get-KzSharedNode([string]$top) {
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'SilentlyContinue'
+  try {
+    $manifest = Join-Path $top 'src/godot-game/tools/verification/toolchain.json'
+    $version = (Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).node
+    if (-not $version) { return $null }
+    $shared = $env:KZ_SHARED_LOCAL
+    if ($shared) {
+      if (Get-KzOverrideProblem $shared $top) { return $null }
+    } else {
+      $common = & git -C $top rev-parse --path-format=absolute --git-common-dir 2>$null
+      if ($LASTEXITCODE -ne 0 -or -not $common) { return $null }
+      $shared = Join-Path (Split-Path -Parent ([string]($common | Select-Object -First 1))) '.local'
+    }
+    $exe = Join-Path $shared "tools/node/node-v$version-win-x64/node.exe"
+    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { return $null }
+    return [System.IO.Path]::GetFullPath($exe)
+  } catch {
+    return $null
+  } finally { $ErrorActionPreference = $previous }
 }

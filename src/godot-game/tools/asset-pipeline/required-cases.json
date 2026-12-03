@@ -53,7 +53,7 @@
         "id": "export.layout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/export-layout.cjs",
-        "moduleSha256": "3744507d8150607435f3f2efeb54775e063e3e75886152cd0921993d706a7886",
+        "moduleSha256": "39850e9a5a8f701d0fb8d3f5ceef6e07e0d3afb5c20daa4d4c7c5527594dd249",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -118,7 +118,7 @@
         "id": "source.tracer",
         "status": "implemented-inline-case",
         "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-        "moduleSha256": "e0f032ea6fa4632dd50efb1a5b3102b1927edc6d321304b765c7bfcbbf9b8c0f",
+        "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -187,7 +187,7 @@
         "id": "source.tracer-failures",
         "status": "implemented-inline-case",
         "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-        "moduleSha256": "e0f032ea6fa4632dd50efb1a5b3102b1927edc6d321304b765c7bfcbbf9b8c0f",
+        "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -7497,14 +7497,14 @@
           "id": "source.tracer",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "e0f032ea6fa4632dd50efb1a5b3102b1927edc6d321304b765c7bfcbbf9b8c0f",
+          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.tracer-failures",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "e0f032ea6fa4632dd50efb1a5b3102b1927edc6d321304b765c7bfcbbf9b8c0f",
+          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         },
         {
@@ -9083,14 +9083,14 @@
           "id": "source.tracer",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "e0f032ea6fa4632dd50efb1a5b3102b1927edc6d321304b765c7bfcbbf9b8c0f",
+          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.tracer-failures",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "e0f032ea6fa4632dd50efb1a5b3102b1927edc6d321304b765c7bfcbbf9b8c0f",
+          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9457,14 +9457,14 @@
           "id": "source.tracer",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "e0f032ea6fa4632dd50efb1a5b3102b1927edc6d321304b765c7bfcbbf9b8c0f",
+          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.tracer-failures",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "e0f032ea6fa4632dd50efb1a5b3102b1927edc6d321304b765c7bfcbbf9b8c0f",
+          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9509,14 +9509,14 @@
           "id": "source.tracer",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "e0f032ea6fa4632dd50efb1a5b3102b1927edc6d321304b765c7bfcbbf9b8c0f",
+          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.tracer-failures",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "e0f032ea6fa4632dd50efb1a5b3102b1927edc6d321304b765c7bfcbbf9b8c0f",
+          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         }
       ],

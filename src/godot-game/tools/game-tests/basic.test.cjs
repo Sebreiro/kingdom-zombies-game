@@ -1,8 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const test = require('node:test');
-const { discoveredTests, verifyTestResults } = require('./basic.cjs');
+const { discoveredTests, verifyTestResults, verifyRestoredPackages } = require('./basic.cjs');
 const { verifyEdges } = require('./edge-check.cjs');
 
 const spec = [
@@ -40,4 +44,36 @@ test('test execution is reconciled against the named discovery records', () => {
   assert.throws(() => verifyTestResults(discovered, result('Game.Tests.Fixture.Different')), /TEST_RESULT_MEMBERSHIP/);
   assert.throws(() => verifyTestResults(discovered, result(row.displayName, 'skipped', 1)), /TEST_NON_PASS/);
   assert.throws(() => discoveredTests('{"schemaVersion":1,"tests":[]}'), /TEST_DISCOVERY_EMPTY/);
+});
+
+test('the Godot package check after restore accepts the pinned bytes and rejects a changed package', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-basic-packages-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  // A temporary checkout whose toolchain.json pins two small packages in a temporary NUGET_PACKAGES folder.
+  const packages = path.join(root, 'packages');
+  const pins = ['Godot.NET.Sdk', 'GodotSharp'].map(id => {
+    const folder = path.join(packages, id.toLowerCase(), '4.7.2');
+    const bytes = Buffer.from('package ' + id);
+    const contentHash = crypto.createHash('sha512').update(bytes).digest('base64');
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, id.toLowerCase() + '.4.7.2.nupkg'), bytes);
+    fs.writeFileSync(path.join(folder, '.nupkg.metadata'), JSON.stringify({ contentHash }));
+    return { id, version: '4.7.2', sha256: crypto.createHash('sha256').update(bytes).digest('hex'), contentHash };
+  });
+  const verification = path.join(root, 'src/godot-game/tools/verification');
+  fs.mkdirSync(verification, { recursive: true });
+  fs.writeFileSync(path.join(verification, 'toolchain.json'), JSON.stringify({ godotPackages: pins }));
+  const context = { root, env: { NUGET_PACKAGES: packages } };
+  const evidence = name => {
+    const folder = path.join(root, name);
+    fs.mkdirSync(folder);
+    return folder;
+  };
+  const record = name => JSON.parse(fs.readFileSync(path.join(root, name, 'godot-packages.json'), 'utf8'));
+
+  verifyRestoredPackages(context, evidence('pinned'));
+  assert.equal(record('pinned').status, 'pass');
+  fs.writeFileSync(path.join(packages, 'godotsharp/4.7.2/godotsharp.4.7.2.nupkg'), 'changed bytes');
+  assert.throws(() => verifyRestoredPackages(context, evidence('changed')), /godot-packages: PACKAGE_HASH GodotSharp 4\.7\.2/);
+  assert.equal(record('changed').status, 'fail');
 });

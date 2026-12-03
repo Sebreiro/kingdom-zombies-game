@@ -7,10 +7,10 @@ current_phase_name: Camp economy and development
 current_plan: 0
 status: ready_to_discuss
 stopped_at: Phase 6 complete and verified
-last_updated: "2026-11-30T17:16:30.955Z"
+last_updated: "2026-12-03T18:35:24.084Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 6 verified (passed, 5/5 criteria, 29/29 requirements) and marked complete; next action is discussing Phase 7
-state_head: f1fc73fd24106fbd56dbc2d9cd10a9f9b4ce2802
+state_head: 1f968b972718849f78ef940ce4325314693b8218
 progress:
   total_phases: 12
   completed_phases: 6
@@ -37,7 +37,7 @@ Phase: 07 (Camp economy and development) — NOT STARTED, DISCUSSION NEXT
 Current Plan: 0 (not planned)
 Total Plans in Phase: TBD
 Status: Phase 6 complete and verified; next action: discuss Phase 7
-Last activity: 2026-11-30 — Completed quick task 261130-nzg: cleaned the checkout, all worktrees, 17 merged/closed local branches, 87 stale user PATH entries and agent caches (D: +12.1 GiB, C: +5.3 GiB); added the during-task cleanup rule (docs/workflow/cleanup.md#during-a-task), workspace-cleanup --path and the dotnet first-run PATH guard.
+Last activity: 2026-12-03 — Completed quick task 261203-j2s: the four Godot packages now restore from nuget.org into `.local/nuget/global-packages` (NuGet.config default, `NUGET_PACKAGES` override), so opening the project in the Godot editor no longer fails with NU1403; the verified-archive feed is retired; agent hooks run on the repository's shared Node through `node-setup/hook.sh`.
 
 Progress: [█████░░░░░] 50%
 
@@ -271,6 +271,7 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 | 261123-fsu | Resolve PR #6 conflicts: merge dev (Phase 4 and PR #7) into the relocated layout and rebind what the move breaks | 2026-11-23 | e7ec53d | Verified | [261123-fsu-resolve-conflict-https-github-com-sebrei](./quick/261123-fsu-resolve-conflict-https-github-com-sebrei/261123-fsu-SUMMARY.md) |
 | 261123-ltj | Replace the ignored `.phaseN` folders with one `.local/` folder, share Node 24 and NuGet per repository, and fix the PR #11 contradictions | 2026-11-23 | cfbbb5f | Verified | [261123-ltj-replace-phasen-folders-with-one-ignored-](./quick/261123-ltj-replace-phasen-folders-with-one-ignored-/261123-ltj-SUMMARY.md) |
 | 261130-nzg | Clean repository artefacts, worktrees and agent temp data; add a during-implementation disk cleanup rule | 2026-11-30 | f1fc73f | Verified 7/8; truth 7 wording superseded by review fix WR-01 (accepted) | [261130-nzg-clean-repository-artefacts-worktrees-and](./quick/261130-nzg-clean-repository-artefacts-worktrees-and/261130-nzg-SUMMARY.md) |
+| 261203-j2s | Restore pinned Godot NuGet packages from nuget.org into .local/nuget/global-packages automatically; run agent hooks on the repository's shared Node | 2026-12-03 | 1f968b9 | Needs Review (8/8 verified; real-editor check pending) | [261203-j2s-download-pinned-nuget-packages-automatic](./quick/261203-j2s-download-pinned-nuget-packages-automatic/261203-j2s-SUMMARY.md) |
 
 ## Deferred Items
 

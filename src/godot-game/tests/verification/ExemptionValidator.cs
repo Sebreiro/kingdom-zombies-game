@@ -240,14 +240,14 @@ internal static class ExemptionValidator
     {
         var permissions = new HashSet<string>(comparer: StringComparer.Ordinal);
         EngineGeneratedTests.VerifyFixedRows(relative: "docs/code/generated-layout-adaptations.json",
-                collection: "members", expected: "7a761b178f59c1dd98781942b16abf2c6ed79fb0696ae633c94cc3ce81ce565c");
+                collection: "members", expected: "c97ce48c1c197cedc1fb176b810fd72b9b9ac5b3da5b9ab4e10df0848107344b");
         EngineGeneratedTests.VerifyFixedRows(relative: "docs/code/engine-adaptations.json",
-                collection: "local", expected: "392edce1377fc22d685cc140295c46042dd78e88bacea06244a21a4d7a30afa9");
+                collection: "local", expected: "5f72531bb3fcf67774a9612502feecefb96b45aef194b854a9e125e74bde146a");
         using var callsites = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(
                 path1: ProofProtocol.Root, path2: "docs/code/generated-callsite-adaptations.json")));
         EngineGeneratedTests.PrepareProducerRoots(registry: callsites.RootElement);
         EngineGeneratedTests.VerifyInventories(registry: callsites.RootElement, baselineCount: 18,
-                baselineHash: "1900d6a9acc3d1ee6c1ea45d9c75dc19ad7dd319341811a8c92e4703a4ad8adb");
+                baselineHash: "c5ddb21a867794cc870301762abd57c9d6e81237570003bfc7c2eef98b3ff989");
         int added = callsites.RootElement.GetProperty(propertyName: "local").GetArrayLength() - 18;
         int origins = AddRecords(relative: "docs/code/generated-callsite-adaptations.json", collection: "local",
                 count: 18 + added,
@@ -538,7 +538,8 @@ internal static class ExemptionValidator
         string hashName = OperatingSystem.IsLinux() && row?["linuxSha256"] is not null ? "linuxSha256"
                 : engine ? "generatedSourceSha256" : "sha256";
         CheckHash(relative: surface, expected: Text(row: row, name: hashName));
-        string package = engine ? ".phase1/feed/Godot.SourceGenerators.4.7.2.nupkg"
+        string package = engine
+                ? ".phase1/packages/godot.sourcegenerators/4.7.2/godot.sourcegenerators.4.7.2.nupkg"
                 : Text(row: row, name: "package");
         CheckHash(relative: package, expected: Text(row: row, name: "packageSha256"));
         Require(value: Text(row: row, name: "reason").Length > 0
@@ -626,8 +627,8 @@ internal static class ExemptionValidator
             ["sha256"] = raw,
             ["textSha256"] = text,
             ["producer"] = "Godot.SourceGenerators/4.7.2",
-            ["package"] = ".phase1/feed/Godot.SourceGenerators.4.7.2.nupkg",
-            ["packageSha256"] = "ce2beb0b75bfb81b94982bdaf7234fc681edd4cf024606c6baf6e40625e0ca4e",
+            ["package"] = ".phase1/packages/godot.sourcegenerators/4.7.2/godot.sourcegenerators.4.7.2.nupkg",
+            ["packageSha256"] = "d6f51b66fa17550bcfcbc38aae340e71f1c7298b24236df0935e4edcd67454be",
             ["positiveProof"] = "rules.generated-callsite-origin",
             ["negativeProof"] = "rules.godot-callsite-boundary",
         };
@@ -646,8 +647,8 @@ internal static class ExemptionValidator
         string cohortId = current ? "inspection23-final-5943a86f6eb2" : "inspection26-lifecycle";
         string inputs = current ? "5943a86f6eb2c875c8a990db1b1dedd884133c0fba5fbe5e1358e22f9dd369da"
                 : "1dac6bc39f6d0fb7b4f84564fa75f2ac35460dd4160bad8fcab01d25c8c16621";
-        string observations = current ? "c7bb484774af361c9f5e2429d5a8354f59be1d73625c9fb1e9fbbf2532e9741d"
-                : "ae4e2c92aa344cc9536b143e5fc5a942db411a420d34112f2cee94d2ad2a99cb";
+        string observations = current ? "03517d89de63974e193fb403c9c39fc2553b2b33425a9d80632dfcbfc9eaeb14"
+                : "3f4b09774dd7cfa8293d946e63cd8dc2ba25c88737b96888ba39d93494963b2c";
         Require(value: StringComparer.Ordinal.Equals(x: owner.GetProperty(propertyName: "id").GetString(),
                 y: cohortId), message: "SUPPRESSION_PROVENANCE_COHORT " + id);
         OriginHash(owner: owner, field: "sourceInputs", hashField: "sourceInputsSha256", expected: inputs);
