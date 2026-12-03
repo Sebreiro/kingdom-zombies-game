@@ -2,16 +2,16 @@
 phase: 07-camp-economy-and-development
 status: clean
 depth: deep
-revision: 800bbc26692ea7653bb60a5117ddce4e4823cd6c
+revision: 5c3533a87dadf2f6b8a09276005b457cc5b40209
 previous_revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewed: 2026-12-02T17:59:47Z
 reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
-rounds: 10
-repair_rounds: 5
-repair_range: 58d9439863dee3390026f88652034377e588a107..800bbc26692ea7653bb60a5117ddce4e4823cd6c
+rounds: 13
+repair_rounds: 8
+repair_range: 58d9439863dee3390026f88652034377e588a107..5c3533a87dadf2f6b8a09276005b457cc5b40209
 repair_reviewed: 2026-12-03
-files_reviewed: 185
+files_reviewed: 188
 files_reviewed_list:
   - docs/code/engine-generated-spans.json
   - docs/content/fields.md
@@ -190,6 +190,9 @@ files_reviewed_list:
   - src/godot-game/tools/game-tests/catalog.json
   - src/godot-game/tools/game-tests/catalog.test.cjs
   - src/godot-game/tools/game-tests/headless.cjs
+  - src/godot-game/tools/game-tests/runner.test.cjs
+  - src/godot-game/tools/game-tests/suites.cjs
+  - src/godot-game/tools/gameplay-checks/check.cjs
   - src/godot-game/tools/gameplay-checks/rendered.cjs
   - src/godot-game/tools/gameplay-checks/required-cases.json
   - src/godot-game/tools/lan-checks/evidence.cjs
@@ -213,9 +216,9 @@ findings_all_rounds:
 findings_repair_rounds:
   p0: 0
   p1: 0
-  p2: 1
-  p3: 7
-  total: 8
+  p2: 2
+  p3: 12
+  total: 14
   open: 0
 ---
 
@@ -3095,7 +3098,7 @@ Notes on the dispositions:
 
 ## 07-31 repair round 7 review
 
-**Status: reviewed (2026-12-03), `issues_found`; both findings are fixed and await adjudication in repair-8 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair-6 fix delta and the D-36 driver as `git diff e4587e8 ff64c4f` over 6 paths at deep depth. It accepts repair6R-CR-01, repair6R-WR-01, repair6R-IN-01 and repair6R-IN-02 and judges D-36 a real driver fix. Its status is `issues_found` with two P3 infos (repair7R-IN-01, repair7R-IN-02), disposed below. The front matter binding (`revision` 800bbc2) is unchanged: this entry is the review of the delta e4587e8..ff64c4f, and the fix delta ff64c4f..HEAD goes to the repair-8 round named below.
+**Status: reviewed (2026-12-03), `issues_found`; both dispositions were accepted in repair-8 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair-6 fix delta and the D-36 driver as `git diff e4587e8 ff64c4f` over 6 paths at deep depth. It accepts repair6R-CR-01, repair6R-WR-01, repair6R-IN-01 and repair6R-IN-02 and judges D-36 a real driver fix. Its status is `issues_found` with two P3 infos (repair7R-IN-01, repair7R-IN-02), disposed below. The front matter binding (`revision` 800bbc2) is unchanged: this entry is the review of the delta e4587e8..ff64c4f, and the fix delta ff64c4f..HEAD goes to the repair-8 round named below.
 
 ### Repair round 7, lane R (6 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
 
@@ -3271,8 +3274,8 @@ The frames settle the first column. The hunter crosses X 12 000 at E 10 012, 7.1
 
 | ID | P | Disposition | Files | Commit | Test | Accepted in round |
 | --- | --- | --- | --- | --- | --- | --- |
-| repair7R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md | 2917689 | Documentation: every statement uses the value the driver relies on, the measured exit about 7 s after the job (Run 2 frames, Elapsed 10 012), as the reviewer measured; the 10–33 s range in D-36 and the nightCase comment is gone. The return inside the refuge about 32 s after the job is marked extrapolated from the 3 u/s walk and not observed, in the NightLead comment, the nightCase comment, D-36, the F38 note and the drivers test name and message (`NightLead.max < 32_000` is unchanged). phase07-drivers 216/216 | pending (repair-8) |
-| repair7R-IN-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-lan.cjs | c350a95 | Documentation: the CAMP_CONTEST comment moves from above `guestSiteHint` to directly above `function winnerIndexOf` | pending (repair-8) |
+| repair7R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md | 2917689 | Documentation: every statement uses the value the driver relies on, the measured exit about 7 s after the job (Run 2 frames, Elapsed 10 012), as the reviewer measured; the 10–33 s range in D-36 and the nightCase comment is gone. The return inside the refuge about 32 s after the job is marked extrapolated from the 3 u/s walk and not observed, in the NightLead comment, the nightCase comment, D-36, the F38 note and the drivers test name and message (`NightLead.max < 32_000` is unchanged). phase07-drivers 216/216 | repair-8 |
+| repair7R-IN-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-lan.cjs | c350a95 | Documentation: the CAMP_CONTEST comment moves from above `guestSiteHint` to directly above `function winnerIndexOf` | repair-8 |
 
 ### Repair round 8 request
 
@@ -3281,3 +3284,87 @@ The frames settle the first column. The hunter crosses X 12 000 at E 10 012, 7.1
 - Checks at c350a95: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6 (repositorySha256 4310478091d6, unchanged); `current-replay --check` PASS (f03bd65e70d3); `asset-bindings --check` PASS modules=423 valid=180; `node --test` phase07-drivers 216/216, phase06-drivers 164/164, runner 19/19. No game window, rendered, LAN or phase-end run.
 - Awaiting adjudication (lane R): repair7R-IN-01, repair7R-IN-02.
 - Request file: .local/temp/phase07-review/repair-8/request.json (ignored), revision = the commit that records this request.
+
+## 07-31 repair round 8 review
+
+**Status: reviewed (2026-12-03), clean. The repair cycle of 07-31 repair round 2 is closed.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair-7 fix delta as `git diff ff64c4f 5c3533a` over 3 paths at deep depth. It accepts repair7R-IN-01 and repair7R-IN-02 and raises no finding (status `clean`). No fix delta remains, so no repair-9 round is requested. The front matter now binds `revision` 5c3533a, the clean reviewed HEAD (merge record below).
+
+### Repair round 8, lane R (3 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-8/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-8
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-03
+depth: deep
+revision: 5c3533a87dadf2f6b8a09276005b457cc5b40209
+base_revision: ff64c4f97b6d5e76ede27f436158eb7a9e8c3436
+files_reviewed: 3
+files_reviewed_list:
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tests/scenarios/phase07-lan.cjs
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+findings:
+  critical: 0
+  warning: 0
+  info: 0
+  total: 0
+  necessity: 0
+status: clean
+```
+
+# Phase 7 repair round 8, lane R: repair-7 info fixes
+
+**Scope.** This review covers the 3 lane-R paths of `.local/temp/phase07-review/repair-8/request.json`, as `git diff ff64c4f 5c3533a` over those paths. The commits are 2917689 (repair7R-IN-01) and c350a95 (repair7R-IN-02). I also read the matching D-36 text in 07-CONTEXT.md:111 and the F38 note in 07-RENDERED-EVIDENCE.md:443. HEAD is 5c3533a, and the tree was clean at the start and at the end.
+
+## Summary
+
+Both repair-7 infos are fixed. The diff changes only comments, one `t.test` title and one `assert` message. A word-level diff with comment lines removed shows only those two strings, so no behaviour changed. I found no new defect.
+
+| Item | Verdict |
+| --- | --- |
+| repair7R-IN-01 | **Fixed.** See below. |
+| repair7R-IN-02 | **Fixed.** See below. |
+
+### repair7R-IN-01: fixed
+
+All four places now give the same figures:
+
+| Place | Hunter leaves the refuge distance | Return inside |
+| --- | --- | --- |
+| solo.cjs:1614-1618 (the `NightLead` rationale) | about 7 s, Elapsed 10 012 | about 32 s, extrapolated from the 3 u/s walk, not observed |
+| solo.cjs:1636-1637 (the `nightCase` comment) | about 7 s | about 32 s, extrapolated, not observed |
+| drivers.test:1539 and :1542 | 7 s | 32 s extrapolated |
+| D-36 (07-CONTEXT.md:111) and the F38 note (07-RENDERED-EVIDENCE.md:443) | about 7 s, Elapsed 10 012 | about 32 s, extrapolated, not observed |
+
+- The 10 s and 33 s figures are gone from all of these places.
+- The kill time (Elapsed 18 452, about 15.5 s after the job) is consistent with the repair-7 timeline.
+- `NightLead` and the assertion predicates are unchanged.
+
+### repair7R-IN-02: fixed
+
+The `winnerIndexOf` comment now sits directly above `function winnerIndexOf` (lan.cjs:58-60). `guestSiteHint` keeps only its own comment (lan.cjs:46-48).
+
+## Checks actually run (at 5c3533a)
+
+- `ac08-bindings --check` → `PASS ac08-bindings 5c3533a87dad rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4310478091d6…`. The hash is unchanged from repair-7, so no rebinding was needed.
+- `current-replay --check` → `PASS 57 historical, 25 changed, 40 added; sourceInputsSha256 f03bd65e70d3…`
+- `asset-bindings --check` → `PASS asset-bindings modules=423 valid=180`
+- `node --test phase07-drivers.test.cjs` → 216/216.
+
+## Evidence limits
+
+- Window-free only. I made no game window, rendered, LAN or phase-end run.
+- No tracked file was edited.
+- Human qualitative components stay Pending. No merge is authorized.
+
+### Repair round 8 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: clean`, findings critical 0, warning 0, info 0, total 0, and it has no `repair8R-` heading. The body above is verbatim.
+- Reviewed revision 5c3533a87dadf2f6b8a09276005b457cc5b40209, base ff64c4f97b6d5e76ede27f436158eb7a9e8c3436, 3 files.
+- Adjudication copied into the repair round 7 table: repair7R-IN-01 and repair7R-IN-02 read "Accepted in round" repair-8.
+- No new disposition. Every repair-round finding (repair1R-IN-01 to repair7R-IN-02) now reads "Accepted in round", so the 07-31 repair cycle closed clean at the reviewed HEAD 5c3533a. Task 2 of 07-31 resumes with the focused rendered attempt.
+- Front matter (07-31 Task 2 Step 6): `revision` 800bbc2 → 5c3533a (`previous_revision` 54f1965 kept), `rounds` 10 → 13, `repair_rounds` 5 → 8, `repair_range` 58d9439..5c3533a, `files_reviewed` 185 → 188 (adds the three repair-6 paths not yet listed: `src/godot-game/tools/game-tests/runner.test.cjs`, `src/godot-game/tools/game-tests/suites.cjs`, `src/godot-game/tools/gameplay-checks/check.cjs`), `findings_repair_rounds` P2 2, P3 12, total 14, open 0 (repair-6: one P2 and three P3; repair-7: two P3; repair-8: none). The union of the repair-6, repair-7 and repair-8 lanes equals `git diff --name-only 800bbc2..5c3533a` without `.planning/` (10 paths).

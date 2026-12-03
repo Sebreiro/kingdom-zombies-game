@@ -316,6 +316,12 @@ Creator decisions D-35 (F43) and D-36 (F38: a driver artifact, option B) are in 
 - Checks at c350a95: the three `--check` modes PASS unchanged (no rebinding); phase07-drivers 216/216, phase06-drivers 164/164, runner 19/19.
 - Next: the repair-8 review of ff64c4f..HEAD (request `.local/temp/phase07-review/repair-8/request.json`), then the focused attempt against Run 1's report and the fresh full `--phase-end`.
 
+### Repair-8 review: repair cycle closed
+
+- Repair-8 (lane R, ff64c4f..5c3533a, 3 paths) is `clean` and accepts repair7R-IN-01 and repair7R-IN-02. Merged verbatim into 07-REVIEW.md "07-31 repair round 8 review"; every repair-round finding now reads "Accepted in round".
+- 07-REVIEW.md front matter: `revision` 5c3533a, `rounds` 13 (`repair_rounds` 8), `repair_range` 58d9439..5c3533a, 188 reviewed files, `findings_repair_rounds` P2 2, P3 12, open 0.
+- Next: the focused rendered attempt against Run 1's report, then the fresh full `--phase-end`.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
