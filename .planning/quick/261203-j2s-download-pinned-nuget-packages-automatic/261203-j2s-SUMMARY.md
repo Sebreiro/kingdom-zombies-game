@@ -271,7 +271,7 @@ node src/godot-game/tools/verification/check.cjs --cases ac-08.complete,edge.rul
 
 ## Review fixes
 
-The fixes for [261203-j2s-REVIEW.md](261203-j2s-REVIEW.md). WR-01, WR-02, WR-03, IN-01, IN-02, IN-03 and IN-07 are fixed. IN-04, IN-05 and IN-06 were left as they are, by the creator's choice.
+The fixes for [261203-j2s-REVIEW.md](261203-j2s-REVIEW.md). WR-01, WR-02, WR-03, IN-01, IN-02, IN-03 and IN-07 are fixed. IN-04, IN-05 and IN-06 were left as they are. That was the orchestrator's decision, not the creator's: IN-04 is a documented editor caveat, IN-05 removes only a legacy cache, and IN-06 is a test-coverage gap only.
 
 | Commit | Finding | Change |
 | --- | --- | --- |
@@ -298,4 +298,4 @@ The gates ran at `1f968b972718849f78ef940ce4325314693b8218` in this worktree, in
 - The 33 cases: `PASS 33/33 selected obligations`, nonce `15889dd7-f60e-4dcd-b41c-bbf03dbbe9cb` (17:44:48Z to 18:28:25Z). No CHILD_TIMEOUT. Only idle MSBuild and compiler server nodes were running.
 - User PATH: 0 entries under this worktree.
 
-Step 4 of How to reproduce now expects the node-free launcher run to exit 1, not 0. It also expects 27 tests to pass.
+In step 4 of How to reproduce, the run with no node on PATH still finds the shared Node and exits 0. Only when no Node exists at all (shared Node not installed and none on PATH) does the launcher now exit 1 with its hint, where it used to exit 0.
