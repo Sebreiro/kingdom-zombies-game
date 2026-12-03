@@ -51,14 +51,20 @@ function inside(entry, region) {
     && box.bottom <= region.bottom + slack;
 }
 
+// The extent a control can draw (D-32): FoundationDrawObserver's `drawn` box (a Label's text lines, cut by every
+// clipping ancestor such as the roster ScrollContainer), null when nothing of it draws; the full rect for a draw that
+// predates the field.
+const drawnBox = entry => Object.hasOwn(entry, 'drawn') ? entry.drawn : edges(entry);
+
 // D-21 (UA-1 rejected), UIC-10, UIC-12: a living survivor's HUD action row stays visible, unclipped and inside its band,
-// and no camp window, site panel, workspace or cue control crosses it. A draw without a HUD is not judged.
+// and no camp window, site panel, workspace or cue control draws over it (D-32: its drawn extent, not its rect). A draw
+// without a HUD is not judged.
 function actionRowUncovered(draw) {
   if (!draw?.input?.hud) return true;
   const shown = visible(draw);
   const row = shown.filter(entry => entry.path.startsWith('RunHud/Actions/'));
   if (!row.length || row.some(entry => entry.clipped !== false || !inside(entry, ActionRow))) return false;
-  return !shown.some(entry => panelLayers.test(entry.path) && crosses(edges(entry), ActionRow));
+  return !shown.some(entry => panelLayers.test(entry.path) && drawnBox(entry) && crosses(drawnBox(entry), ActionRow));
 }
 
 // UA-2: the four tabs and Close camp of either header family (the camp Stash tab inside the workspace, the other tabs
@@ -155,6 +161,12 @@ async function closePanels(state, peer) {
   throw new Error('CAMP_PRECONDITION panel layers stay open');
 }
 
+// The deadline of a walk over `distance` subunits: the time it takes at the DT-03 walk speed (subunits divided by
+// units per second give milliseconds) plus the shared 12 s render deadline for the key press, the start and the last
+// drawn frames. Run 1 (40c5afc3) measured 3 000 subunits per second, the DT-03 speed, on its long walks.
+const walkDeadlineMs = (rules, distance) => Math.ceil(Math.abs(distance) / rules.survivors.walkSpeedUnitsPerSecond)
+  + 12_000;
+
 // Walks the controlled survivor towards `x` (subunits, read from the Actors row) with every panel closed first, until
 // it is within `tolerance`, has passed `x`, or `until` holds.
 async function walkTo(state, peer, x, tolerance = 500, until = () => false) {
@@ -164,7 +176,8 @@ async function walkTo(state, peer, x, tolerance = 500, until = () => false) {
   if (arrived(here.input)) return here;
   const east = x > actor(here.input).X;
   return run.moveUntil(state, peer, east ? key.right : key.left,
-    row => !!actor(row) && (arrived(row) || (east ? actor(row).X >= x : actor(row).X <= x)), 'walk to ' + x);
+    row => !!actor(row) && (arrived(row) || (east ? actor(row).X >= x : actor(row).X <= x)), 'walk to ' + x,
+    walkDeadlineMs(rulesOf(state), x - actor(here.input).X));
 }
 
 async function toMain(state, peer) {
@@ -183,11 +196,18 @@ async function openCamp(state, peer) {
   'E at the main building opens the camp window on Stash', reach.drawFrame);
 }
 
-// Records the AU-26 plays one header click added; each tab or close click plays at most one (07-25).
+// Whether the AU-26 plays of one header click are its true sequence: the hover of the pointer entering the clicked
+// button in an earlier frame, the click's own `route` exactly once (a same-frame hover or confirm is superseded,
+// AU-26), and the hover of the button a tab switch lays out under the resting pointer (07-29 1C1-IN-01).
+const uiSequence = (plays, route) => new RegExp('^(?:hover,)?' + route + '(?:,hover)?$')
+  .test(plays.map(entry => entry.replace(/^.*:ui\.action\./, '')).join(','));
+
+// Records the AU-26 plays one header click added: a tab confirms and Close camp cancels, once each (07-25).
 function uiPlays(state, before, after, control) {
   const plays = playsSince(before.input?.campCues ?? [], after.input?.campCues ?? [])
     .filter(entry => /:ui\.action\./.test(entry));
-  assert(plays.length <= 1, control + ' plays at most one AU-26 entry: ' + plays.join(','));
+  const route = control === 'CloseCamp' ? 'cancel' : 'confirm';
+  assert(uiSequence(plays, route), control + ' plays one AU-26 ' + route + ' between hovers: ' + plays.join(','));
   (state.uiPlays ??= []).push({control, plays});
   return plays;
 }
@@ -1093,6 +1113,11 @@ async function salesCase(state) {
 const cueVisible = (row, key) => !!row.campWorldCues?.Visible?.includes(key);
 const workRange = 20_000;
 
+// A repair shows as the site's Work cue (UA-13 keys every work bar `Work:<site>`) whose drawn label is the repair line,
+// not as a cue kind of its own.
+const repairCue = (row, draw, site) => cueVisible(row, 'Work:' + site) && visible(draw).some(entry => entry.path
+  .endsWith('CampCues/Cue_Work_' + site.replace(/[:.]/g, '_') + '/Label') && entry.text === run.copy('camp.cue.repair'));
+
 // Walks until `until` holds on the committed row (reach lists), closing panels first.
 const walkUntil = (state, peer, x, until) => walkTo(state, peer, x, 0, until);
 
@@ -1317,7 +1342,7 @@ async function repairsCase(state) {
   const repairShot = await shot(state, peer, 'repairs-progress', (row, draw) => {
     const shown = camp7.site(row, wall);
     return shown?.Order === 'Repair' && siteControl(draw, 'WorkLine')?.text === run.copy('camp.work.repair',
-      {current: shown.Health, maximum: shown.Maximum}) && cueVisible(row, 'Repair:' + wall);
+      {current: shown.Health, maximum: shown.Maximum}) && repairCue(row, draw, wall);
   });
   assert(camp7.site(working, wall).Workers > 0, 'workers on the repair');
   await escapeSite(state, peer, ['close site panel']);
@@ -1649,7 +1674,8 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   })),
   Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx,
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, hintFits, inside, emptyPoint, openCamp, selectTab,
-    closeCamp, withdrawMoney, walkTo, openSite, structureAttack, aimedAttack, cueSpan, stepTo, playsSince, openLayers,
+    closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
+    stepTo, playsSince, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
     selectRow, activate, typeText, topUp, escapeSite, panelRules, Route, caseAllowanceMs, sessionAllowanceMs,
     resetAllowanceMs, Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx, sitePanels, campContent,

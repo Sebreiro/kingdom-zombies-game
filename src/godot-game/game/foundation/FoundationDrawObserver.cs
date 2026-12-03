@@ -205,6 +205,11 @@ internal sealed class FoundationDrawObserver
         }
     }
 
+    /// <summary>
+    /// Records one control. Beside its rect, <c>drawn</c> is the part that can draw on screen (D-32): a Label with an
+    /// empty style box draws only its visible text lines at its vertical alignment, and every ancestor with
+    /// ClipContents (a ScrollContainer among them) cuts the result to its own rect. It is null when nothing remains.
+    /// </summary>
     private void ObserveControl(string path)
     {
         _gateway.RequireThread();
@@ -224,6 +229,28 @@ internal sealed class FoundationDrawObserver
             Button => measured > room + 0.5f,
             _ => false,
         })) || Obstructed(control: control, rect: rect, enclosure: enclosure);
+        Rect2 drawn = rect;
+        if (control is Label words && words.GetThemeStylebox(name: "normal") is StyleBoxEmpty style
+                && words.VerticalAlignment is not VerticalAlignment.Fill && words.GetVisibleLineCount() > 0)
+        {
+            int lines = words.GetVisibleLineCount();
+            float band = Math.Min(val1: rect.Size.Y, val2: style.GetMargin(margin: Side.Top)
+                    + (lines * words.GetLineHeight()) + ((lines - 1) * words.GetThemeConstant(name: "line_spacing"))
+                    + style.GetMargin(margin: Side.Bottom));
+            float top = words.VerticalAlignment switch
+            {
+                VerticalAlignment.Center => rect.Position.Y + ((rect.Size.Y - band) / 2),
+                VerticalAlignment.Bottom => rect.End.Y - band,
+                _ => rect.Position.Y,
+            };
+            drawn = new Rect2(x: rect.Position.X, y: top, width: rect.Size.X, height: band);
+        }
+
+        for (Node? node = control.GetParent(); node is Control parent; node = parent.GetParent())
+        {
+            drawn = parent.ClipContents ? drawn.Intersection(b: parent.GetGlobalRect()) : drawn;
+        }
+
         _controls.Add(item: new { path, x = rect.GetCenter().X, y = rect.GetCenter().Y,
             session = control.GetMeta(name: "session", @default: "").AsString(),
             width = rect.Size.X, height = rect.Size.Y, visible = control.IsVisibleInTree(),
@@ -234,7 +261,9 @@ internal sealed class FoundationDrawObserver
             tooltip = control.TooltipText,
             interactive = Interactive(node: control), text, clipped, bounds = enclosure is { } region
                     ? new { left = region.Position.X, top = region.Position.Y, right = region.End.X,
-                        bottom = region.End.Y } : null });
+                        bottom = region.End.Y } : null,
+            drawn = drawn.HasArea() ? new { left = drawn.Position.X, top = drawn.Position.Y, right = drawn.End.X,
+                bottom = drawn.End.Y } : null });
     }
 
     /// <summary>

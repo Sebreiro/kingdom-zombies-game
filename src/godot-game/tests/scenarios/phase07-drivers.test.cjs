@@ -145,9 +145,11 @@ test('FormsRecipes_DeclaredStates_ExpectAuthoredObservations', async t => {
     for (const suffix of suffixes) {
       const steps = await recipe(suffix);
       const third = {overflow: 'scroll-overflowed-form', 'long-text': 'reach-last-control'}[suffix];
-      assert.deepEqual(steps.map(step => step.id), ['open-forms-resource', 'show-' + suffix,
+      const leave = suffix === 'error' ? ['show-next-sample'] : [];
+      assert.deepEqual(steps.map(step => step.id), ['open-forms-resource', ...leave, 'show-' + suffix,
         ...(third ? [third] : [])], suffix);
-      const [opened, shown] = steps;
+      const [opened] = steps;
+      const shown = steps.find(step => step.id === 'show-' + suffix);
       assert.match(opened.control, /\/Controls\/Browser\/Resources$/);
       assert.deepEqual(opened.checks.filter(check => check.property === 'metadata/ui_library')
         .map(check => [check.key, check.value]),
@@ -175,9 +177,19 @@ test('FormsRecipes_DeclaredStates_ExpectAuthoredObservations', async t => {
     assert.equal(one(checks, '/Content/Preferences/Fullscreen', 'disabled').value, true);
     assert.equal(one(checks, '/Content/Preferences/Resolution', 'disabled').value, true);
   });
+  await t.test('error first leaves the surface default so choosing it is a transition', async () => {
+    const [, left, shown] = await recipe('error');
+    assert.equal(authored.samples.find(entry => entry.surface === 'diagnostics').id, 'forms.error', 'the UI-27 default');
+    assert.match(left.control, /\/ResourcePreview\/Controls\/State$/);
+    assert.deepEqual(left.checks.map(check => [check.key, check.value]), [['state', 'forms.overflow']]);
+    assert.equal(shown.id, 'show-error');
+    for (const suffix of suffixes.filter(entry => entry !== 'error')) {
+      assert(!(await recipe(suffix)).some(step => step.id === 'show-next-sample'), suffix + ' is no default');
+    }
+  });
   await t.test('error lists every authored diagnostic with a working recheck', async () => {
     const sample = authoredSample('error');
-    const {checks} = (await recipe('error'))[1];
+    const {checks} = (await recipe('error'))[2];
     assert.equal(sample.diagnostics.length, 7);
     assert.deepEqual([diagnosticCount(checks).childClass, diagnosticCount(checks).value],
       ['Label', sample.diagnostics.length]);
@@ -207,7 +219,7 @@ test('FormsRecipes_DeclaredStates_ExpectAuthoredObservations', async t => {
     assert.equal(clicks.length, 1);
     assert(clicks[0][0].endsWith(contentPath + '/_v_scroll'));
     assert.equal(clicks[0][1].scrollPage, 1);
-    assert.match(clicks[0][1].scroll, /\/ResourcePreview\/Art\/LibraryScroll$/);
+    assert.match(clicks[0][1].scroll, /\/LibraryScroll\/Surface\/Settings\/Frame\/Viewport$/);
   });
   await t.test('long-text keeps the accented title, wraps the expanded help and reaches the last control', async () => {
     const sample = authoredSample('long-text');
@@ -559,6 +571,63 @@ test('ActionRow_CoveredOrClipped_Rejected', async t => {
     delete dead.input.hud;
     assert.equal(actionRowUncovered(dead), true);
   });
+});
+
+test('ActionRow_DrawnExtent_JudgedNotRect', async t => {
+  const {actionRowUncovered} = solo.helpers;
+  const slotLabel = extra => placedAt(stashFamily + 'equipment_right-hand/Label', 'Right hand', 236, 414, 324, 649,
+    extra);
+  await t.test('a label rect over the band whose drawn text ends above it is accepted (D-32)', () => {
+    assert.equal(actionRowUncovered(campDraw([slotLabel({drawn: {left: 236, top: 414, right: 324, bottom: 438}})])),
+      true);
+  });
+  await t.test('a roster row clipped away by its scroll container draws nothing and is accepted', () => {
+    const row = placedAt(campFamily + 'CampContent/Roster/RosterRows/Survivor_survivor-07', 'Survivor 7', 300, 656,
+      700, 720, {drawn: null});
+    assert.equal(actionRowUncovered(campDraw([row])), true);
+  });
+  await t.test('a drawn extent that still crosses y 648-696 is rejected', () => {
+    assert.equal(actionRowUncovered(campDraw([slotLabel({drawn: {left: 236, top: 630, right: 324, bottom: 660}})])),
+      false);
+    const clipped = placedAt(campFamily + 'CampContent/Roster/RosterRows/Survivor_survivor-07', 'Survivor 7', 300,
+      600, 700, 720, {drawn: {left: 300, top: 600, right: 700, bottom: 650}});
+    assert.equal(actionRowUncovered(campDraw([clipped])), false);
+  });
+  await t.test('a control without a drawn field is judged by its full rect', () => {
+    assert.equal(actionRowUncovered(campDraw([slotLabel()])), false);
+  });
+});
+
+// 07-31 Run 1 F20: a header click plays the hover of the pointer entering it, its own route once, and the hover of
+// the tab laid out under the resting pointer; anything more or different still fails.
+test('UiPlays_HeaderClick_TrueSequenceOnly', () => {
+  const {uiSequence} = solo.helpers;
+  const plays = (...routes) => routes.map(route => '0:Interface:ui.action.' + route);
+  assert.equal(uiSequence(plays('confirm', 'hover'), 'confirm'), true, 'Run 1 CampTab_Stash');
+  assert.equal(uiSequence(plays('hover', 'confirm'), 'confirm'), true);
+  assert.equal(uiSequence(plays('hover', 'confirm', 'hover'), 'confirm'), true);
+  assert.equal(uiSequence(plays('confirm'), 'confirm'), true);
+  assert.equal(uiSequence(plays('hover', 'cancel'), 'cancel'), true);
+  assert.equal(uiSequence(plays(), 'confirm'), false, 'the click plays');
+  assert.equal(uiSequence(plays('hover'), 'confirm'), false, 'a hover alone is no click');
+  assert.equal(uiSequence(plays('confirm', 'confirm'), 'confirm'), false, 'one play per click');
+  assert.equal(uiSequence(plays('confirm', 'cancel'), 'confirm'), false);
+  assert.equal(uiSequence(plays('cancel'), 'confirm'), false, 'a tab confirms');
+  assert.equal(uiSequence(plays('hover', 'hover', 'confirm'), 'confirm'), false);
+  assert.equal(uiSequence(plays('confirm', 'hover', 'hover'), 'confirm'), false);
+});
+
+// 07-31 Run 1 F18, F19: a walk's deadline comes from its distance at the DT-03 speed plus the shared 12 s.
+test('WalkDeadline_DistanceAtWalkSpeed', () => {
+  const {walkDeadlineMs} = solo.helpers;
+  const rules = {survivors: {walkSpeedUnitsPerSecond: 3}};
+  assert.equal(walkDeadlineMs(rules, 0), 12_000);
+  assert.equal(walkDeadlineMs(rules, 60_000), 32_000, '20 u at 3 u/s');
+  assert.equal(walkDeadlineMs(rules, -60_000), 32_000, 'westward walks too');
+  assert.equal(walkDeadlineMs(rules, 1), 12_001, 'rounded up');
+  const authored = JSON.parse(fs.readFileSync(path.join(repository,
+    'src/godot-game/game/content/config/survivors.json'), 'utf8'));
+  assert.equal(authored.walkSpeedUnitsPerSecond, 3, 'DT-03');
 });
 
 test('CampHeader_Geometry_MatchesUa2', async t => {

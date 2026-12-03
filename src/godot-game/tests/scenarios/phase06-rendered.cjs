@@ -182,7 +182,7 @@ async function open(context, roles) {
   }
 }
 
-function after(peer, predicate, label, before = 0) {
+function after(peer, predicate, label, before = 0, milliseconds = undefined) {
   return render.until([peer], () => {
     const frame = last(peer);
     if (!frame?.drawn || frame.drawFrame <= before || !predicate(frame)) return null;
@@ -191,7 +191,7 @@ function after(peer, predicate, label, before = 0) {
     assert.equal(frame.role, peer.role);
     assert.equal(frame.profile, peer.profile);
     return frame;
-  }, peer.role + ' ' + label);
+  }, peer.role + ' ' + label, milliseconds);
 }
 
 // The last left or right item press the peer's workspace observed (`phase06.ItemPress` in one draw): the click's
@@ -224,8 +224,8 @@ async function explainPress(peer, mark, waiting) {
   }
 }
 
-function committed(peer, predicate, label, before = 0) {
-  return after(peer, frame => frame.input.phase06?.World && predicate(frame.input, frame), label, before);
+function committed(peer, predicate, label, before = 0, milliseconds = undefined) {
+  return after(peer, frame => frame.input.phase06?.World && predicate(frame.input, frame), label, before, milliseconds);
 }
 
 function control(peer, selector) {
@@ -281,10 +281,10 @@ async function choose(state, peer, selector, button) {
   return click(state, peer, await control(peer, selector), button);
 }
 
-async function moveUntil(state, peer, code, predicate, label) {
+async function moveUntil(state, peer, code, predicate, label, milliseconds = undefined) {
   const before = last(peer).drawFrame;
   await press(state, peer, code, true);
-  try { return await committed(peer, predicate, label, before); }
+  try { return await committed(peer, predicate, label, before, milliseconds); }
   finally { await press(state, peer, code, false); }
 }
 

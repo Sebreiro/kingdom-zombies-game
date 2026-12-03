@@ -226,15 +226,26 @@ const declaredChecks = {
     check(content + '/Expanded', 'autowrap_mode', 3)],
 };
 
+// Opening a surface resource shows its first sample (Choices.Select(0)), so choosing that sample is no transition;
+// a preceding step first shows the surface's next sample (07-31 Run 1, UI-FORMS-CONTROLS.error).
+function leaveFirst(root, sample) {
+  const samples = JSON.parse(fs.readFileSync(path.join(root, formsFile), 'utf8')).samples
+    .filter(entry => entry.surface === sample.surface);
+  if (samples[0]?.id !== sample.id || samples.length < 2) return [];
+  return [columnOption('show-next-sample', samples[1].id, [view('state', samples[1].id)], {library: true})];
+}
+
 function showState(suffix, sample) {
   return columnOption('show-' + suffix, sample.id, [view('state', sample.id), text(content + '/Identity', sample.id),
     text(content + '/Status', sample.status), text(content + '/World', 'World continues'),
     ...declaredChecks[suffix](sample)], {library: true});
 }
 
-// Pages the form's local scroll, revealed through the outer library scroll as UI-COLLECTIONS.overflow does.
+// Pages the form's local scroll, revealed through the Settings frame's own Viewport scroll that holds it: the outer
+// library scroll cannot page a track the inner Viewport clips (07-31 Run 1, clipWidth 417).
+const settingsViewport = collection + '/Settings/Frame/Viewport';
 const pageForm = (id, checks) => ({id, control: localScroll, checks: [positive(localScroll, 'scroll_vertical'),
-  ...checks], drive: driver => driver.click(localScroll + '/_v_scroll', {scrollPage: 1, scroll: libraryScroll})});
+  ...checks], drive: driver => driver.click(localScroll + '/_v_scroll', {scrollPage: 1, scroll: settingsViewport})});
 
 // overflow scrolls its overflowed diagnostics; long-text proves the Phase 4 ui-kit observation
 // last-control-reachable for UI-FORMS-CONTROLS/long-text.
@@ -249,7 +260,8 @@ for (const legacyId of handoff) {
   recipes.set(legacyId, async state => {
     const {sample, resource, bytes} = formsSample(state.root, suffix);
     return {stimulus: {path: 'content/ui/settings-errors.json', sha256: hash(bytes), sample: sample.id, resource},
-      steps: [openForms(resource), showState(suffix, sample), ...(reachSteps[suffix]?.(sample) ?? [])]};
+      steps: [openForms(resource), ...leaveFirst(state.root, sample), showState(suffix, sample),
+        ...(reachSteps[suffix]?.(sample) ?? [])]};
   });
 }
 
