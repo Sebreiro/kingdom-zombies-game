@@ -207,6 +207,7 @@ test('node-path.ps1 prints the shared node.exe, and gsd-check-update.cmd runs it
 // The guard: a GSD update or reinstall that bakes a machine path or bypasses the launcher fails here, naming each
 // command. See docs/workflow/setup.md for how to restore the launcher form.
 const drive = rest => 'C' + ':' + rest;
+const userFolder = (folder, rest) => '/' + folder + rest;
 const MACHINE_PATHS = [
   [/(^|[^A-Za-z0-9])[A-Za-z]:[\\/]/, 'drive-qualified path'],
   [/(^|[\s"'=(])(\\\\|\/\/)[^\s\\/"']+[\\/]/, 'UNC path'],
@@ -224,10 +225,10 @@ function commands(file) {
 
 test('the guard recognizes machine paths built the way an installer bakes them', () => {
   const baked = [
-    `"$(for n in "${drive('/Users/u/.cache/codex-runtimes/node/bin/node.exe')}" /usr/bin/node; do :; done)"`,
+    `"$(for n in "${drive(userFolder('Users', '/u/.cache/codex-runtimes/node/bin/node.exe'))}" /usr/bin/node; do :; done)"`,
     `"${drive('/Work/repo/.codex/hooks/gsd-check-update.cmd')}"`,
     ['', '', 'host', 'share', 'node.exe'].join('\\'),
-    '/home/u/.nvm/versions/node/bin/node x.js',
+    userFolder('home', '/u/.nvm/versions/node/bin/node x.js'),
     '"%USERPROFILE%\\node.exe" x.js',
   ];
   for (const text of baked) assert.notDeepEqual(machinePath(text), [], text);
