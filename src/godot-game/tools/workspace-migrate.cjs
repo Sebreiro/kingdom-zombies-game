@@ -123,12 +123,11 @@ function rowsFor(main, toolchain, exportToolchain) {
     }});
   }
   rows.push({legacy: '.phase1/tools/linux-prep', action: 'move', kind: 'directory', verify: null});
-  rows.push({legacy: '.phase1/feed', action: 'move', kind: 'directory', verify: directory => toolchain.godotPackages
-    .every(item => {
-      const file = path.join(directory, `${item.id}.${item.version}.nupkg`);
-      return isFile(file) && hash(file) === item.sha256;
-    })});
-  rows.push({legacy: '.phase1/packages', action: 'move', kind: 'directory', cache: true});
+  rows.push({legacy: '.phase1/feed', action: 'delete',
+    note: 'the verified-archive feed is retired; Godot packages restore from nuget.org'});
+  // A move would put the retired archive Godot bytes into .local/nuget/global-packages through the remapped identity.
+  rows.push({legacy: '.phase1/packages', action: 'delete',
+    note: 'legacy NuGet cache with the retired archive Godot packages; restore downloads into .local/nuget/global-packages'});
   rows.push({legacy: '.phase1/http-cache', action: 'move', kind: 'directory', cache: true});
   rows.push({legacy: '.phase1/cli-home', action: 'delete', note: 'per-checkout CLI home, recreated by the runners'});
   rows.push({legacy: '.phase1/cache/game.packages.lock.json', action: 'delete', note: 'stray file'});

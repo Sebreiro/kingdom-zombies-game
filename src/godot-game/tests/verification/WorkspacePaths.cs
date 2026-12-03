@@ -11,7 +11,8 @@ namespace KingdomZombies.Phase1.Tests;
 /// <remarks>
 /// Mirrors <c>src/godot-game/tools/workspace-paths.cjs</c>. <see cref="Shared"/> resolves <c>KZ_SHARED_LOCAL</c>
 /// first, then the parent of the git common dir, then the checkout's own <see cref="Local"/>. Tools, downloads and
-/// the NuGet packages, HTTP cache and scratch are shared; temp, runs and the verified feed stay per checkout.
+/// the NuGet global packages, HTTP cache and scratch are shared; temp and runs stay per checkout. In a main checkout
+/// <see cref="NuGetPackages"/> is the folder <c>src/godot-game/NuGet.config</c> names.
 /// </remarks>
 internal static class WorkspacePaths
 {
@@ -27,16 +28,13 @@ internal static class WorkspacePaths
     internal static string Shared => _shared.Value;
 
     /// <summary>Gets the shared NuGet global packages folder.</summary>
-    internal static string NuGetPackages => Path.Combine(path1: Shared, path2: "nuget", path3: "packages");
+    internal static string NuGetPackages => Path.Combine(path1: Shared, path2: "nuget", path3: "global-packages");
 
     /// <summary>Gets the shared NuGet HTTP cache folder.</summary>
     internal static string NuGetHttp => Path.Combine(path1: Shared, path2: "nuget", path3: "http");
 
     /// <summary>Gets the shared NuGet scratch folder, required once the packages folder is shared.</summary>
     internal static string NuGetScratch => Path.Combine(path1: Shared, path2: "nuget", path3: "scratch");
-
-    /// <summary>Gets this checkout's verified Godot package feed.</summary>
-    internal static string NuGetFeed => Path.Combine(path1: Local, path2: "nuget", path3: "feed");
 
     /// <summary>Gets this checkout's .NET CLI home.</summary>
     internal static string CliHome => Temp(purpose: "cli-home");
@@ -172,7 +170,7 @@ internal static class WorkspacePaths
         (".phase1/tools/linux-prep", true, "downloads/linux-prep"),
         (".phase1/tools", true, "tools/godot"),
         (".phase1/feed", false, "nuget/feed"),
-        (".phase1/packages", true, "nuget/packages"),
+        (".phase1/packages", true, "nuget/global-packages"),
         (".phase1/http-cache", true, "nuget/http"),
         (".phase1/cli-home", false, "temp/cli-home"),
         (".phase1/dotnet-home", false, "temp/cli-home"),

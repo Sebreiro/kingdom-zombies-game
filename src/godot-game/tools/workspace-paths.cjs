@@ -1,8 +1,9 @@
 'use strict';
 
 // The one resolver for the ignored, regenerable workspace root `.local/`.
-// Shared (once per repository, in the main checkout): tools, downloads, nuget packages/http/scratch, toolchain and
-// desktop locks. Per checkout: runs, temp, the verified package feed and the check lock.
+// Shared (once per repository, in the main checkout): tools, downloads, nuget global-packages/http/scratch, toolchain
+// and desktop locks. Per checkout: runs, temp and the check lock. The shared nuget/global-packages folder is the one
+// src/godot-game/NuGet.config names in a main checkout; the older nuget/packages and nuget/feed folders are not used.
 // KZ_SHARED_LOCAL overrides the shared root for CI, extra clones, bare repositories and source copies; overrideProblem
 // holds the one rule it must meet. Requiring this module spawns no process and creates no folder.
 const fs = require('node:fs');
@@ -89,10 +90,9 @@ function locations(root, env) {
     tools: (...parts) => path.join(shared, 'tools', ...parts),
     downloads: (...parts) => path.join(shared, 'downloads', ...parts),
     nuget: {
-      packages: path.join(shared, 'nuget', 'packages'),
+      packages: path.join(shared, 'nuget', 'global-packages'),
       http: path.join(shared, 'nuget', 'http'),
       scratch: path.join(shared, 'nuget', 'scratch'),
-      feed: path.join(local, 'nuget', 'feed'),
     },
     locks: {
       toolchain: path.join(shared, 'locks', 'toolchain.lock'),
@@ -139,7 +139,7 @@ const LEGACY_MAP = Object.freeze([
   ['.phase1/tools/linux-prep', 'shared', 'downloads/linux-prep'],
   ['.phase1/tools', 'shared', 'tools/godot'],
   ['.phase1/feed', 'local', 'nuget/feed'],
-  ['.phase1/packages', 'shared', 'nuget/packages'],
+  ['.phase1/packages', 'shared', 'nuget/global-packages'],
   ['.phase1/http-cache', 'shared', 'nuget/http'],
   ['.phase1/cli-home', 'local', 'temp/cli-home'],
   ['.phase1/dotnet-home', 'local', 'temp/cli-home'],
@@ -257,7 +257,7 @@ const ISOLATION_KEYS = ['DOTNET_CLI_HOME', 'NUGET_PACKAGES', 'NUGET_HTTP_CACHE_P
 function printEnv(shell, root) {
   assertSharedIgnored(root);
   const where = locations(root);
-  ensure(where.temp(), where.cliHome, where.nuget.packages, where.nuget.http, where.nuget.scratch, where.nuget.feed,
+  ensure(where.temp(), where.cliHome, where.nuget.packages, where.nuget.http, where.nuget.scratch,
     path.dirname(where.locks.check), path.dirname(where.locks.toolchain));
   const env = isolationEnv(root);
   const quote = value => "'" + String(value).replaceAll("'", shell === 'sh' ? "'\\''" : "''") + "'";

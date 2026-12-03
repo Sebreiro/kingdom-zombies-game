@@ -69,9 +69,9 @@ test('linked worktree: shared is the main .local and local is the worktree .loca
   same(result.shared, path.join(main, '.local'));
   same(result.local, path.join(linked, '.local'));
   const where = paths.locations(linked, isolated(base));
-  same(where.nuget.packages, path.join(main, '.local/nuget/packages'));
+  same(where.nuget.packages, path.join(main, '.local/nuget/global-packages'));
   same(where.nuget.scratch, path.join(main, '.local/nuget/scratch'));
-  same(where.nuget.feed, path.join(linked, '.local/nuget/feed'));
+  assert.deepEqual(Object.keys(where.nuget), ['packages', 'http', 'scratch'], 'no per-checkout feed location');
   same(where.locks.toolchain, path.join(main, '.local/locks/toolchain.lock'));
   same(where.locks.desktop, path.join(main, '.local/locks/desktop.lock'));
   same(where.locks.check, path.join(linked, '.local/locks/check.lock'));
@@ -80,6 +80,25 @@ test('linked worktree: shared is the main .local and local is the worktree .loca
   same(where.runs('verification', 'n'), path.join(linked, '.local/runs/verification/n'));
   same(where.temp('x'), path.join(linked, '.local/temp/x'));
   same(where.cliHome, path.join(linked, '.local/temp/cli-home'));
+});
+
+// The editor restores with NuGet.config's globalPackagesFolder; runners set NUGET_PACKAGES. In a main checkout both
+// must name the same folder, so the editor and the runners share one package copy there.
+test('NuGet.config globalPackagesFolder is the runner packages folder in a main checkout', t => {
+  const config = fs.readFileSync(path.join(__dirname, '..', 'NuGet.config'), 'utf8');
+  const values = [...config.matchAll(/<add\s+key="globalPackagesFolder"\s+value="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(values.length, 1, 'exactly one globalPackagesFolder');
+  const value = values[0];
+  assert.equal(path.isAbsolute(value), false, 'the folder is relative to the config file');
+  const base = scratch(t), main = repository(base), linked = path.join(base, 'linked');
+  git(main, 'worktree', 'add', '-q', '-b', 'task', linked);
+  withShared(t, '');
+  const cache = process.env.PHASE1_PACKAGE_CACHE;
+  delete process.env.PHASE1_PACKAGE_CACHE;
+  t.after(() => { if (cache !== undefined) process.env.PHASE1_PACKAGE_CACHE = cache; });
+  same(path.resolve(main, 'src/godot-game', value), paths.locations(main, isolated(base)).nuget.packages, 'main');
+  same(path.resolve(linked, 'src/godot-game', value), path.join(linked, '.local/nuget/global-packages'), 'linked');
+  same(paths.isolationEnv(linked).NUGET_PACKAGES, path.join(main, '.local/nuget/global-packages'), 'linked runners');
 });
 
 test('an unrelated working directory resolves through the installed helper location', t => {
@@ -180,7 +199,7 @@ test('every legacy-map row resolves to its layout location; the longest prefix w
     [legacy('1/tools/linux-prep/a.tar.xz'), S, 'downloads/linux-prep/a.tar.xz'],
     [legacy('1/tools/Godot_dir/godot.exe'), S, 'tools/godot/Godot_dir/godot.exe'],
     [legacy('1/feed/Godot.SourceGenerators.4.7.2.nupkg'), L, 'nuget/feed/Godot.SourceGenerators.4.7.2.nupkg'],
-    [legacy('1/packages/x/1.0/x.nupkg'), S, 'nuget/packages/x/1.0/x.nupkg'],
+    [legacy('1/packages/x/1.0/x.nupkg'), S, 'nuget/global-packages/x/1.0/x.nupkg'],
     [legacy('1/http-cache/v3'), S, 'nuget/http/v3'],
     [legacy('1/cli-home/.dotnet'), L, 'temp/cli-home/.dotnet'],
     [legacy('1/dotnet-home'), L, 'temp/cli-home'],
@@ -246,6 +265,11 @@ test('isolationEnv and --print-env export the shared root and per-checkout folde
   assert.deepEqual(lines.map(line => /^export ([A-Z_]+)=/.exec(line)[1]), paths.ISOLATION_KEYS);
   assert.ok(lines.includes("export KZ_SHARED_LOCAL='" + override + "'"));
   assert.ok(lines.includes("export NUGET_SCRATCH='" + path.join(override, 'nuget', 'scratch') + "'"));
+  assert.ok(lines.includes("export NUGET_PACKAGES='" + path.join(override, 'nuget', 'global-packages') + "'"));
+  assert.ok(fs.existsSync(path.join(override, 'nuget/global-packages')));
+  assert.equal(fs.existsSync(path.join(linked, '.local/nuget/feed')), false, 'no feed folder is created');
+  assert.equal(fs.existsSync(path.join(override, 'nuget/feed')), false, 'no shared feed folder is created');
+  assert.equal(fs.existsSync(path.join(override, 'nuget/packages')), false, 'the retired packages folder is not created');
   assert.ok(lines.includes("export DOTNET_ADD_GLOBAL_TOOLS_TO_PATH='0'"));
   assert.ok(lines.includes("export DOTNET_GENERATE_ASPNET_CERTIFICATE='false'"));
   assert.ok(lines.includes("export DOTNET_NOLOGO='1'"));

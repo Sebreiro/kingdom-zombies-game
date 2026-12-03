@@ -18,7 +18,6 @@ const PACKAGE = Buffer.from('fixture package');
 const PINS = {
   archives: {'win32-x64': {file: 'Godot_fixture_win64.zip', sha256: digest(ZIP), sha512: digest(ZIP, 'sha512'),
     directory: 'Godot_fixture_win64', executable: 'godot_console.exe', executableSha256: digest(EXE)}},
-  godotPackages: [{id: 'Fixture.Package', version: '1.0.0', sha256: digest(PACKAGE)}],
 };
 const EXPORT = {archive: {path: '.phase1/cache/phase4-exports/templates.tpz', bytes: TPZ.length, sha512: digest(TPZ, 'sha512'),
   checksums: '.phase1/cache/phase4-exports/SHA512-SUMS.txt'}};
@@ -115,13 +114,16 @@ test('the dry run lists the VM deletion first with its size, every row, and writ
     'move .phase1/cache/phase4-exports -> .local/downloads/export-templates (',
     'move .phase1/tools/Godot_fixture_win64 -> .local/tools/godot/Godot_fixture_win64 (',
     'move .phase1/tools/linux-prep -> .local/downloads/linux-prep (',
-    'move .phase1/feed -> .local/nuget/feed (',
-    'move .phase1/packages -> .local/nuget/packages (',
+    'delete .phase1/feed (',
+    'delete .phase1/packages (',
     'move .phase1/http-cache -> .local/nuget/http (',
     'delete .phase1/cli-home (',
     'delete .phase1/cache/game.packages.lock.json (',
     'delete .phase1/dotnet-home (',
   ]) assert.ok(result.lines.some(line => line.startsWith(row)), row);
+  assert.match(result.out,
+    /^delete \.phase1\/feed \([^;]+; the verified-archive feed is retired; Godot packages restore from nuget\.org\)$/m);
+  assert.match(result.out, /^delete \.phase1\/packages \([^;]+; legacy NuGet cache with the retired archive Godot packages; restore downloads into \.local\/nuget\/global-packages\)$/m);
   assert.doesNotMatch(result.out, /^refuse:/m);
   assert.match(result.out, /Dry run: nothing was changed/);
   assert.deepEqual(snapshot(root), before);
@@ -136,15 +138,17 @@ test('apply moves every row, verifies the pins, deletes the VM and a rerun chang
   assert.deepEqual(fs.readFileSync(path.join(root, '.local/downloads/godot/Godot_fixture_win64.zip')), ZIP);
   for (const kept of ['.local/downloads/godot/SHA512-SUMS.txt', '.local/downloads/export-templates/templates.tpz',
     '.local/tools/godot/Godot_fixture_win64/godot_console.exe', '.local/downloads/linux-prep/node.tar.xz',
-    '.local/nuget/feed/Fixture.Package.1.0.0.nupkg', '.local/nuget/packages/fixture.package/1.0.0/fixture.package.1.0.0.nupkg',
     '.local/nuget/http/v3/index.json']) assert.ok(exists(root, kept), kept);
+  for (const gone of ['.local/nuget/feed', '.local/nuget/packages', '.local/nuget/global-packages'])
+    assert.ok(!exists(root, gone), gone + ': the retired archive packages are deleted, never moved');
   assert.ok(!exists(root, '.local/tools/linux-vm'), 'the VM is deleted, never moved');
   assert.ok(!snapshot(root).some(row => row.includes('id_ed25519')), 'the VM key is copied nowhere');
   const before = snapshot(root);
   const rerun = invoke(root, ['--apply']);
   assert.equal(rerun.code, 0, rerun.out + rerun.err);
   assert.match(firstRow(rerun), /^skip \.phase1\/tools\/linux-vm \(already deleted\)/);
-  assert.match(rerun.out, /^skip \.phase1\/feed -> \.local\/nuget\/feed \(already migrated\)$/m);
+  assert.match(rerun.out, /^skip \.phase1\/feed \(already deleted\)$/m);
+  assert.match(rerun.out, /^skip \.phase1\/packages \(already deleted\)$/m);
   assert.deepEqual(snapshot(root), before);
 });
 
@@ -154,7 +158,7 @@ test('the main checkout is found through the Git common dir from a linked worktr
   git(root, 'worktree', 'add', '-q', '-b', 'feature/linked', worktree);
   const planned = migrate.plan({root: worktree, env: {}, list: () => []});
   assert.equal(planned.main.toLowerCase(), root.toLowerCase());
-  assert.ok(planned.rows.find(row => row.legacy === '.phase1/feed').target.startsWith(path.join(root, '.local')));
+  assert.ok(planned.rows.find(row => row.legacy === '.phase1/http-cache').target.startsWith(path.join(root, '.local')));
 });
 
 test('the migration refuses while the main checkout HEAD lacks the workspace helper', t => {
@@ -259,9 +263,9 @@ test('the migration refuses any source or target with a linked folder from the c
     ['.phase1', 'refuse: .phase1/feed has a linked folder .phase1'],
     ['.phase1/tools', 'refuse: .phase1/tools/linux-vm has a linked folder .phase1/tools'],
     ['.phase1/cache', 'refuse: .phase1/cache/SHA512-SUMS.txt has a linked folder .phase1/cache'],
-    ['.local', 'refuse: .phase1/feed: .local is a link'],
+    ['.local', 'refuse: .phase1/http-cache: .local is a link'],
     ['.local/downloads', 'refuse: .phase1/cache/Godot_fixture_win64.zip: .local/downloads is a link'],
-    ['.local/nuget', 'refuse: .phase1/packages: .local/nuget is a link'],
+    ['.local/nuget', 'refuse: .phase1/http-cache: .local/nuget is a link'],
   ];
   for (const [relative, refusal] of cases) {
     const {base, root} = repository(t);
@@ -289,13 +293,17 @@ test('an existing target must verify against its pin; an existing cache target m
   assert.match(wrong.out, /^refuse: \.local\/downloads\/godot\/Godot_fixture_win64\.zip already exists and does not verify/m);
   assert.ok(exists(root, '.phase1/tools/linux-vm/system.qcow2'), 'a refusal deletes nothing');
   write(root, '.local/downloads/godot/Godot_fixture_win64.zip', ZIP);
-  write(root, '.local/nuget/packages/other/1.0.0/other.nupkg', 'shared');
+  write(root, '.local/nuget/http/other.json', 'shared');
+  write(root, '.local/nuget/global-packages/other/1.0.0/other.nupkg', 'shared');
   const verified = invoke(root, ['--apply']);
   assert.equal(verified.code, 0, verified.out + verified.err);
   assert.match(verified.out, /^delete \.phase1\/cache\/Godot_fixture_win64\.zip \([^)]*duplicate of the verified/m);
-  assert.match(verified.out, /^delete \.phase1\/packages \([^)]*duplicate regenerable cache/m);
-  assert.ok(exists(root, '.local/nuget/packages/other/1.0.0/other.nupkg'), 'the shared cache is kept');
-  assert.ok(!exists(root, '.local/nuget/packages/fixture.package'), 'the legacy duplicate is not merged in');
+  assert.match(verified.out, /^delete \.phase1\/http-cache \([^)]*duplicate regenerable cache/m);
+  assert.match(verified.out, /^delete \.phase1\/packages \([^)]*legacy NuGet cache with the retired archive Godot packages/m);
+  assert.ok(exists(root, '.local/nuget/http/other.json'), 'the shared cache is kept');
+  assert.ok(!exists(root, '.local/nuget/http/v3'), 'the legacy duplicate is not merged in');
+  assert.ok(exists(root, '.local/nuget/global-packages/other/1.0.0/other.nupkg'), 'the shared packages folder is kept');
+  assert.ok(!exists(root, '.local/nuget/global-packages/fixture.package'), 'the legacy packages are not merged in');
   assert.ok(!exists(root, '.phase1'));
 });
 
@@ -318,7 +326,6 @@ test('a move source that fails its pin is refused by the dry run, before the VM 
     ['.phase1/tools/Godot_fixture_win64', '.phase1/tools/Godot_fixture_win64/godot_console.exe', 'other editor'],
     ['.phase1/cache/Godot_fixture_win64.zip', '.phase1/cache/Godot_fixture_win64.zip', 'partial download'],
     ['.phase1/cache/SHA512-SUMS.txt', '.phase1/cache/SHA512-SUMS.txt', 'no matching line\n'],
-    ['.phase1/feed', '.phase1/feed/Fixture.Package.1.0.0.nupkg', 'other package'],
   ]) {
     const {root} = repository(t);
     write(root, file, data);
@@ -391,7 +398,7 @@ test('a rerun after an interrupted apply skips the completed rows and finishes',
   assert.match(rerun.out, /^skip \.phase1\/cache\/Godot_fixture_win64\.zip -> \.local\/downloads\/godot\/Godot_fixture_win64\.zip \(already migrated\)$/m);
   for (const gone of ['.phase1', '.phase2']) assert.ok(!exists(root, gone), gone);
   for (const kept of ['.local/downloads/export-templates/templates.tpz', '.local/tools/godot/Godot_fixture_win64/godot_console.exe',
-    '.local/nuget/feed/Fixture.Package.1.0.0.nupkg', '.local/nuget/http/v3/index.json']) assert.ok(exists(root, kept), kept);
+    '.local/nuget/http/v3/index.json']) assert.ok(exists(root, kept), kept);
 });
 
 test('the process lister sees this process, sizes read as numbers, and arguments are validated', () => {
