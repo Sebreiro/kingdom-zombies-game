@@ -110,3 +110,57 @@ Paths are relative to the worktree root. `<shared>` is the main checkout's `.loc
 - `src/godot-game/tests/verification/PinEdgeTests.cs` and `.github/workflows/basic-checks.yml` were not edited (Task 3).
 - The editor-proof run directories under `.local/temp/editor-proof/` and the notes in `.local/temp/j2s-notes/` are kept for Task 3, which deletes them after its evidence is recorded.
 - A dotnet restore of KingdomZombies.slnx rewrites the five lock files with CRLF line endings in the working tree; Git normalizes them (`eol=lf`), so `git diff` stays empty, but `git status` can list them as modified until `git checkout -- <file>` is run.
+
+## Task 2
+
+### Starting state (2026-12-03)
+
+- Branch feature/261203-j2s-nuget-auto-restore at 2791819 (`docs(quick-261203-j2s): record task 1 evidence`). Precondition met: tracked tree clean for src, docs, README.md, .claude, .codex, .github; `setup.sh --check` gives Node v24.22.1.
+- Free space at start: C: 12G, D: 49G (df -h).
+
+### Commits
+
+- `aa5399b` test(quick-261203-j2s): add failing tests for the hook Node launcher and the hook-command guard (RED)
+- `db4b13f` feat(quick-261203-j2s): run every agent hook on the repository's shared Node through one launcher (GREEN)
+
+### RED
+
+- `node --test src/godot-game/tools/node-setup/hook.test.cjs` at the RED commit: tests 9, pass 1, fail 8. The one pass was the guard's self-check on built machine-path fixtures; every launcher, node-path.ps1, .cmd and tracked-command case failed (hook.sh and node-path.ps1 did not exist, the settings still held the baked Codex-runtime resolver).
+
+### What changed
+
+- `shared-root.sh` gains `kz_shared_node TOP` and `shared-root.ps1` gains `Get-KzSharedNode $top`: the one shared-Node resolution (first `"node":` line of toolchain.json, `uname` folder, KZ_SHARED_LOCAL when the rule accepts it, else the main checkout's `.local` through the Git common dir). `session-path.sh` and `session-path.ps1` now call them.
+- Output identity of the session hooks was checked against the previous revision's scripts: `session-path.sh --codex` (no override), the `CLAUDE_ENV_FILE` line (override = main checkout `.local`) and `session-path.ps1` (both cases) are byte-identical (`cmp`); a refused override prints nothing in both.
+- New `src/godot-game/tools/node-setup/hook.sh` (launcher) and `node-path.ps1` (prints the shared node.exe for the Codex .cmd).
+- `.claude/settings.local.json`: all 19 hook commands rewritten to `sh "$CLAUDE_PROJECT_DIR"/src/godot-game/tools/node-setup/hook.sh "$CLAUDE_PROJECT_DIR"/.claude/hooks/<file>`; the diff touches exactly those 19 lines (38 +/- lines), so order, matchers, timeouts, `worktree` and `permissions` are unchanged. `.claude/settings.json` is unchanged.
+- `.codex/hooks.json`: the check-update entry runs `hook.sh` on `.codex/hooks/gsd-check-update.js` (`command`) and the `.cmd` under `git rev-parse --show-toplevel` in try/catch with exit 0 (`commandWindows`); the session-path entry is unchanged. `.codex/hooks/gsd-check-update.cmd` resolves Node through `node-path.ps1` (stdin from NUL), then GSD_NODE_PATH, then `where $PATH:node.exe`; otherwise one stderr hint naming `src\godot-game\tools\node-setup\setup.ps1` and exit 0.
+- Docs: `docs/workflow/setup.md` (Shared Node section, agent sessions): the "GSD-owned settings keep their own hooks" sentence is replaced by a paragraph on the launcher, its resolution order, the fail-open hint and how to restore commands after a GSD update. `src/godot-game/tools/README.md` node-setup row names the hook launcher.
+- Not modified: every file under `.claude/hooks/` (including `gsd-node-runner.sh`) and `.codex/hooks/*.js` (C-14).
+
+### Verify command (revision db4b13f)
+
+- Command: the Task 2 `<automated>` command, verbatim, in a fresh Bash call from the worktree root.
+- Tested revision `db4b13f0bf1594d26382b5e3e8d66718e2025607`. Exit status 0.
+- `node --test` of hook.test.cjs and session-path.test.cjs: `tests 27`, `pass 27`, `fail 0`, `skipped 0` (hook.test.cjs 9 cases, including the Windows node-path.ps1 and gsd-check-update.cmd case; session-path.test.cjs 18 cases unchanged).
+- The three settings files parse. `node-setup/hook.sh` count in `.claude/settings.local.json`: 19 (baseline 0). `codex-runtimes` in settings.local.json and the .cmd: 0 (baseline 15 and 1). Drive-qualified paths in `.codex/hooks.json` and the .cmd: 0 (baseline 2 and 1). Files changed under `.claude/hooks`, `.codex/hooks/gsd-check-update.js` and `-worker.js` since origin/dev: 0.
+- Final step: `printf '{}' | PATH="$nonode" sh src/godot-game/tools/node-setup/hook.sh .claude/hooks/gsd-read-guard.js` with every PATH folder holding node removed (`command -v node` prints nothing): exit 0, no output; the launcher found the shared Node through the Git common dir and ran the real guard on it.
+
+### Extra launcher runs (same revision)
+
+- Exact settings command form (PreToolUse `gsd-read-guard.js`), run with `bash -c` and a backslash `CLAUDE_PROJECT_DIR` as Claude Code passes it on Windows, node-free PATH, Write payload on stdin: exit 0.
+- No Node at all (KZ_SHARED_LOCAL = an empty folder under `.local/temp/j2s-notes/`, node-free PATH): exit 0, stdout empty, one stderr line:
+  `hook.sh: no Node for gsd-read-guard.js; install the shared Node: sh src/godot-game/tools/node-setup/setup.sh (docs/workflow/setup.md)`
+- The real Codex check-update script was not run (it starts the GSD update worker); the test runs a copy of the .cmd on a fake `gsd-check-update.js`, which received the shared Node, its argument and stdin, and returned its exit status 3.
+
+### End state
+
+- Free space after: C: 12G, D: 49G (df -h). No heavy step ran in this task.
+- `git status --porcelain -- src docs README.md .claude .codex .github` is empty after the code commit.
+
+### Notes for Task 3
+
+- New tracked files that the ac-08 binding pass must add to its source list (the existing node-setup files are `outside-validator` rows with `sha256: null` in `src/godot-game/tools/verification/required-cases.json`): `src/godot-game/tools/node-setup/hook.sh`, `src/godot-game/tools/node-setup/node-path.ps1`, `src/godot-game/tools/node-setup/hook.test.cjs`.
+- Changed tracked files in this task: `shared-root.sh`, `shared-root.ps1`, `session-path.sh`, `session-path.ps1` (node-setup), `.claude/settings.local.json`, `.codex/hooks.json`, `.codex/hooks/gsd-check-update.cmd`, `docs/workflow/setup.md` (only the agent-sessions paragraph of the Shared Node section; the NuGet paragraphs are untouched for Task 3), `src/godot-game/tools/README.md` (node-setup row).
+- `session-path.test.cjs` was not changed; its `repository()` copy list did not need the new files.
+- The docs group was not run in this task; Task 3's docs run covers the new setup.md paragraph and its links to `hook.sh` and `node-path.ps1`.
+- Scratch under `.local/temp/j2s-notes/` (`cmp/`, `empty-root/`, `t2-run.log`, `t2-verify.log`) is ignored and left for Task 3's cleanup with the other notes.
