@@ -3518,3 +3518,7 @@ Notes on the dispositions:
 - Checks at a79605e: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6 (repositorySha256 4310478091d6, unchanged); `current-replay --check` PASS (f03bd65e70d3); `asset-bindings --check` PASS modules=423 valid=180; `game-tests/check.cjs --case basic.strict-build,basic.pure` 9ecb2365-415a-4b34-a2b3-8d46af8c15ec PASS 2/2; `node --test` phase07-drivers 249/249, phase06-drivers 164/164, runner 19/19, lan-checks 20/20. The affected window-free groups are recorded under "Repair round 10 window-free groups" below (a first `--group phase07.headless` run, 97f17965-022a-49dd-b9ee-93d0205de6f4, was not credited: `Source changed during execution`, a docs edit during the run). No game window, rendered, LAN or phase-end run.
 - Awaiting adjudication (lane R): repair9R-WR-01, repair9R-WR-02, repair9R-IN-01, repair9R-IN-02.
 - Request file: .local/temp/phase07-review/repair-10/request.json (ignored), revision = the commit that records this request.
+
+### Repair round 10 window-free groups
+
+- At a5399e6 on a clean tree (the source paths are those of a79605e): `--group phase07.headless` 86022f8c-13f9-4cb4-9084-60f0c8911a67 PASS 15/15 (with the three `phase07.headless.lan` rows); `--group phase06.headless` ca0a2605-9871-4bb0-97f3-6dafc5cea5f6 PASS 6/6. Their `imported-game` payloads were deleted with `workspace-cleanup.cjs`. No game window.
