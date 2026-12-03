@@ -235,27 +235,32 @@ function pinControls(manifest) {
     declarations(manifest, { ...inputs, nuget });
   });
   reject('missing-packages-folder', 'PINS_MISMATCH', () => declarations(manifest, { ...inputs, nuget: inputs.nuget.replace(/^.*key="globalPackagesFolder".*\r?\n/m, '') }));
-  // A run-local copy of the restored Godot packages: the unchanged copy must pass, one changed contentHash must not.
+  // A run-local packages folder with small stand-in packages pinned by a copy of the manifest, so this probe needs no
+  // prior restore: the unchanged folder must pass, one changed contentHash must not. The real restored packages are
+  // checked after restore by --probe engine and the game-test runner.
   const stale = path.join(runDirectory(), 'stale-packages');
-  for (const pkg of manifest.godotPackages) {
-    const id = pkg.id.toLowerCase(), from = path.join(where().nuget.packages, id, pkg.version), to = path.join(stale, id, pkg.version);
-    fs.mkdirSync(to, { recursive: true });
-    for (const file of [`${id}.${pkg.version}.nupkg`, '.nupkg.metadata']) {
-      if (!fs.existsSync(path.join(from, file))) fail('PACKAGES_MISSING', `${path.join(from, file)}; restore KingdomZombies.slnx with the isolation environment first`);
-      fs.copyFileSync(path.join(from, file), path.join(to, file));
-    }
+  try {
+    const standIn = { ...manifest, godotPackages: manifest.godotPackages.map(pkg => {
+      const id = pkg.id.toLowerCase(), folder = path.join(stale, id, pkg.version), bytes = Buffer.from(`stand-in ${pkg.id} ${pkg.version}`);
+      const contentHash = crypto.createHash('sha512').update(bytes).digest('base64');
+      fs.mkdirSync(folder, { recursive: true });
+      fs.writeFileSync(path.join(folder, `${id}.${pkg.version}.nupkg`), bytes);
+      fs.writeFileSync(path.join(folder, '.nupkg.metadata'), JSON.stringify({ version: 2, contentHash }));
+      return { ...pkg, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), contentHash };
+    }) };
+    verifyGodotPackages(standIn, stale);
+    reject('stale-package-bytes', 'PACKAGE_HASH', () => {
+      const sharp = standIn.godotPackages.find(item => item.id === 'GodotSharp');
+      const metadata = path.join(stale, 'godotsharp', sharp.version, '.nupkg.metadata');
+      const changed = JSON.parse(fs.readFileSync(metadata, 'utf8'));
+      changed.contentHash = 'A'.repeat(86) + '==';
+      fs.writeFileSync(metadata, JSON.stringify(changed));
+      verifyGodotPackages(standIn, stale);
+    });
+  } finally {
+    // The stand-in folder is this run's own payload; pins-controls.json below records the result.
+    fs.rmSync(stale, { recursive: true, force: true });
   }
-  verifyGodotPackages(manifest, stale);
-  reject('stale-package-bytes', 'PACKAGE_HASH', () => {
-    const sharp = manifest.godotPackages.find(item => item.id === 'GodotSharp');
-    const metadata = path.join(stale, 'godotsharp', sharp.version, '.nupkg.metadata');
-    const changed = JSON.parse(fs.readFileSync(metadata, 'utf8'));
-    changed.contentHash = 'A'.repeat(86) + '==';
-    fs.writeFileSync(metadata, JSON.stringify(changed));
-    verifyGodotPackages(manifest, stale);
-  });
-  // The copy is this run's own payload; pins-controls.json below records the result.
-  fs.rmSync(stale, { recursive: true, force: true });
   const permutation = Object.fromEntries(Object.entries(manifest).reverse());
   permutation.godotPackages = [...manifest.godotPackages].reverse();
   if (validateManifest(permutation) !== validateManifest(manifest)) fail('PINS_CONFLICT', 'Permutation changed selection');

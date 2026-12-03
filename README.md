@@ -30,4 +30,4 @@ dotnet restore KingdomZombies.slnx --locked-mode --disable-parallel -p:NuGetAudi
 dotnet build KingdomZombies.slnx --no-restore --disable-build-servers -p:UseSharedCompilation=false -nodeReuse:false -p:NuGetAudit=false
 ```
 
-First complete the isolated environment in [setup](docs/workflow/setup.md). Restore downloads the pinned Godot packages from nuget.org, so a fresh checkout needs no other preparation.
+First complete the isolated environment in [setup](docs/workflow/setup.md). Restore downloads the Godot packages from nuget.org at the versions the project pins, so a fresh checkout needs no other preparation, and `bootstrap.cjs --probe pins` needs no prior restore. [NuGet packages](docs/workflow/setup.md#nuget-packages) lists which checks pin the package bytes.
