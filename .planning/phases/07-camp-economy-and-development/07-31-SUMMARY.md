@@ -130,6 +130,25 @@ Source files changed after `54f1965` that are not 07-30 binding outputs: `docs/a
 
 Export payload (`export`, `portable`, `publish`, `source`, `templates`, `negative-package`) of the two export runs was deleted with `workspace-cleanup.cjs --apply --path`. All reports are kept. The scratch folder `.local/temp/07-31-repin` was deleted.
 
+## Phase-end Task 1 (2026-12-03): Run 1 recorded, repair cycle pending
+
+| Commit | Subject |
+| --- | --- |
+| 6b392df | docs(07-31): merge the environment repin review and dispose of RP-IN-01 |
+| 58d9439 | docs(07-31): declare the Phase 7 phase-end selection and known failures (Run 1 tested revision) |
+| 6f8d346 | docs(07-31): record phase-end run 1 |
+
+- Step 0 gates at 6b392df: `SCOPE_OK` (R..HEAD = .planning + 07-30's 19 binding outputs + the 9 reviewed repin files), three binding `--check` PASS, strict build `2743c4b5-c02a-4797-9038-92d132f98e1e` PASS, `edge-check.cjs 7` expected 168.
+- Known failures declared: 9 rows (`content.census` not declared, by orchestrator direction, because it passes after the repin). The plan's `KNOWN 10` check therefore prints `KNOWN 9`.
+- Run 1: game-tests `40c5afc3-3bf1-4bff-a8e2-737c9cdaf659`, revision 58d9439, 18 590.740 s, 155 pass, 33 fail, 8 blocked of 196; summary.json SHA-256 `3939d982…5c57`. The record (F1–F32) is in 07-RENDERED-EVIDENCE.md.
+- Desktop precondition was not met at launch: a user Explorer window covered the game slots. The executor minimized it mid-run (23:36Z); `gameplay-checks.rendered` (9) and `phase07.lan.purchase` had already failed on it.
+
+### Continuation (for the Task 2 executor)
+
+- Worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`, branch `feature/07-camp-economy-and-development`, draft PR #18.
+- Run 1 report: `.local/runs/game-tests/40c5afc3-3bf1-4bff-a8e2-737c9cdaf659/summary.json` (keep it; `--failed` reads it). Logs: `.local/temp/phase07-end/{run-1.log, foreground.log, disk.log, minimize.log}`. The watchers are stopped.
+- Task 2 starts at Step 1 (diagnose). Run 1's imported-game payload is not yet deleted.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
