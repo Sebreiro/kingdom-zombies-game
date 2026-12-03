@@ -1612,8 +1612,10 @@ async function mainCase(state) {
 // Case 7: nightfall interruption, AU-20 and the produced world art (D-17, UIC-11, E155 rendered, NPC-06).
 
 // D-36: the hunter job commits between `min` and `ms` before nightfall. In Run 2 (job at Elapsed 2 892) the hunter
-// left the refuge distance about 7 s after its job, made its kill about 15.5 s after it and was back inside the refuge
-// distance about 32 s after it, so nightfall 20-25 s after the job finds it outside with the carcass already shown.
+// left the refuge distance about 7 s after its job (frames, Elapsed 10 012) and made its kill about 15.5 s after it
+// (Elapsed 18 452). Its return inside the refuge distance about 32 s after the job is extrapolated from the 3 u/s walk
+// to the carcass and back, not observed in Run 2 (a far step carried it away first). Nightfall 20-25 s after the job
+// therefore finds it outside with the carcass already shown.
 const NightLead = Object.freeze({ms: 25_000, min: 20_000, max: 25_000});
 
 async function nightCase(state) {
@@ -1631,7 +1633,8 @@ async function nightCase(state) {
   await selectRow(state, peer, hunter);
   // D-36: the far steps into the evening come before the job, while every ordinary survivor rests at the fire; from
   // the job on, time moves by real time and steps of at most 1 000 ms. The job commits NightLead.ms before nightfall,
-  // inside the hunter's first trip beyond the refuge distance (Run 2: about 10 s to 33 s after its job).
+  // inside the hunter's first trip beyond the refuge distance (Run 2: out about 7 s after its job; back inside about
+  // 32 s after it, extrapolated, not observed).
   const rest = await nearUntil(state, peer, atRest, 'every ordinary survivor rests at the fire', 60_000);
   const ends = world(rest).Clock.PhaseEndsAt;
   if (world(rest).Clock.Night || !Number.isSafeInteger(ends) || ends - world(rest).Elapsed <= NightLead.ms) {

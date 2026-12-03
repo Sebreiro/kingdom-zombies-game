@@ -1536,10 +1536,10 @@ test('NightSteps_FarStepWhileSurvivorWalks_Rejected', async t => {
     assert.equal(sizes.length, 20);
     assert(sizes.every(size => size <= RestlessStepMs));
   });
-  await t.test('the job lead lies inside the hunter first trip beyond the refuge (Run 2: 7 s to 32 s)', () => {
+  await t.test('the job lead lies inside the hunter first trip beyond the refuge (Run 2: 7 s; 32 s extrapolated)', () => {
     assert(NightLead.min <= NightLead.ms && NightLead.ms === NightLead.max);
     assert(NightLead.min - 1000 > 15_500, 'the kill (about 15.5 s after the job) comes before the last frame');
-    assert(NightLead.max < 32_000, 'nightfall before the hunter is back inside the refuge distance');
+    assert(NightLead.max < 32_000, 'nightfall before the extrapolated return inside the refuge');
   });
 });
 
