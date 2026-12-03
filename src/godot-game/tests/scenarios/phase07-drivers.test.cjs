@@ -1702,6 +1702,29 @@ test('Phase07Drivers_ContestWithoutWinner_FailsAsCampContest', () => {
   assert.equal(winnerIndexOf(['OrderInProgress', 'Accepted']), 1);
 });
 
+// 07-31 Run 3 F49: contested clicked the host (sequence 85) while the guest held the foreground (sequence 84).
+test('Contested_EachPeerFocusedBeforeItsClick', async () => {
+  const calls = [];
+  const sell = 'CampWindow/CampPanels/CampContent/SellButton';
+  const stubRun = {...rendered,
+    focus: async (state, peer) => { calls.push('focus ' + peer.role); },
+    after: async (peer, predicate, label) => {
+      calls.push('after ' + label);
+      const draw = {drawFrame: 9, controls: [placedAt(sell, 'Sell', 900, 500, 1000, 540,
+        {disabled: peer.role !== 'host'})]};
+      assert.equal(predicate(draw), true);
+      assert.equal(predicate({controls: []}), false);
+      return draw;
+    },
+    click: async (state, peer, point) => { calls.push('click ' + peer.role + ' ' + point.x + ',' + point.y); }};
+  const driver = loadWith(lanRenderedFile, {'./phase06-rendered.cjs': stubRun});
+  const clicks = await driver.helpers.contested({}, [{role: 'host'}, {role: 'guest-1'}], sell);
+  assert.deepEqual(calls, ['focus host', 'after host resting draw with ' + sell, 'click host 950,520', 'focus guest-1',
+    'after guest-1 resting draw with ' + sell, 'click guest-1 950,520']);
+  assert.deepEqual(clicks.map(entry => [entry.peer.role, entry.sent, entry.resting.drawFrame]),
+    [['host', true, 9], ['guest-1', false, 9]]);
+});
+
 // 07-31 Run 3 F44: a horizontal track click took its point from the bar's full rect and skipped the clipping
 // ancestors; it now stays in the part of the bar they leave visible, like the vertical branch, and a refused point
 // reports the bar's geometry.

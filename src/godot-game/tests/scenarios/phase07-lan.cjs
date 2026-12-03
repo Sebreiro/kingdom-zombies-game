@@ -144,14 +144,21 @@ async function turn(state, peer, action) {
 const hostSteps = (state, host, peer, predicate, label, limitMs = 300_000) => camp7.waitCamp(state, peer, predicate,
   label, {host, limitMs});
 
-// Two contested clicks from the same resting draws, sent back to back with no wait between. Returns each peer's
-// resting draw and whether its control was enabled there (a sent request).
+// Two contested clicks, one per peer in order, with no wait between them but each peer's focus (D-49 turn-taking:
+// the input driver refuses a click on a window that is not in the foreground, 07-31 Run 3 F49 DRIVER_MOUSE_FOCUS).
+// Each click follows that peer's resting draw, read after its focus, and whether its control was enabled there
+// decides a sent request (the Phase 6 resting-draw rule). Returns each peer's resting draw and that decision.
 async function contested(state, peers, path) {
-  const resting = await Promise.all(peers.map(peer => run.after(peer, draw => draw.controls.some(entry =>
-    entry.path === path && entry.visible), peer.role + ' resting draw with ' + path)));
-  const points = resting.map(draw => draw.controls.find(entry => entry.path === path && entry.visible));
-  for (const [index, peer] of peers.entries()) await run.click(state, peer, points[index]);
-  return peers.map((peer, index) => ({peer, resting: resting[index], sent: points[index].disabled === false}));
+  const clicks = [];
+  for (const peer of peers) {
+    await run.focus(state, peer);
+    const resting = await run.after(peer, draw => draw.controls.some(entry => entry.path === path && entry.visible),
+      peer.role + ' resting draw with ' + path);
+    const point = resting.controls.find(entry => entry.path === path && entry.visible);
+    await run.click(state, peer, point);
+    clicks.push({peer, resting, sent: point.disabled === false});
+  }
+  return clicks;
 }
 
 // The receipt of a sent contested request, or null for an unsent one.
@@ -460,5 +467,5 @@ module.exports = {open: context => run.open(context, rolesFor(context.selectedCa
     Object.entries(bodies).map(([name, body]) => ['phase07.lan.' + name + suffix, async state => {
       try { return await body(state, 'phase07.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),
-  helpers: {rolesFor, startCamp, contest, winnerIndexOf, guestSiteHint, purchase, atMax, selectMax, stockDisabled, campPrivacy, converge,
+  helpers: {rolesFor, startCamp, contest, contested, winnerIndexOf, guestSiteHint, purchase, atMax, selectMax, stockDisabled, campPrivacy, converge,
     caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs}};
