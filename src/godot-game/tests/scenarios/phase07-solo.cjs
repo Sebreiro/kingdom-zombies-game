@@ -1024,7 +1024,9 @@ const bowIntervalMs = rules => Math.round(rules.combat.attacks.find(entry => ent
 // millisecond count, and the receipt's row already holds the accepted attack, so `state.aimedAt` is not earlier than
 // the acceptance and the next request is decided at an Elapsed of at least `aimedAt + interval`. A Cooldown after
 // that wait is therefore a game cooldown defect and fails as CAMP_BOW_COOLDOWN (repair-9 WR-01); no request is
-// retried.
+// retried. The session's first request has no earlier acceptance and is sent without a wait; the freshly placed
+// stand-in has no AttackAvailableAt, so a Cooldown on it is a defect too, and its message says it was the first
+// request rather than naming an acceptance and a wait that did not happen (repair-10 IN-01).
 async function aimedAttack(state, peer, survivorId) {
   const interval = bowIntervalMs(rulesOf(state));
   const previous = state.aimedAt;
@@ -1049,8 +1051,9 @@ async function aimedAttack(state, peer, survivorId) {
   const elapsed = world(receipt.input).Elapsed;
   (state.aimed ??= []).push({survivor: survivorId, status, Elapsed: elapsed, frame: receipt.input.frame});
   if (status === 'Cooldown') {
-    throw new Error('CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed ' + elapsed + ' after the accepted one at '
-      + previous + ' and a ' + interval + ' ms wait');
+    throw new Error('CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed ' + elapsed + (previous === undefined
+      ? ' on the session\'s first aimed request, with no earlier acceptance and no wait'
+      : ' after the accepted one at ' + previous + ' and a ' + interval + ' ms wait'));
   }
   if (status !== 'Accepted') throw new Error('CAMP_PRECONDITION fixture-attack ' + status);
   state.aimedAt = elapsed;

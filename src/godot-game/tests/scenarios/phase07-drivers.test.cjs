@@ -1918,7 +1918,7 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
   });
   const stand = (Elapsed, runAction) => ({...standRow(1000, []), runAction, phase06: {...standRow(1000, []).phase06,
     World: {...standRow(1000, []).phase06.World, Elapsed}}});
-  const drive = statuses => {
+  const drive = (statuses, seed = {aimedAt: 6367}) => {
     const calls = [];
     let elapsed = 7496, sequence = 12;
     const stubRun = {...rendered,
@@ -1945,7 +1945,7 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
         return stand(elapsed);
       }}};
     const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun, './phase07-headless.cjs': camp7Stub});
-    const state = {root: repository, aimedAt: 6367};
+    const state = {root: repository, ...seed};
     return {calls, state, aim: () => driver.helpers.aimedAttack(state, {role: 'solo'}, 'me')};
   };
   await t.test('the Run 3 second request first waits out the interval from the accepted first', async () => {
@@ -1958,11 +1958,29 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
   // Repair-9 WR-01: after the full interval wait a Cooldown can only be a game cooldown defect; it is not retried.
   await t.test('a Cooldown receipt after the interval wait fails without a second request', async () => {
     const {calls, state, aim} = drive(['Cooldown', 'Accepted']);
-    await assert.rejects(aim(),
-      /CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed 7567 after the accepted one at 6367/);
+    await assert.rejects(aim(), {message: 'CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed 7567 after the'
+      + ' accepted one at 6367 and a 1200 ms wait'});
     assert.deepEqual(calls, ['wait 7567', 'fixture-attack me', 'receipt Cooldown 100']);
     assert.equal(state.aimedAt, 6367, 'a refused request does not move the interval');
     assert.deepEqual(state.aimed.map(entry => entry.status), ['Cooldown']);
+  });
+  // Repair-10 IN-01: the session's first request is sent without a wait; its Cooldown names neither an earlier
+  // acceptance nor a wait.
+  await t.test('a Cooldown on the first request says it was the first, with no wait', async () => {
+    const {calls, state, aim} = drive(['Cooldown'], {});
+    const error = await aim().then(() => assert.fail('a first-request Cooldown must fail'), caught => caught);
+    assert.equal(error.message, 'CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed 7496 on the session\'s first'
+      + ' aimed request, with no earlier acceptance and no wait');
+    assert.doesNotMatch(error.message, /accepted one at|ms wait|undefined/);
+    assert.deepEqual(calls, ['fixture-attack me', 'receipt Cooldown 100']);
+    assert.equal(state.aimedAt, undefined, 'a refused first request records no acceptance');
+    assert.deepEqual(state.aimed.map(entry => entry.status), ['Cooldown']);
+  });
+  await t.test('an Accepted first request is sent without a wait', async () => {
+    const {calls, state, aim} = drive(['Accepted'], {});
+    await aim();
+    assert.deepEqual(calls, ['fixture-attack me', 'receipt Accepted 100']);
+    assert.equal(state.aimedAt, 7496);
   });
   await t.test('another refusal fails', async () => {
     await assert.rejects(drive(['Blocked']).aim(), /CAMP_PRECONDITION fixture-attack Blocked/);
