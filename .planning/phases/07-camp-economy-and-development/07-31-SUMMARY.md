@@ -239,6 +239,31 @@ D-34 scope: `childTimeoutMs` 75 000 on the 20 Run 1 `CHILD_TIMEOUT` cases (seven
 
 Review request: `.local/temp/phase07-review/repair-2/request.json`.
 
+## Phase-end Task 2 (2026-12-03): repair cycle closed, focused attempt Run 2 failed
+
+| Commit | Subject |
+| --- | --- |
+| 60c8806 | docs(07-31): merge the clean repair-5 review and close the repair cycle |
+| 962a2a6 | docs(07-31): record repair round 1 and bind the review front matter to the clean repair-5 revision (Run 2 tested revision) |
+
+- Repair-5 (lane R, claude-opus-5-5) is `clean` on 800bbc2 and accepts repair4R-IN-01. The five repair rounds' lanes cover exactly the 36 non-planning paths of 58d9439..800bbc2.
+- 07-REVIEW.md front matter: `revision` 800bbc2 (`previous_revision` 54f1965 kept), `rounds` 10 with `repair_rounds` 5, `repair_range`, 185 reviewed files and `findings_repair_rounds` (P2 1, P3 7, none open).
+- `.local/temp/phase07-review.json` was rewritten for 962a2a6 (reviewedSource 800bbc2, a `repairReview` block). `codeReview` printed `clean true true`.
+- Run 2 (focused attempt, `--failed` Run 1): `3bce5e8f-5b08-432f-977f-044091bbb512` at 962a2a6, 3 960.029 s, 19 passed and 22 failed of 41; summary.json SHA-256 `2f28d40a…3c66`. All nine declared rows failed with their signatures. Thirteen undeclared failures (F33–F44) are diagnosed in 07-RENDERED-EVIDENCE.md "Run 2".
+- Desktop: the maximized Claude window was minimized at 15:22:32Z. No Explorer or Settings window was open. A 3 s minimize guard ran for the whole run and took no action. Only owned windows held the foreground.
+
+### Deviations
+
+1. **[Orchestrator direction] focused attempt scope.** Step 8 also asks for a `--case` run of the 72 newly affected cases. By orchestrator direction the focused attempt reruns only the 41 failed and blocked Run 1 rows; the newly affected rows run in the fresh full selected-set run.
+2. **[Plan conflict] 07-REVIEW.md deleted lines.** Step 6 updates the front matter, but Task 2's acceptance requires 0 deleted lines since RUN1_REV. `git diff --numstat 58d9439..HEAD` now reports 3 deleted lines, and all three are front matter values that Step 6 changes: `revision`, `rounds` and `files_reviewed`. The old `revision` is kept as `previous_revision`, and no record line was removed.
+3. **Known-failure declarations unchanged.** The orchestrator asked to remove declarations that now pass. None passes: all nine failed with their signature in Run 2. The pre-run table is also append-only ("No row is added to this list once Run 1 starts").
+
+### Continuation (repair round 2)
+
+- Worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`, branch `feature/07-camp-economy-and-development`, draft PR #18.
+- Reports to keep: Run 1 `.local/runs/game-tests/40c5afc3-3bf1-4bff-a8e2-737c9cdaf659/summary.json` (`--failed` reads it) and Run 2 `.local/runs/game-tests/3bce5e8f-5b08-432f-977f-044091bbb512/` (draws in `fd657230-…/solo`, `cce15977-…/{host,guest-1}`, inspection in `c9ab2480-…`). Logs: `.local/temp/phase07-end/{run-2.log, foreground-run-2.log, disk-run-2.log, minimize.log, launch.log}`. Launcher: `.local/temp/phase07-end/launch.sh <label> <guard-minutes> <check.cjs args>`, which clears the desktop, runs the watchers and the guard, then runs the check.
+- Next steps: Task 2 Step 1 for F33–F44. Fix the proven driver defects F33, F40 and F42. Prove F34–F39, F41 and F44. Get the creator's decision on F43. Then rebind, request the repair-6 review, run a focused attempt against Run 1's report, and run the fresh full `--phase-end`.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
