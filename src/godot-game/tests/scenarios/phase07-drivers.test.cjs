@@ -1481,6 +1481,68 @@ test('RepairWalking_OpenUnworkedRepair_Only', async t => {
   });
 });
 
+// D-36 (07-31 Run 2 F38, Pitfall 4): a step longer than 1 000 ms is issued only while every ordinary survivor rests
+// at the fire, so a far step never carries a walking survivor in one direction for its whole length.
+test('NightSteps_FarStepWhileSurvivorWalks_Rejected', async t => {
+  const {stepAllowed, atRest, restStepTo, RestlessStepMs, NightLead} = solo.helpers;
+  const person = (Id, Activity, AtMainBuilding, X, Movement, extra = {}) => ({person: {Id, Role: 'unassigned',
+    Activity, AtMainBuilding, ...extra}, actor: {Id, X, Movement}});
+  const rowOf = (Elapsed, entries) => ({phase06: {control: 'survivor-01', World: {Elapsed,
+    People: entries.map(entry => entry.person), Actors: entries.map(entry => entry.actor)}}});
+  const player = person('survivor-01', 'Idle', true, -3935, 'walk', {ControllerSlot: 1});
+  const resting = [player, person('survivor-02', 'Idle', true, -3995, 'idle'),
+    person('survivor-03', 'Idle', true, -3995, 'idle')];
+  // Run 2 frame 7438: the hunter walks to its carcass; frame 7446 (the repro): idle at -99 000, out of hunting range.
+  const walking = [player, person('survivor-02', 'Hunting', false, 32_317, 'walk'),
+    person('survivor-03', 'Idle', true, -3995, 'idle')];
+  const stranded = [player, person('survivor-02', 'Idle', false, -99_000, 'idle'),
+    person('survivor-03', 'Idle', true, -3995, 'idle')];
+  await t.test('the near step bound is 07-27 NearStepMs', () => {
+    assert.equal(RestlessStepMs, require('./phase07-headless.cjs').NearStepMs);
+  });
+  await t.test('a far step is allowed only while every ordinary survivor rests at the fire', () => {
+    assert.equal(atRest(rowOf(0, resting)), true, 'the walking player is not an ordinary survivor');
+    assert.equal(stepAllowed(rowOf(0, resting), 180_000), true);
+    assert.throws(() => stepAllowed(rowOf(0, walking), 180_000), /STEP_BOUNDS far step 180000 while survivor-02 is Hunting/);
+    assert.throws(() => stepAllowed(rowOf(0, walking), 1001), /STEP_BOUNDS far step 1001/);
+    assert.throws(() => stepAllowed(rowOf(0, stranded), 180_000), /survivor-02 is Idle \(idle, at the main building false\)/);
+    const resting2 = resting.map(entry => entry.person.Id === 'survivor-02'
+      ? {...entry, actor: {...entry.actor, Movement: 'walk'}} : entry);
+    assert.throws(() => stepAllowed(rowOf(0, resting2), 180_000), /survivor-02 is Idle \(walk/, 'Idle but walking');
+    assert.equal(stepAllowed(rowOf(0, walking), 1000), true, 'a near step around activity');
+  });
+  const drive = (entriesAt, ends) => {
+    const sizes = [];
+    let elapsed = 3000;
+    const driver = loadWith(soloFile, {'./phase07-headless.cjs': {helpers: {...require('./phase07-headless.cjs').helpers,
+      sample: async () => rowOf(elapsed, entriesAt(elapsed)),
+      step: async (state, peer, size) => { sizes.push(size); elapsed += size; }}}});
+    return {sizes, run: (target, edges, options) => driver.helpers.restStepTo({}, {role: 'solo'}, target, edges, options),
+      ends};
+  };
+  await t.test('before the job: far steps to NightLead before nightfall while everyone rests', async () => {
+    const ends = 600_000, {sizes, run} = drive(() => resting, ends);
+    await run(ends - NightLead.ms, [ends], {});
+    assert.deepEqual(sizes, [180_000, 180_000, 180_000, 32_000]);
+  });
+  await t.test('a far step while a survivor walks is rejected before any step is issued', async () => {
+    const {sizes, run} = drive(() => walking, 600_000);
+    await assert.rejects(run(575_000, [600_000], {}), /STEP_BOUNDS far step/);
+    assert.deepEqual(sizes, []);
+  });
+  await t.test('after the job: only steps of at most 1 000 ms are issued while the hunter walks', async () => {
+    const {sizes, run} = drive(elapsed => elapsed < 5000 ? resting : walking, 600_000);
+    await run(23_000, [24_000], {window: 60_000, far: RestlessStepMs});
+    assert.equal(sizes.length, 20);
+    assert(sizes.every(size => size <= RestlessStepMs));
+  });
+  await t.test('the job lead lies inside the hunter first trip beyond the refuge (Run 2: 7 s to 32 s)', () => {
+    assert(NightLead.min <= NightLead.ms && NightLead.ms === NightLead.max);
+    assert(NightLead.min - 1000 > 15_500, 'the kill (about 15.5 s after the job) comes before the last frame');
+    assert(NightLead.max < 32_000, 'nightfall before the hunter is back inside the refuge distance');
+  });
+});
+
 // 07-31 Run 2 F34: the bag drag waits on the workspace between its steps.
 test('DragItem_WaitsForPressAndBegunDrag', async t => {
   const {dragPressed, dragShown} = solo.helpers;

@@ -337,6 +337,36 @@ async function withdrawMoney(state, peer, count) {
 // Time advances only through 07-27's advance: at most 1 000 ms per step within 5 s of each edge (Pitfall 4).
 const stepTo = (state, peer, target, edges = [], options = {}) => camp7.advance(state, peer, target, edges, options);
 
+// D-36 (07-31 Run 2 F38, Pitfall 4): one fixture-step integrates a survivor's walk once, in one direction, for the
+// whole step, so a 180 s step carried the walking hunter to the world edge and then out of its hunting range. A step
+// longer than 07-27's near step (1 000 ms) is therefore issued only while every ordinary survivor rests: Idle, at the
+// main building and not walking. Throws STEP_BOUNDS, before any request, for a longer step while one does not.
+const RestlessStepMs = 1000;
+const rests = (row, entry) => entry.Activity === 'Idle' && entry.AtMainBuilding === true
+  && actor(row, entry.Id)?.Movement === 'idle';
+const atRest = row => ordinary(row).every(entry => rests(row, entry));
+function stepAllowed(row, size) {
+  if (size <= RestlessStepMs) return true;
+  const busy = ordinary(row).find(entry => !rests(row, entry));
+  if (busy) {
+    throw new Error('STEP_BOUNDS far step ' + size + ' while ' + busy.Id + ' is ' + busy.Activity + ' ('
+      + (actor(row, busy.Id)?.Movement ?? 'no actor') + ', at the main building ' + busy.AtMainBuilding + ')');
+  }
+  return true;
+}
+
+// stepTo with D-36 judged before every step on the newest committed frame: far steps only while everyone rests.
+async function restStepTo(state, peer, target, edges = [], options = {}) {
+  for (;;) {
+    const row = await camp7.sample(state, peer, () => true, 'rest step base');
+    const elapsed = camp7.elapsedOf(row);
+    if (elapsed >= target) return row;
+    const size = camp7.nextStep(elapsed, target, edges, options);
+    stepAllowed(row, size);
+    await camp7.step(state, peer, size, options.reason ?? (size > RestlessStepMs ? 'far at rest' : 'near'));
+  }
+}
+
 // The committed draws of a peer after a known draw, read without gaps.
 const drawsAfter = (peer, draw) => native.contiguous(() => draws(peer), 'drawFrame', draw.drawFrame + 1);
 const settle = (peer, draw, count, label) => run.after(peer, later => later.drawFrame >= draw.drawFrame + count
@@ -1581,6 +1611,11 @@ async function mainCase(state) {
 // ---------------------------------------------------------------------------------------------------------------
 // Case 7: nightfall interruption, AU-20 and the produced world art (D-17, UIC-11, E155 rendered, NPC-06).
 
+// D-36: the hunter job commits between `min` and `ms` before nightfall. In Run 2 (job at Elapsed 2 892) the hunter
+// left the refuge distance about 7 s after its job, made its kill about 15.5 s after it and was back inside the refuge
+// distance about 32 s after it, so nightfall 20-25 s after the job finds it outside with the carcass already shown.
+const NightLead = Object.freeze({ms: 25_000, min: 20_000, max: 25_000});
+
 async function nightCase(state) {
   const peer = at(state), start = started(state);
   const first = await run.enter(state, peer, 'camp');
@@ -1594,22 +1629,44 @@ async function nightCase(state) {
     'an unassigned survivor at the fire', 60_000);
   const hunter = unassigned(ready).find(entry => entry.AtMainBuilding).Id;
   await selectRow(state, peer, hunter);
+  // D-36: the far steps into the evening come before the job, while every ordinary survivor rests at the fire; from
+  // the job on, time moves by real time and steps of at most 1 000 ms. The job commits NightLead.ms before nightfall,
+  // inside the hunter's first trip beyond the refuge distance (Run 2: about 10 s to 33 s after its job).
+  const rest = await nearUntil(state, peer, atRest, 'every ordinary survivor rests at the fire', 60_000);
+  const ends = world(rest).Clock.PhaseEndsAt;
+  if (world(rest).Clock.Night || !Number.isSafeInteger(ends) || ends - world(rest).Elapsed <= NightLead.ms) {
+    throw new Error('CAMP_PRECONDITION daylight longer than ' + NightLead.ms + ' ms before the hunter job');
+  }
+  await restStepTo(state, peer, ends - NightLead.ms, [ends], {reason: 'into the evening at rest'});
   await activate(state, peer, campContent + 'Detail/DetailBody/Job_hunter');
-  await run.committed(peer, row => camp7.person(row, hunter)?.Role === 'hunter', 'the hunter job');
+  const assigned = await run.committed(peer, row => camp7.person(row, hunter)?.Role === 'hunter', 'the hunter job');
+  const lead = ends - world(assigned.input).Elapsed;
+  if (lead < NightLead.min || lead > NightLead.max) {
+    throw new Error('CAMP_PRECONDITION the hunter job ' + lead + ' ms before nightfall, outside ' + NightLead.min
+      + '..' + NightLead.max);
+  }
   await run.tap(state, peer, key.inventory);
   const mainX = siteX(first.input, 'main');
   await walkTo(state, peer, mainX + 40_000, 1000);
   const inView = (row, x) => Math.abs(x - actor(row).X) <= 38_000;
+  const untilEdge = () => ends - 1000 - world(run.last(peer).input).Elapsed;
   const kill = await nearUntil(state, peer, row => world(row).Loot.some(entry => entry.Id.startsWith('carcass.')
-    && inView(row, entry.X)), 'a carcass in camera view', 300_000);
+    && inView(row, entry.X)), 'a carcass in camera view before nightfall', Math.max(0, untilEdge()));
   const carcass = world(kill).Loot.find(entry => entry.Id.startsWith('carcass.')).Id;
   const carcassShot = await shot(state, peer, 'night-carcass', row => (row.campArt ?? []).some(entry =>
     entry.startsWith(carcass + ':')));
-  // Far steps until 60 000 ms before nightfall, then near steps until 1 000 ms before it (Pitfall 4).
-  const ends = world(run.last(peer).input).Clock.PhaseEndsAt;
-  await stepTo(state, peer, ends - 1000, [ends], {window: 60_000, reason: 'into the evening'});
+  // The player follows the hunter when it leaves the camera view (real time, no step).
+  const away = actor(run.last(peer).input, hunter);
+  if (away && !inView(run.last(peer).input, away.X)) {
+    await walkTo(state, peer, away.X, 30_000, row => !!actor(row, hunter) && inView(row, actor(row, hunter).X));
+  }
+  // Steps of at most 1 000 ms until 1 000 ms before nightfall (Pitfall 4, D-36).
+  await restStepTo(state, peer, ends - 1000, [ends], {window: 60_000, far: RestlessStepMs, reason: 'into the evening'});
   const edge = await run.committed(peer, () => true, 'the last frame before nightfall');
   const hunterX = actor(edge.input, hunter)?.X;
+  if (world(edge.input).Clock.Night || world(edge.input).Elapsed >= ends) {
+    throw new Error('CAMP_PRECONDITION the last frame before nightfall is already night');
+  }
   if (!(Math.abs(hunterX - mainX) > refuge && inView(edge.input, hunterX))) {
     throw new Error('CAMP_PRECONDITION exterior hunter at nightfall');
   }
@@ -1646,7 +1703,7 @@ async function nightCase(state) {
   if (!Number.isFinite(portalX)) throw new Error('CAMP_PRECONDITION right.portal.1');
   await walkTo(state, peer, portalX, 30_000);
   const portal = await shot(state, peer, 'night-portal', row => (row.campArt ?? []).includes('right.portal.1:active'));
-  return run.finish(state, 'phase07.solo.night', [peer], start, {hunter, carcass, ends, hunterX, nightfall,
+  return run.finish(state, 'phase07.solo.night', [peer], start, {hunter, carcass, ends, lead, hunterX, nightfall,
     nightCues, interrupted, span, dawn: dawn.length, steps: state.steps}, [carcassShot, cueShot, portal]);
 }
 
@@ -1783,7 +1840,7 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
     toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
-    stepTo, playsSince, playsFrom, spanCount, openLayers,
+    stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
     selectRow, activate, typeText, topUp, escapeSite, panelRules, Route, caseAllowanceMs, sessionAllowanceMs,
     resetAllowanceMs, Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx, sitePanels, campContent,
