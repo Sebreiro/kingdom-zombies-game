@@ -308,14 +308,22 @@ const dragPressed = (draw, mark) => {
   const press = run.itemPress(draw);
   return !!press && press.Sequence > mark && press.Branch === 'drag';
 };
-// The feedback texts of a pending workspace request (FoundationInventoryWorkspace.Input ReportAction).
-const pendingFeedback = new Set(['Opening inventory\u2026', 'Opening stash page\u2026', 'Consuming food\u2026', 'Moving item\u2026']);
+// The feedback texts of a pending workspace request (FoundationInventoryWorkspace.Input Send), by the label
+// ReportAction writes them to. A select or browse request is always nearby, so its text goes only to NearbyFeedback;
+// any request may be nearby, so NearbyFeedback takes all four. The workspace feedback label (`_message`, an unnamed
+// direct InventoryPanels label) takes only the texts of a request that is not nearby.
+const nearbyPendingFeedback = new Set(['Opening inventory\u2026', 'Opening stash page\u2026', 'Consuming food\u2026',
+  'Moving item\u2026']);
+const workspacePendingFeedback = new Set(['Consuming food\u2026', 'Moving item\u2026']);
 // True while the workspace shows one of its requests as pending: ReportAction writes a pending text to the
 // workspace feedback label (NearbyFeedback for a nearby request) when a request is Pending, and CompleteAction
 // replaces it once that request's receipt arrives (UpdateFeedback). Item input files every press made meanwhile on
-// the pending branch.
-const requestPending = draw => visible(draw).some(entry => pendingFeedback.has(entry.text)
-  && /^InventoryWorkspace\/InventoryPanels\/(?:NearbyFeedback|@Label@\d+)$/.test(entry.path));
+// the pending branch. Repair-9 IN-02: the nearby selector's placeholder (External.DrawNearbySelector) is another
+// unnamed direct InventoryPanels label; it shows the select text while no nearby target is selected and is not a
+// request, so an unnamed label counts only with a text ReportAction can write there.
+const requestPending = draw => visible(draw).some(entry =>
+  entry.path === 'InventoryWorkspace/InventoryPanels/NearbyFeedback' ? nearbyPendingFeedback.has(entry.text)
+    : /^InventoryWorkspace\/InventoryPanels\/@Label@\d+$/.test(entry.path) && workspacePendingFeedback.has(entry.text));
 // True when the draw shows the workspace's placement preview, which it paints on every pointer move of a begun drag.
 const dragShown = draw => draw.controls.some(entry => entry.path === 'InventoryWorkspace/PlacementPreview'
   && entry.visible);
@@ -862,13 +870,23 @@ function wholeDrawn(entry) {
 // Brings the roster row `target` wholly into the drawn roster before it is clicked. The roster is a ScrollContainer
 // that follows focus (FoundationCampWindow.People, UIC-17), so Tab moves the focus on, one acknowledged move per
 // press, until the row holds it and is wholly drawn. Returns the draw that shows it.
+// The number of presses is bounded by the draw itself (repair-9 IN-01): Tab visits each focus stop once per cycle,
+// and every focus stop the observer records is a visible interactive control (a BaseButton or LineEdit,
+// FoundationDrawObserver.Interactive), roster rows scrolled out of view included. `rosterTabLimit` counts them in
+// the draw before the first press: the header tabs, Close camp, Recruit, every roster row (up to the DT-07
+// populationCap of 100) and the job buttons. A press that returns the focus to a control it already held has closed
+// the cycle without the row and fails at once.
+const rosterTabLimit = draw => visible(draw).filter(entry => entry.interactive).length;
 async function rowInView(state, peer, target) {
   let draw = run.last(peer);
   if (wholeDrawn(found(draw, target))) return draw;
-  for (let count = 0; count < 48; count++) {
+  const limit = rosterTabLimit(draw);
+  const held = new Set();
+  for (let count = 0; count < limit; count++) {
     const before = draw;
     const focused = visible(before).find(entry => entry.focused)?.path;
     if (!focused) throw new Error('CAMP_PRECONDITION a focused camp control before the roster scroll to ' + target);
+    held.add(focused);
     await run.tap(state, peer, 9);
     draw = await run.after(peer, later => visible(later).some(entry => entry.focused && entry.path !== focused),
       'Tab moves the camp focus towards ' + target, before.drawFrame);
@@ -876,8 +894,12 @@ async function rowInView(state, peer, target) {
       return run.after(peer, later => found(later, target)?.focused === true && wholeDrawn(found(later, target)),
         target + ' focused and wholly drawn', draw.drawFrame - 1);
     }
+    const next = visible(draw).find(entry => entry.focused)?.path;
+    if (held.has(next)) {
+      throw new Error('CAMP_PRECONDITION roster row ' + target + ' not in the Tab cycle (focus back on ' + next + ')');
+    }
   }
-  throw new Error('CAMP_PRECONDITION roster row ' + target + ' never focused');
+  throw new Error('CAMP_PRECONDITION roster row ' + target + ' never focused within ' + limit + ' Tab presses');
 }
 
 // 07-31 Run 3 F46: the controlled survivor's row, listed last, lay at y 1 044 below the 720 px client, and its click
@@ -996,35 +1018,52 @@ const bowIntervalMs = rules => Math.round(rules.combat.attacks.find(entry => ent
 // fired only when that survivor is the ordinary survivor nearest the stand-in and no living defense stands between.
 // 07-31 Run 3 F48: the second request came 1 129 ms of world time after the accepted first (bow interval 1 200 ms)
 // and was refused with Cooldown, so no arrow flew. Each request therefore first waits, by near steps, until the bow
-// interval has passed since the stand-in's last request (`state.aimedAt`), and its receipt is judged: Accepted
-// returns, Cooldown waits the interval out once more and asks again, anything else fails.
+// interval has passed since the stand-in's last accepted request (`state.aimedAt`), and its receipt must be Accepted.
+// The wait needs no margin: the game refuses while `Elapsed < AttackAvailableAt` and accepting sets
+// `AttackAvailableAt = Elapsed + interval` (RunCombat.CoolingDown, Pay), Elapsed is a whole, never-decreasing
+// millisecond count, and the receipt's row already holds the accepted attack, so `state.aimedAt` is not earlier than
+// the acceptance and the next request is decided at an Elapsed of at least `aimedAt + interval`. A Cooldown after
+// that wait is therefore a game cooldown defect and fails as CAMP_BOW_COOLDOWN (repair-9 WR-01); no request is
+// retried.
 async function aimedAttack(state, peer, survivorId) {
   const interval = bowIntervalMs(rulesOf(state));
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (state.aimedAt !== undefined) {
-      await nearUntil(state, peer, row => world(row).Elapsed >= state.aimedAt + interval,
-        'the stand-in bow interval after Elapsed ' + state.aimedAt, interval + 5000);
-    }
-    const before = await run.committed(peer, row => !!actor(row, survivorId), 'survivor before the aimed arrow');
-    const ranged = actor(before.input, 'fixture.camp.ranged');
-    const distance = entry => Math.abs(entry.X - ranged.X);
-    const nearest = ranged && living(before.input).filter(entry => !entry.Id.startsWith('fixture.'))
-      .sort((a, b) => distance(a) - distance(b))[0];
-    if (!ranged || nearest?.Id !== survivorId) throw new Error('CAMP_PRECONDITION nearest survivor ' + survivorId);
-    if (defenseBetween(before.input, ranged.X, actor(before.input, survivorId).X)) {
-      throw new Error('CAMP_PRECONDITION a living defense between the stand-in and ' + survivorId);
-    }
-    const sequence = before.input.runAction?.sequence ?? 0;
-    await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged', Survivor: survivorId});
-    const receipt = await run.committed(peer, row => row.runAction?.kind === 'fixture-attack'
-      && row.runAction.sequence > sequence, 'fixture-attack receipt', before.drawFrame);
-    const status = receipt.input.runAction.status;
-    state.aimedAt = world(receipt.input).Elapsed;
-    (state.aimed ??= []).push({survivor: survivorId, status, Elapsed: state.aimedAt, frame: receipt.input.frame});
-    if (status === 'Accepted') return before;
-    if (status !== 'Cooldown') throw new Error('CAMP_PRECONDITION fixture-attack ' + status);
+  const previous = state.aimedAt;
+  if (previous !== undefined) {
+    await nearUntil(state, peer, row => world(row).Elapsed >= previous + interval,
+      'the stand-in bow interval after Elapsed ' + previous, interval + 5000);
   }
-  throw new Error('CAMP_PRECONDITION fixture-attack Cooldown after the bow interval');
+  const before = await run.committed(peer, row => !!actor(row, survivorId), 'survivor before the aimed arrow');
+  const ranged = actor(before.input, 'fixture.camp.ranged');
+  const distance = entry => Math.abs(entry.X - ranged.X);
+  const nearest = ranged && living(before.input).filter(entry => !entry.Id.startsWith('fixture.'))
+    .sort((a, b) => distance(a) - distance(b))[0];
+  if (!ranged || nearest?.Id !== survivorId) throw new Error('CAMP_PRECONDITION nearest survivor ' + survivorId);
+  if (defenseBetween(before.input, ranged.X, actor(before.input, survivorId).X)) {
+    throw new Error('CAMP_PRECONDITION a living defense between the stand-in and ' + survivorId);
+  }
+  const sequence = before.input.runAction?.sequence ?? 0;
+  await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged', Survivor: survivorId});
+  const receipt = await run.committed(peer, row => row.runAction?.kind === 'fixture-attack'
+    && row.runAction.sequence > sequence, 'fixture-attack receipt', before.drawFrame);
+  const status = receipt.input.runAction.status;
+  const elapsed = world(receipt.input).Elapsed;
+  (state.aimed ??= []).push({survivor: survivorId, status, Elapsed: elapsed, frame: receipt.input.frame});
+  if (status === 'Cooldown') {
+    throw new Error('CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed ' + elapsed + ' after the accepted one at '
+      + previous + ' and a ' + interval + ' ms wait');
+  }
+  if (status !== 'Accepted') throw new Error('CAMP_PRECONDITION fixture-attack ' + status);
+  state.aimedAt = elapsed;
+  return before;
+}
+
+// Every aimed request of the danger session was Accepted (repair-9 WR-01): a refusal recorded in `aimed` fails.
+function allAimedAccepted(aimed) {
+  const refused = (aimed ?? []).filter(entry => entry.status !== 'Accepted');
+  if (!aimed?.length || refused.length) {
+    throw new Error('CAMP_AIMED_REFUSED aimed requests not all Accepted: ' + JSON.stringify(refused));
+  }
+  return aimed;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1916,7 +1955,7 @@ async function dangerCase(state) {
   const reopened = await openCamp(state, peer);
   return run.finish(state, 'phase07.solo.danger', [peer], start, {recruit, events, interrupted, span,
     hurt: {before: aimed.input.hud.Health, after: hurt.hud?.Health}, dead: deadFrom, held: held.drawFrame,
-    reopened: reopened.input.campWindow, aimed: state.aimed, steps: state.steps},
+    reopened: reopened.input.campWindow, aimed: allAimedAccepted(state.aimed), steps: state.steps},
   [cueShot, damageShot, spectatorShot]);
 }
 
@@ -1966,7 +2005,7 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
     toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
     requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, rowInView, routeCooldownMs, routeSpaced,
-    bowIntervalMs, uiPlays,
+    bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,

@@ -1776,9 +1776,10 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
   const row = (id, top, drawn, focused = false) => placedAt(rows('Survivor_' + id), '', 40, top, 488, top + 64,
     {drawn, focused, interactive: true});
   const whole = top => ({left: 40, top, right: 488, bottom: top + 64});
-  const tab = focused => placedAt('CampWindow/CampPanels/CampTab_People', 'People', 780, 116, 880, 156, {focused});
+  const tab = focused => placedAt('CampWindow/CampPanels/CampTab_People', 'People', 780, 116, 880, 156,
+    {focused, interactive: true});
   const recruit = focused => placedAt('CampWindow/CampPanels/CampContent/RecruitButton', 'Recruit', 40, 168, 300,
-    200, {focused});
+    200, {focused, interactive: true});
   // The Run 3 shape: survivor-02 wholly drawn at 316, survivor-06 cut at 624, survivor-01 at 1 012-1 076, not drawn.
   const run3 = {drawFrame: 40, controls: [tab(true), recruit(false), row('survivor-02', 316, whole(316)),
     row('survivor-06', 588, {left: 40, top: 588, right: 488, bottom: 624}), row('survivor-01', 1012, null)]};
@@ -1835,6 +1836,31 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
     const {calls, select} = drive(unfocused, []);
     await assert.rejects(select('survivor-01'), /CAMP_PRECONDITION a focused camp control/);
     assert.deepEqual(calls, []);
+  });
+  // Repair-9 IN-01: the press limit is the number of focus stops in the draw, and a closed cycle fails at once.
+  await t.test('the Tab limit is the count of visible interactive controls', () => {
+    const {rosterTabLimit} = solo.helpers;
+    assert.equal(rosterTabLimit(run3), 5, 'People, Recruit and three rows');
+    const label = placedAt('CampWindow/CampPanels/CampContent/DetailName', 'Ada', 520, 168, 900, 204);
+    const hidden = {...row('survivor-07', 1076, null), visible: false};
+    assert.equal(rosterTabLimit({...run3, controls: [...run3.controls, label, hidden]}), 5, 'labels and hidden rows');
+    const full = Array.from({length: 100}, (unused, index) => row('survivor-' + index, 300 + index * 64, null));
+    assert.equal(rosterTabLimit({controls: [tab(true), recruit(false), ...full]}), 102, 'a roster at populationCap');
+  });
+  await t.test('a Tab that brings the focus back without the row fails', async () => {
+    const back = [{drawFrame: 41, controls: [tab(false), recruit(true), ...run3.controls.slice(2)]},
+      {drawFrame: 42, controls: [tab(true), recruit(false), ...run3.controls.slice(2)]}];
+    const {calls, select} = drive(run3, back);
+    await assert.rejects(select('survivor-01'),
+      /Survivor_survivor-01 not in the Tab cycle \(focus back on CampWindow\/CampPanels\/CampTab_People\)/);
+    assert.deepEqual(calls.filter(call => call === 'tap 9'), ['tap 9', 'tap 9']);
+  });
+  await t.test('the limit stops the walk after one press per focus stop', async () => {
+    const walk = Array.from({length: 5}, (unused, index) => ({drawFrame: 41 + index,
+      controls: [placedAt('Other/Stop' + index, '', 0, 0, 10, 10, {focused: true, interactive: true})]}));
+    const {calls, select} = drive(run3, walk);
+    await assert.rejects(select('survivor-01'), /never focused within 5 Tab presses/);
+    assert.equal(calls.filter(call => call === 'tap 9').length, 5);
   });
   await t.test('a focus move that does not move the focus is not accepted', async () => {
     const {calls, select} = drive(run3, [run3]);
@@ -1929,15 +1955,26 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
     assert.equal(state.aimedAt, 7567);
     assert.deepEqual(state.aimed.map(entry => entry.status), ['Accepted']);
   });
-  await t.test('a Cooldown receipt waits the interval again and asks once more', async () => {
-    const {calls, aim} = drive(['Cooldown', 'Accepted']);
-    await aim();
-    assert.deepEqual(calls, ['wait 7567', 'fixture-attack me', 'receipt Cooldown 100', 'wait 8767', 'fixture-attack me',
-      'receipt Accepted 100']);
+  // Repair-9 WR-01: after the full interval wait a Cooldown can only be a game cooldown defect; it is not retried.
+  await t.test('a Cooldown receipt after the interval wait fails without a second request', async () => {
+    const {calls, state, aim} = drive(['Cooldown', 'Accepted']);
+    await assert.rejects(aim(),
+      /CAMP_BOW_COOLDOWN fixture-attack refused at Elapsed 7567 after the accepted one at 6367/);
+    assert.deepEqual(calls, ['wait 7567', 'fixture-attack me', 'receipt Cooldown 100']);
+    assert.equal(state.aimedAt, 6367, 'a refused request does not move the interval');
+    assert.deepEqual(state.aimed.map(entry => entry.status), ['Cooldown']);
   });
-  await t.test('a second Cooldown or another status fails', async () => {
-    await assert.rejects(drive(['Cooldown', 'Cooldown']).aim(), /CAMP_PRECONDITION fixture-attack Cooldown after/);
+  await t.test('another refusal fails', async () => {
     await assert.rejects(drive(['Blocked']).aim(), /CAMP_PRECONDITION fixture-attack Blocked/);
+  });
+  await t.test('the danger record requires every aimed request Accepted', () => {
+    const {allAimedAccepted} = solo.helpers;
+    const accepted = [{status: 'Accepted', Elapsed: 6367}, {status: 'Accepted', Elapsed: 7567}];
+    assert.equal(allAimedAccepted(accepted), accepted);
+    assert.throws(() => allAimedAccepted([...accepted, {status: 'Cooldown', Elapsed: 8000}]),
+      /CAMP_AIMED_REFUSED .*Cooldown/);
+    assert.throws(() => allAimedAccepted([]), /CAMP_AIMED_REFUSED/);
+    assert.throws(() => allAimedAccepted(undefined), /CAMP_AIMED_REFUSED/);
   });
 });
 
@@ -1981,12 +2018,23 @@ test('QuickWithdraw_PendingRequest_NotDeniedAndNotPressed', async t => {
   await t.test('the pending feedback of the Run 3 draws holds the press back', () => {
     const moving = 'Moving item…';
     assert.equal(requestPending({controls: [feedback('NearbyFeedback', moving)]}), true, 'Run 3 draws 903-909');
-    assert.equal(requestPending({controls: [feedback('@Label@646', 'Opening inventory…')]}), true,
-      'Run 3 draw 898');
+    assert.equal(requestPending({controls: [feedback('NearbyFeedback', 'Opening inventory…')]}), true, 'a select');
+    assert.equal(requestPending({controls: [feedback('NearbyFeedback', 'Opening stash page…')]}), true, 'a browse');
+    assert.equal(requestPending({controls: [feedback('@Label@412', moving)]}), true, 'the workspace feedback label');
+    assert.equal(requestPending({controls: [feedback('@Label@412', 'Consuming food…')]}), true);
     assert.equal(requestPending({controls: [feedback('NearbyFeedback', '')]}), false, 'Run 3 draw 910');
     assert.equal(requestPending({controls: [feedback('CarriedStorage/Rows/@Label@685', 'Opening inventory…')]}),
       false, 'a container label, not the request feedback');
     assert.equal(requestPending({controls: [{...feedback('NearbyFeedback', moving), visible: false}]}), false);
+  });
+  // Repair-9 IN-02: Run 3 guest-1 draw 898's `@Label@646` (x 824-1238, the nearby column) was the nearby selector's
+  // placeholder, not a request; select and browse texts never reach the workspace feedback label.
+  await t.test('the nearby-selector placeholder is not a pending request', () => {
+    const placeholder = placedAt('InventoryWorkspace/InventoryPanels/@Label@646', 'Opening inventory…', 824, 207,
+      1238, 634);
+    assert.equal(requestPending({controls: [placeholder]}), false, 'Run 3 draw 898');
+    assert.equal(requestPending({controls: [{...placeholder, text: 'Opening stash page…'}]}), false);
+    assert.equal(requestPending({controls: [placeholder, feedback('NearbyFeedback', 'Moving item…')]}), true);
   });
 });
 
