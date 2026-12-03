@@ -1826,12 +1826,56 @@ test('Tracer_GuestMovement_JudgedFromHoldStart', t => {
   write(host, [row(5, -4544), row(7, -4200)]);
   write(guest, [row(5, -4544), row(7, -4200)]);
   assert.equal(network.coherent([host, guest], context, -4544).guest.snapshot.Revision, 7);
+  // repair1R-IN-04: the 300-subunit margin's edges and a westward hold.
+  for (const [delta, expected, label] of [[300, null, 'exactly 300 is no movement'], [301, 9, '301 is movement'],
+    [-400, null, 'a westward hold is no eastward movement']]) {
+    write(host, [row(9, -4544 + delta)]);
+    write(guest, [row(9, -4544 + delta)]);
+    assert.equal(network.coherent([host, guest], context, -4544)?.guest.snapshot.Revision ?? null, expected, label);
+  }
   write(guest, [row(7, -4200)]);
   write(host, [row(7, -4100)]);
   assert.equal(network.coherent([host, guest], context, -4544), null, 'peers disagreeing at a revision');
   write(host, [row(8, -7600)]);
   write(guest, [row(8, -7600)]);
   assert.equal(network.coherent([host, guest], context).guest.snapshot.Revision, 8, 'the Phase 6 lane default');
+});
+
+// repair1R-IN-02, IN-03: both baselines come from the guest's ready snapshot, and a missing actor is a diagnostic.
+test('Tracer_HoldStart_BothPeersRelative_MissingActorCoded', () => {
+  const ready = {snapshot: {Participants: [{Actor: {PlayerId: 'host-profile', PositionSubunits: -6200}},
+    {Actor: {PlayerId: 'guest-profile', PositionSubunits: -4544}}]}};
+  assert.deepEqual(network.holdStart(ready, 'guest-profile', 'host-profile'), {from: -4544, hostFrom: -6200},
+    'a host spawn off the Phase 6 -8000 lane is its own baseline');
+  assert.throws(() => network.holdStart(ready, 'other-profile', 'host-profile'), /^Error: GUEST_ACTOR_REQUIRED$/);
+  assert.throws(() => network.holdStart(ready, 'guest-profile', 'other-profile'), /^Error: HOST_ACTOR_REQUIRED$/);
+  assert.throws(() => network.holdStart({}, 'guest-profile', 'host-profile'), /^Error: GUEST_ACTOR_REQUIRED$/);
+});
+
+// D-33: the idle window starts at the first full frame after Host ready; that frame's cost is evidence, and a stall
+// anywhere after it still fails.
+test('IdlePoll_WindowFromFirstFullFrame_LaterStallFails', () => {
+  const rows = (gaps, readyAt = 3) => {
+    let now = 1000;
+    return [8, 8, 8, ...gaps].map((gap, index) => ({frame: index + 1, nowMilliseconds: (now += gap), ready: index >= readyAt - 1}));
+  };
+  const steady = Array.from({length: 120}, () => 20);
+  const hitch = rows([320, ...steady]);
+  const window = network.idleWindow(hitch);
+  assert.equal(window.firstFrameMilliseconds, 320, 'the first-frame hitch is recorded');
+  assert.equal(window.readyFrame, 3);
+  assert.equal(window.firstFrame, 4);
+  assert.equal(window.maximumUpdateGapMilliseconds, 20, 'the hitch is outside the judged gaps');
+  assert.equal(window.frames, 121);
+  assert.equal(network.idleWindow(rows([320, ...steady.slice(0, 50)])), null, 'under 2 s is still waiting');
+  assert.equal(network.idleWindow(rows(steady, 200)), null, 'no ready frame yet');
+  assert.throws(() => network.idleWindow(rows([320, 251, ...steady])), /^Error: IDLE_POLL_STALLED_UPDATES$/,
+    'a stall on the frame after the first full frame');
+  assert.throws(() => network.idleWindow(rows([20, ...steady.slice(0, 60), 251, ...steady.slice(0, 60)])),
+    /^Error: IDLE_POLL_STALLED_UPDATES$/, 'a stall mid-window');
+  assert.equal(network.idleWindow(rows([20, 250, ...steady])).maximumUpdateGapMilliseconds, 250, '250 ms is the limit');
+  assert.throws(() => network.idleWindow(rows([20, ...Array.from({length: 20}, () => 110)])),
+    /^Error: IDLE_POLL_STALLED_UPDATES$/, 'fewer than 60 frames over 2 s');
 });
 
 // 07-29 1E-IN-08: copy() truncates hundredths from the received number's own decimal spelling, as
