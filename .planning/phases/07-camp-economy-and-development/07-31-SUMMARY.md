@@ -384,6 +384,18 @@ The repair-9 review (lane R, `issues_found`: one P2, three P3) is merged into 07
 
 - Next: the repair-10 review of 5c00451..HEAD (request `.local/temp/phase07-review/repair-10/request.json`), then the focused attempt against Run 1's report and the fresh full `--phase-end`.
 
+## Phase-end Task 2 (2026-12-03): repair-10 follow-up, awaiting the repair-11 review
+
+The repair-10 review (lane R, `issues_found`: one P3) accepted all four repair-9 findings and is merged into 07-REVIEW.md with dispositions. Its one finding is fixed in the solo driver; no game, content or binding input changed, and no game window, rendered, LAN or phase-end run was made.
+
+| Commit | Subject | Findings | Test (phase07-drivers) |
+| --- | --- | --- | --- |
+| 98d459a | fix: the first aimed request's Cooldown says it was the first | repair10R-IN-01 | AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus |
+
+- `CAMP_BOW_COOLDOWN` on the session's first aimed request (no earlier acceptance, sent without a wait) now says so; after a wait it still names the accepted Elapsed and the interval. A refusal still fails and is not retried.
+- Checks at 98d459a: the three `--check` modes PASS, no rebinding; `node --test` phase07-drivers 251/251, phase06-drivers 164/164, game-tests 56/56, lan-checks 20/20.
+- Next: the repair-11 review of f01e304..HEAD (request `.local/temp/phase07-review/repair-11/request.json`), then the focused attempt against Run 1's report and the fresh full `--phase-end`.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
