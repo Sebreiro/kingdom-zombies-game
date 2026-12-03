@@ -310,6 +310,12 @@ Creator decisions D-35 (F43) and D-36 (F38: a driver artifact, option B) are in 
 - `warnedOpen` (window case) still far-steps with `stepTo`; it judges no survivor movement, so D-36 does not apply there.
 - Next: the repair-7 review of e4587e8..HEAD (request `.local/temp/phase07-review/repair-7/request.json`), then the focused attempt against Run 1's report and the fresh full `--phase-end`.
 
+### Repair-7 review and fixes
+
+- Repair-7 (lane R, e4587e8..ff64c4f) accepts repair6R-CR-01, WR-01, IN-01 and IN-02 and D-36; it raises two P3 infos, both fixed with comments and documentation only: 2917689 (repair7R-IN-01, the hunter's measured 7 s exit and the extrapolated 32 s return), c350a95 (repair7R-IN-02, the `winnerIndexOf` comment).
+- Checks at c350a95: the three `--check` modes PASS unchanged (no rebinding); phase07-drivers 216/216, phase06-drivers 164/164, runner 19/19.
+- Next: the repair-8 review of ff64c4f..HEAD (request `.local/temp/phase07-review/repair-8/request.json`), then the focused attempt against Run 1's report and the fresh full `--phase-end`.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)

@@ -2923,7 +2923,7 @@ All runs used a scratch copy outside the repository:
 
 ## 07-31 repair round 6 review
 
-**Status: reviewed (2026-12-03), `issues_found`; every finding is fixed and awaits adjudication in repair-7 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair round 2 delta (Run 2 driver repairs F33–F37, F39–F42 and D-35 for F43) as `git diff 800bbc2 e4587e8` over 7 paths at deep depth. It found one P2 (repair6R-CR-01), one P3 warning (repair6R-WR-01) and two P3 infos (repair6R-IN-01, repair6R-IN-02), disposed below. The front matter binding (`revision` 800bbc2) is unchanged: this entry is the review of the delta 800bbc2..e4587e8, and the fix delta e4587e8..HEAD goes to the repair-7 round named below.
+**Status: reviewed (2026-12-03), `issues_found`; every disposition was accepted in repair-7 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair round 2 delta (Run 2 driver repairs F33–F37, F39–F42 and D-35 for F43) as `git diff 800bbc2 e4587e8` over 7 paths at deep depth. It found one P2 (repair6R-CR-01), one P3 warning (repair6R-WR-01) and two P3 infos (repair6R-IN-01, repair6R-IN-02), disposed below. The front matter binding (`revision` 800bbc2) is unchanged: this entry is the review of the delta 800bbc2..e4587e8, and the fix delta e4587e8..HEAD goes to the repair-7 round named below.
 
 ### Repair round 6, lane R (7 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
 
@@ -3075,10 +3075,10 @@ There is no current failure: Run 2 reached stage 61 of 72 in about 19 min. **Fix
 
 | ID | P | Disposition | Files | Commit | Test | Accepted in round |
 | --- | --- | --- | --- | --- | --- | --- |
-| repair6R-CR-01 | P2 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | efd748b | `RepairWalking_OpenUnworkedRepair_Only` (phase07-drivers): the Run 2 shape (Order Repair, Workers 0, three Repairing survivors walking) holds; Workers 3 (frame 6409) or 1, no open repair or no such site does not. `repairWalking` judges only `Order === 'Repair'` and `!(Workers > 0)`. Following the reviewer's second point, `structureAttack` takes an optional guard judged again on the row its clear-line wait settles on; the repairs case passes `repairWalking` as that guard, and the test proves that no arrow is fired once workers arrived during the wait | pending (repair-7) |
-| repair6R-WR-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-lan.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 2a182fb | `SelectMax_AtStock_NotClicked`: `stockDisabled` requires `QuantityIncrease` and `QuantityMax` visible with `disabled === true` (07-UI-SPEC:260; the game's `Quote.Stepper` enabled rule is `Quantity < Stock`); an enabled + or Max, hidden or missing controls, or a quantity below the stock fail. `selectMax` waits on such a draw in both branches (already clamped and clicked), and the sales case records each as `maxDisabled` | pending (repair-7) |
-| repair6R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md | e56dfe2 | Documentation: row 2 says only a peer below the stock activates Max and adds the disabled-at-stock observation; row 3 names the nearest site in reach (07-24-PLAN UA-6, `left.tower.1` at the wall's stand). Row 7 (night) also follows D-36 | pending (repair-7) |
-| repair6R-IN-02 | P3 | Fixed | src/godot-game/tools/game-tests/suites.cjs, src/godot-game/tools/game-tests/runner.test.cjs, src/godot-game/tools/gameplay-checks/check.cjs, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md | 43c2e81 | `ChildLimit_GameplayChecks_CoversSelectedCaseDeadlines` (game-tests runner tests): the gameplay-checks child limit is derived as the sum of the selected cases' own deadlines (staged `setupMs + overallMs`, plain C# 180 000 ms command limit, rendered 0) plus a 5 min start margin, never below 70 min. The full headless batch is 7 236 000 ms (> core.permissions' 5 856 000); batches without core.permissions, the rendered batch and other adapters keep their base. Noted under D-35 | pending (repair-7) |
+| repair6R-CR-01 | P2 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | efd748b | `RepairWalking_OpenUnworkedRepair_Only` (phase07-drivers): the Run 2 shape (Order Repair, Workers 0, three Repairing survivors walking) holds; Workers 3 (frame 6409) or 1, no open repair or no such site does not. `repairWalking` judges only `Order === 'Repair'` and `!(Workers > 0)`. Following the reviewer's second point, `structureAttack` takes an optional guard judged again on the row its clear-line wait settles on; the repairs case passes `repairWalking` as that guard, and the test proves that no arrow is fired once workers arrived during the wait | repair-7 |
+| repair6R-WR-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-lan.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 2a182fb | `SelectMax_AtStock_NotClicked`: `stockDisabled` requires `QuantityIncrease` and `QuantityMax` visible with `disabled === true` (07-UI-SPEC:260; the game's `Quote.Stepper` enabled rule is `Quantity < Stock`); an enabled + or Max, hidden or missing controls, or a quantity below the stock fail. `selectMax` waits on such a draw in both branches (already clamped and clicked), and the sales case records each as `maxDisabled` | repair-7 |
+| repair6R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md | e56dfe2 | Documentation: row 2 says only a peer below the stock activates Max and adds the disabled-at-stock observation; row 3 names the nearest site in reach (07-24-PLAN UA-6, `left.tower.1` at the wall's stand). Row 7 (night) also follows D-36 | repair-7 |
+| repair6R-IN-02 | P3 | Fixed | src/godot-game/tools/game-tests/suites.cjs, src/godot-game/tools/game-tests/runner.test.cjs, src/godot-game/tools/gameplay-checks/check.cjs, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md | 43c2e81 | `ChildLimit_GameplayChecks_CoversSelectedCaseDeadlines` (game-tests runner tests): the gameplay-checks child limit is derived as the sum of the selected cases' own deadlines (staged `setupMs + overallMs`, plain C# 180 000 ms command limit, rendered 0) plus a 5 min start margin, never below 70 min. The full headless batch is 7 236 000 ms (> core.permissions' 5 856 000); batches without core.permissions, the rendered batch and other adapters keep their base. Noted under D-35 | repair-7 |
 
 Notes on the dispositions:
 
@@ -3092,3 +3092,192 @@ Notes on the dispositions:
 - Checks at e56dfe2: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6 (repositorySha256 4310478091d6, unchanged); `current-replay --check` PASS (f03bd65e70d3); `asset-bindings --check` PASS modules=423 valid=180; `game-tests/check.cjs --case basic.strict-build,basic.pure` 5250c45c-6de6-4aac-97ac-4452df1e204c PASS 2/2; gameplay-checks headless batch `889ea49d-007f-4cdb-bd54-564e900a35e0`: child PASS 7/7 incl. all 72 `core.permissions` stages, parent `Source changed during execution` (docs edited during the run, not credited); clean rerun `7dc1a2da-083e-423a-8ba5-1b8437212aec` at 5ea6d7f PASS 7/7; `node --test` phase07-drivers 216/216, phase06-drivers 164/164, bindings 21/21, game-tests catalog 34/34, runner 19/19, basic 3/3, lan-checks 20/20. No game window, rendered, LAN or phase-end run.
 - Awaiting adjudication (lane R): repair6R-CR-01, repair6R-WR-01, repair6R-IN-01, repair6R-IN-02.
 - Request file: .local/temp/phase07-review/repair-7/request.json (ignored), revision = the commit that records this request.
+
+## 07-31 repair round 7 review
+
+**Status: reviewed (2026-12-03), `issues_found`; both findings are fixed and await adjudication in repair-8 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the repair-6 fix delta and the D-36 driver as `git diff e4587e8 ff64c4f` over 6 paths at deep depth. It accepts repair6R-CR-01, repair6R-WR-01, repair6R-IN-01 and repair6R-IN-02 and judges D-36 a real driver fix. Its status is `issues_found` with two P3 infos (repair7R-IN-01, repair7R-IN-02), disposed below. The front matter binding (`revision` 800bbc2) is unchanged: this entry is the review of the delta e4587e8..ff64c4f, and the fix delta ff64c4f..HEAD goes to the repair-8 round named below.
+
+### Repair round 7, lane R (6 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-7/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-7
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-03
+depth: deep
+revision: ff64c4f97b6d5e76ede27f436158eb7a9e8c3436
+base_revision: e4587e873f24d905e271056b3be054da88a11965
+files_reviewed: 6
+files_reviewed_list:
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tests/scenarios/phase07-lan.cjs
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+  - src/godot-game/tools/game-tests/runner.test.cjs
+  - src/godot-game/tools/game-tests/suites.cjs
+  - src/godot-game/tools/gameplay-checks/check.cjs
+findings:
+  critical: 0
+  warning: 0
+  info: 2
+  total: 2
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 7, lane R: repair-6 fixes and D-36
+
+**Scope.** This review covers the 6 lane-R paths of `.local/temp/phase07-review/repair-7/request.json`, as `git diff e4587e8 ff64c4f` over those paths. The commits are efd748b (CR-01), 2a182fb (WR-01), cb5c409 (D-36/F38), 43c2e81 (IN-02) and e56dfe2 (IN-01, 07-SCENARIOS). I also read the D-35 and D-36 text in 07-CONTEXT.md, the repair-round-2 section of 07-RENDERED-EVIDENCE.md, `.local/temp/f38/f38-out.txt`, and the game source each driver change depends on. I streamed Run 2's frames (`fd657230…/solo/frames.ndjson`) read-only. HEAD is ff64c4f, and the tree was clean at the start and at the end.
+
+## Summary
+
+All four repair-6 findings are fixed by real driver or limit changes. None of them loosens a game assertion. The night-case rework (D-36) is sound, and it still proves the hunter is exterior at nightfall. The two remaining items are documentation-grade (P3).
+
+| Item | Verdict |
+| --- | --- |
+| repair6R-CR-01 | **Fixed.** See below. |
+| repair6R-WR-01 | **Fixed.** See below. |
+| D-36 / F38 | **Real driver fix, not a hidden game bug.** See below. |
+| repair6R-IN-02 | **Fixed.** See below. |
+| repair6R-IN-01 | **Fixed.** Row 2 describes the F41 skip and `maxDisabled`. Row 3 describes the nearest-site hint and cites UA-6 and F42, matching `guestSiteHint` (lan.cjs:51-58). Row 7 matches `nightCase` step for step. |
+
+### repair6R-CR-01: fixed
+
+In Run 2:
+
+| Frame | Elapsed | `Order` | `Workers` | Repairing survivors |
+| --- | --- | --- | --- | --- |
+| 6389 | — | null | 0 | — |
+| 6390 | 34 429 | Repair | 0 | 3, at X 1 537 |
+| 6390–6408 | — | Repair | 0 | walking to X 23 530 |
+| 6409 | 41 776 | Repair | 3 | arrived |
+
+- The order and the money charge (180→170) commit in the same frame (6390). So the check right after `order()` sees `Order` set and holds.
+- `repairWalking` (solo.cjs:1419) is true on frames 6390–6408.
+- It is false at 6409 (workers arrived) and false while `Order` is null (6389). The tests cover all three cases (drivers.test:27-36).
+- **Guard after the clear-line wait.** `structureAttack` re-judges the guard on `before`, the row the clear-line wait settles on (solo.cjs:896). It does so before the fixture request, so no arrow is fired once workers have arrived. The test at drivers.test:37-58 proves this.
+- **The clear-line wait cannot stall here.** The stand-in is at X 40 000 and the wall at X 25 000 (Run 2 frame 6388). The workers come from the west, so `clearShot` holds throughout their walk.
+- **Margin.** The arrow's flight is about 0.6 s (15 u at 25 u/s, combat.json). The workers need about 7.3 s of game time to arrive. No race is left in practice.
+
+### repair6R-WR-01: fixed
+
+- **It cannot pass unless both controls are disabled.** `stockDisabled` (lan.cjs:194-195) requires both `QuantityIncrease` and `QuantityMax` to be present, `visible`, and `disabled === true`.
+- **The `disabled` flag is real.** `disabled` is `control is BaseButton { Disabled: true }` (FoundationDrawObserver.cs:263).
+- **It matches the game rule.** The game sets both buttons' `Enabled` to `any && Quantity < line.Stock` (FoundationCampQuote.cs:280-284).
+- **Both branches judge it**, through `run.after`, with `before.drawFrame - 1` as the minimum frame. A stale draw below the stock cannot satisfy `atMax`. The stub test rejects Max enabled, + enabled, hidden controls, a missing +, and below-stock draws.
+- `maxDisabled` records each draw.
+
+### D-36 / F38: real driver fix, not a hidden game bug
+
+**Why far steps at rest are safe:**
+- Wildlife moves only away from a camp character within danger distance (RunCampResources.Wildlife.cs:160-216).
+- Hunger is off (`food-wildlife.json` `"hunger": false`).
+- Run 2 frames 7438–7446 show every unassigned survivor Idle, at the main building, with Movement idle, up to E 378 935. They leave that state only to haul once a carcass exists.
+- So nothing moves during the pre-job far steps.
+
+**The hunter still hunts late in the day.** Hunting is blocked only by `_context.Night`, which is the clock's `Night` (RunCampDuty.Hunt.cs:239, RunCampPolicy.cs:32). The night warning does not block it.
+
+**Resting detection.** It uses Activity Idle, `AtMainBuilding === true` and actor Movement `'idle'`, and it excludes the controlled player through `ControllerSlot`. A misdetection would be conservative: the case fails closed with `CAMP_WAIT` or `STEP_BOUNDS` and never steps far.
+
+**The AC-09 proof is unchanged and still strict:**
+- The edge must be before nightfall (new check, solo.cjs:1666-1668).
+- The hunter must be more than 12 u from main and in view.
+- There must be one InterruptedNightfall for the hunter, which must be Retreating with Reason Nightfall.
+
+**Timing against Run 2:**
+
+| Event | Time after the job commit (E 2 911) |
+| --- | --- |
+| Hunter beyond 12 u | 7.1 s (E 10 012) |
+| Player arrives at main + 40 u | about 14.5 s |
+| Kill | 15.5 s (E 18 452) |
+| Estimated return inside the refuge | about 32 s |
+
+With nightfall 20–25 s after the job, the kill wait keeps a margin of 3.5–8.5 s. At the edge the hunter is still out near the carcass (X ≈ 36–46 u, in view).
+
+### repair6R-IN-02: fixed
+
+- The gameplay-checks child runs its cases serially (check.cjs:105-109), so the sum of the per-case deadlines is the correct worst case.
+- The derived limits are pinned by the test:
+
+  | Batch | Limit |
+  | --- | --- |
+  | Full headless | 60 000 + 5 796 000 + 6 × 180 000 + 300 000 = 7 236 000 ms (120.6 min) |
+  | `core.permissions` alone | 102.6 min |
+  | Headless without `core.permissions` | 70 min |
+  | Rendered | 70 min |
+  | Other adapters | their base limits |
+
+- `childLimit` is the only consumer of `limits`, so no other budget contradicts it.
+- The D-35 sub-note records the relationship.
+
+## Info
+
+### repair7R-IN-01 (P3): the night-lead rationale states an unobserved Run 2 fact and contradicts itself
+
+**File:** `src/godot-game/tests/scenarios/phase07-solo.cjs:1614-1616` and `:1634`. Also `.planning/phases/07-camp-economy-and-development/07-CONTEXT.md:111` (D-36) and `07-RENDERED-EVIDENCE.md:443`.
+
+**Defect.** The sources disagree:
+
+| Source | Hunter leaves the refuge distance | Hunter is back inside |
+| --- | --- | --- |
+| solo.cjs:1614-1616 and RENDERED-EVIDENCE:443 | about 7 s after the job | about 32 s after it ("in Run 2") |
+| solo.cjs:1634 and D-36 | about 10 s | 33 s |
+
+The frames settle the first column. The hunter crosses X 12 000 at E 10 012, 7.1 s after the job committed at E 2 911. The second column was never observed in Run 2. The far step at frame 7443 (E 18 552 → 198 816) carried the hunter away first. The 32 s figure is an extrapolation: a 3 u/s walk to the carcass at X 47 071 and back to 12 u.
+
+**Failure scenario.** No runtime failure: the 20–25 s lead has margin either way. However, `NightLead.max < 32_000`, the test assertion that the bound is "inside the trip", rests on a figure presented as measured. A later recalibration could trust it wrongly.
+
+**Fix.** Make the four places say "about 7 s (Run 2 frames, E 10 012)" and "about 32 s (extrapolated from the 3 u/s walk; not observed in Run 2)".
+
+### repair7R-IN-02 (P3): the `winnerIndexOf` comment is detached from its function
+
+**File:** `src/godot-game/tests/scenarios/phase07-lan.cjs:46-51`
+
+**Defect.** The comment "Finds the one accepted click of a contest, or fails with CAMP_CONTEST…" now sits directly above the `guestSiteHint` comment and function, 14 lines away from `winnerIndexOf` (line 60). It was introduced by 6cd6d3b in the repair-6 range, which inserted `guestSiteHint` between the comment and its function. The repair-6 review missed it.
+
+**Failure scenario.** A reader takes `guestSiteHint`'s contract from the wrong comment. There is no runtime effect.
+
+**Fix.** Move lines 46-47 down to directly above `function winnerIndexOf`.
+
+## Checks actually run
+
+- `ac08-bindings --check` → `PASS ac08-bindings ff64c4f97b6d rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4310478091d6…`
+- `current-replay --check` → `PASS … 57 historical, 25 changed, 40 added; sourceInputsSha256 f03bd65e70d3…`
+- `asset-bindings --check` → `PASS asset-bindings modules=423 valid=180`
+- `node --test phase07-drivers.test.cjs` → 216/216.
+- `node --test runner.test.cjs` → 19/19, including `ChildLimit_GameplayChecks_CoversSelectedCaseDeadlines`.
+- Run 2 frames.ndjson, streamed read-only with scratch scripts:
+  - the repair timeline, frames 6302–6412;
+  - money and order alignment, frames 6386–6393;
+  - the night-case hunter, player and people timeline, frames 6627–7450.
+
+## Evidence limits
+
+- I made no game window, rendered, LAN or phase-end run.
+- I did not rerun the 120-minute headless gameplay-checks batch.
+- Mutation probes were by inspection of the test stubs, not executed on mutated copies.
+- No tracked file was edited. Scratch scripts are in the session scratchpad.
+- Human qualitative components stay Pending. No merge is authorized.
+
+### Repair round 7 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 2, total 2, matching its `repair7R-IN-01` and `repair7R-IN-02` headings. The body above is verbatim.
+- Reviewed revision ff64c4f97b6d5e76ede27f436158eb7a9e8c3436, base e4587e873f24d905e271056b3be054da88a11965, 6 files.
+- Adjudication copied into the repair round 6 table: repair6R-CR-01, repair6R-WR-01, repair6R-IN-01 and repair6R-IN-02 read "Accepted in round" repair-7.
+- Both findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) with comment and documentation edits only; no behaviour changes. A fresh round (repair-8) adjudicates them; the executor writes no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair7R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md | 2917689 | Documentation: every statement uses the value the driver relies on, the measured exit about 7 s after the job (Run 2 frames, Elapsed 10 012), as the reviewer measured; the 10–33 s range in D-36 and the nightCase comment is gone. The return inside the refuge about 32 s after the job is marked extrapolated from the 3 u/s walk and not observed, in the NightLead comment, the nightCase comment, D-36, the F38 note and the drivers test name and message (`NightLead.max < 32_000` is unchanged). phase07-drivers 216/216 | pending (repair-8) |
+| repair7R-IN-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-lan.cjs | c350a95 | Documentation: the CAMP_CONTEST comment moves from above `guestSiteHint` to directly above `function winnerIndexOf` | pending (repair-8) |
+
+### Repair round 8 request
+
+- Previous revision: ff64c4f97b6d5e76ede27f436158eb7a9e8c3436 (repair-7). Scope: the paths changed in ff64c4f..HEAD without .planning/ paths, 3 paths, one lane R (src/godot-game/tests/scenarios/phase07-drivers.test.cjs, src/godot-game/tests/scenarios/phase07-lan.cjs, src/godot-game/tests/scenarios/phase07-solo.cjs).
+- Fixes: 2917689 (repair7R-IN-01), c350a95 (repair7R-IN-02). No rebinding needed.
+- Checks at c350a95: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6 (repositorySha256 4310478091d6, unchanged); `current-replay --check` PASS (f03bd65e70d3); `asset-bindings --check` PASS modules=423 valid=180; `node --test` phase07-drivers 216/216, phase06-drivers 164/164, runner 19/19. No game window, rendered, LAN or phase-end run.
+- Awaiting adjudication (lane R): repair7R-IN-01, repair7R-IN-02.
+- Request file: .local/temp/phase07-review/repair-8/request.json (ignored), revision = the commit that records this request.
