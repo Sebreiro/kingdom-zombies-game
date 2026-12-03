@@ -605,6 +605,8 @@ public sealed class RunnerContractTests
                 + "const perm=require('./src/godot-game/tools/gameplay-checks/required-cases.json')"
                 + ".cases.find(r=>r.id==='core.permissions');"
                 + "a.equal(c.callerPlan(perm,root,rep).childMs,45000);"
+                + "a.throws(()=>c.callerPlan(find('R-50.positive'),root,{...rep,keys:[]}),"
+                + "e=>e.diagnostic==='CALLER_PLAN');"
                 + "const neg=find('rules.godot-companion-negative');"
                 + "a.equal(c.callerPlan(neg,root).childMs,75000);"
                 + "a.equal(neg.callerStages.overallMs,180000+neg.callerStages.stages.length*78000);"
