@@ -379,6 +379,11 @@ public sealed partial class FoundationRoot : Control
         }
     }
 
+    /// <summary>
+    /// Projects the world, the panels and the HUD. The world cue overlay follows the appearance projection (UIC-11),
+    /// then the committed work sounds and the camp window's interface requests play through the one camp player
+    /// (A-15). Bars and markers need the local living survivor; interruption cues also show to spectators.
+    /// </summary>
     private void ShowWorld()
     {
         _gateway.RequireThread();
@@ -427,7 +432,11 @@ public sealed partial class FoundationRoot : Control
         GetNode<Control>(path: "Browser").Visible = false;
         FoundationHud.Project(root: this, snapshot: snapshot, bindingId: _coordinator.BindingId,
                 hosting: _runtime.Hosting, waitingForHost: _coordinator.WaitingForHost, gateway: _gateway);
-        ObserveCamp(readback: readback, world: world, control: control, viewportWidth: GetViewportRect().Size.X);
+        string? local = _spectator.State.CanDrive ? control?.survivorId : null;
+        _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,
+                viewportWidth: GetViewportRect().Size.X);
+        _campAudio.ObserveWork(readback: readback, local: local, parent: this);
+        _campAudio.Interface(keys: _camp.Sounds.Take(), parent: this);
         _hud.Observe(readback: readback, coordinator: _coordinator, browsing: WorkspaceInput?.CapturesWorld == true,
                 now: _runtime.NowMilliseconds, visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
         _campAudio.Observe(readback: readback, parent: this);
@@ -435,21 +444,6 @@ public sealed partial class FoundationRoot : Control
         hint.Text = _coordinator.WorldHint(instructions: hint.Text, reach: _camp.ReachHint);
         hint.Visible = _spectator.State.CanDrive && WorkspaceInput?.CapturesWorld != true;
         _coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
-    }
-
-    /// <summary>
-    /// Observes the world cue overlay after the appearance projection (UIC-11), then the committed work sounds and
-    /// the camp window's interface requests through the one camp player (A-15). Bars and markers need the local
-    /// living survivor; interruption cues also show to spectators.
-    /// </summary>
-    private void ObserveCamp(FoundationRunReadback? readback, Node2D world,
-            (string survivorId, long generation, long deathGeneration)? control, double viewportWidth)
-    {
-        string? local = _spectator.State.CanDrive ? control?.survivorId : null;
-        _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,
-                viewportWidth: viewportWidth);
-        _campAudio.ObserveWork(readback: readback, local: local, parent: this);
-        _campAudio.Interface(keys: _camp.Sounds.Take(), parent: this);
     }
 
     private void PollKeys()
