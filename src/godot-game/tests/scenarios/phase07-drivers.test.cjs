@@ -1335,6 +1335,203 @@ test('LanPurchase_GuestWalksToMainBeforeHint', async () => {
   assert.deepEqual(calls, ['focus guest-1', 'toMain guest-1', 'after guest-1 49', 'focus guest-1']);
 });
 
+// 07-31 Run 2 F37: a click on the already active tab is no transition, so selectTab judges no click there.
+test('SelectTab_ActiveTab_NotClickedAgain', async t => {
+  const calls = [], stop = new Error('stop after the click');
+  const draw = tab => ({drawFrame: 20, input: {frame: 7, campWindow: {Open: true, Tab: tab, Pending: false}}});
+  const load = shown => loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered, last: () => shown,
+    choose: async (state, peer, selector) => {
+      calls.push('choose ' + ['Main', 'People'].find(tab => selector({path: 'CampWindow/CampPanels/CampTab_' + tab})));
+      return 21;
+    },
+    committed: async (peer, predicate, label, minimum) => {
+      calls.push('committed ' + label + ' ' + minimum);
+      if (label.endsWith('already active')) {
+        assert.equal(predicate(shown.input), true);
+        return shown;
+      }
+      assert.equal(predicate(draw('Main').input), true);
+      assert.equal(predicate(draw('People').input), false);
+      throw stop;
+    }}});
+  await t.test('the active, settled Main tab resolves on its current draw with no click', async () => {
+    calls.length = 0;
+    const shown = draw('Main');
+    assert.equal(await load(shown).helpers.selectTab({}, {role: 'solo'}, 'Main'), shown);
+    assert.deepEqual(calls, ['committed camp tab Main already active 19']);
+  });
+  await t.test('another tab is clicked once and waits for its committed view', async () => {
+    calls.length = 0;
+    await assert.rejects(load(draw('People')).helpers.selectTab({}, {role: 'solo'}, 'Main'), error => error === stop);
+    assert.deepEqual(calls, ['choose Main', 'committed camp tab Main 21']);
+  });
+  await t.test('a pending or closed Main tab is clicked again', async () => {
+    for (const campWindow of [{Open: true, Tab: 'Main', Pending: true}, {Open: false, Tab: 'Main', Pending: false}]) {
+      calls.length = 0;
+      const shown = {drawFrame: 20, input: {frame: 7, campWindow}};
+      await assert.rejects(load(shown).helpers.selectTab({}, {role: 'solo'}, 'Main'), error => error === stop);
+      assert.equal(calls[0], 'choose Main');
+    }
+  });
+});
+
+// 07-31 Run 2 F35: a span's plays start after the cue history of the row before the span, so a begin the clearing
+// played before the wall order is not counted again.
+test('PlaysFrom_EarlierHistory_NotCounted', async t => {
+  const {allPlays, playsFrom, spanCount} = solo.helpers;
+  const begin = /accepted-begin/;
+  const rows = [{frame: 10, campCues: ['clear accepted-begin']},
+    {frame: 20, campCues: ['clear accepted-begin', 'wall accepted-begin']},
+    {frame: 30, campCues: ['clear accepted-begin', 'wall accepted-begin', 'wall work']},
+    {frame: 40, campCues: ['clear accepted-begin', 'wall accepted-begin', 'wall work', 'wood-complete']}];
+  await t.test('the Run 2 shape: the old span count is 2, the span count is 1', () => {
+    assert.equal(allPlays(rows.slice(1)).filter(entry => begin.test(entry)).length, 2, 'the Run 2 miscount');
+    assert.equal(spanCount(rows, 20, 30, begin), 1);
+    assert.deepEqual(playsFrom(rows, 20, 30), ['wall accepted-begin', 'wall work']);
+    assert.equal(spanCount(rows, 20, Infinity, /wood-complete/), 1);
+  });
+  await t.test('a span from the first row counts the whole session history', () => {
+    assert.deepEqual(playsFrom(rows, 0), allPlays(rows));
+    assert.equal(spanCount(rows, 10, 10, begin), 1);
+  });
+  await t.test('a span after every row, or a reversed span, is empty', () => {
+    assert.deepEqual(playsFrom(rows, 41), []);
+    assert.deepEqual(playsFrom(rows, 30, 20), []);
+  });
+  await t.test('a sliding 64-play history keeps only the new plays', () => {
+    const old = Array.from({length: 64}, (_, index) => 'cue ' + index);
+    const slid = [...old.slice(1), 'wall accepted-begin'];
+    assert.deepEqual(playsFrom([{frame: 1, campCues: old}, {frame: 2, campCues: slid}], 2), ['wall accepted-begin']);
+  });
+});
+
+const standRow = (meX, defenses, extra = {}) => ({campWindow: {AtMainBuilding: true},
+  phase06: {control: 'me', World: {Actors: [{Id: 'me', X: meX}, {Id: 'fixture.camp.ranged', X: 6000, Hostile: true},
+    {Id: 'survivor-01', X: -9000}, ...(extra.actors ?? [])], Corpses: [], Defenses: defenses}}});
+
+// 07-31 Run 2 F39: a hostile arrow stops at the first living defense on its line, so the aimed arrows need the
+// player on the stand-in's side of the main building.
+test('DangerStand_DefenseBetween_Rejected', async t => {
+  const {dangerStand, defenseBetween} = solo.helpers;
+  const main = [{Id: 'main', X: 0, Living: true}];
+  await t.test('the Run 2 stand west of the main building is rejected', () => {
+    assert.equal(dangerStand(standRow(-3968, main)), false);
+    assert.equal(dangerStand(standRow(-3968, [])), true, 'only the main building blocked it');
+  });
+  await t.test('a stand east of the main building contact band is accepted', () => {
+    assert.equal(dangerStand(standRow(1000, main)), true);
+  });
+  await t.test('the 250-subunit contact band edges', () => {
+    const row = standRow(0, main);
+    assert.equal(defenseBetween(row, 6000, 250), false, 'band edge excluded');
+    assert.equal(defenseBetween(row, 6000, 249), true, 'inside the band');
+    assert.equal(defenseBetween(row, -6000, -249), true, 'either direction');
+  });
+  await t.test('a fallen defense or a defense beyond both ends does not block', () => {
+    assert.equal(defenseBetween(standRow(0, [{Id: 'main', X: 0, Living: false}]), 6000, -3968), false);
+    assert.equal(defenseBetween(standRow(0, [{Id: 'right.wall.1', X: 25000, Living: true}]), 6000, -3968), false);
+    assert.equal(defenseBetween({phase06: {World: {}}}, 6000, -3968), false, 'no Defenses list');
+  });
+  await t.test('a nearer survivor or a stand away from the main building is rejected', () => {
+    assert.equal(dangerStand(standRow(1000, main, {actors: [{Id: 'survivor-02', X: 5000}]})), false);
+    assert.equal(dangerStand({...standRow(1000, main), campWindow: {AtMainBuilding: false}}), false);
+  });
+});
+
+// 07-31 Run 2 F36: the extra repair arrow is fired only while the workers still walk to the open repair.
+test('RepairWalking_OpenUnworkedRepair_Only', () => {
+  const {repairWalking} = solo.helpers;
+  const row = (site, people = []) => ({phase06: {World: {Sites: [{Id: 'right.wall.1', ...site}], People: people}}});
+  assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}), 'right.wall.1'), true);
+  assert.equal(repairWalking(row({Order: 'Repair', Workers: 3}), 'right.wall.1'), false, 'workers on it');
+  assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}, [{Activity: 'Repairing', TargetId: 'right.wall.1'}]),
+    'right.wall.1'), false, 'a survivor repairing');
+  assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}, [{Activity: 'Repairing', TargetId: 'left.wall.1'}]),
+    'right.wall.1'), true, 'another site repaired');
+  assert.equal(repairWalking(row({Order: null, Workers: 0}), 'right.wall.1'), false, 'no open repair');
+  assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}), 'left.wall.1'), false, 'no such site');
+});
+
+// 07-31 Run 2 F34: the bag drag waits on the workspace between its steps.
+test('DragItem_WaitsForPressAndBegunDrag', async t => {
+  const {dragPressed, dragShown} = solo.helpers;
+  const press = (Sequence, Branch) => ({input: {phase06: {ItemPress: {Sequence, Branch}}}});
+  await t.test('only a new press on the drag branch counts', () => {
+    assert.equal(dragPressed(press(4, 'drag'), 3), true);
+    assert.equal(dragPressed(press(3, 'drag'), 3), false, 'an earlier press');
+    assert.equal(dragPressed(press(4, 'quick'), 3), false, 'another branch');
+    assert.equal(dragPressed({input: {phase06: {}}}, 3), false, 'no press');
+  });
+  await t.test('only a visible placement preview shows a begun drag', () => {
+    const preview = visible => ({controls: [{path: 'InventoryWorkspace/PlacementPreview', visible}]});
+    assert.equal(dragShown(preview(true)), true);
+    assert.equal(dragShown(preview(false)), false);
+    assert.equal(dragShown({controls: [{path: 'InventoryWorkspace/Other', visible: true}]}), false);
+  });
+  await t.test('press, drag press, threshold, preview, destination, release in order', async () => {
+    const calls = [];
+    const stubRun = {...rendered, last: () => ({drawFrame: 30}), pressMark: () => 3,
+      explainPress: async (peer, mark, waiting) => { calls.push('explain ' + mark); return waiting; },
+      pointer: async (state, peer, point, button, pressed) => {
+        calls.push('pointer ' + point.x + ',' + point.y + (button ? ' ' + button + ' ' + pressed : ''));
+      },
+      after: async (peer, predicate, label, minimum) => {
+        calls.push('after ' + label + ' ' + minimum);
+        if (label.includes('drag branch')) {
+          assert.equal(predicate(press(4, 'drag')), true);
+          assert.equal(predicate(press(4, 'quick')), false);
+          return {drawFrame: 31};
+        }
+        if (label.includes('placement preview')) {
+          assert.equal(predicate({controls: []}), false);
+          return {drawFrame: 33};
+        }
+        return {drawFrame: 34};
+      }};
+    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+    await driver.helpers.dragItem({}, {role: 'solo'}, {x: 100, y: 200}, {x: 300, y: 400});
+    assert.deepEqual(calls, ['pointer 100,200 left true', 'after the item press on the drag branch 30', 'explain 3',
+      'pointer 108,200', 'after the placement preview of the begun drag 31', 'pointer 300,400',
+      'after drawn at the drag destination 33', 'pointer 300,400 left false']);
+  });
+});
+
+// 07-31 Run 2 F41: Max is disabled at the stock, so a peer the clamp set there is not clicked.
+test('SelectMax_AtStock_NotClicked', async t => {
+  const food = 'IT-10';
+  const row = (quantity, stock, chosen = food) => ({campWindow: {Food: chosen, Quantity: quantity},
+    phase06: {Views: {camp: {Header: {Foods: [{DefinitionId: food, Stock: stock}]}}}}});
+  const {atMax} = lanRendered().helpers;
+  await t.test('the quantity equal to the stock is at Max', () => {
+    assert.equal(atMax(row(7, 7), food), true, 'the Run 2 clamped guest');
+    assert.equal(atMax(row(6, 7), food), false);
+    assert.equal(atMax(row(7, 7, 'IT-08'), food), false, 'another food selected');
+    assert.equal(atMax(row(0, 0), food), false, 'no stock');
+    assert.equal(atMax({campWindow: null}, food), false);
+  });
+  const select = async shown => {
+    const calls = [];
+    const stubRun = {...rendered, last: () => ({drawFrame: 40, input: shown}),
+      committed: async (peer, predicate, label, minimum) => {
+        calls.push('committed ' + minimum);
+        assert.equal(predicate(row(7, 7)), true);
+        assert.equal(predicate(row(3, 7)), false);
+        return {drawFrame: 41, input: row(7, 7)};
+      }};
+    const soloStub = {...solo, helpers: {...solo.helpers,
+      activate: async (state, peer, target) => { calls.push('activate ' + target.split('/').pop()); }}};
+    const driver = loadWith(lanRenderedFile, {'./phase06-rendered.cjs': stubRun, './phase07-solo.cjs': soloStub});
+    await driver.helpers.selectMax({}, {role: 'guest-1'}, food);
+    return calls;
+  };
+  await t.test('a peer at the stock waits without a click', async () => {
+    assert.deepEqual(await select(row(7, 7)), ['committed 39']);
+  });
+  await t.test('a peer below the stock clicks Max once', async () => {
+    assert.deepEqual(await select(row(3, 7)), ['activate QuantityMax', 'committed 39']);
+  });
+});
+
 test('CampPrivacy_PrivateFields_Rejected', async t => {
   const {campPrivacy} = lanRendered().helpers;
   const row = (world, camp, epoch = 3) => ({frame: 1, phase06: {epoch, World: world, Views: camp ? {camp} : {}}});

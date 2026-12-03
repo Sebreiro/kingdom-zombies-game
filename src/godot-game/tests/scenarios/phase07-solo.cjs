@@ -214,11 +214,17 @@ function uiPlays(state, before, after, control) {
 
 const tabPath = (row, tab) => (row.campWindow?.Tab === 'Stash' ? stashPanels : campPanels) + 'CampTab_' + tab;
 
+// Selects `tab` with one click and judges the click's AU-26 plays. A tab that is already active and settled is not
+// clicked again: that click is no transition, so its committed view is the current one and its confirm play lands
+// after it (07-31 Run 2 F37: mainUpgrade re-selected the Main tab the case had just opened).
 async function selectTab(state, peer, tab) {
   const before = run.last(peer);
+  const shown = row => row.campWindow?.Open === true && row.campWindow.Tab === tab && row.campWindow.Pending === false;
+  if (shown(before.input)) {
+    return run.committed(peer, shown, 'camp tab ' + tab + ' already active', before.drawFrame - 1);
+  }
   const clicked = await run.choose(state, peer, entry => entry.path === tabPath(before.input, tab));
-  const done = await run.committed(peer, row => row.campWindow?.Open === true && row.campWindow.Tab === tab
-    && row.campWindow.Pending === false, 'camp tab ' + tab, clicked);
+  const done = await run.committed(peer, shown, 'camp tab ' + tab, clicked);
   uiPlays(state, before, done, 'CampTab_' + tab);
   return done;
 }
@@ -262,6 +268,34 @@ async function quickWithdraw(state, peer, stack, done, label) {
 
 // Equips a stash IT-23 in the empty backpack slot when the survivor carries none. The delivered item menu of a stash
 // bag offers only Open and Close, so the bag is dragged onto the equipment slot.
+// True once the peer's workspace has observed a new item press (Sequence above mark) that took the drag branch.
+const dragPressed = (draw, mark) => {
+  const press = run.itemPress(draw);
+  return !!press && press.Sequence > mark && press.Branch === 'drag';
+};
+// True when the draw shows the workspace's placement preview, which it paints on every pointer move of a begun drag.
+const dragShown = draw => draw.controls.some(entry => entry.path === 'InventoryWorkspace/PlacementPreview'
+  && entry.visible);
+
+// An item drag that waits on the workspace's own state between its steps: the press is observed on the drag branch
+// before any motion, the threshold move is held until the placement preview proves the drag began, and the
+// destination is drawn before the release. 07-31 Run 2 F34: the shared drag moved 29 ms after the press, before the
+// press reached item input; the press then took the drag branch but no drag began and the release did nothing (cause
+// not proven; this removes the race).
+async function dragItem(state, peer, from, to) {
+  const mark = run.pressMark(peer);
+  const before = run.last(peer).drawFrame;
+  await run.pointer(state, peer, from, 'left', true);
+  try {
+    const pressed = await run.explainPress(peer, mark, run.after(peer, draw => dragPressed(draw, mark),
+      'the item press on the drag branch', before));
+    await run.pointer(state, peer, {x: from.x + (to.x >= from.x ? 8 : -8), y: from.y});
+    const begun = await run.after(peer, dragShown, 'the placement preview of the begun drag', pressed.drawFrame);
+    await run.pointer(state, peer, to);
+    await run.after(peer, () => true, 'drawn at the drag destination', begun.drawFrame);
+  } finally { await run.pointer(state, peer, to, 'left', false); }
+}
+
 async function equipBag(state, peer) {
   const now = await run.committed(peer, row => !!own(row), 'own inventory before the bag');
   const worn = own(now.input).Rows.find(entry => entry.DefinitionId === 'IT-23');
@@ -270,7 +304,7 @@ async function equipBag(state, peer) {
   const bag = external(page.input).Rows.find(entry => entry.DefinitionId === 'IT-23');
   const from = await run.control(peer, within('/NearbyStorage/', 'Item_' + bag.Id));
   const slot = await run.control(peer, named('equipment_backpack'));
-  await run.drag(state, peer, from, slot);
+  await dragItem(state, peer, from, slot);
   await run.committed(peer, row => own(row)?.Rows.some(entry => entry.Id === bag.Id), 'stash backpack equipped',
     page.drawFrame);
   return bag;
@@ -612,10 +646,10 @@ function eventsSince(rows, before, kind, subject) {
     && (!kind || event.Kind === kind) && (subject === undefined || event.Subject === subject));
 }
 
-// Every campCues play across consecutive records, repeats included (trigger plays carry EventId 0).
-function allPlays(rows) {
+// Every campCues play across consecutive records, repeats included (trigger plays carry EventId 0). `previous` is the
+// cue history already shown before the first record; a session's history starts empty.
+function allPlays(rows, previous = []) {
   const plays = [];
-  let previous = [];
   for (const row of rows) {
     if (row.campCues !== previous) plays.push(...playsSince(previous, row.campCues));
     previous = row.campCues;
@@ -642,6 +676,17 @@ function oneCuePerEvent(rows, events) {
 }
 
 const playCount = (rows, pattern) => allPlays(rows).filter(entry => pattern.test(entry)).length;
+
+// The plays first shown in the records from frame `from` to `to` of one case record (whose first record starts its
+// session). The record before `from` is the baseline, so the cue history it already holds is not counted again: the
+// 64-entry campCues window still holds earlier plays of the session (07-31 Run 2 F35: the clearing's accepted-begin
+// was counted as the wall's).
+function playsFrom(rows, from, to = Infinity) {
+  const index = rows.findIndex(row => row.frame >= from);
+  if (index < 0) return [];
+  return allPlays(rows.slice(index).filter(row => row.frame <= to), index > 0 ? rows[index - 1].campCues : []);
+}
+const spanCount = (rows, from, to, pattern) => playsFrom(rows, from, to).filter(entry => pattern.test(entry)).length;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Camp readers and production controls of the People, Food sales, Main building and site panels.
@@ -780,6 +825,16 @@ function clearShot(row, targetX) {
   return !living(row).some(entry => !entry.Id.startsWith('fixture.') && entry.X > low && entry.X < high);
 }
 
+// A hostile arrow stops at the first living defense on its line (RunProjectiles: a contact band of 250 subunits each
+// side of the defense's X), so a survivor behind the main building, a wall or a tower cannot be hit. True when such a
+// defense lies strictly between the two X positions (07-31 Run 2 F39: the aimed arrow struck the main building at X 0
+// between the stand-in at 6 000 and the player at -3 917).
+function defenseBetween(row, fromX, toX) {
+  const [low, high] = [Math.min(fromX, toX), Math.max(fromX, toX)];
+  return (row?.phase06?.World?.Defenses ?? []).some(entry => entry.Living && entry.X + 250 > low
+    && entry.X - 250 < high);
+}
+
 // Production arrows from the ranged stand-in at a structure (fixture-structure-attack), each judged by the
 // structure's health falling by the bow damage (or its destruction). Each waits up to 30 s of near steps for a clear
 // line, then raises CAMP_PRECONDITION instead of firing.
@@ -805,14 +860,17 @@ async function structureAttack(state, peer, target, count) {
 }
 
 // One aimed production arrow from the ranged stand-in at a named survivor (the camp-name fixture-attack, 07-27),
-// fired only when that survivor is the ordinary survivor nearest the stand-in.
+// fired only when that survivor is the ordinary survivor nearest the stand-in and no living defense stands between.
 async function aimedAttack(state, peer, survivorId) {
   const before = await run.committed(peer, row => !!actor(row, survivorId), 'survivor before the aimed arrow');
   const ranged = actor(before.input, 'fixture.camp.ranged');
   const distance = entry => Math.abs(entry.X - ranged.X);
-  const nearest = living(before.input).filter(entry => !entry.Id.startsWith('fixture.'))
+  const nearest = ranged && living(before.input).filter(entry => !entry.Id.startsWith('fixture.'))
     .sort((a, b) => distance(a) - distance(b))[0];
   if (!ranged || nearest?.Id !== survivorId) throw new Error('CAMP_PRECONDITION nearest survivor ' + survivorId);
+  if (defenseBetween(before.input, ranged.X, actor(before.input, survivorId).X)) {
+    throw new Error('CAMP_PRECONDITION a living defense between the stand-in and ' + survivorId);
+  }
   await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged', Survivor: survivorId});
   return before;
 }
@@ -1222,8 +1280,9 @@ async function sitesCase(state) {
     'Clearing workers');
   assert(world(cleared).Plants.some(entry => entry.Id === 'left.berry.2'), 'left.berry.2 is still listed');
   assert.equal(eventsSince(rows(), clear.before.input.frame, 'Payment').length >= 1, true, 'the clearing payment');
-  const tree = {mark: playCount(clearRows, /tree\.clear\.mark/), chop: playCount(clearRows, /tree\.clear\.chop/),
-    fall: playCount(clearRows, /tree\.clear\.fall/)};
+  const clearSpan = pattern => spanCount(rows(), clear.before.input.frame, stumps.frame, pattern);
+  const tree = {mark: clearSpan(/tree\.clear\.mark/), chop: clearSpan(/tree\.clear\.chop/),
+    fall: clearSpan(/tree\.clear\.fall/)};
   assert(tree.mark === 1 && tree.chop > 0 && tree.fall === 1, 'AU-13 mark once, chop, fall once: '
     + JSON.stringify(tree));
 
@@ -1269,9 +1328,10 @@ async function sitesCase(state) {
   assert.equal(eventsSince(rows(), build.before.input.frame, 'OrderCompleted', wall).length, 1, 'one OrderCompleted');
   const completedShot = await shot(state, peer, 'sites-completed', row => camp7.site(row, wall)?.State === 'Completed'
     && (row.campArt ?? []).includes(wall + ':wall-1'));
-  const begin = playCount(wallRows, /structure\.begin-complete\.accepted-begin/);
-  const complete = playCount(rows().filter(row => row.frame >= build.before.input.frame), /wood-complete/);
-  const work = playCount(wallRows, /work\.build-repair\.wood-build-repair/);
+  const wallSpan = (to, pattern) => spanCount(rows(), build.before.input.frame, to, pattern);
+  const begin = wallSpan(completed.frame, /structure\.begin-complete\.accepted-begin/);
+  const complete = wallSpan(Infinity, /wood-complete/);
+  const work = wallSpan(completed.frame, /work\.build-repair\.wood-build-repair/);
   assert(begin === 1 && complete === 1 && work > 0, 'AU-14 begin and complete-wood once, AU-12 work plays');
   const stashAfter = await (async () => { await openCamp(state, peer); return stashCount(state, peer, 'IT-01'); })();
   assert.deepEqual(stashAfter.definitions.filter(id => !stashBefore.definitions.includes(id)), [],
@@ -1320,6 +1380,11 @@ async function bodyScroll(state, peer) {
 // ---------------------------------------------------------------------------------------------------------------
 // Case 5: paid repair under damage, ruin and rebuild, and the tower archer (D-16, UIC-15, AC-40, BUILD-03 to 07).
 
+// True while the site's repair order is open but nobody works it yet (the workers still walk there).
+const repairWalking = (row, siteId) => camp7.site(row, siteId)?.Order === 'Repair'
+  && !(camp7.site(row, siteId).Workers > 0)
+  && !world(row).People.some(entry => entry.Activity === 'Repairing' && entry.TargetId === siteId);
+
 async function repairsCase(state) {
   const peer = at(state), start = started(state);
   const first = await run.enter(state, peer, 'camp-works');
@@ -1361,6 +1426,13 @@ async function repairsCase(state) {
   assert.equal(fee, tier.repairFee, 'fee 10, the scope Price');
   const repair = await order(state, peer, sitePanels + 'SiteBody/SiteColumn/Order_camp-repair', 'repair order');
   assert.equal(repair.charged, fee, 'one Payment of the fee');
+  // The extra arrow lands while the workers still walk to the open repair: a repair restores about 30 health a
+  // second, so an arrow fired once they work can land after the closure (07-31 Run 2 F36: the dip read 220.6, the
+  // repair closed at 250 before the impact and 228 never reached the expected 198.6).
+  if (!repairWalking(run.last(peer).input, wall)) {
+    throw new Error('CAMP_PRECONDITION the repair of ' + wall + ' is already worked before the extra arrow');
+  }
+  const dip = await structureAttack(state, peer, wall, 1);
   const working = await nearUntil(state, peer, row => camp7.site(row, wall)?.Workers > 0
     && world(row).People.some(entry => entry.Activity === 'Repairing' && entry.TargetId === wall), 'Repairing workers');
   const repairShot = await shot(state, peer, 'repairs-progress', (row, draw) => {
@@ -1370,7 +1442,6 @@ async function repairsCase(state) {
   });
   assert(camp7.site(working, wall).Workers > 0, 'workers on the repair');
   await escapeSite(state, peer, ['close site panel']);
-  const dip = await structureAttack(state, peer, wall, 1);
   const closed = await nearUntil(state, peer, row => !camp7.site(row, wall)?.Order
     && camp7.site(row, wall).Health === tier.maximumHealth, 'repair closed at full health', 180_000);
   const repairRows = rows().filter(row => row.frame >= repair.before.input.frame && row.frame <= closed.frame);
@@ -1470,7 +1541,7 @@ async function mainCase(state) {
   await selectTab(state, peer, 'Stash');
   withdrawn.push(await withdrawMoney(state, peer, 5));
   const third = await mainUpgrade(state, peer, rows, rules, 3);
-  const completes = allPlays(rows().filter(row => row.frame >= second.from)).filter(entry => /-complete$/.test(entry));
+  const completes = playsFrom(rows(), second.from).filter(entry => /-complete$/.test(entry));
   assert.deepEqual(completes.map(entry => entry.split('.').at(-1)), ['wood-complete', 'metal-complete'],
     'complete-wood, then complete-metal, once each');
   const tier3 = run.last(peer).input;
@@ -1577,6 +1648,17 @@ async function nightCase(state) {
 // ---------------------------------------------------------------------------------------------------------------
 // Case 8: the Danger cue, damage under an open window, death and respawn (D-05, D-17, AC-41).
 
+// The danger case's stand for the aimed arrows: at the main building, nearer the ranged stand-in than every other
+// ordinary survivor, and with no living defense between the stand-in and the player.
+function dangerStand(row) {
+  const ranged = actor(row, 'fixture.camp.ranged');
+  const me = actor(row);
+  if (!ranged || !me || row.campWindow?.AtMainBuilding !== true) return false;
+  const others = living(row).filter(entry => !entry.Id.startsWith('fixture.') && entry.Id !== row.phase06.control);
+  return others.every(entry => Math.abs(entry.X - ranged.X) > Math.abs(me.X - ranged.X))
+    && !defenseBetween(row, ranged.X, me.X);
+}
+
 async function dangerCase(state) {
   const peer = at(state), start = started(state);
   const first = await run.enter(state, peer, 'camp-breach');
@@ -1608,14 +1690,10 @@ async function dangerCase(state) {
     && entry.Reason === 'Danger')), 'the recruit flees with Reason Danger');
   const span = cueSpan(dangerRows, 'Danger', recruit, interrupted[0]);
 
-  // Stand nearest the pair while still at the main building, reopen People, then the aimed arrows.
+  // Stand nearest the pair while still at the main building, on the pair's side of it (no living defense between,
+  // 07-31 Run 2 F39), reopen People, then the aimed arrows.
   const pairX = actor(first.input, 'fixture.camp.ranged').X;
-  const nearest = row => {
-    const ranged = actor(row, 'fixture.camp.ranged');
-    const others = living(row).filter(entry => !entry.Id.startsWith('fixture.') && entry.Id !== row.phase06.control);
-    return !!ranged && row.campWindow?.AtMainBuilding === true && others.every(entry => Math.abs(entry.X - ranged.X)
-      > Math.abs(actor(row).X - ranged.X));
-  };
+  const nearest = row => dangerStand(row);
   await walkTo(state, peer, pairX, 0, nearest);
   if (!nearest(run.last(peer).input)) throw new Error('CAMP_PRECONDITION nearest survivor at the main building');
   await openCamp(state, peer);
@@ -1698,9 +1776,9 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   })),
   Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx,
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
-    toMain, openCamp, selectTab,
+    toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
-    stepTo, playsSince, openLayers,
+    stepTo, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
     selectRow, activate, typeText, topUp, escapeSite, panelRules, Route, caseAllowanceMs, sessionAllowanceMs,
     resetAllowanceMs, Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx, sitePanels, campContent,

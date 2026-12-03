@@ -241,6 +241,19 @@ async function purchase(state, id) {
 // ---------------------------------------------------------------------------------------------------------------
 // Case 2: the live clamp and the contested Sell (D-13, D-14).
 
+// True when the peer's selected food quantity equals that food's stock (and the stock is above 0).
+const atMax = (row, food) => row?.campWindow?.Food === food && camp7.foodStock(row, food) > 0
+  && row.campWindow.Quantity === camp7.foodStock(row, food);
+
+// Brings the peer's quantity to the stock with Max. Max is disabled while the quantity already equals the stock
+// (07-UI-SPEC: "+ and Max are disabled at the current stock"), so a peer the live clamp already set there is not
+// clicked (07-31 Run 2 F41: the clamped guest's Max click waited for an enabled control until RENDERED_DEADLINE).
+async function selectMax(state, peer, food) {
+  const before = run.last(peer);
+  if (!atMax(before.input, food)) await activate(state, peer, campContent + 'QuantityMax');
+  return run.committed(peer, row => atMax(row, food), peer.role + ' quantity at the stock', before.drawFrame - 1);
+}
+
 async function sales(state, id) {
   const start = state.input.records.length;
   state.steps = [];
@@ -258,8 +271,8 @@ async function sales(state, id) {
   const stock = camp7.foodStock(run.last(one).input, food);
   const carried = Object.fromEntries(state.peers.map(peer => [peer.role, money(run.last(peer).input)]));
   const stashBefore = header(run.last(one).input).StashMoney;
-  await turn(state, other, () => activate(state, other, campContent + 'QuantityMax'));
-  await run.committed(other, row => row.campWindow?.Quantity === stock, 'Max on the other peer');
+  await turn(state, other, () => selectMax(state, other, food));
+  assert.equal(run.last(other).input.campWindow.Quantity, stock, 'Max on the other peer');
   // The first peer sells 3; the other's quantity falls to the new stock with no input of its own (D-13).
   const clampFrom = run.last(other);
   const otherInputs = state.input.records.filter(entry => entry.pid === other.pid).length;
@@ -279,8 +292,9 @@ async function sales(state, id) {
   assert.equal(state.input.records.filter(entry => entry.pid === other.pid).length, otherInputs,
     'the clamp needs no input on the other peer');
   const convergences = [await converge(state, 'first sale')];
-  // Both activate Max; the two Sell clicks come from the same resting draws.
-  for (const peer of [one, other]) await turn(state, peer, () => activate(state, peer, campContent + 'QuantityMax'));
+  // Both bring the quantity to the stock (the clamped peer is already there); the two Sell clicks come from the same
+  // resting draws.
+  for (const peer of [one, other]) await turn(state, peer, () => selectMax(state, peer, food));
   const before = Object.fromEntries(state.peers.map(peer => [peer.role, header(run.last(peer).input)?.Foods
     ?.find(entry => entry.DefinitionId === food)?.Stock]));
   const clicks = await contested(state, [one, other], campContent + 'SellButton');
@@ -433,5 +447,5 @@ module.exports = {open: context => run.open(context, rolesFor(context.selectedCa
     Object.entries(bodies).map(([name, body]) => ['phase07.lan.' + name + suffix, async state => {
       try { return await body(state, 'phase07.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),
-  helpers: {rolesFor, startCamp, contest, winnerIndexOf, guestSiteHint, purchase, campPrivacy, converge,
+  helpers: {rolesFor, startCamp, contest, winnerIndexOf, guestSiteHint, purchase, atMax, selectMax, campPrivacy, converge,
     caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs}};
