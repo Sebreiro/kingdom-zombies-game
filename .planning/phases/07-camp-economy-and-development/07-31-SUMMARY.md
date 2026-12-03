@@ -322,6 +322,14 @@ Creator decisions D-35 (F43) and D-36 (F38: a driver artifact, option B) are in 
 - 07-REVIEW.md front matter: `revision` 5c3533a, `rounds` 13 (`repair_rounds` 8), `repair_range` 58d9439..5c3533a, 188 reviewed files, `findings_repair_rounds` P2 2, P3 12, open 0.
 - Next: the focused rendered attempt against Run 1's report, then the fresh full `--phase-end`.
 
+## Phase-end Task 2 (2026-12-03): focused attempt Run 3 failed, repair round 3 needed
+
+- Run 3 (`--failed` Run 1, through `launch.sh run-3`): `c647c254-2150-42f5-8ec6-c7163e3e050b` at efb3bb8, 3 541.229 s, 24 passed and 17 failed of 41; summary.json SHA-256 `ed397549…7073`. All nine declared rows failed with their signatures (none passed, so no declaration is removed).
+- Fixed by repair round 2 and passing now: `phase07.solo.sites`, `repairs`, `night`, `phase07.lan.purchase`, `gameplay-checks.core.permissions`, `UI-FORMS-CONTROLS.error`, plus every Run 2 pass.
+- Undeclared failures (diagnosed in 07-RENDERED-EVIDENCE.md "Run 3"), all driver defects, none repaired: F45 `solo.window` (the berries go to container 1, not the new bag), F46 `solo.people` (the controlled roster row at y 1 044, never scrolled into view), F47 `solo.main` (the tab click 48 ms after the order click; the 40 ms confirm cooldown dropped its confirm), F48 `solo.danger` (second `fixture-attack` refused with `Cooldown`), F49 `lan.sales` (`contested` clicks the host without focusing it), F50 `lan.sites` (the guest's drag press lands while its request 7 is pending), F44 UIH `overflow`/`long-text` (horizontal track click from the full rect; not proven: no geometry recorded).
+- Desktop: the maximized Claude window was minimized at 20:02:26Z; no other window covered the slots. MSI Afterburner and RTSS draw an OSD into the game frames (user applications, not stopped).
+- No source change in this step; the executor stopped for the repair round 3 hand-off (orchestrator direction: any source change goes through a fresh executor and review).
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
