@@ -148,7 +148,7 @@ function verificationRows(manifest) {
       importance: 'High', rationale: 'Detects regressions in the enforcement or proof inputs for ' + name + '.',
       tags: ['rule-suite'], inputs: [...new Set([...sharedRuleInputs, ...inputs])],
       procedure: tools + 'verification/check.cjs',
-      setup: 'Use pinned tools, the verified feed and a checkout with a clean strict build.',
+      setup: 'Use pinned tools, a restored package folder and a checkout with a clean strict build.',
       actions: ['Run each active declared check in the legacy suite group.'],
       expected: 'Every selected declaration produces one successful, reconciled proof.',
       reset: 'The verification suite owns and isolates each proof and releases its lock on exit.',
