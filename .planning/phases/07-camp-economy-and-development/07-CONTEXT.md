@@ -101,6 +101,10 @@ Research and planning can choose exact panel dimensions, responsive layout and s
 
 - **D-32 (creator, 2026-12-03; 07-31 Run 1, F14 to F17):** The equipment-slot labels' rects (for example `Right hand`, 88 × 235 inside a 60 px slot) are a driver issue, not a product issue. The action-row coverage check judges each control's drawn or clipped extent, including scroll-container clipping of the roster rows, instead of its full rect. It stays strict: a control that really draws over the action row still fails, and a test proves it.
 
+- **D-33 (creator, 2026-12-03; 07-31 Run 1, F25):** `network.idle-poll` starts its 2 s idle window at the host's first full frame after Host ready, not at the ready frame. The one-time cost of that first frame (measured 315–323 ms in Run 1 and diagnostic run 4b4a559a, from Phase 7's first world projection) is recorded as evidence in the case result, not judged as a failure. The 250 ms gap limit is unchanged, and no product change is made. The driver and its test prove that a stall after the first frame still fails.
+
+- **D-34 (creator, 2026-12-03; 07-31 Run 1, F29, F30 and `state.uncontrolled`):** The compile proofs that hit the 45 s child limit in Run 1 get a per-case `childTimeoutMs` of 75 000 (about 1.5 × the measured 49.4–49.5 s on an idle machine). This covers every `CHILD_TIMEOUT` case of `verification.rules` (F29), of `verification.graph` (F30) and `state.uncontrolled`, and nothing else; the 45 s default stays for every other case. Staged children follow the same rule: the two staged cases among them (`ac-08.complete`, `rules.godot-companion-negative`) run each child at the case's 75 000, `callerPlan` pins a caller's `childMs` to that value instead of a fixed 45 000, and a caller's `overallMs` follows its `childMs`. Every other staged case keeps 45 s children, and a test proves it.
+
 ## Canonical References
 
 Read the applicable references before planning or implementing. These are complete repository-relative paths.
