@@ -1338,8 +1338,15 @@ test('LanPurchase_GuestWalksToMainBeforeHint', async () => {
 // 07-31 Run 2 F37: a click on the already active tab is no transition, so selectTab judges no click there.
 test('SelectTab_ActiveTab_NotClickedAgain', async t => {
   const calls = [], stop = new Error('stop after the click');
-  const draw = tab => ({drawFrame: 20, input: {frame: 7, campWindow: {Open: true, Tab: tab, Pending: false}}});
+  const draw = tab => ({drawFrame: 20, drawMicroseconds: 98_571_410, input: {frame: 7, campWindow: {Open: true,
+    Tab: tab, Pending: false}}});
+  const state = {root: repository};
   const load = shown => loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered, last: () => shown,
+    // 07-31 Run 3 F47: every header click first waits out the AU-26 route cooldown after the newest draw.
+    after: async (peer, predicate, label) => {
+      calls.push('after ' + label);
+      return {drawFrame: 21, input: {nowMilliseconds: 98_612}};
+    },
     choose: async (state, peer, selector) => {
       calls.push('choose ' + ['Main', 'People'].find(tab => selector({path: 'CampWindow/CampPanels/CampTab_' + tab})));
       return 21;
@@ -1357,20 +1364,22 @@ test('SelectTab_ActiveTab_NotClickedAgain', async t => {
   await t.test('the active, settled Main tab resolves on its current draw with no click', async () => {
     calls.length = 0;
     const shown = draw('Main');
-    assert.equal(await load(shown).helpers.selectTab({}, {role: 'solo'}, 'Main'), shown);
+    assert.equal(await load(shown).helpers.selectTab(state, {role: 'solo'}, 'Main'), shown);
     assert.deepEqual(calls, ['committed camp tab Main already active 19']);
   });
   await t.test('another tab is clicked once and waits for its committed view', async () => {
     calls.length = 0;
-    await assert.rejects(load(draw('People')).helpers.selectTab({}, {role: 'solo'}, 'Main'), error => error === stop);
-    assert.deepEqual(calls, ['choose Main', 'committed camp tab Main 21']);
+    await assert.rejects(load(draw('People')).helpers.selectTab(state, {role: 'solo'}, 'Main'),
+      error => error === stop);
+    assert.deepEqual(calls, ['after ui.action.confirm cooldown after the newest draw', 'choose Main',
+      'committed camp tab Main 21']);
   });
   await t.test('a pending or closed Main tab is clicked again', async () => {
     for (const campWindow of [{Open: true, Tab: 'Main', Pending: true}, {Open: false, Tab: 'Main', Pending: false}]) {
       calls.length = 0;
-      const shown = {drawFrame: 20, input: {frame: 7, campWindow}};
-      await assert.rejects(load(shown).helpers.selectTab({}, {role: 'solo'}, 'Main'), error => error === stop);
-      assert.equal(calls[0], 'choose Main');
+      const shown = {drawFrame: 20, drawMicroseconds: 98_571_410, input: {frame: 7, campWindow}};
+      await assert.rejects(load(shown).helpers.selectTab(state, {role: 'solo'}, 'Main'), error => error === stop);
+      assert.equal(calls[1], 'choose Main');
     }
   });
 });
@@ -1581,7 +1590,8 @@ test('DragItem_WaitsForPressAndBegunDrag', async t => {
       }};
     const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
     await driver.helpers.dragItem({}, {role: 'solo'}, {x: 100, y: 200}, {x: 300, y: 400});
-    assert.deepEqual(calls, ['pointer 100,200 left true', 'after the item press on the drag branch 30', 'explain 3',
+    assert.deepEqual(calls, ['after no pending workspace request before the item press undefined',
+      'pointer 100,200 left true', 'after the item press on the drag branch 30', 'explain 3',
       'pointer 108,200', 'after the placement preview of the begun drag 31', 'pointer 300,400',
       'after drawn at the drag destination 33', 'pointer 300,400 left false']);
   });
@@ -1702,6 +1712,235 @@ test('Phase07Drivers_ContestWithoutWinner_FailsAsCampContest', () => {
   assert.equal(winnerIndexOf(['OrderInProgress', 'Accepted']), 1);
 });
 
+// 07-31 Run 3 F45: the berries went to container 1 (own.1) and the equipped bag 43 (own.3) stayed empty, so the
+// open bag window gets the berries by a drag onto its first cell before its item is right-clicked.
+test('FillBag_EmptyEquippedBag_GetsTheCarriedItem', async t => {
+  const {bagRows} = solo.helpers;
+  const views = bagItems => ({phase06: {Views: {'own.1': {Header: {ContainerId: 1}, Rows: bagItems.length ? []
+    : [{Id: 51, DefinitionId: 'IT-08', Quantity: 10}]}, 'own.3': {Header: {ContainerId: 43}, Rows: bagItems},
+  own: {Header: {ContainerId: null}, Rows: [{Id: 43, DefinitionId: 'IT-23'}]}}}});
+  const run3 = views([]), filled = views([{Id: 51, DefinitionId: 'IT-08', Quantity: 10}]);
+  // Run 3 draw 153: the carried berries and the open bag window's cell board.
+  const controls = [placedAt('InventoryWorkspace/InventoryPanels/CarriedStorage/Rows/ItemCells/Item_51', '', 360, 189,
+    392, 221), placedAt('InventoryWorkspace/InventoryPanels/Bag_43/BagStorage/Rows/ItemCells', '', 348, 296, 644, 424)];
+  await t.test('the Run 3 views: the bag has no row, container 1 holds the berries', () => {
+    assert.deepEqual(bagRows(run3, 43), []);
+    assert.deepEqual(bagRows(filled, 43).map(entry => entry.Id), [51]);
+    assert.deepEqual(bagRows({phase06: {Views: {}}}, 43), [], 'no bag view');
+  });
+  const drive = opened => {
+    const calls = [];
+    const stubRun = {...rendered, last: () => ({drawFrame: 160, controls}), pressMark: () => 3,
+      control: async (peer, selector) => {
+        const matches = controls.filter(selector);
+        assert.equal(matches.length, 1);
+        return matches[0];
+      },
+      explainPress: async (peer, mark, waiting) => waiting,
+      pointer: async (state, peer, point, button, pressed) => {
+        calls.push('pointer ' + point.x + ',' + point.y + (button ? ' ' + button + ' ' + pressed : ''));
+      },
+      after: async (peer, predicate, label) => {
+        if (label.includes('drag branch')) return {drawFrame: 161};
+        return {drawFrame: 162, controls: []};
+      },
+      committed: async (peer, predicate, label, minimum) => {
+        calls.push('committed ' + label + ' ' + minimum);
+        assert.equal(predicate(run3), false, 'the Run 3 empty bag');
+        assert.equal(predicate(filled), true);
+        return {drawFrame: 170, input: filled};
+      }};
+    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+    return {calls, fill: () => driver.helpers.fillBag({}, {role: 'solo'}, 43, 51, opened)};
+  };
+  await t.test('an empty bag: the berries are dragged onto its first cell, then its row is awaited', async () => {
+    const {calls, fill} = drive({drawFrame: 155, input: run3});
+    const shown = await fill();
+    assert.deepEqual(bagRows(shown.input, 43).map(entry => entry.Id), [51]);
+    assert.deepEqual(calls, ['pointer 376,205 left true', 'pointer 368,205', 'pointer 364,312',
+      'pointer 364,312 left false', 'committed item 51 dragged into bag 43 155']);
+  });
+  await t.test('a bag with contents is not touched', async () => {
+    const opened = {drawFrame: 155, input: filled};
+    const {calls, fill} = drive(opened);
+    assert.equal(await fill(), opened);
+    assert.deepEqual(calls, []);
+  });
+});
+
+// 07-31 Run 3 F46: in draw-people-header-2 the controlled row Survivor_survivor-01 lay at y 1 044 (drawn null), below
+// the 720 px client; Tab focus scrolls the roster until it is wholly drawn, and its drawn centre is clicked.
+test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
+  const {wholeDrawn} = solo.helpers;
+  const rows = campContentPath => 'CampWindow/CampPanels/CampContent/Roster/RosterRows/' + campContentPath;
+  const row = (id, top, drawn, focused = false) => placedAt(rows('Survivor_' + id), '', 40, top, 488, top + 64,
+    {drawn, focused, interactive: true});
+  const whole = top => ({left: 40, top, right: 488, bottom: top + 64});
+  const tab = focused => placedAt('CampWindow/CampPanels/CampTab_People', 'People', 780, 116, 880, 156, {focused});
+  const recruit = focused => placedAt('CampWindow/CampPanels/CampContent/RecruitButton', 'Recruit', 40, 168, 300,
+    200, {focused});
+  // The Run 3 shape: survivor-02 wholly drawn at 316, survivor-06 cut at 624, survivor-01 at 1 012-1 076, not drawn.
+  const run3 = {drawFrame: 40, controls: [tab(true), recruit(false), row('survivor-02', 316, whole(316)),
+    row('survivor-06', 588, {left: 40, top: 588, right: 488, bottom: 624}), row('survivor-01', 1012, null)]};
+  await t.test('only a row whose drawn extent is its whole rect counts as in view', () => {
+    const [, , second, sixth, controlled] = run3.controls;
+    assert.equal(wholeDrawn(second), true);
+    assert.equal(wholeDrawn(sixth), false, 'cut by the roster');
+    assert.equal(wholeDrawn(controlled), false, 'the Run 3 controlled row');
+    assert.equal(wholeDrawn(undefined), false);
+  });
+  const sequence = [
+    {drawFrame: 41, controls: [tab(false), recruit(true), ...run3.controls.slice(2)]},
+    {drawFrame: 42, controls: [tab(false), recruit(false), row('survivor-02', 316, whole(316), true),
+      ...run3.controls.slice(3)]},
+    {drawFrame: 43, controls: [tab(false), recruit(false), row('survivor-02', 316, whole(316)),
+      row('survivor-01', 1012, null, true)]},
+    {drawFrame: 44, controls: [tab(false), recruit(false), row('survivor-01', 560, whole(560), true)]}];
+  const drive = (first, draws) => {
+    const calls = [];
+    let index = 0;
+    const stubRun = {...rendered, last: () => first,
+      tap: async (state, peer, code) => { calls.push('tap ' + code); },
+      after: async (peer, predicate, label, minimum) => {
+        calls.push('after ' + label.split(' ').slice(0, 3).join(' ') + ' ' + minimum);
+        const next = draws[index++];
+        assert(next, 'no more draws for ' + label);
+        assert.equal(predicate(next), true, label);
+        return next;
+      },
+      click: async (state, peer, point) => { calls.push('click ' + point.x + ',' + point.y); return 50; },
+      committed: async (peer, predicate, label, minimum) => {
+        calls.push('committed ' + label + ' ' + minimum);
+        assert.equal(predicate({campWindow: {Selected: label.split(' ').at(-1)}}), true);
+        assert.equal(predicate({campWindow: {Selected: 'survivor-99'}}), false);
+        return {drawFrame: 51};
+      }};
+    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+    return {calls, select: id => driver.helpers.selectRow({}, {role: 'solo'}, id)};
+  };
+  await t.test('the Run 3 controlled row is tabbed into view, then clicked at its drawn centre', async () => {
+    const {calls, select} = drive(run3, sequence);
+    await select('survivor-01');
+    assert.deepEqual(calls, ['tap 9', 'after Tab moves the 40', 'tap 9', 'after Tab moves the 41', 'tap 9',
+      'after Tab moves the 42', 'after CampWindow/CampPanels/CampContent/Roster/RosterRows/Survivor_survivor-01 focused and 42',
+      'click 264,592', 'committed roster selects survivor-01 50']);
+  });
+  await t.test('a wholly drawn row is clicked without any Tab', async () => {
+    const {calls, select} = drive(run3, []);
+    await select('survivor-02');
+    assert.deepEqual(calls, ['click 264,348', 'committed roster selects survivor-02 50']);
+  });
+  await t.test('without a focused camp control the scroll fails before any key', async () => {
+    const unfocused = {drawFrame: 40, controls: [tab(false), ...run3.controls.slice(1)]};
+    const {calls, select} = drive(unfocused, []);
+    await assert.rejects(select('survivor-01'), /CAMP_PRECONDITION a focused camp control/);
+    assert.deepEqual(calls, []);
+  });
+  await t.test('a focus move that does not move the focus is not accepted', async () => {
+    const {calls, select} = drive(run3, [run3]);
+    await assert.rejects(select('survivor-01'), /Tab moves the camp focus/);
+    assert.deepEqual(calls.slice(0, 1), ['tap 9']);
+  });
+});
+
+// 07-31 Run 3 F47: the upgrade order's confirm was first drawn at frame 5654 and the People tab's frame 5656 began at
+// 98 585 ms, within ui.action.confirm's 40 ms cooldown of the order's play, so Interface skipped the tab's confirm.
+test('RouteSpaced_HeaderClick_WaitsTheRouteCooldown', async t => {
+  const {routeCooldownMs} = solo.helpers;
+  const catalog = JSON.parse(fs.readFileSync(path.join(gameRoot, 'content/audio/events.json'), 'utf8'));
+  const cooldown = id => catalog.events.flatMap(entry => entry.routes ?? []).find(entry => entry.id === id)
+    .cooldownMilliseconds;
+  await t.test('the cooldowns are the catalog values (confirm 40 ms)', () => {
+    assert.equal(routeCooldownMs(repository, 'ui.action.confirm'), 40);
+    assert.equal(routeCooldownMs(repository, 'ui.action.cancel'), cooldown('ui.action.cancel'));
+    assert.throws(() => routeCooldownMs(repository, 'ui.action.none'), /CAMP_PRECONDITION interface route/);
+  });
+  await t.test('the Run 3 tab frame is too early; a frame a cooldown after the newest draw is accepted', async () => {
+    const calls = [];
+    const stubRun = {...rendered, last: () => ({drawFrame: 5655, drawMicroseconds: 98_571_410}),
+      after: async (peer, predicate, label) => {
+        calls.push(label);
+        assert.equal(predicate({input: {nowMilliseconds: 98_585}}), false, 'Run 3 frame 5656');
+        assert.equal(predicate({input: {nowMilliseconds: 98_611}}), false);
+        assert.equal(predicate({input: {nowMilliseconds: 98_612}}), true);
+        assert.equal(predicate({}), false, 'a draw without a sample');
+        return {drawFrame: 5659, input: {nowMilliseconds: 98_622}};
+      }};
+    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+    assert.deepEqual(await driver.helpers.routeSpaced({root: repository}, {role: 'solo'}, 'ui.action.confirm'),
+      {route: 'ui.action.confirm', cooldown: 40, since: 98_572, ready: 98_622, drawFrame: 5659});
+    assert.deepEqual(calls, ['ui.action.confirm cooldown after the newest draw']);
+  });
+  await t.test('the spacing is recorded with the header click plays', () => {
+    const state = {};
+    const spacing = {route: 'ui.action.confirm', cooldown: 40, since: 1, ready: 41, drawFrame: 2};
+    solo.helpers.uiPlays(state, {input: {campCues: []}}, {input: {campCues: ['0:Interface:ui.action.confirm']}},
+      'CampTab_People', spacing);
+    assert.deepEqual(state.uiPlays, [{control: 'CampTab_People', plays: ['0:Interface:ui.action.confirm'], spacing}]);
+    assert.throws(() => solo.helpers.uiPlays(state, {input: {campCues: []}}, {input: {campCues:
+      ['0:Interface:ui.action.hover']}}, 'CampTab_People'), /CampTab_People plays one AU-26 confirm/,
+    'the Run 3 failure is still judged');
+  });
+});
+
+// 07-31 Run 3 F48: the first aimed request was Accepted at Elapsed 6 367; the second, at 7 496 (inside the 1 200 ms
+// bow interval), came back Cooldown and no arrow flew.
+test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
+  const {bowIntervalMs} = solo.helpers;
+  await t.test('the bow interval is the IT-07 attack interval', () => {
+    assert.equal(bowIntervalMs(require('./phase07-headless.cjs').helpers.content(repository)), 1200);
+  });
+  const stand = (Elapsed, runAction) => ({...standRow(1000, []), runAction, phase06: {...standRow(1000, []).phase06,
+    World: {...standRow(1000, []).phase06.World, Elapsed}}});
+  const drive = statuses => {
+    const calls = [];
+    let elapsed = 7496, sequence = 12;
+    const stubRun = {...rendered,
+      committed: async (peer, predicate, label, minimum) => {
+        if (label === 'survivor before the aimed arrow') {
+          return {drawFrame: 100, input: stand(elapsed, {sequence, kind: 'fixture-attack', status: 'Accepted'})};
+        }
+        assert.equal(predicate(stand(elapsed, {sequence, kind: 'fixture-attack', status: 'Accepted'})), false,
+          'the earlier receipt');
+        assert.equal(predicate(stand(elapsed, {sequence: sequence + 1, kind: 'select', status: 'Ready'})), false);
+        const status = statuses.shift();
+        sequence++;
+        calls.push('receipt ' + status + ' ' + minimum);
+        return {drawFrame: 101, input: stand(elapsed, {sequence, kind: 'fixture-attack', status})};
+      },
+      fixture: async (state, peer, request) => { calls.push(request.action + ' ' + request.Survivor); }};
+    const camp7Stub = {helpers: {...require('./phase07-headless.cjs').helpers,
+      waitCamp: async (state, peer, predicate, label) => {
+        const after = Number(label.split(' ').at(-1));
+        assert.equal(predicate(stand(after + 1199)), false, label);
+        assert.equal(predicate(stand(after + 1200)), true, label);
+        elapsed = after + 1200;
+        calls.push('wait ' + elapsed);
+        return stand(elapsed);
+      }}};
+    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun, './phase07-headless.cjs': camp7Stub});
+    const state = {root: repository, aimedAt: 6367};
+    return {calls, state, aim: () => driver.helpers.aimedAttack(state, {role: 'solo'}, 'me')};
+  };
+  await t.test('the Run 3 second request first waits out the interval from the accepted first', async () => {
+    const {calls, state, aim} = drive(['Accepted']);
+    await aim();
+    assert.deepEqual(calls, ['wait 7567', 'fixture-attack me', 'receipt Accepted 100']);
+    assert.equal(state.aimedAt, 7567);
+    assert.deepEqual(state.aimed.map(entry => entry.status), ['Accepted']);
+  });
+  await t.test('a Cooldown receipt waits the interval again and asks once more', async () => {
+    const {calls, aim} = drive(['Cooldown', 'Accepted']);
+    await aim();
+    assert.deepEqual(calls, ['wait 7567', 'fixture-attack me', 'receipt Cooldown 100', 'wait 8767', 'fixture-attack me',
+      'receipt Accepted 100']);
+  });
+  await t.test('a second Cooldown or another status fails', async () => {
+    await assert.rejects(drive(['Cooldown', 'Cooldown']).aim(), /CAMP_PRECONDITION fixture-attack Cooldown after/);
+    await assert.rejects(drive(['Blocked']).aim(), /CAMP_PRECONDITION fixture-attack Blocked/);
+  });
+});
+
 // 07-31 Run 3 F49: contested clicked the host (sequence 85) while the guest held the foreground (sequence 84).
 test('Contested_EachPeerFocusedBeforeItsClick', async () => {
   const calls = [];
@@ -1723,6 +1962,32 @@ test('Contested_EachPeerFocusedBeforeItsClick', async () => {
     'after guest-1 resting draw with ' + sell, 'click guest-1 950,520']);
   assert.deepEqual(clicks.map(entry => [entry.peer.role, entry.sent, entry.resting.drawFrame]),
     [['host', true, 9], ['guest-1', false, 9]]);
+});
+
+// 07-31 Run 3 F50: the guest's workspace request 6 (Ready) was taken for a denied quick withdrawal, and its bag
+// press (draw 905) landed while the quick request 7 showed `Moving item…`.
+test('QuickWithdraw_PendingRequest_NotDeniedAndNotPressed', async t => {
+  const {quickDenied, requestPending} = solo.helpers;
+  await t.test('only a later quick receipt that did not apply is a denial', () => {
+    const action = runAction => ({runAction});
+    assert.equal(quickDenied(action({sequence: 6, kind: 'workspace', status: 'Ready'}), 5), false, 'Run 3 draw 900');
+    assert.equal(quickDenied(action({sequence: 7, kind: 'quick', status: 'Applied'}), 5), false, 'Run 3 draw 910');
+    assert.equal(quickDenied(action({sequence: 7, kind: 'quick', status: 'NoSpace'}), 5), true);
+    assert.equal(quickDenied(action({sequence: 5, kind: 'quick', status: 'NoSpace'}), 5), false, 'an earlier receipt');
+    assert.equal(quickDenied({}, 5), false);
+  });
+  const feedback = (pathName, text) => placedAt('InventoryWorkspace/InventoryPanels/' + pathName, text, 840, 600,
+    1240, 630);
+  await t.test('the pending feedback of the Run 3 draws holds the press back', () => {
+    const moving = 'Moving item…';
+    assert.equal(requestPending({controls: [feedback('NearbyFeedback', moving)]}), true, 'Run 3 draws 903-909');
+    assert.equal(requestPending({controls: [feedback('@Label@646', 'Opening inventory…')]}), true,
+      'Run 3 draw 898');
+    assert.equal(requestPending({controls: [feedback('NearbyFeedback', '')]}), false, 'Run 3 draw 910');
+    assert.equal(requestPending({controls: [feedback('CarriedStorage/Rows/@Label@685', 'Opening inventory…')]}),
+      false, 'a container label, not the request feedback');
+    assert.equal(requestPending({controls: [{...feedback('NearbyFeedback', moving), visible: false}]}), false);
+  });
 });
 
 // 07-31 Run 3 F44: a horizontal track click took its point from the bar's full rect and skipped the clipping

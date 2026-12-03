@@ -7,6 +7,8 @@
 // whole-phase review (07-31); no window opens while they are written (D-19).
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const nodePath = require('node:path');
 const run = require('./phase06-rendered.cjs');
 const {helpers: native} = require('./phase06-headless.cjs');
 const {helpers: camp7} = require('./phase07-headless.cjs');
@@ -202,14 +204,40 @@ async function openCamp(state, peer) {
 const uiSequence = (plays, route) => new RegExp('^(?:hover,)?' + route + '(?:,hover)?$')
   .test(plays.map(entry => entry.replace(/^.*:ui\.action\./, '')).join(','));
 
-// Records the AU-26 plays one header click added: a tab confirms and Close camp cancels, once each (07-25).
-function uiPlays(state, before, after, control) {
+// Records the AU-26 plays one header click added: a tab confirms and Close camp cancels, once each (07-25), with the
+// cooldown spacing that preceded the click (routeSpaced).
+function uiPlays(state, before, after, control, spacing = null) {
   const plays = playsSince(before.input?.campCues ?? [], after.input?.campCues ?? [])
     .filter(entry => /:ui\.action\./.test(entry));
   const route = control === 'CloseCamp' ? 'cancel' : 'confirm';
   assert(uiSequence(plays, route), control + ' plays one AU-26 ' + route + ' between hovers: ' + plays.join(','));
-  (state.uiPlays ??= []).push({control, plays});
+  (state.uiPlays ??= []).push({control, plays, spacing});
   return plays;
+}
+
+// The route cooldown of an AU-26 interface route (content/audio/events.json `cooldownMilliseconds`).
+function routeCooldownMs(root, route) {
+  const file = nodePath.join(root, 'src/godot-game/game/content/audio/events.json');
+  const catalog = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const routes = catalog.events.flatMap(entry => entry.routes ?? []).filter(entry => entry.id === route);
+  if (routes.length !== 1 || !Number.isSafeInteger(routes[0].cooldownMilliseconds)) {
+    throw new Error('CAMP_PRECONDITION interface route ' + route);
+  }
+  return routes[0].cooldownMilliseconds;
+}
+
+// 07-31 Run 3 F47: FoundationCampAudio.Player Interface skips a request of a route within that route's cooldown
+// after its last play (ui.action.confirm: 40 ms), and the People tab click followed the upgrade order's confirm by
+// about 48 ms of draw time, so its confirm was skipped. A route's plays happen in a frame's process before that
+// frame is drawn, so every play so far precedes the newest draw (`drawMicroseconds`). Waiting for a draw whose frame
+// started (`input.nowMilliseconds`, the same engine clock) a full cooldown after it puts the click's play, made in a
+// later frame, past the cooldown. Returns the spacing record.
+async function routeSpaced(state, peer, route) {
+  const since = Math.ceil(run.last(peer).drawMicroseconds / 1000);
+  const cooldown = routeCooldownMs(state.root, route);
+  const ready = await run.after(peer, draw => draw.input?.nowMilliseconds >= since + cooldown,
+    route + ' cooldown after the newest draw');
+  return {route, cooldown, since, ready: ready.input.nowMilliseconds, drawFrame: ready.drawFrame};
 }
 
 const tabPath = (row, tab) => (row.campWindow?.Tab === 'Stash' ? stashPanels : campPanels) + 'CampTab_' + tab;
@@ -223,19 +251,21 @@ async function selectTab(state, peer, tab) {
   if (shown(before.input)) {
     return run.committed(peer, shown, 'camp tab ' + tab + ' already active', before.drawFrame - 1);
   }
+  const spacing = await routeSpaced(state, peer, 'ui.action.confirm');
   const clicked = await run.choose(state, peer, entry => entry.path === tabPath(before.input, tab));
   const done = await run.committed(peer, shown, 'camp tab ' + tab, clicked);
-  uiPlays(state, before, done, 'CampTab_' + tab);
+  uiPlays(state, before, done, 'CampTab_' + tab, spacing);
   return done;
 }
 
 async function closeCamp(state, peer) {
   const before = run.last(peer);
   const family = before.input.campWindow?.Tab === 'Stash' ? stashPanels : campPanels;
+  const spacing = await routeSpaced(state, peer, 'ui.action.cancel');
   const clicked = await run.choose(state, peer, entry => entry.path === family + 'CloseCamp');
   const done = await run.committed(peer, row => row.campWindow?.Open !== true && !row.inventoryOpen,
     'Close camp closes the window', clicked);
-  uiPlays(state, before, done, 'CloseCamp');
+  uiPlays(state, before, done, 'CloseCamp', spacing);
   return done;
 }
 
@@ -255,6 +285,11 @@ async function stashPage(state, peer, wanted, label) {
 }
 
 // Ctrl+click on a stash item (the phase06-solo stash pattern); resolves on `done` or a denied quick receipt.
+// 07-31 Run 3 F50: the guest's own `workspace` request 6 (Ready) arrived after the snapshot and was taken for a
+// denied withdrawal, so the driver equipped a bag while the quick request 7 was still pending. Only a receipt of kind
+// quick decides a denial.
+const quickDenied = (row, sequence) => row.runAction?.kind === 'quick' && row.runAction.sequence > sequence
+  && row.runAction.status !== 'Applied';
 async function quickWithdraw(state, peer, stack, done, label) {
   const before = run.last(peer);
   const sequence = before.input.runAction?.sequence ?? 0;
@@ -262,8 +297,8 @@ async function quickWithdraw(state, peer, stack, done, label) {
   await run.press(state, peer, key.control, true);
   try { await run.choose(state, peer, within('/NearbyStorage/', 'Item_' + stack.Id)); }
   finally { await run.press(state, peer, key.control, false); }
-  return run.explainPress(peer, mark, run.committed(peer, row => done(row) || (row.runAction?.sequence > sequence
-    && row.runAction.status !== 'Applied'), label, before.drawFrame));
+  return run.explainPress(peer, mark, run.committed(peer, row => done(row) || quickDenied(row, sequence), label,
+    before.drawFrame));
 }
 
 // Equips a stash IT-23 in the empty backpack slot when the survivor carries none. The delivered item menu of a stash
@@ -273,6 +308,14 @@ const dragPressed = (draw, mark) => {
   const press = run.itemPress(draw);
   return !!press && press.Sequence > mark && press.Branch === 'drag';
 };
+// The feedback texts of a pending workspace request (FoundationInventoryWorkspace.Input ReportAction).
+const pendingFeedback = new Set(['Opening inventory\u2026', 'Opening stash page\u2026', 'Consuming food\u2026', 'Moving item\u2026']);
+// True while the workspace shows one of its requests as pending: ReportAction writes a pending text to the
+// workspace feedback label (NearbyFeedback for a nearby request) when a request is Pending, and CompleteAction
+// replaces it once that request's receipt arrives (UpdateFeedback). Item input files every press made meanwhile on
+// the pending branch.
+const requestPending = draw => visible(draw).some(entry => pendingFeedback.has(entry.text)
+  && /^InventoryWorkspace\/InventoryPanels\/(?:NearbyFeedback|@Label@\d+)$/.test(entry.path));
 // True when the draw shows the workspace's placement preview, which it paints on every pointer move of a begun drag.
 const dragShown = draw => draw.controls.some(entry => entry.path === 'InventoryWorkspace/PlacementPreview'
   && entry.visible);
@@ -282,7 +325,10 @@ const dragShown = draw => draw.controls.some(entry => entry.path === 'InventoryW
 // destination is drawn before the release. 07-31 Run 2 F34: the shared drag moved 29 ms after the press, before the
 // press reached item input; the press then took the drag branch but no drag began and the release did nothing (cause
 // not proven; this removes the race).
+// 07-31 Run 3 F50: a guest's press landed while its quick request 7 was still pending, so item input filed it on the
+// pending branch and started no drag. The press is therefore sent only on a draw without a pending request.
 async function dragItem(state, peer, from, to) {
+  await run.after(peer, draw => !requestPending(draw), 'no pending workspace request before the item press');
   const mark = run.pressMark(peer);
   const before = run.last(peer).drawFrame;
   await run.pointer(state, peer, from, 'left', true);
@@ -308,6 +354,22 @@ async function equipBag(state, peer) {
   await run.committed(peer, row => own(row)?.Rows.some(entry => entry.Id === bag.Id), 'stash backpack equipped',
     page.drawFrame);
   return bag;
+}
+
+// The rows of the own view whose container is the bag `id`, empty when that view is absent.
+const bagRows = (row, id) => Object.entries(row?.phase06?.Views ?? {}).find(([scope, view]) => scope.startsWith('own.')
+  && view.Header.ContainerId === id)?.[1].Rows ?? [];
+
+// 07-31 Run 3 F45: a quick withdrawal fills the first carried container with room (container 1 in Run 3), not the
+// bag equipped just before it, so the bag window opened empty. An empty open bag gets the carried item `itemId` by a
+// drag onto its first cell; a bag with contents is left as it is. Returns the draw that shows the bag's rows.
+async function fillBag(state, peer, bagId, itemId, opened) {
+  if (bagRows(opened.input, bagId).length) return opened;
+  const from = await run.control(peer, within('/CarriedStorage/', 'Item_' + itemId));
+  const board = await run.control(peer, within('/Bag_' + bagId + '/', 'ItemCells'));
+  await dragItem(state, peer, from, {x: board.x - board.width / 2 + 16, y: board.y - board.height / 2 + 16});
+  return run.committed(peer, row => bagRows(row, bagId).some(entry => entry.Id === itemId),
+    'item ' + itemId + ' dragged into bag ' + bagId, opened.drawFrame);
 }
 
 // Withdraws `count` money stacks from the camp Stash tab, lowest Id first; each must raise Hud.Money by the stack's
@@ -406,7 +468,7 @@ async function windowCase(state) {
   const stashHeader = campHeader(stashShot.draw);
   const stashLayoutRecord = stashLayout(stashShot.draw);
 
-  // Equip a bag before the berries, so the bag window has contents to right-click.
+  // The bag is equipped before the berries; the berries reach it by a drag once its window is open (fillBag).
   const bag = await equipBag(state, peer);
   const berryPage = await stashPage(state, peer, entry => entry.DefinitionId === 'IT-08', 'berries');
   const berries = external(berryPage.input).Rows.find(entry => entry.DefinitionId === 'IT-08');
@@ -421,8 +483,8 @@ async function windowCase(state) {
     && entry.ItemId === berries.Id), 'berries assigned to quick slot 1');
 
   const bagOpen = await run.bagWindow(state, peer, named('equipment_backpack'), bag.Id, 'own');
-  const inBag = Object.entries(bagOpen.input.phase06.Views).find(([scope, view]) => scope.startsWith('own.')
-    && view.Header.ContainerId === bag.Id)?.[1].Rows[0];
+  const filled = await fillBag(state, peer, bag.Id, berries.Id, bagOpen);
+  const inBag = bagRows(filled.input, bag.Id)[0];
   if (!inBag) throw new Error('CAMP_PRECONDITION item in the equipped bag');
   await run.choose(state, peer, within('/Bag_' + bag.Id + '/', 'Item_' + inBag.Id), 'right');
   const bagShot = await shot(state, peer, 'window-bag', (row, draw) => row.campWindow?.Open === true
@@ -790,8 +852,42 @@ async function stashCount(state, peer, definition) {
   }
 }
 
+// True when the whole rect of an observed control draws (D-32): its drawn box, cut by every clipping ancestor such as
+// the roster ScrollContainer, is its full rect within half a pixel.
+function wholeDrawn(entry) {
+  const box = entry && drawnBox(entry), rect = entry && edges(entry);
+  return !!box && ['left', 'top', 'right', 'bottom'].every(side => near(box[side], rect[side]));
+}
+
+// Brings the roster row `target` wholly into the drawn roster before it is clicked. The roster is a ScrollContainer
+// that follows focus (FoundationCampWindow.People, UIC-17), so Tab moves the focus on, one acknowledged move per
+// press, until the row holds it and is wholly drawn. Returns the draw that shows it.
+async function rowInView(state, peer, target) {
+  let draw = run.last(peer);
+  if (wholeDrawn(found(draw, target))) return draw;
+  for (let count = 0; count < 48; count++) {
+    const before = draw;
+    const focused = visible(before).find(entry => entry.focused)?.path;
+    if (!focused) throw new Error('CAMP_PRECONDITION a focused camp control before the roster scroll to ' + target);
+    await run.tap(state, peer, 9);
+    draw = await run.after(peer, later => visible(later).some(entry => entry.focused && entry.path !== focused),
+      'Tab moves the camp focus towards ' + target, before.drawFrame);
+    if (found(draw, target)?.focused) {
+      return run.after(peer, later => found(later, target)?.focused === true && wholeDrawn(found(later, target)),
+        target + ' focused and wholly drawn', draw.drawFrame - 1);
+    }
+  }
+  throw new Error('CAMP_PRECONDITION roster row ' + target + ' never focused');
+}
+
+// 07-31 Run 3 F46: the controlled survivor's row, listed last, lay at y 1 044 below the 720 px client, and its click
+// was refused (DRIVER_MOUSE_BOUNDS). The row is first brought wholly into the drawn roster, then clicked at the
+// centre of its drawn extent (D-32).
 async function selectRow(state, peer, id) {
-  const clicked = await activate(state, peer, campContent + 'Roster/RosterRows/Survivor_' + id);
+  const rowPath = campContent + 'Roster/RosterRows/Survivor_' + id;
+  const shown = found(await rowInView(state, peer, rowPath), rowPath);
+  const box = drawnBox(shown);
+  const clicked = await run.click(state, peer, {x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2});
   return run.committed(peer, row => row.campWindow?.Selected === id, 'roster selects ' + id, clicked);
 }
 
@@ -892,20 +988,43 @@ async function structureAttack(state, peer, target, count, guard) {
   return shots;
 }
 
+// The stand-in's bow interval (combat.json IT-07 intervalSeconds) in milliseconds.
+const bowIntervalMs = rules => Math.round(rules.combat.attacks.find(entry => entry.itemRef === 'IT-07')
+  .intervalSeconds * 1000);
+
 // One aimed production arrow from the ranged stand-in at a named survivor (the camp-name fixture-attack, 07-27),
 // fired only when that survivor is the ordinary survivor nearest the stand-in and no living defense stands between.
+// 07-31 Run 3 F48: the second request came 1 129 ms of world time after the accepted first (bow interval 1 200 ms)
+// and was refused with Cooldown, so no arrow flew. Each request therefore first waits, by near steps, until the bow
+// interval has passed since the stand-in's last request (`state.aimedAt`), and its receipt is judged: Accepted
+// returns, Cooldown waits the interval out once more and asks again, anything else fails.
 async function aimedAttack(state, peer, survivorId) {
-  const before = await run.committed(peer, row => !!actor(row, survivorId), 'survivor before the aimed arrow');
-  const ranged = actor(before.input, 'fixture.camp.ranged');
-  const distance = entry => Math.abs(entry.X - ranged.X);
-  const nearest = ranged && living(before.input).filter(entry => !entry.Id.startsWith('fixture.'))
-    .sort((a, b) => distance(a) - distance(b))[0];
-  if (!ranged || nearest?.Id !== survivorId) throw new Error('CAMP_PRECONDITION nearest survivor ' + survivorId);
-  if (defenseBetween(before.input, ranged.X, actor(before.input, survivorId).X)) {
-    throw new Error('CAMP_PRECONDITION a living defense between the stand-in and ' + survivorId);
+  const interval = bowIntervalMs(rulesOf(state));
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (state.aimedAt !== undefined) {
+      await nearUntil(state, peer, row => world(row).Elapsed >= state.aimedAt + interval,
+        'the stand-in bow interval after Elapsed ' + state.aimedAt, interval + 5000);
+    }
+    const before = await run.committed(peer, row => !!actor(row, survivorId), 'survivor before the aimed arrow');
+    const ranged = actor(before.input, 'fixture.camp.ranged');
+    const distance = entry => Math.abs(entry.X - ranged.X);
+    const nearest = ranged && living(before.input).filter(entry => !entry.Id.startsWith('fixture.'))
+      .sort((a, b) => distance(a) - distance(b))[0];
+    if (!ranged || nearest?.Id !== survivorId) throw new Error('CAMP_PRECONDITION nearest survivor ' + survivorId);
+    if (defenseBetween(before.input, ranged.X, actor(before.input, survivorId).X)) {
+      throw new Error('CAMP_PRECONDITION a living defense between the stand-in and ' + survivorId);
+    }
+    const sequence = before.input.runAction?.sequence ?? 0;
+    await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged', Survivor: survivorId});
+    const receipt = await run.committed(peer, row => row.runAction?.kind === 'fixture-attack'
+      && row.runAction.sequence > sequence, 'fixture-attack receipt', before.drawFrame);
+    const status = receipt.input.runAction.status;
+    state.aimedAt = world(receipt.input).Elapsed;
+    (state.aimed ??= []).push({survivor: survivorId, status, Elapsed: state.aimedAt, frame: receipt.input.frame});
+    if (status === 'Accepted') return before;
+    if (status !== 'Cooldown') throw new Error('CAMP_PRECONDITION fixture-attack ' + status);
   }
-  await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.ranged', Survivor: survivorId});
-  return before;
+  throw new Error('CAMP_PRECONDITION fixture-attack Cooldown after the bow interval');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1727,6 +1846,9 @@ function dangerStand(row) {
 async function dangerCase(state) {
   const peer = at(state), start = started(state);
   const first = await run.enter(state, peer, 'camp-breach');
+  // The aimed-arrow spacing belongs to this session (aimedAttack).
+  state.aimedAt = undefined;
+  state.aimed = [];
   const rules = rulesOf(state);
   const rows = record(state, peer, first.input);
   const damage = camp7.bowDamage(rules);
@@ -1794,7 +1916,8 @@ async function dangerCase(state) {
   const reopened = await openCamp(state, peer);
   return run.finish(state, 'phase07.solo.danger', [peer], start, {recruit, events, interrupted, span,
     hurt: {before: aimed.input.hud.Health, after: hurt.hud?.Health}, dead: deadFrom, held: held.drawFrame,
-    reopened: reopened.input.campWindow, steps: state.steps}, [cueShot, damageShot, spectatorShot]);
+    reopened: reopened.input.campWindow, aimed: state.aimed, steps: state.steps},
+  [cueShot, damageShot, spectatorShot]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1842,6 +1965,8 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx,
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
     toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
+    requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, rowInView, routeCooldownMs, routeSpaced,
+    bowIntervalMs, uiPlays,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
