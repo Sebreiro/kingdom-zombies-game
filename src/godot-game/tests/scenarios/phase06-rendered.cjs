@@ -240,10 +240,15 @@ function control(peer, selector) {
   });
 }
 
+// The focused draw is one drawn after the focus request: a draw read before it can still report the focus the peer
+// held earlier (07-31 Run 4: guest-1 drew focused true at 2052-2068 while the host held the foreground, false at
+// 2069-2070 and true again from 2071, and the unbounded wait took 2068; repair-12 review repair12R-WR-01). Returns the
+// focused draw, so a resting draw read for a click can be bounded by it.
 async function focus(state, peer) {
+  const mark = last(peer)?.drawFrame ?? 0;
   const ack = await state.input.send(peer, {action: 'focus', method});
   assert.equal(ack.focused, true);
-  await after(peer, frame => frame.focused, 'owned foreground');
+  return after(peer, frame => frame.focused, 'owned foreground', mark);
 }
 
 function send(state, peer, request) {

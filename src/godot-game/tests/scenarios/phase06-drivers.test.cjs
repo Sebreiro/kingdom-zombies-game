@@ -45,6 +45,16 @@ function control(pathName, text = '', extra = {}) {
 
 const menuControls = () => [control('Menu/Start', 'Start'), control('Menu/Quit', 'Quit')];
 
+// A live peer draws every frame, so a focus request is followed by a new draw of the current scene: run.focus waits
+// for a focused draw after the request (07-31 repair-12 review repair12R-WR-01).
+function redraw(peer) {
+  const file = path.join(peer.directory, 'draws.ndjson');
+  const rows = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean) : [];
+  if (!rows.length) return;
+  peer.frame += 1;
+  fs.appendFileSync(file, JSON.stringify({...JSON.parse(rows.at(-1)), drawFrame: peer.frame}) + '\n');
+}
+
 function fakeInput(directory, react = () => {}) {
   const records = [];
   const file = path.join(directory, 'native-input-1.json');
@@ -52,6 +62,7 @@ function fakeInput(directory, react = () => {}) {
     async send(peer, request) {
       const row = {...request, ok: true, pid: peer.pid, focused: true};
       records.push(row);
+      if (request.action === 'focus') redraw(peer);
       react(peer, request);
       return row;
     },

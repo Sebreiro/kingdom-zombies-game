@@ -2001,39 +2001,163 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
   });
 });
 
-// 07-31 Run 3 F49: contested clicked the host (sequence 85) while the guest held the foreground (sequence 84).
-test('Contested_EachPeerFocusedBeforeItsClick', async () => {
+// Repair-12 review repair12R-WR-01: a simulated host and guest-1 at left.wall.1, drawn frame by frame; a click lands on
+// the draw that follows its delivery. The host's order reaches the guest's panel `lag` frames after it commits.
+function contestWorld({hostDrops = false, foreignOrder = false, staleSends = false, lag = 2} = {}) {
+  const build = 'SitePanel/SitePanels/SiteBody/SiteColumn/Order_camp-build';
+  const pending = rendered.copy('camp.pending.order');
+  const world = {frame: 2060, foreground: null, ordered: null, host: 8, guest: 11, guestPending: false};
+  const history = {host: [], 'guest-1': []};
   const calls = [];
-  const sell = 'CampWindow/CampPanels/CampContent/SellButton';
-  const button = disabled => placedAt(sell, 'Sell', 900, 500, 1000, 540, {disabled});
-  // After its click the host draws its own camp-sell receipt (sequence 7 after 6) and the guest's Sell stays disabled.
-  const history = {host: [{drawFrame: 10, input: {runAction: {kind: 'camp-sell', sequence: 7}}, controls: [button(true)]}],
-    'guest-1': [{drawFrame: 10, input: {runAction: {kind: 'move', sequence: 3}}, controls: [button(true)]}]};
-  const stubRun = {...rendered,
-    focus: async (state, peer) => { calls.push('focus ' + peer.role); },
-    after: async (peer, predicate, label) => {
-      calls.push('after ' + label);
-      if (!label.includes('resting draw')) {
-        assert.equal(predicate(), true);
-        return {};
-      }
-      const draw = {drawFrame: 9, input: {runAction: {kind: 'move', sequence: peer.role === 'host' ? 6 : 3}},
-        controls: [button(peer.role !== 'host')]};
-      assert.equal(predicate(draw), true);
-      assert.equal(predicate({controls: []}), false);
-      return draw;
+  const sees = role => world.ordered !== null && (role === 'host' || world.frame >= world.ordered + lag);
+  const draw = role => {
+    const order = sees(role);
+    const controls = order ? [placedAt('SitePanel/SitePanels/SiteBody/SiteColumn/WorkHeading', 'Paid work', 824, 310,
+      1240, 334)] : [placedAt(build, 'Build Wall · 20 money', 824, 309, 1240, 357, {interactive: true})];
+    if (role === 'guest-1' && world.guestPending) {
+      controls.push(placedAt('SitePanel/SitePanels/SiteFeedback', pending, 824, 576, 1240, 624));
+    }
+    const runAction = role === 'host' ? {kind: world.host > 8 ? 'camp-build' : 'move', sequence: world.host,
+      status: 'Accepted'} : {kind: world.guest > 11 ? 'camp-build' : 'move', sequence: world.guest, status: 'Accepted'};
+    return {drawFrame: world.frame, focused: world.foreground === role, controls,
+      input: {runAction, order: order ? 'Construction' : null}};
+  };
+  const step = () => {
+    world.frame += 1;
+    for (const role of Object.keys(history)) history[role].push(draw(role));
+  };
+  step();
+  const last = peer => history[peer.role].at(-1);
+  const stub = {...rendered,
+    async focus(state, peer) {
+      calls.push('focus ' + peer.role);
+      const mark = last(peer).drawFrame;
+      world.foreground = peer.role;
+      return stub.after(peer, frame => frame.focused, 'owned foreground', mark);
     },
-    click: async (state, peer, point) => { calls.push('click ' + peer.role + ' ' + point.x + ',' + point.y); }};
-  const driver = loadWith(lanRenderedFile, {'./phase06-rendered.cjs': stubRun,
+    async after(peer, predicate, label, before = 0) {
+      if (label !== 'owned foreground') calls.push('after ' + label);
+      for (let count = 0; count < 300; count++) {
+        step();
+        const frame = last(peer);
+        if (frame.drawFrame > before && predicate(frame)) return frame;
+      }
+      throw new Error('RENDERED_DEADLINE ' + peer.role + ' ' + label);
+    },
+    async click(state, peer, point) {
+      calls.push('click ' + peer.role + ' ' + point.x + ',' + point.y);
+      step();
+      const hit = last(peer).controls.some(entry => entry.path === build && entry.disabled === false);
+      if (peer.role === 'host' && foreignOrder) world.ordered = world.frame;
+      else if (peer.role === 'host' && hit && !hostDrops) {
+        world.ordered = world.frame;
+        world.host = 9;
+      }
+      if (peer.role === 'guest-1' && (hit || staleSends)) {
+        world.guestPending = true;
+        world.guest = 12;
+      }
+    }};
+  const receipt = async (state, peer, kind, before, label) => {
+    const row = history[peer.role].findLast(frame => frame.input.runAction.kind === kind
+      && frame.input.runAction.sequence > before.runAction.sequence);
+    if (!row) throw new Error('SUBJECT_TIMEOUT ' + label);
+    return row.input;
+  };
+  const headlessDriver = require('./phase06-headless.cjs');
+  const driver = loadWith(lanRenderedFile, {'./phase06-rendered.cjs': stub,
+    './phase06-headless.cjs': {...headlessDriver, helpers: {...headlessDriver.helpers, receipt}},
     '../../tools/lan-checks/rendered.cjs': {draws: peer => history[peer.role]}});
-  const clicks = await driver.helpers.contested({}, [{role: 'host'}, {role: 'guest-1'}], sell, 'camp-sell',
-    'camp.pending.selling');
-  assert.deepEqual(calls, ['focus host', 'after host resting draw with ' + sell, 'click host 950,520', 'focus guest-1',
-    'after guest-1 resting draw with ' + sell, 'click guest-1 950,520', 'after host click outcome on ' + sell,
-    'after guest-1 click outcome on ' + sell]);
-  assert.deepEqual(clicks.map(entry => [entry.peer.role, entry.enabled, entry.sent, entry.resting.drawFrame]),
-    [['host', true, true, 9], ['guest-1', false, false, 9]]);
-  assert(clicks.every(entry => !('later' in entry)));
+  const contest = () => driver.helpers.contested({}, [{role: 'host'}, {role: 'guest-1'}], build, 'camp-build',
+    'camp.pending.order', frame => frame.input.order === 'Construction', {quietFrames: 5, quietMs: 0});
+  return {build, world, history, calls, contest};
+}
+
+// 07-31 Run 3 F49 (each peer focused before its click) and Run 4 F54 (a late click indistinguishable from a lost one).
+test('Contested_OrderedContest_EachOutcomeProvenFromTheDraws', async t => {
+  await t.test('both read Build enabled, the host orders, the guest clicks only once its panel shows the order',
+    async () => {
+      const {build, calls, contest} = contestWorld();
+      const [won, lost] = await contest();
+      assert.deepEqual(calls, ['focus guest-1', 'after guest-1 resting draw with ' + build, 'focus host',
+        'after host resting draw with ' + build, 'click host 1032,333', 'after host click outcome on ' + build,
+        'after guest-1 view corrected after the winner commit', 'focus guest-1',
+        'after guest-1 focused corrected draw before the stale click', 'click guest-1 1032,333',
+        'after guest-1 quiet after the stale click']);
+      assert.equal(won.sent, true);
+      assert.equal(won.receipt.runAction.status, 'Accepted');
+      assert.equal(won.resting.focused, true);
+      assert.equal(lost.sent, false);
+      assert.equal(lost.resting.focused, true);
+      assert(lost.resting.drawFrame < won.decided, 'the guest read Build enabled before the host ordered');
+      assert(lost.corrected > won.decided && lost.clicked >= lost.corrected && lost.clicked >= lost.refocused);
+      assert(lost.quiet[1] - lost.quiet[0] + 1 >= 5);
+      const record = require('./phase07-lan.cjs').helpers.clickRecord(lost);
+      assert.deepEqual([record.role, record.enabled, record.sent, record.restingFocused, record.receipt],
+        ['guest-1', true, false, true, null]);
+    });
+  await t.test('a winner click the game never handled fails instead of passing as unsent', async () => {
+    await assert.rejects(contestWorld({hostDrops: true}).contest(), /^Error: CAMP_CONTEST host click not handled$/);
+  });
+  await t.test('a winner control removed by another order fails with the deciding frame', async () => {
+    await assert.rejects(contestWorld({foreignOrder: true}).contest(), /^Error: CAMP_CONTEST host click not handled at/);
+  });
+  await t.test('a stale click that sends a request fails', async () => {
+    await assert.rejects(contestWorld({staleSends: true}).contest(), /^Error: CAMP_CONTEST guest-1 stale click sent at/);
+  });
+  await t.test('a late order arrival only delays the stale click', async () => {
+    const {contest} = contestWorld({lag: 40});
+    const [won, lost] = await contest();
+    assert(lost.corrected >= won.decided + 39);
+  });
+});
+
+// Repair-12 review repair12R-WR-01 on the Run 4 guest-1 draws: focused true at 2068 (before its focus request), false
+// at 2069-2070, true from 2071, Build enabled through 2072 and gone at 2073. The old driver read the resting draw 2069
+// and judged its click unsent at 2073, a pass that a lost click would also have produced.
+test('Contested_Run4GuestDraws_OldPassIsNowAFailure', async t => {
+  const {restingFor, inert, decision} = require('./phase07-lan.cjs').helpers;
+  const build = 'SitePanel/SitePanels/SiteBody/SiteColumn/Order_camp-build';
+  const pending = rendered.copy('camp.pending.order');
+  const enabled = placedAt(build, 'Build Wall · 20 money', 824, 309, 1240, 357, {interactive: true});
+  const move = {kind: 'move', status: 'Accepted', sequence: 11};
+  const run4 = [[2068, true, true], [2069, false, true], [2070, false, true], [2071, true, true], [2072, true, true],
+    [2073, true, false]].map(([drawFrame, focused, shown]) => ({drawFrame, focused, input: {runAction: move},
+    controls: shown ? [enabled] : [placedAt(build.replace('Order_camp-build', 'WorkHeading'), 'Paid work', 824, 310,
+      1240, 334)]}));
+  await t.test('an unfocused draw is no resting draw', () => {
+    assert.deepEqual(run4.filter(draw => restingFor(draw, build)).map(draw => draw.drawFrame), [2068, 2071, 2072]);
+  });
+  await t.test('a click read from a draw with Build enabled is not provably inert', () => {
+    assert.deepEqual(run4.filter(draw => inert(draw, build, enabled)).map(draw => draw.drawFrame), [2073]);
+    const button = placedAt('SitePanel/SitePanels/CloseSite', 'Close site', 824, 320, 1240, 350, {interactive: true});
+    assert.equal(inert({...run4[5], controls: [...run4[5].controls, button]}, build, enabled), false,
+      'another enabled button under the point');
+    assert.equal(inert({...run4[5], controls: [...run4[5].controls, {...button, disabled: true}]}, build, enabled),
+      true, 'a disabled one reaches nothing');
+  });
+  await t.test('the old unsent outcome is now a winner click not handled', () => {
+    assert.deepEqual(decision(run4.slice(2), build, 'camp-build', pending, 11), {sent: false, drawFrame: 2073});
+  });
+  await t.test('run.focus no longer takes the focused draw drawn before its request', async t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-phase07-focus-'));
+    t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+    const peer = {role: 'guest-1', pid: 14040, nonce: 'nonce-1', profile: 'profile-1', directory};
+    const write = ([drawFrame, focused]) => fs.appendFileSync(path.join(directory, 'draws.ndjson'), JSON.stringify({
+      pid: peer.pid, nonce: peer.nonce, role: peer.role, profile: peer.profile, drawn: true, drawFrame, focused,
+      controls: [], input: {}}) + '\n');
+    write([2068, true]);
+    const timers = [];
+    t.after(() => timers.forEach(clearTimeout));
+    const input = {async send(target, request) {
+      assert.equal(request.action, 'focus');
+      [[2069, false], [2070, false], [2071, true]].forEach((row, index) => timers.push(setTimeout(() => write(row),
+        20 * (index + 1))));
+      return {focused: true};
+    }};
+    const focused = await rendered.focus({input}, peer);
+    assert.equal(focused.drawFrame, 2071);
+  });
 });
 
 // 07-31 Run 4 F54: guest-1's resting draw (2069) showed `Build Wall · 20 money` enabled; the host's order reached the
