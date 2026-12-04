@@ -1375,6 +1375,19 @@ function trail(rows, id) {
   return pairs;
 }
 
+// The repairs worker's gathered cargo reaches the stash before any work. From `fromFrame` (the receipt of its
+// gatherer role) on, it gathers, and its last Gathering is followed by a Delivering (or a Depositing) before its
+// first Repairing or Building (Depositing itself is not published, 07-14). The trail starts at the role: before it,
+// an unassigned survivor may build the opening wall with no cargo (07-31 Run 8: the chosen worker built right.wall.1).
+function depositsBeforeWork(rows, worker, fromFrame) {
+  assert(Number.isSafeInteger(fromFrame), 'the worker has a gatherer role receipt');
+  const whole = trail(rows.filter(row => row.frame >= fromFrame), worker);
+  const firstWork = whole.findIndex(pair => /^(Repairing|Building):/.test(pair));
+  const lastGather = whole.slice(0, firstWork).findLastIndex(pair => pair.startsWith('Gathering:'));
+  const deposit = whole.slice(lastGather + 1, firstWork).findIndex(pair => /^(Delivering|Depositing):/.test(pair));
+  return {whole, holds: firstWork > 0 && lastGather >= 0 && deposit >= 0};
+}
+
 async function walls(state) {
   const {peer, first} = await enter(state, 'solo', 'camp');
   const config = content(state.root);
@@ -1529,10 +1542,12 @@ async function repairs(state) {
   await waitCamp(state, peer, row => openingIds.every(id => person(row, id)?.AtMainBuilding
     && eligibility(row, 'camp-role', id + '/gatherer')?.Status === 'Accepted'), 'everyone at the fire',
   {limitMs: 120_000});
-  const roles = [];
+  const roles = [], roleFrames = new Map();
   for (const id of openingIds) {
-    roles.push((await campAction(state, peer, 'camp-role', {Survivor: id, Role: 'gatherer',
-      Price: rolePrice(config, 'gatherer')}, 'Accepted')).runAction);
+    const receipt = await campAction(state, peer, 'camp-role', {Survivor: id, Role: 'gatherer',
+      Price: rolePrice(config, 'gatherer')}, 'Accepted');
+    roles.push(receipt.runAction);
+    roleFrames.set(id, receipt.frame);
   }
   await openCamp(state, peer);
   const mainRepair = await mainOrder(state, peer, 'camp-repair');
@@ -1593,13 +1608,9 @@ async function repairs(state) {
   const work = path.filter(pair => /^(Repairing|Building|Clearing):/.test(pair)).map(pair => pair.split(':')[1]);
   const served = work.filter((id, index) => id !== work[index - 1]);
   assert.deepEqual(served, [mainId, wallId, towerId], 'priority order: ' + path.join(' > '));
-  // Its gathered cargo reaches the stash before any work: the last Gathering is followed by a Delivering (or a
-  // Depositing) before the first Repairing or Building (Depositing itself is not published, 07-14).
-  const whole = trail(rows, worker);
-  const firstWork = whole.findIndex(pair => /^(Repairing|Building):/.test(pair));
-  const lastGather = whole.slice(0, firstWork).findLastIndex(pair => pair.startsWith('Gathering:'));
-  const deposit = whole.slice(lastGather + 1, firstWork).findIndex(pair => /^(Delivering|Depositing):/.test(pair));
-  assert(firstWork > 0 && deposit >= 0, 'the worker deposits before it works: ' + whole.join(' > '));
+  // Its gathered cargo reaches the stash before any work (depositsBeforeWork), judged from its gatherer role on.
+  const deposited = depositsBeforeWork(rows, worker, roleFrames.get(worker));
+  assert(deposited.holds, 'the worker deposits before it works: ' + deposited.whole.join(' > '));
   assert(!rows.some(row => row.People.some(entry => entry.TargetId === clearId)), 'nobody targets the clearing');
   // Repair rate: about 10 health per worker-second on the main building (one step of slack).
   const mainRows = rows.filter(row => row.Sites.find(entry => entry.Id === mainId)?.Order === 'Repair');
@@ -1996,5 +2007,5 @@ module.exports = {
     tap, hold, move, camp, person, site, money, campView, stream, sample, step, content, world, tracked, stash,
     elapsedOf, summary, toMain, openCamp, campTab, closeCamp, press, standAt, openSite, closeSite, siteOrder, volley,
     shoot, header, eligibility, foodStock, siteX, tierOf, bowDamage, allWest, eventsOf, campContent, orderControl,
-    rolePrice, recruitPrice, unassigned, settled},
+    rolePrice, recruitPrice, unassigned, settled, depositsBeforeWork},
 };

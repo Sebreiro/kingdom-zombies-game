@@ -1296,14 +1296,15 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
   // `layout` reads the whole path of a wheel target in one snapshot (wheelLayout); `pause` waits for the engine to
   // apply a wheel notch (wheelReveal).
   const geometry={controlBounds:node => controlBounds(node),clippingRects:node => clippingRects(node),
-    scrollRange:node => scrollRange(node),ancestorBars:node => ancestorBars(node),budget,
+    scrollRange:node => scrollRange(node),ancestorBars:(node,clips) => ancestorBars(node,clips),budget,
     layout:async (node,over) => wheelLayout(node,over,(await native.snapshot(pid,layoutChecks(node))).values),
     pause:ms => delay(Math.min(ms,budget()),undefined,{signal})};
   // The shown scrollbars of the node's clipping ancestors (repair-16 review repair16R-WR-01): a ScrollContainer clips
   // to its whole rect, bars included, and draws its internal `_v_scroll` and `_h_scroll` over its content, so a point
   // under one reaches the bar. The node itself and the bars it lies in are left out. A missing bar reads null.
-  async function ancestorBars(node) {
-    const candidates=(await clippingRects(node)).flatMap(clip => ['_v_scroll','_h_scroll']
+  // `clips`, when given, is clippingRects(node) already read for the same click (07-31 Run 8 F58).
+  async function ancestorBars(node,clips) {
+    const candidates=(clips ?? await clippingRects(node)).flatMap(clip => ['_v_scroll','_h_scroll']
       .map(bar => clip.ancestor+'/'+bar)).filter(bar => bar!==node && !node.startsWith(bar+'/'));
     if (!candidates.length) return [];
     const state=await native.snapshot(pid,candidates.map(bar => ({node:bar,property:'visible'})));
@@ -1488,7 +1489,9 @@ async function controlClick(geometry,node,{firstRow=false,scrollPage=0,range=nul
   const handle = scrollPage && range ? trackHandle(across ? width : height,range) : null;
   const options = {firstRow,scrollPage,across,handle};
   let point = clickPoint(bounds,clips,options);
-  const bars = firstRow || !geometry.ancestorBars ? [] : await geometry.ancestorBars(node);
+  // One click reads its clipping ancestors once (07-31 Run 8 F58): no input runs between these reads, so the bars and
+  // the unclipped check reuse `clips`. A first-row click judged no clips, so its check reads them itself.
+  const bars = firstRow || !geometry.ancestorBars ? [] : await geometry.ancestorBars(node,clips);
   let shown = clips;
   if (point && coveringBar(bars,point.x,point.y)) {
     shown = uncoveredClips(clips,bars);
@@ -1499,15 +1502,16 @@ async function controlClick(geometry,node,{firstRow=false,scrollPage=0,range=nul
   const {x,y} = point;
   e.need(width>0 && height>0 && x>=0 && x<1280 && y>=0 && y<720, 'HUB_SMOKE_CONTROL_OUTSIDE_CLIENT',
     pointDetail(node,x,y,bounds,shown));
-  await requireUnclipped(geometry,node,x,y,bars);
+  await requireUnclipped(geometry,node,x,y,bars,firstRow ? undefined : clips);
   return {x,y};
 }
 // A clipping ancestor hides its children outside its rectangle and stops input there, so a click at such a point
 // would reach whatever control lies under it instead. A ScrollContainer ancestor's shown scrollbar lies over its
 // content and takes a click on it (07-31 Run 5 F56, repair16R-WR-01: the Settings Viewport's vertical bar under the
 // library's own vertical bar), so a point on one of `bars` (ancestorBars) is refused as well.
-async function requireUnclipped(geometry,node,x,y,bars=[]) {
-  for (const clip of await geometry.clippingRects(node)) {
+// `clips`, when given, is clippingRects(node) already read for the same click.
+async function requireUnclipped(geometry,node,x,y,bars=[],clips=undefined) {
+  for (const clip of clips ?? await geometry.clippingRects(node)) {
     const [left,top]=clip.origin;
     e.need(x>=left && x<left+clip.width && y>=top && y<top+clip.height,'HUB_SMOKE_CONTROL_CLIPPED',
       node+' point='+x+','+y+' clip='+clip.ancestor+' rect='+[left,top,clip.width,clip.height].map(Math.round).join(','));

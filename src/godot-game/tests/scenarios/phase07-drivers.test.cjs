@@ -3543,3 +3543,96 @@ test('WheelReveal_TallTarget_JudgedAgainstTheReachableRows', async t => {
     assert.equal(scenarios.reachableRows(clips, [horizontal]), 172, 'a horizontal bar moves no rows and covers 8');
   });
 });
+
+// 07-31 Run 8 F58: the phase06.inspection hub session failed with RENDERED_NATIVE_PACKET_TOTAL (256 MiB of debugger
+// traffic in one session) at its eighth case. Since repair-16 every click read its clipping ancestors three times
+// (controlClick, ancestorBars, requireUnclipped), each read a scene-tree request plus one property dump per clip.
+// The model below counts the native snapshots one click costs as the session's geometry makes them.
+test('ControlClick_OneClick_ReadsItsClipsOnce', async t => {
+  const scenarios = require('../../tools/asset-pipeline/scenarios.cjs');
+  const rect = (x, y, width, height) => ({origin: [x, y], width, height});
+  const scene = (coveringBar) => {
+    const counts = {snapshots: 0, clippingRects: 0};
+    const rects = {
+      '/root/Hub/Outer': rect(100, 100, 400, 300),
+      '/root/Hub/Outer/Inner': rect(120, 120, 360, 260),
+      '/root/Hub/Outer/_v_scroll': rect(492, 100, 8, 300),
+      '/root/Hub/Outer/Inner/Row': rect(130, 130, 200, 40),
+    };
+    const clipping = ['/root/Hub/Outer/Inner', '/root/Hub/Outer'];
+    // As the session: controlBounds is one snapshot; clippingRects is one flag snapshot plus one controlBounds per
+    // clip; ancestorBars is one visibility snapshot plus one controlBounds per shown bar, after clippingRects unless
+    // the click passes its clips.
+    const controlBounds = async node => {
+      counts.snapshots++;
+      return rects[node];
+    };
+    const clippingRects = async node => {
+      counts.clippingRects++;
+      counts.snapshots++;
+      const found = [];
+      for (const clip of clipping.filter(clip => node.startsWith(clip + '/'))) {
+        found.push({ancestor: clip, ...await controlBounds(clip)});
+      }
+      return found;
+    };
+    const ancestorBars = async (node, clips) => {
+      const shown = (clips ?? await clippingRects(node)).some(clip => clip.ancestor === '/root/Hub/Outer');
+      counts.snapshots++;
+      return shown && coveringBar ? [{node: '/root/Hub/Outer/_v_scroll', ancestor: '/root/Hub/Outer',
+        ...await controlBounds('/root/Hub/Outer/_v_scroll')}] : [];
+    };
+    return {geometry: {controlBounds, clippingRects, ancestorBars, budget: () => 1000}, counts};
+  };
+  await t.test('a click reads its clips once: 5 snapshots for two clips and no shown bar', async () => {
+    const {geometry, counts} = scene(false);
+    const point = await scenarios.controlClick(geometry, '/root/Hub/Outer/Inner/Row');
+    assert.deepEqual(point, {x: 230, y: 150});
+    assert.equal(counts.clippingRects, 1);
+    assert.equal(counts.snapshots, 5, 'the row, the flag read, two clips and the bar visibility');
+  });
+  await t.test('a shown ancestor bar adds its own bounds, not another clip read', async () => {
+    const {geometry, counts} = scene(true);
+    const point = await scenarios.controlClick(geometry, '/root/Hub/Outer/Inner/Row');
+    assert.deepEqual(point, {x: 230, y: 150});
+    assert.equal(counts.clippingRects, 1);
+    assert.equal(counts.snapshots, 6);
+  });
+  await t.test('a first-row click still checks the live clips once', async () => {
+    const {geometry, counts} = scene(false);
+    await scenarios.controlClick(geometry, '/root/Hub/Outer/Inner/Row', {firstRow: true});
+    assert.equal(counts.clippingRects, 1);
+  });
+});
+
+// 07-31 Run 8: phase07.headless.repairs failed "the worker deposits before it works" because the chosen worker had
+// built the opening wall as an unassigned survivor, before its gatherer role. The deposit rule is judged from the role.
+test('DepositsBeforeWork_Run8Trail_JudgesFromTheGathererRole', async t => {
+  const {depositsBeforeWork} = headless.helpers;
+  const worker = 'survivor-02';
+  const rows = pairs => pairs.map(([activity, target], frame) => ({frame, People: [{Id: worker, Activity: activity,
+    TargetId: target}]}));
+  const run8 = rows([['Returning', null], ['Idle', null], ['Building', 'right.wall.1'], ['Returning', null],
+    ['Idle', null], ['Gathering', 'right.berry.1'], ['Gathering', 'right.fruit.1'], ['Gathering', 'left.berry.2'],
+    ['Delivering', 'foundation.stash'], ['Idle', null], ['Repairing', 'main'], ['Repairing', 'right.wall.1'],
+    ['Building', 'right.tower.1'], ['Returning', null]]);
+  await t.test('judged from the run start, the opening wall build fails the rule (Run 8)', () => {
+    const result = depositsBeforeWork(run8, worker, 0);
+    assert.equal(result.holds, false);
+    assert.equal(result.whole.slice(0, 3).join(' > '), 'Returning:null > Idle:null > Building:right.wall.1');
+  });
+  await t.test('judged from the gatherer role receipt, Run 8 holds', () => {
+    assert.equal(depositsBeforeWork(run8, worker, 4).holds, true);
+  });
+  await t.test('work after gathering with no delivery fails', () => {
+    const trail = rows([['Idle', null], ['Gathering', 'right.berry.1'], ['Idle', null], ['Repairing', 'main']]);
+    assert.equal(depositsBeforeWork(trail, worker, 0).holds, false);
+  });
+  await t.test('work after the role with no gathering fails', () => {
+    const trail = rows([['Idle', null], ['Delivering', 'foundation.stash'], ['Repairing', 'main']]);
+    assert.equal(depositsBeforeWork(trail, worker, 0).holds, false);
+  });
+  await t.test('a missing role receipt is refused', () => {
+    assert.throws(() => depositsBeforeWork(run8, worker, undefined), /gatherer role receipt/);
+  });
+});
