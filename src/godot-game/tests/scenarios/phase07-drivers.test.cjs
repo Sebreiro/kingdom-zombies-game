@@ -2563,23 +2563,27 @@ test('RevealNested_Run4Scene_EndsWithTheLocalBarClickable', async t => {
 // library (839, 300, 417 x 288) with its horizontal bar at (839, 572, 409 x 16) and its vertical bar at (1248, 300,
 // 8 x 272) over a 1 280 x 730 surface, and the Viewport's vertical bar centred on the surface's right edge. Each bar
 // is a Godot Range: a click on its handle pages nothing; a click on the track beyond it pages one view and clamps.
+// Repair-16 review repair16R-WR-01: the scene also holds the Viewport's own vertical bar (`barWidth` wide), under the
+// library's bars, which Godot draws over the library content and which take a click first; `ancestorBars` reads the
+// library's shown bars as the live geometry does.
 test('RevealNested_Run5Scene_PagesBeyondTheHandle', async t => {
-  const {revealNested, clickPoint, trackHandle} = require('../../tools/asset-pipeline/scenarios.cjs');
+  const {revealNested, controlClick, clickPoint, trackHandle} = require('../../tools/asset-pipeline/scenarios.cjs');
   const library = '/root/Preview/Art/LibraryScroll';
   const viewport = library + '/Surface/Settings/Frame/Viewport';
   const node = viewport + '/_v_scroll';
-  const scene = ({ranged = true, targetRight = 2125} = {}) => {
-    const at = {ox: 0, oy: 0};
+  const scene = ({ranged = true, targetRight = 2125, barWidth = 12} = {}) => {
+    const at = {ox: 0, oy: 0, vy: 0};
     const rect = (x, y, width, height) => ({origin: [x, y], width, height});
+    const viewportBar = () => rect(targetRight - barWidth - at.ox, 300 - at.oy, barWidth, 730);
     const bars = {
       [library + '/_h_scroll']: {rect: () => rect(839, 572, 409, 16), offset: 'ox', across: true, content: 1280,
         view: 409},
       [library + '/_v_scroll']: {rect: () => rect(1248, 300, 8, 272), offset: 'oy', across: false, content: 730,
-        view: 272}};
+        view: 272},
+      [node]: {rect: viewportBar, offset: 'vy', across: false, content: 1030, view: 730}};
     const rects = {
       [library]: () => rect(839, 300, 417, 288),
       [viewport]: () => rect(855 - at.ox, 300 - at.oy, targetRight - 855, 730),
-      [node]: () => rect(targetRight - 12 - at.ox, 300 - at.oy, 12, 730),
       ...Object.fromEntries(Object.entries(bars).map(([path, bar]) => [path, bar.rect]))};
     const range = path => {
       const bar = bars[path];
@@ -2592,14 +2596,19 @@ test('RevealNested_Run5Scene_PagesBeyondTheHandle', async t => {
     };
     const clippingRects = async path => [viewport, library].filter(clip => path.startsWith(clip + '/'))
       .map(clip => ({ancestor: clip, ...rects[clip]()}));
+    const inside = (x, y, {origin, width, height}) => x >= origin[0] && x < origin[0] + width && y >= origin[1]
+      && y < origin[1] + height;
+    // The shown bars of the clipping ancestors: the library's two (the Viewport shows no horizontal bar here).
+    const ancestorBars = async path => (await clippingRects(path)).flatMap(clip => ['_v_scroll', '_h_scroll']
+      .map(bar => clip.ancestor + '/' + bar)).filter(bar => bars[bar] && bar !== path && !path.startsWith(bar + '/'))
+      .map(bar => ({node: bar, ancestor: bar.slice(0, bar.lastIndexOf('/')), ...rects[bar]()}));
     const clicks = [];
+    // The library's bars lie over its content and are hit first; the Viewport bar only where the library shows it.
     const act = async (action, x, y) => {
       assert.equal(action, 'click');
-      const hit = Object.entries(bars).find(([path]) => {
-        const {origin, width, height} = rects[path]();
-        return x >= origin[0] && x < origin[0] + width && y >= origin[1] && y < origin[1] + height;
-      });
-      assert(hit, 'the click at ' + x + ',' + y + ' reaches no library bar');
+      const hit = Object.entries(bars).find(([path]) => inside(x, y, rects[path]())
+        && (path !== node || inside(x, y, rects[library]())));
+      assert(hit, 'the click at ' + x + ',' + y + ' reaches no bar');
       const [path, bar] = hit;
       const {origin, width, height} = bar.rect();
       const length = bar.across ? width : height, along = bar.across ? x - origin[0] : y - origin[1];
@@ -2613,7 +2622,7 @@ test('RevealNested_Run5Scene_PagesBeyondTheHandle', async t => {
       at[bar.offset] = Math.max(0, Math.min(bar.content - bar.view, value + direction * bar.view));
       clicks.push(name + (direction > 0 ? ' +' : ' -'));
     };
-    const geometry = {controlBounds, clippingRects, budget: () => 1000,
+    const geometry = {controlBounds, clippingRects, ancestorBars, budget: () => 1000,
       ...(ranged ? {scrollRange: async path => range(path)} : {})};
     return {geometry, act, clicks, at};
   };
@@ -2632,7 +2641,38 @@ test('RevealNested_Run5Scene_PagesBeyondTheHandle', async t => {
     await revealNested(geometry, node, library, act, 1, false);
     assert.deepEqual(clicks, ['/_h_scroll 1230,580 +', '/_h_scroll 1230,580 +', '/_h_scroll 1240,580 +',
       '/_v_scroll 1252,554 +', '/_v_scroll 1252,554 +']);
-    assert.deepEqual(at, {ox: 871, oy: 458});
+    assert.deepEqual(at, {ox: 871, oy: 458, vy: 0});
+  });
+  // Repair-16 review repair16R-WR-01: at ox 871 the Viewport bar's centre lies at x 1 248, where the library's own
+  // vertical bar (1 248, 300, 8 x 272) begins. The click from the clip-visible columns landed at (1 248, 554) on the
+  // library bar for every Viewport bar up to 16 px wide; it is now taken from the columns the library's bars leave
+  // uncovered and reaches the Viewport bar.
+  await t.test('the Viewport bar click after the reveal reaches it, not the library bar, for bars 8 to 16 px', async () => {
+    for (let barWidth = 8; barWidth <= 16; barWidth++) {
+      const {geometry, act, clicks, at} = scene({barWidth, targetRight: 2119 + barWidth / 2});
+      await revealNested(geometry, node, library, act, 1, false);
+      assert.deepEqual(at, {ox: 871, oy: 458, vy: 0}, 'width ' + barWidth);
+      const point = await controlClick(geometry, node, {scrollPage: 1});
+      assert.deepEqual(point, {x: Math.floor(1248 - barWidth / 4), y: 554}, 'width ' + barWidth);
+      await act('click', point.x, point.y);
+      assert.equal(clicks.at(-1), '/Surface/Settings/Frame/Viewport/_v_scroll ' + point.x + ',554 +',
+        'width ' + barWidth + ': ' + clicks.join(' | '));
+      assert.equal(at.vy, 300, 'the Viewport paged to its end, width ' + barWidth);
+    }
+  });
+  await t.test('a target whose shown part lies wholly under the library bar is paged on, not clicked', async () => {
+    const {geometry, act, clicks} = scene({targetRight: 2131});
+    await assert.rejects(revealNested(geometry, node, library, act, 1, false),
+      /^Error: INSPECTION_SCROLL_END .*LibraryScroll\/_h_scroll no track beyond the handle: value=871 page=409 max=1280/);
+    assert.deepEqual(clicks, ['/_h_scroll 1230,580 +', '/_h_scroll 1230,580 +', '/_h_scroll 1240,580 +']);
+  });
+  await t.test('a click with no uncovered part fails at once on the covering bar', async () => {
+    const {geometry} = scene();
+    const thing = library + '/Surface/Thing';
+    const covered = {...geometry, controlBounds: async path => path === thing
+      ? {origin: [1249, 400], width: 6, height: 20} : geometry.controlBounds(path)};
+    await assert.rejects(controlClick(covered, thing), {message: 'HUB_SMOKE_CONTROL_COVERED ' + thing
+      + ' point=1252,410 bar=' + library + '/_v_scroll rect=1248,300,8,272'});
   });
   await t.test('a bar at its end fails at once instead of clicking its handle', async () => {
     const {geometry, act, clicks} = scene({targetRight: 2150});
@@ -2659,5 +2699,28 @@ test('RevealNested_Run5Scene_PagesBeyondTheHandle', async t => {
     const column = {origin: [1248, 300], width: 8, height: 272};
     const low = trackHandle(272, {value: 440, min: 0, max: 730, page: 272});
     assert.deepEqual(clickPoint(column, [], {scrollPage: 1, handle: low}), {x: 1252, y: 569});
+  });
+  // Repair-16 review repair16R-IN-01: a short handle that lies wholly beyond the default point (254 px down a 272 px
+  // bar for page 1) was left alone, and Godot pages a click before the handle the other way. The point is now chosen
+  // by the page direction: beyond the handle's end for 1, before its start for -1.
+  await t.test('a short handle beyond the default point is passed by direction, not by overlap', () => {
+    const column = {origin: [1248, 300], width: 8, height: 272};
+    for (const max of [5000, 10000]) {
+      const end = trackHandle(272, {value: max - 272, min: 0, max, page: 272});
+      assert(end.start > 254 + 3, 'max ' + max + ': the handle starts past the default point');
+      assert.equal(clickPoint(column, [], {scrollPage: 1, handle: end}), null,
+        'max ' + max + ': at the end no track remains beyond the handle');
+      const top = trackHandle(272, {value: 0, min: 0, max, page: 272});
+      assert.equal(clickPoint(column, [], {scrollPage: -1, handle: top}), null,
+        'max ' + max + ': at the start no track remains before the handle');
+    }
+    const late = trackHandle(272, {value: 9460, min: 0, max: 10000, page: 272});
+    assert.deepEqual(clickPoint(column, [], {scrollPage: 1, handle: late}), {x: 1252, y: 569},
+      'a short handle past the point with track after it: the point moves after the handle');
+    const early = trackHandle(272, {value: 300, min: 0, max: 10000, page: 272});
+    assert.deepEqual(clickPoint(column, [], {scrollPage: -1, handle: early}), {x: 1252, y: 302},
+      'page -1 with a short handle before the point: the point moves before the handle');
+    assert.deepEqual(clickPoint(column, [], {scrollPage: 1, handle: early}), {x: 1252, y: 554},
+      'a point already beyond the handle is unchanged');
   });
 });

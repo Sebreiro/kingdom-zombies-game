@@ -1273,7 +1273,21 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
   }
   // The live scene geometry the module-level click and reveal sequences read (repair-12 review repair12R-IN-01).
   const geometry={controlBounds:node => controlBounds(node),clippingRects:node => clippingRects(node),
-    scrollRange:node => scrollRange(node),budget};
+    scrollRange:node => scrollRange(node),ancestorBars:node => ancestorBars(node),budget};
+  // The shown scrollbars of the node's clipping ancestors (repair-16 review repair16R-WR-01): a ScrollContainer clips
+  // to its whole rect, bars included, and draws its internal `_v_scroll` and `_h_scroll` over its content, so a point
+  // under one reaches the bar. The node itself and the bars it lies in are left out. A missing bar reads null.
+  async function ancestorBars(node) {
+    const candidates=(await clippingRects(node)).flatMap(clip => ['_v_scroll','_h_scroll']
+      .map(bar => clip.ancestor+'/'+bar)).filter(bar => bar!==node && !node.startsWith(bar+'/'));
+    if (!candidates.length) return [];
+    const state=await native.snapshot(pid,candidates.map(bar => ({node:bar,property:'visible'})));
+    const bars=[];
+    for (const [index,bar] of candidates.entries()) {
+      if (state.values[index].value===true) bars.push({node:bar,ancestor:path.posix.dirname(bar),...await controlBounds(bar)});
+    }
+    return bars;
+  }
   const clickControl=(node,options) => controlClick(geometry,node,options);
   const reveal=(node,scroll,act,edge=0,across=false) => revealNested(geometry,node,scroll,act,edge,across);
   async function clippingRects(node) {
@@ -1415,8 +1429,11 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
 }
 
 // Resolve controls from the owned live scene, including controls inside an authored scroll container. `geometry`
-// reads the scene: controlBounds(node) and clippingRects(node) (the clipping ancestors, innermost first), and budget().
-// A track click given the bar's `range` (scrollRange, the nested reveal's pages) avoids the bar's handle.
+// reads the scene: controlBounds(node) and clippingRects(node) (the clipping ancestors, innermost first), and budget();
+// optionally ancestorBars(node), the shown scrollbars of those ancestors (repair-16 review repair16R-WR-01).
+// A track click given the bar's `range` (scrollRange, the nested reveal's pages) avoids the bar's handle. A point
+// that falls on an ancestor's scrollbar is taken again from the part of the control those bars leave uncovered
+// (uncoveredClips); every other point is unchanged.
 async function controlClick(geometry,node,{firstRow=false,scrollPage=0,range=null}={}) {
   const {controlBounds,clippingRects}=geometry;
   const bounds=await controlBounds(node), {width,height}=bounds;
@@ -1425,23 +1442,71 @@ async function controlClick(geometry,node,{firstRow=false,scrollPage=0,range=nul
   if (scrollPage) e.need(across ? height>0 && width>=32 : width>0 && height>=32, 'HUB_SMOKE_SCROLL_TRACK',node);
   const clips = firstRow ? [] : await clippingRects(node);
   const handle = scrollPage && range ? trackHandle(across ? width : height,range) : null;
-  const point = clickPoint(bounds,clips,{firstRow,scrollPage,across,handle});
+  const options = {firstRow,scrollPage,across,handle};
+  let point = clickPoint(bounds,clips,options);
+  const bars = firstRow || !geometry.ancestorBars ? [] : await geometry.ancestorBars(node);
+  let shown = clips;
+  if (point && coveringBar(bars,point.x,point.y)) {
+    shown = uncoveredClips(clips,bars);
+    point = clickPoint(bounds,shown,options);
+  }
   e.need(point!==null,'INSPECTION_SCROLL_END',node+' no track beyond the handle: value='+range?.value+
     ' page='+range?.page+' max='+range?.max+' direction='+scrollPage);
   const {x,y} = point;
   e.need(width>0 && height>0 && x>=0 && x<1280 && y>=0 && y<720, 'HUB_SMOKE_CONTROL_OUTSIDE_CLIENT',
-    pointDetail(node,x,y,bounds,clips));
-  await requireUnclipped(geometry,node,x,y);
+    pointDetail(node,x,y,bounds,shown));
+  await requireUnclipped(geometry,node,x,y,bars);
   return {x,y};
 }
 // A clipping ancestor hides its children outside its rectangle and stops input there, so a click at such a point
-// would reach whatever control lies under it instead.
-async function requireUnclipped(geometry,node,x,y) {
+// would reach whatever control lies under it instead. A ScrollContainer ancestor's shown scrollbar lies over its
+// content and takes a click on it (07-31 Run 5 F56, repair16R-WR-01: the Settings Viewport's vertical bar under the
+// library's own vertical bar), so a point on one of `bars` (ancestorBars) is refused as well.
+async function requireUnclipped(geometry,node,x,y,bars=[]) {
   for (const clip of await geometry.clippingRects(node)) {
     const [left,top]=clip.origin;
     e.need(x>=left && x<left+clip.width && y>=top && y<top+clip.height,'HUB_SMOKE_CONTROL_CLIPPED',
       node+' point='+x+','+y+' clip='+clip.ancestor+' rect='+[left,top,clip.width,clip.height].map(Math.round).join(','));
   }
+  const bar=coveringBar(bars,x,y);
+  e.need(!bar,'HUB_SMOKE_CONTROL_COVERED',bar && node+' point='+x+','+y+' bar='+bar.node+' rect='+
+    [bar.origin[0],bar.origin[1],bar.width,bar.height].map(Math.round).join(','));
+}
+// The ancestor scrollbar (ancestorBars) that contains the point, or undefined.
+function coveringBar(bars,x,y) {
+  return bars.find(({origin:[left,top],width,height}) => x>=left && x<left+width && y>=top && y<top+height);
+}
+// The clipping rects with each ancestor's shown scrollbars cut off: a vertical bar takes the strip from its left edge
+// to the rect's right edge (from the rect's left edge to the bar's right edge when the bar lies in the left half), a
+// horizontal bar the strip from its top edge down (or up to its bottom edge). The corner between two bars goes too.
+function uncoveredClips(clips,bars) {
+  return clips.map(clip => {
+    const own=bars.filter(bar => bar.ancestor===clip.ancestor);
+    if (!own.length) return clip;
+    let left=clip.origin[0], top=clip.origin[1], right=left+clip.width, bottom=top+clip.height;
+    const middleX=left+clip.width/2, middleY=top+clip.height/2;
+    for (const {node,origin:[barLeft,barTop],width,height} of own) {
+      if (node.endsWith('/_h_scroll')) {
+        if (barTop+height/2>=middleY) bottom=Math.min(bottom,barTop); else top=Math.max(top,barTop+height);
+      } else if (barLeft+width/2>=middleX) right=Math.min(right,barLeft); else left=Math.max(left,barLeft+width);
+    }
+    return {...clip,origin:[left,top],width:Math.max(0,right-left),height:Math.max(0,bottom-top)};
+  });
+}
+// True when the scene shows ancestor scrollbars and the part of `target` its clips leave visible lies wholly under them
+// (`across`: judged by columns, else by rows). Such a target only seems revealed: a reveal that stopped there clicked
+// the bar (repair16R-WR-01). Without ancestorBars nothing is covered.
+async function coveredTarget(geometry,node,target,clips,across) {
+  if (!geometry.ancestorBars) return false;
+  const bars=await geometry.ancestorBars(node);
+  if (!bars.length) return false;
+  const shown=uncoveredClips(clips,bars);
+  if (across) {
+    const columns=visibleColumns(target,shown);
+    return columns.right-columns.left<1;
+  }
+  const span=visibleSpan(target,shown);
+  return span.bottom-span.top<1;
 }
 // A track click needs the end it clicks in view, so a scrollbar paged by edge 1 (-1) reveals its bottom (top) band,
 // or its right (left) band when `across` (a horizontal bar). `scroll` is one scroll container or a list from the
@@ -1465,11 +1530,14 @@ async function revealNested(geometry,node,scroll,act,edge=0,across=false) {
     await act('click',point.x,point.y,0);
   };
   // A target right or left of a wide scroll view is first paged into view with the horizontal track.
+  // A target whose visible part lies wholly under an ancestor scrollbar is paged on, as if not shown (coveredTarget).
   for(let attempt=0;;attempt++){
     budget();
-    const target=await bounds(), clip=await controlBounds(inner);
+    const target=await bounds(), clip=await controlBounds(inner), shown=await clips();
     width=clip.width;
-    const direction=revealColumn(target,clip,visibleColumns(target,await clips()));
+    let direction=revealColumn(target,clip,visibleColumns(target,shown));
+    if(direction===0 && await coveredTarget(geometry,node,target,shown,true))
+      direction=revealColumn(target,clip,{left:0,right:0});
     if(direction===0)break;
     if(attempt===20)throw new Error('INSPECTION_SCROLL_REQUIRED '+node+' clipWidth='+Math.round(width)+
       ' centerFromClipLeft='+trace.join(','));
@@ -1478,9 +1546,11 @@ async function revealNested(geometry,node,scroll,act,edge=0,across=false) {
   }
   for(let attempt=0;attempt<20;attempt++){
     budget();
-    const target=await bounds(), clip=await controlBounds(inner);
+    const target=await bounds(), clip=await controlBounds(inner), shown=await clips();
     height=clip.height;
-    const direction=revealPage(target,clip,visibleSpan(target,await clips()));
+    let direction=revealPage(target,clip,visibleSpan(target,shown));
+    if(direction===0 && await coveredTarget(geometry,node,target,shown,false))
+      direction=revealPage(target,clip,{top:0,bottom:0});
     if(direction===0) {
       if(outer.length) await revealNested(geometry,node,outer,act,edge,across);
       return;
@@ -1497,10 +1567,13 @@ async function revealNested(geometry,node,scroll,act,edge=0,across=false) {
 // horizontal bar) and in the middle of its visible part across it. Along the bar the point is kept 8 pixels inside the
 // part of the bar its clipping ancestors leave visible: 07-31 Run 3 F44 paged the Settings Viewport's horizontal bar
 // from its full rect, which the outer library scroll clips, and clicked outside the client.
-// Given the bar's `handle` (trackHandle), a track point that falls on the handle, within HANDLE_SLACK, moves to the
-// middle of the visible track beyond the handle in the page direction: Godot starts a drag, not a page, on a click on
-// the handle (07-31 Run 5 F56: the library bar's handle ended 17 px before the track end, so the click 18 px before
-// it paged nothing 18 times). Null when no visible track remains beyond the handle; every other point is unchanged.
+// Given the bar's `handle` (trackHandle), a track point that is not beyond the handle in the page direction (after
+// its end, with HANDLE_SLACK, for 1; before its start for -1) moves to the middle of the visible track beyond the
+// handle in that direction: Godot starts a drag, not a page, on a click on the handle (07-31 Run 5 F56: the library
+// bar's handle ended 17 px before the track end, so the click 18 px before it paged nothing 18 times), and a track
+// click on the near side of the handle pages the other way (repair-16 review repair16R-IN-01: a short handle at the
+// end lies wholly past the default point). Null when no visible track remains beyond the handle; every point that
+// is already beyond the handle, and every point without a handle, is unchanged.
 function clickPoint(bounds,clips,{firstRow=false,scrollPage=0,across=false,handle=null}={}) {
   const {origin,width,height}=bounds;
   const xOffset = across ? (scrollPage>0 ? width-18 : 12) : firstRow ? Math.min(width/2,24) : width/2;
@@ -1512,7 +1585,9 @@ function clickPoint(bounds,clips,{firstRow=false,scrollPage=0,across=false,handl
   const track = !scrollPage ? null : across ? visibleColumns(bounds,shown) : visibleSpan(bounds,shown);
   const along = (start,offset,low,high) => {
     const point = scrollPage>0 ? Math.min(start+offset,high-8) : Math.max(start+offset,low+8);
-    if (!handle || point<start+handle.start-HANDLE_SLACK || point>start+handle.end+HANDLE_SLACK) return point;
+    if (!handle || (scrollPage>0 ? point>start+handle.end+HANDLE_SLACK : point<start+handle.start-HANDLE_SLACK)) {
+      return point;
+    }
     const [from,to] = scrollPage>0 ? [start+handle.end+HANDLE_SLACK,high-1] : [low,start+handle.start-HANDLE_SLACK];
     return to-from>=1 ? (from+to)/2 : null;
   };
@@ -2016,7 +2091,7 @@ async function verifyCompletion(root, relative, registered) {
   return {status:'pass',invocation:final.invocation,executed:receipts.size,scope:'Current Windows resource delivery'};
 }
 
-module.exports = {controlClick, revealNested, clickPoint, trackHandle, pointDetail, visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, innerClips, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
+module.exports = {controlClick, revealNested, clickPoint, trackHandle, uncoveredClips, coveringBar, pointDetail, visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, innerClips, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
   selectCases, inheritedCases, selectionRows, impactClosure, validateSelection, currentReviewAdapter, prelaunch, currentIdentity, runId,
   finalRendered, latestPhase4Sources, sourceReceipts, inheritedBinding, completionSourceReceipts, recordInterruption, preWindowCases, verifyFixProof, coverageExpectation, validateDriver, reviewedDrivers,
   treePaths, savedNativeSnapshot, relaunchCase, packagedSubject, prepareSource, validateBuild, validateSourceProject,
