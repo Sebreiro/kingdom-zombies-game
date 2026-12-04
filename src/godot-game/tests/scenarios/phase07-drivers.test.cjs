@@ -2554,3 +2554,110 @@ test('RevealNested_Run4Scene_EndsWithTheLocalBarClickable', async t => {
       /INSPECTION_SCROLL_REQUIRED .*LocalScroll\/_v_scroll clipWidth=411/);
   });
 });
+
+// 07-31 Run 5 F56: `INSPECTION_SCROLL_REQUIRED …/Settings/Frame/Viewport/_v_scroll clipWidth=417
+// centerFromClipLeft=1280right,871right,462right,462right,…`. The nested reveal pages the library's horizontal bar
+// (409 px, a 409 px page of an at least 1 280 px surface) to show the Viewport's vertical bar; two pages moved it,
+// then 18 clicks at (1230, 580), 18 px before the bar's end, landed on its handle, which then ended about 17 px
+// before the end, and Godot starts a drag there instead of a page. The simulated scene follows the Run 5 trace: the
+// library (839, 300, 417 x 288) with its horizontal bar at (839, 572, 409 x 16) and its vertical bar at (1248, 300,
+// 8 x 272) over a 1 280 x 730 surface, and the Viewport's vertical bar centred on the surface's right edge. Each bar
+// is a Godot Range: a click on its handle pages nothing; a click on the track beyond it pages one view and clamps.
+test('RevealNested_Run5Scene_PagesBeyondTheHandle', async t => {
+  const {revealNested, clickPoint, trackHandle} = require('../../tools/asset-pipeline/scenarios.cjs');
+  const library = '/root/Preview/Art/LibraryScroll';
+  const viewport = library + '/Surface/Settings/Frame/Viewport';
+  const node = viewport + '/_v_scroll';
+  const scene = ({ranged = true, targetRight = 2125} = {}) => {
+    const at = {ox: 0, oy: 0};
+    const rect = (x, y, width, height) => ({origin: [x, y], width, height});
+    const bars = {
+      [library + '/_h_scroll']: {rect: () => rect(839, 572, 409, 16), offset: 'ox', across: true, content: 1280,
+        view: 409},
+      [library + '/_v_scroll']: {rect: () => rect(1248, 300, 8, 272), offset: 'oy', across: false, content: 730,
+        view: 272}};
+    const rects = {
+      [library]: () => rect(839, 300, 417, 288),
+      [viewport]: () => rect(855 - at.ox, 300 - at.oy, targetRight - 855, 730),
+      [node]: () => rect(targetRight - 12 - at.ox, 300 - at.oy, 12, 730),
+      ...Object.fromEntries(Object.entries(bars).map(([path, bar]) => [path, bar.rect]))};
+    const range = path => {
+      const bar = bars[path];
+      assert(bar, 'no simulated bar ' + path);
+      return {value: at[bar.offset], min: 0, max: bar.content, page: bar.view};
+    };
+    const controlBounds = async path => {
+      assert(rects[path], 'no simulated control ' + path);
+      return rects[path]();
+    };
+    const clippingRects = async path => [viewport, library].filter(clip => path.startsWith(clip + '/'))
+      .map(clip => ({ancestor: clip, ...rects[clip]()}));
+    const clicks = [];
+    const act = async (action, x, y) => {
+      assert.equal(action, 'click');
+      const hit = Object.entries(bars).find(([path]) => {
+        const {origin, width, height} = rects[path]();
+        return x >= origin[0] && x < origin[0] + width && y >= origin[1] && y < origin[1] + height;
+      });
+      assert(hit, 'the click at ' + x + ',' + y + ' reaches no library bar');
+      const [path, bar] = hit;
+      const {origin, width, height} = bar.rect();
+      const length = bar.across ? width : height, along = bar.across ? x - origin[0] : y - origin[1];
+      const value = at[bar.offset], handle = [value / bar.content * length, (value + bar.view) / bar.content * length];
+      const name = path.slice(library.length) + ' ' + x + ',' + y;
+      if (along >= handle[0] && along <= handle[1]) {
+        clicks.push(name + ' handle');
+        return;
+      }
+      const direction = along > handle[1] ? 1 : -1;
+      at[bar.offset] = Math.max(0, Math.min(bar.content - bar.view, value + direction * bar.view));
+      clicks.push(name + (direction > 0 ? ' +' : ' -'));
+    };
+    const geometry = {controlBounds, clippingRects, budget: () => 1000,
+      ...(ranged ? {scrollRange: async path => range(path)} : {})};
+    return {geometry, act, clicks, at};
+  };
+  const run5 = 'INSPECTION_SCROLL_REQUIRED ' + node + ' clipWidth=417 centerFromClipLeft=1280right,871right,'
+    + Array(18).fill('462right').join(',');
+  await t.test('without the bar range the Run 5 stall and message come back', async () => {
+    const {geometry, act, clicks, at} = scene({ranged: false});
+    await assert.rejects(revealNested(geometry, node, library, act, 1, false), {message: run5});
+    assert.deepEqual(clicks.slice(0, 3), ['/_h_scroll 1230,580 +', '/_h_scroll 1230,580 +',
+      '/_h_scroll 1230,580 handle']);
+    assert.equal(clicks.filter(click => click === '/_h_scroll 1230,580 handle').length, 18);
+    assert.equal(at.ox, 818);
+  });
+  await t.test('with it the third page clicks beyond the handle, reaches the end and reveals the bar', async () => {
+    const {geometry, act, clicks, at} = scene();
+    await revealNested(geometry, node, library, act, 1, false);
+    assert.deepEqual(clicks, ['/_h_scroll 1230,580 +', '/_h_scroll 1230,580 +', '/_h_scroll 1240,580 +',
+      '/_v_scroll 1252,554 +', '/_v_scroll 1252,554 +']);
+    assert.deepEqual(at, {ox: 871, oy: 458});
+  });
+  await t.test('a bar at its end fails at once instead of clicking its handle', async () => {
+    const {geometry, act, clicks} = scene({targetRight: 2150});
+    await assert.rejects(revealNested(geometry, node, library, act, 1, false),
+      /^Error: INSPECTION_SCROLL_END .*LibraryScroll\/_h_scroll no track beyond the handle: value=871 page=409 max=1280/);
+    assert.equal(clicks.length, 3);
+    assert(clicks.every(click => !click.endsWith('handle')), clicks.join(' | '));
+  });
+  await t.test('the handle estimate and the moved point, in both directions', () => {
+    assert.deepEqual(trackHandle(409, {value: 818, min: 0, max: 1280, page: 409}),
+      {start: 818 / 1280 * 409, end: 1227 / 1280 * 409});
+    assert.equal(trackHandle(409, {value: 0, min: 0, max: 0, page: 0}), null);
+    const bar = {origin: [839, 572], width: 409, height: 16};
+    const handle = trackHandle(409, {value: 818, min: 0, max: 1280, page: 409});
+    assert.deepEqual(clickPoint(bar, [], {scrollPage: 1, across: true, handle}), {x: 1240, y: 580});
+    assert.deepEqual(clickPoint(bar, [], {scrollPage: 1, across: true}), {x: 1230, y: 580}, 'unchanged without it');
+    const early = trackHandle(409, {value: 409, min: 0, max: 1280, page: 409});
+    assert.deepEqual(clickPoint(bar, [], {scrollPage: 1, across: true, handle: early}), {x: 1230, y: 580},
+      'a point off the handle is unchanged');
+    const near = trackHandle(409, {value: 40, min: 0, max: 1280, page: 409});
+    assert.deepEqual(clickPoint(bar, [], {scrollPage: -1, across: true, handle: near}), {x: 843, y: 580});
+    const start = trackHandle(409, {value: 0, min: 0, max: 1280, page: 409});
+    assert.equal(clickPoint(bar, [], {scrollPage: -1, across: true, handle: start}), null);
+    const column = {origin: [1248, 300], width: 8, height: 272};
+    const low = trackHandle(272, {value: 440, min: 0, max: 730, page: 272});
+    assert.deepEqual(clickPoint(column, [], {scrollPage: 1, handle: low}), {x: 1252, y: 569});
+  });
+});
