@@ -1489,8 +1489,9 @@ async function controlClick(geometry,node,{firstRow=false,scrollPage=0,range=nul
   const handle = scrollPage && range ? trackHandle(across ? width : height,range) : null;
   const options = {firstRow,scrollPage,across,handle};
   let point = clickPoint(bounds,clips,options);
-  // One click reads its clipping ancestors once (07-31 Run 8 F58): no input runs between these reads, so the bars and
-  // the unclipped check reuse `clips`. A first-row click judged no clips, so its check reads them itself.
+  // One click reads its clipping ancestors once (07-31 Run 8 F58): the bars and the unclipped check reuse `clips`.
+  // This assumes the clips do not move between reads that run back to back with no input; the separate recheck
+  // against a fresh read is dropped. A first-row click judged no clips, so its check reads them itself.
   const bars = firstRow || !geometry.ancestorBars ? [] : await geometry.ancestorBars(node,clips);
   let shown = clips;
   if (point && coveringBar(bars,point.x,point.y)) {
@@ -1543,10 +1544,11 @@ function uncoveredClips(clips,bars) {
 }
 // True when the scene shows ancestor scrollbars and the part of `target` its clips leave visible lies wholly under them
 // (`across`: judged by columns, else by rows). Such a target only seems revealed: a reveal that stopped there clicked
-// the bar (repair16R-WR-01). Without ancestorBars nothing is covered.
-async function coveredTarget(geometry,node,target,clips,across) {
+// the bar (repair16R-WR-01). Without ancestorBars nothing is covered. `all` is clippingRects(node) as the reveal step
+// already read it, before `clips` narrowed it to an inner scroll; the bars reuse it (repair25R-WR-01).
+async function coveredTarget(geometry,node,target,clips,across,all) {
   if (!geometry.ancestorBars) return false;
-  const bars=await geometry.ancestorBars(node);
+  const bars=await geometry.ancestorBars(node,all);
   if (!bars.length) return false;
   const shown=uncoveredClips(clips,bars);
   if (across) {
@@ -1569,7 +1571,11 @@ async function revealNested(geometry,node,scroll,act,edge=0,across=false) {
   let height=0, width=0;
   const bounds=async () => edgeBand(await controlBounds(node),edge,across);
   // A nested inner scroll is judged by its own clips only: the outer ones hide parts it cannot page into view.
-  const clips=async () => outer.length ? innerClips(await clippingRects(node),inner) : clippingRects(node);
+  // `all` is the step's one unfiltered read, which coveredTarget's bars reuse (repair25R-WR-01).
+  const clips=async () => {
+    const all=await clippingRects(node);
+    return {all,shown:outer.length ? innerClips(all,inner) : all};
+  };
   // 07-31 Run 5 F56: the click avoids the bar's handle, read from its Range just before the click.
   const page=async (bar,direction) => {
     if(outer.length) await revealNested(geometry,inner+'/'+bar,outer,act,direction,bar==='_h_scroll');
@@ -1581,10 +1587,10 @@ async function revealNested(geometry,node,scroll,act,edge=0,across=false) {
   // A target whose visible part lies wholly under an ancestor scrollbar is paged on, as if not shown (coveredTarget).
   for(let attempt=0;;attempt++){
     budget();
-    const target=await bounds(), clip=await controlBounds(inner), shown=await clips();
+    const target=await bounds(), clip=await controlBounds(inner), {all,shown}=await clips();
     width=clip.width;
     let direction=revealColumn(target,clip,visibleColumns(target,shown));
-    if(direction===0 && await coveredTarget(geometry,node,target,shown,true))
+    if(direction===0 && await coveredTarget(geometry,node,target,shown,true,all))
       direction=revealColumn(target,clip,{left:0,right:0});
     if(direction===0)break;
     if(attempt===20)throw new Error('INSPECTION_SCROLL_REQUIRED '+node+' clipWidth='+Math.round(width)+
@@ -1594,10 +1600,10 @@ async function revealNested(geometry,node,scroll,act,edge=0,across=false) {
   }
   for(let attempt=0;attempt<20;attempt++){
     budget();
-    const target=await bounds(), clip=await controlBounds(inner), shown=await clips();
+    const target=await bounds(), clip=await controlBounds(inner), {all,shown}=await clips();
     height=clip.height;
     let direction=revealPage(target,clip,visibleSpan(target,shown));
-    if(direction===0 && await coveredTarget(geometry,node,target,shown,false))
+    if(direction===0 && await coveredTarget(geometry,node,target,shown,false,all))
       direction=revealPage(target,clip,{top:0,bottom:0});
     if(direction===0) {
       if(outer.length) await revealNested(geometry,node,outer,act,edge,across);

@@ -3603,6 +3603,60 @@ test('ControlClick_OneClick_ReadsItsClipsOnce', async t => {
     await scenarios.controlClick(geometry, '/root/Hub/Outer/Inner/Row', {firstRow: true});
     assert.equal(counts.clippingRects, 1);
   });
+  // repair25R-WR-01: a hub click through a scroll (driver.click(node, {scroll})) reveals first. Each reveal axis reads
+  // the row, the scroll and the clips, and its coveredTarget bars reuse that read. The Run 1 driver (58d9439) cost 17
+  // snapshots here, 2 x (1 + 1 + 3) + (1 + 3 + 3); 4e90e7b cost 29 and 7a9f8f8 23.
+  await t.test('a reveal and its click cost 17 snapshots, as in Run 1: each step reads its clips once', async () => {
+    const {geometry, counts} = scene(false);
+    const node = '/root/Hub/Outer/Inner/Row';
+    await scenarios.revealNested(geometry, node, '/root/Hub/Outer', async () => {
+      throw new Error('the row is shown: no page');
+    });
+    assert.equal(counts.clippingRects, 2, 'one clip read per reveal axis');
+    assert.equal(counts.snapshots, 12, 'per axis: the row, the scroll, the flag read, two clips and the bars');
+    assert.deepEqual(await scenarios.controlClick(geometry, node), {x: 230, y: 150});
+    assert.equal(counts.clippingRects, 3);
+    assert.equal(counts.snapshots, 17);
+  });
+});
+
+// repair25R-IN-01: the session's geometry hands the click's clips to ancestorBars. Its pre-F58 form
+// `node => ancestorBars(node)` dropped them, so every click read its clips again while the click tests still passed.
+test('SessionGeometry_AncestorBars_ForwardsTheClips', () => {
+  const source = fs.readFileSync(path.join(repository, 'src/godot-game/tools/asset-pipeline/scenarios.cjs'), 'utf8');
+  const start = source.indexOf('const geometry={');
+  assert.notEqual(start, -1, 'the session geometry');
+  // The object literal up to its closing brace, then its top-level entries.
+  let depth = 0, end = start + 'const geometry='.length;
+  do {
+    depth += '([{'.includes(source[end]) ? 1 : ')]}'.includes(source[end]) ? -1 : 0;
+    end++;
+  } while (depth > 0);
+  const literal = source.slice(start + 'const geometry='.length, end);
+  const entries = [];
+  let from = 1;
+  depth = 0;
+  for (let index = 1; index < literal.length - 1; index++) {
+    depth += '([{'.includes(literal[index]) ? 1 : ')]}'.includes(literal[index]) ? -1 : 0;
+    if (depth === 0 && literal[index] === ',') {
+      entries.push(literal.slice(from, index).trim());
+      from = index + 1;
+    }
+  }
+  entries.push(literal.slice(from, -1).trim());
+  const entry = entries.find(item => /^ancestorBars\b/.test(item));
+  assert(entry, 'the session geometry has ancestorBars');
+  const calls = [];
+  const spy = async (...args) => {
+    calls.push(args);
+    return [];
+  };
+  const wired = new Function('ancestorBars', 'return {' + entry + '};')(spy).ancestorBars;
+  const clips = [{ancestor: '/root/Hub/Outer', origin: [0, 0], width: 1, height: 1}];
+  wired('/root/Hub/Outer/Row', clips);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], '/root/Hub/Outer/Row');
+  assert.equal(calls[0][1], clips, 'the clips already read reach ancestorBars: ' + entry);
 });
 
 // 07-31 Run 8: phase07.headless.repairs failed "the worker deposits before it works" because the chosen worker had
