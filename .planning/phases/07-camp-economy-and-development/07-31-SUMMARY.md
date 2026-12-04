@@ -662,11 +662,26 @@ Run 8 (`b5b65ac6-bfcd-40c4-9ef4-c05456707178`, revision 4e90e7b, `--phase-end --
 | --- | --- | --- |
 | 3c92a8d | fix: one clip read per hub click and the repairs deposit rule judged from the gatherer role (Run 8 F58, F59) | `ControlClick_OneClick_ReadsItsClipsOnce` (3 subtests; 4e90e7b's driver: 3 clip reads and 11 snapshots per click, now 1 and 5), `DepositsBeforeWork_Run8Trail_JudgesFromTheGathererRole` (5 subtests) |
 
-- **F58** (`asset-pipeline.UIH.CHARACTER-PREVIEW.partial`, `RENDERED_NATIVE_PACKET_TOTAL`, ten later `phase06.inspection` rows blocked): the hub session stops at 256 MiB of debugger traffic per launch. Since repair-16 each click read its clipping ancestors three times; the session crossed the cap in its eighth row. `controlClick` now reads them once and passes them to `ancestorBars` and `requireUnclipped`, fewer reads per click than the Run 1 driver.
+- **F58** (`asset-pipeline.UIH.CHARACTER-PREVIEW.partial`, `RENDERED_NATIVE_PACKET_TOTAL`, ten later `phase06.inspection` rows blocked): the hub session stops at 256 MiB of debugger traffic per launch. Since repair-16 each click read its clipping ancestors three times; the session crossed the cap in its eighth row. The cause is inferred, not proven: no byte count exists, and the read count alone does not explain the crossing (about 1 813 click snapshots in Run 1 under the cap, about 1 793 in Run 8). `controlClick` now reads them once and passes them to `ancestorBars` and `requireUnclipped`, assuming the back-to-back reads return the same clips. A plain click costs 5 snapshots against the Run 1 driver's 7. Corrected in repair round 15 (repair25R-WR-01): this line first said every click got cheaper than in Run 1, but a click through a scroll still cost 23 snapshots against Run 1's 17, because `coveredTarget` reads the clips again at the end of every reveal axis.
 - **F59** (`phase07.headless.repairs`, `the worker deposits before it works`): the chosen worker had built the opening wall while unassigned, before its gatherer role. The rule is judged from its gatherer role receipt and now also requires a Gathering before the first work.
 - **Checks at 3c92a8d** (no game window): `node --test` phase07-drivers 343/343, phase06-drivers 164/164, tool suites 69/69; `check.cjs --group phase07.headless` `6ff7f30c-f90f-4756-8e70-1761df7e619b` PASS 15/15; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged (drivers are `outside-validator`), so no rebind. No C# changed.
 - **Limits:** the driver records no byte count, so F58 rests on the read count; the full 18-row hub session is proven only by the next full run.
 - **Next:** the repair-25 review (`.local/temp/phase07-review/repair-25/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
+
+## Phase-end Task 2 (2026-12-05): repair round 15 (repair25R-WR-01, WR-02, IN-01), awaiting the repair-26 review
+
+The repair-25 review (lane R) found that a click through a scroll still read its clips twice per reveal axis, that the F58 cause was called "proven" and its identical-clips premise stated as fact, and that no test covered the session's `ancestorBars` wiring. All three are fixed. No game window, rendered, headless or LAN run, and no game code change. Full record: 07-RENDERED-EVIDENCE.md "Repair round 15".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| f826422 | fix: a reveal step reads its clips once, so a click through a scroll costs 17 snapshots as in Run 1 (repair25R-WR-01, IN-01) | `ControlClick_OneClick_ReadsItsClipsOnce` subtest 4 (fails at 7a9f8f8), `SessionGeometry_AncestorBars_ForwardsTheClips` (fails with the pre-F58 wiring) |
+
+- **repair25R-WR-01:** `revealNested` reads `clippingRects(node)` once per step and hands it to `coveredTarget`, so its `ancestorBars` no longer reads the clips again. Reveal + click snapshots in the counting model (two clips, no shown bar): Run 1 17, 4e90e7b 29, 7a9f8f8 23, now 17 (3 clip reads). A plain click: Run 1 7, 4e90e7b 11, now 5. The F58 lines in 07-RENDERED-EVIDENCE and the round-14 F58 line above are corrected in place.
+- **repair25R-WR-02:** the F58 cause reads "inferred"; the records state that the read count alone does not explain the crossing (Run 1 about 1 813 click snapshots, Run 8 about 1 793); the "no input, so the same clips" sentence is an assumption in the records and the `controlClick` comment, and the separate recheck against a fresh read is dropped.
+- **repair25R-IN-01:** `SessionGeometry_AncestorBars_ForwardsTheClips` evaluates the session geometry's `ancestorBars` entry around a spy and asserts the clips reach it.
+- **Checks at f826422** (no game window): `node --test` phase07-drivers 345/345, phase06-drivers 164/164, the round-14 tool set 69/69 (all asset-pipeline, lan-checks and game-tests files 87/87); `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged, so no rebind. `phase07.headless` was not rerun: C: is below its free-space minimum, so no heavy run. No C# changed.
+- **Limits:** counting model, not bytes; reveal clicks are back at Run 1's cost, not below; the full 18-row hub session is proven only by the next full run.
+- **Next:** the repair-26 review (`.local/temp/phase07-review/repair-26/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
 
 ## Self-Check: PASSED
 
