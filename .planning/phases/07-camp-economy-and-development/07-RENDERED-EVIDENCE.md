@@ -1003,3 +1003,44 @@ No C# changed, so the strict build, Tier 1 and the verification cases were not r
 - The time per wheel action in the hub is still estimated. Each read inspects about 26 objects.
 
 Next: the repair-21 review (`.local/temp/phase07-review/repair-21/request.json`), then a focused attempt against Run 6's report.
+
+## Repair round 11 (2026-12-04)
+
+The repair-21 review (`.local/temp/phase07-review/repair-21/R.md`, bd4efa8, deep) resolved repair20R-CR-01 and repair20R-WR-01. It raised one warning (repair21R-WR-01, P3) and one info (repair21R-IN-01, P3), and it confirmed that F57 was a driver geometry error. No game window, rendered, headless or LAN run was started, and no game code or driver logic changed.
+
+| Commit | Change |
+| --- | --- |
+| 4416809 | D-41 in 07-CONTEXT, with a note under D-40; backlog Phase 999.3 rescoped in ROADMAP; its folder renamed from `999.3-hub-settings-scrollbar-reachable` to `999.3-scale-aware-control-bounds` |
+| 418caf4 | repair21R-WR-01: the wheel driver comment in `scenarios.cjs` (comment only), the correction lines in this record and the 07-SCENARIOS "Why not the scrollbar" item |
+
+**Creator decision D-41.** In the reach rows' Fit-to-window state the Settings Viewport shows no scrollbar. The old step aimed at the form's `LocalScroll` bar, which the hub draws at x 1 024–1 051 inside the library's view, but `controlBounds` placed it at x 1 216–1 248 because it leaves out the Canvas zoom (0.8444). So:
+
+- The hub layout content of backlog Phase 999.3 is withdrawn.
+- 999.3 is now "Make the shared click helper's controlBounds account for ancestor scale, rotation and Canvas zoom". It names the affected callers: `controlClick`/`clickPoint` (every `driver.click` in the Phase 6 and Phase 7 inspection recipes), `revealNested`, `clippingRects`, `ancestorBars`, `revealGeometry` and the wheel pan click. It is marked latent, because no current click target lies under a scaled ancestor (repair21R-IN-01). It cites F57, Run 6 `5e2d7510-a61e-4ce6-b6c5-d743b12bfeff`, repair-21 R.md and the headless probe in `.local/temp/phase07-review/repair-21/headless/`.
+- The backlog folder carries the item's short slug, as 999.1 does, so it was renamed with the title.
+- D-40's wheel fix stays as built. A note under D-40 marks its covered-bar reason as disproven and keeps the decision.
+
+repair21R-IN-01 is recorded as backlog 999.3 and is not fixed in Phase 7.
+
+**repair21R-WR-01 (P3).**
+
+- The D-40 comment above `WHEEL_NOTCHES_MAX` in `scenarios.cjs` now opens with the measured cause: the Viewport has no bar in that state, and the former click missed the form bar because `controlBounds` left out the zoom.
+- *Correction* lines were added under the Run 6 header, in the Run 6 F57 row and on the round-9 backlog sentence. The round-10 finding for the creator has an update pointer here.
+- 07-SCENARIOS "Why not the scrollbar" now states the cause and the rescoped backlog.
+
+**Bindings.** The comment moved no hashed input. At 418caf4 the three `--check` modes pass with values unchanged, so no rebind was needed:
+
+- `PASS ac08-bindings 418caf414c15 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`
+- `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`
+- `PASS asset-bindings modules=423 valid=180`
+
+**Window-free checks** on the committed content (no game window):
+
+- `node --test` phase07-drivers 333/333 and phase06-drivers 164/164;
+- the asset-pipeline `export-guards`, `prerequisites` and `shared-files` tests, the lan-checks `foreground` and `inherited` tests, and the game-tests `catalog` and `runner` tests: 69/69.
+
+No C# changed, so the strict build, Tier 1 and the verification cases were not rerun.
+
+**Limits.** These are unchanged from repair round 10. The wheel path and the geometry are measured headless only. The rendered OS wheel path and the time per wheel action are unproven until the focused rerun.
+
+Next: the repair-22 review (`.local/temp/phase07-review/repair-22/request.json`), then a focused attempt against Run 6's report.

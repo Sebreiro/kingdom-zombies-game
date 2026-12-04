@@ -525,12 +525,12 @@ The focused attempt Run 6 (`5e2d7510-a61e-4ce6-b6c5-d743b12bfeff`, revision e312
 - `phase07.solo.people` passes (F55, 16 459 ms). This is the rendered D-38 engine evidence for the camp window. The roster walk checked all nine rows in tree order. Tab went once round the 20 camp focus stops, wrapping from `Job_warrior-archer` to `CampTab_Stash`, and Shift+Tab went once round them in reverse. Focus was never lost. The site-panel wrap and the restored stop after close keep model or predicate evidence only.
 - The nine declared asset-pipeline rows fail with their declared signatures.
 - F56 scroll result: the handle fix works. The library's horizontal bar paged three times, the third click moved past the handle to (1 240, 580), and the bar reached its end (value 871, max 1 280, page 409).
-- F57 (`asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow`, `long-text`, both `INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll … value=871 page=409 max=1280 direction=1`): at the library's end the Settings Viewport's vertical bar shows no part outside the library's own vertical bar, so no click through the library can page the Viewport. The exact rects are not recorded. Repairing F57 needs either a hub layout change (game) or a different input path in the scenario, so it is reported for a decision. No source changed.
+- F57 (`asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow`, `long-text`, both `INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll … value=871 page=409 max=1280 direction=1`): at the library's end the Settings Viewport's vertical bar shows no part outside the library's own vertical bar, so no click through the library can page the Viewport. The exact rects are not recorded. Repairing F57 needs either a hub layout change (game) or a different input path in the scenario, so it is reported for a decision. No source changed. *Correction (repair round 11, repair21R-WR-01):* disproven. The Viewport has no bar in that state; the step's target was the form's `LocalScroll` bar, which `controlBounds` placed without the Canvas zoom. F57 was a driver geometry error (D-41).
 - Run 6's bulky payload (the solo group's `imported-game` folder and the asset-pipeline `source` copy `8e70e693-…/source`) was deleted with `workspace-cleanup.cjs`. The report is kept.
 
 ## Phase-end Task 2 (2026-12-04): repair round 9 (F57, D-40), awaiting the repair-20 review
 
-Creator decision D-40 (07-CONTEXT): fix F57 in the test. The two UIH reach rows scroll the Settings form with the mouse wheel over the form instead of clicking the Settings Viewport's covered vertical bar. The hub layout fix, so that the Viewport's own bar can be clicked, is backlog Phase 999.3 in ROADMAP and is not implemented. Full record: 07-RENDERED-EVIDENCE.md "Repair round 9".
+Creator decision D-40 (07-CONTEXT): fix F57 in the test. The two UIH reach rows scroll the Settings form with the mouse wheel over the form instead of clicking the Settings Viewport's covered vertical bar. The hub layout fix, so that the Viewport's own bar can be clicked, is backlog Phase 999.3 in ROADMAP and is not implemented. *Correction (repair round 11):* the covered-bar reading is disproven, and D-41 withdraws the hub layout fix and rescopes 999.3 to `controlBounds`. Full record: 07-RENDERED-EVIDENCE.md "Repair round 9".
 
 | Commit | Subject | Proof |
 | --- | --- | --- |
@@ -586,6 +586,31 @@ The repair-20 review found one critical issue (repair20R-CR-01) and one warning 
   - A target taller than the rows shown now that lies mid-form (unlike both real targets) can fail with OSCILLATION rather than pass.
   - The time per wheel action is still estimated.
 - **Next:** the repair-21 review (`.local/temp/phase07-review/repair-21/request.json`), then a focused attempt against Run 6's report.
+
+## Phase-end Task 2 (2026-12-04): repair round 11 (D-41, repair21R-WR-01), awaiting the repair-22 review
+
+The repair-21 review resolved repair20R-CR-01 and WR-01 and confirmed that F57 was a driver geometry error. Its warning repair21R-WR-01 is fixed in comments and records. The creator decided D-41 on its info repair21R-IN-01. No game window, rendered, headless or LAN run, and no game code or driver logic change. Full record: 07-RENDERED-EVIDENCE.md "Repair round 11".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 4416809 | docs: D-41 withdraws the hub layout backlog and rescopes 999.3 to controlBounds | — |
+| 418caf4 | docs: state F57's measured cause in the wheel driver comment and records (repair21R-WR-01) | comment only in `scenarios.cjs`; the three `--check` modes PASS unchanged |
+
+- **D-41 (07-CONTEXT):**
+  - The hub layout content of backlog Phase 999.3 is withdrawn.
+  - 999.3 is rescoped to "Make the shared click helper's controlBounds account for ancestor scale, rotation and Canvas zoom". It lists the affected callers (`controlClick`/`clickPoint`, `revealNested`, `clippingRects`, `ancestorBars`, `revealGeometry`, the wheel pan click) and is marked latent.
+  - Its folder is renamed to `999.3-scale-aware-control-bounds`.
+  - D-40's wheel fix stays; a note under D-40 marks its premise as disproven.
+- **repair21R-WR-01:**
+  - The `scenarios.cjs` D-40 comment states the measured cause.
+  - *Correction* lines were added to the Run 6 header and F57 row and to the round-9 backlog sentence in 07-RENDERED-EVIDENCE, and to the Run 6 and round-9 entries above.
+  - The 07-SCENARIOS "Why not the scrollbar" item was updated.
+- **Checks** (no game window):
+  - `node --test`: phase07-drivers 333/333, phase06-drivers 164/164, and the asset-pipeline, lan-checks and game-tests suites 69/69.
+  - At 418caf4 the three `--check` modes PASS with values unchanged (ac08 `repositorySha256=4fb2e769f3f8…`, current-replay `eb90a4c85887…`, asset-bindings 423/180), so no rebind.
+  - No C# changed: the strict build, Tier 1 and the verification cases were not rerun.
+- **Limits:** unchanged from round 10. The wheel path is headless-measured only.
+- **Next:** the repair-22 review (`.local/temp/phase07-review/repair-22/request.json`), then a focused attempt against Run 6's report.
 
 ## Self-Check: PASSED
 
