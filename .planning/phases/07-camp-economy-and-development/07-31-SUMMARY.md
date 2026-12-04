@@ -485,6 +485,21 @@ The repair-16 review (2 warnings, 2 info) is fixed. Full record: 07-RENDERED-EVI
 - D-38 evidence: once `phase07.solo.people` passes rendered, Tab and Shift+Tab in the camp window have engine evidence. The site-panel wrap and the restored Open inventory stop after close have Tier 1 model or predicate evidence only. A rendered restore check was not added, because the draw record has no focus mode and Godot's Tab with no focus owner is unproven.
 - Next: the repair-17 review (`.local/temp/phase07-review/repair-17/request.json`), then a focused attempt against Run 5's report.
 
+## Phase-end Task 2 (2026-12-04): repair round 7, awaiting the repair-18 review
+
+The repair-17 review (1 warning, 1 info) is fixed. Full record: 07-RENDERED-EVIDENCE.md "Repair round 7".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 1c28093 | fix: roster walk starts on the first row in tree order and stops on the last (repair17R-WR-01) | RosterScroll_Run5DrawOrder (7 subtests on Run 5's draw order and geometry; 5 fail on f794299, the first with `DRIVER_MOUSE_BOUNDS 264,1068`); BodyScroll_ReverseDrawOrder (fails on f794299) |
+| a01bb4f | docs: TabStep credits rendered Tab evidence to the camp window only (repair17R-IN-01) | — |
+| db167d1 | chore: ac-08 bindings for repair round 7 | ac08 --check PASS (repositorySha256 4fb2e769f3f8) |
+
+- Checks at db167d1 (clean): three `--check` modes PASS; strict build PASS (`82aa8792-…`); Tier 1 Phase07CampInteractionTests and Phase07SitePanelTests 39/39; verification cases 7/7 (`d950a5f2-…`) and `gameplay-checks.core.permissions` PASS (`a26e11dc-…`); `node --test` phase07-drivers 301/301, phase06-drivers 164/164, game-tests catalog 34/34. `basic.pure` and the headless groups were not rerun: the only C# change is a comment and no shared helper changed. No game window.
+- Deviations: `bodyScroll` was not named by the review; it had the same draw-order pattern (it took the column's top order, so its overflow branch proved nothing; no run reached it) and is fixed as a same-pattern finding. 07-SCENARIOS row 2 now describes the roster walk as the driver performs it.
+- D-38 evidence is unchanged from round 6. Once `phase07.solo.people` passes rendered, Tab and Shift+Tab in the camp window have engine evidence; the site-panel wrap and the restored Open inventory stop have Tier 1 model or predicate evidence only.
+- Next: the repair-18 review (`.local/temp/phase07-review/repair-18/request.json`), then a focused attempt against Run 5's report.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
