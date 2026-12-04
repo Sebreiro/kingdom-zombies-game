@@ -3069,77 +3069,123 @@ test('RevealNested_Run5Scene_PagesBeyondTheHandle', async t => {
 });
 
 // 07-31 Run 6 F57 (`INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll no track beyond the handle: value=871 page=409
-// max=1280 direction=1`, both UIH reach rows), replayed without a window. The scene is the Run 5 scene with the form
-// inside the Settings Viewport and the real hub paths: the library scroll (839, 300, 417 x 288) over a 1 280 x 730
-// surface, its bars at (1 248, 300, 8 x 272) and (839, 572, 409 x 16); the Settings Frame at surface x 16 holds the
-// Viewport (1 276 x 730, a 1 030 px Extent), whose vertical bar lies at 2 119 − ox, under the library's own bar at the
-// library's end (the Run 6 reading); the Viewport's Canvas holds the form's LocalScroll (8, 8, 1 244 x 1 014, 1 800 px
-// of Content) with the last diagnostic at content y 1 636 and Return at 1 752. A track click pages its bar by one
-// view, a click on the handle pages nothing. A wheel notch over a scrollbar moves that bar (Godot's ScrollBar), over a
-// slider changes the slider and moves nothing, and over content moves the innermost scroll container that can still
-// move by its page / 8 (ScrollBar.PAGE_DIVISOR), passing the notch outwards at a container's end (ScrollContainer).
-// D-40: the reach rows now wheel the form; the former track-click step fails here with the Run 6 message.
+// max=1280 direction=1`, both UIH reach rows), replayed without a window in the hub geometry that repair round 10
+// measured headless on the real compiled hub at 1 280 × 720 (no window; the probe and its output are kept in
+// `.local/temp/phase07-review/repair-21/headless/`). Every number below is that measurement, and each also follows from
+// its source:
+// - `/root/Inspection` (Inspection.tscn), `…/Surface/Current` (InspectionShell.Attach), `…/ResourcePreview`
+//   (IdentityKit ResourceView.Open) and `…/Art` (IdentityKit Build) are Node2D: position and scale, no size and no
+//   clip_contents. Art sits at (ArtLeft 280, Gutter 8) (IdentityKit BuildUi).
+// - Shell at (24, 194), 1 232 × 502 (Inspection.tscn offsets; InspectionShell.Layout: 1 280 − 48 by 720 − 218);
+//   Workspace at (0, 64); Preview at (535, 0); Preview/Surface at (0, 36), 697 × 290, clipping
+//   (InspectionShell.Attach sets ClipContents).
+// - LibraryScroll at Art's origin, 417 × 282 (InspectionShell.Layout: the Surface size less Art's position). Its bars
+//   use the default theme, 8 px: vertical (409, 0, 8 × 274; Range 0–720, page 274), horizontal (0, 274, 409 × 8;
+//   0–1 280, page 409, so its end is Run 6's recorded value 871).
+// - Its Surface (1 280 × 720, IdentityKit's minimum) holds the Settings panel of the same size
+//   (SessionLayouts.ProjectSettings), whose Frame lies inside the theme's wood_normal margins (16, 8), 1 248 × 704.
+//   The Frame stacks the Selectors row (48 px OptionButtons, SessionLayouts.Selector), the theme's 8 px VBoxContainer
+//   separation, the Endpoint Label (32 px, SessionLayouts.Label) and the separation, so the Viewport starts at Frame
+//   y 96, 1 248 × 608.
+// - The Viewport's Extent is the 1 280 × 720 canvas at the fit zoom 608 / 720 (SessionLayouts.Endpoint), 1 080.9 × 608,
+//   so the Viewport shows no scrollbar and never scrolls.
+// - The Canvas is 1 280 × 720 at 100 % UI, scaled by the zoom (0.8444). Its LocalScroll lies inside the panel margins
+//   (16, 8), 1 248 × 704, with a 32 px vertical bar (the theme's `quiet` scroll style, 16 + 16 margins) and no
+//   horizontal bar (HorizontalScrollMode Disabled).
+// - Content is 1 216 wide, with Preferences at y 240 (1 216 × 292; the master volume slider at 992, 140, 224 × 48).
+//   overflow: the Diagnostics at y 1 319, Diagnostic6 at 1 026 in them, 163 px high (seven wrapped lines of the 992
+//   characters: 7 × 19 px plus 6 × 5 px line spacing), then CopyDetails, Recheck and Return 56 px apart, Return at
+//   2 628, 2 676 px of content. long-text: Return at 1 794, 1 842 px of content.
+// A wheel notch over content moves the innermost scroll container that can still move by its page / 8 (the
+// LocalScroll by 88 px, the library by 34.25 px, its offset truncated to whole pixels), as the headless probe recorded
+// when it pushed wheel events at the driver's wheel point. A notch over a shown scrollbar moves that bar, and over a
+// slider changes the slider and moves nothing. A track click pages its bar by one view; a click on the handle pages
+// nothing. D-40: the reach rows now wheel the form; the former track-click step fails here with the Run 6 message.
 const hubLibrary = '/root/Inspection/Shell/Workspace/Preview/Surface/Current/ResourcePreview/Art/LibraryScroll';
 const hubViewport = hubLibrary + '/Surface/Settings/Frame/Viewport';
 const hubLocal = hubViewport + '/Extent/Canvas/LocalScroll';
+const hubZoom = 608 / 720;
 
-function run6Scene({canvasScale = 1, start = {}, wheelWorks = true, returnWidth = 1232} = {}) {
+function run6Scene({sample = 'overflow', zoom = hubZoom, start = {}, wheelWorks = true, returnWidth = 1216,
+  diagnosticHeight = 163} = {}) {
   const scenarios = require('../../tools/asset-pipeline/scenarios.cjs');
-  const at = {ox: 0, oy: 0, vy: 0, ly: 0, ...start};
+  const at = {ox: 0, oy: 0, ly: 0, ...start};
   const content = hubLocal + '/Content';
-  const bar = (position, size, offset, length, view) => ({position, size, offset, length, view});
-  // Relative position and size of each control; `bars` are the shown internal scrollbars of a scroll container.
+  const returnAt = sample === 'overflow' ? 2465 + diagnosticHeight : 1794;
+  const length = returnAt + 48;
+  const bar = (position, size, offset, range, view, visible = true) => ({position, size, offset, range, view, visible});
+  const node2d = position => ({node2d: true, position: () => position});
+  // Relative position and size of each node; `bars` are the internal scrollbars of a scroll container.
   const tree = new Map([
-    [hubLibrary, {position: () => [0, 0], size: [417, 288], clip: true, bars: {
-      _v_scroll: bar([409, 0], [8, 272], 'oy', 730, 272), _h_scroll: bar([0, 272], [409, 16], 'ox', 1280, 409)}}],
-    [hubLibrary + '/Surface', {position: () => [-at.ox, -at.oy], size: [1280, 730]}],
-    [hubLibrary + '/Surface/Settings', {position: () => [0, 0], size: [1280, 730]}],
-    [hubLibrary + '/Surface/Settings/Frame', {position: () => [16, 0], size: [1276, 730]}],
-    [hubViewport, {position: () => [0, 0], size: [1276, 730], clip: true, bars: {
-      _v_scroll: bar([1264, 0], [12, 730], 'vy', 1030, 730)}}],
-    [hubViewport + '/Extent', {position: () => [0, -at.vy], size: [1260, 1030]}],
-    [hubViewport + '/Extent/Canvas', {position: () => [0, 0], size: [1260, 1030], scale: [canvasScale, canvasScale]}],
-    [hubLocal, {position: () => [8, 8], size: [1244, 1014], clip: true, bars: {
-      _v_scroll: bar([1232, 0], [12, 1014], 'ly', 1800, 1014)}}],
-    [content, {position: () => [0, -at.ly], size: [1232, 1800]}],
-    [content + '/Preferences', {position: () => [0, 200], size: [1232, 300]}],
-    [content + '/Preferences/master', {position: () => [700, 100], size: [224, 48], slider: true}],
-    [content + '/Diagnostics', {position: () => [0, 1300], size: [1232, 400]}],
-    [content + '/Diagnostics/Diagnostic6', {position: () => [0, 336], size: [1232, 64]}],
-    [content + '/Return', {position: () => [0, 1752], size: [returnWidth, 48]}],
+    ['/root/Inspection', node2d([0, 0])],
+    ['/root/Inspection/Shell', {position: () => [24, 194], size: [1232, 502]}],
+    ['/root/Inspection/Shell/Workspace', {position: () => [0, 64], size: [1232, 438]}],
+    ['/root/Inspection/Shell/Workspace/Preview', {position: () => [535, 0], size: [697, 438]}],
+    ['/root/Inspection/Shell/Workspace/Preview/Surface', {position: () => [0, 36], size: [697, 290], clip: true}],
+    ['/root/Inspection/Shell/Workspace/Preview/Surface/Current', node2d([0, 0])],
+    ['/root/Inspection/Shell/Workspace/Preview/Surface/Current/ResourcePreview', node2d([0, 0])],
+    ['/root/Inspection/Shell/Workspace/Preview/Surface/Current/ResourcePreview/Art', node2d([280, 8])],
+    [hubLibrary, {position: () => [0, 0], size: [417, 282], clip: true, bars: {
+      _v_scroll: bar([409, 0], [8, 274], 'oy', 720, 274), _h_scroll: bar([0, 274], [409, 8], 'ox', 1280, 409)}}],
+    [hubLibrary + '/Surface', {position: () => [-Math.trunc(at.ox), -Math.trunc(at.oy)], size: [1280, 720]}],
+    [hubLibrary + '/Surface/Settings', {position: () => [0, 0], size: [1280, 720]}],
+    [hubLibrary + '/Surface/Settings/Frame', {position: () => [16, 8], size: [1248, 704]}],
+    [hubViewport, {position: () => [0, 96], size: [1248, 608], clip: true, bars: {
+      _v_scroll: bar([1248, 0], [32, 608], 'vy', 608, 608, false),
+      _h_scroll: bar([0, 608], [1248, 16], 'vx', 1280 * zoom, 1280 * zoom, false)}}],
+    [hubViewport + '/Extent', {position: () => [0, 0], size: [1280 * zoom, 720 * zoom]}],
+    [hubViewport + '/Extent/Canvas', {position: () => [0, 0], size: [1280, 720], scale: [zoom, zoom]}],
+    [hubLocal, {position: () => [16, 8], size: [1248, 704], clip: true, bars: {
+      _v_scroll: bar([1216, 0], [32, 704], 'ly', length, 704), _h_scroll: bar([0, 704], [1216, 16], 'lx', 285, 285, false)}}],
+    [content, {position: () => [0, -Math.trunc(at.ly)], size: [1216, length]}],
+    [content + '/Preferences', {position: () => [0, 240], size: [1216, 292]}],
+    [content + '/Preferences/master', {position: () => [992, 140], size: [224, 48], slider: true}],
+    [content + '/Diagnostics', {position: () => [0, 1319], size: [1216, 1026 + diagnosticHeight]}],
+    [content + '/Diagnostics/Diagnostic6', {position: () => [0, 1026], size: [1216, diagnosticHeight]}],
+    [content + '/Return', {position: () => [0, returnAt], size: [returnWidth, 48]}],
   ]);
-  for (let segment = path.posix.dirname(hubLibrary); segment !== '/root'; segment = path.posix.dirname(segment)) {
-    const art = segment.endsWith('/Art');
-    tree.set(segment, {position: () => art ? [839, 300] : [0, 0], size: [1280, 720]});
+  if (sample !== 'overflow') {
+    tree.delete(content + '/Diagnostics');
+    tree.delete(content + '/Diagnostics/Diagnostic6');
   }
   const barOf = node => tree.get(path.posix.dirname(node))?.bars?.[path.posix.basename(node)] ?? null;
+  const shownBar = node => barOf(node)?.visible === true;
   const chain = node => {
     const segments = [];
     for (let current = node; current !== '/root'; current = path.posix.dirname(current)) segments.unshift(current);
     return segments;
   };
+  const specOf = segment => {
+    const found = barOf(segment);
+    return tree.get(segment) ?? (found && {position: () => found.position, size: found.size});
+  };
   // Client rects. `scaled` applies the Canvas scale, as Godot draws; the live controlBounds sums positions only.
   const frame = (node, scaled) => {
-    let origin = [0, 0], scale = [1, 1], size = null;
+    let origin = [0, 0], scale = [1, 1];
     for (const segment of chain(node)) {
-      const found = barOf(segment);
-      const spec = tree.get(segment) ?? (found && {position: () => found.position, size: found.size});
-      assert(spec, 'no simulated control ' + segment);
+      const spec = specOf(segment);
+      assert(spec, 'no simulated node ' + segment);
       const position = spec.position();
       origin = [origin[0] + scale[0] * position[0], origin[1] + scale[1] * position[1]];
       if (scaled && spec.scale) scale = [scale[0] * spec.scale[0], scale[1] * spec.scale[1]];
-      size = [spec.size[0] * scale[0], spec.size[1] * scale[1]];
     }
-    return {origin, width: size[0], height: size[1]};
+    const spec = specOf(node);
+    assert(spec.size, 'no size on ' + node);
+    return {origin, width: spec.size[0] * scale[0], height: spec.size[1] * scale[1]};
   };
   const vector = values => ({type: 5, values});
+  // The properties the remote debugger sends (measured headless): a Node2D has position, rotation, scale and skew and
+  // no size, clip_contents or pivot; a Control has no skew; a bar is a Control.
   const value = ({node, property}) => {
     const found = barOf(node), spec = tree.get(node);
-    if (found) return {visible: true, position: vector(found.position), size: vector(found.size),
-      scale: vector([1, 1])}[property] ?? null;
+    if (found) return {visible: found.visible, position: vector(found.position), size: vector(found.size),
+      scale: vector([1, 1]), rotation: 0}[property] ?? null;
     if (!spec) return null;
-    return {position: vector(spec.position()), size: vector(spec.size), scale: vector(spec.scale ?? [1, 1]),
-      clip_contents: Boolean(spec.clip)}[property] ?? null;
+    const common = {visible: true, position: vector(spec.position()), scale: vector(spec.scale ?? [1, 1]), rotation: 0,
+      top_level: false, clip_children: 0};
+    if (spec.node2d) return {...common, skew: 0}[property] ?? null;
+    return {...common, size: vector(spec.size), clip_contents: Boolean(spec.clip), pivot_offset: vector([0, 0]),
+      pivot_offset_ratio: vector([0, 0]), offset_transform_enabled: false}[property] ?? null;
   };
   const reads = {layout: 0};
   const clipping = node => chain(node).slice(0, -1).filter(segment => tree.get(segment)?.clip).reverse();
@@ -3152,28 +3198,28 @@ function run6Scene({canvasScale = 1, start = {}, wheelWorks = true, returnWidth 
     controlBounds: async node => frame(node, false),
     clippingRects: async node => clipping(node).map(clip => ({ancestor: clip, ...frame(clip, false)})),
     ancestorBars: async node => clipping(node).flatMap(clip => ['_v_scroll', '_h_scroll'].map(name => clip + '/' + name))
-      .filter(name => barOf(name) && name !== node && !node.startsWith(name + '/'))
+      .filter(name => shownBar(name) && name !== node && !node.startsWith(name + '/'))
       .map(name => ({node: name, ancestor: path.posix.dirname(name), ...frame(name, false)})),
     scrollRange: async node => {
       const found = barOf(node);
       assert(found, 'no simulated bar ' + node);
-      return {value: at[found.offset], min: 0, max: found.length, page: found.view};
+      return {value: at[found.offset] ?? 0, min: 0, max: found.range, page: found.view};
     },
     layout: async (node, over) => {
       reads.layout++;
       return scenarios.wheelLayout(node, over, scenarios.layoutChecks(node).map(check => ({id: 1, value: value(check)})));
     },
   };
-  // Bars are drawn over their container's content: the outermost container's bars are hit first.
-  const bars = [...tree].filter(([, spec]) => spec.bars).flatMap(([node, spec]) =>
-    Object.keys(spec.bars).map(name => node + '/' + name));
+  // Bars are drawn over their container's content: the outermost container's shown bars are hit first.
+  const bars = [...tree].filter(([, spec]) => spec.bars).reverse().flatMap(([node, spec]) =>
+    Object.keys(spec.bars).map(name => node + '/' + name)).filter(shownBar);
   const hitBar = (x, y) => bars.find(node => inside(x, y, frame(node, true)) && shownAt(node, x, y));
   const containers = [hubLocal, hubViewport, hubLibrary];
   const inputs = [];
   const move = (node, amount) => {
-    const found = barOf(node), before = at[found.offset];
-    at[found.offset] = Math.max(0, Math.min(found.length - found.view, before + amount));
-    return at[found.offset] !== before;
+    const found = barOf(node), before = at[found.offset] ?? 0;
+    at[found.offset] = Math.max(0, Math.min(found.range - found.view, before + amount));
+    return Math.trunc(at[found.offset]) !== Math.trunc(before);
   };
   const act = async (action, x, y, key) => {
     if (action === 'click') {
@@ -3181,8 +3227,8 @@ function run6Scene({canvasScale = 1, start = {}, wheelWorks = true, returnWidth 
       assert(hit, 'the click at ' + x + ',' + y + ' reaches no bar');
       const found = barOf(hit), rect = frame(hit, true);
       const across = hit.endsWith('/_h_scroll');
-      const length = across ? rect.width : rect.height, along = across ? x - rect.origin[0] : y - rect.origin[1];
-      const handle = [at[found.offset] / found.length * length, (at[found.offset] + found.view) / found.length * length];
+      const extent = across ? rect.width : rect.height, along = across ? x - rect.origin[0] : y - rect.origin[1];
+      const handle = [at[found.offset] / found.range * extent, (at[found.offset] + found.view) / found.range * extent];
       if (along >= handle[0] && along <= handle[1]) {
         inputs.push('click ' + hit.slice(hubLibrary.length) + ' ' + x + ',' + y + ' handle');
         return;
@@ -3203,10 +3249,13 @@ function run6Scene({canvasScale = 1, start = {}, wheelWorks = true, returnWidth 
         continue;
       }
       if (slider) continue;
+      // ScrollContainer.gui_input: the vertical bar when shown, else the horizontal bar when shown; a container that
+      // moved nothing passes the notch on.
       for (const container of containers) {
         if (!inside(x, y, frame(container, true)) || !shownAt(container, x, y)) continue;
-        const vertical = barOf(container + '/_v_scroll');
-        if (vertical && move(container + '/_v_scroll', sign * vertical.view / 8)) break;
+        const name = shownBar(container + '/_v_scroll') ? '/_v_scroll' : shownBar(container + '/_h_scroll') ? '/_h_scroll'
+          : null;
+        if (name && move(container + name, sign * barOf(container + name).view / 8)) break;
       }
     }
   };
@@ -3220,15 +3269,15 @@ function run6Scene({canvasScale = 1, start = {}, wheelWorks = true, returnWidth 
       const rect = frame(clip, true);
       top = Math.max(top, rect.origin[1]);
       left = Math.max(left, rect.origin[0]);
-      bottom = Math.min(bottom, rect.origin[1] + rect.height - (barOf(clip + '/_h_scroll') ? frame(clip + '/_h_scroll',
+      bottom = Math.min(bottom, rect.origin[1] + rect.height - (shownBar(clip + '/_h_scroll') ? frame(clip + '/_h_scroll',
         true).height : 0));
-      right = Math.min(right, rect.origin[0] + rect.width - (barOf(clip + '/_v_scroll') ? frame(clip + '/_v_scroll',
+      right = Math.min(right, rect.origin[0] + rect.width - (shownBar(clip + '/_v_scroll') ? frame(clip + '/_v_scroll',
         true).width : 0));
     }
-    return target.origin[1] >= top && target.origin[1] + target.height <= bottom
+    return target.origin[1] >= top - 1e-9 && target.origin[1] + target.height <= bottom + 1e-9
       && Math.min(right, target.origin[0] + target.width) - Math.max(left, target.origin[0]) >= 16;
   };
-  return {geometry, act, inputs, at, reads, frame, whole, driver: {
+  return {geometry, act, inputs, at, reads, frame, whole, value, driver: {
     async click(node, options) {
       if (options?.scroll) await scenarios.revealNested(geometry, node, options.scroll, act, options.scrollPage ?? 0,
         node.endsWith('/_h_scroll'));
@@ -3240,11 +3289,87 @@ function run6Scene({canvasScale = 1, start = {}, wheelWorks = true, returnWidth 
   }};
 }
 
+// repair-20 review repair20R-CR-01: the hub's wheel path runs through four Node2D ancestors, which have a position and
+// a scale but no size; the layout read composes them and needs a size only for the node, `over` and the clips.
+test('WheelLayout_Node2DAncestors_ComposeTheirTransform', async t => {
+  const scenarios = require('../../tools/asset-pipeline/scenarios.cjs');
+  const vector = values => ({type: 5, values});
+  // A path of plain reads: each entry is {segment properties}; bars read null unless given.
+  const layoutOf = (node, over, spec) => scenarios.wheelLayout(node, over, scenarios.layoutChecks(node)
+    .map(({node: segment, property}) => ({id: 1, value: spec[segment]?.[property] ?? null})));
+  const near = (actual, expected, label, tolerance = 1e-9) => {
+    for (const [index, value] of expected.entries()) {
+      assert(Math.abs(actual[index] - value) < tolerance, label + ' ' + JSON.stringify(actual) + ' vs ' + JSON.stringify(expected));
+    }
+  };
+  await t.test('the measured hub path: Node2D ancestors are accepted and the rects are the probe client rects', async () => {
+    const scene = run6Scene();
+    const node = hubLocal + '/Content/Diagnostics/Diagnostic6';
+    const layout = scenarios.wheelLayout(node, hubLocal, scenarios.layoutChecks(node).map(check =>
+      ({id: 1, value: scene.value(check)})));
+    // The headless probe's client rects (get_global_transform_with_canvas, rounded to 0.001 px): Diagnostic6 at
+    // (868.511, 2 392.978), 1 026.844 × 137.644.
+    near([...layout.target.origin, layout.target.width, layout.target.height], [868.511, 2392.978, 1026.844, 137.644],
+      'target', 0.0011);
+    assert.deepEqual(layout.clips.map(clip => [clip.ancestor.split('/').pop(), ...[...clip.origin, clip.width, clip.height]
+      .map(value => Math.round(value * 1000) / 1000)]), [
+      ['LocalScroll', 868.511, 412.756, 1053.867, 594.489],
+      ['Viewport', 855, 406, 1248, 608],
+      ['LibraryScroll', 839, 302, 417, 282],
+      ['Surface', 559, 294, 697, 290]]);
+    assert.deepEqual(layout.bars.map(entry => [entry.node.split('/').slice(-2).join('/'), ...[...entry.origin, entry.width,
+      entry.height].map(value => Math.round(value * 1000) / 1000)]), [
+      ['LocalScroll/_v_scroll', 1895.356, 412.756, 27.022, 594.489],
+      ['LibraryScroll/_v_scroll', 1248, 302, 8, 274],
+      ['LibraryScroll/_h_scroll', 839, 576, 409, 8]], 'the Viewport bars are hidden and left out');
+  });
+  await t.test('a scaled and rotated Node2D chain composes position, scale and rotation', () => {
+    const spec = {
+      '/root/A': {position: vector([10, 20]), scale: vector([2, 2]), rotation: 0, skew: 0},
+      '/root/A/B': {position: vector([5, 5]), size: vector([100, 50]), scale: vector([1, 1]), clip_contents: true},
+      '/root/A/B/C': {position: vector([3, 4]), rotation: Math.PI / 2, scale: vector([1, 1])},
+      '/root/A/B/C/D': {position: vector([1, 1]), rotation: -Math.PI / 2},
+      '/root/A/B/C/D/E': {position: vector([2, 0]), size: vector([10, 10])},
+    };
+    const layout = layoutOf('/root/A/B/C/D/E', '/root/A/B', spec);
+    near([...layout.over.origin, layout.over.width, layout.over.height], [20, 30, 200, 100], 'B: A scale 2 applied');
+    // C at B + 2 × (3, 4); D at C + 2·R(90°) × (1, 1) = C + (−2, 2); E at D + 2 × (2, 0), D's basis back to 2·I.
+    near([...layout.target.origin, layout.target.width, layout.target.height], [28, 40, 20, 20], 'E');
+    assert.deepEqual(layout.clips.map(clip => clip.ancestor), ['/root/A/B']);
+  });
+  await t.test('a transform the rects cannot express fails closed with its own code', () => {
+    const base = () => ({
+      '/root/A': {position: vector([0, 0])},
+      '/root/A/B': {position: vector([0, 0]), size: vector([100, 100]), clip_contents: true},
+      '/root/A/B/E': {position: vector([1, 1]), size: vector([10, 10])},
+    });
+    const failing = [
+      [spec => { spec['/root/A'].skew = 0.25; }, /^Error: INSPECTION_LAYOUT_TRANSFORM \/root\/A skew=0\.25$/],
+      [spec => { spec['/root/A'].top_level = true; }, /^Error: INSPECTION_LAYOUT_TRANSFORM \/root\/A top_level=true$/],
+      [spec => { spec['/root/A/B'].clip_children = 1; }, /^Error: INSPECTION_LAYOUT_TRANSFORM \/root\/A\/B clip_children=1$/],
+      [spec => { spec['/root/A/B'].offset_transform_enabled = true; }, /^Error: INSPECTION_LAYOUT_TRANSFORM .*offset_transform/],
+      [spec => Object.assign(spec['/root/A/B'], {scale: vector([0.5, 0.5]), pivot_offset: vector([5, 5])}),
+        /^Error: INSPECTION_LAYOUT_TRANSFORM \/root\/A\/B pivot_offset=\[5,5\]$/],
+      [spec => { spec['/root/A/B/E'].rotation = Math.PI / 2; }, /^Error: INSPECTION_LAYOUT_ROTATION \/root\/A\/B\/E$/],
+      [spec => { delete spec['/root/A/B'].size; }, /^Error: INSPECTION_LAYOUT_GEOMETRY \/root\/A\/B size$/],
+      [spec => { delete spec['/root/A'].position; }, /^Error: INSPECTION_LAYOUT_GEOMETRY \/root\/A$/],
+      [spec => { spec['/root/A/B'].visible = false; }, /^Error: INSPECTION_LAYOUT_HIDDEN \/root\/A\/B$/],
+    ];
+    for (const [change, code] of failing) {
+      const spec = base();
+      change(spec);
+      assert.throws(() => layoutOf('/root/A/B/E', '/root/A/B', spec), code);
+    }
+    const spec = base();
+    Object.assign(spec['/root/A/B'], {pivot_offset: vector([5, 5])});
+    assert.doesNotThrow(() => layoutOf('/root/A/B/E', '/root/A/B', spec), 'a pivot under an identity transform moves nothing');
+  });
+});
+
 test('WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel', async t => {
   const scenarios = require('../../tools/asset-pipeline/scenarios.cjs');
   const run6 = /^INSPECTION_SCROLL_END .*\/LibraryScroll\/_h_scroll no track beyond the handle: value=871 page=409 max=1280 direction=1/;
   const reach = async suffix => (await inspection.recipes.get(family + suffix)({root: repository})).steps.at(-1);
-  const shownWhole = async (scene, node) => scene.whole(node);
   await t.test('the scene replays Run 6: a nested track-click reveal of the form bar ends at the library end', async () => {
     const scene = run6Scene();
     await assert.rejects(scenarios.revealNested(scene.geometry, hubLocal + '/_v_scroll', [hubViewport, hubLibrary],
@@ -3252,29 +3377,27 @@ test('WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel', async t => {
     assert.deepEqual(scene.inputs, ['click /_h_scroll 1230,580 +', 'click /_h_scroll 1230,580 +',
       'click /_h_scroll 1240,580 +']);
     assert.equal(scene.at.ox, 871, 'the library scroll stopped at its end');
-    const viewportBar = scene.frame(hubViewport + '/_v_scroll', true);
-    assert.deepEqual([viewportBar.origin[0], viewportBar.width], [1248, 12], 'the Viewport bar under the library bar');
   });
   for (const [suffix, target] of [['overflow', '/Content/Diagnostics/Diagnostic6'], ['long-text', '/Content/Return']]) {
     await t.test(suffix + ': the reach step wheels the form until ' + target.split('/').pop() + ' is shown whole',
       async subtest => {
-        const scene = run6Scene();
+        const scene = run6Scene({sample: suffix});
         const step = await reach(suffix);
-        assert(!(await shownWhole(scene, hubLocal + target)), 'hidden at the start');
+        assert(!scene.whole(hubLocal + target), 'hidden at the start');
         await step.drive.call({owner: null}, scene.driver);
         subtest.diagnostic(scene.inputs.join(' | ') + ' -> ' + JSON.stringify(scene.at));
-        assert(await shownWhole(scene, hubLocal + target), scene.inputs.join(' | '));
+        assert(scene.whole(hubLocal + target), scene.inputs.join(' | '));
         assert(scene.at.ly > 0, 'the form LocalScroll moved (scroll_vertical positive)');
         assert(scene.inputs.length > 0 && scene.inputs.every(input => /^wheel-down \d [0-9]+,[0-9]+$/.test(input)),
           'only wheel notches over content, none on a bar or slider: ' + scene.inputs.join(' | '));
         assert(scene.inputs.length <= 15, 'well within the action limit: ' + scene.inputs.length);
       });
   }
-  await t.test('the wheel moves the LocalScroll, then the Viewport, then the library scroll, and stops there', async () => {
-    const scene = run6Scene();
+  await t.test('the wheel moves the LocalScroll to its end, then the library scroll, never the Viewport', async () => {
+    const scene = run6Scene({sample: 'long-text'});
     await (await reach('long-text')).drive.call({owner: null}, scene.driver);
-    assert.deepEqual([scene.at.ly, scene.at.vy, scene.at.ox], [786, 300, 0]);
-    assert(scene.at.oy >= 450 && scene.at.oy <= 458, 'the library moved just far enough: ' + scene.at.oy);
+    assert.deepEqual([scene.at.ly, scene.at.vy ?? 0, scene.at.ox], [1842 - 704, 0, 0]);
+    assert(scene.at.oy >= 430 && scene.at.oy <= 446, 'the library moved just far enough: ' + scene.at.oy);
     assert.equal(scene.inputs[0].split(' ')[1], '1', 'one notch first, then as many as the distance needs');
   });
   await t.test('every wheel point lies on the shown form, left of its value column', async () => {
@@ -3288,23 +3411,23 @@ test('WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel', async t => {
     assert(points.length > 0);
     for (const [x, y] of points) {
       assert.equal(x, Math.floor(Math.max(scene.frame(hubLocal, true).origin[0], 839) + 24), 'x');
-      assert(y >= 300 && y < 572, 'y ' + y);
+      assert(y >= 302 && y < 576, 'y ' + y);
     }
   });
-  await t.test('a scaled Canvas is judged at its drawn size', async () => {
-    const scene = run6Scene({canvasScale: 0.5});
+  await t.test('a Canvas at another zoom is judged at its drawn size', async () => {
+    const scene = run6Scene({zoom: 0.5});
     const layout = await scene.geometry.layout(hubLocal + '/Content/Return', hubLocal);
-    assert.deepEqual(layout.over, {origin: [859, 304], width: 622, height: 507});
+    assert.deepEqual(layout.over, {origin: [863, 410], width: 624, height: 352});
     const localBar = layout.bars.find(entry => entry.node === hubLocal + '/_v_scroll');
-    assert.deepEqual([localBar.origin, localBar.width, localBar.height], [[1475, 304], 6, 507]);
-    await (await reach('long-text')).drive.call({owner: null}, scene.driver);
-    assert(await shownWhole(scene, hubLocal + '/Content/Return'), scene.inputs.join(' | '));
+    assert.deepEqual([localBar.origin, localBar.width, localBar.height], [[1471, 410], 16, 352]);
+    await (await reach('overflow')).drive.call({owner: null}, scene.driver);
+    assert(scene.whole(hubLocal + '/Content/Diagnostics/Diagnostic6'), scene.inputs.join(' | '));
   });
   await t.test('a narrow target beside the library view is shown with the library horizontal bar', async () => {
     const scene = run6Scene({start: {ox: 871}, returnWidth: 200});
     const result = await scenarios.wheelReveal(scene.geometry, hubLocal + '/Content/Return', {over: hubLocal,
       pan: hubLibrary}, scene.act);
-    assert(await shownWhole(scene, hubLocal + '/Content/Return'), scene.inputs.join(' | '));
+    assert(scene.whole(hubLocal + '/Content/Return'), scene.inputs.join(' | '));
     assert(scene.inputs.some(input => input.startsWith('click /_h_scroll') && input.endsWith(' -')),
       scene.inputs.join(' | '));
     assert(result.actions.some(entry => entry.startsWith('pan@')));
@@ -3313,28 +3436,28 @@ test('WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel', async t => {
     const scene = run6Scene({wheelWorks: false});
     await assert.rejects((await reach('overflow')).drive.call({owner: null}, scene.driver), error => {
       assert.match(error.message,
-        /^INSPECTION_WHEEL_STALLED .*\/Content\/Diagnostics\/Diagnostic6 wheel-down at 887,440 moved nothing /);
+        /^INSPECTION_WHEEL_STALLED .*\/Content\/Diagnostics\/Diagnostic6 wheel-down at 892,494 moved nothing /);
       assert.match(error.message,
-        / clips=LocalScroll:863,308,1244,1014;Viewport:855,300,1276,730;LibraryScroll:839,300,417,288 /);
-      assert.match(error.message, new RegExp(' bars=LocalScroll/_v_scroll:2095,308,12,1014;Viewport/_v_scroll:'
-        + '2119,300,12,730;LibraryScroll/_v_scroll:1248,300,8,272;LibraryScroll/_h_scroll:839,572,409,16 '));
+        / clips=LocalScroll:869,413,1054,594;Viewport:855,406,1248,608;LibraryScroll:839,302,417,282;Surface:559,294,697,290 /);
+      assert.match(error.message, new RegExp(' bars=LocalScroll/_v_scroll:1895,413,27,594;LibraryScroll/_v_scroll:'
+        + '1248,302,8,274;LibraryScroll/_h_scroll:839,576,409,8 '));
       return true;
     });
-    assert.deepEqual(scene.inputs, ['wheel-down 1 887,440']);
+    assert.deepEqual(scene.inputs, ['wheel-down 1 892,494']);
     assert.equal(scene.reads.layout, 1 + 6, 'one read before the notch and six after it');
   });
   await t.test('a slider under the wheel point takes the notch and fails at once', async () => {
-    // The library scrolled right, so the shown form starts at the volume slider's column, and the slider row in the
-    // middle of the shown rows: the point 24 px inside the shown left edge lies on the slider.
-    const scene = run6Scene({start: {ox: 700, ly: 192}});
+    // The library scrolled right, so the shown form starts at the volume slider's column (the slider at client x
+    // 1 706.2 − ox), and the form scrolled so that the slider row holds the middle of the shown rows (y 494).
+    const scene = run6Scene({start: {ox: 860, ly: 300}});
     await assert.rejects(scenarios.wheelReveal(scene.geometry, hubLocal + '/Content/Return', {over: hubLocal},
       scene.act), /^Error: INSPECTION_WHEEL_STALLED /);
     assert.deepEqual(scene.inputs.map(input => input.split(' ').at(-1)), ['slider']);
   });
-  await t.test('a target taller than the shown rows fails before any input', async () => {
+  await t.test('a target taller than the reachable rows fails before any input', async () => {
     const scene = run6Scene();
     await assert.rejects(scenarios.wheelReveal(scene.geometry, hubLocal + '/Content/Diagnostics', {over: hubLocal},
-      scene.act), /^Error: INSPECTION_WHEEL_TALL .*\/Content\/Diagnostics shown rows 308-572 /);
+      scene.act), /^Error: INSPECTION_WHEEL_TALL .*\/Content\/Diagnostics height 1004 reachable rows 274 shown rows 413-576 /);
     assert.deepEqual(scene.inputs, []);
   });
   await t.test('a target the form does not hold, or a pan that does not hold the form, is refused', async () => {
@@ -3352,14 +3475,15 @@ test('WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel', async t => {
       .then(() => assert.fail('resolved'), caught => caught);
     assert(scenarios.REVEAL_FAILURE.test(failure.message), failure.message);
     const record = await scenarios.revealGeometry(scene.geometry, node);
-    assert.deepEqual(record.rect, {origin: [1224, 308], width: 12, height: 1014});
-    assert.deepEqual(record.range, {value: 0, min: 0, max: 1800, page: 1014});
-    assert.deepEqual(record.clips.map(clip => clip.ancestor), [hubLocal, hubViewport, hubLibrary]);
+    // controlBounds sums positions without the Canvas scale: 839 − 871 + 16 + 16 + 1 216 and 302 + 8 + 96 + 8.
+    assert.deepEqual(record.rect, {origin: [1216, 414], width: 32, height: 704});
+    assert.deepEqual(record.range, {value: 0, min: 0, max: 2676, page: 704});
+    assert.deepEqual(record.clips.map(clip => clip.ancestor.split('/').pop()), ['LocalScroll', 'Viewport',
+      'LibraryScroll', 'Surface']);
     assert.deepEqual(record.bars.map(entry => [entry.node.slice(hubLibrary.length), entry.origin, entry.width,
       entry.height, entry.range]), [
-      ['/Surface/Settings/Frame/Viewport/_v_scroll', [1248, 300], 12, 730, {value: 0, min: 0, max: 1030, page: 730}],
-      ['/_v_scroll', [1248, 300], 8, 272, {value: 0, min: 0, max: 730, page: 272}],
-      ['/_h_scroll', [839, 572], 409, 16, {value: 871, min: 0, max: 1280, page: 409}]]);
+      ['/_v_scroll', [1248, 302], 8, 274, {value: 0, min: 0, max: 720, page: 274}],
+      ['/_h_scroll', [839, 576], 409, 8, {value: 871, min: 0, max: 1280, page: 409}]]);
     const broken = {...scene.geometry, clippingRects: async () => {
       throw new Error('RENDERED_NATIVE_DEADLINE');
     }};
@@ -3375,5 +3499,47 @@ test('WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel', async t => {
     assert.match(wrapper, /if \(\$null -eq \$wheel\) \{\r?\n\s+& \$env:KZ_PHASE5_INPUT_SCRIPT -OwnedPid \(\[int\]\$env:KZ_PHASE5_INPUT_PID\) -Action \$env:KZ_PHASE5_INPUT_ACTION /,
       'every other action reaches the script unchanged');
     assert.match(source, /async wheel\(node, options\) \{\r?\n\s+e\.need\(adapter\.dpiAwareInput,'INSPECTION_WHEEL_INPUT',node\);/);
+  });
+});
+
+// repair-20 review repair20R-WR-01: TALL is judged against the rows the clips can ever show together, not the rows
+// shown now. At the start the form's LocalScroll shows only 163 px (412.8–576, below the Settings selector and endpoint
+// rows); once the library scroll moves the form up, the library's 274 px (302–576) are reachable.
+test('WheelReveal_TallTarget_JudgedAgainstTheReachableRows', async t => {
+  const scenarios = require('../../tools/asset-pipeline/scenarios.cjs');
+  const reach = async suffix => (await inspection.recipes.get(family + suffix)({root: repository})).steps.at(-1);
+  const target = hubLocal + '/Content/Diagnostics/Diagnostic6';
+  await t.test('the hub layout at the start: 163 px shown now, 274 px reachable', async () => {
+    const scene = run6Scene();
+    const layout = await scene.geometry.layout(target, hubLocal);
+    const band = scenarios.shownBand(layout.clips, layout.bars);
+    assert.deepEqual([band.top, band.bottom].map(value => Math.round(value * 1000) / 1000), [412.756, 576]);
+    assert.equal(scenarios.reachableRows(layout.clips, layout.bars), 274);
+  });
+  for (const drawn of [170, 190, 200]) {
+    await t.test('overflow with a ' + drawn + ' px last diagnostic (taller than the start rows) is shown whole',
+      async subtest => {
+        const scene = run6Scene({diagnosticHeight: drawn / hubZoom});
+        assert(Math.abs(scene.frame(target, true).height - drawn) < 1e-9);
+        await (await reach('overflow')).drive.call({owner: null}, scene.driver);
+        subtest.diagnostic(scene.inputs.join(' | ') + ' -> ' + JSON.stringify(scene.at));
+        assert(scene.whole(target), scene.inputs.join(' | '));
+        assert(scene.at.oy > 0, 'the library scroll moved the form up');
+      });
+  }
+  await t.test('a last diagnostic taller than the reachable rows fails with TALL before any input', async () => {
+    const scene = run6Scene({diagnosticHeight: 290 / hubZoom});
+    await assert.rejects((await reach('overflow')).drive.call({owner: null}, scene.driver),
+      /^Error: INSPECTION_WHEEL_TALL .*\/Diagnostic6 height 290 reachable rows 274 shown rows 413-576 /);
+    assert.deepEqual(scene.inputs, []);
+  });
+  await t.test('only a clip a shown vertical bar can move is bounded by its height alone', () => {
+    const rect = (ancestor, top, height) => ({ancestor, origin: [0, top], width: 100, height});
+    const clips = [rect('/root/O/I', 400, 600), rect('/root/O', 300, 280)];
+    const outerBar = {node: '/root/O/_v_scroll', ancestor: '/root/O', origin: [92, 300], width: 8, height: 280};
+    assert.equal(scenarios.reachableRows(clips, [outerBar]), 280, 'the inner clip moves: the outer rows bound it');
+    assert.equal(scenarios.reachableRows(clips, []), 180, 'nothing moves: the rows shown now');
+    const horizontal = {node: '/root/O/_h_scroll', ancestor: '/root/O', origin: [0, 572], width: 100, height: 8};
+    assert.equal(scenarios.reachableRows(clips, [horizontal]), 172, 'a horizontal bar moves no rows and covers 8');
   });
 });

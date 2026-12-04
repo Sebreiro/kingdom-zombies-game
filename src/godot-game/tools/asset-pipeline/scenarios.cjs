@@ -1732,8 +1732,9 @@ async function revealGeometry(geometry,node) {
 // does. At the library scroll's end the Settings Viewport's vertical bar lies under the library's own bar (or past
 // the surface the library scrolls), so no click can page it; Godot's ScrollContainer takes a wheel notch over its
 // content and moves by a page / 8 (ScrollBar.PAGE_DIVISOR) per notch, and a container that cannot move passes the
-// notch to the next scroll container up (the force-passed scroll event), so the form's LocalScroll, then the
-// Viewport, then the library scroll move in turn.
+// notch to the next scroll container up (the force-passed scroll event), so the form's LocalScroll moves first and
+// then the next container out that can still move. Repair round 10 measured the real hub headless (no window): the
+// Settings Viewport shows no scrollbar (its Extent fits it), so after the LocalScroll the library scroll moves.
 const WHEEL_NOTCHES_MAX=5;
 const WHEEL_ACTIONS=40;
 const WHEEL_POLLS=5;
@@ -1747,55 +1748,93 @@ function pathSegments(node) {
   for (let current=node; current!=='/root'; current=path.posix.dirname(current)) segments.unshift(current);
   return segments;
 }
-// The reads of one layout snapshot: each segment's position, size, scale and clip_contents, and the visible flag,
-// position, size and scale of the segment's internal scrollbars (a missing bar reads null and is not inspected).
+// The reads of one layout snapshot. Each path segment: its visible flag, its transform (position, scale, rotation),
+// its size, its clip flag and the properties that would move its drawn rect in a way this composition does not model
+// (skew, top_level, clip_children, a pivot, an offset transform). Each segment's internal scrollbars: visible,
+// position, size, scale and rotation. The remote debugger sends only the properties the object has (repair round 10, measured headless on the
+// real hub): a Node2D (the hub root, Current, ResourcePreview, Art) has position, rotation, scale and skew but no size,
+// clip_contents or pivot; a Control has no skew; no node sends global_position; a missing node (a bar of a segment
+// that is not a ScrollContainer) reads null throughout.
+const LAYOUT_SEGMENT=['visible','position','size','scale','rotation','skew','clip_contents','clip_children','top_level',
+  'pivot_offset','pivot_offset_ratio','offset_transform_enabled'];
+const LAYOUT_BAR=['visible','position','size','scale','rotation'];
 function layoutChecks(node) {
   return pathSegments(node).flatMap(segment => [
-    ...['position','size','scale','clip_contents'].map(property => ({node:segment,property})),
-    ...['_v_scroll','_h_scroll'].flatMap(bar => ['visible','position','size','scale']
-      .map(property => ({node:segment+'/'+bar,property})))]);
+    ...LAYOUT_SEGMENT.map(property => ({node:segment,property})),
+    ...['_v_scroll','_h_scroll'].flatMap(bar => LAYOUT_BAR.map(property => ({node:segment+'/'+bar,property})))]);
+}
+function layoutVector(value) {
+  return value?.type===5 && value.values.length===2 && value.values.every(Number.isFinite) ? value.values : null;
+}
+// One node's client frame under its parent frame, as Godot composes a CanvasItem transform: the origin is the parent
+// origin plus the parent basis applied to the node's position, and the basis is the parent basis times the node's
+// rotation and scale. A hidden node draws nothing (INSPECTION_LAYOUT_HIDDEN). A node without a size (a Node2D) is a
+// transform-only frame. The properties this does not model must hold their defaults, or the read fails closed
+// (INSPECTION_LAYOUT_TRANSFORM): skew 0, top_level false, clip_children 0 (disabled), offset_transform_enabled false,
+// and a zero pivot whenever rotation or scale is not the identity. A property the node does not have reads null and counts as its default.
+function layoutFrame(parent,get,node) {
+  e.need(get(node,'visible')!==false,'INSPECTION_LAYOUT_HIDDEN',node);
+  const position=layoutVector(get(node,'position'));
+  e.need(position,'INSPECTION_LAYOUT_GEOMETRY',node);
+  const rotation=get(node,'rotation') ?? 0, scale=layoutVector(get(node,'scale')) ?? [1,1];
+  e.need(Number.isFinite(rotation),'INSPECTION_LAYOUT_GEOMETRY',node+' rotation');
+  const fixed=[['skew',value => value===0],['top_level',value => value===false],['clip_children',value => value===0],
+    ['offset_transform_enabled',value => value===false]];
+  for (const [property,unchanged] of fixed) {
+    const value=get(node,property);
+    e.need(value===null || value===undefined || unchanged(value),'INSPECTION_LAYOUT_TRANSFORM',node+' '+property+'='+
+      JSON.stringify(value));
+  }
+  if (rotation!==0 || scale[0]!==1 || scale[1]!==1) {
+    for (const property of ['pivot_offset','pivot_offset_ratio']) {
+      const value=get(node,property), pivot=layoutVector(value);
+      e.need(value===null || value===undefined || (pivot && pivot[0]===0 && pivot[1]===0),'INSPECTION_LAYOUT_TRANSFORM',
+        node+' '+property+'='+JSON.stringify(value?.values ?? value));
+    }
+  }
+  const [a,b,c,d]=parent.basis, cos=Math.cos(rotation), sin=Math.sin(rotation);
+  const local=[cos*scale[0],-sin*scale[1],sin*scale[0],cos*scale[1]];
+  return {origin:[parent.origin[0]+a*position[0]+b*position[1],parent.origin[1]+c*position[0]+d*position[1]],
+    basis:[a*local[0]+b*local[2],a*local[1]+b*local[3],c*local[0]+d*local[2],c*local[1]+d*local[3]],
+    size:layoutVector(get(node,'size'))};
+}
+// The client rect of a sized frame. A frame whose composed basis is not axis-aligned with positive scale has no client
+// rect (INSPECTION_LAYOUT_ROTATION).
+function layoutRect(frame,node) {
+  e.need(frame.size,'INSPECTION_LAYOUT_GEOMETRY',node+' size');
+  const [a,b,c,d]=frame.basis;
+  e.need(Math.abs(b)<1e-9 && Math.abs(c)<1e-9 && a>0 && d>0,'INSPECTION_LAYOUT_ROTATION',node);
+  return {origin:frame.origin,width:frame.size[0]*a,height:frame.size[1]*d};
 }
 // The client geometry of `node` and `over` (its ancestor, or itself) from one layoutChecks snapshot, `values` in
-// layoutChecks order. A segment's origin is its parent's origin plus its position under the parent's accumulated
-// scale, and its size is scaled by its own accumulated scale: the Settings Canvas is scaled by the UI scale and the
-// fit zoom (SessionLayouts.Endpoint), which controlBounds does not apply. Pivots are taken as zero, as Godot's default.
-// `clips` are the clipping ancestors of `node`, innermost first (as clippingRects), and `bars` their shown scrollbars
-// (as ancestorBars).
+// layoutChecks order. Segments compose their transforms from /root down (layoutFrame): the Settings Canvas is scaled by
+// the UI scale and the fit zoom (SessionLayouts.Endpoint), which controlBounds does not apply. Only the node, `over`
+// and the clipping segments need a size; a clipping segment is a Control (clip_contents). `clips` are the clipping
+// ancestors of `node`, innermost first (as clippingRects), and `bars` their shown scrollbars (as ancestorBars).
 function wheelLayout(node,over,values) {
   e.need(node===over || node.startsWith(over+'/'),'INSPECTION_WHEEL_TARGET',node+' over '+over);
   const checks=layoutChecks(node);
   e.need(Array.isArray(values) && values.length===checks.length,'INSPECTION_LAYOUT_READ',node);
   const read=new Map(checks.map((check,index) => [check.node+'#'+check.property,values[index]?.value]));
-  const vector=value => value?.type===5 && value.values.length===2 && value.values.every(Number.isFinite)
-    ? value.values : null;
+  const get=(segment,property) => read.get(segment+'#'+property);
   const frames=new Map();
-  let origin=[0,0], scale=[1,1];
+  let frame={origin:[0,0],basis:[1,0,0,1]};
   for (const segment of pathSegments(node)) {
-    const position=vector(read.get(segment+'#position')), size=vector(read.get(segment+'#size'));
-    e.need(position && size,'INSPECTION_LAYOUT_GEOMETRY',segment);
-    origin=[origin[0]+scale[0]*position[0],origin[1]+scale[1]*position[1]];
-    const own=vector(read.get(segment+'#scale')) ?? [1,1];
-    scale=[scale[0]*own[0],scale[1]*own[1]];
-    frames.set(segment,{origin,scale,width:size[0]*scale[0],height:size[1]*scale[1]});
+    frame=layoutFrame(frame,get,segment);
+    frames.set(segment,frame);
   }
-  const rect=({origin:at,width,height}) => ({origin:at,width,height});
   const clips=[], bars=[];
   for (const segment of pathSegments(node).slice(0,-1).reverse()) {
-    if (read.get(segment+'#clip_contents')!==true) continue;
-    const frame=frames.get(segment);
-    clips.push({ancestor:segment,...rect(frame)});
+    if (get(segment,'clip_contents')!==true) continue;
+    const owner=frames.get(segment);
+    clips.push({ancestor:segment,...layoutRect(owner,segment)});
     for (const name of ['_v_scroll','_h_scroll']) {
       const bar=segment+'/'+name;
-      if (read.get(bar+'#visible')!==true || node===bar || node.startsWith(bar+'/')) continue;
-      const position=vector(read.get(bar+'#position')), size=vector(read.get(bar+'#size'));
-      e.need(position && size,'INSPECTION_LAYOUT_GEOMETRY',bar);
-      const own=vector(read.get(bar+'#scale')) ?? [1,1];
-      bars.push({node:bar,ancestor:segment,origin:[frame.origin[0]+frame.scale[0]*position[0],
-        frame.origin[1]+frame.scale[1]*position[1]],width:size[0]*frame.scale[0]*own[0],
-        height:size[1]*frame.scale[1]*own[1]});
+      if (get(bar,'visible')!==true || node===bar || node.startsWith(bar+'/')) continue;
+      bars.push({node:bar,ancestor:segment,...layoutRect(layoutFrame(owner,get,bar),bar)});
     }
   }
-  return {target:rect(frames.get(node)),over:rect(frames.get(over)),clips,bars};
+  return {target:layoutRect(frames.get(node),node),over:layoutRect(frames.get(over),over),clips,bars};
 }
 // The rows and columns that every clip leaves shown, with the scrollbars cut off (uncoveredClips) and the client.
 function shownBand(clips,bars) {
@@ -1803,6 +1842,25 @@ function shownBand(clips,bars) {
   return {top:Math.max(...shown.map(clip => clip.origin[1])),
     bottom:Math.min(...shown.map(clip => clip.origin[1]+clip.height)),
     left:Math.max(...shown.map(clip => clip.origin[0])),right:Math.min(...shown.map(clip => clip.origin[0]+clip.width))};
+}
+// The most rows the clips can ever show together, however the scroll containers move (repair-20 review
+// repair20R-WR-01). A clip inside a clipping ancestor whose vertical bar is shown moves when that ancestor scrolls, so
+// it bounds the target only by its own height with its scrollbars cut off; the clips no shown vertical bar can move
+// (the outermost scrolling container and the clipping controls around it) bound it, with the client, by the rows they
+// leave shown together. In the hub (measured headless) the form's LocalScroll shows 163 px at the start, below the
+// Settings selector and endpoint rows, but the library scroll can move it up to show the library's 274 px.
+function reachableRows(clips,bars) {
+  const uncovered=uncoveredClips(clips,bars), fixed=[CLIENT_CLIP];
+  let height=Infinity;
+  for (const [index,clip] of clips.entries()) {
+    const moving=clips.slice(index+1).some(outer => bars.some(bar => bar.ancestor===outer.ancestor &&
+      bar.node.endsWith('/_v_scroll')));
+    if (moving) height=Math.min(height,uncovered[index].height);
+    else fixed.push(uncovered[index]);
+  }
+  const top=Math.max(...fixed.map(clip => clip.origin[1]));
+  const bottom=Math.min(...fixed.map(clip => clip.origin[1]+clip.height));
+  return Math.max(0,Math.min(height,bottom-top));
 }
 // The client point a wheel notch is sent at: WHEEL_INSET px inside the left edge of the part of `over` that its clips
 // leave shown, with their scrollbars cut off, at that part's vertical middle; null when no part is shown. Keeping
@@ -1834,9 +1892,11 @@ function wheelFailure(code,node,layout,trace,detail) {
 // WHEEL_NOTCHES_MAX, one at a time after a reversal). A row wide target the wheel brought fully down is shown by the
 // columns of `pan`, an outer scroll container whose own horizontal bar is visible: a track click past its handle
 // (controlClick with its Range). After every action the target must move: the layout is read again up to WHEEL_POLLS
-// times, WHEEL_POLL_MS apart, and an unmoved target fails at once (INSPECTION_WHEEL_STALLED), as does a target that
-// cannot fit (TALL), no shown part of `over` (POINT), a hidden column without `pan` (COLUMN), a third reversal
-// (OSCILLATION) and more than WHEEL_ACTIONS actions (REQUIRED). `geometry.layout(node, over)` reads wheelLayout.
+// times, WHEEL_POLL_MS apart, and an unmoved target fails at once (INSPECTION_WHEEL_STALLED), as does a target taller
+// than the rows the clips can ever show together (TALL, reachableRows; a target only taller than the rows shown now is
+// scrolled on), no shown part of `over` (POINT), a hidden column without `pan` or its shown horizontal bar (COLUMN), a
+// third reversal (OSCILLATION) and more than WHEEL_ACTIONS actions (REQUIRED). `geometry.layout(node, over)` reads
+// wheelLayout.
 async function wheelReveal(geometry,node,{over,pan=null}={},act) {
   e.need(typeof over==='string' && (node===over || node.startsWith(over+'/')),'INSPECTION_WHEEL_TARGET',node);
   e.need(!pan || over.startsWith(pan+'/'),'INSPECTION_WHEEL_PAN',node+' pan '+pan);
@@ -1848,9 +1908,10 @@ async function wheelReveal(geometry,node,{over,pan=null}={},act) {
     const top=layout.target.origin[1], bottom=top+layout.target.height;
     let move=null;
     if (top<band.top-0.5 || bottom>band.bottom+0.5) {
-      if (layout.target.height>band.bottom-band.top+0.5) {
-        throw wheelFailure('INSPECTION_WHEEL_TALL',node,layout,trace,'shown rows '+Math.round(band.top)+'-'+
-          Math.round(band.bottom));
+      const reachable=reachableRows(layout.clips,layout.bars);
+      if (layout.target.height>reachable+0.5) {
+        throw wheelFailure('INSPECTION_WHEEL_TALL',node,layout,trace,'height '+Math.round(layout.target.height)+
+          ' reachable rows '+Math.round(reachable)+' shown rows '+Math.round(band.top)+'-'+Math.round(band.bottom));
       }
       const direction=top<band.top-0.5 ? -1 : 1;
       if (last && direction!==last && ++reversals>2) {
@@ -1867,11 +1928,12 @@ async function wheelReveal(geometry,node,{over,pan=null}={},act) {
       if (columns.right-columns.left>=Math.min(layout.target.width/2,16)) {
         return {target:layout.target,actions:trace};
       }
-      const clip=pan && layout.clips.find(entry => entry.ancestor===pan);
+      // The pan clicks the pan container's horizontal bar, which must be shown: a hidden bar takes no click.
+      const bar=pan+'/_h_scroll';
+      const clip=pan && layout.bars.some(entry => entry.node===bar) && layout.clips.find(entry => entry.ancestor===pan);
       if (!clip) throw wheelFailure('INSPECTION_WHEEL_COLUMN',node,layout,trace,'columns '+Math.round(columns.left)+
         '-'+Math.round(columns.right)+' pan '+pan);
       const direction=revealColumn(layout.target,clip,{left:0,right:0});
-      const bar=pan+'/_h_scroll';
       const range=geometry.scrollRange ? await geometry.scrollRange(bar) : null;
       move={action:'click',...await controlClick(geometry,bar,{scrollPage:direction,range}),key:0,direction:0};
     }
@@ -2328,7 +2390,8 @@ async function verifyCompletion(root, relative, registered) {
   return {status:'pass',invocation:final.invocation,executed:receipts.size,scope:'Current Windows resource delivery'};
 }
 
-module.exports = {wheelReveal, wheelLayout, wheelPoint, layoutChecks, shownBand, revealGeometry, REVEAL_FAILURE,
+module.exports = {wheelReveal, wheelLayout, wheelPoint, layoutChecks, shownBand, reachableRows, revealGeometry,
+  REVEAL_FAILURE,
   controlClick, revealNested, clickPoint, trackHandle, uncoveredClips, coveringBar, pointDetail, visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, innerClips, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
   selectCases, inheritedCases, selectionRows, impactClosure, validateSelection, currentReviewAdapter, prelaunch, currentIdentity, runId,
   finalRendered, latestPhase4Sources, sourceReceipts, inheritedBinding, completionSourceReceipts, recordInterruption, preWindowCases, verifyFixProof, coverageExpectation, validateDriver, reviewedDrivers,

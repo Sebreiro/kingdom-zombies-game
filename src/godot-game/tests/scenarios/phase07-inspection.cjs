@@ -242,11 +242,11 @@ function showState(suffix, sample) {
 }
 
 // D-40 (07-31 Run 6 F57): scrolls the Settings form with the mouse wheel over the form until `target` is shown whole
-// (scenarios.wheelReveal), as a player does. The wheel moves the form's LocalScroll first, then the Settings Viewport
-// that holds it, then the library scroll that holds the Viewport. The former track clicks on the Viewport's vertical
-// bar could not reach it: at the library's horizontal end that bar lies under the library's own vertical bar
-// (INSPECTION_SCROLL_END, Run 6). A target the wheel brings fully down but leaves beside the library's view is shown
-// by a track click on the library's own horizontal bar.
+// (scenarios.wheelReveal), as a player does. The wheel moves the form's LocalScroll first, then the next scroll
+// container out that can still move: measured headless in repair round 10, the Settings Viewport shows no scrollbar,
+// so the library scroll that holds it. The former track clicks on the form's vertical bar stopped at the library's
+// horizontal end (INSPECTION_SCROLL_END, Run 6). A target the wheel brings fully down but leaves beside the library's
+// view is shown by a track click on the library's own horizontal bar.
 const wheelForm = (id, target, checks) => ({id, control: localScroll, checks: [positive(localScroll, 'scroll_vertical'),
   exists(target), ...checks], drive: driver => driver.wheel(target, {over: localScroll, pan: libraryScroll})});
 
