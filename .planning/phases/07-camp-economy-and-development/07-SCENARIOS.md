@@ -163,6 +163,15 @@ Every `phase06.solo` and `phase06.lan` row is reselected at the Phase 7 phase en
 | UIH.UI-FORMS-CONTROLS.overflow | asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow | 1065 | UI-27 / forms.overflow |
 | UIH.UI-FORMS-CONTROLS.long-text | asset-pipeline.UIH.UI-FORMS-CONTROLS.long-text | 1066 | UI-25 / forms.long-text |
 
+The steps of each row are the 04-SCENARIOS procedure: open the hub resource by search and click, then open the State list with a click and choose the sample with the keyboard. `overflow` and `long-text` then reach their form's end (D-40):
+
+- **What is scrolled.** `overflow` scrolls until its last diagnostic, `Diagnostic6`, is shown whole (step `scroll-overflowed-form`). `long-text` scrolls until its last control, **Return**, is shown whole (step `reach-last-control`).
+- **How.** The step turns the physical mouse wheel over the shown Settings form, 24 px inside its left edge. That keeps the point on the captions and rows and off the volume sliders, which take the wheel themselves. Each notch moves the form's own scroll first, then the Settings Viewport that holds it, then the UI library scroll that holds the Viewport.
+- **Narrow targets.** A target the wheel brings fully down but leaves beside the library's view is shown with a track click on the library scroll's own horizontal bar.
+- **What it proves.** "Shown whole" means the target's full height is inside every scroll container that clips it, clear of their scrollbars, and enough of its width is shown for a click. The checks then read the form's `scroll_vertical` above 0, the target present, and for `overflow` the selected sample.
+- **Failures.** A wheel notch that moves nothing fails at once (`INSPECTION_WHEEL_STALLED`), as does a target that cannot be shown. The failure message carries the clip and scrollbar rects, and the step writes them to `<step>-reveal-geometry.json`.
+- **Why not the scrollbar.** The rows do not click the Viewport's vertical bar. At the library's horizontal end that bar lies under the library's own bar (07-31 Run 6, F57). Making it clickable is backlog Phase 999.3.
+
 ## Selection
 
 `impact.phase07` covers the Phase 7 code, content, copy, driver and procedure paths: `src/godot-game/core/`, `src/godot-game/game/foundation/`, `src/godot-game/game/content/config/`, `src/godot-game/game/content/text/`, `src/godot-game/game/content/packs/text-data.json`, `src/godot-game/tests/scenarios/`, `src/godot-game/tools/lan-checks/` and this file. A change under any of them selects every `phase07` row at a later phase end, and no Phase 7 path throws `SELECTION_UNKNOWN_IMPACT`.

@@ -729,3 +729,112 @@ Failure (the inspection input record is `c0199e2a-…/inspection/input-acks.ndjs
 Allowances: the new passing measurement `phase07.solo.people` 16 459 ms is far below 1/1.4 of its case-plus-reset allowance (380 000 ms), so nothing changes.
 
 Run 6 recorded: failed invocation 5e2d7510-a61e-4ce6-b6c5-d743b12bfeff, revision e3120ac762cf98059677b3b7afbd2b90966465b0.
+
+## Repair round 9 (2026-12-04)
+
+The creator decided F57 as D-40 (07-CONTEXT): fix the test now, and put the hub layout fix in the backlog (ROADMAP Phase 999.3). No game window was opened and no game code changed.
+
+| Commit | Change |
+| --- | --- |
+| d1419d5 | D-40 in 07-CONTEXT; backlog Phase 999.3 "Make the hub's Settings scrollbar reachable with the mouse" in ROADMAP, with the F57 evidence and the Run 6 report id, and its `.planning/phases/999.3-hub-settings-scrollbar-reachable/` folder |
+| 3d0af33 | The driver fix, its failure geometry and the Run 6 replay tests (below) |
+| 4fde106 | The Run 6 replay's reach-step subtests report their wheel inputs and end state (`t.diagnostic`) |
+
+**The reach steps.** `scroll-overflowed-form` and `reach-last-control` (`phase07-inspection.cjs` `wheelForm`) no longer click the Settings Viewport's vertical bar. They call `driver.wheel(target, {over: LocalScroll, pan: LibraryScroll})` with a target:
+
+- `overflow` targets the sample's last diagnostic, `Content/Diagnostics/Diagnostic6`.
+- `long-text` targets its last control, `Content/Return`.
+
+The checks keep `LocalScroll.scroll_vertical` positive and add the target's presence; `overflow` keeps its selected-sample check.
+
+**The wheel reveal** (`scenarios.cjs` `wheelReveal`) scrolls until the target is shown whole. "Shown whole" means:
+
+- its full height lies inside every clipping scroll container, with each container's shown scrollbars cut off (`uncoveredClips`), and inside the client;
+- at least the smaller of half its width and 16 px of its width is shown (the existing `revealColumn` rule).
+
+A target the width of the form cannot fit the 409 px library view, so "whole" is judged by height.
+
+Each vertical move is one physical wheel action of 1 to 5 notches:
+
+- It is `wheel-down` when the target lies below the shown rows and `wheel-up` when above.
+- The point is 24 px inside the left edge of the shown part of the form's LocalScroll, at that part's vertical middle. The left edge keeps the point on captions and rows and off the volume sliders, because a Godot `Slider` takes a wheel notch itself.
+- The first action sends one notch. Later actions send as many notches as the remaining distance needs at the movement per notch seen so far. After a reversal they send one notch at a time.
+- A target that the wheel brings fully down but leaves beside the library's view is panned by a track click past the handle of the library scroll's own horizontal bar. That bar was proven clickable in Run 6.
+
+After every action the target must move. The layout is read up to six times, 100 ms apart. Every failure stops at once with a code and the geometry it judged (target, form, every clip and every shown bar, in client pixels) and the action trace:
+
+| Code | Cause |
+| --- | --- |
+| `INSPECTION_WHEEL_STALLED` | the target did not move after an action |
+| `INSPECTION_WHEEL_TALL` | the target is taller than the shown rows |
+| `INSPECTION_WHEEL_POINT` | no part of the form is shown to put the wheel point on |
+| `INSPECTION_WHEEL_COLUMN` | a hidden column and no pan container |
+| `INSPECTION_WHEEL_OSCILLATION` | a third reversal |
+| `INSPECTION_WHEEL_REQUIRED` | more than 40 actions |
+
+**Basis in the engine** (Godot 4.7.2-stable sources, read for this repair):
+
+- `ScrollContainer::gui_input` moves its vertical bar by `page / ScrollBar::PAGE_DIVISOR × factor` (8, with no smooth scrolling) per wheel event. It accepts the event only when a value changed.
+- The viewport passes an unaccepted wheel event through `MOUSE_FILTER_STOP` controls (`force_pass_scroll_events`) to the next scroll container up. So the form's LocalScroll moves first, then the Viewport, then the library scroll.
+- Windows' `WM_MOUSEWHEEL` handler sets `factor = |delta| / 120` and the position from the cursor.
+- A ScrollContainer whose vertical bar is hidden turns the wheel horizontal. The reveal counts any movement of the target as progress.
+- `Slider` takes the wheel when `scrollable`, its default.
+
+**Input.** The hub's DPI-aware input wrapper (`PHASE5_PHYSICAL_INPUT`) gains `wheel-down` and `wheel-up`:
+
+1. It runs the shared `windows-input.ps1` `move` action, which brings the owned window to the foreground, checks it and puts the cursor on the mapped client point.
+2. It then sends `KZ_PHASE5_INPUT_KEY` (1–5) notches of 120 with `mouse_event(MOUSEEVENTF_WHEEL)`, 40 ms apart.
+3. It acknowledges them under the wheel action, and the session's acknowledgement check applies as for every input.
+
+Every other action reaches the script unchanged. `windows-input.ps1` itself did not change, so the gameplay-checks rendered inputs are unchanged. The session refuses a wheel without the DPI-aware adapter (`INSPECTION_WHEEL_INPUT`).
+
+**Layout read.** `wheelLayout` reads the target's whole path in one native snapshot (`layoutChecks`): each segment's position, size, scale and `clip_contents`, and each container's `_v_scroll` and `_h_scroll` visibility and rect. It composes client rects with each Control's scale applied. The Settings Canvas is scaled by the UI scale and the fit zoom (`SessionLayouts.Endpoint`), and `controlBounds`, which sums positions, does not apply it. One snapshot per action replaces the 15 or so per reveal iteration that Run 6 spent: about 22 s passed from the long-text reach step's probe (15:32:16Z) to its first click, then about 9 s per click (`input-acks.ndjson`).
+
+**Failure geometry.** In the inspection session a failed reveal or control click writes `<case>-<step>-reveal-geometry.json` beside the step's records (`revealGeometry`). This applies to every `INSPECTION_*`, `HUB_SMOKE_CONTROL_*` or `HUB_SMOKE_SCROLL_*` failure from `driver.click` or `driver.wheel`. The record holds:
+
+- the node's rect;
+- its clipping ancestors' rects;
+- their shown scrollbars, each with its Range;
+- the node's own Range when it is a bar.
+
+The failure message names the record. The rects are read as `controlBounds` reads them, with a Control's scale not applied. A read that fails is recorded as its error. The other callers' click points and reveal sequences are unchanged; only their failure messages gain the record's path.
+
+**Window-free proof.** `WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel` (13 subtests) replays the Run 6 geometry with the real hub paths. The scene is the Run 5 scene with the form inside the Viewport:
+
+- the library at (839, 300, 417 × 288) over a 1 280 × 730 surface, with its bars at (1 248, 300, 8 × 272) and (839, 572, 409 × 16);
+- the Viewport's vertical bar at 2 119 − ox, under the library bar at the end;
+- a LocalScroll of 1 244 × 1 014 with 1 800 px of Content.
+
+The scene's own judge decides "shown whole", independent of the driver code. Its results:
+
+- The old nested track-click reveal ends with the Run 6 message after the Run 6 clicks (1 230, 580), (1 230, 580) and (1 240, 580).
+- Both recipe reach steps now wheel their target into view with wheel notches only, at (887, 440) and then (887, 436), and never touch a bar or the slider. `overflow` takes 6 actions (22 notches) and `long-text` 6 actions (25 notches). The LocalScroll moves first (to 786), then the Viewport (to 300), then the library scroll, which stops once Return is whole.
+- Further subtests cover: a scaled Canvas (0.5) judged at its drawn size; a narrow target panned left with the library bar; a dead wheel failing with `INSPECTION_WHEEL_STALLED` after one action and seven layout reads, its message carrying the clip and bar rects; a slider under the point failing the same way; a tall target and a bad `over` or `pan` refused before any input; the Run 6 failure's geometry record (the library horizontal bar's Range value 871, page 409, max 1 280); and the wrapper source.
+
+Against the previous driver (`scenarios.cjs` and `phase07-inspection.cjs` from 9c90675, run with the new test file), 16 tests fail: 14 subtests and their two parent tests. The 14 are the two recipe-shape subtests and every Run 6 subtest except the plain Run 6 replay, which passes on both, as the shared reveal is unchanged. The two reach-step subtests fail with exactly `INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll no track beyond the handle: value=871 page=409 max=1280 direction=1`.
+
+**Procedure.** 07-SCENARIOS ("Inspection hub group") now states how `overflow` and `long-text` scroll the form, what "shown whole" means and how they fail. The generic 04-SCENARIOS procedure ("physical keyboard or mouse") already allows the wheel and is unchanged.
+
+**Bindings.** At 3d0af33 and again at 4fde106 the three `--check` modes pass with values unchanged from Run 6's launch, so no rebind was needed:
+
+- `PASS ac08-bindings 4fde106c6f8e rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`
+- `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`
+- `PASS asset-bindings modules=423 valid=180`
+
+The driver, the inspection recipe and the driver tests are `outside-validator` with `sha256: null`.
+
+**Window-free checks at 4fde106** (no game window):
+
+- phase07-drivers 322/322 and phase06-drivers 164/164;
+- with the asset-pipeline `export-guards`, `prerequisites` and `shared-files` tests, the lan-checks `foreground` and `inherited` tests, and the game-tests `catalog` and `runner` tests: 555/555.
+
+No C# changed, so the strict build, Tier 1 and the verification cases were not rerun.
+
+**Limits.**
+
+- The wheel path has no rendered evidence yet; the focused rerun against Run 6's report is its first.
+- Run 6 recorded no rects, so beyond the recorded library, bar and Range values the replay scene's form geometry is an assumption: Viewport 1 276 × 730 with a 1 030 px Extent, the LocalScroll's size and Content length, and Canvas scale 1. The scaled subtest covers a 0.5 scale.
+- The time per wheel action in the hub (one snapshot of about 25 inspected objects plus one input call) is estimated, not measured.
+- Keyboard Tab is not implemented as a fallback. `LibraryScroll` has no `follow_focus`, so Tab alone cannot bring a target into the library's view, and every form Label is a focus stop. D-40 allows Tab only if the wheel proves unreliable.
+
+Next: the repair-20 review (`.local/temp/phase07-review/repair-20/request.json`), then a focused attempt against Run 6's report.

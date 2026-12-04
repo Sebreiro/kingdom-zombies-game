@@ -528,6 +528,32 @@ The focused attempt Run 6 (`5e2d7510-a61e-4ce6-b6c5-d743b12bfeff`, revision e312
 - F57 (`asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow`, `long-text`, both `INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll … value=871 page=409 max=1280 direction=1`): at the library's end the Settings Viewport's vertical bar shows no part outside the library's own vertical bar, so no click through the library can page the Viewport. The exact rects are not recorded. Repairing F57 needs either a hub layout change (game) or a different input path in the scenario, so it is reported for a decision. No source changed.
 - Run 6's bulky payload (the solo group's `imported-game` folder and the asset-pipeline `source` copy `8e70e693-…/source`) was deleted with `workspace-cleanup.cjs`. The report is kept.
 
+## Phase-end Task 2 (2026-12-04): repair round 9 (F57, D-40), awaiting the repair-20 review
+
+Creator decision D-40 (07-CONTEXT): fix F57 in the test. The two UIH reach rows scroll the Settings form with the mouse wheel over the form instead of clicking the Settings Viewport's covered vertical bar. The hub layout fix, so that the Viewport's own bar can be clicked, is backlog Phase 999.3 in ROADMAP and is not implemented. Full record: 07-RENDERED-EVIDENCE.md "Repair round 9".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| d1419d5 | docs: D-40; backlog Phase 999.3 | — |
+| 3d0af33 | fix: UIH reach rows wheel the Settings form into view (F57, D-40) | `WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel` (13 subtests) on the Run 6 geometry. With the previous driver (9c90675), the old reach steps fail with the exact Run 6 `INSPECTION_SCROLL_END … value=871 page=409 max=1280 direction=1`, and 16 tests fail in all. With the new driver, both reach steps show their target whole using only wheel notches over the form. A dead wheel fails at once with `INSPECTION_WHEEL_STALLED`, and its message carries the clip and bar rects |
+| 4fde106 | test: the replay reports its wheel inputs | — |
+
+- **What changed:**
+  - The reach steps target `Diagnostic6` (overflow) and `Return` (long-text). They call `driver.wheel` with the form's LocalScroll as the wheel area and the library scroll as the pan for hidden columns.
+  - The hub input wrapper gains `wheel-down` and `wheel-up`: the shared script's `move`, then `mouse_event` wheel notches. `windows-input.ps1` itself is unchanged.
+  - The layout is read in one snapshot per action, with Control scale applied.
+  - A failed reveal or click in the inspection session writes `<step>-reveal-geometry.json` with its clip rects and its shown bars and their Ranges.
+- **Checks at 4fde106** (no game window):
+  - `node --test`: phase07-drivers 322/322 and phase06-drivers 164/164. With the asset-pipeline, lan-checks and game-tests suites, 555/555.
+  - The three `--check` modes PASS with values unchanged, so no rebind (ac08 `repositorySha256=4fb2e769f3f8…`).
+  - No C# changed: the strict build, Tier 1 and the verification cases were not rerun.
+- **Deviations:** none beyond the brief. Keyboard Tab is not implemented as a fallback: `LibraryScroll` has no `follow_focus`, and D-40 allows Tab only if the wheel proves unreliable.
+- **Limits:**
+  - The wheel path has no rendered evidence yet.
+  - Run 6 recorded no rects, so the replay scene's form sizes are assumed beyond the recorded library, bar and Range values.
+  - The time per wheel action in the hub is estimated, not measured.
+- **Next:** the repair-20 review (`.local/temp/phase07-review/repair-20/request.json`), then a focused attempt against Run 6's report.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
