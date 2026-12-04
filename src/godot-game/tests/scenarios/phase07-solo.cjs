@@ -1729,15 +1729,28 @@ async function mainUpgrade(state, peer, rows, rules, target) {
 
 // The damaged tier-3 Main tab's quote: one enabled order block, the repair at the fixed fee with its explanation.
 // The upgrade block stays, disabled and unpriced, as `Highest tier reached.` (07-24: a tier-3 camp-upgrade row has a
-// null Price and HighestTier). 07-31 Run 4 F52 counted that block as a second priced order.
+// null Price and HighestTier). 07-31 Run 4 F52 counted that block as a second priced order. The HighestTier block is
+// required, exactly once and disabled (repair-12 review repair12R-WR-02: an empty list of other blocks passed).
 function repairQuote(draw, fee) {
   const orders = visible(draw).filter(entry => /\/MainOrder_[^/]+$/.test(entry.path));
   const priced = orders.filter(entry => entry.disabled === false);
   const others = orders.filter(entry => entry.disabled !== false);
   return priced.length === 1 && priced[0].path.endsWith('/MainOrder_camp-repair')
-    && priced[0].text.includes(String(fee)) && others.every(entry => entry.path.endsWith('/MainOrder_camp-upgrade')
-      && entry.text === run.copy('camp.blocked.highest-tier'))
+    && priced[0].text.includes(String(fee)) && others.length === 1
+    && others[0].path.endsWith('/MainOrder_camp-upgrade') && others[0].disabled === true
+    && others[0].text === run.copy('camp.blocked.highest-tier')
     && visible(draw).some(entry => entry.text === run.copy('camp.explain.repair'));
+}
+
+// The damaged tier-3 main's repair fee: its camp-repair eligibility row's Price, which must be the fixed main-3 fee.
+// A missing row or another Price fails at once with CAMP_REPAIR_PRICE, before any withdrawal (repair-12 review
+// repair12R-IN-02: an undefined fee withdrew nothing and surfaced only as RENDERED_DEADLINE solo main-repair).
+function repairFee(row, rules) {
+  const fee = camp7.eligibility(row, 'camp-repair', 'main')?.Price;
+  const fixed = camp7.tierOf(rules, 'main-3').repairFee;
+  if (fee === undefined || fee === null) throw new Error('CAMP_REPAIR_PRICE missing camp-repair main row');
+  if (fee !== fixed) throw new Error('CAMP_REPAIR_PRICE ' + fee + ' is not the fixed fee ' + fixed);
+  return fee;
 }
 
 async function mainCase(state) {
@@ -1778,12 +1791,11 @@ async function mainCase(state) {
   const hit = await structureAttack(state, peer, 'main', 1);
   await openCamp(state, peer);
   await selectTab(state, peer, 'Main');
-  const fee = camp7.eligibility(run.last(peer).input, 'camp-repair', 'main')?.Price;
+  const fee = repairFee(run.last(peer).input, rules);
   // 07-31 Run 4 F52: the upgrades spent the carried money, so the repair block read `Need 400 carried money; you
   // carry 0.` (disabled, no explanation). The fee is carried first, so the quote is the Accepted one.
   withdrawn.push(await topUp(state, peer, fee, 'Main'));
   const repairBlock = await shot(state, peer, 'main-repair', (row, draw) => repairQuote(draw, fee));
-  assert.equal(fee, camp7.tierOf(rules, 'main-3').repairFee, 'the scope Price is the fixed fee');
   return run.finish(state, 'phase07.solo.main', [peer], start, {withdrawn, second, third, completes, guards,
     people: peopleBefore.length, population: populationBefore, hit, fee, steps: state.steps},
   [statusShot, empty, repairBlock]);
@@ -2028,7 +2040,7 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
     toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
     requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, rowInView, routeCooldownMs, routeSpaced,
-    bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote,
+    bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote, repairFee,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,

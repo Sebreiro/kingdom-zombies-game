@@ -2116,6 +2116,31 @@ test('RepairQuote_DamagedTier3_OneEnabledRepairBesideTheHighestTierBlock', () =>
   assert.equal(repairQuote(quote({extra: [placedAt(main + 'MainOrder_camp-x', 'X · 5 money', 600, 520, 1000, 560)]}),
     400), false, 'a second enabled order');
   assert.equal(repairQuote(quote({explained: false}), 400), false, 'no repair explanation');
+  // Repair-12 review repair12R-WR-02: the HighestTier block is required, once and disabled.
+  const without = quote();
+  without.controls = without.controls.filter(entry => !entry.path.endsWith('/MainOrder_camp-upgrade'));
+  assert.equal(repairQuote(without, 400), false, 'the upgrade block missing');
+  const twice = quote({extra: [placedAt(main + 'MainOrder_camp-upgrade', highest, 600, 520, 1000, 560,
+    {disabled: true})]});
+  assert.equal(repairQuote(twice, 400), false, 'two upgrade blocks');
+  const unknown = quote();
+  unknown.controls = unknown.controls.map(entry => entry.path.endsWith('/MainOrder_camp-upgrade')
+    ? {...entry, disabled: undefined} : entry);
+  assert.equal(repairQuote(unknown, 400), false, 'an upgrade block not drawn as disabled');
+});
+
+// Repair-12 review repair12R-IN-02: a missing repair row withdrew nothing (topUp with an undefined fee) and failed only
+// at the shot deadline; the fee is now checked before any withdrawal.
+test('RepairFee_MissingOrOtherPrice_FailsWithItsCode', () => {
+  const {repairFee} = solo.helpers;
+  const rules = {structures: {tiers: [{structureId: 'main-3', repairFee: 400}]}};
+  const row = rows => ({phase06: {Views: {camp: {Header: {}, Rows: rows}}}});
+  const repair = (price, target = 'main') => ({Kind: 'camp-repair', TargetId: target, Status: 'Accepted', Price: price});
+  assert.equal(repairFee(row([repair(400)]), rules), 400);
+  assert.throws(() => repairFee(row([]), rules), /^Error: CAMP_REPAIR_PRICE missing camp-repair main row$/);
+  assert.throws(() => repairFee(row([repair(400, 'left.wall.1')]), rules), /CAMP_REPAIR_PRICE missing/);
+  assert.throws(() => repairFee(row([repair(null)]), rules), /CAMP_REPAIR_PRICE missing/);
+  assert.throws(() => repairFee(row([repair(10)]), rules), /CAMP_REPAIR_PRICE 10 is not the fixed fee 400/);
 });
 
 // 07-31 Run 4 F53: guest-1 (the unsent loser) drew `No Meat in the stash.` in SaleFeedback from draw 335 on; fruit and
@@ -2274,5 +2299,81 @@ test('NestedReveal_InnerScroll_JudgedByItsOwnClipsAndBarBands', async t => {
     assert.deepEqual(edgeBand(bar, 0, true), bar);
     assert.deepEqual(edgeBand({...bar, width: 24}, 1, true), {...bar, width: 24});
     assert.deepEqual(edgeBand(bar, 1), bar, 'a 16 px bar has no vertical band, as before');
+  });
+});
+
+// Repair-12 review repair12R-IN-01: the nested reveal sequence itself, run without a window against a simulated scene
+// of the Run 4 shape. The library scroll (845, 300, 411 x 284) holds the Settings Viewport (1 248 x 730, its horizontal
+// bar at y 1 014 when the library is unscrolled); the Viewport holds the form's LocalScroll, whose vertical bar is the
+// target (phase07-inspection pageForm). A track click pages its scroll by one view, as Godot's ScrollBar does.
+test('RevealNested_Run4Scene_EndsWithTheLocalBarClickable', async t => {
+  const {revealNested, controlClick} = require('../../tools/asset-pipeline/scenarios.cjs');
+  const library = '/root/Preview/Art/LibraryScroll';
+  const viewport = library + '/Surface/Settings/Frame/Viewport';
+  const local = viewport + '/Extent/Canvas/LocalScroll';
+  const target = local + '/_v_scroll';
+  const scene = () => {
+    const at = {ox: 0, oy: 0, vx: 0, vy: 0};
+    const max = {ox: 900, oy: 480, vx: 32, vy: 0};
+    const rect = (x, y, width, height) => ({origin: [x, y], width, height});
+    const rects = {
+      [library]: () => rect(845, 300, 411, 284),
+      [library + '/_v_scroll']: () => rect(1244, 300, 12, 272),
+      [library + '/_h_scroll']: () => rect(845, 572, 399, 12),
+      [viewport]: () => rect(855 - at.ox, 300 - at.oy, 1248, 730),
+      [viewport + '/_h_scroll']: () => rect(855 - at.ox, 1014 - at.oy, 1248, 16),
+      [local]: () => rect(871 - at.ox - at.vx, 308 - at.oy - at.vy, 1248, 704),
+      [target]: () => rect(2107 - at.ox - at.vx, 308 - at.oy - at.vy, 12, 704),
+    };
+    const clipping = [local, viewport, library];
+    const controlBounds = async node => {
+      assert(rects[node], 'no simulated control ' + node);
+      return rects[node]();
+    };
+    const clippingRects = async node => clipping.filter(clip => node.startsWith(clip + '/'))
+      .map(clip => ({ancestor: clip, ...rects[clip]()}));
+    // Godot draws a scroll container's bars above its content: the outer bars are hit first. A point a clipping
+    // ancestor hides reaches nothing.
+    const bars = [[library + '/_v_scroll', 'oy', false, 284], [library + '/_h_scroll', 'ox', true, 411],
+      [viewport + '/_h_scroll', 'vx', true, 1248], [target, null, false, 704]];
+    const inside = (x, y, {origin, width, height}) => x >= origin[0] && x < origin[0] + width && y >= origin[1]
+      && y < origin[1] + height;
+    const clicks = [];
+    const act = async (action, x, y) => {
+      assert.equal(action, 'click');
+      const hit = bars.find(([node]) => inside(x, y, rects[node]()) && clipping.filter(clip => node.startsWith(clip + '/'))
+        .every(clip => inside(x, y, rects[clip]())));
+      assert(hit, 'the click at ' + x + ',' + y + ' reaches no visible bar');
+      const [node, offset, across, view] = hit;
+      const {origin, width, height} = rects[node]();
+      const direction = (across ? x > origin[0] + width / 2 : y > origin[1] + height / 2) ? 1 : -1;
+      clicks.push(node.slice(library.length) + (direction > 0 ? '+' : '-'));
+      if (offset) at[offset] = Math.max(0, Math.min(max[offset], at[offset] + direction * view));
+    };
+    return {geometry: {controlBounds, clippingRects, budget: () => 1000}, act, clicks, at};
+  };
+  await t.test('nested: the Viewport bar band is revealed through the library first, then the target', async () => {
+    const {geometry, act, clicks, at} = scene();
+    await revealNested(geometry, target, [viewport, library], act, 1, false);
+    assert.deepEqual(clicks, ['/_h_scroll+', '/_h_scroll+', '/_h_scroll+', '/_v_scroll+', '/_v_scroll+',
+      '/Surface/Settings/Frame/Viewport/_h_scroll+']);
+    assert.deepEqual(at, {ox: 900, oy: 480, vx: 32, vy: 0});
+    const point = await controlClick(geometry, target, {scrollPage: 1});
+    assert.deepEqual(point, {x: 1181, y: 514});
+    await act('click', point.x, point.y);
+    assert.equal(clicks.at(-1), '/Surface/Settings/Frame/Viewport/Extent/Canvas/LocalScroll/_v_scroll+',
+      'the final track click reaches the local bar');
+  });
+  await t.test('the Viewport alone pages with a bar outside the client (Run 4 F44)', async () => {
+    const {geometry, act} = scene();
+    const run4 = 'HUB_SMOKE_CONTROL_OUTSIDE_CLIENT ' + viewport + '/_h_scroll point=1248,1022 rect=855,1014,1248,16'
+      + ' visible=855,1014,1256,584';
+    await assert.rejects(revealNested(geometry, target, viewport, act, 1, false), {message: run4},
+      'the Run 4 F44 message');
+  });
+  await t.test('the library alone cannot page what the Viewport clips (Run 1)', async () => {
+    const {geometry, act} = scene();
+    await assert.rejects(revealNested(geometry, target, library, act, 1, false),
+      /INSPECTION_SCROLL_REQUIRED .*LocalScroll\/_v_scroll clipWidth=411/);
   });
 });

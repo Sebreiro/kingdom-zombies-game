@@ -1262,19 +1262,10 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
       ([x,y],{values}) => [x+values[0],y+values[1]], [0,0]);
     return {origin, width:extent.values[0], height:extent.values[1]};
   }
-  // Resolve controls from the owned live scene, including controls inside an authored scroll container.
-  async function clickControl(node, {firstRow=false,scrollPage=0}={}) {
-    const bounds=await controlBounds(node), {width,height}=bounds;
-    // Click a scrollbar track past its handle: below or above a vertical bar, right or left of a horizontal one.
-    const across = Boolean(scrollPage) && node.endsWith('/_h_scroll');
-    if (scrollPage) e.need(across ? height>0 && width>=32 : width>0 && height>=32, 'HUB_SMOKE_SCROLL_TRACK',node);
-    const clips = firstRow ? [] : await clippingRects(node);
-    const {x,y} = clickPoint(bounds,clips,{firstRow,scrollPage,across});
-    e.need(width>0 && height>0 && x>=0 && x<1280 && y>=0 && y<720, 'HUB_SMOKE_CONTROL_OUTSIDE_CLIENT',
-      pointDetail(node,x,y,bounds,clips));
-    await requireUnclipped(node,x,y);
-    return {x,y};
-  }
+  // The live scene geometry the module-level click and reveal sequences read (repair-12 review repair12R-IN-01).
+  const geometry={controlBounds:node => controlBounds(node),clippingRects:node => clippingRects(node),budget};
+  const clickControl=(node,options) => controlClick(geometry,node,options);
+  const reveal=(node,scroll,act,edge=0,across=false) => revealNested(geometry,node,scroll,act,edge,across);
   async function clippingRects(node) {
     const ancestors=[];
     for (let current=path.posix.dirname(node); current!=='/root'; current=path.posix.dirname(current)) {
@@ -1286,60 +1277,6 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
       if (flags.values[index].value===true) rects.push({ancestor,...await controlBounds(ancestor)});
     }
     return rects;
-  }
-  // A clipping ancestor hides its children outside its rectangle and stops input there, so a click at such a point
-  // would reach whatever control lies under it instead.
-  async function requireUnclipped(node,x,y) {
-    for (const clip of await clippingRects(node)) {
-      const [left,top]=clip.origin;
-      e.need(x>=left && x<left+clip.width && y>=top && y<top+clip.height,'HUB_SMOKE_CONTROL_CLIPPED',
-        node+' point='+x+','+y+' clip='+clip.ancestor+' rect='+[left,top,clip.width,clip.height].map(Math.round).join(','));
-    }
-  }
-  // A track click needs the end it clicks in view, so a scrollbar paged by edge 1 (-1) reveals its bottom (top) band,
-  // or its right (left) band when `across` (a horizontal bar). `scroll` is one scroll container or a list from the
-  // innermost to the outermost (nested): the inner one is paged until its own clips show the target, each of its bar
-  // clicks first reveals that bar's band through the outer ones, and the outer ones then reveal the target.
-  async function reveal(node,scroll,act,edge=0,across=false) {
-    const [inner,...outer]=[scroll].flat();
-    e.need(node.startsWith(inner+'/') && outer.every((entry,index) => inner.startsWith(entry+'/')
-      && (index===0 || outer[index-1].startsWith(entry+'/'))),'INSPECTION_SCROLL_TARGET',node);
-    const trace=[];
-    let height=0, width=0;
-    const bounds=async () => edgeBand(await controlBounds(node),edge,across);
-    // A nested inner scroll is judged by its own clips only: the outer ones hide parts it cannot page into view.
-    const clips=async () => outer.length ? innerClips(await clippingRects(node),inner) : clippingRects(node);
-    const page=async (bar,direction) => {
-      if(outer.length) await reveal(inner+'/'+bar,outer,act,direction,bar==='_h_scroll');
-      const point=await clickControl(inner+'/'+bar,{scrollPage:direction});
-      await act('click',point.x,point.y,0);
-    };
-    // A target right or left of a wide scroll view is first paged into view with the horizontal track.
-    for(let attempt=0;;attempt++){
-      budget();
-      const target=await bounds(), clip=await controlBounds(inner);
-      width=clip.width;
-      const direction=revealColumn(target,clip,visibleColumns(target,await clips()));
-      if(direction===0)break;
-      if(attempt===20)throw new Error('INSPECTION_SCROLL_REQUIRED '+node+' clipWidth='+Math.round(width)+
-        ' centerFromClipLeft='+trace.join(','));
-      trace.push(Math.round(target.origin[0]+target.width/2-clip.origin[0])+(direction<0?'left':'right'));
-      await page('_h_scroll',direction);
-    }
-    for(let attempt=0;attempt<20;attempt++){
-      budget();
-      const target=await bounds(), clip=await controlBounds(inner);
-      height=clip.height;
-      const direction=revealPage(target,clip,visibleSpan(target,await clips()));
-      if(direction===0) {
-        if(outer.length) await reveal(node,outer,act,edge,across);
-        return;
-      }
-      trace.push(Math.round(target.origin[1]+target.height/2-clip.origin[1])+(direction<0?'up':'down'));
-      await page('_v_scroll',direction);
-    }
-    throw new Error('INSPECTION_SCROLL_REQUIRED '+node+' clipHeight='+Math.round(height)+
-      ' centerFromClipTop='+trace.join(','));
   }
   async function checkpoint(item,step,invocation,recovery=false) {
     const prefix = relative + '/' + item.id + (recovery?'-recovery-':'-') + step.id;
@@ -1467,6 +1404,76 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
     get usable(){return Boolean(pid && !terminal && !error);}};
 }
 
+// Resolve controls from the owned live scene, including controls inside an authored scroll container. `geometry`
+// reads the scene: controlBounds(node) and clippingRects(node) (the clipping ancestors, innermost first), and budget().
+async function controlClick(geometry,node,{firstRow=false,scrollPage=0}={}) {
+  const {controlBounds,clippingRects}=geometry;
+  const bounds=await controlBounds(node), {width,height}=bounds;
+  // Click a scrollbar track past its handle: below or above a vertical bar, right or left of a horizontal one.
+  const across = Boolean(scrollPage) && node.endsWith('/_h_scroll');
+  if (scrollPage) e.need(across ? height>0 && width>=32 : width>0 && height>=32, 'HUB_SMOKE_SCROLL_TRACK',node);
+  const clips = firstRow ? [] : await clippingRects(node);
+  const {x,y} = clickPoint(bounds,clips,{firstRow,scrollPage,across});
+  e.need(width>0 && height>0 && x>=0 && x<1280 && y>=0 && y<720, 'HUB_SMOKE_CONTROL_OUTSIDE_CLIENT',
+    pointDetail(node,x,y,bounds,clips));
+  await requireUnclipped(geometry,node,x,y);
+  return {x,y};
+}
+// A clipping ancestor hides its children outside its rectangle and stops input there, so a click at such a point
+// would reach whatever control lies under it instead.
+async function requireUnclipped(geometry,node,x,y) {
+  for (const clip of await geometry.clippingRects(node)) {
+    const [left,top]=clip.origin;
+    e.need(x>=left && x<left+clip.width && y>=top && y<top+clip.height,'HUB_SMOKE_CONTROL_CLIPPED',
+      node+' point='+x+','+y+' clip='+clip.ancestor+' rect='+[left,top,clip.width,clip.height].map(Math.round).join(','));
+  }
+}
+// A track click needs the end it clicks in view, so a scrollbar paged by edge 1 (-1) reveals its bottom (top) band,
+// or its right (left) band when `across` (a horizontal bar). `scroll` is one scroll container or a list from the
+// innermost to the outermost (nested): the inner one is paged until its own clips show the target, each of its bar
+// clicks first reveals that bar's band through the outer ones, and the outer ones then reveal the target.
+async function revealNested(geometry,node,scroll,act,edge=0,across=false) {
+  const {controlBounds,clippingRects,budget}=geometry;
+  const [inner,...outer]=[scroll].flat();
+  e.need(node.startsWith(inner+'/') && outer.every((entry,index) => inner.startsWith(entry+'/')
+    && (index===0 || outer[index-1].startsWith(entry+'/'))),'INSPECTION_SCROLL_TARGET',node);
+  const trace=[];
+  let height=0, width=0;
+  const bounds=async () => edgeBand(await controlBounds(node),edge,across);
+  // A nested inner scroll is judged by its own clips only: the outer ones hide parts it cannot page into view.
+  const clips=async () => outer.length ? innerClips(await clippingRects(node),inner) : clippingRects(node);
+  const page=async (bar,direction) => {
+    if(outer.length) await revealNested(geometry,inner+'/'+bar,outer,act,direction,bar==='_h_scroll');
+    const point=await controlClick(geometry,inner+'/'+bar,{scrollPage:direction});
+    await act('click',point.x,point.y,0);
+  };
+  // A target right or left of a wide scroll view is first paged into view with the horizontal track.
+  for(let attempt=0;;attempt++){
+    budget();
+    const target=await bounds(), clip=await controlBounds(inner);
+    width=clip.width;
+    const direction=revealColumn(target,clip,visibleColumns(target,await clips()));
+    if(direction===0)break;
+    if(attempt===20)throw new Error('INSPECTION_SCROLL_REQUIRED '+node+' clipWidth='+Math.round(width)+
+      ' centerFromClipLeft='+trace.join(','));
+    trace.push(Math.round(target.origin[0]+target.width/2-clip.origin[0])+(direction<0?'left':'right'));
+    await page('_h_scroll',direction);
+  }
+  for(let attempt=0;attempt<20;attempt++){
+    budget();
+    const target=await bounds(), clip=await controlBounds(inner);
+    height=clip.height;
+    const direction=revealPage(target,clip,visibleSpan(target,await clips()));
+    if(direction===0) {
+      if(outer.length) await revealNested(geometry,node,outer,act,edge,across);
+      return;
+    }
+    trace.push(Math.round(target.origin[1]+target.height/2-clip.origin[1])+(direction<0?'up':'down'));
+    await page('_v_scroll',direction);
+  }
+  throw new Error('INSPECTION_SCROLL_REQUIRED '+node+' clipHeight='+Math.round(height)+
+    ' centerFromClipTop='+trace.join(','));
+}
 // The client point of a control click. An ordinary click lands in the middle of the part its clipping ancestors
 // leave visible (`firstRow`: near the top-left of the first row instead). A track click (`scrollPage` 1 or -1) lands
 // past the handle, 18 pixels before the far end or 12 after the near end of the bar, along the bar (`across`: a
@@ -1972,7 +1979,7 @@ async function verifyCompletion(root, relative, registered) {
   return {status:'pass',invocation:final.invocation,executed:receipts.size,scope:'Current Windows resource delivery'};
 }
 
-module.exports = {clickPoint, pointDetail, visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, innerClips, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
+module.exports = {controlClick, revealNested, clickPoint, pointDetail, visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, innerClips, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
   selectCases, inheritedCases, selectionRows, impactClosure, validateSelection, currentReviewAdapter, prelaunch, currentIdentity, runId,
   finalRendered, latestPhase4Sources, sourceReceipts, inheritedBinding, completionSourceReceipts, recordInterruption, preWindowCases, verifyFixProof, coverageExpectation, validateDriver, reviewedDrivers,
   treePaths, savedNativeSnapshot, relaunchCase, packagedSubject, prepareSource, validateBuild, validateSourceProject,
