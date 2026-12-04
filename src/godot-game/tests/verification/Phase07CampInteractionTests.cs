@@ -273,6 +273,62 @@ public sealed class Phase07CampInteractionTests
         model.ReachId.ShouldBeNull();
     }
 
+    /// <summary>
+    /// D-38 (07-31 Run 5 F55): with the camp window open on People, Tab past the last job button skips the HUD's
+    /// disabled Open inventory and wraps to the first camp tab, whichever side of the camp window the HUD sits on in
+    /// the scene tree. Before the repair the button was a stop, so the Tab landed on it and its focus was released.
+    /// </summary>
+    [Fact]
+    public void CampFocus_TabPastLastControl_WrapsToCampTabs()
+    {
+        Model model = Shown();
+        bool stop = FoundationHudState.OpenFocusStop(browsing: true, capture: model.CaptureId);
+        stop.ShouldBeFalse();
+        TabStep(tree: PeopleTree(hud: stop, hudFirst: true), from: LastJob, forward: true)
+                .ShouldBe(expected: FirstTab);
+        TabStep(tree: PeopleTree(hud: stop, hudFirst: false), from: LastJob, forward: true)
+                .ShouldBe(expected: FirstTab);
+        TabStep(tree: PeopleTree(hud: true, hudFirst: true), from: LastJob, forward: true)
+                .ShouldBe(expected: OpenInventory, customMessage: "the Run 5 order without D-38");
+    }
+
+    /// <summary>D-38: Shift+Tab from the first camp tab skips Open inventory and wraps to the last job.</summary>
+    [Fact]
+    public void CampFocus_ShiftTabFromFirstTab_WrapsToLastControl()
+    {
+        Model model = Shown();
+        bool stop = FoundationHudState.OpenFocusStop(browsing: true, capture: model.CaptureId);
+        foreach (bool hudFirst in new[] { true, false })
+        {
+            TabStep(tree: PeopleTree(hud: stop, hudFirst: hudFirst), from: FirstTab, forward: false)
+                    .ShouldBe(expected: LastJob);
+        }
+
+        TabStep(tree: PeopleTree(hud: true, hudFirst: true), from: FirstTab, forward: false)
+                .ShouldBe(expected: OpenInventory, customMessage: "the order without D-38");
+    }
+
+    /// <summary>
+    /// D-38: once the camp window closes, Open inventory is a focus stop again, as delivered; the Phase 6
+    /// own-inventory workspace (browsing without a camp capture reason) never changed it.
+    /// </summary>
+    [Fact]
+    public void CampFocus_WindowCloses_OpenInventoryRegainsFocusStop()
+    {
+        Model model = Shown();
+        FoundationHudState.OpenFocusStop(browsing: true, capture: model.CaptureId).ShouldBeFalse();
+        model.Close();
+        model.CaptureId.ShouldBeNull();
+        bool stop = FoundationHudState.OpenFocusStop(browsing: false, capture: model.CaptureId);
+        stop.ShouldBeTrue();
+        ImmutableArray<(string Path, bool Stop)> world = [(OpenInventory, stop)];
+        TabStep(tree: world, from: OpenInventory, forward: true).ShouldBe(expected: OpenInventory);
+        FoundationHudState.OpenFocusStop(browsing: true, capture: null).ShouldBeTrue(
+                customMessage: "the Phase 6 workspace keeps the delivered focus stop");
+        FoundationHudState.OpenFocusStop(browsing: false, capture: Model.CaptureCopy).ShouldBeTrue(
+                customMessage: "a stale reason without browsing leaves the button live");
+    }
+
     /// <summary>Every row the window shows resolves in TXT-01 and in the longer TXT-02 replacement catalog.</summary>
     [Fact]
     public void CampCopy_WindowRows_ResolveInBothCatalogs()
@@ -399,6 +455,63 @@ public sealed class Phase07CampInteractionTests
         model.Accepts(tab: Model.Tab.Food).ShouldBeFalse();
         model.Close();
         model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: Model.Route.Delegate);
+    }
+
+    internal const string OpenInventory = "RunHud/Actions/OpenInventory";
+
+    /// <summary>
+    /// The keyboard Tab order of Godot 4.7.2 within one window (Control.find_next_valid_focus and
+    /// find_prev_valid_focus): the visible controls in scene-tree pre-order, of which only those with focus mode All
+    /// are stops, wrapping at either end. A disabled button keeps its focus mode, so it stays a stop. <paramref
+    /// name="tree"/> lists the visible controls in tree order with whether each is a stop; the result is the next or
+    /// previous stop after <paramref name="from"/>, or null when no control is a stop.
+    /// </summary>
+    internal static string? TabStep(ImmutableArray<(string Path, bool Stop)> tree, string from, bool forward)
+    {
+        int start = tree.Select(selector: entry => entry.Path).ToList().IndexOf(item: from);
+        start.ShouldBeGreaterThanOrEqualTo(expected: 0);
+        for (int step = 1; step <= tree.Length; step++)
+        {
+            int index = (((start + (forward ? step : -step)) % tree.Length) + tree.Length) % tree.Length;
+            if (tree[index].Stop)
+            {
+                return tree[index].Path;
+            }
+        }
+
+        return null;
+    }
+
+    private const string Camp = "CampWindow/CampPanels/";
+    private const string FirstTab = Camp + "CampTab_Stash";
+    private const string LastJob = Camp + "CampContent/Detail/DetailBody/Job_warrior-archer";
+
+    private static Model Shown()
+    {
+        var model = new Model();
+        _ = model.Observe(signal: new Model.Signal(epoch: 2, atMainBuilding: true), epoch: 2, connected: true);
+        model.Show(epoch: 2);
+        model.CaptureId.ShouldBe(expected: Model.CaptureCopy);
+        return model;
+    }
+
+    /// <summary>
+    /// The visible buttons of the Run 5 People tab in tree order (07-RENDERED-EVIDENCE F55): the four tabs, Close
+    /// camp, Recruit, the roster rows and the job buttons, with the HUD's Open inventory before the camp window (it is
+    /// built first in a run) or after it (rebuilt after the camp window in a later session).
+    /// </summary>
+    private static ImmutableArray<(string Path, bool Stop)> PeopleTree(bool hud, bool hudFirst)
+    {
+        string[] jobs = ["gatherer", "hunter", "melee-warrior", "warrior-archer"];
+        ImmutableArray<(string Path, bool Stop)> camp =
+        [
+            .. Model.Tabs.Select(selector: tab => (Camp + "CampTab_" + tab.ToString(), true)),
+            (Camp + "CloseCamp", true), (Camp + "CampContent/RecruitButton", true),
+            .. Enumerable.Range(start: 1, count: 7).Select(selector: index => (Camp
+                    + "CampContent/Roster/RosterRows/Survivor_survivor-0" + index, true)),
+            .. jobs.Select(selector: job => (Camp + "CampContent/Detail/DetailBody/Job_" + job, true)),
+        ];
+        return hudFirst ? camp.Insert(index: 0, item: (OpenInventory, hud)) : camp.Add(item: (OpenInventory, hud));
     }
 
     private static FoundationCoordinator Solo()

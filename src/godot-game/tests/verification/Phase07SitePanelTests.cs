@@ -255,6 +255,39 @@ public sealed class Phase07SitePanelTests
     }
 
     /// <summary>
+    /// D-38 for the site panel: while it is open Open inventory is no focus stop, so Tab past the panel's last control
+    /// (the site selector, built after the body when several sites are in reach) wraps to Close site, and Shift+Tab
+    /// from Close site wraps to it; closing the panel restores the stop.
+    /// </summary>
+    [Fact]
+    public void SiteFocus_TabAtEitherEnd_WrapsInsideThePanel()
+    {
+        Model model = Panel(epoch: 9, sites: [Wall, Tower], atMainBuilding: false, show: true);
+        bool stop = FoundationHudState.OpenFocusStop(browsing: true, capture: model.CaptureId);
+        stop.ShouldBeFalse();
+        string close = "SitePanel/SitePanels/CloseSite";
+        string last = "SitePanel/SitePanels/SiteSelector";
+        ImmutableArray<(string Path, bool Stop)> site =
+        [
+            (close, true), ("SitePanel/SitePanels/SiteBody/SiteColumn/Order_camp-upgrade", true),
+            ("SitePanel/SitePanels/SiteBody/SiteColumn/Order_camp-repair", true), (last, true),
+        ];
+        foreach (ImmutableArray<(string Path, bool Stop)> tree in new[]
+                {
+                    site.Insert(index: 0, item: (Phase07CampInteractionTests.OpenInventory, stop)),
+                    site.Add(item: (Phase07CampInteractionTests.OpenInventory, stop)),
+                })
+        {
+            Phase07CampInteractionTests.TabStep(tree: tree, from: last, forward: true).ShouldBe(expected: close);
+            Phase07CampInteractionTests.TabStep(tree: tree, from: close, forward: false).ShouldBe(expected: last);
+        }
+
+        model.CloseSite();
+        model.CaptureId.ShouldBeNull();
+        FoundationHudState.OpenFocusStop(browsing: false, capture: model.CaptureId).ShouldBeTrue();
+    }
+
+    /// <summary>
     /// AC-41: an open site panel pauses nothing: the world advances exactly by the elapsed time, the panel stays open,
     /// and world input is captured.
     /// </summary>

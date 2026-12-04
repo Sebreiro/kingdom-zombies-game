@@ -112,6 +112,7 @@ internal sealed partial class FoundationHud
     private Tile? _ammo;
     private readonly Tile?[] _food = new Tile?[4];
     private Button? _openButton;
+    private Control.FocusModeEnum _openFocus;
     private string? _capture;
     private long _pulseUntil;
     private long _sprintUntil;
@@ -189,6 +190,7 @@ internal sealed partial class FoundationHud
         _openButton = new Button { Name = "OpenInventory", Text = "Open inventory",
             TooltipText = "Open inventory (I)" };
         Place(control: _openButton, at: new Rect2(x: 660, y: 0, width: 170, height: 48));
+        _openFocus = _openButton.FocusMode;
         row.AddChild(node: _openButton);
         _openButton.Pressed += _open;
         _actionNotice = Text(parent: row, name: "ActionNotice",
@@ -279,6 +281,8 @@ internal sealed partial class FoundationHud
             }
 
             _openButton.Disabled = browsing;
+            _openButton.FocusMode = Hud.OpenFocusStop(browsing: browsing, capture: _capture) ? _openFocus
+                    : Control.FocusModeEnum.None;
             string? reason = browsing ? _capture : null;
             _openButton.TooltipText = reason ?? "Open inventory (I)";
             _openButton.AccessibilityDescription = reason ?? "";

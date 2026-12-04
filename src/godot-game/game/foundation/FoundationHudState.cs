@@ -131,6 +131,18 @@ internal sealed class FoundationHudState
                 && next.FlinchAt != previous.FlinchAt;
     }
 
+    /// <summary>
+    /// Whether the HUD's Open inventory button is a keyboard focus stop. While the camp window or a site panel captures
+    /// input (<paramref name="capture"/> names the disable reason) it is not (07-CONTEXT D-38): Godot's Tab order runs
+    /// through the whole scene tree and a disabled button keeps its focus mode, so Tab past the panel's last control
+    /// would land on the button, whose focus the HUD releases, and keyboard focus would be lost (07-31 Run 5 F55).
+    /// Without a panel, including the Phase 6 own-inventory workspace, it keeps its delivered focus behaviour.
+    /// </summary>
+    internal static bool OpenFocusStop(bool browsing, string? capture)
+    {
+        return !browsing || capture is null;
+    }
+
     internal bool QuietEmptyHand(bool left)
     {
         return Ammo == 0 && (left ? Right?.Definition : Left?.Definition) is "IT-07";

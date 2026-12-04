@@ -200,6 +200,7 @@ No Phase 7 surface, overlay or cue may draw into the action row's rectangle. Thi
   - On those three tabs, the header row left of the tab strip stays empty.
   - Only the active tab's content exists. The other tabs' controls are removed, not hidden behind it.
 - Initial focus goes to the active tab button. Tab and Shift+Tab move through the tab strip, then **Close camp**, then the content in layout order. Enter and Space activate. Focus returns to the tab button when its content is rebuilt.
+- **Tab wrap (07-CONTEXT D-38, 2026-12-04).** Tab past the last control wraps to the first focus stop, the first camp tab, and Shift+Tab from the first focus stop wraps to the last control. Keyboard focus never leaves the open window: the HUD **Open inventory** button is not a focus stop while the window is open (see HUD action row). The site panel wraps the same way, between **Close site** and its last control.
 
 ### Stash tab (D-01, D-04)
 
@@ -306,7 +307,7 @@ The action row stays where it is delivered, at (24, 648, 1232, 48), visible and 
 | --- | --- |
 | Left hand, Right hand, Ready arrows, Slot 1–4 tiles | Visible and updated live from committed state: held items, condition bars, arrow counts, food references and the food cooldown sweep. They are display-only, as delivered (mouse-ignored, with no click action), so they get no disabled styling |
 | Quick-food keys 1–4 | Blocked (D-03). The panel consumes them with no effect and no notice, exactly as the delivered workspace does. If a digit field has focus (Food sales quantity, Stash page number), the digit goes only to that field. On the Stash tab, carried food can still be eaten with the item menu's **Consume** |
-| **Open inventory** | Disabled (the delivered `browsing` disable, with focus released). Tooltip and accessible description **Close the camp first (I).** or **Close the site first (I).** It is re-enabled with **Open inventory (I)** when the panel closes. It is never interactive while a panel is open |
+| **Open inventory** | Disabled (the delivered `browsing` disable, with focus released), and not a keyboard focus stop, so Tab wraps inside the panel (D-38). Tooltip and accessible description **Close the camp first (I).** or **Close the site first (I).** It is re-enabled with **Open inventory (I)** and its delivered focus behaviour when the panel closes. It is never interactive while a panel is open |
 | Action notice (842, 648, 414, 48) | Visible. It keeps showing any delivered two-second notice already running. Attacks and quick-food keys are captured, so no new action notice starts while a panel is open |
 
 The transparent full-viewport input-capture layer (delivered `InventoryWorkspace`, `MouseFilter.Stop`) also covers the action row, so no click there reaches gameplay. It draws nothing, so it is not a cover.
