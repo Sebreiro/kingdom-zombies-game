@@ -439,6 +439,18 @@ Repair-13 (`issues_found`, four P3) and repair-14 (`issues_found`, two P3) were 
 
 - Next: the focused rendered rerun of the rows still failing after Run 4, then the fresh full `--phase-end`.
 
+## Phase-end Task 2 (2026-12-04): Run 5 failed, F55 awaiting a creator decision
+
+Run 5 (`1936d9e4-fc80-443a-bf59-1166774f1d16`, `--failed` against Run 4, at 43b2813, clean, 527 s) failed with 3 passed and 12 failed of 15. `phase07.solo.main` (F52), `phase07.lan.sales` (F53) and `phase07.lan.sites` (F54) pass; the nine declared rows failed with their declared signatures. Desktop: the Claude window was minimized at 09:39:51Z; during rendered work the foreground held only owned Godot windows, the runner's focus window and `Progman`. MSI Afterburner and RTSS are still running, but this run's captures show no overlay. Full record: 07-RENDERED-EVIDENCE.md "Run 5".
+
+| F | Case | Cause | Class |
+| --- | --- | --- | --- |
+| F55 | `phase07.solo.people` | Tab past the last job button leaves the camp window, lands on the HUD's disabled **Open inventory** button and is released there (FoundationHud.Live, as 07-UI-SPEC's HUD action row requires), so no control keeps keyboard focus; the roster walk waited for the focus to move on | Game behaviour that the specification leaves open; creator decision needed before the repair |
+| F56 | UIH `overflow`, `long-text` | The nested reveal's track click at `width − 18` lands on the library scroll's handle once less than about 56 px of scroll remain, so paging stalls short of the end (18 and 16 identical clicks at 1230, 580) | Driver |
+
+- No source changed after Run 5; the records are committed.
+- Next: the creator's F55 decision, then one repair round for F55 and F56, its review, and a focused attempt against Run 5's report.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
