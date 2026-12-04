@@ -418,6 +418,21 @@ Run 4 (`7436c5e0-16ec-4da8-97d7-2c1a15f9df23`, `--failed` against Run 3, at 8870
 - Executor note: the only edit to the previous executor's staged repairs is a missing space in the scenarios.cjs export list.
 - Next: the repair-12 review of 887086f..HEAD (`.local/temp/phase07-review/repair-12/request.json`), then a focused attempt against Run 4's report.
 
+## Phase-end Task 2 (2026-12-04): repair-12 follow-up, awaiting the repair-13 review
+
+The repair-12 review (lane R, `issues_found`: P2 repair12R-WR-01, P3 WR-02, IN-01, IN-02) is merged into 07-REVIEW.md with dispositions; all four are fixed.
+
+| ID | Fix | Commit |
+| --- | --- | --- |
+| repair12R-WR-01 | `run.focus` waits for a focused draw newer than its request; `contested` is ordered so the loser clicks only after a focused, corrected, inert draw read before the click, then a quiet window and no AU-25; a winner click that sends nothing fails (`CAMP_CONTEST <role> click not handled`). 07-SCENARIOS Contests and rows 2–3 updated | b7949e1 |
+| repair12R-WR-02 | `repairQuote` requires exactly one disabled `camp.blocked.highest-tier` upgrade block | b21fbad |
+| repair12R-IN-01 | `controlClick` and `revealNested` at module level; a window-free simulation of the Run 4 nested scene | b21fbad |
+| repair12R-IN-02 | `repairFee` fails at once with `CAMP_REPAIR_PRICE` before `topUp` | b21fbad |
+
+- Deviation: WR-01 step 2 (judge unsent by `clickFrame + 1`) is not sound without a game change (no mouse mark in draws, unmapped draw clock); the contest is reordered instead, so the rendered contest always takes the corrected-view path and the denied path stays headless (07-29 amendment). The Phase 6 fake input now redraws on focus (setup only).
+- Checks at b7949e1 (clean): three `--check` modes PASS, no rebinding; strict build `fccb0ef4-…` PASS 2/2; `phase07.headless.lan` `358882bb-…` 3/3; `phase07.headless` `45b2971d-…` 15/15; `node --test` phase07-drivers 278/278, phase06-drivers 164/164, game-tests 56/56, lan-checks 20/20, asset-pipeline 11/11, bindings 21/21. No game window.
+- Next: the repair-13 review (`.local/temp/phase07-review/repair-13/request.json`), then a focused attempt against Run 4's report.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)

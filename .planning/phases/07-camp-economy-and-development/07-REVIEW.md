@@ -3683,3 +3683,139 @@ status: clean
 - Adjudication copied into the repair round 10 table: repair10R-IN-01 reads "Accepted in round" repair-11.
 - No new disposition. Every repair-round finding (repair1R-IN-01 to repair10R-IN-01) now reads "Accepted in round", so the 07-31 repair cycle of repair round 3 closed clean at the reviewed HEAD d742e0b. Task 2 of 07-31 resumes with the focused rendered rerun.
 - Front matter (07-31 Task 2): `revision` 5c3533a → d742e0b (`previous_revision` 54f1965 kept), `rounds` 13 → 16, `repair_rounds` 8 → 11, `repair_range` 58d9439..d742e0b, `files_reviewed` 188 → 189 (adds the repair-9 path not yet listed: `src/godot-game/tools/asset-pipeline/scenarios.cjs`), `findings_repair_rounds` P2 3, P3 16, total 19, open 0 (repair-9: one P2 and three P3; repair-10: one P3; repair-11: none). The union of the repair-9, repair-10 and repair-11 lanes equals `git diff --name-only 5c3533a..d742e0b` without `.planning/` (4 paths).
+
+## 07-31 repair round 12 review
+
+**Status: reviewed (2026-12-04), `issues_found`; every finding is fixed, adjudication pending (repair-13).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed repair round 4 (Run 4 driver repairs F44, F51–F54) as `git diff 887086f a2e2cf6` over 5 paths at deep depth. It found one P2 warning (repair12R-WR-01), one P3 warning (repair12R-WR-02) and two P3 infos (repair12R-IN-01, repair12R-IN-02), disposed below. The front matter binding (`revision` d742e0b) is unchanged: this entry is the review of the delta 887086f..a2e2cf6, and the fix delta a2e2cf6..HEAD goes to the repair-13 round named below.
+
+### Repair round 12, lane R (5 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-12/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-12
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04
+depth: deep
+revision: a2e2cf61cf4a76a79020074f1e0c7dcbfda14e73
+base_revision: 887086fea5ce23ebc9d46d96c0688cd8ed179fd4
+files_reviewed: 5
+files_reviewed_list:
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tests/scenarios/phase07-inspection.cjs
+  - src/godot-game/tests/scenarios/phase07-lan.cjs
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+findings:
+  critical: 0
+  warning: 2
+  info: 2
+  total: 4
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 12, lane R: Run 4 driver repairs F44, F51 to F54
+
+**Scope.** This review covers `git diff 887086f a2e2cf6` over the 5 lane-R paths in `.local/temp/phase07-review/repair-12/request.json` (fix commits ed22fbc and a0811df). I also read the 07-SCENARIOS.md, 07-RENDERED-EVIDENCE.md "Run 4" and 07-31-SUMMARY changes for consistency. I traced the calls out of the changed code: `clickControl`, `clippingRects` and `clickPoint` (scenarios.cjs), `run.focus`, `run.after` and `run.last` (phase06-rendered.cjs), `native.contiguous` (phase06-headless.cjs), and `FoundationCampSites.Priced`, `Pending` and `Feedback` and `FoundationCampQuote.Feedback` and `State` (game). I checked the claimed causes against Run 4's artifacts (`.local/runs/game-tests/7436c5e0-…/55707635-…`, the host and guest-1 `draws.ndjson` and `native-input-37708.json`). No game window was used. The tree was clean at the start and at the end.
+
+## Verdict per repair
+
+| F | Verdict |
+| --- | --- |
+| F44 | **Real driver fix, with no effect on other callers.** The only other caller that passes `scroll` (phase06-inspection.cjs:503) passes a string. For a string, `[scroll].flat()` gives `outer = []`, and `clips`, `page` and the end of the loop then behave exactly as before. `across` is true only for a node ending in `/_h_scroll`, and no existing caller clicks a horizontal bar through `scroll`. `clickControl` itself is unchanged. The nested order is sound: the inner scroll is judged by its own clips; each inner bar's 32 px end band is revealed through the outer scrolls before that bar is clicked; and the outer scroll reveals the target last. One gap remains: the nested sequence has no test that runs without a window (IN-01). |
+| F51 | **Real driver fix.** `rosterNamed` requires the row itself to be drawn (`found` keeps only visible controls) and a direct child label whose text equals the name exactly. If the recruit's row is missing, the check is false and the shot deadline fails. |
+| F52 | **Real driver fix, but the check is weaker than the scenario text (WR-02).** The game behaves as specified: `Priced` gives `camp.money.need` and no note when the order is not Accepted, and a null-Price HighestTier block, as in 07-24-PLAN:327. The repair quote still has to be the enabled one, at the fee and with `camp.explain.repair`. |
+| F53 | **Real driver fix, matching the UI spec.** 07-UI-SPEC:134, :268 and :365 say the all-stock-zero heading appears only when every stock is 0; a selected food at 0 shows `No {food} in the stash.`. In `FoundationCampQuote.State`, `empty.selected` takes priority over the clamp line. The unsent guest has no sale result of its own, so the Feedback id is exactly `camp.food.empty.selected`. |
+| F54 | **The race is handled, but the "unsent" path is now too loose (WR-01).** |
+
+## Warnings
+
+### repair12R-WR-01: an unsent contested click is accepted without proof that the click reached the game (P2)
+
+**File:** `src/godot-game/tests/scenarios/phase07-lan.cjs:158-180`, `:186-194` (also the unsent branches at :371 and :439, and the AU-25 checks at :383 and :452)
+
+**Defect.** `clickOutcome` returns `false` (unsent) on the first draw where the control is no longer enabled and shows neither the pending copy nor a newer receipt. Nothing ties that draw to the moment the click was delivered. `clickOutcome` skips any number of draws that still show the control enabled after the click, so a click the game never handled looks exactly like the late click F54 describes. Before this change, an enabled resting draw meant the click had to send a request, so a dropped click failed with `SUBJECT_TIMEOUT`.
+
+**Evidence that this is not hypothetical.** In Run 4, guest-1's draws report `focused` true at 2052-2068, false at 2069-2070 and true again from 2071. The resting draw, 2069, was therefore drawn while the guest window reported no focus. `run.focus` (phase06-rendered.cjs:243-247) calls `after(…frame.focused…)` with no `before` bound, so draw 2068, written before the window lost focus, can satisfy it. That fits the recorded "resting draw read 1.5 ms after its focus" landing on 2069. The guest click (input seq 103, pid 14040) was delivered during this focus change. So 07-RENDERED-EVIDENCE's claim that "the click landed after [2073]" is inferred, not proven, and a click dropped during the focus change would also be classified as unsent.
+
+**Failure scenario.** The guest's Build or Sell click is lost, either during the focus change or through a guest-side handler regression. The host's commit then removes or disables the control. `clickOutcome` returns false, `corrected` is satisfied, and `contest` records `path: 'corrected'`. The case passes without the guest ever sending its order, and the recorded result cannot show that the resting draw had the control enabled. The unsent branch also never checks that no denial receipt or AU-25 entry arrives later, so a sent request that was misread as unsent also passes.
+
+**Fix.**
+1. In `contested`, take `mark = run.last(peer).drawFrame` before `run.focus`. Then wait for `run.after(peer, d => d.focused, 'focused', mark)`, and require the resting draw to be `focused === true`.
+2. After `run.click` returns, record `clickFrame = run.last(peer).drawFrame`. Accept unsent only if the control is no longer enabled by `clickFrame + 1`. A draw after that which still shows the control enabled, with no pending copy and no receipt, should throw `CAMP_CONTEST click not handled`.
+3. For an unsent loser, assert that no newer `kind` receipt and no AU-25 entry appear by the convergence frame.
+4. Record `enabled`, the deciding drawFrame and the resting draw's `focused` in `judged`.
+
+### repair12R-WR-02: `repairQuote` does not require the HighestTier block that the scenario now lists (P3)
+
+**File:** `src/godot-game/tests/scenarios/phase07-solo.cjs:1733-1741`
+
+**Defect.** `others.every(...)` is true for an empty list. A tier-3 Main tab with no `MainOrder_camp-upgrade` block at all would still pass. The 07-SCENARIOS row 6 change, however, requires that "the upgrade block stays, disabled and unpriced, as `camp.blocked.highest-tier` (07-24 HighestTier)", and 07-24-PLAN:327 specifies that block beside an Accepted repair.
+
+**Failure scenario.** A regression in `FoundationCampSites.Blocks` or `Priced` drops the HighestTier block when the repair is offered (for example, by filtering null-Price rows). `phase07.solo.main` still passes, and the required observation is reported without being checked.
+
+**Fix.** Require exactly one disabled `MainOrder_camp-upgrade` with the text `camp.blocked.highest-tier`:
+
+```js
+return priced.length === 1 && priced[0].path.endsWith('/MainOrder_camp-repair') && priced[0].text.includes(String(fee))
+  && others.length === 1 && others[0].path.endsWith('/MainOrder_camp-upgrade') && others[0].disabled === true
+  && others[0].text === run.copy('camp.blocked.highest-tier') && visible(draw).some(e => e.text === run.copy('camp.explain.repair'));
+```
+
+Add a driver test case in which the upgrade block is missing, and expect `false`.
+
+## Info
+
+### repair12R-IN-01: the nested `reveal` sequence has no test that runs without a window (P3)
+
+**File:** `src/godot-game/tools/asset-pipeline/scenarios.cjs:1303-1343`; `phase07-drivers.test.cjs:2252-2278`
+
+The new test covers only the pure helpers `innerClips`, `edgeBand` and `visibleSpan`. The recursion that makes up the fix is a closure inside `inspectionSession`, so it has no test: inner bar bands revealed through the outer scroll, then a final outer reveal. Its only proof will be the next rendered run, which matters because F44 has already failed three times. The LocalScroll geometry in the fixture (origin 871, width 1248) is assumed; it is not taken from Run 4. Moving `reveal` out as a function that takes `controlBounds`, `clippingRects`, `clickControl` and `act`, and simulating the Run 4 case of a Viewport inside the library scroll, would prove that it ends with the local bar clickable.
+
+### repair12R-IN-02: a missing repair Price is reported only as a shot deadline (P3)
+
+**File:** `src/godot-game/tests/scenarios/phase07-solo.cjs:1781-1786`
+
+If the `camp-repair` eligibility row is missing, `fee` is `undefined`. `topUp(…, undefined)` then withdraws nothing, and the failure appears as `RENDERED_DEADLINE solo main-repair`. The fixed-fee assert that would name the cause comes after the shot. Move `assert.equal(fee, …repairFee)` before `topUp`.
+
+## Checks actually run (at a2e2cf6)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 263/263 pass.
+- I scanned Run 4's draws without a window. Host and guest-1 `draws.ndjson` have contiguous drawFrames (1-3071 and 1-2993), so `native.contiguous` will not throw a gap. The host's camp-build receipt (seq 9) appears at draw 2131 with no pending copy, as `clickOutcome`'s receipt branch expects. In the guest's draws, Build is enabled through 2072 and gone at 2073, and the `focused` flags are as quoted in WR-01.
+
+## Evidence limits
+
+- I made no rendered, LAN or phase-end run, and I did not re-run the binding `--check` modes or the other node suites.
+- The cross-process ordering of the guest click against draw 2073 cannot be established from the artifacts, because the draw clock is not mapped to the coordinator's hrtime. WR-01 rests on that gap.
+- No tracked file was edited. Human qualitative components stay Pending, and no merge is authorized.
+
+### Repair round 12 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 2, info 2, total 4, necessity 0, matching its `repair12R-WR-01`, `repair12R-WR-02`, `repair12R-IN-01` and `repair12R-IN-02` headings. The body above is verbatim.
+- Reviewed revision a2e2cf61cf4a76a79020074f1e0c7dcbfda14e73, base 887086fea5ce23ebc9d46d96c0688cd8ed179fd4, 5 files.
+- Repair-12 opened a new review cycle after the clean repair-11, so it had nothing to adjudicate.
+- All four findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5). A fresh round (repair-13) adjudicates them; the executor writes no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair12R-WR-01 | P2 | Fixed | src/godot-game/tests/scenarios/phase07-lan.cjs, src/godot-game/tests/scenarios/phase06-rendered.cjs, src/godot-game/tests/scenarios/phase06-drivers.test.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md | b7949e1 | `Contested_OrderedContest_EachOutcomeProvenFromTheDraws` (phase07-drivers, a simulated host and guest drawn frame by frame): the ordered contest passes with the guest's resting draw before the host's order and its click after a focused corrected draw; a dropped winner click fails with `CAMP_CONTEST host click not handled`, a winner control removed by another order with `… not handled at <frame>`, a stale click that sends with `CAMP_CONTEST guest-1 stale click sent at <frame>`. `Contested_Run4GuestDraws_OldPassIsNowAFailure`: on the Run 4 guest-1 draws 2068–2073, the unfocused 2069 is no resting draw, no draw with Build enabled is inert (only 2073), the old unsent outcome is a winner `decision` `{sent: false, drawFrame: 2073}` (not handled), and the real `run.focus` returns 2071, not the pre-request 2068 (mutation: without the bound it returns 2068) | pending (repair-13) |
+| repair12R-WR-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | b21fbad | `RepairQuote_DamagedTier3_OneEnabledRepairBesideTheHighestTierBlock`: a quote without the upgrade block, with two upgrade blocks, or with one not drawn as disabled is false | pending (repair-13) |
+| repair12R-IN-01 | P3 | Fixed | src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | b21fbad | `RevealNested_Run4Scene_EndsWithTheLocalBarClickable`: `clickControl` and `reveal` are module-level `controlClick` and `revealNested` over an injected geometry (the session binds its live `controlBounds`, `clippingRects` and `budget`). On a simulated library scroll holding the Settings Viewport holding LocalScroll, the nested reveal pages the library right three times and down twice to show the Viewport bar's right band, pages the Viewport right once, and the final track click reaches `LocalScroll/_v_scroll` at (1181, 514); the Viewport alone fails with exactly the Run 4 F44 message, and the library alone with `INSPECTION_SCROLL_REQUIRED … clipWidth=411` | pending (repair-13) |
+| repair12R-IN-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | b21fbad | `RepairFee_MissingOrOtherPrice_FailsWithItsCode`: `repairFee` (called before `topUp`) fails with `CAMP_REPAIR_PRICE missing camp-repair main row` for no row, another target or a null Price, and with `CAMP_REPAIR_PRICE 10 is not the fixed fee 400` for another Price | pending (repair-13) |
+
+Notes on the dispositions:
+
+- **repair12R-WR-01, why the contest is reordered rather than timed.** The reviewer's steps 1, 3 and 4 are taken as given: `run.focus` now waits for a focused draw newer than its request and returns it, every resting draw must be focused and drawn at or after it, the loser's stale click is followed by a quiet window (no pending copy, no newer receipt of the kind, for 1.5 s and at least 60 draws) and no AU-25 entry, and the case result records each click's resting and focused frames, that its control was enabled, and the frames that decided it. Step 2 (accept unsent only if the control is gone by `clickFrame + 1`) cannot be made sound without a game change: a mouse click leaves no mark in the draw record (`inputEvents` counts keys only), and the draw clock is not mapped to the coordinator's. In Run 4 the guest's click was delivered between 4 217.5 and 4 236.2 ms (coordinator hrtime, last digits), while the key acknowledgements bound draw 2073 only to at most 4 238.6 ms, so which came first is undecidable. The contest therefore removes the race: both peers read the control enabled before the winner's click, the winner's click must send and be Accepted, and the loser clicks only after the coordinator has read a focused draw showing the winner's commit with no enabled control under its point. The unsent outcome is then proven by a draw read before the click was sent, a lost loser click cannot hide anything, and a lost winner click fails. Consequence: the rendered contest always takes the corrected-view path; the denied path (a sent losing request) stays covered headlessly by wire requests (07-29 round-2 amendment). 07-SCENARIOS Contests and rows 2 and 3 say so.
+- **repair12R-WR-01, Phase 6 fake input.** The Phase 6 driver tests' fake input wrote no draw on a focus request, which the bounded `run.focus` would wait on; it now redraws the current scene on focus, as a live peer draws every frame (a setup change only; every Phase 6 claim is unchanged, 164/164).
+- **07-RENDERED-EVIDENCE F54.** Its cause line ("the click landed after it") is an inference, as the reviewer notes; the Run 4 section now says so.
+
+### Repair round 13 request
+
+- Previous revision: a2e2cf61cf4a76a79020074f1e0c7dcbfda14e73 (repair-12). Scope: the paths changed in a2e2cf6..HEAD without .planning/ paths, 6 paths, one lane R (src/godot-game/tests/scenarios/phase06-drivers.test.cjs, src/godot-game/tests/scenarios/phase06-rendered.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, src/godot-game/tests/scenarios/phase07-lan.cjs, src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tools/asset-pipeline/scenarios.cjs). 07-SCENARIOS.md (WR-01) is in required reading.
+- Fixes: b21fbad (repair12R-WR-02, repair12R-IN-01, repair12R-IN-02), b7949e1 (repair12R-WR-01). No rebinding needed.
+- Checks at b7949e1 on a clean tree: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6 (repositorySha256 4310478091d6, unchanged); `current-replay --check` PASS (f03bd65e70d3); `asset-bindings --check` PASS modules=423 valid=180; `game-tests/check.cjs --case basic.strict-build,basic.pure` fccb0ef4-53ee-4fa7-ac1c-0032d5266b8f PASS 2/2; `--group phase07.headless.lan` 358882bb-63eb-4395-ad9d-3c10ebb064bb PASS 3/3; `--group phase07.headless` 45b2971d-755e-46e3-94ad-b84d8ea2194c PASS 15/15 (their `imported-game` payloads deleted with `workspace-cleanup.cjs`); `node --test` phase07-drivers 278/278, phase06-drivers 164/164, game-tests 56/56, lan-checks 20/20, asset-pipeline 11/11, bindings 21/21. No game window, rendered, LAN or phase-end run.
+- Awaiting adjudication (lane R): repair12R-WR-01, repair12R-WR-02, repair12R-IN-01, repair12R-IN-02.
+- Request file: .local/temp/phase07-review/repair-13/request.json (ignored), revision = the commit that records this request.
