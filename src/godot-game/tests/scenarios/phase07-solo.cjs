@@ -1304,7 +1304,7 @@ async function peopleCase(state) {
   const committed = eventsSince(rows(), first.input.frame).filter(event => ['Payment', 'Recruited', 'JobAssigned']
     .includes(event.Kind));
   const cues = oneCuePerEvent(rows(), committed);
-  const roster = await rosterScroll(state, peer, fixedHeader, price);
+  const roster = await rosterScroll(state, peer, fixedHeader);
   const final = await shot(state, peer, 'people-roles', (row, draw) => groupsMatch(row, draw));
   // D-38: Tab and Shift+Tab both wrap inside the camp window (repair-16 review repair16R-IN-02).
   const tabs = await tabCycle(state, peer);
@@ -1314,30 +1314,57 @@ async function peopleCase(state) {
   [headerShot, ...recruitPictures, final]);
 }
 
-// UIC-17: with rows past y 640, the Tab-focused roster row stays within y 160-640 and the header and detail keep
-// their rects; otherwise the roster fits.
-async function rosterScroll(state, peer, fixedHeader, price) {
-  const draw = run.last(peer);
-  const rows = visible(draw).filter(entry => /\/Roster\/RosterRows\/Survivor_[^/]+$/.test(entry.path));
-  if (!rows.some(entry => edges(entry).bottom > 640)) return {fits: true};
-  const detail = edges(content(draw, 'Detail/DetailBody/DetailName') ?? {x: 0, y: 0, width: 0, height: 0});
-  await activate(state, peer, rows[0].path);
-  const checked = [];
-  for (let index = 1; index < rows.length + 1; index++) {
-    const before = run.last(peer);
-    await run.tap(state, peer, 9);
-    const moved = await run.after(peer, later => visible(later).some(entry => entry.focused
-      && /\/Survivor_[^/]+$/.test(entry.path) && entry.path !== visible(before).find(item => item.focused)?.path),
-    'Tab moves roster focus', before.drawFrame);
-    const focused = visible(moved).find(entry => entry.focused);
-    const box = edges(focused);
-    assert(box.top >= 160 - slack && box.bottom <= 640 + slack, 'focused row inside the roster: ' + focused.path);
-    assert(sameRects(headerRects(moved), fixedHeader), 'header rect unchanged while scrolling');
-    const name = content(moved, 'Detail/DetailBody/DetailName');
-    assert(!name || near(edges(name).left, detail.left), 'detail rect unchanged while scrolling');
-    checked.push(focused.path);
+// The survivor rows of the drawn roster in tree order. FoundationDrawObserver walks the tree with a Stack, so its draw
+// record lists siblings in reverse tree order (07-31 Run 5 draw 361: Survivor_survivor-01 at y 1 068 first,
+// Survivor_survivor-08 at y 304 last; repair-17 review repair17R-WR-01). RosterRows is a VBoxContainer, which lays its
+// children out top to bottom in tree order, so the rows are ordered by their rect tops instead of their draw position.
+const rosterRow = /\/Roster\/RosterRows\/Survivor_[^/]+$/;
+const rosterOrder = draw => visible(draw).filter(entry => rosterRow.test(entry.path))
+  .sort((a, b) => edges(a).top - edges(b).top);
+
+// UIC-17: when a roster row is not wholly drawn, Tab walks the roster from its first row to its last. Each press moves
+// the focus to the next row in tree order, the roster scrolls until that row is wholly drawn within y 160-640, and the
+// header and the detail keep their rects; a roster whose rows are all wholly drawn fits.
+// Repair-17 review repair17R-WR-01: the walk starts on the first row in tree order (rosterOrder), brought into view
+// and clicked at its drawn centre through selectRow (F46: never the centre of a rect that does not draw), and presses
+// Tab once per remaining row. It therefore ends on the last row and never runs on to the job buttons. A press that
+// puts the focus anywhere but the next row fails at once with CAMP_FOCUS, and a roster that does not follow the focus
+// ends the wait with RENDERED_DEADLINE naming the row. The walk ends with the focus on the last row, where tabCycle
+// starts.
+async function rosterScroll(state, peer, fixedHeader) {
+  const rows = rosterOrder(run.last(peer));
+  if (rows.every(wholeDrawn)) return {fits: true};
+  const settled = (path, label, from) => run.after(peer, later => found(later, path)?.focused === true
+    && wholeDrawn(found(later, path)), label, from);
+  const first = rows[0].path;
+  const selected = await selectRow(state, peer, first.split('/Survivor_').pop());
+  let current = await settled(first, 'the first roster row ' + first + ' focused and wholly drawn',
+    selected.drawFrame - 1);
+  const name = content(current, 'Detail/DetailBody/DetailName');
+  if (!name) throw new Error('CAMP_PRECONDITION the detail of ' + first + ' before the roster walk');
+  const detail = edges(name);
+  const judge = (shown, path) => {
+    const box = edges(found(shown, path));
+    assert(box.top >= 160 - slack && box.bottom <= 640 + slack, 'focused row inside the roster: ' + path);
+    assert(sameRects(headerRects(shown), fixedHeader), 'header rect unchanged while scrolling');
+    const now = content(shown, 'Detail/DetailBody/DetailName');
+    assert(!now || near(edges(now).left, detail.left), 'detail rect unchanged while scrolling');
+  };
+  judge(current, first);
+  const checked = [first];
+  for (const row of rows.slice(1)) {
+    const from = focusOf(current);
+    const moved = await tabMove(state, peer, current, 'Tab moves roster focus to ' + row.path);
+    const next = focusOf(moved);
+    if (next !== row.path) {
+      throw new Error('CAMP_FOCUS Tab from ' + from + ' went to ' + next + ', not the next roster row ' + row.path
+        + ' (UIC-17, draw ' + moved.drawFrame + ')');
+    }
+    current = await settled(row.path, 'the roster follows the focus to ' + row.path, moved.drawFrame - 1);
+    judge(current, row.path);
+    checked.push(row.path);
   }
-  return {fits: false, checked};
+  return {fits: false, checked, last: current.drawFrame};
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1627,11 +1654,16 @@ async function escapeSite(state, peer, steps) {
 
 // UIC-18 (07-24 hand-off adjusted): a SiteColumn control ending below y 640 is brought into y 112-640 by Tab focus
 // on the panel's order buttons; a body that fits at 1280x720 with TXT-01 text records bodyFits.
+// Repair-17 review repair17R-WR-01, same pattern: the draw record lists siblings in reverse tree order, so the last
+// entry in draw order is the column's first order button, which already draws inside the panel. The last order is the
+// lowest one: SiteColumn is a VBoxContainer that lays its children out top to bottom in tree order.
 async function bodyScroll(state, peer) {
   const draw = run.last(peer);
   const column = visible(draw).filter(entry => entry.path.includes('/SiteBody/SiteColumn/'));
   if (!column.some(entry => edges(entry).bottom > SitePanelRect.bottom)) return {bodyFits: true};
-  const lastOrder = column.filter(entry => /\/Order_[^/]+$/.test(entry.path)).at(-1);
+  const lastOrder = column.filter(entry => /\/Order_[^/]+$/.test(entry.path))
+    .sort((a, b) => edges(a).top - edges(b).top).at(-1);
+  if (!lastOrder) throw new Error('CAMP_PRECONDITION the site body overflows without an order button');
   for (let count = 0; count < 16; count++) {
     const before = run.last(peer);
     const shown = found(before, lastOrder.path);
@@ -2108,6 +2140,6 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
-    selectRow, activate, typeText, topUp, escapeSite, panelRules, Route, caseAllowanceMs, sessionAllowanceMs,
-    resetAllowanceMs, Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx, sitePanels, campContent,
-    campPanels, stashPanels}};
+    selectRow, rosterOrder, rosterScroll, bodyScroll, activate, typeText, topUp, escapeSite, panelRules, Route,
+    caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, Surface, StashClamp, ActionRow, SitePanelRect, CueBox,
+    HintBudgetPx, sitePanels, campContent, campPanels, stashPanels}};

@@ -1954,6 +1954,210 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
   });
 });
 
+// Repair-17 review repair17R-WR-01: a simulated People tab with 07-31 Run 5's controls and geometry (draws 361 and
+// 375). Every draw lists the controls in the order FoundationDrawObserver records them, which reverses the tree order
+// of siblings: the job buttons from Job_warrior-archer up, the survivor rows from Survivor_survivor-01 (y 1 068) up to
+// Survivor_survivor-08 (y 304), Recruit, Close camp, the tabs from Main to Stash, then the HUD's disabled Open
+// inventory. The roster clips its rows to y 216-624 (Run 5: survivor-02's rect 564-628 drew to 624), and a row's
+// `drawn` box is null when nothing of it draws. Tab moves the focus through the 20 camp stops in tree order and wraps
+// inside the window (D-38). The draw after a focus move shows the new focus at the old scroll; the roster follows the
+// focus in the frame after that, as ScrollContainer's deferred ensure_control_visible does. A click outside the
+// 1 280 x 720 client is refused like the owned driver's (DRIVER_MOUSE_BOUNDS, F46); a click lands on the control whose
+// drawn box holds the point. The stub's `after` polls the newest draw, then draws one more frame, up to 12 frames,
+// and ends with RENDERED_DEADLINE.
+function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 'survivor-07', scroll = 0,
+  follow = true, skip = null} = {}) {
+  const content = 'CampWindow/CampPanels/CampContent/';
+  const roles = ['unassigned', 'gatherer', 'hunter', 'melee-warrior', 'warrior-archer'];
+  const rows = [['survivor-08', 304], ['survivor-09', 372], ['survivor-07', 484], ['survivor-02', 596],
+    ['survivor-03', 664], ['survivor-04', 732], ['survivor-05', 800], ['survivor-06', 868], ['survivor-01', 1068]];
+  const clip = {top: 216, bottom: 624}, maxScroll = 1100 - clip.bottom;
+  const tabs = [['Stash', 661, 84], ['People', 758.5, 95], ['Food', 879, 130], ['Main', 1027, 150]];
+  const rowPath = id => content + 'Roster/RosterRows/Survivor_' + id;
+  const jobPath = role => content + 'Detail/DetailBody/Job_' + role;
+  const stops = [...tabs.map(([name]) => 'CampWindow/CampPanels/CampTab_' + name), 'CampWindow/CampPanels/CloseCamp',
+    content + 'RecruitButton', ...rows.filter(([id]) => id !== skip).map(([id]) => rowPath(id)), ...roles.map(jobPath)];
+  const game = {frame: 360, scroll, focus: content + focus, selected, shift: false, follow: 0, taps: [], clicks: []};
+  const centred = (path, x, y, width, height, extra = {}) => ({path, text: '', x, y, width, height, visible: true,
+    disabled: false, focused: game.focus === path, clipped: false, interactive: true, bounds: null, tooltip: '',
+    drawn: {left: x - width / 2, top: y - height / 2, right: x + width / 2, bottom: y + height / 2}, ...extra});
+  const draw = () => {
+    const controls = [
+      ...[...roles].reverse().map((role, index) => centred(jobPath(role), 696, 592 - 52 * index, 320, 48)),
+      ...[...rows].reverse().map(([id, y]) => {
+        const top = Math.max(y - game.scroll - 32, clip.top), bottom = Math.min(y - game.scroll + 32, clip.bottom);
+        return centred(rowPath(id), 264, y - game.scroll, 448, 64,
+          {drawn: bottom > top ? {left: 40, top, right: 488, bottom} : null});
+      }),
+      centred(content + 'RecruitButton', 157, 184, 234, 48),
+      centred('CampWindow/CampPanels/CloseCamp', 1179, 136, 138, 40),
+      ...[...tabs].reverse().map(([name, x, width]) => centred('CampWindow/CampPanels/CampTab_' + name, x, 136, width,
+        40)),
+      centred('RunHud/Actions/OpenInventory', 745, 672, 170, 48, {disabled: true}),
+      ...['FiresideCount', 'PopulationCount', 'CarriedMoney'].map((name, index) => centred(content + name,
+        400 + 120 * index, 184, 110, 36, {interactive: false})),
+      centred(content + 'Detail/DetailBody/DetailName', 888, 234, 704, 36, {interactive: false, text: game.selected})];
+    return {drawFrame: game.frame, drawn: true, controls,
+      input: {phase06: {World: {}}, campWindow: {Open: true, Tab: 'People', Selected: game.selected}}};
+  };
+  let current = draw();
+  const ensureVisible = () => {
+    const row = rows.find(([id]) => rowPath(id) === game.focus);
+    if (!row) return;
+    const top = row[1] - 32 - game.scroll, bottom = top + 64;
+    if (top < clip.top) game.scroll -= clip.top - top;
+    else if (bottom > clip.bottom) game.scroll += bottom - clip.bottom;
+    game.scroll = Math.min(Math.max(game.scroll, 0), maxScroll);
+  };
+  const advance = () => {
+    game.frame += 1;
+    if (game.follow === 1 && follow) ensureVisible();
+    if (game.follow > 0) game.follow -= 1;
+    current = draw();
+  };
+  const moveFocus = path => { game.focus = path; game.follow = 2; };
+  const click = async (state, peer, point) => {
+    game.clicks.push(Math.round(point.x) + ',' + Math.round(point.y));
+    if (point.x < 0 || point.y < 0 || point.x >= 1280 || point.y >= 720) {
+      throw new Error('DRIVER_ACK click DRIVER_MOUSE_BOUNDS ' + Math.round(point.x) + ',' + Math.round(point.y));
+    }
+    const hit = current.controls.find(entry => entry.interactive && !entry.disabled && entry.drawn
+      && point.x >= entry.drawn.left && point.x < entry.drawn.right && point.y >= entry.drawn.top
+      && point.y < entry.drawn.bottom);
+    if (hit) {
+      moveFocus(hit.path);
+      if (hit.path.includes('/Survivor_')) game.selected = hit.path.split('/Survivor_').pop();
+    }
+    return current.drawFrame;
+  };
+  const after = async (peer, predicate, label, before = 0) => {
+    for (let count = 0; count < 12; count++) {
+      if (current.drawFrame > before && predicate(current)) return current;
+      advance();
+    }
+    throw new Error('RENDERED_DEADLINE solo ' + label);
+  };
+  const stubRun = {...rendered, last: () => current, after, click,
+    committed: (peer, predicate, label, before) => after(peer, frame => predicate(frame.input, frame), label, before),
+    choose: async (state, peer, selector) => {
+      const matches = current.controls.filter(entry => selector(entry) && entry.visible && !entry.disabled);
+      assert.equal(matches.length, 1);
+      return click(state, peer, {x: matches[0].x, y: matches[0].y});
+    },
+    press: async (state, peer, code, pressed) => { if (code === 16) game.shift = pressed; },
+    tap: async (state, peer, code) => {
+      game.taps.push(code);
+      if (code !== 9) return;
+      const index = stops.indexOf(game.focus);
+      moveFocus(stops[(index + (game.shift ? stops.length - 1 : 1)) % stops.length]);
+    }};
+  const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+  const fixedHeader = Object.fromEntries(['RecruitButton', 'FiresideCount', 'PopulationCount', 'CarriedMoney']
+    .map(name => [name, solo.helpers.edges(current.controls.find(entry => entry.path === content + name))]));
+  return {game, rowPath, rows: rows.map(([id]) => rowPath(id)), last: () => current,
+    scroll: () => driver.helpers.rosterScroll({}, {role: 'solo'}, fixedHeader),
+    cycle: () => driver.helpers.tabCycle({}, {role: 'solo'})};
+}
+
+test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
+  await t.test('the scene replays Run 5 draw 375', () => {
+    const scene = run5People();
+    const names = scene.last().controls.filter(entry => entry.interactive).map(entry => entry.path.split('/').pop());
+    assert.deepEqual(names.slice(5, 14), ['Survivor_survivor-01', 'Survivor_survivor-06', 'Survivor_survivor-05',
+      'Survivor_survivor-04', 'Survivor_survivor-03', 'Survivor_survivor-02', 'Survivor_survivor-07',
+      'Survivor_survivor-09', 'Survivor_survivor-08'], 'rows in reverse tree order, as Run 5 recorded them');
+    const shown = id => scene.last().controls.find(entry => entry.path === scene.rowPath(id));
+    assert.equal(shown('survivor-01').drawn, null);
+    assert.deepEqual(shown('survivor-02').drawn, {left: 40, top: 564, right: 488, bottom: 624});
+    assert.deepEqual(shown('survivor-08').drawn, {left: 40, top: 272, right: 488, bottom: 336});
+    assert.equal(solo.helpers.rosterTabLimit(scene.last()), 20, 'Run 5 draw 375: 20 camp focus stops');
+  });
+  await t.test('the rows are taken in tree order, not draw order', () => {
+    const scene = run5People();
+    assert.deepEqual(solo.helpers.rosterOrder(scene.last()).map(entry => entry.path), scene.rows);
+  });
+  await t.test('Run 5 draw 375: the first row is clicked where it draws, then Tab walks every row', async () => {
+    const scene = run5People();
+    const result = await scene.scroll();
+    assert.deepEqual(scene.game.clicks, ['264,304'], 'Survivor_survivor-08 at its drawn centre, not y 1 068');
+    assert.equal(result.fits, false);
+    assert.deepEqual(result.checked, scene.rows);
+    assert.equal(scene.game.taps.length, scene.rows.length - 1, 'one Tab per remaining row');
+    assert.equal(scene.game.focus, scene.rowPath('survivor-01'), 'the walk ends on the last row');
+    assert.equal(scene.game.scroll, 476, 'the roster followed the focus to its end');
+    // The hand-off: tabCycle starts on the last row and goes once round the 20 camp stops each way.
+    const tabs = await scene.cycle();
+    assert.equal(tabs.start, scene.rowPath('survivor-01'));
+    assert.equal(tabs.stops.length, 20);
+    assert.equal(tabs.stops[1], 'CampWindow/CampPanels/CampContent/Detail/DetailBody/Job_unassigned');
+    assert.equal(scene.game.taps.length, scene.rows.length - 1 + 40);
+  });
+  await t.test('a roster at its end: the first row is tabbed into view, clicked, and the walk stops at the last row',
+    async () => {
+      const scene = run5People({focus: 'Roster/RosterRows/Survivor_survivor-01', selected: 'survivor-01',
+        scroll: 476});
+      const result = await scene.scroll();
+      assert.deepEqual(result.checked, scene.rows);
+      assert.equal(scene.game.taps.length, 12 + scene.rows.length - 1, '12 Tabs round to survivor-08, then 8');
+      assert.deepEqual(scene.game.clicks, ['264,248'], 'clicked once wholly drawn at the top of the roster');
+      assert.equal(scene.game.focus, scene.rowPath('survivor-01'));
+    });
+  await t.test('a Tab that misses the next row fails at once with CAMP_FOCUS', async () => {
+    const scene = run5People({skip: 'survivor-03'});
+    await assert.rejects(scene.scroll(), {message: 'CAMP_FOCUS Tab from ' + scene.rowPath('survivor-02') + ' went to '
+      + scene.rowPath('survivor-04') + ', not the next roster row ' + scene.rowPath('survivor-03')
+      + ' (UIC-17, draw 366)'});
+    assert.equal(scene.game.taps.length, 4);
+  });
+  await t.test('a roster that does not follow the focus fails on the first row it leaves cut', async () => {
+    const scene = run5People({follow: false});
+    await assert.rejects(scene.scroll(), {message: 'RENDERED_DEADLINE solo the roster follows the focus to '
+      + scene.rowPath('survivor-02')});
+  });
+  await t.test('a roster whose rows all draw whole fits, with no click and no key', async () => {
+    const scene = run5People();
+    const short = {...scene.last(), controls: scene.last().controls
+      .filter(entry => !/Survivor_survivor-0[1-6]$/.test(entry.path))};
+    const fits = loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered, last: () => short}});
+    assert.deepEqual(await fits.helpers.rosterScroll({}, {role: 'solo'}, {}), {fits: true});
+  });
+});
+
+// Repair-17 review repair17R-WR-01, same pattern in bodyScroll: the site column's order buttons are recorded in
+// reverse tree order, so the column's last entry in draw order is its first (top) order, already inside the panel.
+// UIC-18's claim is about the order that ends below y 640.
+test('BodyScroll_ReverseDrawOrder_FocusesTheLowestOrder', async () => {
+  const column = 'SitePanel/SitePanels/SiteBody/SiteColumn/';
+  const game = {frame: 10, scroll: 0, focus: column + 'Order_camp-build', follow: false, taps: 0};
+  const orders = [['Order_camp-build', 300], ['Order_camp-upgrade', 680]];
+  const draw = () => ({drawFrame: game.frame, drawn: true, controls: [...[...orders].reverse().map(([name, y]) =>
+    placedAt(column + name, name, 824, y - game.scroll - 24, 1240, y - game.scroll + 24,
+      {interactive: true, focused: game.focus === column + name})),
+  placedAt(column + 'SiteStatus', 'Frame', 824, 160, 1240, 196)]});
+  let current = draw();
+  const stubRun = {...rendered, last: () => current,
+    tap: async (state, peer, code) => {
+      assert.equal(code, 9);
+      game.taps += 1;
+      game.focus = column + 'Order_camp-upgrade';
+      game.follow = true;
+    },
+    after: async (peer, predicate, label) => {
+      for (let count = 0; count < 4; count++) {
+        game.frame += 1;
+        if (game.follow) { game.scroll = 680 + 24 - 640; game.follow = false; }
+        current = draw();
+        if (predicate(current)) return current;
+      }
+      throw new Error('RENDERED_DEADLINE solo ' + label);
+    }};
+  const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+  assert.deepEqual(await driver.helpers.bodyScroll({}, {role: 'solo'}),
+    {bodyFits: false, last: column + 'Order_camp-upgrade', presses: 1});
+  assert.equal(game.taps, 1);
+  assert.equal(game.scroll, 64);
+});
+
 // 07-31 Run 3 F47: the upgrade order's confirm was first drawn at frame 5654 and the People tab's frame 5656 began at
 // 98 585 ms, within ui.action.confirm's 40 ms cooldown of the order's play, so Interface skipped the tab's confirm.
 test('RouteSpaced_HeaderClick_WaitsTheRouteCooldown', async t => {
