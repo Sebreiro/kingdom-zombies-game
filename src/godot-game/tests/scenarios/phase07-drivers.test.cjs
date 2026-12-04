@@ -1859,6 +1859,37 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
     await assert.rejects(select('survivor-01'), /Tab moves the camp focus/);
     assert.deepEqual(calls.slice(0, 1), ['tap 9']);
   });
+  // 07-31 Run 5 F55, D-38: the walk to survivor-06 started on the job buttons; Tab past the last one now wraps to the
+  // first camp tab, and the HUD's disabled Open inventory is no focus stop while the window is open.
+  const hud = (focused = false) => placedAt('RunHud/Actions/OpenInventory', 'Open inventory', 660, 648, 830, 696,
+    {focused, disabled: true, interactive: true});
+  const job = (role, focused) => placedAt('CampWindow/CampPanels/CampContent/Detail/DetailBody/Job_' + role, '',
+    520, 400, 900, 440, {focused, interactive: true});
+  const stash = focused => placedAt('CampWindow/CampPanels/CampTab_Stash', 'Stash', 597, 116, 676, 156,
+    {focused, interactive: true});
+  const sixth = (focused, top) => row('survivor-06', top, top < 600 ? whole(top) : null, focused);
+  const run5 = (focus, top = 868) => ({drawFrame: 0, controls: [hud(), stash(focus === 'stash'),
+    recruit(focus === 'recruit'), sixth(focus === 'sixth', top), job('warrior-archer', focus === 'job')]});
+  await t.test('the Tab limit leaves out the HUD controls (D-38)', () => {
+    const {rosterTabLimit} = solo.helpers;
+    assert.equal(rosterTabLimit(run5('job')), 4, 'Stash, Recruit, one row and the job; not Open inventory');
+    assert.equal(rosterTabLimit({...run3, controls: [...run3.controls, hud()]}), 5);
+  });
+  await t.test('Run 5: Tab past the last job wraps to the camp tabs and the walk goes on', async () => {
+    const walk = [{...run5('stash'), drawFrame: 41}, {...run5('recruit'), drawFrame: 42},
+      {...run5('sixth'), drawFrame: 43}, {...run5('sixth', 560), drawFrame: 44}];
+    const {calls, select} = drive({...run5('job'), drawFrame: 40}, walk);
+    await select('survivor-06');
+    assert.deepEqual(calls.filter(call => call === 'tap 9').length, 3);
+    assert.deepEqual(calls.slice(-2), ['click 264,592', 'committed roster selects survivor-06 50']);
+  });
+  await t.test('a Tab that puts the focus on a HUD control fails at once', async () => {
+    const lost = [{drawFrame: 41, controls: [hud(true), ...run5('none').controls.slice(1)]}];
+    const {calls, select} = drive({...run5('job'), drawFrame: 40}, lost);
+    await assert.rejects(select('survivor-06'),
+      /CAMP_FOCUS Tab left the camp window for RunHud\/Actions\/OpenInventory \(D-38\) towards .*Survivor_survivor-06/);
+    assert.deepEqual(calls.filter(call => call === 'tap 9'), ['tap 9']);
+  });
 });
 
 // 07-31 Run 3 F47: the upgrade order's confirm was first drawn at frame 5654 and the People tab's frame 5656 began at

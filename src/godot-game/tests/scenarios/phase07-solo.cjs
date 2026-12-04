@@ -876,7 +876,11 @@ function wholeDrawn(entry) {
 // the draw before the first press: the header tabs, Close camp, Recruit, every roster row (up to the DT-07
 // populationCap of 100) and the job buttons. A press that returns the focus to a control it already held has closed
 // the cycle without the row and fails at once.
-const rosterTabLimit = draw => visible(draw).filter(entry => entry.interactive).length;
+// 07-31 Run 5 F55, D-38: Tab past the last job button wraps to the first camp tab. The HUD's disabled Open inventory
+// is not a focus stop while the camp window is open, so it is not counted, and a press that puts the focus on a HUD
+// control fails at once (before D-38 the focus landed there and was released, and the walk ran out its deadline).
+const hudControl = path => path.startsWith('RunHud/');
+const rosterTabLimit = draw => visible(draw).filter(entry => entry.interactive && !hudControl(entry.path)).length;
 async function rowInView(state, peer, target) {
   let draw = run.last(peer);
   if (wholeDrawn(found(draw, target))) return draw;
@@ -895,6 +899,9 @@ async function rowInView(state, peer, target) {
         target + ' focused and wholly drawn', draw.drawFrame - 1);
     }
     const next = visible(draw).find(entry => entry.focused)?.path;
+    if (hudControl(next)) {
+      throw new Error('CAMP_FOCUS Tab left the camp window for ' + next + ' (D-38) towards ' + target);
+    }
     if (held.has(next)) {
       throw new Error('CAMP_PRECONDITION roster row ' + target + ' not in the Tab cycle (focus back on ' + next + ')');
     }
