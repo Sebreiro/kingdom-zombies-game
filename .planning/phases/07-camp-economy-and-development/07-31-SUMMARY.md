@@ -518,6 +518,16 @@ The repair-19 review (lane R, `clean`, no finding) accepted repair18R-IN-01 and 
 
 - Next: the focused rendered rerun (Run 6) against Run 5's report, then the fresh full `--phase-end` (Run 7).
 
+## Phase-end Task 2 (2026-12-04): Run 6 failed, F57 awaiting a decision
+
+The focused attempt Run 6 (`5e2d7510-a61e-4ce6-b6c5-d743b12bfeff`, revision e3120ac, `repairOf` Run 5) failed with 1 passed and 11 failed of 12. The full record is in 07-RENDERED-EVIDENCE.md "Run 6".
+
+- `phase07.solo.people` passes (F55, 16 459 ms). This is the rendered D-38 engine evidence for the camp window. The roster walk checked all nine rows in tree order. Tab went once round the 20 camp focus stops, wrapping from `Job_warrior-archer` to `CampTab_Stash`, and Shift+Tab went once round them in reverse. Focus was never lost. The site-panel wrap and the restored stop after close keep model or predicate evidence only.
+- The nine declared asset-pipeline rows fail with their declared signatures.
+- F56 scroll result: the handle fix works. The library's horizontal bar paged three times, the third click moved past the handle to (1 240, 580), and the bar reached its end (value 871, max 1 280, page 409).
+- F57 (`asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow`, `long-text`, both `INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll … value=871 page=409 max=1280 direction=1`): at the library's end the Settings Viewport's vertical bar shows no part outside the library's own vertical bar, so no click through the library can page the Viewport. The exact rects are not recorded. Repairing F57 needs either a hub layout change (game) or a different input path in the scenario, so it is reported for a decision. No source changed.
+- Run 6's bulky payload (the solo group's `imported-game` folder and the asset-pipeline `source` copy `8e70e693-…/source`) was deleted with `workspace-cleanup.cjs`. The report is kept.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)

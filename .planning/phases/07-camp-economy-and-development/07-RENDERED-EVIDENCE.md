@@ -690,3 +690,42 @@ Window-free checks at 390c6d0 (no game window): `node --test` phase07-drivers 30
 Next: the repair-19 review of a938d17..this round (`.local/temp/phase07-review/repair-19/request.json`), then a focused attempt against Run 5's report.
 
 Review close (2026-12-04): repair-19 (a938d17..bdaf08f, `clean`) accepted repair18R-IN-01 and the header-judge evidence limit; the review cycle of repair rounds 5 to 8 closed clean at bdaf08f. The repair-16 to repair-19 reviews are merged into 07-REVIEW.md, whose front matter binds `revision` bdaf08f (`rounds` 24, `repair_rounds` 19).
+
+## Run 6: focused repair attempt
+
+Run 6 failed. Repair rounds 5 to 8 carried `phase07.solo.people` (F55) to a pass, which gives D-38 its engine evidence for the camp window. Both UIH reach rows moved past their Run 5 stall (F56) and stop at a new point, F57: at the library scroll's horizontal end the Settings Viewport's vertical bar still shows no clickable part. F57 needs a decision before it is repaired.
+
+| Field | Value |
+| --- | --- |
+| Invocation | `5e2d7510-a61e-4ce6-b6c5-d743b12bfeff` |
+| Tested revision | `e3120ac762cf98059677b3b7afbd2b90966465b0` (`clean` true, `sourceChanged` false), the commit `docs(07-31): merge the repair-16 to repair-19 reviews; repair rounds 5 to 8 closed`; only `.planning/` differs from the reviewed bdaf08f |
+| Review record | `.local/temp/phase07-review.json` (ignored): revision `e3120ac…`, status `clean`, reviewedSource `bdaf08f4facb2fc4a0f06fe53893e15b4bf5c58c`, repair rounds repair-1 to repair-19 over 58d9439..bdaf08f (last code commit 390c6d0), the kept `repinReview` block |
+| Command | `node src/godot-game/tools/game-tests/check.cjs --failed .local/runs/game-tests/1936d9e4-fc80-443a-bf59-1166774f1d16/summary.json --review .local/temp/phase07-review.json` (`repairOf` Run 5), through `.local/temp/phase07-end/launch.sh run-6 30 …`, console to `.local/temp/phase07-end/run-6.log` |
+| Environment | As Run 5: Windows 10 Enterprise LTSC 2021 (10.0.19044), Node 24.22.1, Godot 4.7.2 Mono, one 3840×2160 monitor, 1280×720 game windows, no VM |
+| Bindings before launch (at e3120ac) | `PASS ac08-bindings e3120ac762cf rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`, `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`, `PASS asset-bindings modules=423 valid=180` |
+| Machine load | No other session's verification run: at launch no `node`, `dotnet`, `testhost` or Godot process was running |
+| Window minimize | `2026-12-04T15:28:05.405Z claude pid=37052 hwnd=592192 … minimized IsIconic after=True` (`minimize.log`); afterwards only the cloaked `TextInputHost` and the desktop `Progman` were visible (`windows-run-6.txt`); no window was closed; the 30-minute guard took no action |
+| Foreground during rendered work | Only owned Godot windows, the runner's `Owned LAN focus observation` window (15:28:45Z) and the desktop `Progman` between groups (15:29:02, 15:33:03Z) (`foreground-run-6.log`) |
+| On-screen overlay | MSI Afterburner (pid 7624), `RTSS` (pid 24084) and `RTSSHooksLoader64` (pid 25224) were running (D-39); no overlay is drawn in the captures (for example `…/inspection/asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow-show-overflow.png`) |
+| Timing | Started `2026-12-04T15:28:06.115Z`, finished `2026-12-04T15:33:12.958Z` (306.843 s) |
+| Runner status | `fail`: 1 passed, 11 failed, 0 blocked of 12 |
+| summary.json SHA-256 | `e91ee24252a785f8f7a3bff4f8116bff56645b5e967e005637b50eeefabf37e3` |
+| Disk | D: 48 373 MiB free at the start, 48 154 MiB at 15:33:06Z; C: 10 696 → 10 689 MiB (`disk-run-6.log`) |
+
+Groups: `phase07.solo` 33 390 ms (one launch), `asset-pipeline.headless` 13 577 ms, `phase07.inspection` 229 220 ms (one launch).
+
+Passed (1): `phase07.solo.people` (F55, 16 459 ms).
+
+D-38 engine evidence (`548c4e77-…/phase07.solo.people.json`, `observations.roster` and `observations.tabs`): the roster overflowed (`fits` false) and the walk checked all nine rows in tree order (`survivor-08`, `09`, `07`, `02` to `06`, `01`), ending on `Survivor_survivor-01`. From there `tabCycle` pressed Tab once round the camp window's 20 focus stops: `Survivor_survivor-01`, the six `Job_*` buttons, then `CampTab_Stash` (the wrap past the last control, `Job_warrior-archer`, where Run 5 lost focus), `CampTab_People`, `CampTab_Food`, `CampTab_Main`, `CloseCamp`, `RecruitButton` and the nine roster rows, back to `Survivor_survivor-01` (draw 659). Shift+Tab then went once round the same stops in reverse order (draw 824), which includes the wrap from `CampTab_Stash` back to `Job_warrior-archer`. Every press kept a focus owner in the camp window. So the rendered engine now shows both D-38 wraps for the camp window. The site-panel wrap and the restored Open inventory stop after close still have model or predicate evidence only (repair round 6 table).
+
+Declared rows: all nine failed with their declared signature (`unrelated-passing-case`, `CAPTURED_ROOT_REQUIRED` twice, `CHILD_FAILED` four times, `RESOURCE_MISSING`, `EXPORT_SOURCE_CASE`). None passed, so no declaration is removed.
+
+Failure (the inspection input record is `c0199e2a-…/inspection/input-acks.ndjson`):
+
+| F | Case | Run 6 result | Cause |
+| --- | --- | --- | --- |
+| F57 | `asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow` (82 091 ms), `long-text` (80 090 ms) | `INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll no track beyond the handle: value=871 page=409 max=1280 direction=1` (both rows) | F56 result: the handle fix works. The `scroll-overflowed-form` and `reach-last-control` steps paged the library's horizontal bar three times, at (1 230, 580), (1 230, 580) and, with the point moved past the handle, (1 240, 580), and reached the bar's end (value 871 = max 1 280 − page 409). No click landed on a handle. The repair-16 fix then refused to click the Settings Viewport's vertical bar. With the library at its end, that bar had no part left that the library's clip shows outside the library's own vertical bar. The reveal therefore asked for one more page right, and there was none (`INSPECTION_SCROLL_END` at once, not a stall). This matches the driver test case "a target whose shown part lies wholly under the library bar is paged on, not clicked". Run 5 left open whether the Viewport bar can be clicked once the library reaches its end. Run 6 settles it: no click through the library can page the Viewport vertically. The geometry behind this is not recorded, because the driver writes no bar rects when it fails. Two layouts fit the result. The Viewport's bar may lie under the library's vertical bar, or it may lie partly past the 1 280 px surface that the library scrolls (the Run 5 trace put the bar's centre on the surface's right edge). The inspection hub builds that layout: `IdentityKit` makes the library surface at least 1 280 px wide, and `SessionLayouts.ProjectSettings` puts a `Settings` panel of the surface's size in it, holding the `Viewport` ScrollContainer. Either way, a mouse cannot reach the Viewport's vertical bar in the hub as built. The repair is a game (hub layout) change or a change to the scenario's input path, so it waits for a decision |
+
+Allowances: the new passing measurement `phase07.solo.people` 16 459 ms is far below 1/1.4 of its case-plus-reset allowance (380 000 ms), so nothing changes.
+
+Run 6 recorded: failed invocation 5e2d7510-a61e-4ce6-b6c5-d743b12bfeff, revision e3120ac762cf98059677b3b7afbd2b90966465b0.
