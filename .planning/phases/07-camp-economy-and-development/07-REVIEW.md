@@ -2,14 +2,14 @@
 phase: 07-camp-economy-and-development
 status: clean
 depth: deep
-revision: bdaf08f4facb2fc4a0f06fe53893e15b4bf5c58c
+revision: 83da9e2dc2d8bcc3b9347b06ee430658981b2fe6
 previous_revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewed: 2026-12-02T17:59:47Z
 reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
-rounds: 24
-repair_rounds: 19
-repair_range: 58d9439863dee3390026f88652034377e588a107..bdaf08f4facb2fc4a0f06fe53893e15b4bf5c58c
+rounds: 29
+repair_rounds: 24
+repair_range: 58d9439863dee3390026f88652034377e588a107..83da9e2dc2d8bcc3b9347b06ee430658981b2fe6
 repair_reviewed: 2026-12-04
 files_reviewed: 189
 files_reviewed_list:
@@ -216,10 +216,10 @@ findings_all_rounds:
   gate_raised_p2: 2
 findings_repair_rounds:
   p0: 0
-  p1: 0
-  p2: 6
-  p3: 30
-  total: 36
+  p1: 1
+  p2: 7
+  p3: 35
+  total: 43
   open: 0
 ---
 
@@ -4810,3 +4810,849 @@ _Depth: deep_
 - Adjudication copied into the repair round 18 table: repair18R-IN-01 and the header-judge evidence limit read "Accepted in round" repair-19.
 - No new disposition. Every repair-round finding (repair1R-IN-01 to repair18R-IN-01) now reads "Accepted in round", so the 07-31 repair cycle of repair rounds 5 to 8 closed clean at the reviewed HEAD bdaf08f. Task 2 of 07-31 resumes with the focused rendered rerun against Run 5's report.
 - Front matter (07-31 Task 2): `revision` 4722cde → bdaf08f (`previous_revision` 54f1965 kept), `rounds` 20 → 24, `repair_rounds` 15 → 19, `repair_range` 58d9439..bdaf08f, `repair_reviewed` 2026-12-04, `files_reviewed` 189 unchanged (every code path of the repair-16 to repair-19 lanes is already listed), `findings_repair_rounds` P2 6, P3 30, total 36, open 0 (repair-16: one P2 and three P3; repair-17: one P2 and one P3; repair-18: one P3; repair-19: none). The code paths of the repair-16 to repair-18 lanes equal `git diff --name-only 4722cde..bdaf08f` without `.planning/` (10 paths).
+
+## 07-31 repair round 9 (Run 6 failure F57, D-40) and the repair round 20 request
+
+**Status: recorded at the merge of repair-20 to repair-24 (07-31 Task 2, 2026-12-04).** The repair-19 entry above closed repair rounds 5 to 8 clean at bdaf08f and requested no repair-20 round. The focused attempt Run 6 (`5e2d7510-a61e-4ce6-b6c5-d743b12bfeff`, revision e3120ac) then passed `phase07.solo.people` (F55, with D-38's engine evidence for the camp window) and failed both UIH reach rows, `asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow` and `long-text`, on F57 (`INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll no track beyond the handle: value=871 page=409 max=1280 direction=1`); 07-RENDERED-EVIDENCE records it. The creator decided D-40 (fix the test now: the reach rows scroll the Settings form with the mouse wheel; a hub layout fix to backlog Phase 999.3), recorded in 07-CONTEXT. After the repair-21 review measured the hub headless, the creator decided D-41 (F57 was a driver geometry error; 999.3's hub layout content is withdrawn and the item rescoped to the shared click geometry). Repair rounds 9 to 13 recorded their requests and fixes in 07-RENDERED-EVIDENCE and 07-31-SUMMARY only; this entry and the five review entries below bring them into the ledger. The front matter binding moves only with the clean repair-24 review (merge record at the end).
+
+### Repair round 20 request
+
+- Previous revision: 9c906756066bc7de6114506e37c17985dc68c6e0 (the Run 6 record; only `.planning/` differs from the reviewed bdaf08f). Scope: 9 paths, one lane R (the 3 code paths of `git diff --name-only 9c90675..df4b4da` without `.planning/`: src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-inspection.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; and .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/ROADMAP.md, .planning/phases/999.3-hub-settings-scrollbar-reachable/.gitkeep, 07-SCENARIOS.md, 07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md).
+- Fixes: 3d0af33 (F57, driver, D-40: `wheelForm` and the session's `wheel`/`wheelReveal`, the `PHASE5_PHYSICAL_INPUT` wheel actions, the failure geometry record and the Run 6 replay tests), 4fde106 (the replay's reach-step subtests report their wheel inputs and end state). Records: d1419d5 (D-40, backlog 999.3), df4b4da (round 9).
+- Checks at 4fde106 (07-RENDERED-EVIDENCE "Repair round 9"): the three `--check` modes PASS with values unchanged from Run 6's launch (ac08 `repositorySha256=4fb2e769f3f8…`, current-replay `sourceInputsSha256 eb90a4c85887…`, asset-bindings 423/180), so no rebind; `node --test` phase07-drivers 322/322 and phase06-drivers 164/164, and with the asset-pipeline, lan-checks and game-tests suites 555/555. No C# changed, so the strict build, Tier 1 and the verification cases were not rerun. No game window.
+- Request file: .local/temp/phase07-review/repair-20/request.json (ignored), revision df4b4daef1290d3d29b80dfcc4d46d601842f0aa.
+
+## 07-31 repair round 20 review
+
+**Status: reviewed (2026-12-04), `issues_found`; both findings are fixed and were accepted in repair-21 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed repair round 9 as `git diff 9c90675 df4b4da` over 9 paths at deep depth. It raised one critical issue (repair20R-CR-01, P1) and one warning (repair20R-WR-01, P2), disposed below.
+
+### Repair round 20, lane R (9 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-20/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-20
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04T16:27:30Z
+depth: deep
+revision: df4b4daef1290d3d29b80dfcc4d46d601842f0aa
+base_revision: 9c906756066bc7de6114506e37c17985dc68c6e0
+files_reviewed: 9
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-inspection.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/ROADMAP.md
+  - .planning/phases/999.3-hub-settings-scrollbar-reachable/.gitkeep
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 1
+  warning: 1
+  info: 0
+  total: 2
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 20, lane R: review of repair round 9 (F57, D-40)
+
+**Scope.** This review covers `git diff 9c90675 df4b4da` over the nine lane-R paths in `.local/temp/phase07-review/repair-20/request.json`. The commits are d1419d5, 3d0af33 and 4fde106, plus the record commit df4b4da.
+
+I traced these calls out of the changed code:
+- `wheelForm` (phase07-inspection.cjs) into `driver.wheel`, then into the session's `wheel` (scenarios.cjs :1397), `wheelReveal`, `geometry.layout`, `wheelLayout`/`layoutChecks`, `wheelPoint`/`shownBand`/`uncoveredClips`, the pan path through `controlClick`, and `act`. From `act` I followed the input into `ownedInput` (gameplay-checks/rendered.cjs:78), the `PHASE5_PHYSICAL_INPUT` wrapper and `windows-input.ps1`, and checked the acknowledgement test.
+- `revealFailure`/`revealGeometry` for both `click` and `wheel`, `REVEAL_FAILURE`, `writeExclusive`, and how the observed message is truncated later (scenarios.cjs :1936, :2007; game-tests/check.cjs:146).
+- `native.snapshot` and `nativeTargets`/`nativeValues`: a missing node or a missing property reads `null`.
+- The game side: `InspectionShell.Attach`/`Layout`, `Inspection.tscn`, `IdentityKit.ResourceView.Open`/`Build`/`BuildUi`, `SessionLayouts.ProjectSettings`/`Endpoint`/`SettingsFields`/`Bindings`/`Diagnostics`/`Label`/`Action`, `InspectionTheme.tres`, and `content/ui/settings-errors.json`.
+
+No game window was opened, and no tracked file was edited. The tree was clean at df4b4da at the start and at the end.
+
+## Critical Issues
+
+### repair20R-CR-01: `wheelLayout` requires a `size` for every path segment, but four of the hub's ancestors are Node2D, so the first layout read throws `INSPECTION_LAYOUT_GEOMETRY /root/Inspection` (P1)
+
+**File:** `src/godot-game/tools/asset-pipeline/scenarios.cjs:1764-1776` (`wheelLayout`), together with `layoutChecks` at :1752. The test that hides it is `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:3111-3114` (`run6Scene` ancestors).
+
+**Issue.** `wheelLayout` walks every segment of the target path from `/root/Inspection` down. For each one it calls `e.need(position && size, 'INSPECTION_LAYOUT_GEOMETRY', segment)`. The hub path `/root/Inspection/Shell/Workspace/Preview/Surface/Current/ResourcePreview/Art/LibraryScroll/…` contains four Node2D nodes:
+- `/root/Inspection`: `[node name="Inspection" type="Node2D"]` in `Inspection.tscn`, and `InspectionShell(Node2D root, …)`.
+- `…/Surface/Current`: `new Node2D { Name = "Current" }` in `InspectionShell.cs:50`.
+- `…/ResourcePreview`: `new Node2D { Name = "ResourcePreview", … }` in `IdentityKit.cs:451`.
+- `…/ResourcePreview/Art`: `new Node2D { Name = "Art", … }` in `IdentityKit.cs:597`.
+
+A Node2D has `position` and `scale` but no `size` property. `nativeValues` returns `null` for a property the inspected object lacks, so `size` is null for these segments. The loop processes the outermost segment first. The first `geometry.layout(node, over)` call in `wheelReveal` therefore throws `INSPECTION_LAYOUT_GEOMETRY /root/Inspection` before any wheel notch is sent.
+
+`revealFailure` then writes a `-reveal-geometry.json` and the step fails. Both D-40 reach rows (`scroll-overflowed-form` and `reach-last-control`) fail this way on every rendered attempt, so F57 is not fixed. The focused rerun against Run 6's report would fail both rows with a new code instead of passing.
+
+The old `controlBounds` path did not have this problem: it reads `global_position` and needs per-ancestor `position` only as a fallback.
+
+**Reproduction (window-free).** `scratchpad/r20/node2d.cjs` feeds `wheelLayout` a `layoutChecks` snapshot. In it, the four Node2D segments report only `position` and `scale`, and every Control reports a size. The output is `THROWS INSPECTION_LAYOUT_GEOMETRY /root/Inspection`. If those four segments are given a size, as `run6Scene` gives them, the same call succeeds.
+
+**Why the tests pass.** `run6Scene` gives every ancestor of the library, Node2D or not, `{position, size: [1280, 720]}` (test :3111-3114). The "real hub paths" therefore carry an invented `size`, and all 13 `WheelReveal_Run6Scene` subtests run a layout the live game can never return. 07-RENDERED-EVIDENCE ("Layout read", :791) and 07-31-SUMMARY ("The layout is read in one snapshot per action, with Control scale applied") describe a read that cannot succeed in the hub.
+
+**Fix.**
+1. Compose transforms for non-Control segments. Accept a segment with a `position` (and an optional `scale`) but no `size` as transform-only. Require `size` only for the node itself, for `over`, and for every segment whose `clip_contents` is `true`. For example:
+   ```js
+   const position=vector(read.get(segment+'#position')), size=vector(read.get(segment+'#size'));
+   e.need(position,'INSPECTION_LAYOUT_GEOMETRY',segment);
+   // … compose origin and scale as now …
+   frames.set(segment,{origin,scale,width:size ? size[0]*scale[0] : null,height:size ? size[1]*scale[1] : null});
+   // later: e.need(frames.get(node).width!==null && frames.get(over).width!==null && every clip frame sized, …)
+   ```
+2. Make `run6Scene` model `/root/Inspection`, `Current`, `ResourcePreview` and `Art` as Node2D (`position` and `scale`, no `size` or `clip_contents`), so that the replay fails on df4b4da.
+3. Model `Preview/Surface` as clipping (`InspectionShell.Attach` sets `ClipContents = true`).
+4. Correct the "Layout read" text in the records.
+
+## Warnings
+
+### repair20R-WR-01: `INSPECTION_WHEEL_TALL` compares the target with the rows shown now, not the rows the outer scrolls can show, and the replay scene's form geometry hides how close the real overflow target is to that limit (P2)
+
+**File:** `src/godot-game/tools/asset-pipeline/scenarios.cjs:1847-1853` (`wheelReveal`, the TALL test against `shownBand(layout.clips, layout.bars)` of the current layout). The scene is `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:3098` (Viewport at Frame y 0) and :3108 (`Diagnostic6` 64 px high). The record is `07-RENDERED-EVIDENCE.md:769` ("the target is taller than the shown rows"), and 07-SCENARIOS says "a target that cannot be shown".
+
+**Issue.** TALL is thrown on the first iteration in which the target is not whole and `target.height > band.bottom - band.top`. `band` is the intersection of the clips as they stand at that moment.
+
+At the start of the step the library is unscrolled. The form's LocalScroll then starts below the Settings Frame's `Selectors` row (OptionButtons with a 48 px minimum height) and its `Endpoint` Label (32 px minimum). Both sit above the Viewport in the Frame VBox (`SessionLayouts.ProjectSettings`). So the shown rows are only about 396–572 (≈176 px) or 412–572 (≈160 px). Once the Viewport and library scrolls have moved, the band is the library's 300–572 (272 px).
+
+A target whose height lies between the start band and the attainable band can be shown whole, yet it fails at once with `INSPECTION_WHEEL_TALL` and no input. This contradicts the documented meaning ("cannot be shown"). The overflow target makes this concrete:
+- `Diagnostic6` of `forms.overflow` is a 992-character WordSmart Label with 250-character unbroken tokens. At the theme's 16 px LiberationSans (`InspectionTheme.tres:177`), about 7.5 px per character, in a content column of about 1 240 px, it wraps to about 7 lines.
+- With the 18 px line height and the default 3 px line spacing, that is about 125–145 px before the Canvas zoom.
+- That leaves about 15–50 px of margin against the start band. Nothing measured it: Run 6 recorded no rects, and the scene models the label as 64 px with the Viewport at Frame y 0.
+
+`scratchpad/r20/layoutfit.cjs` reruns the replay scene with the Viewport moved down by the Selectors and Endpoint rows (88 or 104 px). A `Diagnostic6` of 170–200 px then fails `INSPECTION_WHEEL_TALL shown rows 396-572` or `412-572` with 0 actions. The same target passes with the Viewport at y 0, as the committed scene places it.
+
+So the judge rejects targets it could reveal. The only test geometry for the real overflow row is about 2× too short and starts about 90 px too high. A slightly taller wrap (font fallback for `é`/`Ā`, a narrower content column, or a larger zoom) would fail the rendered row with a misleading code.
+
+**Fix.**
+- Judge TALL against the rows that can be reached: the uncovered clip of the outermost scroll container that can still move, intersected with the client. Alternatively, raise TALL only after a stall, once the outer scrolls are at their ends. Keep the immediate failure for a target taller than the outermost clip.
+- In `run6Scene`, place the Viewport below the Selectors and Endpoint rows, and give `Diagnostic6` a multi-line height. Add a subtest for a target taller than the start band but shorter than the library view.
+
+## Checks of the remaining changes (no defect found)
+
+- **Wheel input.** The non-wheel branch of `PHASE5_PHYSICAL_INPUT` passes the action unchanged, and `windows-input.ps1` is byte-identical (`git diff --stat` over `gameplay-checks/` is empty), so the gameplay-checks and other hub inputs are unaffected.
+  - For a wheel action, the wrapper runs the script's `move`, which sets the foreground and checks it, then maps and places the cursor. It requires `action === 'move'` and `focused`. It then sends `mouse_event(0x0800, 0, 0, ±120, 0)` 1–5 times, 40 ms apart, under the same per-monitor-v2 thread context that `move` used for `SetCursorPos`.
+  - The acknowledgement keeps the pid, window, width and height from `move` and sets `action` to the wheel action, so the session's `RENDERED_INPUT_ACK` test (pid, focused, action, 1280×720) holds.
+  - `WM_MOUSEWHEEL` goes to the foreground Godot window, which takes the position from the cursor's screen coordinates.
+  - `ownedInput` holds nothing for a wheel action.
+  - The non-DPI path refuses the wheel (`INSPECTION_WHEEL_INPUT`) before `windows-input.ps1`'s ValidateSet could reject it.
+- **Which container scrolls.** The Settings "Viewport" is a `ScrollContainer` named `Viewport`, not a SubViewport, so no viewport input forwarding is involved. Under the wheel point the hit control is a Label (mouse filter Ignore), a Container (Pass) or a Button. Buttons do not take the wheel, and with the default `force_pass_scroll_events` the event climbs through `Canvas` (Stop), `Extent` and the `Settings` panel. So the order LocalScroll → Viewport → LibraryScroll holds.
+- **The wheel point and side effects.** The `Preferences` GridContainer's captions carry `ExpandFill` and the value controls do not, so column 0 takes the width and the sliders, OptionButtons and CheckButton sit at the far right. `Bindings` holds only Labels and a Button. With the library unscrolled horizontally, as each case starts from a freshly opened resource, the point 24 px inside the form's left edge lies on captions, Labels or full-width Buttons. No setting can change.
+- **Notch count, stall, oscillation and REQUIRED.** I swept the replay scene over Extent 730–1 030, a LocalScroll view of 300–1 014, content view+60 to 1 800 and Canvas scale 0.5–1, keeping the geometry consistent (`scratchpad/r20/variants.cjs`). There was no stall, no oscillation and no REQUIRED. The 20 "NOT-WHOLE" results are a float artefact of the scene's own judge at scale 0.7 (target bottom 557.6 against a clip bottom of 557.5999…). The driver's 0.5 px slack is correct there.
+- **The pan path** uses the library's own `_h_scroll` through `controlClick` with its Range (the F56 handle rule). It only runs once the target's height is whole.
+- **Coordinate composition**, Controls only: `origin += parentScale × position`, with each size scaled by the accumulated scale, is right for zero pivots. The 0.5 subtest's `over` (859, 304, 622 × 507) matches.
+- **Failure geometry.** It is written only when the message matches `REVEAL_FAILURE`, to `<run>/<case>-<step>-reveal-geometry.json` under the run directory (`.local/runs/…`), with `writeExclusive`. A write failure is reported in the message and does not replace the original error. For other `click` callers only the message changes. Downstream text is cut at 4 096 characters, and the brief excerpt at 1 200.
+- **Proof that the steps still hold.** The steps still require `scroll_vertical > 0`, the target present, and for `overflow` the selected sample. `settle` requires a transition. "Shown whole" is height-whole inside every clip minus its bars, with ≥ min(w/2, 16) px of width.
+- **Counterfactual.** I extracted 9c90675's tools and tests to `scratchpad/r20/old` and ran the new test file there. Both reach-step subtests fail with exactly `INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll no track beyond the handle: value=871 page=409 max=1280 direction=1`. My partial extraction adds unrelated catalog failures, so I did not reproduce the total of 16.
+- **Documents.**
+  - D-40 matches the implementation, apart from CR-01.
+  - ROADMAP 999.3 follows the 999.1 convention (Goal/Scope/Requirements/Plans and a phase folder). 999.2 has no folder. Its claims about `IdentityKit` (a 1280×720 minimum Surface) and `ProjectSettings` (`Size = _root.Size`) are accurate.
+  - 07-SCENARIOS and 04-SCENARIOS are consistent: the 04 procedure is unchanged ("physical keyboard or mouse").
+  - The 07-31-SUMMARY and 07-RENDERED-EVIDENCE limits honestly state that the form geometry is assumed. The "Layout read" claim is wrong only as CR-01 shows.
+- **Bindings.** The three `--check` modes pass with the values unchanged from Run 6's launch, so not rebinding was correct.
+
+## Checks actually run (at df4b4da, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 322/322 pass.
+- `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs`: 164/164 pass.
+- `ac08-bindings.cjs --check`: `PASS ac08-bindings df4b4daef129 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`.
+- `current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`.
+- `asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- Scratch scripts in `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r20\`:
+  - `node2d.cjs`: CR-01.
+  - `variants.cjs` and `debug1.cjs`: the geometry sweep.
+  - `layoutfit.cjs`: WR-01.
+  - `old/`: the 9c90675 counterfactual.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build and no Tier 1 run. No C# changed.
+- The Godot 4.7.2 wheel routing (innermost ScrollContainer first, then passing outward when it is at its end) and `WM_MOUSEWHEEL` handling are taken from engine knowledge, not from a rendered observation. The wheel path has no rendered evidence.
+- The Diagnostic6 height in WR-01 is an estimate from font metrics. The real Canvas zoom depends on `Endpoint`'s `available` at projection time, which I could not determine without a run.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-04T16:27:30Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+### Repair round 20 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 1, warning 1, info 0, total 2, necessity 0, matching its `repair20R-CR-01` and `repair20R-WR-01` headings. The body above is verbatim.
+- Reviewed revision df4b4daef1290d3d29b80dfcc4d46d601842f0aa, base 9c906756066bc7de6114506e37c17985dc68c6e0, 9 files.
+- Both findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 10. A fresh round (repair-21) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair20R-CR-01 | P1 | Fixed | src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 8a51a8b | `wheelLayout` composes each path segment as a CanvasItem transform (`layoutFrame`); only the node, `over`, the `clip_contents` segments and the shown bars need a size, and Node2D segments compose by transform only. Unmodelled properties fail closed (`INSPECTION_LAYOUT_TRANSFORM`, `INSPECTION_LAYOUT_HIDDEN`, `INSPECTION_LAYOUT_ROTATION`). `WheelLayout_Node2DAncestors_ComposeTheirTransform` (3 subtests) accepts the hub path measured headless (Diagnostic6 at (868.511, 2 392.978), 1 026.844 × 137.644, to 0.001 px), composes a scaled and rotated Node2D chain, and fails nine changes with their own codes. The `run6Scene` replay is rebuilt from the measured hub (the four Node2D ancestors, the 0.8444 Canvas zoom, the Viewport's hidden bars). Against df4b4da's driver: 21 failures, each at the first layout read with `INSPECTION_LAYOUT_GEOMETRY /root/Inspection` or on the missing `reachableRows` | repair-21 |
+| repair20R-WR-01 | P2 | Fixed | src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 8a51a8b | `reachableRows` gives the most rows the clips can ever show together, and `INSPECTION_WHEEL_TALL` fires only for a target taller than that (message: height, reachable rows, rows shown now); the pan path requires the pan container's horizontal bar to be shown. `WheelReveal_TallTarget_JudgedAgainstTheReachableRows` (6 subtests): 163 px shown and 274 px reachable at the start; a 170, 190 or 200 px last diagnostic passes with wheel notches only; 290 px fails with `INSPECTION_WHEEL_TALL … height 290 reachable rows 274 shown rows 413-576` before any input. With df4b4da's TALL judgment the 170 to 200 px subtests fail | repair-21 |
+
+Notes on the dispositions:
+
+- **Measured geometry.** The replay numbers come from a headless probe of the real compiled hub at 1 280 × 720 (no window), kept until phase end in `.local/temp/phase07-review/repair-21/headless/` (07-RENDERED-EVIDENCE "Repair round 10", "The hub geometry, measured headless"). The probe showed that the Settings Viewport shows no scrollbar in the reach rows' Fit-to-window state, which led to D-41 in repair round 11.
+- **Bindings.** No hashed input moved; at 8a51a8b the three `--check` modes pass with values unchanged.
+
+### Repair round 21 request
+
+- Previous revision: df4b4daef1290d3d29b80dfcc4d46d601842f0aa (repair-20). Scope: 6 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-inspection.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md, 07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md), with the headless probe in `.local/temp/phase07-review/repair-21/headless/` as required reading.
+- Fix: 8a51a8b; record bd4efa8.
+- Checks at 8a51a8b (07-RENDERED-EVIDENCE "Repair round 10"): the three `--check` modes PASS with values unchanged (no rebind); `node --test` phase07-drivers 333/333, phase06-drivers 164/164, and the asset-pipeline, lan-checks and game-tests suites 69/69. No C# changed, so the strict build, Tier 1 and the verification cases were not rerun. The probe's `dotnet build` is the hub case's Debug build into ignored output; no game window.
+- Awaiting adjudication (lane R): repair20R-CR-01, repair20R-WR-01.
+- Request file: .local/temp/phase07-review/repair-21/request.json (ignored), revision bd4efa8235c5b42e91d9d7f1e91152090d2cf410.
+
+## 07-31 repair round 21 review
+
+**Status: reviewed (2026-12-04), `issues_found`; the warning is fixed and the info is tracked as backlog 999.3, both accepted in repair-22 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-20 fixes as `git diff df4b4da bd4efa8` over 6 paths at deep depth, with the headless probe. It resolved both (repair20R-CR-01, repair20R-WR-01), confirmed that F57 was a driver geometry error, and raised one warning (repair21R-WR-01, P3) and one info (repair21R-IN-01, P3), disposed below.
+
+### Repair round 21, lane R (6 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-21/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-21
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04T17:04:24Z
+depth: deep
+revision: bd4efa8235c5b42e91d9d7f1e91152090d2cf410
+base_revision: df4b4daef1290d3d29b80dfcc4d46d601842f0aa
+files_reviewed: 6
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-inspection.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 1
+  info: 1
+  total: 2
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 21, lane R: review of repair round 10 (repair20R-CR-01, repair20R-WR-01)
+
+**Scope.** This review covers `git diff df4b4da bd4efa8` over the six lane-R paths: commits 8a51a8b (fix) and bd4efa8 (records). It also checks the headless probe in `.local/temp/phase07-review/repair-21/headless/` (`probe.gd`, `run-probe.cjs`, `rerun.cjs`, `show.cjs`, the command records, `geometry-probe.json` and `geometry-probe.txt`).
+
+I traced these calls out of the changed code:
+- `wheelReveal` into `geometry.layout`, then `native.snapshot(layoutChecks)`, `nativeTargets`/`nativeValues`, the Variant decoder (`native-observer.cjs` `decode`), `wheelLayout`/`layoutFrame`/`layoutRect`, `shownBand`, `reachableRows`/`uncoveredClips`, `wheelPoint`, and the pan path through `controlClick`/`clickPoint`/`controlBounds`.
+- `revealFailure`/`revealGeometry`, and every caller of `controlBounds`.
+- The game side: `SessionLayouts.ProjectSettings`/`Endpoint`/`Selector`/`SettingsFields`, `InspectionShell`, `IdentityKit`, and `CharacterPreview`'s scaled `Art`.
+
+No game window was opened, and no tracked file was edited. The tree was clean at bd4efa8 at the start and at the end.
+
+## Adjudication of the repair-20 findings
+
+- **repair20R-CR-01: resolved.**
+  - `layoutFrame` composes every segment from `position`, `rotation` and `scale`. `size` is required only by `layoutRect`, which runs only for the node, `over`, the `clip_contents` segments and the shown bars.
+  - I decoded all 73 saved `inspect_objects` packets of Run 6 (`scratchpad/r21/props.cjs`, `counts.cjs`). The real Node2D sends `position`, `scale`, `rotation` = 0, `skew` = 0, `clip_children` = 0, `top_level` = false and `visible` = true. It sends no `size`, `clip_contents`, pivot or `offset_transform_enabled`.
+  - Every Control class on the path (Control, Label, Button, OptionButton, LineEdit, ScrollContainer) sends `pivot_offset` (0, 0), `pivot_offset_ratio` (0, 0), `offset_transform_enabled` = false, `clip_children` = 0 and `top_level` = false. Each of these is sent exactly once, so `nativeValues` never returns a false null.
+  - No node sends `global_position`.
+  - So on the real hub path, `INSPECTION_LAYOUT_TRANSFORM`, `HIDDEN` and `ROTATION` cannot fire falsely. The only scaled segment is the Canvas (0.8444), and its pivots are zero.
+  - Counterfactual (`scratchpad/r21/old`, df4b4da's tools with the new test file): 21 failures, matching the record.
+- **repair20R-WR-01: resolved.**
+  - `reachableRows` bounds a clip that an outer shown vertical bar can move only by its own height. It bounds the others by the band they leave together with the client. On the measured hub this gives 274, and the shown band at the start is 412.756–576 (163.2 px).
+  - The measured `Diagnostic6` is 137.6 px drawn. That is below even the start band, so the review's concrete scenario (a 170–200 px wrap) does not occur in the measured hub. The new rule is still correct, and the 170/190/200 px subtests prove it.
+
+## Warnings
+
+### repair21R-WR-01: The disproven F57 premise is still stated as fact in the D-40 code comment this round edited, and the Run 6 F57 row has no correction marker (P3)
+
+**File:**
+- `src/godot-game/tools/asset-pipeline/scenarios.cjs:1731-1733`;
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:727` (Run 6 F57 row) and :696.
+
+**Issue.** Repair round 10 measured that the Settings Viewport has no scrollbar in the reach rows' state, and the round-10 section says so (:973-979). The comment block that the round edited still opens with the old reading as fact:
+
+> At the library scroll's end the Settings Viewport's vertical bar lies under the library's own bar (or past the surface the library scrolls), so no click can page it
+
+Three lines later the same comment says that the Viewport "shows no scrollbar".
+
+The Run 6 F57 row also still says the following, with no *Correction* pointer:
+- "The repair-16 fix then refused to click the Settings Viewport's vertical bar"
+- "Run 6 settles it: no click through the library can page the Viewport vertically"
+- "a mouse cannot reach the Viewport's vertical bar in the hub as built"
+
+Repair round 10 did add such a pointer to the round-9 "Layout read" text. The step's target was in fact `LocalScroll/_v_scroll` (9c90675 `pageForm`), not the Viewport's bar.
+
+**Failure scenario.** A reader who starts from the F57 row (which D-40 and ROADMAP 999.3 cite as their evidence) or from the wheel driver's header comment is told a mechanism that the measurement disproves. ROADMAP 999.3 (a hub layout change in game code) can then be promoted on that evidence without the reader reaching the round-10 section.
+
+**Fix.**
+1. Rewrite the first sentence of the scenarios.cjs comment to the measured cause. For example: "The former track click on the form's LocalScroll bar was placed by `controlBounds` without the Canvas zoom (x 1 216–1 248 instead of the drawn 1 024–1 051) and stopped at the library's horizontal end (Run 6 F57)".
+2. Append to the Run 6 F57 row (and :696) a *Correction (repair round 10)* line pointing to "A measured finding for the creator about F57 and backlog 999.3".
+3. Leave D-40 and 999.3 to the creator, as the record already asks. See verdict (a).
+
+## Info
+
+### repair21R-IN-01: `controlBounds` still ignores every ancestor scale and rotation (the Canvas zoom included); no live rendered click is affected today (P3)
+
+**File:** `src/godot-game/tools/asset-pipeline/scenarios.cjs:1271-1285`.
+
+**Issue.** `controlBounds` returns `global_position` when sent, and the debugger never sends it. Otherwise it returns the sum of the ancestors' `position` with the node's unscaled `size`. Every caller inherits this:
+- `controlClick`/`clickPoint`, which serves every `driver.click` in phase06-inspection.cjs and phase07-inspection.cjs;
+- `revealNested`;
+- `clippingRects`;
+- `ancestorBars`;
+- `revealGeometry`;
+- `wheelReveal`'s pan click.
+
+**Affected today.** I checked the current click targets:
+- Phase 7: Category, Search, Resources, State, Details and `LibraryScroll/_h_scroll`.
+- Phase 6: Character/Controls/Slots/*, `characterScroll/_v_scroll`, ResourcePreview/Controls/Step, Inventory/Scroll/_v_scroll, Toolbar/Recheck and Details.
+
+None of them lies under a non-unit-scale ancestor:
+- The probe measured scale 1 on `/root/Inspection`, `Current`, `ResourcePreview` and `Art`.
+- `CharacterPreview` zooms its `Art`, which is a sibling of `Controls`.
+
+The only live effect is that `revealGeometry` writes unscaled rects for wheel targets under the Canvas. That record is documented as such, and `wheelFailure`'s message carries the correct rects.
+
+**Latent failure.** Any future `driver.click` or `scroll` reveal of a node under `Settings/Frame/Viewport/Extent/Canvas`, a zoomed `Art`, or the `WorldPreview` content would be misplaced by the zoom, silently. That is exactly how F57 arose.
+
+**Fix (suggested).** Build `controlBounds` on `layoutChecks`/`layoutFrame`/`layoutRect`. At least fail closed (`HUB_SMOKE_CONTROL_GEOMETRY`) when any ancestor's `scale` or `rotation` is not the identity.
+
+## Verdicts requested by the round
+
+**Measured geometry: real.**
+- `probe.gd` loads the real compiled hub. The command records show `dotnet build` of KingdomZombies.csproj, import, then `--headless --script res://probe.gd --resolution 1280x720`, all with exit 0 on the pinned Godot 4.7.2.
+- It opens UI-27 (`forms.overflow`, surface `diagnostics`) and UI-25 (`forms.long-text`, surface `settings`) with category UI, the search text, the matching resource row and the State option. These are the recipe's resources and samples (`surfaceResources`, `settings-errors.json`). Neither sample is first on its surface, so the recipe's `leaveFirst` step does not apply to them.
+- It drives these by setting values and emitting signals, not by input. The resulting Settings panel is rebuilt either way, so the state is the same.
+- `listed()` filters `get_property_list()` by `PROPERTY_USAGE_EDITOR | PROPERTY_USAGE_CATEGORY`, as `SceneDebuggerObject` does. Run 6's real packets confirm the same property sets (see the repair20R-CR-01 adjudication).
+- Every figure `run6Scene` cites matches `geometry-probe.json`:
+  - Viewport at Frame y 96, (855, 406), 1 248 × 608, both bars hidden (Range 0–608, page 608);
+  - Canvas meta zoom 0.844444;
+  - Diagnostic6 1 216 × 163, 7 lines, drawn 137.644;
+  - shown band 412.756–576 (163 px) and 274 px reachable;
+  - LocalScroll +88 per notch to 1 972 (overflow) and 1 138 (long-text), then the library +34.25 (truncated: 34, 68, 102, 137, …) to 446.
+- The new subtest asserts the probe's client rects to 0.001 px.
+- I recomputed the whole condition from the probe trace. Diagnostic6 is first whole at notch 32 (library 308, top 419.7, bottom 557.4 within 302–576). Return is first whole at notch 26 (library 445, bottom 562.244 against the LocalScroll clip bottom 562.245).
+
+**`wheelLayout` composition: correct.**
+- Origin = parent origin + parent basis · position.
+- Basis = parent basis · [cos·sx, −sin·sy; sin·sx, cos·sy], which is Godot's `Transform2D(rotation, scale)` with zero skew.
+- A pivot is ignored only under identity rotation and scale, where it cancels.
+- `size` is required only where a rect is needed.
+- None of the fail-closed codes can fire on the real path (see the repair20R-CR-01 adjudication).
+- Negative scale fails `ROTATION`, which is correct: fail closed.
+
+**`reachableRows` and the TALL rule.**
+- The rule is correct and errs only toward over-estimating, so it never raises a false TALL.
+- It ignores the outer scroll's range. A target that the range cannot bring into view fails `STALLED` or `OSCILLATION` instead of `TALL`. My sweep (`scratchpad/r21/midform.cjs`) shows this:
+  - long-text at a synthetic zoom ≥ 0.9 gives STALLED;
+  - a 270 px drawn target, whose 3.8 px window is finer than a 34.25 px notch, gives OSCILLATION;
+  - the mid-form `Preferences` (246.6 px drawn) gives OSCILLATION after 3 reversals, as the limits state.
+- This is harmless for both real targets: 137.6 px and 40.5 px, both under even the 163 px start band, at the form's end.
+- At the real zoom, Return's bottom at the library end is 561.2, against the 576 limit.
+- Both pass from nine start offsets (LocalScroll 0, 500 or 1 972 × library 0, 200 or 446). Overflow also passes for drawn heights up to 236 px, and for zooms 0.5–1.0.
+
+**Wheel step reality.**
+- I found no reason for a real `WM_MOUSEWHEEL` to route differently from `root.push_input`. The Window's OS input path ends in the same `Viewport::push_input`, which runs `_input` and then GUI dispatch, as the probe exercised.
+- The driver's `move` makes the Godot window foreground and checks it before the notches. The single window then receives the wheel at the cursor's client point, with factor 1 per 120-unit notch, the same as the probe's factor 1.
+- `ScrollContainer` scrolls page / 8 · factor and passes the notch only when nothing moved. The hidden-bar Viewport tries its horizontal bar, which has no range, and passes the notch on.
+- Under x = 892 (content x ≈ 28), only captions, Labels and full-width Buttons pass, and they forward the wheel (`force_pass_scroll_events`). The probe's 80-notch sweep at that column moved something on every notch until both scrolls ended. The sliders sit at content x 992+ (client 1 706+).
+- Tooltip popups are mouse-passthrough.
+- The notch counts are safe. REQUIRED counts actions, not notches: the replay needs 8 actions (32 notches) and 6 actions (26 notches) against 40. Even one notch per action would stay under 40.
+
+**F57 reinterpretation: confirmed, within the measured model.**
+- The former step was `driver.click(LocalScroll/_v_scroll, {scrollPage: 1, scroll: [Viewport, LibraryScroll]})` (9c90675).
+- At the library end (871), the probe puts that bar at client x 1 895.356 − 871 = 1 024.4, 27.0 wide, inside the library view (839–1 248) and clear of the library bar (1 248–1 256). `controlBounds`' sum gives 1 216, 32 wide.
+- I replayed the old step on the committed scene (`scratchpad/r21/f57.cjs`):
+  - With the live, unscaled `controlBounds`, it reproduces Run 6's three `_h_scroll` clicks (1 230/1 230/1 240, 580), as six matching acks in Run 6's `input-acks.ndjson`, and the exact `INSPECTION_SCROLL_END … value=871 …`.
+  - With the drawn (zoomed) rects, the same old step pages the form bar at (1 090, 543).
+- F57 was a driver geometry error. The Viewport has no bar at all in the fit view.
+
+**(a) Backlog Phase 999.3 rests on a false premise.**
+- Its scope ("the `Viewport` … must show its own vertical scrollbar where a mouse can click it … no longer lies under the library scroll's own vertical bar, nor past the surface") assumes the Viewport bar exists and is unreachable. In the reach rows' Fit-to-window state, that bar is hidden: the Extent is 1 080.9 × 608 in a 1 248 × 608 Viewport. The step that failed never targeted it.
+- Inference from `SessionLayouts.Endpoint` (not measured): the Viewport scrolls only in the "1:1 pan" view. Its vertical bar would then sit at Viewport x 1 216, client 2 071 − ox, so 1 200–1 232 at the library end, inside the library's view.
+- 999.3 should be withdrawn or rescoped by the creator. Its stated evidence (Run 6 F57) shows no hub defect.
+
+**(b) Yes, `controlBounds` still ignores Canvas zoom, and every other ancestor scale or rotation, in all its callers:**
+- `controlClick`/`clickPoint`;
+- `revealNested`;
+- `clippingRects`;
+- `ancestorBars`;
+- `revealGeometry`;
+- the wheel pan click.
+
+No current rendered step clicks a node under a scaled ancestor, so no live step is wrong today. The only affected output is the documented unscaled failure record. The latent risk is repair21R-IN-01.
+
+**Records.**
+- 07-RENDERED-EVIDENCE rounds 9 and 10, 07-SCENARIOS and 07-31-SUMMARY are consistent with the code and the probe:
+  - the measured numbers;
+  - 8 and 6 actions;
+  - wheel points (892, 494), (892, 443) and (892, 439);
+  - 13, 3 and 6 subtests;
+  - 333/164/69 passing;
+  - the 21-failure counterfactual;
+  - the stated limits (headless only, OSCILLATION for mid-form tall targets, estimated time per action).
+- The exception is repair21R-WR-01. One soft spot: "opened … as the recipes do" means through signals, not physical input. The record does state that the wheel events were pushed rather than sent.
+
+**Bindings: leaving them unchanged was correct.** All three checks pass with the repair-20 values. The repository hash is unchanged (`4fb2e769f3f8…`), because the bindings do not cover these driver files.
+
+## Checks actually run (at bd4efa8, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 333/333 pass. The diagnostics show 8 actions/32 notches (overflow) and 6/26 (long-text).
+- `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs`: 164/164 pass.
+- `node --test` on export-guards, prerequisites, shared-files, lan-checks foreground and inherited, and game-tests catalog and runner: 69/69 pass.
+- `ac08-bindings.cjs --check`: `PASS ac08-bindings bd4efa8235c5 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`.
+- `current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`.
+- `asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- Scratch scripts in `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r21\`:
+  - `props.cjs`/`counts.cjs`: the property sets and multiplicities in Run 6's packets;
+  - `f57.cjs`: the old step, summed versus drawn geometry;
+  - `midform.cjs`: the zoom, height, start-offset and mid-form sweep;
+  - `old/`: df4b4da's tools with the new tests, 21 failures.
+
+## Evidence limits
+
+- No rendered, LAN or headless game run of my own, no strict build and no Tier 1 run. No C# changed.
+- The geometry rests on the executor's headless probe, cross-checked against Run 6's saved packets and acks. The OS wheel path (`mouse_event`, then `WM_MOUSEWHEEL`, then DisplayServerWindows) and the time per wheel action remain unproven until the focused rendered rerun.
+- The 1:1-pan bar position in verdict (a) is inferred from source, not measured.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-04T17:04:24Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+### Repair round 21 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 1, total 2, necessity 0, matching its `repair21R-WR-01` and `repair21R-IN-01` headings. The body above is verbatim.
+- Reviewed revision bd4efa8235c5b42e91d9d7f1e91152090d2cf410, base df4b4daef1290d3d29b80dfcc4d46d601842f0aa, 6 files.
+- Adjudication copied into the repair round 20 table: repair20R-CR-01 and repair20R-WR-01 read "Accepted in round" repair-21.
+- The creator decided D-41 on the reviewer's confirmation (07-CONTEXT): the hub layout content of backlog Phase 999.3 is withdrawn, and 999.3 is rescoped to the shared click helper's `controlBounds`. Both findings are disposed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 11. A fresh round (repair-22) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair21R-WR-01 | P3 | Fixed | src/godot-game/tools/asset-pipeline/scenarios.cjs (comment only), .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-SCENARIOS.md, 07-31-SUMMARY.md, 07-CONTEXT.md | 418caf4, 4416809 | none (comment and records). The D-40 comment above `WHEEL_NOTCHES_MAX` states the measured cause; *Correction* lines under the Run 6 header, in the F57 row and on the round-9 backlog sentence; a D-40 note; 07-SCENARIOS "Why not the scrollbar" | repair-22 (resolved as asked; the new cause text named the wrong mechanism, raised as repair22R-WR-01) |
+| repair21R-IN-01 | P3 | Deferred (backlog 999.3, D-41), latent | src/godot-game/tools/asset-pipeline/scenarios.cjs (`controlBounds` and its callers); .planning/ROADMAP.md, .planning/phases/999.3-scale-aware-control-bounds/.gitkeep | 4416809 | none (no code change). 999.3 "Make the shared click helper's controlBounds account for ancestor scale, rotation and Canvas zoom" lists the callers and is marked latent: no current click target lies under a scaled ancestor | repair-22 (resolved as a backlog item; the sibling `requireColumn` raised as repair22R-IN-01) |
+
+Notes on the dispositions:
+
+- **Folder rename.** The backlog folder carries the item's short slug, as 999.1 does, so 4416809 renamed `999.3-hub-settings-scrollbar-reachable` to `999.3-scale-aware-control-bounds` with the title.
+- **Bindings.** The comment moved no hashed input; at 418caf4 the three `--check` modes pass with values unchanged.
+
+### Repair round 22 request
+
+- Previous revision: bd4efa8235c5b42e91d9d7f1e91152090d2cf410 (repair-21). Scope: 7 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs; .planning/ROADMAP.md, .planning/phases/999.3-scale-aware-control-bounds/.gitkeep, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, 07-SCENARIOS.md, 07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md).
+- Records and comment: 4416809 (D-41, 999.3 rescoped, folder renamed), 418caf4 (repair21R-WR-01); record 07293fc.
+- Checks at 418caf4 (07-RENDERED-EVIDENCE "Repair round 11"): the three `--check` modes PASS with values unchanged (no rebind); `node --test` phase07-drivers 333/333, phase06-drivers 164/164, and the asset-pipeline, lan-checks and game-tests suites 69/69. No C# changed. No game window.
+- Awaiting adjudication (lane R): repair21R-WR-01, repair21R-IN-01.
+- Request file: .local/temp/phase07-review/repair-22/request.json (ignored), revision 07293fc60e535248d0a4b8dbf66930347f206432.
+
+## 07-31 repair round 22 review
+
+**Status: reviewed (2026-12-04), `issues_found`; both findings are disposed and were accepted in repair-23 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-21 dispositions as `git diff -M bd4efa8 07293fc` over 7 paths at deep depth, and re-ran repair-21's F57 replay with every geometry read logged. It resolved both (repair21R-WR-01, repair21R-IN-01) and raised one warning (repair22R-WR-01, P3) and one info (repair22R-IN-01, P3), disposed below.
+
+### Repair round 22, lane R (7 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-22/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-22
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04T17:28:29Z
+depth: deep
+revision: 07293fc60e535248d0a4b8dbf66930347f206432
+base_revision: bd4efa8235c5b42e91d9d7f1e91152090d2cf410
+files_reviewed: 7
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - .planning/ROADMAP.md
+  - .planning/phases/999.3-scale-aware-control-bounds/.gitkeep
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 1
+  info: 1
+  total: 2
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 22, lane R: review of repair round 11 (D-41, repair21R-WR-01)
+
+**Scope.** This review covers `git diff -M bd4efa8 07293fc` over the seven lane-R paths: commits 4416809 (D-41, ROADMAP 999.3, folder rename), 418caf4 (comment and corrections) and 07293fc (records).
+
+I checked:
+- the claims against repair-21 `R.md`, `geometry-probe.txt` and `probe.gd`;
+- every mention of the old premise in `.planning`, `docs`, `specs` and `src`, including `STATE.md`. I searched for "covers the Viewport", "under the library", "999.3", "hub-settings-scrollbar", "hub layout", "Viewport's vertical bar", "covered" and "no click through the library";
+- the 999.x backlog convention, and whether anything still links to the old folder;
+- every caller of `controlBounds`.
+
+I also re-ran repair-21's F57 replay (`scratchpad/r21/f57.cjs`) with logging added (`scratchpad/r22/f57log.cjs`, `f57log2.cjs`). The logging records every `controlBounds` and `scrollRange` read.
+
+No game window was opened, and no tracked file was edited. The tree was clean at 07293fc at the start and at the end.
+
+## Adjudication of the repair-21 findings
+
+- **repair21R-WR-01: resolved as asked, but the new cause text is itself inaccurate (see repair22R-WR-01).**
+  - These now carry the correction or a pointer:
+    - the `scenarios.cjs` comment;
+    - the Run 6 header (:698) and the F57 row (:729);
+    - the round-9 sentence (:737) and the round-10 creator finding (:981);
+    - 07-SCENARIOS :173;
+    - 07-31-SUMMARY :528 and :533.
+  - D-40 carries a note. Nothing else in the tree still states the covered-bar premise as current fact.
+  - The remaining old statements are historical and dated, and none of them asserts the hub defect: Run 5 F56 :613, :627 and :641; the round-9 replay scene :809; 07-REVIEW repair16R-WR-01; and 07-31-SUMMARY :470.
+  - `STATE.md` never named 999.2 or 999.3, so nothing there is stale.
+- **repair21R-IN-01: tracked by 999.3; resolved as a backlog item.**
+  - The scope is correct and marked latent. It lists the callers and the fail-closed fallback. `HUB_SMOKE_CONTROL_GEOMETRY` exists at `scenarios.cjs:1281`.
+  - The callers I found at 07293fc are: the `geometry` object (:1298), `ancestorBars` (:1312), `clippingRects` (:1326), `controlClick` (:1483), `revealNested` (:1566, :1580, :1593), `revealGeometry` (:1719) and the wheel pan click (:1939). All of them are covered.
+  - One sibling implementation is missing from the scope. See repair22R-IN-01.
+
+## Warnings
+
+### repair22R-WR-01: The corrected F57 cause names the wrong mechanism and calls a true statement false ("not the Viewport's bar") (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:729` (correction in the F57 row), :698 and :1016;
+- `.planning/ROADMAP.md:748` (999.3 Evidence);
+- `.planning/phases/07-camp-economy-and-development/07-CONTEXT.md:119` (D-40 note);
+- `.planning/phases/07-camp-economy-and-development/07-SCENARIOS.md:173`;
+- `src/godot-game/tools/asset-pipeline/scenarios.cjs:1733-1735`;
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:528`.
+
+**Issue.** All of these give the same chain: `controlBounds` placed the form's `LocalScroll` bar at x 1 216–1 248 instead of the drawn 1 024–1 051, "so no click could land on it, and the reveal paged the library to its end" (or "so it missed the form bar", or "so the library paged to its end").
+
+The F57 row also says that "the step's target was the form's `LocalScroll/_v_scroll` … not the Viewport's bar", and that "both layouts above are disproven". Neither the code nor the records support this:
+
+1. **The x offset cannot cause the paging.** At the library end, 1 216–1 248 lies inside the library's view (839–1 256) and clear of the library bar (1 248–1 256). The records say the same of the drawn rect.
+2. **What the replay shows.** I logged every read in repair-21's replay of the old step: 9c90675 `revealNested(LocalScroll/_v_scroll, [Viewport, LibraryScroll], edge 1)`, live unscaled geometry.
+   - The form bar passes the Viewport's horizontal check.
+   - The vertical check then sees the unscaled bar's bottom band (414 + 704 = 1 118) below the Viewport's clip (1 014). The drawn bottom is 1 007.2, inside it.
+   - So it pages the Viewport vertically. `page('_v_scroll')` calls `revealNested(Viewport/_v_scroll, [LibraryScroll])`.
+   - Every later read is `Frame/Viewport/_v_scroll` → `LibraryScroll` → `range LibraryScroll/_h_scroll`, repeated, until `INSPECTION_SCROLL_END … value=871`.
+   - `scrollRange` is never read for the form bar or for any Viewport bar.
+   - The Viewport's bar is hidden and not laid out. It sits at Viewport x 1 248, outside the Viewport's own clip, so no library offset shows it.
+3. **The original statement was true.** "The repair-16 fix then refused to click the Settings Viewport's vertical bar … the reveal therefore asked for one more page right" describes exactly what the driver did. Run 5's F56 message in the same file (:613) also names the bar being revealed: `INSPECTION_SCROLL_REQUIRED …/Settings/Frame/Viewport/_v_scroll`.
+   - What the measurement disproved is the inference drawn from it: that the hub shows an unreachable Viewport bar.
+   - Repair-21 R.md's verdict carries the same error ("the step's target was in fact `LocalScroll/_v_scroll` … not the Viewport's bar"), and this round copied it.
+
+**Failure scenario.** Someone working on backlog 999.3, or checking F57, follows the record's stated mechanism and tests only the x placement of the form bar. The hub would then still page the library to its end, because the trigger is the unscaled height, which forces a Viewport page. The second latent defect also goes unrecorded: `revealNested` pages a container through a bar it never checks is shown. `ancestorBars` checks `visible`; the `page` path at :1570-1575 does not. A target that overruns a non-scrollable container's clip therefore pages the outer scrolls to their end and reports a misleading `INSPECTION_SCROLL_END` on an outer bar. The correction also marks a true record line as disproven, so the record now contradicts its own Run 5 row.
+
+**Fix.**
+1. Replace the cause text in the places listed above with the traced mechanism. For example, F57 row: "*Correction:* the hub shows no Viewport bar in this state. Without the Canvas zoom, `controlBounds` made the form bar 704 px tall (drawn 594.5), so its bottom band seemed to overrun the Viewport's clip. The reveal then tried to page the Viewport through its hidden `_v_scroll`, which lies outside the Viewport's own clip, and paged the library to its end looking for it. F57 was a driver geometry error." Drop "not the Viewport's bar" and "both layouts above are disproven". The `scenarios.cjs` comment can say "…made the form bar's bottom seem to overrun the Viewport, so the reveal sought the Viewport's hidden vertical bar and stopped at the library's horizontal end".
+2. Optionally add to 999.3: `revealNested`'s `page` should fail closed (for example `INSPECTION_SCROLL_HIDDEN <inner>/<bar>`) when the inner container's bar is not `visible`, as `ancestorBars` already reads it.
+3. Correct the same sentence in the repair-21 verdict trail through the next record entry, not by editing R.md.
+
+## Info
+
+### repair22R-IN-01: The 999.3 scope misses the duplicate summed-position geometry in `phase06-inspection.cjs` `requireColumn` (P3)
+
+**File:**
+- `src/godot-game/tests/scenarios/phase06-inspection.cjs:160-190`;
+- `.planning/ROADMAP.md:748`.
+
+**Issue.** `requireColumn` computes origins by summing `position` along the path. Its comment says it does this "as the click driver's `controlBounds` measures it". It applies no ancestor scale, and its `bodies` option sums through `…/Art`. ROADMAP 999.3 lists only `controlBounds`' callers in `scenarios.cjs`.
+
+Today the only `bodies` caller is `heldout.H17` `explicit-death` with `{bodies: [corpse]}`. That corpse is under `ResourcePreview/Art`, which the repair-21 probe measured at scale 1, so nothing is live.
+
+**Latent failure.** After 999.3 makes `controlBounds` scale-aware, any column check with bodies under a zoomed `Art` would still compute the art boundary from unscaled sums. `CharacterPreview.Project` sets `art.Scale` to the zoom at `CharacterPreview.cs:897`. The column fault would then be silently wrong, while the click driver it claims to mirror would be right.
+
+**Fix.** Add `phase06-inspection.cjs` `requireColumn` to 999.3's scope. Either reuse the scale-aware read there, or fail closed on a non-identity ancestor scale.
+
+## Verdicts requested by the round
+
+- **Claims against repair-21 R.md and the probe.** These match:
+  - the numbers: x 1 216–1 248 summed vs 1 024.4–1 051.4 drawn, zoom 0.8444, and the Viewport's bars hidden with Range 0–608 page 608;
+  - "the Viewport cannot move", and the LocalScroll then the library;
+  - the 999.3 caller list;
+  - the latency claim and the "only live effect".
+
+  The exception is the causal chain in repair22R-WR-01.
+- **Disproven premise still stated as fact.** No current statement asserts that the hub has a covered or unreachable Viewport bar. The remaining old wording is dated history. The new problem is the inverse: the correction marks a true line as false (repair22R-WR-01).
+- **999.x convention.**
+  - The entry keeps the `### Phase 999.3: … (BACKLOG)` heading, the `[Captured for future planning]` goal, `Requirements: TBD`, `Plans: 0 plans` and the promote line, as 999.1 and 999.2 do.
+  - The folder holds only `.gitkeep`, as 999.1 does, and git records it as a 100% rename.
+  - The only text that still mentions `999.3-hub-settings-scrollbar-reachable` is the dated round-9 commit row (:741) and the round-11 rename row (:1013). Both are history, not links.
+  - `STATE.md` lists 999.1 only, as before; 999.2 was never listed either.
+- **IN-01 tracked by 999.3: yes**, apart from repair22R-IN-01.
+- **Bindings unchanged: correct.** Only a comment changed in `scenarios.cjs`, and the three hashes are identical to repair-21's.
+
+## Checks actually run (at 07293fc, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 333/333 pass.
+- `ac08-bindings.cjs --check`: `PASS ac08-bindings 07293fc60e53 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8a7bf…`
+- `current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887f54e…`
+- `asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`
+- The F57 replay with read logging is in `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r22\f57log2.cjs`. With the live geometry it ends with the Run 6 message after the three Run 6 clicks, and the failing reveal is `Viewport/_v_scroll`. With the drawn geometry it pages the form bar at (1 090, 543).
+
+## Evidence limits
+
+- No rendered, LAN or headless game run of my own, and no Tier 1 or strict build. No C# changed.
+- The mechanism in repair22R-WR-01 comes from the window-free replay scene, which repair-21 rebuilt on the probe's measurements. That replay reproduces Run 6's clicks and message exactly. The position of the Viewport's hidden bar (Viewport x 1 248, client 2 103 − ox) is the probe's measurement.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-04T17:28:29Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+### Repair round 22 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 1, total 2, necessity 0, matching its `repair22R-WR-01` and `repair22R-IN-01` headings. The body above is verbatim.
+- Reviewed revision 07293fc60e535248d0a4b8dbf66930347f206432, base bd4efa8235c5b42e91d9d7f1e91152090d2cf410, 7 files.
+- Adjudication copied into the repair round 21 table: repair21R-WR-01 and repair21R-IN-01 read "Accepted in round" repair-22.
+- Both findings are disposed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 12. A fresh round (repair-23) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair22R-WR-01 | P3 | Fixed | src/godot-game/tools/asset-pipeline/scenarios.cjs (comment only), .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-SCENARIOS.md, 07-31-SUMMARY.md, 07-CONTEXT.md, .planning/ROADMAP.md | 0dd897e, 0c41f3c | none (comment and records); the reviewer's replay `scratchpad/r22/f57log2.cjs` was run against the tree before writing. The traced mechanism is stated everywhere the cause appears: without the Canvas zoom `controlBounds` made the form's `LocalScroll` bar 704 px tall (bottom 1 118; drawn 594.5 px, bottom 1 007.2), so it seemed to overrun the Viewport's clip at 1 014, and the reveal sought the Viewport's hidden `_v_scroll`. "Not the Viewport's bar" is removed; the repair-21 verdict's sentence is corrected in the record, not in R.md | repair-23 (resolved; one overstatement copied from repair-22's text raised as repair23R-WR-01) |
+| repair22R-IN-01 | P3 | Deferred (backlog 999.3, D-41), latent | src/godot-game/tests/scenarios/phase06-inspection.cjs (`requireColumn`); .planning/ROADMAP.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md | 0c41f3c | none (no code change). 999.3 retitled "Make the shared click geometry scale-aware and shown-bar-aware (controlBounds and its callers)" and widened with two latent defects: `revealNested`'s `page` never checks that the bar it pages through is shown, and `requireColumn` sums positions with no ancestor scale while `CharacterPreview.cs:897` can zoom `Art` | repair-23 |
+
+Notes on the dispositions:
+
+- **Bindings.** Only a comment changed in source and it moved no hashed input; at 0c41f3c the three `--check` modes pass with values unchanged.
+
+### Repair round 23 request
+
+- Previous revision: 07293fc60e535248d0a4b8dbf66930347f206432 (repair-22). Scope: 6 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs; .planning/ROADMAP.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, 07-SCENARIOS.md, 07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md).
+- Comment and records: 0dd897e (repair22R-WR-01), 0c41f3c (999.3 widened, repair22R-WR-01 and IN-01); record a01d346.
+- Checks at 0c41f3c (07-RENDERED-EVIDENCE "Repair round 12"): the three `--check` modes PASS with values unchanged (no rebind); `node --test` phase07-drivers 333/333, phase06-drivers 164/164, and the asset-pipeline, lan-checks and game-tests suites 69/69. No C# changed. No game window.
+- Awaiting adjudication (lane R): repair22R-WR-01, repair22R-IN-01.
+- Request file: .local/temp/phase07-review/repair-23/request.json (ignored), revision a01d346b1dba6b1fea61ebcbb16d36f4afd13759.
+
+## 07-31 repair round 23 review
+
+**Status: reviewed (2026-12-04), `issues_found`; the warning is fixed and was accepted in repair-24 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-22 dispositions as `git diff 07293fc a01d346` over 6 paths at deep depth, re-running repair-22's trace with two variants of its own. It resolved both (repair22R-WR-01, repair22R-IN-01) and raised one warning (repair23R-WR-01, P3), disposed below.
+
+### Repair round 23, lane R (6 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-23/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-23
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04T18:30:00Z
+depth: deep
+revision: a01d346b1dba6b1fea61ebcbb16d36f4afd13759
+base_revision: 07293fc60e535248d0a4b8dbf66930347f206432
+files_reviewed: 6
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - .planning/ROADMAP.md
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 1
+  info: 0
+  total: 1
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 23, lane R: review of repair round 12 (repair22R-WR-01, repair22R-IN-01)
+
+**Scope.** This review covers `git diff 07293fc a01d346` over the six lane-R paths: commits 0dd897e (comment and records), 0c41f3c (999.3 widened; D-40 note; D-41 sub-bullet) and a01d346 (records). Only records, one source comment and the backlog changed.
+
+I checked:
+- the stated mechanism, by rerunning `scratchpad/r22/f57log2.cjs` at a01d346 and running two variants of my own;
+- every record, ROADMAP, CONTEXT, SCENARIOS, SUMMARY and source mention of the old mechanisms. I searched for "not the Viewport's bar", "both layouts above are disproven", "no click could land", "missed", "1 216–1 248", "x placement", "x offset", "refused to click", "repair-16 fix", "covered", "covers" and "under the library";
+- D-40 and D-41 against each other, and D-41's decision line against 07293fc;
+- the 999.x convention, and 999.3's scope against every reader of summed-position geometry under `src/`;
+- the bindings.
+
+The two variants are in `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r23\`:
+- `bars.cjs` logs `ancestorBars` and the clips of `Viewport/_v_scroll`;
+- `hybrid.cjs` uses unscaled x with drawn y and height.
+
+No game window was opened and no tracked file was edited. The tree was clean at a01d346 at the start and at the end.
+
+## Adjudication of the repair-22 findings
+
+- **repair22R-WR-01: resolved, except for one overstatement copied from repair-22's own text (see repair23R-WR-01).**
+  - These places now state the height mechanism:
+    - the `scenarios.cjs` comment (:1733-1736);
+    - 07-RENDERED-EVIDENCE :698, :729, :981, :1016 and :1027, and "Repair round 12";
+    - ROADMAP 999.3;
+    - the 07-CONTEXT D-40 note and D-41 sub-bullet;
+    - 07-SCENARIOS :173;
+    - 07-31-SUMMARY :528, :533, :578 and the round-12 entry.
+  - "not the Viewport's bar" and "both layouts above are disproven" are gone. The only remaining mention is the round-12 summary noting their removal (:630).
+  - The x-offset explanation is now stated as history with a correction everywhere. The round-10 text (:979, SUMMARY :578) keeps the accurate x numbers, with a pointer.
+  - The replay confirms the mechanism. With live `controlBounds`, both samples fail with Run 6's exact message after Run 6's three clicks, and every read after the first vertical check is `Frame/Viewport/_v_scroll`. The numbers check out:
+    - summed form bar (1 216, 414), 32 × 704, bottom 1 118;
+    - drawn (1 024.4, 412.8), 27.0 × 594.5, bottom 1 007.2;
+    - Viewport clip 406 + 608 = 1 014;
+    - the Viewport's `_v_scroll` at client 2 103 − ox, starting exactly at the right edge of the Viewport's own clip;
+    - with the drawn geometry, the form bar is paged at (1 090, 543).
+  - My `hybrid.cjs` supports "the x placement does not cause the paging". With the drawn height but unscaled x, the step raises no `INSPECTION_SCROLL_END`. It fails later on a different error: "the click at 1224,543 reaches no bar".
+  - Fix 2 (the shown-bar check in `page`) is now in 999.3. Fix 3 (correcting the repair-21 verdict through the record) is done in "Repair round 12".
+- **repair22R-IN-01: resolved.** ROADMAP 999.3 and the D-41 sub-bullet now name `requireColumn` in `phase06-inspection.cjs`.
+  - `CharacterPreview.cs:897` does set `art.Scale` to the zoom.
+  - The only `bodies` caller is `phase06-inspection.cjs:386`.
+
+## Warnings
+
+### repair23R-WR-01: The round-12 correction calls the F57 row's "covered by the library bar" account true, but the trace shows the Viewport's own clip refused the bar, and the repair-16 check never ran (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:729`: the F57 row's round-12 correction, "The row's account of what the driver did is true".
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1065`: "So the original Run 6 line, 'the repair-16 fix then refused to click the Settings Viewport's vertical bar', is true".
+
+**Issue.** The F57 row's account (unchanged Run 6 text in the same cell) says three things:
+- "the repair-16 fix then refused to click the Settings Viewport's vertical bar";
+- "with the library at its end, that bar had no part left that the library's clip shows outside the library's own vertical bar";
+- "this matches the driver test case 'a target whose shown part lies wholly under the library bar is paged on, not clicked'".
+
+The round-12 correction now calls this account true. The code and the replay contradict it:
+
+1. **The nested reveal is `revealNested(Viewport/_v_scroll, [LibraryScroll], edge 1)`, which has no outer scroll.** So `clips()` is every clipping ancestor, the Viewport's own clip included (`scenarios.cjs:1568`).
+2. **The Viewport's clip ends at 2 103 − ox, where the bar begins.** `visibleColumns` is therefore empty at every offset. `revealColumn` returns 1 directly (:1582), and `coveredTarget` (the repair-16 check, :1583) is never reached for this bar.
+   - `bars.cjs` logs `ancestorBars` only for the form bar's first check and for the library `_h_scroll` click, and never for `Viewport/_v_scroll`.
+   - It logs the clips at the end as `Viewport:-16-1232, LibraryScroll:839-1256`.
+3. **At the library's end the bar is at 1 232–1 264, and the library's bar is at 1 248–1 256.** So 16 px of the Viewport bar (1 232–1 248) lie inside the library's clip, clear of the library's bar. That is exactly `revealColumn`'s threshold, min(32/2, 16). Without the Viewport's own clip, the bar would have counted as shown and not covered.
+
+The true part of the row is narrower. The driver sought `Viewport/_v_scroll`, found no visible part to click, and asked for one more library page. Repair-22's R.md itself called that sentence "exactly what the driver did", and round 12 copied the overstatement into the record. The error is that review's, not the executor's.
+
+**Failure scenario.** Someone working on 999.3's shown-bar item reads in the record that the repair-16 covered-target check, and the library bar covering the target, refused the Viewport bar. They then look at `coveredTarget`/`uncoveredClips` instead of `page` and the hidden bar outside its own container's clip. The record now affirms as current fact a mechanism, "under the library bar", that the trace rules out. The neighbouring D-40 note already says that only the covered bar was disproven.
+
+**Fix.** Replace the two endorsements with the narrower claim:
+- At :729: "The row is right that the driver sought the Settings Viewport's vertical bar, found no part of it to click, and asked for one more library page. Its reason is not right. The bar starts at the right edge of the Viewport's own clip (2 103 − ox), so the plain clip check refused it at every offset, and the repair-16 covered-target check never ran. At the library's end, 16 px of it (1 232–1 248) lie inside the library's clip, clear of the library's bar."
+- At :1065: "So the original Run 6 line is true in that the driver sought the Settings Viewport's vertical bar. It was refused by the Viewport's own clip, not by the repair-16 covered-target check or the library's bar."
+
+07-31-SUMMARY :628 ("the original 'refused to click the Settings Viewport's vertical bar' line is true; only 'the library bar covers a shown Viewport bar' was disproven") is literally accurate as worded and needs no change. The 07-CONTEXT D-40 note is also accurate.
+
+## Verdicts requested by the round
+
+- **Mechanism accurate: yes**, for the height chain everywhere it is stated: source comment, ROADMAP, CONTEXT, SCENARIOS, the evidence and the SUMMARY. The exception is the "row's account is true" and "repair-16 fix … is true" endorsements (repair23R-WR-01).
+- **No wrong mechanism stated as current fact.** The x-offset explanation and "not the Viewport's bar" now appear only as dated history with corrections, or as the record of their removal. "Under the library bar" survives as current fact only through the endorsement in repair23R-WR-01. The other "under the library bar" texts are dated history: Run 5 F56 (:613), repair16R-WR-01 (:641) and the round-9 replay scene (:809).
+- **D-40 and D-41 consistent: yes.**
+  - D-41's decision line is byte-identical to 07293fc.
+  - D-40's decision line and its withdrawn-backlog sub-bullet are unchanged. Only the note under D-40 changed.
+  - The new D-41 sub-bullet records the 999.3 widening and agrees with the note.
+- **999.x convention: followed.**
+  - The entry keeps the `### Phase 999.3: … (BACKLOG)` heading, the `[Captured for future planning]` goal, `Requirements: TBD`, `Plans: 0 plans` and the promote line, as 999.1 and 999.2 do.
+  - The folder `999.3-scale-aware-control-bounds` still fits as a slug.
+  - `STATE.md` lists only 999.1, as before.
+- **999.3 scope matches every affected caller.** Under `src/`, the only readers of summed `position` geometry are `controlBounds` (`scenarios.cjs:1271`) and `requireColumn` (`phase06-inspection.cjs:163`).
+  - `controlBounds`' callers are the `geometry` object (:1298), `ancestorBars` (:1312), `clippingRects` (:1326), `controlClick` (:1483), `revealNested` (:1566, :1580, :1593) and `revealGeometry` (:1719), plus the wheel pan click. All are named.
+  - `page` (:1570-1575, its two call sites :1589 and :1603) is named.
+  - `coveredTarget` and `uncoveredClips` consume `ancestorBars`, so they are covered through it.
+- **Bindings unchanged: correct.** The only source change is a comment in `scenarios.cjs` (4+/3−), and the three hashes match repair-22's.
+
+## Checks actually run (at a01d346, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 333/333 pass.
+- `ac08-bindings.cjs --check`: `PASS ac08-bindings a01d346b1dba rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8a7bf…`
+- `current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887f54e…`
+- `asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`
+- `scratchpad/r22/f57log2.cjs`: live geometry gives Run 6's exact message for both samples after the clicks (1 230, 580), (1 230, 580) and (1 240, 580). Drawn geometry clicks the form bar at (1 090, 543).
+- `scratchpad/r23/bars.cjs` and `scratchpad/r23/hybrid.cjs`: as described above.
+
+## Evidence limits
+
+- No rendered, LAN or headless game run, and no Tier 1 or strict build. No C# changed.
+- The mechanism rests on the window-free replay scene. That scene was built on repair-21's headless probe measurements and reproduces Run 6's clicks and message.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-04T18:30:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+### Repair round 23 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 0, total 1, necessity 0, matching its `repair23R-WR-01` heading. The body above is verbatim.
+- Reviewed revision a01d346b1dba6b1fea61ebcbb16d36f4afd13759, base 07293fc60e535248d0a4b8dbf66930347f206432, 6 files.
+- Adjudication copied into the repair round 22 table: repair22R-WR-01 and repair22R-IN-01 read "Accepted in round" repair-23.
+- The finding is fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 13. A fresh round (repair-24) adjudicated it; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair23R-WR-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | 83da9e2 | none (records only). The F57 row's round-12 correction and the "Repair round 12" paragraph on the original Run 6 line are narrowed in the reviewer's wording: the driver sought the Settings Viewport's vertical bar and asked for one more library page; the Viewport's own clip, which ends where the bar starts, refused it; it was not the library bar, and the repair-16 `coveredTarget` check was never reached | repair-24 |
+
+### Repair round 24 request
+
+- Previous revision: a01d346b1dba6b1fea61ebcbb16d36f4afd13759 (repair-23). Scope: 2 paths, one lane R (.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md).
+- Records: 83da9e2 (repair round 13). No code, comment, backlog or binding change, so the executor ran no check; no game window.
+- Awaiting adjudication (lane R): repair23R-WR-01.
+- Request file: .local/temp/phase07-review/repair-24/request.json (ignored), revision 83da9e2dc2d8bcc3b9347b06ee430658981b2fe6.
+
+## 07-31 repair round 24 review
+
+**Status: reviewed (2026-12-04), `clean`.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-23 fix as `git diff a01d346 83da9e2` over 2 paths at deep depth. It resolved repair23R-WR-01 and raised no finding.
+
+### Repair round 24, lane R (2 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-24/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-24
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04T19:30:00Z
+depth: deep
+revision: 83da9e2dc2d8bcc3b9347b06ee430658981b2fe6
+base_revision: a01d346b1dba6b1fea61ebcbb16d36f4afd13759
+files_reviewed: 2
+files_reviewed_list:
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 0
+  total: 0
+  necessity: 0
+status: clean
+```
+
+# Phase 7 repair round 24, lane R: review of repair round 13 (repair23R-WR-01)
+
+**Scope.** This review covers `git diff a01d346 83da9e2` over the two lane-R paths (18+/2−). It is records only: two sentences in 07-RENDERED-EVIDENCE are narrowed, and each file gets a round-13 entry. I checked each changed claim against the trace verified in repair-22 and repair-23 R.md, and searched the current records for anything the change contradicts. I searched 07-RENDERED-EVIDENCE, 07-31-SUMMARY, 07-CONTEXT, ROADMAP and 07-SCENARIOS for "account of what", "is true", "under the library bar", "coveredTarget", "own clip" and "refused".
+
+No game window was opened, and no tracked file was edited. The tree was clean at 83da9e2.
+
+## Adjudication of the repair-23 finding
+
+- **repair23R-WR-01: resolved.**
+  - **07-RENDERED-EVIDENCE :729 (F57 row).** The round-12 claim "The row's account of what the driver did is true" is gone. The *Narrowed (repair round 13)* text now keeps only the true part: the driver sought the Settings Viewport's vertical bar, found no part of it to click, and asked for one more library page right. It then says "Its reason is not right": the Viewport's own clip, which ends exactly where the bar starts, refused the bar, so the bar has no visible columns at any offset. It was not the library bar, and the repair-16 `coveredTarget` check was never reached. This matches repair-23's trace: `revealNested(Viewport/_v_scroll, [LibraryScroll])` has the Viewport's own clip in `clips()`, `visibleColumns` is empty, and `revealColumn` returns before `coveredTarget`. The unchanged Run 6 text in the same cell, about the bar being covered and the "under the library bar" test case, now reads as history that the correction explicitly rejects. The rest of the round-12 correction is unchanged: the height chain (704 against 594.5, bottom 1 118 against 1 007.2, clip 1 014), the hidden `_v_scroll` at Viewport x 1 248, and the root cause. The reviewer's optional 16 px detail (1 232–1 248) was left to the R.md files. That is a choice about level of detail, not an error.
+  - **07-RENDERED-EVIDENCE :1065 ("Repair round 12").** The paragraph now reads "is true only in that the driver sought the Settings Viewport's vertical bar", followed by "the bar was refused by the Viewport's own clip, not by the repair-16 `coveredTarget` check or the library's bar". This is repair-23's suggested wording. It agrees with :1061 in the same section, which says the bar is hidden at client 2 103 − ox, outside the Viewport's own clip.
+- **Remaining "is true" endorsements are consistent.**
+  - 07-31-SUMMARY :628 still says the original "refused to click" line "is true". Repair-23 judged it literally accurate as worded, since a refusal did happen. The round-13 summary entry records that judgment. Nothing contradicts the narrowed text.
+  - 07-RENDERED-EVIDENCE :698 (the Run 6 header correction) affirms only that "the driver did seek the Viewport's vertical bar". The round-13 entry says this correctly.
+  - The 07-CONTEXT D-40 note (:119) is unchanged and consistent with the narrowing.
+- **Round-13 entries.** Both entries are factually accurate against repair-23 R.md: reviewed revision a01d346, depth deep, repair22R-WR-01 and IN-01 resolved, one P3 warning, and the two places narrowed. The list of places checked and left as worded is also accurate: the SUMMARY round-12 line, the D-40 note, the Run 6 header correction, Run 5 F56 at :613, repair16R-WR-01 at :641, and the round-9 replay scene at :809. All are dated history that repair-23 already accepted. The entries also say there was no code, comment, backlog or binding change, and the diff confirms this. Both end with the repair-24 next step.
+
+## Checks actually run (at 83da9e2, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 333/333 pass.
+- `ac08-bindings.cjs --check`: `PASS ac08-bindings 83da9e2dc2d8 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8a7bf…`. The value is unchanged from repair-23.
+- `current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887f54e…`. The value is unchanged.
+- `asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build and no Tier 1 run. No C# or source changed in this round.
+- The F57 mechanism still rests on the window-free replay scene built on repair-21's headless probe measurements. It was not re-traced here, because the round only narrows wording to the trace already verified in repair-22 and repair-23.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-04T19:30:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+### Repair round 24 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: clean`, findings critical 0, warning 0, info 0, total 0, necessity 0, and it has no `repair24R-` heading. The body above is verbatim.
+- Reviewed revision 83da9e2dc2d8bcc3b9347b06ee430658981b2fe6, base a01d346b1dba6b1fea61ebcbb16d36f4afd13759, 2 files.
+- Adjudication copied into the repair round 23 table: repair23R-WR-01 reads "Accepted in round" repair-24.
+- No new disposition. Every repair-round finding (repair1R-IN-01 to repair23R-WR-01) now reads "Accepted in round"; the two backlog dispositions (repair21R-IN-01, repair22R-IN-01) are accepted as latent backlog 999.3 items under D-41. So the 07-31 repair cycle of repair rounds 9 to 13 closed clean at the reviewed HEAD 83da9e2. Task 2 of 07-31 resumes with the focused rendered rerun against Run 6's report.
+- Front matter (07-31 Task 2): `revision` bdaf08f → 83da9e2 (`previous_revision` 54f1965 kept), `rounds` 24 → 29, `repair_rounds` 19 → 24, `repair_range` 58d9439..83da9e2, `repair_reviewed` 2026-12-04, `files_reviewed` 189 unchanged (every code path of the repair-20 to repair-24 lanes is already listed), `findings_repair_rounds` P1 1, P2 7, P3 35, total 43, open 0 (repair-20: one P1 and one P2; repair-21: two P3; repair-22: two P3; repair-23: one P3; repair-24: none). The code paths of the repair-20 to repair-23 lanes equal `git diff --name-only bdaf08f..83da9e2` without `.planning/` (3 paths).

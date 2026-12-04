@@ -642,6 +642,12 @@ The repair-23 review resolved repair22R-WR-01 and IN-01. Its warning repair23R-W
 
 - **Next:** the repair-24 review (`.local/temp/phase07-review/repair-24/request.json`), then a focused attempt against Run 6's report.
 
+## Phase-end Task 2 (2026-12-04): repair-20 to repair-24 merged, repair rounds 9 to 13 closed
+
+The repair-24 review (lane R, `clean`, no finding) accepted repair23R-WR-01. The repair-20 to repair-24 reviews are merged verbatim into 07-REVIEW.md with their dispositions, together with the repair round 9 record and the repair-20 to repair-24 requests (rounds 9 to 13 had recorded them only here and in 07-RENDERED-EVIDENCE). Every repair-round finding reads accepted; repair21R-IN-01 and repair22R-IN-01 are accepted as latent backlog 999.3 items under D-41. So the repair cycle of repair rounds 9 to 13 closed clean at the reviewed HEAD 83da9e2; the ledger front matter binds `revision` 83da9e2 (`rounds` 29, `repair_rounds` 24, `files_reviewed` 189, repair-round findings P1 1, P2 7, P3 35, total 43, open 0). No source changed.
+
+- Next: the focused rendered rerun (Run 7) against Run 6's report, then the fresh full `--phase-end`.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
