@@ -612,6 +612,30 @@ The repair-21 review resolved repair20R-CR-01 and WR-01 and confirmed that F57 w
 - **Limits:** unchanged from round 10. The wheel path is headless-measured only.
 - **Next:** the repair-22 review (`.local/temp/phase07-review/repair-22/request.json`), then a focused attempt against Run 6's report.
 
+## Phase-end Task 2 (2026-12-04): repair round 12 (repair22R-WR-01, IN-01), awaiting the repair-23 review
+
+The repair-22 review resolved repair21R-WR-01 and IN-01. Its warning repair22R-WR-01 found that the round-11 correction named the wrong F57 mechanism; its info repair22R-IN-01 found a sibling copy of the summed geometry outside 999.3. Both are fixed in comments, records and the backlog. No game window, rendered, headless or LAN run, and no game code or driver logic change; D-40's wheel fix stays as built. Full record: 07-RENDERED-EVIDENCE.md "Repair round 12".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 0dd897e | docs: state F57's traced mechanism in the wheel driver comment and records (repair22R-WR-01) | comment only in `scenarios.cjs`; the reviewer's replay `f57log2.cjs` run first |
+| 0c41f3c | docs: widen backlog 999.3 to shown-bar-aware click geometry and correct the D-40/999.3 cause | the three `--check` modes PASS unchanged |
+
+- **Traced mechanism (verified with `scratchpad/r22/f57log2.cjs`):**
+  - Without the Canvas zoom, `controlBounds` made the form's `LocalScroll` bar 704 px tall (bottom 1 118; drawn 594.5 px, bottom 1 007.2), so it seemed to overrun the Settings Viewport's clip at 1 014.
+  - The reveal then tried to page the Viewport through the Viewport's hidden `_v_scroll`, which lies outside the Viewport's own clip.
+  - Looking for it, it paged the library to its end, which gave the exact Run 6 message.
+  - The original "refused to click the Settings Viewport's vertical bar" line is true, and Run 5's F56 message also names `Viewport/_v_scroll`. Only "the library bar covers a shown Viewport bar" was disproven. The x offset (1 216–1 248 against 1 024–1 051) does not cause the paging.
+  - Root cause: the missing zoom in `controlBounds`, plus `revealNested` paging through a bar that is not shown.
+- **Corrected:** the 07-RENDERED-EVIDENCE Run 6 header and F57 row, the round-10 finding and the round-11 D-41 text; ROADMAP 999.3 evidence; the D-40 note and a D-41 sub-bullet in 07-CONTEXT; 07-SCENARIOS "Why not the scrollbar"; the `scenarios.cjs` comment; and the Run 6, round-9 and round-10 entries above. The "not the Viewport's bar" claim is removed. The repair-21 verdict's same sentence is corrected in the record, not in R.md.
+- **999.3 widened:** retitled "Make the shared click geometry scale-aware and shown-bar-aware (controlBounds and its callers)"; folder slug `scale-aware-control-bounds` kept. It adds two latent defects, citing repair-22 R.md: `revealNested`'s `page` never checks that the bar it pages through is shown (unlike `ancestorBars`), and `phase06-inspection.cjs` `requireColumn` sums positions with no ancestor scale while `CharacterPreview.cs:897` can zoom `Art`.
+- **Checks** (no game window):
+  - `node --test`: phase07-drivers 333/333, phase06-drivers 164/164, and the asset-pipeline, lan-checks and game-tests suites 69/69.
+  - At 0c41f3c the three `--check` modes PASS with values unchanged (ac08 `repositorySha256=4fb2e769f3f8…`, current-replay `eb90a4c85887…`, asset-bindings 423/180), so no rebind.
+  - No C# changed: the strict build, Tier 1 and the verification cases were not rerun.
+- **Limits:** unchanged from round 10. The wheel path is headless-measured only.
+- **Next:** the repair-23 review (`.local/temp/phase07-review/repair-23/request.json`), then a focused attempt against Run 6's report.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)

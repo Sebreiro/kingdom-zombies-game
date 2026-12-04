@@ -1044,3 +1044,51 @@ No C# changed, so the strict build, Tier 1 and the verification cases were not r
 **Limits.** These are unchanged from repair round 10. The wheel path and the geometry are measured headless only. The rendered OS wheel path and the time per wheel action are unproven until the focused rerun.
 
 Next: the repair-22 review (`.local/temp/phase07-review/repair-22/request.json`), then a focused attempt against Run 6's report.
+
+## Repair round 12 (2026-12-04)
+
+The repair-22 review (`.local/temp/phase07-review/repair-22/R.md`, 07293fc, deep) resolved repair21R-WR-01 and repair21R-IN-01. It raised one warning (repair22R-WR-01, P3): the round-11 correction named the wrong F57 mechanism and called a true record line false. It also raised one info (repair22R-IN-01, P3): 999.3 missed a sibling copy of the summed geometry. No game window, rendered, headless or LAN run was started, and no game code or driver logic changed. D-40's wheel fix stays as built.
+
+| Commit | Change |
+| --- | --- |
+| 0dd897e | repair22R-WR-01: the traced mechanism in the `scenarios.cjs` D-40 comment (comment only), the Run 6 header and F57 row corrections, the round-10 finding, the round-11 D-41 paragraph and comment bullet, 07-SCENARIOS "Why not the scrollbar", and the 07-31-SUMMARY corrections |
+| 0c41f3c | Backlog 999.3 widened and retitled in ROADMAP, with the traced mechanism in its evidence; the D-40 note and a D-41 sub-bullet in 07-CONTEXT |
+
+**The traced F57 mechanism (repair22R-WR-01).** It was checked before writing by running the reviewer's replay script (`scratchpad/r22/f57log2.cjs`) against this tree. The script replays 9c90675's step, `revealNested(LocalScroll/_v_scroll, [Viewport, LibraryScroll], edge 1)`, on the Run 6 scene and logs every `controlBounds` and `scrollRange` read.
+
+- With the live, unscaled `controlBounds`, the form bar reads as origin (1 216, 414), 32 × 704, so its bottom is 1 118. The hub draws it at (1 024.4, 412.8), 27.0 × 594.5, so its bottom is 1 007.2. The Settings Viewport's clip ends at 406 + 608 = 1 014.
+- The form bar passes the Viewport's horizontal check. Its unscaled bottom band seems to overrun the Viewport's clip, so the reveal pages the Viewport vertically: `page('_v_scroll')` calls `revealNested(Viewport/_v_scroll, [LibraryScroll])`.
+- The Viewport's `_v_scroll` is hidden. It sits at Viewport x 1 248 (client 2 103 − ox), outside the Viewport's own clip, so no library offset shows it.
+- Every later read is `Frame/Viewport/_v_scroll`, then `LibraryScroll`, then `range LibraryScroll/_h_scroll`. The three clicks are (1 230, 580), (1 230, 580) and (1 240, 580), Run 6's exactly. The step ends with Run 6's exact `INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll no track beyond the handle: value=871 page=409 max=1280 direction=1`, for both `overflow` and `long-text`.
+- `scrollRange` is never read for the form bar or for any Viewport bar. With the drawn (zoomed) rects, the same step pages the form bar at (1 090, 543).
+
+So the original Run 6 line, "the repair-16 fix then refused to click the Settings Viewport's vertical bar", is true, and Run 5's F56 message also names `…/Settings/Frame/Viewport/_v_scroll`. The x offset (1 216–1 248 summed against 1 024–1 051 drawn) is real but does not cause the paging, because both ranges lie inside the library's view at its end. What the measurement disproved is only the inference that the hub shows a Viewport bar which the library's bar covers, and so needs a layout change. The root cause is the missing zoom in `controlBounds`, together with `revealNested` paging through a bar it never checks is shown. The round-11 text, and the same sentence in the repair-21 verdict ("the step's target was in fact `LocalScroll/_v_scroll` … not the Viewport's bar"), are corrected here; R.md is not edited.
+
+Places corrected:
+- this record: the Run 6 header and F57 row (both round-11 corrections replaced), the round-10 finding (a correction pointer) and the round-11 D-41 paragraph and comment bullet;
+- ROADMAP 999.3 evidence;
+- 07-CONTEXT: the D-40 note and a new D-41 sub-bullet (D-41's decision text is unchanged);
+- 07-SCENARIOS "Why not the scrollbar";
+- the `scenarios.cjs` D-40 comment;
+- 07-31-SUMMARY (the Run 6 F57 bullet, the round-9 pointer and the round-10 creator finding).
+
+**Backlog 999.3 widened (repair22R-WR-01 fix 2, repair22R-IN-01).** The title is now "Make the shared click geometry scale-aware and shown-bar-aware (controlBounds and its callers)". The 999.x headings name the item's whole scope, as 999.2 does, so the title changed with the scope. The folder `999.3-scale-aware-control-bounds` still fits the title as its short slug, so it was not renamed. Two latent defects are added, citing repair-22 R.md; neither is implemented in Phase 7:
+- **Shown-bar awareness.** `revealNested`'s `page` (`scenarios.cjs`, the `page` helper inside `revealNested`) pages an inner container through its bar without checking that the bar is `visible`, unlike `ancestorBars`. It should fail closed, for example with `INSPECTION_SCROLL_HIDDEN`.
+- **`requireColumn`.** `requireColumn` in `phase06-inspection.cjs` sums `position` with no ancestor scale, through `…/Art` for `bodies`, while `CharacterPreview.Project` sets `Art`'s scale to the zoom (`CharacterPreview.cs:897`). Its only `bodies` caller (`explicit-death`) sums through `ResourcePreview/Art`, measured at scale 1.
+
+**Bindings.** Only a comment changed in source, and it moved no hashed input. At 0c41f3c the three `--check` modes pass with values unchanged, so no rebind was needed:
+
+- `PASS ac08-bindings 0c41f3cdff4f rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`
+- `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`
+- `PASS asset-bindings modules=423 valid=180`
+
+**Window-free checks** at 0c41f3c (no game window):
+
+- `node --test` phase07-drivers 333/333 and phase06-drivers 164/164;
+- the asset-pipeline `export-guards`, `prerequisites` and `shared-files` tests, the lan-checks `foreground` and `inherited` tests, and the game-tests `catalog` and `runner` tests: 69/69.
+
+No C# changed, so the strict build, Tier 1 and the verification cases were not rerun.
+
+**Limits.** These are unchanged from repair round 10. The mechanism comes from the window-free replay scene built on the headless probe's measurements, which reproduces Run 6's clicks and message exactly. The wheel path and the geometry are measured headless only. The rendered OS wheel path and the time per wheel action are unproven until the focused rerun.
+
+Next: the repair-23 review (`.local/temp/phase07-review/repair-23/request.json`), then a focused attempt against Run 6's report.
