@@ -3257,11 +3257,12 @@ test('WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel', async t => {
   });
   for (const [suffix, target] of [['overflow', '/Content/Diagnostics/Diagnostic6'], ['long-text', '/Content/Return']]) {
     await t.test(suffix + ': the reach step wheels the form until ' + target.split('/').pop() + ' is shown whole',
-      async () => {
+      async subtest => {
         const scene = run6Scene();
         const step = await reach(suffix);
         assert(!(await shownWhole(scene, hubLocal + target)), 'hidden at the start');
         await step.drive.call({owner: null}, scene.driver);
+        subtest.diagnostic(scene.inputs.join(' | ') + ' -> ' + JSON.stringify(scene.at));
         assert(await shownWhole(scene, hubLocal + target), scene.inputs.join(' | '));
         assert(scene.at.ly > 0, 'the form LocalScroll moved (scroll_vertical positive)');
         assert(scene.inputs.length > 0 && scene.inputs.every(input => /^wheel-down \d [0-9]+,[0-9]+$/.test(input)),
