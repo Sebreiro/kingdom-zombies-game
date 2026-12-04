@@ -648,6 +648,12 @@ The repair-24 review (lane R, `clean`, no finding) accepted repair23R-WR-01. The
 
 - Next: the focused rendered rerun (Run 7) against Run 6's report, then the fresh full `--phase-end`.
 
+## Phase-end Task 2 (2026-12-04): Run 7 focused attempt passes apart from the declared rows
+
+Run 7 (`57586ad9-a960-4d41-bdca-a5a43e18f74b`, revision b2d8d76, against Run 6's report, 239.6 s) ran 11 rows: 2 passed and the nine declared rows failed with their signatures. `asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow` (80 539 ms) and `long-text` (74 070 ms) pass with the D-40 wheel reveal, its first rendered evidence: overflow took 8 wheel-down actions (32 notches) and long-text 6 (26 notches), exactly the counts of the round-10 replay scene and the headless probe, with no click, reversal or pan. Each action took about 2.1 s (one layout snapshot plus one acknowledged input). No allowance changes. Full record: 07-RENDERED-EVIDENCE.md "Run 7: focused repair attempt".
+
+- Next: the fresh full selected-set run (`check.cjs --phase-end --phase 7`), then `edge-check.cjs 7`.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
