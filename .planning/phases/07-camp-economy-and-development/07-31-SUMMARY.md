@@ -654,6 +654,20 @@ Run 7 (`57586ad9-a960-4d41-bdca-a5a43e18f74b`, revision b2d8d76, against Run 6's
 
 - Next: the fresh full selected-set run (`check.cjs --phase-end --phase 7`), then `edge-check.cjs 7`.
 
+## Phase-end Task 2 (2026-12-05): Run 8 full run, repair round 14 (F58, F59), awaiting the repair-25 review
+
+Run 8 (`b5b65ac6-bfcd-40c4-9ef4-c05456707178`, revision 4e90e7b, `--phase-end --phase 7`, 19 714.7 s) failed: 175 passed, 11 failed, 10 blocked of 196. Every Phase 7 rendered and inspection row passed (eight solo, three LAN, six UIH), both Critical smoke cases passed, and the nine declared rows failed with their signatures. Two driver defects failed outside the declared table. Full record: 07-RENDERED-EVIDENCE.md "Run 8: fresh full selected-set run" and "Repair round 14".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 3c92a8d | fix: one clip read per hub click and the repairs deposit rule judged from the gatherer role (Run 8 F58, F59) | `ControlClick_OneClick_ReadsItsClipsOnce` (3 subtests; 4e90e7b's driver: 3 clip reads and 11 snapshots per click, now 1 and 5), `DepositsBeforeWork_Run8Trail_JudgesFromTheGathererRole` (5 subtests) |
+
+- **F58** (`asset-pipeline.UIH.CHARACTER-PREVIEW.partial`, `RENDERED_NATIVE_PACKET_TOTAL`, ten later `phase06.inspection` rows blocked): the hub session stops at 256 MiB of debugger traffic per launch. Since repair-16 each click read its clipping ancestors three times; the session crossed the cap in its eighth row. `controlClick` now reads them once and passes them to `ancestorBars` and `requireUnclipped`, fewer reads per click than the Run 1 driver.
+- **F59** (`phase07.headless.repairs`, `the worker deposits before it works`): the chosen worker had built the opening wall while unassigned, before its gatherer role. The rule is judged from its gatherer role receipt and now also requires a Gathering before the first work.
+- **Checks at 3c92a8d** (no game window): `node --test` phase07-drivers 343/343, phase06-drivers 164/164, tool suites 69/69; `check.cjs --group phase07.headless` `6ff7f30c-f90f-4756-8e70-1761df7e619b` PASS 15/15; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged (drivers are `outside-validator`), so no rebind. No C# changed.
+- **Limits:** the driver records no byte count, so F58 rests on the read count; the full 18-row hub session is proven only by the next full run.
+- **Next:** the repair-25 review (`.local/temp/phase07-review/repair-25/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
