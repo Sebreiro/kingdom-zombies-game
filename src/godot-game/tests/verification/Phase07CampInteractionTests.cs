@@ -465,9 +465,10 @@ public sealed class Phase07CampInteractionTests
     /// scene-tree pre-order, of which only those with focus mode All are stops. A disabled button keeps its focus mode,
     /// so it stays a stop. It leaves out focus_next and focus_previous overrides, top-level and sub-window boundaries
     /// and the engine's recursive search, and its lists are written by hand, so it proves the predicate and the
-    /// intended order, not the engine (the rendered phase07.solo.people Tab cycle does). <paramref name="tree"/> lists
-    /// the visible controls in tree order with whether each is a stop; the result is the next or previous stop after
-    /// <paramref name="from"/>, or null when no control is a stop.
+    /// intended order, not the engine. The rendered phase07.solo.people Tab cycle gives engine evidence for the camp
+    /// window only; the site panel has model evidence only. <paramref name="tree"/> lists the visible controls in tree
+    /// order with whether each is a stop; the result is the next or previous stop after <paramref name="from"/>, or
+    /// null when no control is a stop.
     /// </summary>
     internal static string? TabStep(ImmutableArray<(string Path, bool Stop)> tree, string from, bool forward)
     {
