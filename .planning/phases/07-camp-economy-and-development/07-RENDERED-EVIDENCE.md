@@ -790,6 +790,8 @@ Every other action reaches the script unchanged. `windows-input.ps1` itself did 
 
 **Layout read.** `wheelLayout` reads the target's whole path in one native snapshot (`layoutChecks`): each segment's position, size, scale and `clip_contents`, and each container's `_v_scroll` and `_h_scroll` visibility and rect. It composes client rects with each Control's scale applied. The Settings Canvas is scaled by the UI scale and the fit zoom (`SessionLayouts.Endpoint`), and `controlBounds`, which sums positions, does not apply it. One snapshot per action replaces the 15 or so per reveal iteration that Run 6 spent: about 22 s passed from the long-text reach step's probe (15:32:16Z) to its first click, then about 9 s per click (`input-acks.ndjson`).
 
+*Correction (repair round 10, repair-20 review repair20R-CR-01):* as committed in this round, the read could not succeed in the hub. It required a `size` on every path segment, and four ancestors of the form are Node2D without one (`/root/Inspection`, `Current`, `ResourcePreview`, `Art`), so the first read would have failed with `INSPECTION_LAYOUT_GEOMETRY /root/Inspection` before any wheel notch. The replay scene hid this by giving every ancestor a size. Repair round 10 composes Node2D segments by transform only; see "Repair round 10".
+
 **Failure geometry.** In the inspection session a failed reveal or control click writes `<case>-<step>-reveal-geometry.json` beside the step's records (`revealGeometry`). This applies to every `INSPECTION_*`, `HUB_SMOKE_CONTROL_*` or `HUB_SMOKE_SCROLL_*` failure from `driver.click` or `driver.wheel`. The record holds:
 
 - the node's rect;
@@ -838,3 +840,164 @@ No C# changed, so the strict build, Tier 1 and the verification cases were not r
 - Keyboard Tab is not implemented as a fallback. `LibraryScroll` has no `follow_focus`, so Tab alone cannot bring a target into the library's view, and every form Label is a focus stop. D-40 allows Tab only if the wheel proves unreliable.
 
 Next: the repair-20 review (`.local/temp/phase07-review/repair-20/request.json`), then a focused attempt against Run 6's report.
+
+## Repair round 10 (2026-12-04)
+
+The repair-20 review (lane R, `.local/temp/phase07-review/repair-20/R.md`) found one critical issue and one warning in the D-40 wheel reveal. Both are fixed in driver and test code. No game window was opened, no rendered or LAN run was started, and no game code changed.
+
+| Commit | Change |
+| --- | --- |
+| 8a51a8b | The layout read composes Node2D ancestors (repair20R-CR-01); `INSPECTION_WHEEL_TALL` is judged on the reachable rows (repair20R-WR-01); the Run 6 replay scene is rebuilt from the measured hub geometry, with new tests |
+| record commit | This record, the round 9 corrections, 07-SCENARIOS, 07-31-SUMMARY and the repair-21 request |
+
+### The hub geometry, measured headless
+
+The reviewer asked for real geometry instead of estimates, so the hub was measured rather than estimated. The tools already run the real compiled hub headless: `asset-pipeline/cases/hub.cjs` `native()` builds the game (`dotnet build`), copies it into an isolated project, imports it with `--headless --editor --import`, and runs a GDScript probe against `Inspection.tscn`. The same steps ran a measurement probe with `--headless --resolution 1280x720` and the root window set to 1 280 × 720. No window opened.
+
+The probe and its output are kept until phase end in `.local/temp/phase07-review/repair-21/headless/`:
+
+- `probe.gd` and `run-probe.cjs`;
+- `geometry-probe.json`, with `geometry-probe.txt` as a readable summary;
+- the command records.
+
+The probe opened the two reach rows' samples as the recipes do: category UI, search, the resource row, then the State option. These were UI-27 `forms.overflow` and UI-25 `forms.long-text`. For every node on the wheel path it recorded:
+
+- the properties the remote debugger sends, that is, the property list entries with EDITOR usage, the filter `SceneDebuggerObject` applies;
+- the client rect from `get_global_transform_with_canvas`.
+
+It then pushed 80 wheel-down events into the root viewport at (892, 490), on the form's left captions, and recorded every scroll container's offset after each notch.
+
+The measured layout, in client pixels at 1 280 × 720. Each number also follows from its source:
+
+| Node | Measured | Source |
+| --- | --- | --- |
+| `/root/Inspection`, `…/Surface/Current`, `…/ResourcePreview`, `…/Art` | Node2D. The debugger sends `position`, `rotation`, `scale` and `skew`; no `size`, `clip_contents` or pivot. Art is at (280, 8) | Inspection.tscn; InspectionShell.Attach; IdentityKit ResourceView.Open and Build; BuildUi `Art.Position = (ArtLeft, Gutter)` |
+| `Preview/Surface` | (559, 294), 697 × 290, clips | InspectionShell.Attach `ClipContents = true`; Layout |
+| `LibraryScroll` | (839, 302), 417 × 282. Vertical bar (1 248, 302, 8 × 274), Range 0–720, page 274. Horizontal bar (839, 576, 409 × 8), Range 0–1 280, page 409 | InspectionShell.Layout (the surface size less Art's position); default theme bars |
+| `Settings`, `Frame` | Settings 1 280 × 720; Frame at (16, 8), 1 248 × 704 | SessionLayouts.ProjectSettings `Size = _root.Size`; theme `wood_normal` margins 16/8 |
+| `Selectors`, `Endpoint` | 48 px row at Frame y 0; 32 px label at y 56 | `Selector` minimum 48; `Label` minimum 32; theme VBoxContainer separation 8 |
+| `Viewport` | Frame y 96, (855, 406), 1 248 × 608; **both bars hidden**, Ranges 0–608 page 608 and 0–1 080.9 page 1 080.9 | SessionLayouts.ProjectSettings |
+| `Extent`, `Canvas` | Extent 1 080.9 × 608. Canvas 1 280 × 720 at scale 0.8444 (608 / 720); `inspection_zoom` meta 0.8444, `ui_percent` 100 | SessionLayouts.Endpoint fit zoom |
+| `LocalScroll` | Canvas (16, 8), 1 248 × 704. Drawn at (868.5, 412.8), 1 053.9 × 594.5. Vertical bar 32 px (drawn 27), shown; horizontal bar hidden | theme PanelContainer margins and `quiet` scroll style (16 + 16); `HorizontalScrollMode.Disabled` |
+| `Content` (overflow) | 1 216 × 2 676. Diagnostics at y 1 319. **Diagnostic6** at 1 026 in them, **1 216 × 163, 7 lines** of its 992 characters (drawn 137.6 px). Return at 2 628 | 7 × 19 px lines plus 6 × 5 px line spacing (theme Label `line_spacing` 5) |
+| `Content` (long-text) | 1 216 × 1 842; Return at 1 794 | — |
+
+All seven diagnostics of `forms.overflow` measure 163 px. The saved native snapshots of Run 6 and the earlier rendered runs agree where they overlap:
+
+- `ResourcePreview` sends `position`, `rotation`, `scale` and `skew` and no `size`;
+- the form's labels are 1 216 wide, `Expanded` sits at y 1 196;
+- `Diagnostic0` of `forms.error`, which has the same diagnostics as `forms.overflow`, is 1 216 × 163;
+- the library's horizontal Range ends at 871 = 1 280 − 409.
+
+No node sends `global_position`. Every ScrollContainer sends `scroll_vertical`, and hidden bars still send their position and size.
+
+**The wheel in the real hub.** Each notch over the form moved the LocalScroll by 88 px (704 / 8). At its end (1 972 for overflow after 23 notches, 1 138 for long-text after 13), the notch passed to the library scroll, which moved 34.25 px per notch (274 / 8, offsets truncated) up to its end of 446. The Viewport never moved. Diagnostic6 was first shown whole at notch 32 (library offset 308). Return in long-text was first shown whole at notch 26 (library offset 445).
+
+### repair20R-CR-01 (P1): the layout read required a size on Node2D ancestors
+
+`wheelLayout` now composes each path segment as Godot composes a CanvasItem transform (`layoutFrame`). The origin is the parent's origin plus the parent's basis applied to the position. The basis is the parent's basis times the segment's rotation and scale. Only the node, `over`, the clipping segments (Controls with `clip_contents`) and the shown bars need a size. Node2D segments compose by transform only.
+
+Properties that the composition does not model must hold their defaults, or the read fails closed:
+
+- `INSPECTION_LAYOUT_TRANSFORM`: `skew` other than 0, `top_level`, `clip_children` not disabled, `offset_transform_enabled`, or a pivot (`pivot_offset`, `pivot_offset_ratio`) under a rotation or scale other than the identity;
+- `INSPECTION_LAYOUT_HIDDEN`: a hidden segment;
+- `INSPECTION_LAYOUT_ROTATION`: a rect whose composed basis is not axis-aligned.
+
+A property that a node does not have reads null and counts as its default.
+
+`WheelLayout_Node2DAncestors_ComposeTheirTransform` (3 subtests):
+
+- The measured hub path is accepted. Its target rect equals the probe's client rect of Diagnostic6, (868.511, 2 392.978) and 1 026.844 × 137.644, to 0.001 px. Its clips and bars match the probe's.
+- A scaled Node2D chain with a +90° and a −90° rotation composes to the expected rect.
+- Nine changes fail with their own codes.
+
+### repair20R-WR-01 (P2): TALL compared the target with the rows shown now
+
+`reachableRows` returns the most rows the clips can ever show together:
+
+- A clip inside an ancestor clip whose vertical bar is shown moves when that ancestor scrolls, so it limits the target only by its own height, with its scrollbars cut off.
+- The other clips limit it together with the client, by the rows they leave shown. These are the outermost scrolling container and the clipping controls around it.
+
+`INSPECTION_WHEEL_TALL` now fires only for a target taller than that. Its message gives the height, the reachable rows and the rows shown now. In the hub, 163 px are shown at the start (412.8–576, below the selector and endpoint rows) and 274 px are reachable (the library's 302–576). Diagnostic6 is 137.6 px high.
+
+The pan path now also requires the pan container's horizontal bar to be shown (`INSPECTION_WHEEL_COLUMN` otherwise), because a hidden bar takes no click.
+
+`WheelReveal_TallTarget_JudgedAgainstTheReachableRows` (6 subtests):
+
+- the start layout gives 163 px shown and 274 px reachable;
+- overflow with a 170, 190 or 200 px last diagnostic passes with wheel notches only, the library moving the form up;
+- a 290 px last diagnostic fails with `INSPECTION_WHEEL_TALL … height 290 reachable rows 274 shown rows 413-576` before any input;
+- synthetic clips check which clips move.
+
+### The replay scene, rebuilt
+
+`run6Scene` now carries the measured tree above, built from the real scene and layout code:
+
+- the four Node2D ancestors, with no size and no clip;
+- the clipping `Preview/Surface`;
+- the library's 8 px bars;
+- the Frame rows, with the Viewport at y 96 and its bars hidden;
+- the 0.8444 Canvas zoom;
+- the 32 px LocalScroll bar;
+- the overflow and long-text contents.
+
+Its debugger reads send only the properties each node has. Its wheel follows `ScrollContainer.gui_input`: the vertical bar when shown, else the horizontal bar when shown, else pass the notch on. The scene's own judge still decides "shown whole".
+
+Results with the new driver:
+
+- **The Run 6 replay holds on the measured geometry.** The old nested track-click reveal ends with Run 6's three clicks, (1 230, 580), (1 230, 580) and (1 240, 580), and its exact `INSPECTION_SCROLL_END … value=871 page=409 max=1280 direction=1`.
+- **overflow** shows Diagnostic6 whole after 8 actions (32 notches): LocalScroll 1 972, library 308. **long-text** shows Return whole after 6 actions (26 notches): LocalScroll 1 138, library 445. Both are the same notch counts at which the headless engine showed each target whole. All wheel points are (892, 494) and then (892, 443) and (892, 439) as the form rises. No point lands on a bar or a slider.
+- The other subtests (another zoom, a narrow target panned with the library bar, a dead wheel, a slider, refused targets, the failure geometry record) are re-expressed in the measured numbers.
+
+### Counterfactuals
+
+- **df4b4da driver with the new tests:** 21 failures (18 subtests and 3 parents). Every Node2D, Run 6 wheel and TALL subtest fails at the first layout read with `INSPECTION_LAYOUT_GEOMETRY /root/Inspection`, or on the missing `reachableRows`.
+- **The new layout code with df4b4da's TALL judgment:** the 170, 190 and 200 px subtests fail with `INSPECTION_WHEEL_TALL … reachable rows 163 shown rows 413-576`, so the WR-01 tests detect WR-01 on its own.
+- **9c90675 driver and recipe:** 27 failures. Both reach-step subtests fail with exactly `INSPECTION_SCROLL_END /root/Inspection/…/LibraryScroll/_h_scroll no track beyond the handle: value=871 page=409 max=1280 direction=1`.
+
+### Audit of the wheel path's reads
+
+| Read | Where a real node may lack it | Handling |
+| --- | --- | --- |
+| `size` | Node2D segments | Needed only for the node, `over`, clips and shown bars. A clip is a Control (`clip_contents`) |
+| `clip_contents` | Node2D | Null, so not a clip |
+| `position` | none: every CanvasItem sends it, including hidden bars (measured) | Still required (`INSPECTION_LAYOUT_GEOMETRY`) |
+| `scale`, `rotation` | none (measured on Node2D and Control) | Null counts as identity. Rotation is composed. A non-axis-aligned rect fails |
+| `skew`, `top_level`, `clip_children`, pivot, offset transform | `skew` only on Node2D; pivot and offset transform only on Control | Null is the default; anything else fails closed |
+| `visible` | none | A hidden segment fails (`INSPECTION_LAYOUT_HIDDEN`). A bar is used only when `visible` is `true` |
+| `_v_scroll`, `_h_scroll` | every segment that is not a ScrollContainer | The node is missing, every read is null, so no bar. Hidden bars (the Viewport's two, the LocalScroll's horizontal) are skipped |
+| `global_position` | every node: the debugger never sends it (measured) | The wheel path does not read it. `controlBounds` (the pan click and the failure record) falls back to summed positions. That is exact for the library's horizontal bar, whose ancestors all have scale 1, and leaves out the Canvas zoom in the failure record, as the record states |
+| `scroll_vertical` | non-ScrollContainers | Read only on the LocalScroll (step check). ScrollContainers send it (measured) |
+| pan bar `value`, `min_value`, `max_value`, `page` | — | ScrollBar Range properties; Run 6 recorded them. The bar must now be shown |
+
+### A measured finding for the creator about F57 and backlog 999.3
+
+The measurement does not match F57's reading of the layout. The Settings Viewport shows no scrollbar at all: its Extent, 1 080.9 × 608, fits it.
+
+The former step clicked the form's own LocalScroll bar. It located that bar with `controlBounds`, which sums positions and leaves out the Canvas zoom. At the library's horizontal end it therefore placed the bar at x 1 216–1 248, but the hub draws it at x 1 024–1 051, rows 412.8–576, inside the library's view and clear of the library's bar.
+
+The measured layout reproduces Run 6's exact clicks and message. It is consistent with F57 being a driver geometry error rather than a bar a mouse cannot reach. Backlog Phase 999.3 rests on the earlier reading, and it is left unchanged for the creator to review. D-40's wheel steps do not depend on it.
+
+### Bindings and checks
+
+**Bindings.** At 8a51a8b the three `--check` modes pass with values unchanged, so no rebind was needed:
+
+- `PASS ac08-bindings 8a51a8b750d7 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`
+- `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`
+- `PASS asset-bindings modules=423 valid=180`
+
+**Window-free checks at 8a51a8b** (no game window):
+
+- `node --test` phase07-drivers 333/333 and phase06-drivers 164/164;
+- the asset-pipeline `export-guards`, `prerequisites` and `shared-files` tests, the lan-checks `foreground` and `inherited` tests, and the game-tests `catalog` and `runner` tests: 69/69.
+
+No C# changed, so the strict build, Tier 1 and the verification cases were not rerun. The probe's `dotnet build` is the hub case's Debug build into ignored output, made only for the measurement. Its copied project was deleted with `workspace-cleanup.cjs`.
+
+### Limits
+
+- The geometry and the wheel routing are measured headless at 1 280 × 720, not rendered. The wheel events were pushed into the root viewport, not sent as Windows `WM_MOUSEWHEEL`. The rendered wheel path is still unproven until the focused rerun.
+- Run 6's saved snapshots and screenshot agree with the measurement where they overlap, but a rendered window with another DPI scale or font rasterisation could wrap Diagnostic6 differently. TALL now leaves 274 − 137.6 px of margin.
+- A target taller than the rows shown now that lies in the middle of the form, not at its end like both real targets, can oscillate. The inner scroll moves first, so such a target fails with `INSPECTION_WHEEL_OSCILLATION`, not TALL.
+- The time per wheel action in the hub is still estimated. Each read inspects about 26 objects.
+
+Next: the repair-21 review (`.local/temp/phase07-review/repair-21/request.json`), then a focused attempt against Run 6's report.

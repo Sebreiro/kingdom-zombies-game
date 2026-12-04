@@ -541,7 +541,7 @@ Creator decision D-40 (07-CONTEXT): fix F57 in the test. The two UIH reach rows 
 - **What changed:**
   - The reach steps target `Diagnostic6` (overflow) and `Return` (long-text). They call `driver.wheel` with the form's LocalScroll as the wheel area and the library scroll as the pan for hidden columns.
   - The hub input wrapper gains `wheel-down` and `wheel-up`: the shared script's `move`, then `mouse_event` wheel notches. `windows-input.ps1` itself is unchanged.
-  - The layout is read in one snapshot per action, with Control scale applied.
+  - The layout is read in one snapshot per action, with Control scale applied. *Correction (repair round 10, repair20R-CR-01):* as committed here the read required a size on every path segment and would have failed at the hub's Node2D root (`INSPECTION_LAYOUT_GEOMETRY /root/Inspection`); repair round 10 fixes it.
   - A failed reveal or click in the inspection session writes `<step>-reveal-geometry.json` with its clip rects and its shown bars and their Ranges.
 - **Checks at 4fde106** (no game window):
   - `node --test`: phase07-drivers 322/322 and phase06-drivers 164/164. With the asset-pipeline, lan-checks and game-tests suites, 555/555.
@@ -553,6 +553,39 @@ Creator decision D-40 (07-CONTEXT): fix F57 in the test. The two UIH reach rows 
   - Run 6 recorded no rects, so the replay scene's form sizes are assumed beyond the recorded library, bar and Range values.
   - The time per wheel action in the hub is estimated, not measured.
 - **Next:** the repair-20 review (`.local/temp/phase07-review/repair-20/request.json`), then a focused attempt against Run 6's report.
+
+## Phase-end Task 2 (2026-12-04): repair round 10, awaiting the repair-21 review
+
+The repair-20 review found one critical issue (repair20R-CR-01) and one warning (repair20R-WR-01) in the D-40 wheel reveal. Both are fixed in driver and test code. No game window, rendered or LAN run, and no game code change. Full record: 07-RENDERED-EVIDENCE.md "Repair round 10".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 8a51a8b | fix: the wheel layout composes Node2D ancestors and judges TALL on reachable rows (repair20R-CR-01, WR-01) | `WheelLayout_Node2DAncestors_ComposeTheirTransform` (3 subtests): the measured hub path matches the headless probe's client rects to 0.001 px, rotation composes, and nine changes fail closed. `WheelReveal_TallTarget_JudgedAgainstTheReachableRows` (6 subtests): 170, 190 and 200 px targets pass, and a 290 px one fails TALL before any input. `WheelReveal_Run6Scene` is rebuilt on the measured geometry (13 subtests) |
+
+- **Measured, not estimated.** The real compiled hub ran headless at 1 280 × 720, with the build, copy and import steps of `hub.cjs` `native()` and a probe script. No window opened, and the probe and its output are in `.local/temp/phase07-review/repair-21/headless/`.
+  - The Node2D ancestors (`/root/Inspection`, `Current`, `ResourcePreview`, `Art`) send no `size`.
+  - The Settings Viewport sits at Frame y 96, below the 48 px selector and 32 px endpoint rows. It shows no scrollbar.
+  - The Canvas zoom is 0.8444.
+  - `Diagnostic6` is 1 216 × 163 (7 lines), drawn 137.6 px.
+  - 163 px are shown at the start and 274 px are reachable.
+  - Pushed wheel events move the LocalScroll by 88 px per notch, then the library by 34.25 px. The Viewport never moves.
+  - The rebuilt replay needs the same notch counts as the engine (32 and 26).
+- **Counterfactuals.**
+  - df4b4da: 21 failures, every new wheel subtest at `INSPECTION_LAYOUT_GEOMETRY /root/Inspection`.
+  - The new layout code with the old TALL judgment: the 170, 190 and 200 px subtests fail with `reachable rows 163`.
+  - 9c90675: both reach subtests fail with the exact Run 6 message.
+- **Records corrected:** the round 9 "Layout read" text (07-RENDERED-EVIDENCE, and the round 9 bullet above), and the 07-SCENARIOS scroll order and TALL wording. The inspection recipe comment changed with the fix.
+- **For the creator:** the measurement does not match F57's reading of the layout. The Viewport has no bar. The former step's target, the form's own bar, is drawn at x 1 024–1 051, inside the library's view at its end, but `controlBounds` placed it at 1 216–1 248 without the Canvas zoom. Backlog 999.3 rests on the earlier reading and is left unchanged for review.
+- **Checks at 8a51a8b** (no game window):
+  - `node --test`: phase07-drivers 333/333, phase06-drivers 164/164, and the asset-pipeline, lan-checks and game-tests suites 69/69.
+  - The three `--check` modes PASS with values unchanged, so no rebind.
+  - No C# changed: the strict build, Tier 1 and the verification cases were not rerun.
+- **Housekeeping:** the probe's copied project was deleted with `workspace-cleanup.cjs`. Two user `PATH` entries under this worktree's CLI homes were found and removed (`…\.local\temp\cli-home\.dotnet\tools` and `…\tests\verification\bin\Debug\net10.0\.local\temp\cli-home\.dotnet\tools`). Their origin is unknown. One entry for the `kz-261203-j2s-nuget-auto-restore` worktree was left for that task.
+- **Limits:**
+  - Headless, not rendered. The wheel events were pushed into the viewport, not sent through Windows.
+  - A target taller than the rows shown now that lies mid-form (unlike both real targets) can fail with OSCILLATION rather than pass.
+  - The time per wheel action is still estimated.
+- **Next:** the repair-21 review (`.local/temp/phase07-review/repair-21/request.json`), then a focused attempt against Run 6's report.
 
 ## Self-Check: PASSED
 
