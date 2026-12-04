@@ -2,15 +2,15 @@
 phase: 07-camp-economy-and-development
 status: clean
 depth: deep
-revision: d742e0b2aae66fb1c681bbe22dc1de8f78202862
+revision: 4722cde3ea23520e30fb14860d9a34865450bb10
 previous_revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewed: 2026-12-02T17:59:47Z
 reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
-rounds: 16
-repair_rounds: 11
-repair_range: 58d9439863dee3390026f88652034377e588a107..d742e0b2aae66fb1c681bbe22dc1de8f78202862
-repair_reviewed: 2026-12-03
+rounds: 20
+repair_rounds: 15
+repair_range: 58d9439863dee3390026f88652034377e588a107..4722cde3ea23520e30fb14860d9a34865450bb10
+repair_reviewed: 2026-12-04
 files_reviewed: 189
 files_reviewed_list:
   - docs/code/engine-generated-spans.json
@@ -217,9 +217,9 @@ findings_all_rounds:
 findings_repair_rounds:
   p0: 0
   p1: 0
-  p2: 3
-  p3: 16
-  total: 19
+  p2: 4
+  p3: 25
+  total: 29
   open: 0
 ---
 
@@ -3965,7 +3965,7 @@ Notes on the dispositions:
 
 ## 07-31 repair round 14 review
 
-**Status: reviewed (2026-12-04), `issues_found`; both findings are fixed, adjudication pending (repair-15).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-13 fixes as `git diff c6448dd c59e250` over 4 paths at deep depth. It accepted all four (repair13R-WR-01 to repair13R-IN-03) and found two P3 infos (repair14R-IN-01, repair14R-IN-02), disposed below. The creator's decision on the rendered half of repair13R-IN-03 is recorded as 07-CONTEXT D-37. The front matter binding (`revision` d742e0b) is unchanged: this entry is the review of the delta c6448dd..c59e250, and the fix delta c59e250..HEAD goes to the repair-15 round named below.
+**Status: reviewed (2026-12-04), `issues_found`; both findings are fixed and were accepted in repair-15 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-13 fixes as `git diff c6448dd c59e250` over 4 paths at deep depth. It accepted all four (repair13R-WR-01 to repair13R-IN-03) and found two P3 infos (repair14R-IN-01, repair14R-IN-02), disposed below. The creator's decision on the rendered half of repair13R-IN-03 is recorded as 07-CONTEXT D-37. The front matter binding (`revision` d742e0b) is unchanged: this entry is the review of the delta c6448dd..c59e250, and the fix delta c59e250..HEAD goes to the repair-15 round named below.
 
 ### Repair round 14, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
 
@@ -4073,8 +4073,8 @@ No game window was used. The tree was clean at the start and at the end.
 
 | ID | P | Disposition | Files | Commit | Test | Accepted in round |
 | --- | --- | --- | --- | --- | --- | --- |
-| repair14R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md | b7d36fc | Documentation only. The repair-13 follow-up names the Tier 1 class of each item: `camp.food.stale` Phase07CampCopyTests and Phase07CampTabTests, the OrderInProgress line Phase07SitePanelTests (`"A paid order is already in progress here."` :557, `camp.error.not-completed` :666-669), AU-25 Phase07WorldCueTests, verified by grep at b7d36fc | pending (repair-15) |
-| repair14R-IN-02 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-28-PLAN.md | b7d36fc | Documentation only. The 07-28 Task 2 `fails_when` gate names `Contest_ProvenClicks_JudgesTheMoneyOnly` and `Contested_OrderedContest_EachOutcomeProvenFromTheDraws` (both in phase07-drivers.test.cjs, verified by grep and by `node --test` 274/274) in place of `Contest_RestingDraw_DecidesSentOrCorrected`, with a note that records the rename at 40b5742. The step text at :297 and :662 keeps the name the plan was written with | pending (repair-15) |
+| repair14R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md | b7d36fc | Documentation only. The repair-13 follow-up names the Tier 1 class of each item: `camp.food.stale` Phase07CampCopyTests and Phase07CampTabTests, the OrderInProgress line Phase07SitePanelTests (`"A paid order is already in progress here."` :557, `camp.error.not-completed` :666-669), AU-25 Phase07WorldCueTests, verified by grep at b7d36fc | repair-15 |
+| repair14R-IN-02 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-28-PLAN.md | b7d36fc | Documentation only. The 07-28 Task 2 `fails_when` gate names `Contest_ProvenClicks_JudgesTheMoneyOnly` and `Contested_OrderedContest_EachOutcomeProvenFromTheDraws` (both in phase07-drivers.test.cjs, verified by grep and by `node --test` 274/274) in place of `Contest_RestingDraw_DecidesSentOrCorrected`, with a note that records the rename at 40b5742. The step text at :297 and :662 keeps the name the plan was written with | repair-15 |
 
 Notes on the dispositions:
 
@@ -4087,3 +4087,96 @@ Notes on the dispositions:
 - Checks at b7d36fc: `ac08-bindings --check` PASS rows=711 checked=393 sourceStages=25 callers=6 (repositorySha256 4310478091d6, unchanged); `current-replay --check` PASS (f03bd65e70d3); `asset-bindings --check` PASS modules=423 valid=180; `node --test` phase07-drivers 274/274. No game window, headless, rendered, LAN or phase-end run (documentation only).
 - Awaiting adjudication (lane R): repair14R-IN-01, repair14R-IN-02.
 - Request file: .local/temp/phase07-review/repair-15/request.json (ignored), revision = the commit that records this request.
+
+## 07-31 repair round 15 review
+
+**Status: reviewed (2026-12-04), clean. The repair cycle of 07-31 repair round 4 is closed.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-14 fixes as `git diff c59e250 4722cde` over 5 documentation paths at deep depth. It accepts repair14R-IN-01 and repair14R-IN-02, confirms the D-37 record and its citations, and raises no finding (status `clean`). No fix delta remains, so no repair-16 round is requested. The front matter now binds `revision` 4722cde, the clean reviewed HEAD (merge record below).
+
+### Repair round 15, lane R (5 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-15/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-15
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04T09:36:15Z
+depth: deep
+revision: 4722cde3ea23520e30fb14860d9a34865450bb10
+base_revision: c59e2504f9ea89aa710805a97b6ff9636c218a6c
+files_reviewed: 5
+files_reviewed_list:
+  - .planning/phases/07-camp-economy-and-development/07-28-PLAN.md
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-REVIEW.md
+findings:
+  critical: 0
+  warning: 0
+  info: 0
+  total: 0
+  necessity: 0
+status: clean
+```
+
+# Phase 7 repair round 15, lane R: adjudication of the repair-14 fixes
+
+**Scope.** This review covers `git diff c59e250 4722cde` over the five lane-R documentation paths. The fix commit is b7d36fc, and the ledger merge is 4722cde. No code path changed. I checked each changed claim against the source at 4722cde. No game window was used. The tree was clean at the start and at the end.
+
+## Verdict per repair-14 finding
+
+| ID | Verdict |
+| --- | --- |
+| repair14R-IN-01 | **Fixed.** The 07-RENDERED-EVIDENCE repair-13 follow-up (:575) now names the class for each item. I confirmed each by grep: <ul><li>`camp.food.stale` is pinned by Phase07CampCopyTests:68-70 (the full stale copy) and Phase07CampTabTests:222.</li><li>The OrderInProgress line is pinned by Phase07SitePanelTests:557 (`"A paid order is already in progress here."`) and :666-669 (`OrderInProgress` gives `"Order not completed: A paid order is already in progress here. No money was spent."`, `camp.error.not-completed`).</li><li>AU-25 is pinned by Phase07WorldCueTests:628 and :749.</li></ul>The other cited classes do not pin the OrderInProgress line. Phase07CampCopyTests:76 formats `camp.error.not-completed` with a population reason, and Phase07CampTabTests:690-692 uses a Camp unavailable reason. So Phase07SitePanelTests is correctly the only class listed for that line. The follow-up edits a historical record in place, but the new "Creator decision and repair-14 review follow-up" paragraph discloses the edit, which is what the finding's fix asked for. |
+| repair14R-IN-02 | **Fixed.** 07-28-PLAN:674 `fails_when` now names `Contest_ProvenClicks_JudgesTheMoneyOnly` and `Contested_OrderedContest_EachOutcomeProvenFromTheDraws`. Both are defined in phase07-drivers.test.cjs (:1256 and :2068) and both print `✔` in `node --test` (274/274, `ℹ fail 0`). `Contest_RestingDraw_DecidesSentOrCorrected` no longer appears in any source file. It remains only in plan and ledger text. The gate's other names are unchanged. No 07-2x SUMMARY quotes the old gate text, so the edit leaves no executed record inconsistent. The note in the gate records the rename at 40b5742, and the step text at :297 and :662 keeps the original name, as the disposition says. |
+
+## D-37 and its citations
+
+- **07-CONTEXT D-37** (after D-36, numbered in order, and in the same `(creator, date; source)` form) records the decision in full:
+  - It accepts the stale-sale state (`camp.food.stale` and its fit), the OrderInProgress denial line and the AU-25 denial sound with headless and Tier 1 evidence only. The headless cases are `phase07.headless.lan.races` and `orders`. 07-SCENARIOS:64-65 confirms that they cover `camp.food.stale`, OrderInProgress and wire requests.
+  - It states that no rendered evidence is required, and why.
+  - It states that no DEBUG fixture holding guest requests and no host-freeze harness is added.
+  - It states that the rendered contest keeps crediting D-12 and the AC-07 corrected view only.
+  
+  This matches option 1 of the repair-13 disposition note (07-REVIEW:3954) and the D-14 wording "otherwise stale action", which covers site orders.
+- **07-SCENARIOS:** Contests, row 2 and row 3 cite D-37 where they record the missing rendered credit. Contests adds "panel" to the Tier 1 test kinds, which is consistent with Phase07SitePanelTests.
+- **07-RENDERED-EVIDENCE:** The new follow-up settles the repair-13 "open decision" by D-37 and leaves the earlier text as history.
+
+## 07-REVIEW merge
+
+The merge follows the ledger conventions of the repair-12 and repair-13 merges:
+- The heading structure matches. The `Merged verbatim` note is present, and the reviewer front matter is in a fenced `yaml` block. A script comparison confirmed that the merged body and the front matter are byte-identical to repair-14/R.md.
+- The merge record lists the counts, the revision and base, the adjudication copied into the repair-13 table (all four read `repair-14`), and the new rows `pending (repair-15)` with commit b7d36fc. It records no acceptance by the executor.
+- The repair-13 status line was updated in the same way as the repair-12 one. The repair-14 request section is left as history.
+- The repair-15 request scope lists exactly the five paths that `git diff --name-only c59e250 4722cde` returns.
+
+## Checks actually run (at 4722cde, clean tree)
+
+- `git diff c59e250 4722cde` over the five paths, including a word diff.
+- Grep of `src/godot-game/tests/verification/Phase07*Tests.cs` for the pinned strings and for `OrderInProgress`, `camp.food.stale`, `camp.error.not-completed` and AU-25.
+- Grep of the repository, excluding `.local`, for the three contest test names.
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 274/274 pass, and both gate names print `✔`.
+- A Node comparison script (in the session scratchpad) of the merged repair-14 body against `.local/temp/phase07-review/repair-14/R.md`.
+
+## Evidence limits
+
+- I did not run the full 07-28 Task 2 gate command. I ran only phase07-drivers.test.cjs, not catalog.test.cjs, phase06-drivers.test.cjs or basic.test.cjs.
+- I did not run `ac08-bindings`, `current-replay` or `asset-bindings`, and I made no headless, rendered, LAN or strict build run. This was a documentation-only delta.
+- That D-37 is the creator's own decision is taken from the orchestrator's record. I cannot verify it independently.
+- No tracked file was edited. Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-04T09:36:15Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 15 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: clean`, findings critical 0, warning 0, info 0, total 0, necessity 0, and it has no `repair15R-` heading. The body above is verbatim.
+- Reviewed revision 4722cde3ea23520e30fb14860d9a34865450bb10, base c59e2504f9ea89aa710805a97b6ff9636c218a6c, 5 files.
+- Adjudication copied into the repair round 14 table: repair14R-IN-01 and repair14R-IN-02 read "Accepted in round" repair-15.
+- No new disposition. Every repair-round finding (repair1R-IN-01 to repair14R-IN-02) now reads "Accepted in round", so the 07-31 repair cycle of repair round 4 closed clean at the reviewed HEAD 4722cde. Task 2 of 07-31 resumes with the focused rendered rerun against Run 4's report.
+- Front matter (07-31 Task 2): `revision` d742e0b → 4722cde (`previous_revision` 54f1965 kept), `rounds` 16 → 20, `repair_rounds` 11 → 15, `repair_range` 58d9439..4722cde, `repair_reviewed` 2026-12-04, `files_reviewed` 189 unchanged (every code path of the repair-12 to repair-14 lanes is already listed; repair-15 reviewed documentation only), `findings_repair_rounds` P2 4, P3 25, total 29, open 0 (repair-12: one P2 and three P3; repair-13: four P3; repair-14: two P3; repair-15: none). The code paths of the repair-12 to repair-14 lanes equal `git diff --name-only 887086f..4722cde` without `.planning/` (7 paths).

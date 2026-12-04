@@ -433,6 +433,12 @@ The repair-12 review (lane R, `issues_found`: P2 repair12R-WR-01, P3 WR-02, IN-0
 - Checks at b7949e1 (clean): three `--check` modes PASS, no rebinding; strict build `fccb0ef4-…` PASS 2/2; `phase07.headless.lan` `358882bb-…` 3/3; `phase07.headless` `45b2971d-…` 15/15; `node --test` phase07-drivers 278/278, phase06-drivers 164/164, game-tests 56/56, lan-checks 20/20, asset-pipeline 11/11, bindings 21/21. No game window.
 - Next: the repair-13 review (`.local/temp/phase07-review/repair-13/request.json`), then a focused attempt against Run 4's report.
 
+## Phase-end Task 2 (2026-12-04): repair-13 to repair-15, repair round 4 closed
+
+Repair-13 (`issues_found`, four P3) and repair-14 (`issues_found`, two P3) were fixed in 40b5742 and b7d36fc; the creator settled the rendered half of repair13R-IN-03 by 07-CONTEXT D-37 (the stale-sale copy, the OrderInProgress line and AU-25 keep headless and Tier 1 evidence only). The repair-15 review (lane R, `clean`, no finding) accepted repair14R-IN-01 and repair14R-IN-02 and is merged into 07-REVIEW.md. Every repair-round finding reads accepted, so the repair cycle of repair round 4 closed clean at the reviewed HEAD 4722cde; the ledger front matter binds `revision` 4722cde (`rounds` 20, `repair_rounds` 15, `files_reviewed` 189, repair-round findings P2 4, P3 25, open 0). No source changed.
+
+- Next: the focused rendered rerun of the rows still failing after Run 4, then the fresh full `--phase-end`.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
