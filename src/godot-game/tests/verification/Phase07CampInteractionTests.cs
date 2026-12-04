@@ -460,11 +460,14 @@ public sealed class Phase07CampInteractionTests
     internal const string OpenInventory = "RunHud/Actions/OpenInventory";
 
     /// <summary>
-    /// The keyboard Tab order of Godot 4.7.2 within one window (Control.find_next_valid_focus and
-    /// find_prev_valid_focus): the visible controls in scene-tree pre-order, of which only those with focus mode All
-    /// are stops, wrapping at either end. A disabled button keeps its focus mode, so it stays a stop. <paramref
-    /// name="tree"/> lists the visible controls in tree order with whether each is a stop; the result is the next or
-    /// previous stop after <paramref name="from"/>, or null when no control is a stop.
+    /// A simplified test model of keyboard Tab order within one window, after Godot 4.7.2's
+    /// Control.find_next_valid_focus and find_prev_valid_focus: a flat circular list of the visible controls in
+    /// scene-tree pre-order, of which only those with focus mode All are stops. A disabled button keeps its focus mode,
+    /// so it stays a stop. It leaves out focus_next and focus_previous overrides, top-level and sub-window boundaries
+    /// and the engine's recursive search, and its lists are written by hand, so it proves the predicate and the
+    /// intended order, not the engine (the rendered phase07.solo.people Tab cycle does). <paramref name="tree"/> lists
+    /// the visible controls in tree order with whether each is a stop; the result is the next or previous stop after
+    /// <paramref name="from"/>, or null when no control is a stop.
     /// </summary>
     internal static string? TabStep(ImmutableArray<(string Path, bool Stop)> tree, string from, bool forward)
     {
