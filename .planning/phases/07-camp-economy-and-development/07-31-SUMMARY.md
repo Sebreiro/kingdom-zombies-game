@@ -491,7 +491,7 @@ The repair-17 review (1 warning, 1 info) is fixed. Full record: 07-RENDERED-EVID
 
 | Commit | Subject | Proof |
 | --- | --- | --- |
-| 1c28093 | fix: roster walk starts on the first row in tree order and stops on the last (repair17R-WR-01) | RosterScroll_Run5DrawOrder (7 subtests on Run 5's draw order and geometry; 5 fail on f794299, the first with `DRIVER_MOUSE_BOUNDS 264,1068`); BodyScroll_ReverseDrawOrder (fails on f794299) |
+| 1c28093 | fix: roster walk starts on the first row in tree order and stops on the last (repair17R-WR-01) | RosterScroll_Run5DrawOrder (7 subtests on Run 5's draw order, rows, jobs, tabs and focus stops, but with a 216–624 roster clip and a one-frame follow lag where Run 5 clips at 272–624 and scrolls in the same draw; corrected in round 8; 5 fail on f794299, the first with `DRIVER_MOUSE_BOUNDS 264,1068`); BodyScroll_ReverseDrawOrder (fails on f794299) |
 | a01bb4f | docs: TabStep credits rendered Tab evidence to the camp window only (repair17R-IN-01) | — |
 | db167d1 | chore: ac-08 bindings for repair round 7 | ac08 --check PASS (repositorySha256 4fb2e769f3f8) |
 
@@ -499,6 +499,18 @@ The repair-17 review (1 warning, 1 info) is fixed. Full record: 07-RENDERED-EVID
 - Deviations: `bodyScroll` was not named by the review; it had the same draw-order pattern (it took the column's top order, so its overflow branch proved nothing; no run reached it) and is fixed as a same-pattern finding. 07-SCENARIOS row 2 now describes the roster walk as the driver performs it.
 - D-38 evidence is unchanged from round 6. Once `phase07.solo.people` passes rendered, Tab and Shift+Tab in the camp window have engine evidence; the site-panel wrap and the restored Open inventory stop have Tier 1 model or predicate evidence only.
 - Next: the repair-18 review (`.local/temp/phase07-review/repair-18/request.json`), then a focused attempt against Run 5's report.
+
+## Phase-end Task 2 (2026-12-04): repair round 8, awaiting the repair-19 review
+
+The repair-18 review (1 info, 1 evidence limit) is fixed. Full record: 07-RENDERED-EVIDENCE.md "Repair round 8".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 390c6d0 | fix: People header judge compares layout, not text widths; Run 5 roster fixture (repair18R-IN-01) | RosterScroll_Run5DrawOrder now reproduces Run 5's 272–624 clip, its scroll 44 at draw 375 (end 520) and the scroll in the same draw as the new focus, with a separate one-frame-lag subtest (8 subtests; 6 fail on f794299 for behavioural reasons, plus BodyScroll_ReverseDrawOrder); PeopleHeader_TextSizedControls_KeepTheirLayout (5 subtests; the walk with "Your money 113" fails on a938d17's exact-rect judge) |
+
+- Checks at 390c6d0: `node --test` phase07-drivers 308/308, phase06-drivers and game-tests catalog 198/198; three `--check` modes PASS with unchanged values (no rebind). No C# changed: strict build, Tier 1 and verification cases not rerun. No game window.
+- Deviations: none beyond the brief. The scan of the other phase07 rendered steps found no other exact width of a text-sized control compared across draws.
+- Next: the repair-19 review (`.local/temp/phase07-review/repair-19/request.json`), then a focused attempt against Run 5's report.
 
 ## Self-Check: PASSED
 
