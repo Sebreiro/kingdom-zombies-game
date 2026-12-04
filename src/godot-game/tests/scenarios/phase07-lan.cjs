@@ -58,27 +58,16 @@ function guestSiteHint(hintDraw, seen) {
   return run.copy('camp.hint.site', {site: seen.title});
 }
 
-// Finds the one accepted click of a contest, or fails with CAMP_CONTEST before any loser is derived (07-29
-// 1E-IN-06: no accepted click once read clicks[2] and threw a TypeError with the wrong diagnosis).
-function winnerIndexOf(statuses) {
-  const winners = statuses.filter(status => status === 'Accepted').length;
-  if (winners !== 1) throw new Error('CAMP_CONTEST ' + winners + ' winners');
-  return statuses.indexOf('Accepted');
-}
-
-// The judgment of one contested purchase (D-12, D-14, AC-07 two-player form): exactly one winner
-// charged once at the price, the loser uncharged; a sent losing request (its draws after the click showed it sent)
-// has a denial receipt, an unsent one a corrected view. Anything else fails with CAMP_CONTEST.
-function contest({winner, loser, sent, receipt, before, after, price, accepted, denials, corrected}) {
-  const fail = detail => { throw new Error('CAMP_CONTEST ' + detail); };
-  if (accepted.length !== 1) fail(accepted.length + ' winners');
-  if (accepted[0] !== winner) fail('winner ' + accepted[0] + ' is not ' + winner);
+// The money judgment of one contested purchase (D-12, AC-07 two-player form). `contested` has already proven the rest:
+// the winner's click sent a request whose receipt is Accepted, and the loser's stale click, made from a corrected
+// draw, reached no enabled control and sent nothing. Here the winner's carried money must fall by exactly the price and
+// the loser's must not change; anything else fails with CAMP_CONTEST. The denial of a sent losing request (D-14) is
+// judged headlessly (07-29 round-2 amendment; repair-13 review repair13R-WR-01).
+function contest({winner, loser, before, after, price}) {
   const charged = role => before[role] - after[role];
-  if (charged(winner) !== price) fail('winner ' + winner + ' charged ' + charged(winner));
-  if (charged(loser) !== 0) fail('loser ' + loser + ' charged ' + charged(loser));
-  if (sent && !denials.includes(receipt)) fail('denial ' + receipt);
-  if (!sent && corrected !== true) fail('uncorrected');
-  return {winner, loser, price, path: sent ? 'denied' : 'corrected', receipt};
+  if (charged(winner) !== price) throw new Error('CAMP_CONTEST winner ' + winner + ' charged ' + charged(winner));
+  if (charged(loser) !== 0) throw new Error('CAMP_CONTEST loser ' + loser + ' charged ' + charged(loser));
+  return {winner, loser, price};
 }
 
 const world = row => row.phase06.World;
@@ -245,7 +234,6 @@ function decision(rows, path, kind, pending, sequence) {
   }
   return null;
 }
-const clickOutcome = (rows, path, kind, pending, sequence) => decision(rows, path, kind, pending, sequence)?.sent ?? null;
 
 // The number of the loser's draws after its stale click, failing with CAMP_CONTEST on the first that shows the pending
 // copy or a receipt of `kind` newer than `sequence` (the sequence drawn when the click was sent).
@@ -360,7 +348,8 @@ async function purchase(state, id) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Case 2: the live clamp and the contested Sell (D-13, D-14).
+// Case 2: the live clamp and the contested Sell (D-13; D-12 and the AC-07 corrected view, the D-14 rejection is judged
+// headlessly).
 
 // True when the peer's selected food quantity equals that food's stock (and the stock is above 0).
 const atMax = (row, food) => row?.campWindow?.Food === food && camp7.foodStock(row, food) > 0
@@ -435,14 +424,10 @@ async function sales(state, id) {
   const deniedBefore = invalidPlays(rows[other.role]());
   const clicks = await contested(state, [one, other], campContent + 'SellButton', 'camp-sell',
     'camp.pending.selling', draw => soldOut(draw, food));
-  const statuses = clicks.map(entry => entry.receipt?.runAction?.status ?? null);
-  const accepted = clicks.filter((_, index) => statuses[index] === 'Accepted').map(entry => entry.peer.role);
   const [won, lost] = clicks;
-  winnerIndexOf(statuses);
-  const corrected = Number.isSafeInteger(lost.corrected);
   const after = Object.fromEntries(state.peers.map(peer => [peer.role, money(run.last(peer).input)]));
-  const judged = {...contest({winner: won.peer.role, loser: lost.peer.role, sent: lost.sent, receipt: statuses[1],
-    before: carried, after, price: 0, accepted, denials: ['StaleQuote'], corrected}), clicks: clicks.map(clickRecord)};
+  const judged = {...contest({winner: won.peer.role, loser: lost.peer.role, before: carried, after, price: 0}),
+    clicks: clicks.map(clickRecord)};
   convergences.push(await converge(state, 'contested sale'));
   const proceeds = eventsSince(rows.host(), first[0].input.frame, 'SaleProceeds');
   assert.equal(proceeds.length, 2, 'the 3 and exactly one contested SaleProceeds');
@@ -455,12 +440,13 @@ async function sales(state, id) {
   const pictures = await Promise.all([one, other].map(peer => shot(state, peer, 'sales-contest-' + peer.role, row =>
     camp7.foodStock(row, food) === 0)));
   return run.finish(state, id, state.peers, start, {stock, firstSale: firstSale.input.campWindow,
-    clamp: clamped.input.campWindow, before, statuses, judged, corrected, proceeds, cues, denied,
+    clamp: clamped.input.campWindow, before, judged, proceeds, cues, denied,
     stash: [stashBefore, stashAfter], maxDisabled, convergences, steps: state.steps}, [clampShot, ...pictures]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Case 3: the contested left.wall.1 order and the shared work progress (D-12, D-14, D-15).
+// Case 3: the contested left.wall.1 order and the shared work progress (D-12, D-15; the AC-07 corrected view, the
+// OrderInProgress denial is judged headlessly).
 
 async function sites(state, id) {
   const start = state.input.records.length;
@@ -502,17 +488,12 @@ async function sites(state, id) {
   const clicks = await contested(state, [one, other], sitePanels + 'SiteBody/SiteColumn/Order_camp-build',
     'camp-build', 'camp.pending.order', draw => camp7.site(draw.input, wall)?.Order === 'Construction'
       && draw.input.campWindow?.Site === wall);
-  const statuses = clicks.map(entry => entry.receipt?.runAction?.status ?? null);
   const [won, lost] = clicks;
-  winnerIndexOf(statuses);
-  const corrected = Number.isSafeInteger(lost.corrected);
   await Promise.all(state.peers.map(peer => run.committed(peer, row => camp7.site(row, wall)?.State === 'Frame'
     || camp7.site(row, wall)?.Order === 'Construction', peer.role + ' sees the order')));
   const after = Object.fromEntries(state.peers.map(peer => [peer.role, money(run.last(peer).input)]));
-  const judged = {...contest({winner: won.peer.role, loser: lost.peer.role, sent: lost.sent, receipt: statuses[1],
-    before: carried, after, price: tier.price,
-    accepted: clicks.filter((_, index) => statuses[index] === 'Accepted').map(entry => entry.peer.role),
-    denials: ['OrderInProgress', 'NotEligible', 'Blocked'], corrected}), clicks: clicks.map(clickRecord)};
+  const judged = {...contest({winner: won.peer.role, loser: lost.peer.role, before: carried, after, price: tier.price}),
+    clicks: clicks.map(clickRecord)};
   const orderEvents = eventsSince(rows.host(), hostMark, 'OrderAccepted', wall);
   assert.equal(orderEvents.length, 1, 'one OrderAccepted');
   const payments = eventsSince(rows.host(), hostMark, 'Payment');
@@ -538,7 +519,7 @@ async function sites(state, id) {
   assert(woods.every(count => count === 1), 'one complete-wood entry on each peer');
   const finals = await Promise.all(state.peers.map(peer => shot(state, peer, 'sites-completed-' + peer.role, row =>
     camp7.site(row, wall)?.State === 'Completed')));
-  return run.finish(state, id, state.peers, start, {title, seen, guestHint, statuses, judged, corrected, orderEvents,
+  return run.finish(state, id, state.peers, start, {title, seen, guestHint, judged, orderEvents,
     payments, denied, working: working.frame, during, work: work.map(draw => draw.drawFrame), completed: completed.frame,
     done: done.map(draw => draw.drawFrame), completions, woods, steps: state.steps}, [...opened, ...finals]);
 }
@@ -577,6 +558,6 @@ module.exports = {open: context => run.open(context, rolesFor(context.selectedCa
     Object.entries(bodies).map(([name, body]) => ['phase07.lan.' + name + suffix, async state => {
       try { return await body(state, 'phase07.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),
-  helpers: {rolesFor, startCamp, contest, contested, clickOutcome, decision, inert, restingFor, quietSince,
-    clickRecord, QuietFrames, QuietMs, soldOut, winnerIndexOf, guestSiteHint, purchase, atMax, selectMax, stockDisabled, campPrivacy, converge,
+  helpers: {rolesFor, startCamp, contest, contested, decision, inert, restingFor, quietSince, clickRecord,
+    QuietFrames, QuietMs, soldOut, guestSiteHint, purchase, atMax, selectMax, stockDisabled, campPrivacy, converge,
     caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs}};

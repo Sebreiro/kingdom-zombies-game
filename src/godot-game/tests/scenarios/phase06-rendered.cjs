@@ -240,15 +240,19 @@ function control(peer, selector) {
   });
 }
 
-// The focused draw is one drawn after the focus request: a draw read before it can still report the focus the peer
-// held earlier (07-31 Run 4: guest-1 drew focused true at 2052-2068 while the host held the foreground, false at
-// 2069-2070 and true again from 2071, and the unbounded wait took 2068; repair-12 review repair12R-WR-01). Returns the
-// focused draw, so a resting draw read for a click can be bounded by it.
+// The focused draw is one whose frame began after the driver acknowledged the foreground. A draw can still report the
+// focus the peer held earlier (07-31 Run 4: guest-1 drew focused true at 2052-2068 while the host held the foreground,
+// false at 2069-2070 and true again from 2071; repair-12 review repair12R-WR-01), and a draw flushed after the request
+// but drawn before the window processed the focus change proves nothing newer (repair-13 review repair13R-IN-02). So
+// the mark is the last draw on disk once the acknowledgement is in, and the accepted draw is at least two past it. The
+// game writes one draw per frame with consecutive drawFrame (FoundationDrawObserver.Draw): draw mark + 1 was written
+// after the mark was read, and the frame of draw mark + 2 began only after that write, so it processed the window
+// events delivered by then. Returns the focused draw, so a resting draw read for a click can be bounded by it.
 async function focus(state, peer) {
-  const mark = last(peer)?.drawFrame ?? 0;
   const ack = await state.input.send(peer, {action: 'focus', method});
   assert.equal(ack.focused, true);
-  return after(peer, frame => frame.focused, 'owned foreground', mark);
+  const mark = last(peer)?.drawFrame ?? 0;
+  return after(peer, frame => frame.focused, 'owned foreground', mark + 1);
 }
 
 function send(state, peer, request) {

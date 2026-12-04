@@ -1251,30 +1251,25 @@ test('LanRenderedDriver_CasesAndVariants_FollowCatalogOrder', () => {
   assert.equal(driver.close, rendered.close);
 });
 
-test('Contest_RestingDraw_DecidesSentOrCorrected', async t => {
+// Repair-13 review repair13R-WR-01: `contested` proves the winner's Accepted request and the loser's unsent stale
+// click, so `contest` judges only the money; its outcomes are the ones a rendered contest can reach.
+test('Contest_ProvenClicks_JudgesTheMoneyOnly', async t => {
   const {contest} = lanRendered().helpers;
   const base = {winner: 'host', loser: 'guest-1', price: 12, before: {host: 100, 'guest-1': 100},
-    after: {host: 88, 'guest-1': 100}, accepted: ['host'], denials: ['FiresideFull', 'StaleQuote']};
-  await t.test('a sent losing request is judged by its denial', () => {
-    assert.deepEqual(contest({...base, sent: true, receipt: 'FiresideFull'}),
-      {winner: 'host', loser: 'guest-1', price: 12, path: 'denied', receipt: 'FiresideFull'});
-  });
-  await t.test('an unsent losing request is judged by its corrected view', () => {
-    assert.equal(contest({...base, sent: false, receipt: null, corrected: true}).path, 'corrected');
+    after: {host: 88, 'guest-1': 100}};
+  await t.test('the winner charged once at the price and the loser uncharged pass', () => {
+    assert.deepEqual(contest(base), {winner: 'host', loser: 'guest-1', price: 12});
+    assert.deepEqual(contest({...base, price: 0, after: base.before}), {winner: 'host', loser: 'guest-1', price: 0},
+      'a sale pays the stash, so no carried total changes');
   });
   const failures = [
-    ['two winners', {accepted: ['host', 'guest-1']}, /CAMP_CONTEST 2 winners/],
-    ['no winner', {accepted: []}, /CAMP_CONTEST 0 winners/],
-    ['another winner than the judged one', {accepted: ['guest-1']}, /CAMP_CONTEST winner/],
-    ['a charged loser', {after: {host: 88, 'guest-1': 88}}, /CAMP_CONTEST loser guest-1 charged 12/],
-    ['a wrong price', {after: {host: 90, 'guest-1': 100}}, /CAMP_CONTEST winner host charged 10/],
-    ['a sent loser without a denial', {sent: true, receipt: null}, /CAMP_CONTEST denial/],
-    ['a sent loser accepted', {sent: true, receipt: 'Accepted'}, /CAMP_CONTEST denial/],
-    ['an unsent loser left uncorrected', {sent: false, receipt: null, corrected: false}, /CAMP_CONTEST uncorrected/],
+    ['a charged loser', {after: {host: 88, 'guest-1': 88}}, /^CAMP_CONTEST loser guest-1 charged 12$/],
+    ['a wrong price', {after: {host: 90, 'guest-1': 100}}, /^CAMP_CONTEST winner host charged 10$/],
+    ['an uncharged winner', {after: {host: 100, 'guest-1': 100}}, /^CAMP_CONTEST winner host charged 0$/],
   ];
   for (const [name, change, message] of failures) {
     await t.test(name + ' is rejected', () => {
-      assert.throws(() => contest({...base, sent: true, receipt: 'FiresideFull', ...change}), message);
+      assert.throws(() => contest({...base, ...change}), error => message.test(error.message));
     });
   }
 });
@@ -1709,14 +1704,6 @@ test('Phase07Drivers_StopRecording_ClearsTheStreamError', () => {
   assert.equal(state.streamError, null);
 });
 
-// 07-29 1E-IN-06: a contested click with no accepted receipt fails with CAMP_CONTEST before a loser is derived.
-test('Phase07Drivers_ContestWithoutWinner_FailsAsCampContest', () => {
-  const {winnerIndexOf} = lanRendered().helpers;
-  assert.throws(() => winnerIndexOf(['StaleQuote', null]), /^Error: CAMP_CONTEST 0 winners$/);
-  assert.throws(() => winnerIndexOf(['Accepted', 'Accepted']), /^Error: CAMP_CONTEST 2 winners$/);
-  assert.equal(winnerIndexOf(['OrderInProgress', 'Accepted']), 1);
-});
-
 // 07-31 Run 3 F45: the berries went to container 1 (own.1) and the equipped bag 43 (own.3) stayed empty, so the
 // open bag window gets the berries by a drag onto its first cell before its item is right-clicked.
 test('FillBag_EmptyEquippedBag_GetsTheCarriedItem', async t => {
@@ -2002,8 +1989,11 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
 });
 
 // Repair-12 review repair12R-WR-01: a simulated host and guest-1 at left.wall.1, drawn frame by frame; a click lands on
-// the draw that follows its delivery. The host's order reaches the guest's panel `lag` frames after it commits.
-function contestWorld({hostDrops = false, foreignOrder = false, staleSends = false, lag = 2} = {}) {
+// the draw that follows its delivery. The host's order reaches the guest's panel `lag` frames after it commits;
+// `hostStatus` is the receipt status of the host's sent order (only Accepted commits it). `focus` mirrors run.focus:
+// the accepted draw lies at least two past the last draw once the foreground is set (repair13R-IN-02).
+function contestWorld({hostDrops = false, foreignOrder = false, staleSends = false, hostStatus = 'Accepted', lag = 2}
+  = {}) {
   const build = 'SitePanel/SitePanels/SiteBody/SiteColumn/Order_camp-build';
   const pending = rendered.copy('camp.pending.order');
   const world = {frame: 2060, foreground: null, ordered: null, host: 8, guest: 11, guestPending: false};
@@ -2018,7 +2008,8 @@ function contestWorld({hostDrops = false, foreignOrder = false, staleSends = fal
       controls.push(placedAt('SitePanel/SitePanels/SiteFeedback', pending, 824, 576, 1240, 624));
     }
     const runAction = role === 'host' ? {kind: world.host > 8 ? 'camp-build' : 'move', sequence: world.host,
-      status: 'Accepted'} : {kind: world.guest > 11 ? 'camp-build' : 'move', sequence: world.guest, status: 'Accepted'};
+      status: world.host > 8 ? hostStatus : 'Accepted'} : {kind: world.guest > 11 ? 'camp-build' : 'move',
+      sequence: world.guest, status: 'Accepted'};
     return {drawFrame: world.frame, focused: world.foreground === role, controls,
       input: {runAction, order: order ? 'Construction' : null}};
   };
@@ -2031,9 +2022,9 @@ function contestWorld({hostDrops = false, foreignOrder = false, staleSends = fal
   const stub = {...rendered,
     async focus(state, peer) {
       calls.push('focus ' + peer.role);
-      const mark = last(peer).drawFrame;
       world.foreground = peer.role;
-      return stub.after(peer, frame => frame.focused, 'owned foreground', mark);
+      const mark = last(peer).drawFrame;
+      return stub.after(peer, frame => frame.focused, 'owned foreground', mark + 1);
     },
     async after(peer, predicate, label, before = 0) {
       if (label !== 'owned foreground') calls.push('after ' + label);
@@ -2050,7 +2041,7 @@ function contestWorld({hostDrops = false, foreignOrder = false, staleSends = fal
       const hit = last(peer).controls.some(entry => entry.path === build && entry.disabled === false);
       if (peer.role === 'host' && foreignOrder) world.ordered = world.frame;
       else if (peer.role === 'host' && hit && !hostDrops) {
-        world.ordered = world.frame;
+        if (hostStatus === 'Accepted') world.ordered = world.frame;
         world.host = 9;
       }
       if (peer.role === 'guest-1' && (hit || staleSends)) {
@@ -2099,6 +2090,13 @@ test('Contested_OrderedContest_EachOutcomeProvenFromTheDraws', async t => {
   await t.test('a winner click the game never handled fails instead of passing as unsent', async () => {
     await assert.rejects(contestWorld({hostDrops: true}).contest(), /^Error: CAMP_CONTEST host click not handled$/);
   });
+  // 07-29 1E-IN-06 (formerly `winnerIndexOf`): a contest without an accepted winner fails with CAMP_CONTEST before any
+  // loser is judged.
+  await t.test('a winner request that is sent but denied fails before the loser clicks', async () => {
+    const {calls, contest} = contestWorld({hostStatus: 'OrderInProgress'});
+    await assert.rejects(contest(), /^Error: CAMP_CONTEST host camp-build OrderInProgress$/);
+    assert(!calls.some(call => call.startsWith('click guest-1')), 'the loser never clicks');
+  });
   await t.test('a winner control removed by another order fails with the deciding frame', async () => {
     await assert.rejects(contestWorld({foreignOrder: true}).contest(), /^Error: CAMP_CONTEST host click not handled at/);
   });
@@ -2139,65 +2137,89 @@ test('Contested_Run4GuestDraws_OldPassIsNowAFailure', async t => {
   await t.test('the old unsent outcome is now a winner click not handled', () => {
     assert.deepEqual(decision(run4.slice(2), build, 'camp-build', pending, 11), {sent: false, drawFrame: 2073});
   });
-  await t.test('run.focus no longer takes the focused draw drawn before its request', async t => {
+  // Repair-13 review repair13R-IN-02: the accepted focused draw is at least two past the last draw on disk once the
+  // driver acknowledged the foreground, so a stale focused draw flushed around the request is never taken.
+  const focusPeer = t => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-phase07-focus-'));
     t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
-    const peer = {role: 'guest-1', pid: 14040, nonce: 'nonce-1', profile: 'profile-1', directory};
+    const peer = {role: 'guest-1', pid: 14040, nonce: 'nonce-1', profile: 'profile-1', directory, budget: () => 400};
     const write = ([drawFrame, focused]) => fs.appendFileSync(path.join(directory, 'draws.ndjson'), JSON.stringify({
       pid: peer.pid, nonce: peer.nonce, role: peer.role, profile: peer.profile, drawn: true, drawFrame, focused,
       controls: [], input: {}}) + '\n');
-    write([2068, true]);
     const timers = [];
     t.after(() => timers.forEach(clearTimeout));
-    const input = {async send(target, request) {
+    // `during` is flushed before the acknowledgement, `later` after it, 20 ms apart.
+    const input = (during, later) => ({async send(target, request) {
       assert.equal(request.action, 'focus');
-      [[2069, false], [2070, false], [2071, true]].forEach((row, index) => timers.push(setTimeout(() => write(row),
-        20 * (index + 1))));
+      during.forEach(write);
+      later.forEach((row, index) => timers.push(setTimeout(() => write(row), 20 * (index + 1))));
       return {focused: true};
-    }};
-    const focused = await rendered.focus({input}, peer);
+    }});
+    return {peer, write, input};
+  };
+  await t.test('run.focus no longer takes the focused draw drawn before its request', async t => {
+    const {peer, write, input} = focusPeer(t);
+    write([2068, true]);
+    const focused = await rendered.focus({input: input([], [[2069, false], [2070, false], [2071, true]])}, peer);
+    assert.equal(focused.drawFrame, 2071);
+  });
+  await t.test('stale focused draws flushed around the request fail the focus', async t => {
+    const {peer, write, input} = focusPeer(t);
+    write([2067, true]);
+    // 2068 is flushed before the acknowledgement and 2069 is the first draw after the mark (2068); both still carry
+    // the focus the peer held before, and no later draw is focused.
+    await assert.rejects(rendered.focus({input: input([[2068, true]], [[2069, true], [2070, false]])}, peer),
+      /^Error: RENDERED_DEADLINE guest-1 owned foreground$/);
+  });
+  await t.test('the first focused draw two past the mark is taken', async t => {
+    const {peer, write, input} = focusPeer(t);
+    write([2067, true]);
+    const focused = await rendered.focus({input: input([[2068, true]], [[2069, true], [2070, false], [2071, true]])},
+      peer);
     assert.equal(focused.drawFrame, 2071);
   });
 });
 
-// 07-31 Run 4 F54: guest-1's resting draw (2069) showed `Build Wall · 20 money` enabled; the host's order reached the
-// guest's panel at draw 2073 (no Build block), its click landed after that, and no camp-build receipt followed
-// (SUBJECT_TIMEOUT guest-1 camp-build receipt).
-test('ClickOutcome_DrawsAfterTheClick_DecideSent', async t => {
-  const {clickOutcome} = require('./phase07-lan.cjs').helpers;
+// The draws after a click decide whether it sent a request (`decision`, used by `contested` for the winner's click).
+// On the Run 4 guest-1 draws (07-31 F54) Build is enabled through 2072 and gone at 2073, so a winner reading them is
+// decided unsent at 2073 and fails as not handled (`Contested_Run4GuestDraws_OldPassIsNowAFailure`); which of the
+// click and the order came first in Run 4 is an inference, not a proven order (07-RENDERED-EVIDENCE, repair-12).
+test('Decision_DrawsAfterTheClick_DecideSent', async t => {
+  const {decision} = require('./phase07-lan.cjs').helpers;
   const build = 'SitePanel/SitePanels/SiteBody/SiteColumn/Order_camp-build';
   const pending = rendered.copy('camp.pending.order');
   const draw = (drawFrame, runAction, controls) => ({drawFrame, input: {runAction}, controls});
   const enabled = placedAt(build, 'Build Wall · 20 money', 832, 317, 1232, 349);
   const move = {kind: 'move', status: 'Accepted', sequence: 11};
-  await t.test('the Run 4 guest: the order arrives before the click, so it sent nothing', () => {
+  await t.test('the control gone with no pending copy and no newer receipt decides unsent at that draw', () => {
     const later = [draw(2070, move, [enabled]), draw(2071, move, [enabled]), draw(2072, move, [enabled]),
       draw(2073, move, [])];
-    assert.equal(clickOutcome(later, build, 'camp-build', pending, 11), false);
-    assert.equal(clickOutcome(later.slice(0, 3), build, 'camp-build', pending, 11), null, 'still enabled: undecided');
+    assert.deepEqual(decision(later, build, 'camp-build', pending, 11), {sent: false, drawFrame: 2073});
+    assert.equal(decision(later.slice(0, 3), build, 'camp-build', pending, 11), null, 'still enabled: undecided');
   });
   await t.test('a sent guest click draws the pending copy before its receipt', () => {
     const later = [draw(2070, move, [enabled]), draw(2071, move, [{...enabled, text: pending, disabled: true}]),
       draw(2074, move, [])];
-    assert.equal(clickOutcome(later, build, 'camp-build', pending, 11), true);
+    assert.deepEqual(decision(later, build, 'camp-build', pending, 11), {sent: true, drawFrame: 2071});
     const feedback = placedAt('SitePanel/SitePanels/SiteBody/SiteColumn/Feedback', pending, 832, 360, 1232, 380);
-    assert.equal(clickOutcome([draw(2071, move, [feedback])], build, 'camp-build', pending, 11), true,
-      'the pending copy in the panel feedback');
+    assert.deepEqual(decision([draw(2071, move, [feedback])], build, 'camp-build', pending, 11),
+      {sent: true, drawFrame: 2071}, 'the pending copy in the panel feedback');
   });
   await t.test('the host draws its own receipt with no pending copy (Run 4 host frame 2131)', () => {
     const accepted = {kind: 'camp-build', status: 'Accepted', sequence: 9};
-    assert.equal(clickOutcome([draw(2131, accepted, [])], build, 'camp-build', pending, 8), true);
-    assert.equal(clickOutcome([draw(2131, accepted, [])], build, 'camp-build', pending, 9), false,
-      'a receipt no newer than the resting draw is not this click');
-    assert.equal(clickOutcome([draw(2131, {...accepted, kind: 'camp-sell'}, [])], build, 'camp-build', pending, 8),
-      false, 'another kind is not this click');
+    assert.deepEqual(decision([draw(2131, accepted, [])], build, 'camp-build', pending, 8),
+      {sent: true, drawFrame: 2131});
+    assert.deepEqual(decision([draw(2131, accepted, [])], build, 'camp-build', pending, 9),
+      {sent: false, drawFrame: 2131}, 'a receipt no newer than the resting draw is not this click');
+    assert.deepEqual(decision([draw(2131, {...accepted, kind: 'camp-sell'}, [])], build, 'camp-build', pending, 8),
+      {sent: false, drawFrame: 2131}, 'another kind is not this click');
   });
   await t.test('a control disabled or hidden after the click means no request', () => {
-    assert.equal(clickOutcome([draw(10, move, [{...enabled, disabled: true}])], build, 'camp-build', pending, 11),
-      false);
-    assert.equal(clickOutcome([draw(10, move, [{...enabled, visible: false}])], build, 'camp-build', pending, 11),
-      false);
-    assert.equal(clickOutcome([], build, 'camp-build', pending, 11), null);
+    assert.deepEqual(decision([draw(10, move, [{...enabled, disabled: true}])], build, 'camp-build', pending, 11),
+      {sent: false, drawFrame: 10});
+    assert.deepEqual(decision([draw(10, move, [{...enabled, visible: false}])], build, 'camp-build', pending, 11),
+      {sent: false, drawFrame: 10});
+    assert.equal(decision([], build, 'camp-build', pending, 11), null);
   });
 });
 
