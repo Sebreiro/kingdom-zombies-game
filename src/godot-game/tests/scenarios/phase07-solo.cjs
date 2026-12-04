@@ -1153,16 +1153,34 @@ function peopleHeader(row, draw, price) {
   return headerRects(draw);
 }
 
-// The rects of the People header controls, whatever their texts.
+// The People header controls in flow order. ApplyHeader lays them out left to right with FoundationCampLayout.Flow,
+// each at the minimum width of its text.
+const headerNames = ['RecruitButton', 'FiresideCount', 'PopulationCount', 'CarriedMoney'];
+
+// The rects and texts of the People header controls, whatever their texts.
 function headerRects(draw) {
-  const names = ['RecruitButton', 'FiresideCount', 'PopulationCount', 'CarriedMoney'];
-  const shown = names.map(name => content(draw, name));
+  const shown = headerNames.map(name => content(draw, name));
   return shown.some(entry => !entry) ? null
-    : Object.fromEntries(names.map((name, index) => [name, edges(shown[index])]));
+    : Object.fromEntries(headerNames.map((name, index) => [name, {...edges(shown[index]), text: shown[index].text}]));
 }
 
-const sameRects = (a, b) => !!a && !!b && Object.keys(a).every(name => ['left', 'top', 'right', 'bottom']
-  .every(side => near(a[name][side], b[name][side])));
+// D-09, UIC-17: the People header keeps its layout while recruits join and the roster scrolls. Repair-18 review
+// (evidence limit): the header controls are sized to their texts, so a money, fireside or population change alone
+// changes widths. In 07-31 Run 5, CarriedMoney drew 576-721 for "Your money 200" but 576-720 for 113 and 576-699 for
+// 0, and draw 1 135's "Fireside 7 / 12" moved the two captions after it 11 px right. The layout is kept when every
+// control keeps its top and bottom, the first keeps its left, each later one starts the same gap after the previous one
+// ends as in `fixed` (so the controls keep their order and never overlap), and a control whose text is unchanged
+// keeps its width. Only a control whose text changed may change its width.
+function headerKept(now, fixed) {
+  return !!now && !!fixed && headerNames.every((name, index) => {
+    const box = now[name], was = fixed[name];
+    if (!box || !was || !near(box.top, was.top) || !near(box.bottom, was.bottom) || box.right <= box.left) return false;
+    if (box.text === was.text && !near(box.right - box.left, was.right - was.left)) return false;
+    if (index === 0) return near(box.left, was.left);
+    const before = now[headerNames[index - 1]], wasBefore = fixed[headerNames[index - 1]];
+    return near(box.left - before.right, was.left - wasBefore.right);
+  });
+}
 
 // UA-8: the six group headings in order, each counting its People rows; the controlled survivor only in its group.
 function groupsMatch(row, draw) {
@@ -1243,7 +1261,7 @@ async function peopleCase(state) {
     recruitPictures.push(await shot(state, peer, 'people-recruit-' + recruits.length + '-settled', (row, draw) =>
       listed(draw) && world(row).Elapsed >= recruited.At + 2000));
     recruits.push({id: newcomer.Id, name: survivorName(newcomer), events});
-    assert(sameRects(headerRects(run.last(peer)), fixedHeader), 'the header keeps its rect');
+    assert(headerKept(headerRects(run.last(peer)), fixedHeader), 'the header keeps its layout');
   }
   const full = await run.after(peer, draw => content(draw, 'RecruitButton')?.disabled === true
     && content(draw, 'RecruitReason')?.text === run.copy('camp.people.recruit-blocked.fireside',
@@ -1324,7 +1342,7 @@ const rosterOrder = draw => visible(draw).filter(entry => rosterRow.test(entry.p
 
 // UIC-17: when a roster row is not wholly drawn, Tab walks the roster from its first row to its last. Each press moves
 // the focus to the next row in tree order, the roster scrolls until that row is wholly drawn within y 160-640, and the
-// header and the detail keep their rects; a roster whose rows are all wholly drawn fits.
+// header keeps its layout (headerKept) and the detail its left; a roster whose rows are all wholly drawn fits.
 // Repair-17 review repair17R-WR-01: the walk starts on the first row in tree order (rosterOrder), brought into view
 // and clicked at its drawn centre through selectRow (F46: never the centre of a rect that does not draw), and presses
 // Tab once per remaining row. It therefore ends on the last row and never runs on to the job buttons. A press that
@@ -1346,7 +1364,7 @@ async function rosterScroll(state, peer, fixedHeader) {
   const judge = (shown, path) => {
     const box = edges(found(shown, path));
     assert(box.top >= 160 - slack && box.bottom <= 640 + slack, 'focused row inside the roster: ' + path);
-    assert(sameRects(headerRects(shown), fixedHeader), 'header rect unchanged while scrolling');
+    assert(headerKept(headerRects(shown), fixedHeader), 'header layout unchanged while scrolling');
     const now = content(shown, 'Detail/DetailBody/DetailName');
     assert(!now || near(edges(now).left, detail.left), 'detail rect unchanged while scrolling');
   };
@@ -2140,6 +2158,6 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
-    selectRow, rosterOrder, rosterScroll, bodyScroll, activate, typeText, topUp, escapeSite, panelRules, Route,
+    selectRow, rosterOrder, rosterScroll, bodyScroll, headerRects, headerKept, activate, typeText, topUp, escapeSite, panelRules, Route,
     caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, Surface, StashClamp, ActionRow, SitePanelRect, CueBox,
     HintBudgetPx, sitePanels, campContent, campPanels, stashPanels}};

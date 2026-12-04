@@ -1954,30 +1954,41 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
   });
 });
 
+// 07-31 Run 5's People header money at the header shot (draw 141): "Your money 200" drew 576-721.
+const headerMoney = {text: 'Your money 200', right: 721};
+
 // Repair-17 review repair17R-WR-01: a simulated People tab with 07-31 Run 5's controls and geometry (draws 361 and
-// 375). Every draw lists the controls in the order FoundationDrawObserver records them, which reverses the tree order
-// of siblings: the job buttons from Job_warrior-archer up, the survivor rows from Survivor_survivor-01 (y 1 068) up to
-// Survivor_survivor-08 (y 304), Recruit, Close camp, the tabs from Main to Stash, then the HUD's disabled Open
-// inventory. The roster clips its rows to y 216-624 (Run 5: survivor-02's rect 564-628 drew to 624), and a row's
-// `drawn` box is null when nothing of it draws. Tab moves the focus through the 20 camp stops in tree order and wraps
-// inside the window (D-38). The draw after a focus move shows the new focus at the old scroll; the roster follows the
-// focus in the frame after that, as ScrollContainer's deferred ensure_control_visible does. A click outside the
-// 1 280 x 720 client is refused like the owned driver's (DRIVER_MOUSE_BOUNDS, F46); a click lands on the control whose
-// drawn box holds the point. The stub's `after` polls the newest draw, then draws one more frame, up to 12 frames,
-// and ends with RENDERED_DEADLINE.
-function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 'survivor-07', scroll = 0,
-  follow = true, skip = null} = {}) {
+// 375). The People header has Run 5's rects (Recruit 40-274, Fireside 282-398, Population 406-568, money 576-721,
+// all y 160-208); the walk is judged against the header of a first draw with the money of the header shot, and
+// `money` sets the money text and right edge every later draw shows. Every draw lists the controls in the order FoundationDrawObserver records them, which reverses the tree order
+// of siblings: the job buttons from Job_warrior-archer up, the survivor rows from Survivor_survivor-01 up to
+// Survivor_survivor-08, Recruit, Close camp, the tabs from Main to Stash, then the HUD's disabled Open inventory.
+// Repair-18 review repair18R-IN-01: the roster clips its rows to y 272-624, as Run 5's does (ApplyHeader puts the
+// roster 8 px below a one-line reason: 216 + 48 + 8). Run 5 draws 185-188: survivor-02's rect 220-284 drew 272-284;
+// draws 361-376: Group_unassigned at 228-268 drew nothing and survivor-02's rect 564-628 drew to 624. The row
+// positions below are content positions at scroll 0 (Group_unassigned at 272-312, survivor-08 at 316-380). The
+// default scroll is Run 5's 44 at draw 375, which puts survivor-08 at 272-336 and survivor-01 at 1 036-1 100. The
+// roster ends at scroll 520 (survivor-01 at 560-624, as in draw 193). A row's `drawn` box is null when nothing of it
+// draws. Tab moves the focus through the 20 camp stops in tree order and wraps inside the window (D-38). By default
+// the roster follows the focus in the same draw that shows the new focus, as Run 5 draws 180->181, 188->189,
+// 192->193 and 324->325 do. With `lag: 1` the new focus is drawn at the old scroll first and the roster follows one
+// frame later, so the driver is proven against both timings. A click outside the 1 280 x 720 client is refused like
+// the owned driver's (DRIVER_MOUSE_BOUNDS, F46); a click lands on the control whose drawn box holds the point. The
+// stub's `after` polls the newest draw, then draws one more frame, up to 12 frames, and ends with RENDERED_DEADLINE.
+function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 'survivor-07', scroll = 44,
+  follow = true, lag = 0, skip = null, money = headerMoney} = {}) {
   const content = 'CampWindow/CampPanels/CampContent/';
   const roles = ['unassigned', 'gatherer', 'hunter', 'melee-warrior', 'warrior-archer'];
-  const rows = [['survivor-08', 304], ['survivor-09', 372], ['survivor-07', 484], ['survivor-02', 596],
-    ['survivor-03', 664], ['survivor-04', 732], ['survivor-05', 800], ['survivor-06', 868], ['survivor-01', 1068]];
-  const clip = {top: 216, bottom: 624}, maxScroll = 1100 - clip.bottom;
+  const rows = [['survivor-08', 348], ['survivor-09', 416], ['survivor-07', 528], ['survivor-02', 640],
+    ['survivor-03', 708], ['survivor-04', 776], ['survivor-05', 844], ['survivor-06', 912], ['survivor-01', 1112]];
+  const clip = {top: 272, bottom: 624}, maxScroll = 1112 + 32 - clip.bottom;
   const tabs = [['Stash', 661, 84], ['People', 758.5, 95], ['Food', 879, 130], ['Main', 1027, 150]];
   const rowPath = id => content + 'Roster/RosterRows/Survivor_' + id;
   const jobPath = role => content + 'Detail/DetailBody/Job_' + role;
   const stops = [...tabs.map(([name]) => 'CampWindow/CampPanels/CampTab_' + name), 'CampWindow/CampPanels/CloseCamp',
     content + 'RecruitButton', ...rows.filter(([id]) => id !== skip).map(([id]) => rowPath(id)), ...roles.map(jobPath)];
-  const game = {frame: 360, scroll, focus: content + focus, selected, shift: false, follow: 0, taps: [], clicks: []};
+  const game = {frame: 360, scroll, focus: content + focus, selected, shift: false, follow: 0, taps: [], clicks: [],
+    money: headerMoney};
   const centred = (path, x, y, width, height, extra = {}) => ({path, text: '', x, y, width, height, visible: true,
     disabled: false, focused: game.focus === path, clipped: false, interactive: true, bounds: null, tooltip: '',
     drawn: {left: x - width / 2, top: y - height / 2, right: x + width / 2, bottom: y + height / 2}, ...extra});
@@ -1994,12 +2005,15 @@ function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 
       ...[...tabs].reverse().map(([name, x, width]) => centred('CampWindow/CampPanels/CampTab_' + name, x, 136, width,
         40)),
       centred('RunHud/Actions/OpenInventory', 745, 672, 170, 48, {disabled: true}),
-      ...['FiresideCount', 'PopulationCount', 'CarriedMoney'].map((name, index) => centred(content + name,
-        400 + 120 * index, 184, 110, 36, {interactive: false})),
+      ...[['FiresideCount', 282, 398, 'Fireside 8 / 8'], ['PopulationCount', 406, 568, 'Population 9 / 100'],
+        ['CarriedMoney', 576, game.money.right, game.money.text]].map(([name, left, right, text]) => centred(content
+        + name, (left + right) / 2, 184, right - left, 48, {interactive: false, text})),
       centred(content + 'Detail/DetailBody/DetailName', 888, 234, 704, 36, {interactive: false, text: game.selected})];
     return {drawFrame: game.frame, drawn: true, controls,
       input: {phase06: {World: {}}, campWindow: {Open: true, Tab: 'People', Selected: game.selected}}};
   };
+  const fixedHeader = solo.helpers.headerRects(draw());
+  game.money = money;
   let current = draw();
   const ensureVisible = () => {
     const row = rows.find(([id]) => rowPath(id) === game.focus);
@@ -2015,7 +2029,7 @@ function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 
     if (game.follow > 0) game.follow -= 1;
     current = draw();
   };
-  const moveFocus = path => { game.focus = path; game.follow = 2; };
+  const moveFocus = path => { game.focus = path; game.follow = lag + 1; };
   const click = async (state, peer, point) => {
     game.clicks.push(Math.round(point.x) + ',' + Math.round(point.y));
     if (point.x < 0 || point.y < 0 || point.x >= 1280 || point.y >= 720) {
@@ -2052,8 +2066,6 @@ function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 
       moveFocus(stops[(index + (game.shift ? stops.length - 1 : 1)) % stops.length]);
     }};
   const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
-  const fixedHeader = Object.fromEntries(['RecruitButton', 'FiresideCount', 'PopulationCount', 'CarriedMoney']
-    .map(name => [name, solo.helpers.edges(current.controls.find(entry => entry.path === content + name))]));
   return {game, rowPath, rows: rows.map(([id]) => rowPath(id)), last: () => current,
     scroll: () => driver.helpers.rosterScroll({}, {role: 'solo'}, fixedHeader),
     cycle: () => driver.helpers.tabCycle({}, {role: 'solo'})};
@@ -2068,6 +2080,8 @@ test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
       'Survivor_survivor-09', 'Survivor_survivor-08'], 'rows in reverse tree order, as Run 5 recorded them');
     const shown = id => scene.last().controls.find(entry => entry.path === scene.rowPath(id));
     assert.equal(shown('survivor-01').drawn, null);
+    assert.deepEqual([shown('survivor-01').y, shown('survivor-02').y, shown('survivor-08').y], [1068, 596, 304],
+      'Run 5 draw 375 rects: survivor-01 1 036-1 100, survivor-02 564-628, survivor-08 272-336');
     assert.deepEqual(shown('survivor-02').drawn, {left: 40, top: 564, right: 488, bottom: 624});
     assert.deepEqual(shown('survivor-08').drawn, {left: 40, top: 272, right: 488, bottom: 336});
     assert.equal(solo.helpers.rosterTabLimit(scene.last()), 20, 'Run 5 draw 375: 20 camp focus stops');
@@ -2084,7 +2098,7 @@ test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
     assert.deepEqual(result.checked, scene.rows);
     assert.equal(scene.game.taps.length, scene.rows.length - 1, 'one Tab per remaining row');
     assert.equal(scene.game.focus, scene.rowPath('survivor-01'), 'the walk ends on the last row');
-    assert.equal(scene.game.scroll, 476, 'the roster followed the focus to its end');
+    assert.equal(scene.game.scroll, 520, 'the roster followed the focus to its end');
     // The hand-off: tabCycle starts on the last row and goes once round the 20 camp stops each way.
     const tabs = await scene.cycle();
     assert.equal(tabs.start, scene.rowPath('survivor-01'));
@@ -2095,18 +2109,30 @@ test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
   await t.test('a roster at its end: the first row is tabbed into view, clicked, and the walk stops at the last row',
     async () => {
       const scene = run5People({focus: 'Roster/RosterRows/Survivor_survivor-01', selected: 'survivor-01',
-        scroll: 476});
+        scroll: 520});
       const result = await scene.scroll();
       assert.deepEqual(result.checked, scene.rows);
       assert.equal(scene.game.taps.length, 12 + scene.rows.length - 1, '12 Tabs round to survivor-08, then 8');
-      assert.deepEqual(scene.game.clicks, ['264,248'], 'clicked once wholly drawn at the top of the roster');
+      assert.deepEqual(scene.game.clicks, ['264,304'], 'clicked once wholly drawn at the top of the 272 clip');
       assert.equal(scene.game.focus, scene.rowPath('survivor-01'));
     });
+  await t.test('a roster that follows the focus one frame late is walked the same way', async () => {
+    const scene = run5People({lag: 1});
+    const result = await scene.scroll();
+    assert.deepEqual(scene.game.clicks, ['264,304']);
+    assert.deepEqual(result.checked, scene.rows);
+    assert.equal(scene.game.taps.length, scene.rows.length - 1);
+    assert.equal(scene.game.scroll, 520);
+    const late = run5People({focus: 'Roster/RosterRows/Survivor_survivor-01', selected: 'survivor-01', scroll: 520,
+      lag: 1});
+    assert.deepEqual((await late.scroll()).checked, late.rows);
+    assert.deepEqual(late.game.clicks, ['264,304']);
+  });
   await t.test('a Tab that misses the next row fails at once with CAMP_FOCUS', async () => {
     const scene = run5People({skip: 'survivor-03'});
     await assert.rejects(scene.scroll(), {message: 'CAMP_FOCUS Tab from ' + scene.rowPath('survivor-02') + ' went to '
       + scene.rowPath('survivor-04') + ', not the next roster row ' + scene.rowPath('survivor-03')
-      + ' (UIC-17, draw 366)'});
+      + ' (UIC-17, draw 365)'});
     assert.equal(scene.game.taps.length, 4);
   });
   await t.test('a roster that does not follow the focus fails on the first row it leaves cut', async () => {
@@ -2120,6 +2146,52 @@ test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
       .filter(entry => !/Survivor_survivor-0[1-6]$/.test(entry.path))};
     const fits = loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered, last: () => short}});
     assert.deepEqual(await fits.helpers.rosterScroll({}, {role: 'solo'}, {}), {fits: true});
+  });
+});
+
+// Repair-18 review (evidence limit on the header judge): the People header controls are sized to their texts, so the
+// judge compares the layout, not the widths of controls whose text changed. Rects from 07-31 Run 5's draw record.
+test('PeopleHeader_TextSizedControls_KeepTheirLayout', async t => {
+  const box = (left, right, text, top = 160, bottom = 208) => ({left, top, right, bottom, text});
+  const header = (money = box(576, 721, 'Your money 200'), fireside = box(282, 398, 'Fireside 7 / 8'),
+    population = box(406, 568, 'Population 8 / 100'), recruit = box(40, 274, 'Buy recruit · 12 money')) => ({
+    RecruitButton: recruit, FiresideCount: fireside, PopulationCount: population, CarriedMoney: money});
+  const fixed = header();
+  const {headerKept} = solo.helpers;
+  await t.test('a changed text may change its width', () => {
+    assert.equal(headerKept(header(box(576, 720, 'Your money 113')), fixed), true, 'Run 5 draw 355: 113 is 1 px narrower');
+    assert.equal(headerKept(header(box(576, 699, 'Your money 0')), fixed), true, 'Run 5 draw 1 081');
+    assert.equal(headerKept(header(box(576, 740, 'Your money 12345')), fixed), true, 'a wider money text');
+    assert.equal(headerKept(header(box(587, 710, 'Your money 0'), box(282, 409, 'Fireside 7 / 12'),
+      box(417, 579, 'Population 8 / 100')), fixed), true, 'Run 5 draw 1 135: the captions after a wider fireside move');
+    assert.equal(headerKept(fixed, fixed), true);
+  });
+  await t.test('a real layout shift fails', () => {
+    assert.equal(headerKept(header(box(576, 720, 'Your money 200')), fixed), false, 'same text, other width');
+    assert.equal(headerKept(header(box(576, 721, 'Your money 113', 164, 212)), fixed), false, 'moved down');
+    assert.equal(headerKept(header(box(576, 721, 'Your money 113', 160, 196)), fixed), false, 'shorter');
+    assert.equal(headerKept(header(box(586, 731, 'Your money 113')), fixed), false, 'the gap before it grew');
+    assert.equal(headerKept(header(box(560, 705, 'Your money 113')), fixed), false, 'it overlaps the population');
+    assert.equal(headerKept(header(undefined, undefined, box(416, 578, 'Population 8 / 100')), fixed), false,
+      'the population moved right with every text unchanged');
+    assert.equal(headerKept(header(undefined, undefined, undefined, box(48, 282, 'Buy recruit · 12 money')), fixed),
+      false, 'the whole row moved right');
+    assert.equal(headerKept(null, fixed), false, 'a missing header control');
+    assert.equal(headerKept(header(box(576, 576, 'Your money 113')), fixed), false, 'an empty money box');
+  });
+  await t.test('headerRects reads each control with its text', () => {
+    const rects = solo.helpers.headerRects(run5People().last());
+    assert.deepEqual(rects.CarriedMoney, box(576, 721, 'Your money 200'));
+    assert.deepEqual(Object.keys(rects), ['RecruitButton', 'FiresideCount', 'PopulationCount', 'CarriedMoney']);
+  });
+  await t.test('the roster walk passes with a money text of another width', async () => {
+    const scene = run5People({money: {text: 'Your money 113', right: 720}});
+    const result = await scene.scroll();
+    assert.deepEqual(result.checked, scene.rows);
+  });
+  await t.test('the roster walk fails when an unchanged text changes its width', async () => {
+    const scene = run5People({money: {text: 'Your money 200', right: 720}});
+    await assert.rejects(scene.scroll(), /header layout unchanged while scrolling/);
   });
 });
 
