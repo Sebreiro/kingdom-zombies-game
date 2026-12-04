@@ -636,6 +636,12 @@ The repair-22 review resolved repair21R-WR-01 and IN-01. Its warning repair22R-W
 - **Limits:** unchanged from round 10. The wheel path is headless-measured only.
 - **Next:** the repair-23 review (`.local/temp/phase07-review/repair-23/request.json`), then a focused attempt against Run 6's report.
 
+## Phase-end Task 2 (2026-12-04): repair round 13 (repair23R-WR-01), awaiting the repair-24 review
+
+The repair-23 review resolved repair22R-WR-01 and IN-01. Its warning repair23R-WR-01 found that the round-12 correction endorsed the F57 row's reason as true. Two sentences in 07-RENDERED-EVIDENCE (the F57 row's correction and the "Repair round 12" paragraph) are narrowed in the reviewer's wording: the driver sought the Settings Viewport's vertical bar and asked for one more library page; the Viewport's own clip, which ends where the bar starts, refused it; it was not the library bar, and the repair-16 `coveredTarget` check was never reached. This summary's round-12 line and the D-40 note are accurate as worded and unchanged. Records only; no game window. Full record: 07-RENDERED-EVIDENCE.md "Repair round 13".
+
+- **Next:** the repair-24 review (`.local/temp/phase07-review/repair-24/request.json`), then a focused attempt against Run 6's report.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
