@@ -207,24 +207,23 @@ test('FormsRecipes_DeclaredStates_ExpectAuthoredObservations', async t => {
     assert.equal(diagnosticCount(checks).value, sample.diagnostics.length);
     assert.equal(one(checks, '/Content/Diagnostics/Diagnostic0', 'text').value, composed(sample.diagnostics[0]));
   });
-  await t.test('overflow pages the local scroll of the overflowed form', async () => {
+  // D-40 (07-31 Run 6 F57): the form is scrolled with the mouse wheel over it, not by a click on a covered bar.
+  await t.test('overflow wheels the overflowed form until its last diagnostic is shown', async () => {
     const sample = authoredSample('overflow');
     const [, shown, scrolled] = await recipe('overflow');
     assert.equal(diagnosticCount(shown.checks).value, sample.diagnostics.length);
     assert(scrolled.control.endsWith(contentPath));
     one(scrolled.checks, '', 'scroll_vertical', 'positive-count');
+    const last = '/Content/Diagnostics/Diagnostic' + (sample.diagnostics.length - 1);
+    one(scrolled.checks, last, null, 'present');
     assert(scrolled.checks.some(check => check.key === 'state' && check.value === 'forms.overflow'));
-    const clicks = [];
-    await scrolled.drive({click: async (node, options) => clicks.push([node, options])});
-    assert.equal(clicks.length, 1);
-    assert(clicks[0][0].endsWith(contentPath + '/_v_scroll'));
-    assert.equal(clicks[0][1].scrollPage, 1);
-    // 07-31 Run 4 F44: the Settings Viewport first, then the library scroll that holds it.
-    const [inner, outer, ...rest] = clicks[0][1].scroll;
-    assert.match(inner, /\/LibraryScroll\/Surface\/Settings\/Frame\/Viewport$/);
-    assert.match(outer, /\/ResourcePreview\/Art\/LibraryScroll$/);
-    assert.equal(rest.length, 0);
-    assert(inner.startsWith(outer + '/') && clicks[0][0].startsWith(inner + '/'));
+    const wheels = [];
+    await scrolled.drive({click: () => assert.fail('no click'), wheel: async (node, options) => wheels.push([node, options])});
+    assert.equal(wheels.length, 1);
+    assert(wheels[0][0].endsWith(contentPath + last));
+    assert(wheels[0][1].over.endsWith(contentPath));
+    assert.match(wheels[0][1].pan, /\/ResourcePreview\/Art\/LibraryScroll$/);
+    assert(wheels[0][1].over.startsWith(wheels[0][1].pan + '/'));
   });
   await t.test('long-text keeps the accented title, wraps the expanded help and reaches the last control', async () => {
     const sample = authoredSample('long-text');
@@ -236,6 +235,11 @@ test('FormsRecipes_DeclaredStates_ExpectAuthoredObservations', async t => {
     assert(reached.control.endsWith(contentPath));
     one(reached.checks, '', 'scroll_vertical', 'positive-count');
     one(reached.checks, '/Content/Return', null, 'present');
+    const wheels = [];
+    await reached.drive({click: () => assert.fail('no click'), wheel: async (node, options) => wheels.push([node, options])});
+    assert.equal(wheels.length, 1);
+    assert(wheels[0][0].endsWith(contentPath + '/Content/Return'), 'the last control is wheeled into view');
+    assert(wheels[0][1].over.endsWith(contentPath));
   });
 });
 
@@ -2820,7 +2824,8 @@ test('NestedReveal_InnerScroll_JudgedByItsOwnClipsAndBarBands', async t => {
 // Repair-12 review repair12R-IN-01: the nested reveal sequence itself, run without a window against a simulated scene
 // of the Run 4 shape. The library scroll (845, 300, 411 x 284) holds the Settings Viewport (1 248 x 730, its horizontal
 // bar at y 1 014 when the library is unscrolled); the Viewport holds the form's LocalScroll, whose vertical bar is the
-// target (phase07-inspection pageForm). A track click pages its scroll by one view, as Godot's ScrollBar does.
+// target (the former phase07-inspection pageForm; D-40 replaced it with the wheel, WheelReveal_Run6Scene). A track
+// click pages its scroll by one view, as Godot's ScrollBar does. The nested reveal is kept for its other callers.
 test('RevealNested_Run4Scene_EndsWithTheLocalBarClickable', async t => {
   const {revealNested, controlClick} = require('../../tools/asset-pipeline/scenarios.cjs');
   const library = '/root/Preview/Art/LibraryScroll';
@@ -3060,5 +3065,314 @@ test('RevealNested_Run5Scene_PagesBeyondTheHandle', async t => {
       'page -1 with a short handle before the point: the point moves before the handle');
     assert.deepEqual(clickPoint(column, [], {scrollPage: 1, handle: early}), {x: 1252, y: 554},
       'a point already beyond the handle is unchanged');
+  });
+});
+
+// 07-31 Run 6 F57 (`INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll no track beyond the handle: value=871 page=409
+// max=1280 direction=1`, both UIH reach rows), replayed without a window. The scene is the Run 5 scene with the form
+// inside the Settings Viewport and the real hub paths: the library scroll (839, 300, 417 x 288) over a 1 280 x 730
+// surface, its bars at (1 248, 300, 8 x 272) and (839, 572, 409 x 16); the Settings Frame at surface x 16 holds the
+// Viewport (1 276 x 730, a 1 030 px Extent), whose vertical bar lies at 2 119 − ox, under the library's own bar at the
+// library's end (the Run 6 reading); the Viewport's Canvas holds the form's LocalScroll (8, 8, 1 244 x 1 014, 1 800 px
+// of Content) with the last diagnostic at content y 1 636 and Return at 1 752. A track click pages its bar by one
+// view, a click on the handle pages nothing. A wheel notch over a scrollbar moves that bar (Godot's ScrollBar), over a
+// slider changes the slider and moves nothing, and over content moves the innermost scroll container that can still
+// move by its page / 8 (ScrollBar.PAGE_DIVISOR), passing the notch outwards at a container's end (ScrollContainer).
+// D-40: the reach rows now wheel the form; the former track-click step fails here with the Run 6 message.
+const hubLibrary = '/root/Inspection/Shell/Workspace/Preview/Surface/Current/ResourcePreview/Art/LibraryScroll';
+const hubViewport = hubLibrary + '/Surface/Settings/Frame/Viewport';
+const hubLocal = hubViewport + '/Extent/Canvas/LocalScroll';
+
+function run6Scene({canvasScale = 1, start = {}, wheelWorks = true, returnWidth = 1232} = {}) {
+  const scenarios = require('../../tools/asset-pipeline/scenarios.cjs');
+  const at = {ox: 0, oy: 0, vy: 0, ly: 0, ...start};
+  const content = hubLocal + '/Content';
+  const bar = (position, size, offset, length, view) => ({position, size, offset, length, view});
+  // Relative position and size of each control; `bars` are the shown internal scrollbars of a scroll container.
+  const tree = new Map([
+    [hubLibrary, {position: () => [0, 0], size: [417, 288], clip: true, bars: {
+      _v_scroll: bar([409, 0], [8, 272], 'oy', 730, 272), _h_scroll: bar([0, 272], [409, 16], 'ox', 1280, 409)}}],
+    [hubLibrary + '/Surface', {position: () => [-at.ox, -at.oy], size: [1280, 730]}],
+    [hubLibrary + '/Surface/Settings', {position: () => [0, 0], size: [1280, 730]}],
+    [hubLibrary + '/Surface/Settings/Frame', {position: () => [16, 0], size: [1276, 730]}],
+    [hubViewport, {position: () => [0, 0], size: [1276, 730], clip: true, bars: {
+      _v_scroll: bar([1264, 0], [12, 730], 'vy', 1030, 730)}}],
+    [hubViewport + '/Extent', {position: () => [0, -at.vy], size: [1260, 1030]}],
+    [hubViewport + '/Extent/Canvas', {position: () => [0, 0], size: [1260, 1030], scale: [canvasScale, canvasScale]}],
+    [hubLocal, {position: () => [8, 8], size: [1244, 1014], clip: true, bars: {
+      _v_scroll: bar([1232, 0], [12, 1014], 'ly', 1800, 1014)}}],
+    [content, {position: () => [0, -at.ly], size: [1232, 1800]}],
+    [content + '/Preferences', {position: () => [0, 200], size: [1232, 300]}],
+    [content + '/Preferences/master', {position: () => [700, 100], size: [224, 48], slider: true}],
+    [content + '/Diagnostics', {position: () => [0, 1300], size: [1232, 400]}],
+    [content + '/Diagnostics/Diagnostic6', {position: () => [0, 336], size: [1232, 64]}],
+    [content + '/Return', {position: () => [0, 1752], size: [returnWidth, 48]}],
+  ]);
+  for (let segment = path.posix.dirname(hubLibrary); segment !== '/root'; segment = path.posix.dirname(segment)) {
+    const art = segment.endsWith('/Art');
+    tree.set(segment, {position: () => art ? [839, 300] : [0, 0], size: [1280, 720]});
+  }
+  const barOf = node => tree.get(path.posix.dirname(node))?.bars?.[path.posix.basename(node)] ?? null;
+  const chain = node => {
+    const segments = [];
+    for (let current = node; current !== '/root'; current = path.posix.dirname(current)) segments.unshift(current);
+    return segments;
+  };
+  // Client rects. `scaled` applies the Canvas scale, as Godot draws; the live controlBounds sums positions only.
+  const frame = (node, scaled) => {
+    let origin = [0, 0], scale = [1, 1], size = null;
+    for (const segment of chain(node)) {
+      const found = barOf(segment);
+      const spec = tree.get(segment) ?? (found && {position: () => found.position, size: found.size});
+      assert(spec, 'no simulated control ' + segment);
+      const position = spec.position();
+      origin = [origin[0] + scale[0] * position[0], origin[1] + scale[1] * position[1]];
+      if (scaled && spec.scale) scale = [scale[0] * spec.scale[0], scale[1] * spec.scale[1]];
+      size = [spec.size[0] * scale[0], spec.size[1] * scale[1]];
+    }
+    return {origin, width: size[0], height: size[1]};
+  };
+  const vector = values => ({type: 5, values});
+  const value = ({node, property}) => {
+    const found = barOf(node), spec = tree.get(node);
+    if (found) return {visible: true, position: vector(found.position), size: vector(found.size),
+      scale: vector([1, 1])}[property] ?? null;
+    if (!spec) return null;
+    return {position: vector(spec.position()), size: vector(spec.size), scale: vector(spec.scale ?? [1, 1]),
+      clip_contents: Boolean(spec.clip)}[property] ?? null;
+  };
+  const reads = {layout: 0};
+  const clipping = node => chain(node).slice(0, -1).filter(segment => tree.get(segment)?.clip).reverse();
+  const inside = (x, y, {origin, width, height}) => x >= origin[0] && x < origin[0] + width && y >= origin[1]
+    && y < origin[1] + height;
+  const shownAt = (node, x, y) => clipping(node).every(clip => inside(x, y, frame(clip, true)));
+  const geometry = {
+    budget: () => 1000,
+    pause: async () => {},
+    controlBounds: async node => frame(node, false),
+    clippingRects: async node => clipping(node).map(clip => ({ancestor: clip, ...frame(clip, false)})),
+    ancestorBars: async node => clipping(node).flatMap(clip => ['_v_scroll', '_h_scroll'].map(name => clip + '/' + name))
+      .filter(name => barOf(name) && name !== node && !node.startsWith(name + '/'))
+      .map(name => ({node: name, ancestor: path.posix.dirname(name), ...frame(name, false)})),
+    scrollRange: async node => {
+      const found = barOf(node);
+      assert(found, 'no simulated bar ' + node);
+      return {value: at[found.offset], min: 0, max: found.length, page: found.view};
+    },
+    layout: async (node, over) => {
+      reads.layout++;
+      return scenarios.wheelLayout(node, over, scenarios.layoutChecks(node).map(check => ({id: 1, value: value(check)})));
+    },
+  };
+  // Bars are drawn over their container's content: the outermost container's bars are hit first.
+  const bars = [...tree].filter(([, spec]) => spec.bars).flatMap(([node, spec]) =>
+    Object.keys(spec.bars).map(name => node + '/' + name));
+  const hitBar = (x, y) => bars.find(node => inside(x, y, frame(node, true)) && shownAt(node, x, y));
+  const containers = [hubLocal, hubViewport, hubLibrary];
+  const inputs = [];
+  const move = (node, amount) => {
+    const found = barOf(node), before = at[found.offset];
+    at[found.offset] = Math.max(0, Math.min(found.length - found.view, before + amount));
+    return at[found.offset] !== before;
+  };
+  const act = async (action, x, y, key) => {
+    if (action === 'click') {
+      const hit = hitBar(x, y);
+      assert(hit, 'the click at ' + x + ',' + y + ' reaches no bar');
+      const found = barOf(hit), rect = frame(hit, true);
+      const across = hit.endsWith('/_h_scroll');
+      const length = across ? rect.width : rect.height, along = across ? x - rect.origin[0] : y - rect.origin[1];
+      const handle = [at[found.offset] / found.length * length, (at[found.offset] + found.view) / found.length * length];
+      if (along >= handle[0] && along <= handle[1]) {
+        inputs.push('click ' + hit.slice(hubLibrary.length) + ' ' + x + ',' + y + ' handle');
+        return;
+      }
+      const direction = along > handle[1] ? 1 : -1;
+      move(hit, direction * found.view);
+      inputs.push('click ' + hit.slice(hubLibrary.length) + ' ' + x + ',' + y + (direction > 0 ? ' +' : ' -'));
+      return;
+    }
+    assert(['wheel-down', 'wheel-up'].includes(action) && Number.isInteger(key) && key >= 1 && key <= 5, action);
+    const sign = action === 'wheel-down' ? 1 : -1;
+    const slider = [...tree].find(([node, spec]) => spec.slider && inside(x, y, frame(node, true)) && shownAt(node, x, y));
+    const overBar = hitBar(x, y);
+    inputs.push(action + ' ' + key + ' ' + x + ',' + y + (overBar ? ' bar' : slider ? ' slider' : ''));
+    for (let notch = 0; notch < key && wheelWorks; notch++) {
+      if (overBar) {
+        move(overBar, sign * barOf(overBar).view / 8);
+        continue;
+      }
+      if (slider) continue;
+      for (const container of containers) {
+        if (!inside(x, y, frame(container, true)) || !shownAt(container, x, y)) continue;
+        const vertical = barOf(container + '/_v_scroll');
+        if (vertical && move(container + '/_v_scroll', sign * vertical.view / 8)) break;
+      }
+    }
+  };
+  // The scene's own judge, independent of the driver code: the node's drawn rect lies whole, in height, inside every
+  // clipping ancestor with that ancestor's shown bars cut off (each bar here lies at its container's right or bottom
+  // edge) and inside the client, and at least 16 px of its width lies there too.
+  const whole = node => {
+    const target = frame(node, true);
+    let top = 0, bottom = 720, left = 0, right = 1280;
+    for (const clip of clipping(node)) {
+      const rect = frame(clip, true);
+      top = Math.max(top, rect.origin[1]);
+      left = Math.max(left, rect.origin[0]);
+      bottom = Math.min(bottom, rect.origin[1] + rect.height - (barOf(clip + '/_h_scroll') ? frame(clip + '/_h_scroll',
+        true).height : 0));
+      right = Math.min(right, rect.origin[0] + rect.width - (barOf(clip + '/_v_scroll') ? frame(clip + '/_v_scroll',
+        true).width : 0));
+    }
+    return target.origin[1] >= top && target.origin[1] + target.height <= bottom
+      && Math.min(right, target.origin[0] + target.width) - Math.max(left, target.origin[0]) >= 16;
+  };
+  return {geometry, act, inputs, at, reads, frame, whole, driver: {
+    async click(node, options) {
+      if (options?.scroll) await scenarios.revealNested(geometry, node, options.scroll, act, options.scrollPage ?? 0,
+        node.endsWith('/_h_scroll'));
+      const {x, y} = await scenarios.controlClick(geometry, node, options);
+      await act('click', x, y, 0);
+    },
+    wheel: (node, options) => scenarios.wheelReveal(geometry, node, options, act),
+    tap: () => assert.fail('no key'),
+  }};
+}
+
+test('WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel', async t => {
+  const scenarios = require('../../tools/asset-pipeline/scenarios.cjs');
+  const run6 = /^INSPECTION_SCROLL_END .*\/LibraryScroll\/_h_scroll no track beyond the handle: value=871 page=409 max=1280 direction=1/;
+  const reach = async suffix => (await inspection.recipes.get(family + suffix)({root: repository})).steps.at(-1);
+  const shownWhole = async (scene, node) => scene.whole(node);
+  await t.test('the scene replays Run 6: a nested track-click reveal of the form bar ends at the library end', async () => {
+    const scene = run6Scene();
+    await assert.rejects(scenarios.revealNested(scene.geometry, hubLocal + '/_v_scroll', [hubViewport, hubLibrary],
+      scene.act, 1, false), error => run6.test(error.message));
+    assert.deepEqual(scene.inputs, ['click /_h_scroll 1230,580 +', 'click /_h_scroll 1230,580 +',
+      'click /_h_scroll 1240,580 +']);
+    assert.equal(scene.at.ox, 871, 'the library scroll stopped at its end');
+    const viewportBar = scene.frame(hubViewport + '/_v_scroll', true);
+    assert.deepEqual([viewportBar.origin[0], viewportBar.width], [1248, 12], 'the Viewport bar under the library bar');
+  });
+  for (const [suffix, target] of [['overflow', '/Content/Diagnostics/Diagnostic6'], ['long-text', '/Content/Return']]) {
+    await t.test(suffix + ': the reach step wheels the form until ' + target.split('/').pop() + ' is shown whole',
+      async () => {
+        const scene = run6Scene();
+        const step = await reach(suffix);
+        assert(!(await shownWhole(scene, hubLocal + target)), 'hidden at the start');
+        await step.drive.call({owner: null}, scene.driver);
+        assert(await shownWhole(scene, hubLocal + target), scene.inputs.join(' | '));
+        assert(scene.at.ly > 0, 'the form LocalScroll moved (scroll_vertical positive)');
+        assert(scene.inputs.length > 0 && scene.inputs.every(input => /^wheel-down \d [0-9]+,[0-9]+$/.test(input)),
+          'only wheel notches over content, none on a bar or slider: ' + scene.inputs.join(' | '));
+        assert(scene.inputs.length <= 15, 'well within the action limit: ' + scene.inputs.length);
+      });
+  }
+  await t.test('the wheel moves the LocalScroll, then the Viewport, then the library scroll, and stops there', async () => {
+    const scene = run6Scene();
+    await (await reach('long-text')).drive.call({owner: null}, scene.driver);
+    assert.deepEqual([scene.at.ly, scene.at.vy, scene.at.ox], [786, 300, 0]);
+    assert(scene.at.oy >= 450 && scene.at.oy <= 458, 'the library moved just far enough: ' + scene.at.oy);
+    assert.equal(scene.inputs[0].split(' ')[1], '1', 'one notch first, then as many as the distance needs');
+  });
+  await t.test('every wheel point lies on the shown form, left of its value column', async () => {
+    const scene = run6Scene();
+    const points = [];
+    await scenarios.wheelReveal(scene.geometry, hubLocal + '/Content/Return', {over: hubLocal, pan: hubLibrary},
+      async (action, x, y, key) => {
+        points.push([x, y]);
+        await scene.act(action, x, y, key);
+      });
+    assert(points.length > 0);
+    for (const [x, y] of points) {
+      assert.equal(x, Math.floor(Math.max(scene.frame(hubLocal, true).origin[0], 839) + 24), 'x');
+      assert(y >= 300 && y < 572, 'y ' + y);
+    }
+  });
+  await t.test('a scaled Canvas is judged at its drawn size', async () => {
+    const scene = run6Scene({canvasScale: 0.5});
+    const layout = await scene.geometry.layout(hubLocal + '/Content/Return', hubLocal);
+    assert.deepEqual(layout.over, {origin: [859, 304], width: 622, height: 507});
+    const localBar = layout.bars.find(entry => entry.node === hubLocal + '/_v_scroll');
+    assert.deepEqual([localBar.origin, localBar.width, localBar.height], [[1475, 304], 6, 507]);
+    await (await reach('long-text')).drive.call({owner: null}, scene.driver);
+    assert(await shownWhole(scene, hubLocal + '/Content/Return'), scene.inputs.join(' | '));
+  });
+  await t.test('a narrow target beside the library view is shown with the library horizontal bar', async () => {
+    const scene = run6Scene({start: {ox: 871}, returnWidth: 200});
+    const result = await scenarios.wheelReveal(scene.geometry, hubLocal + '/Content/Return', {over: hubLocal,
+      pan: hubLibrary}, scene.act);
+    assert(await shownWhole(scene, hubLocal + '/Content/Return'), scene.inputs.join(' | '));
+    assert(scene.inputs.some(input => input.startsWith('click /_h_scroll') && input.endsWith(' -')),
+      scene.inputs.join(' | '));
+    assert(result.actions.some(entry => entry.startsWith('pan@')));
+  });
+  await t.test('a wheel that moves nothing fails at once with the geometry, not at the deadline', async () => {
+    const scene = run6Scene({wheelWorks: false});
+    await assert.rejects((await reach('overflow')).drive.call({owner: null}, scene.driver), error => {
+      assert.match(error.message,
+        /^INSPECTION_WHEEL_STALLED .*\/Content\/Diagnostics\/Diagnostic6 wheel-down at 887,440 moved nothing /);
+      assert.match(error.message,
+        / clips=LocalScroll:863,308,1244,1014;Viewport:855,300,1276,730;LibraryScroll:839,300,417,288 /);
+      assert.match(error.message, new RegExp(' bars=LocalScroll/_v_scroll:2095,308,12,1014;Viewport/_v_scroll:'
+        + '2119,300,12,730;LibraryScroll/_v_scroll:1248,300,8,272;LibraryScroll/_h_scroll:839,572,409,16 '));
+      return true;
+    });
+    assert.deepEqual(scene.inputs, ['wheel-down 1 887,440']);
+    assert.equal(scene.reads.layout, 1 + 6, 'one read before the notch and six after it');
+  });
+  await t.test('a slider under the wheel point takes the notch and fails at once', async () => {
+    // The library scrolled right, so the shown form starts at the volume slider's column, and the slider row in the
+    // middle of the shown rows: the point 24 px inside the shown left edge lies on the slider.
+    const scene = run6Scene({start: {ox: 700, ly: 192}});
+    await assert.rejects(scenarios.wheelReveal(scene.geometry, hubLocal + '/Content/Return', {over: hubLocal},
+      scene.act), /^Error: INSPECTION_WHEEL_STALLED /);
+    assert.deepEqual(scene.inputs.map(input => input.split(' ').at(-1)), ['slider']);
+  });
+  await t.test('a target taller than the shown rows fails before any input', async () => {
+    const scene = run6Scene();
+    await assert.rejects(scenarios.wheelReveal(scene.geometry, hubLocal + '/Content/Diagnostics', {over: hubLocal},
+      scene.act), /^Error: INSPECTION_WHEEL_TALL .*\/Content\/Diagnostics shown rows 308-572 /);
+    assert.deepEqual(scene.inputs, []);
+  });
+  await t.test('a target the form does not hold, or a pan that does not hold the form, is refused', async () => {
+    const scene = run6Scene();
+    await assert.rejects(scenarios.wheelReveal(scene.geometry, hubLibrary + '/Surface', {over: hubLocal}, scene.act),
+      /^Error: INSPECTION_WHEEL_TARGET /);
+    await assert.rejects(scenarios.wheelReveal(scene.geometry, hubLocal + '/Content/Return', {over: hubLocal,
+      pan: hubLocal + '/Content'}, scene.act), /^Error: INSPECTION_WHEEL_PAN /);
+    assert.deepEqual(scene.inputs, []);
+  });
+  await t.test('a failed reveal records the bar and clip rects it left (Run 6 recorded none)', async () => {
+    const scene = run6Scene();
+    const node = hubLocal + '/_v_scroll';
+    const failure = await scenarios.revealNested(scene.geometry, node, [hubViewport, hubLibrary], scene.act, 1, false)
+      .then(() => assert.fail('resolved'), caught => caught);
+    assert(scenarios.REVEAL_FAILURE.test(failure.message), failure.message);
+    const record = await scenarios.revealGeometry(scene.geometry, node);
+    assert.deepEqual(record.rect, {origin: [1224, 308], width: 12, height: 1014});
+    assert.deepEqual(record.range, {value: 0, min: 0, max: 1800, page: 1014});
+    assert.deepEqual(record.clips.map(clip => clip.ancestor), [hubLocal, hubViewport, hubLibrary]);
+    assert.deepEqual(record.bars.map(entry => [entry.node.slice(hubLibrary.length), entry.origin, entry.width,
+      entry.height, entry.range]), [
+      ['/Surface/Settings/Frame/Viewport/_v_scroll', [1248, 300], 12, 730, {value: 0, min: 0, max: 1030, page: 730}],
+      ['/_v_scroll', [1248, 300], 8, 272, {value: 0, min: 0, max: 730, page: 272}],
+      ['/_h_scroll', [839, 572], 409, 16, {value: 871, min: 0, max: 1280, page: 409}]]);
+    const broken = {...scene.geometry, clippingRects: async () => {
+      throw new Error('RENDERED_NATIVE_DEADLINE');
+    }};
+    assert.deepEqual((await scenarios.revealGeometry(broken, node)).clips, {error: 'RENDERED_NATIVE_DEADLINE'});
+  });
+  await t.test('the hub wheel input moves the cursor with the shared script, then sends wheel notches', () => {
+    const source = fs.readFileSync(path.join(repository, 'src/godot-game/tools/asset-pipeline/scenarios.cjs'), 'utf8');
+    const wrapper = source.slice(source.indexOf('const PHASE5_PHYSICAL_INPUT'), source.indexOf('function desktopCommand'));
+    assert.match(wrapper, /\$wheel = @\{ 'wheel-down' = -120; 'wheel-up' = 120 \}\[\$env:KZ_PHASE5_INPUT_ACTION\]/);
+    assert.match(wrapper, /-Action move -X \(\[int\]\$env:KZ_PHASE5_INPUT_X\) -Y \(\[int\]\$env:KZ_PHASE5_INPUT_Y\)/);
+    assert.match(wrapper, /mouse_event\(0x0800, 0, 0, \$wheel, \[UIntPtr\]::Zero\)/);
+    assert.match(wrapper, /\$notches -lt 1 -or \$notches -gt 5/);
+    assert.match(wrapper, /if \(\$null -eq \$wheel\) \{\r?\n\s+& \$env:KZ_PHASE5_INPUT_SCRIPT -OwnedPid \(\[int\]\$env:KZ_PHASE5_INPUT_PID\) -Action \$env:KZ_PHASE5_INPUT_ACTION /,
+      'every other action reaches the script unchanged');
+    assert.match(source, /async wheel\(node, options\) \{\r?\n\s+e\.need\(adapter\.dpiAwareInput,'INSPECTION_WHEEL_INPUT',node\);/);
   });
 });

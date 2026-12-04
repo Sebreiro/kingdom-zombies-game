@@ -1126,6 +1126,11 @@ try {
    ConvertTo-Json -Compress
 `;
 
+// D-40 (07-31 Run 6 F57): `wheel-down` and `wheel-up` turn the mouse wheel over a client point. The shared input script
+// first runs its `move` action (it brings the owned window to the foreground, checks it and puts the cursor on the
+// mapped point), then this wrapper sends `KZ_PHASE5_INPUT_KEY` wheel notches of 120 (WHEEL_DELTA) with the same
+// mouse_event call the script uses for clicks, and acknowledges them under the wheel action. Every other action is
+// passed to the script unchanged.
 const PHASE5_PHYSICAL_INPUT = String.raw`
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
@@ -1133,12 +1138,28 @@ using System;
 using System.Runtime.InteropServices;
 public static class InspectionDesktopDpi {
   [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, int data, UIntPtr extra);
 }
 '@
 $previous = [InspectionDesktopDpi]::SetThreadDpiAwarenessContext([IntPtr](-4))
 if ($previous -eq [IntPtr]::Zero) { throw 'HUB_SMOKE_DPI_CONTEXT' }
 try {
-  & $env:KZ_PHASE5_INPUT_SCRIPT -OwnedPid ([int]$env:KZ_PHASE5_INPUT_PID) -Action $env:KZ_PHASE5_INPUT_ACTION -X ([int]$env:KZ_PHASE5_INPUT_X) -Y ([int]$env:KZ_PHASE5_INPUT_Y) -Key ([byte]$env:KZ_PHASE5_INPUT_KEY)
+  $wheel = @{ 'wheel-down' = -120; 'wheel-up' = 120 }[$env:KZ_PHASE5_INPUT_ACTION]
+  if ($null -eq $wheel) {
+    & $env:KZ_PHASE5_INPUT_SCRIPT -OwnedPid ([int]$env:KZ_PHASE5_INPUT_PID) -Action $env:KZ_PHASE5_INPUT_ACTION -X ([int]$env:KZ_PHASE5_INPUT_X) -Y ([int]$env:KZ_PHASE5_INPUT_Y) -Key ([byte]$env:KZ_PHASE5_INPUT_KEY)
+  } else {
+    $notches = [int]$env:KZ_PHASE5_INPUT_KEY
+    if ($notches -lt 1 -or $notches -gt 5) { throw 'HUB_WHEEL_NOTCHES' }
+    $moved = (& $env:KZ_PHASE5_INPUT_SCRIPT -OwnedPid ([int]$env:KZ_PHASE5_INPUT_PID) -Action move -X ([int]$env:KZ_PHASE5_INPUT_X) -Y ([int]$env:KZ_PHASE5_INPUT_Y) -Key 0) | ConvertFrom-Json
+    if ($moved.action -ne 'move' -or $moved.focused -ne $true) { throw 'HUB_WHEEL_MOVE' }
+    for ($notch = 0; $notch -lt $notches; $notch++) {
+      [InspectionDesktopDpi]::mouse_event(0x0800, 0, 0, $wheel, [UIntPtr]::Zero)
+      Start-Sleep -Milliseconds 40
+    }
+    $moved.action = $env:KZ_PHASE5_INPUT_ACTION
+    $moved.key = $notches
+    $moved | ConvertTo-Json -Compress
+  }
 } finally {
   [void][InspectionDesktopDpi]::SetThreadDpiAwarenessContext($previous)
 }
@@ -1272,8 +1293,12 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
     return {value,min,max,page};
   }
   // The live scene geometry the module-level click and reveal sequences read (repair-12 review repair12R-IN-01).
+  // `layout` reads the whole path of a wheel target in one snapshot (wheelLayout); `pause` waits for the engine to
+  // apply a wheel notch (wheelReveal).
   const geometry={controlBounds:node => controlBounds(node),clippingRects:node => clippingRects(node),
-    scrollRange:node => scrollRange(node),ancestorBars:node => ancestorBars(node),budget};
+    scrollRange:node => scrollRange(node),ancestorBars:node => ancestorBars(node),budget,
+    layout:async (node,over) => wheelLayout(node,over,(await native.snapshot(pid,layoutChecks(node))).values),
+    pause:ms => delay(Math.min(ms,budget()),undefined,{signal})};
   // The shown scrollbars of the node's clipping ancestors (repair-16 review repair16R-WR-01): a ScrollContainer clips
   // to its whole rect, bars included, and draws its internal `_v_scroll` and `_h_scroll` over its content, so a point
   // under one reaches the bar. The node itself and the bars it lies in are left out. A missing bar reads null.
@@ -1349,11 +1374,30 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
         await input.input(action,x,y,key);
         actions.push({action,x,y,key,acknowledgement});
       };
+      // A failed reveal or click records the geometry it left (revealGeometry) next to the step's other records and
+      // names that record in its message (07-31 Run 6 F57 left no bar or clip rects).
+      const revealFailure = async (node,failure) => {
+        if (!REVEAL_FAILURE.test(failure?.message ?? '')) return failure;
+        try {
+          const ref=e.writeExclusive(root,prefix+'-reveal-geometry.json',{caseId:item.id,checkpoint:step.id,invocation,
+            error:failure.message,at:new Date().toISOString(),...await revealGeometry(geometry,node)});
+          failure.message+=' geometry='+ref.path;
+        } catch (caught) { failure.message+=' geometry unrecorded: '+caught.message; }
+        return failure;
+      };
       await step.drive({
         async click(node, options) {
-          if (options?.scroll) await reveal(node,options.scroll,act,options.scrollPage ?? 0,node.endsWith('/_h_scroll'));
-          const {x,y}=await clickControl(node,options);
-          await act('click',x,y,0);
+          try {
+            if (options?.scroll) await reveal(node,options.scroll,act,options.scrollPage ?? 0,node.endsWith('/_h_scroll'));
+            const {x,y}=await clickControl(node,options);
+            await act('click',x,y,0);
+          } catch (failure) { throw await revealFailure(node,failure); }
+        },
+        // D-40: scrolls `node` fully into view with the mouse wheel over `options.over` (wheelReveal).
+        async wheel(node, options) {
+          e.need(adapter.dpiAwareInput,'INSPECTION_WHEEL_INPUT',node);
+          try { await wheelReveal(geometry,node,options,act); }
+          catch (failure) { throw await revealFailure(node,failure); }
         },
         tap(key) { return act('tap',0,0,key); },
         hold(key) { return act('down',0,0,key); },
@@ -1660,6 +1704,199 @@ function edgeBand(bounds,edge,across=false) {
 // part ends at y 584; judged with that outer clip, no page of the Viewport could show the form's bar.
 function innerClips(clips,inner) {
   return clips.filter(clip => clip.ancestor===inner || clip.ancestor.startsWith(inner+'/'));
+}
+
+// The failure codes of a reveal or a control click; the session records the geometry they leave (revealGeometry).
+const REVEAL_FAILURE=/^(INSPECTION_|HUB_SMOKE_CONTROL_|HUB_SMOKE_SCROLL_)/;
+// The geometry a failed reveal or click leaves (07-31 Run 6 F57 left none): the node's rect, the rects of its clipping
+// ancestors, their shown scrollbars (ancestorBars) with each bar's Range, and the node's own Range when it is a bar.
+// The rects are read as controlBounds reads them (positions summed, a Control's scale not applied). A read that fails
+// is recorded as its error, so a partial record is still written.
+async function revealGeometry(geometry,node) {
+  const attempt=async read => {
+    try { return await read(); } catch (failure) { return {error:failure.message}; }
+  };
+  const record={node,rect:await attempt(() => geometry.controlBounds(node)),
+    clips:await attempt(() => geometry.clippingRects(node)),
+    bars:geometry.ancestorBars ? await attempt(() => geometry.ancestorBars(node)) : []};
+  if (geometry.scrollRange) {
+    if (/\/_[vh]_scroll$/.test(node)) record.range=await attempt(() => geometry.scrollRange(node));
+    if (Array.isArray(record.bars)) {
+      for (const bar of record.bars) bar.range=await attempt(() => geometry.scrollRange(bar.node));
+    }
+  }
+  return record;
+}
+
+// D-40 (07-31 Run 6 F57): the UIH reach rows scroll the Settings form with the mouse wheel over the form, as a player
+// does. At the library scroll's end the Settings Viewport's vertical bar lies under the library's own bar (or past
+// the surface the library scrolls), so no click can page it; Godot's ScrollContainer takes a wheel notch over its
+// content and moves by a page / 8 (ScrollBar.PAGE_DIVISOR) per notch, and a container that cannot move passes the
+// notch to the next scroll container up (the force-passed scroll event), so the form's LocalScroll, then the
+// Viewport, then the library scroll move in turn.
+const WHEEL_NOTCHES_MAX=5;
+const WHEEL_ACTIONS=40;
+const WHEEL_POLLS=5;
+const WHEEL_POLL_MS=100;
+const WHEEL_INSET=24;
+const CLIENT_CLIP=Object.freeze({ancestor:'client',origin:[0,0],width:1280,height:720});
+// The segments of a node path below /root, outermost first.
+function pathSegments(node) {
+  e.need(typeof node==='string' && node.startsWith('/root/'),'INSPECTION_LAYOUT_PATH',String(node));
+  const segments=[];
+  for (let current=node; current!=='/root'; current=path.posix.dirname(current)) segments.unshift(current);
+  return segments;
+}
+// The reads of one layout snapshot: each segment's position, size, scale and clip_contents, and the visible flag,
+// position, size and scale of the segment's internal scrollbars (a missing bar reads null and is not inspected).
+function layoutChecks(node) {
+  return pathSegments(node).flatMap(segment => [
+    ...['position','size','scale','clip_contents'].map(property => ({node:segment,property})),
+    ...['_v_scroll','_h_scroll'].flatMap(bar => ['visible','position','size','scale']
+      .map(property => ({node:segment+'/'+bar,property})))]);
+}
+// The client geometry of `node` and `over` (its ancestor, or itself) from one layoutChecks snapshot, `values` in
+// layoutChecks order. A segment's origin is its parent's origin plus its position under the parent's accumulated
+// scale, and its size is scaled by its own accumulated scale: the Settings Canvas is scaled by the UI scale and the
+// fit zoom (SessionLayouts.Endpoint), which controlBounds does not apply. Pivots are taken as zero, as Godot's default.
+// `clips` are the clipping ancestors of `node`, innermost first (as clippingRects), and `bars` their shown scrollbars
+// (as ancestorBars).
+function wheelLayout(node,over,values) {
+  e.need(node===over || node.startsWith(over+'/'),'INSPECTION_WHEEL_TARGET',node+' over '+over);
+  const checks=layoutChecks(node);
+  e.need(Array.isArray(values) && values.length===checks.length,'INSPECTION_LAYOUT_READ',node);
+  const read=new Map(checks.map((check,index) => [check.node+'#'+check.property,values[index]?.value]));
+  const vector=value => value?.type===5 && value.values.length===2 && value.values.every(Number.isFinite)
+    ? value.values : null;
+  const frames=new Map();
+  let origin=[0,0], scale=[1,1];
+  for (const segment of pathSegments(node)) {
+    const position=vector(read.get(segment+'#position')), size=vector(read.get(segment+'#size'));
+    e.need(position && size,'INSPECTION_LAYOUT_GEOMETRY',segment);
+    origin=[origin[0]+scale[0]*position[0],origin[1]+scale[1]*position[1]];
+    const own=vector(read.get(segment+'#scale')) ?? [1,1];
+    scale=[scale[0]*own[0],scale[1]*own[1]];
+    frames.set(segment,{origin,scale,width:size[0]*scale[0],height:size[1]*scale[1]});
+  }
+  const rect=({origin:at,width,height}) => ({origin:at,width,height});
+  const clips=[], bars=[];
+  for (const segment of pathSegments(node).slice(0,-1).reverse()) {
+    if (read.get(segment+'#clip_contents')!==true) continue;
+    const frame=frames.get(segment);
+    clips.push({ancestor:segment,...rect(frame)});
+    for (const name of ['_v_scroll','_h_scroll']) {
+      const bar=segment+'/'+name;
+      if (read.get(bar+'#visible')!==true || node===bar || node.startsWith(bar+'/')) continue;
+      const position=vector(read.get(bar+'#position')), size=vector(read.get(bar+'#size'));
+      e.need(position && size,'INSPECTION_LAYOUT_GEOMETRY',bar);
+      const own=vector(read.get(bar+'#scale')) ?? [1,1];
+      bars.push({node:bar,ancestor:segment,origin:[frame.origin[0]+frame.scale[0]*position[0],
+        frame.origin[1]+frame.scale[1]*position[1]],width:size[0]*frame.scale[0]*own[0],
+        height:size[1]*frame.scale[1]*own[1]});
+    }
+  }
+  return {target:rect(frames.get(node)),over:rect(frames.get(over)),clips,bars};
+}
+// The rows and columns that every clip leaves shown, with the scrollbars cut off (uncoveredClips) and the client.
+function shownBand(clips,bars) {
+  const shown=[...uncoveredClips(clips,bars),CLIENT_CLIP];
+  return {top:Math.max(...shown.map(clip => clip.origin[1])),
+    bottom:Math.min(...shown.map(clip => clip.origin[1]+clip.height)),
+    left:Math.max(...shown.map(clip => clip.origin[0])),right:Math.min(...shown.map(clip => clip.origin[0]+clip.width))};
+}
+// The client point a wheel notch is sent at: WHEEL_INSET px inside the left edge of the part of `over` that its clips
+// leave shown, with their scrollbars cut off, at that part's vertical middle; null when no part is shown. Keeping
+// to the left edge keeps the point on the form's captions and rows, off the value controls in its second grid
+// column: a Godot Slider takes a wheel notch itself and changes its value. A slider that took one anyway moves
+// nothing, which fails at once (INSPECTION_WHEEL_STALLED).
+function wheelPoint(layout,over) {
+  const own=layout.clips.filter(clip => clip.ancestor===over || over.startsWith(clip.ancestor+'/'));
+  const band=shownBand(own,layout.bars);
+  const left=Math.max(band.left,layout.over.origin[0]), right=Math.min(band.right,layout.over.origin[0]+layout.over.width);
+  const top=Math.max(band.top,layout.over.origin[1]), bottom=Math.min(band.bottom,layout.over.origin[1]+layout.over.height);
+  if (right-left<1 || bottom-top<1) return null;
+  return {x:Math.floor(Math.min(left+WHEEL_INSET,(left+right)/2)),y:Math.floor((top+bottom)/2)};
+}
+function rectText({origin,width,height}) {
+  return [origin[0],origin[1],width,height].map(Math.round).join(',');
+}
+// A wheel reveal failure with the geometry it judged: the target, every clip and every shown bar of a clip.
+function wheelFailure(code,node,layout,trace,detail) {
+  return new Error(code+' '+node+' '+detail+' target='+rectText(layout.target)+' over='+rectText(layout.over)+
+    ' clips='+layout.clips.map(clip => clip.ancestor.split('/').pop()+':'+rectText(clip)).join(';')+
+    ' bars='+layout.bars.map(bar => bar.node.split('/').slice(-2).join('/')+':'+rectText(bar)).join(';')+
+    ' trace='+(trace.join(',') || 'none'));
+}
+// Scrolls `node` until its whole height is shown inside every clipping ancestor, clear of their scrollbars, and enough
+// of its width for a click (revealColumn: half its width or 16 px). Vertical moves are mouse wheel notches over the
+// shown part of `over` (wheelPoint): `wheel-down` when the target lies below the shown rows, `wheel-up` above, with
+// the notch count taken from the distance and the movement per notch seen so far (one notch first, at most
+// WHEEL_NOTCHES_MAX, one at a time after a reversal). A row wide target the wheel brought fully down is shown by the
+// columns of `pan`, an outer scroll container whose own horizontal bar is visible: a track click past its handle
+// (controlClick with its Range). After every action the target must move: the layout is read again up to WHEEL_POLLS
+// times, WHEEL_POLL_MS apart, and an unmoved target fails at once (INSPECTION_WHEEL_STALLED), as does a target that
+// cannot fit (TALL), no shown part of `over` (POINT), a hidden column without `pan` (COLUMN), a third reversal
+// (OSCILLATION) and more than WHEEL_ACTIONS actions (REQUIRED). `geometry.layout(node, over)` reads wheelLayout.
+async function wheelReveal(geometry,node,{over,pan=null}={},act) {
+  e.need(typeof over==='string' && (node===over || node.startsWith(over+'/')),'INSPECTION_WHEEL_TARGET',node);
+  e.need(!pan || over.startsWith(pan+'/'),'INSPECTION_WHEEL_PAN',node+' pan '+pan);
+  const trace=[];
+  let layout=await geometry.layout(node,over), perNotch=0, last=0, reversals=0;
+  for (let actions=0;;actions++) {
+    geometry.budget();
+    const band=shownBand(layout.clips,layout.bars);
+    const top=layout.target.origin[1], bottom=top+layout.target.height;
+    let move=null;
+    if (top<band.top-0.5 || bottom>band.bottom+0.5) {
+      if (layout.target.height>band.bottom-band.top+0.5) {
+        throw wheelFailure('INSPECTION_WHEEL_TALL',node,layout,trace,'shown rows '+Math.round(band.top)+'-'+
+          Math.round(band.bottom));
+      }
+      const direction=top<band.top-0.5 ? -1 : 1;
+      if (last && direction!==last && ++reversals>2) {
+        throw wheelFailure('INSPECTION_WHEEL_OSCILLATION',node,layout,trace,'reversals '+reversals);
+      }
+      const distance=direction>0 ? bottom-band.bottom : band.top-top;
+      const notches=reversals ? 1 : perNotch>0
+        ? Math.max(1,Math.min(WHEEL_NOTCHES_MAX,Math.ceil(distance/perNotch))) : 1;
+      const point=wheelPoint(layout,over);
+      if (!point) throw wheelFailure('INSPECTION_WHEEL_POINT',node,layout,trace,'no shown part of '+over);
+      move={action:direction>0 ? 'wheel-down' : 'wheel-up',...point,key:notches,direction};
+    } else {
+      const columns=visibleColumns(layout.target,uncoveredClips(layout.clips,layout.bars).concat(CLIENT_CLIP));
+      if (columns.right-columns.left>=Math.min(layout.target.width/2,16)) {
+        return {target:layout.target,actions:trace};
+      }
+      const clip=pan && layout.clips.find(entry => entry.ancestor===pan);
+      if (!clip) throw wheelFailure('INSPECTION_WHEEL_COLUMN',node,layout,trace,'columns '+Math.round(columns.left)+
+        '-'+Math.round(columns.right)+' pan '+pan);
+      const direction=revealColumn(layout.target,clip,{left:0,right:0});
+      const bar=pan+'/_h_scroll';
+      const range=geometry.scrollRange ? await geometry.scrollRange(bar) : null;
+      move={action:'click',...await controlClick(geometry,bar,{scrollPage:direction,range}),key:0,direction:0};
+    }
+    if (actions>=WHEEL_ACTIONS) {
+      throw wheelFailure('INSPECTION_WHEEL_REQUIRED',node,layout,trace,'after '+actions+' actions');
+    }
+    await act(move.action,move.x,move.y,move.key);
+    trace.push((move.action==='click' ? 'pan' : move.action.slice(6)+move.key)+'@'+move.x+','+move.y);
+    const before=layout.target;
+    for (let poll=0;;poll++) {
+      layout=await geometry.layout(node,over);
+      if (Math.abs(layout.target.origin[1]-before.origin[1])>=0.5 ||
+        Math.abs(layout.target.origin[0]-before.origin[0])>=0.5) break;
+      if (poll>=WHEEL_POLLS) {
+        throw wheelFailure('INSPECTION_WHEEL_STALLED',node,layout,trace,move.action+' at '+move.x+','+move.y+
+          ' moved nothing');
+      }
+      await geometry.pause(WHEEL_POLL_MS);
+    }
+    if (move.direction) {
+      const moved=(before.origin[1]-layout.target.origin[1])*move.direction;
+      if (moved>0) perNotch=moved/move.key;
+      last=move.direction;
+    }
+  }
 }
 function resetSequence(steps,lifetime) {
   const reset=steps.at(-1);
@@ -2091,7 +2328,8 @@ async function verifyCompletion(root, relative, registered) {
   return {status:'pass',invocation:final.invocation,executed:receipts.size,scope:'Current Windows resource delivery'};
 }
 
-module.exports = {controlClick, revealNested, clickPoint, trackHandle, uncoveredClips, coveringBar, pointDetail, visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, innerClips, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
+module.exports = {wheelReveal, wheelLayout, wheelPoint, layoutChecks, shownBand, revealGeometry, REVEAL_FAILURE,
+  controlClick, revealNested, clickPoint, trackHandle, uncoveredClips, coveringBar, pointDetail, visibleSpan, revealPage, visibleColumns, revealColumn, edgeBand, innerClips, CATALOG, COVERAGE, SCENARIOS, GROUPS, ORDER, familyRuns, coverageRows, validateProcedure, validateCatalog, loadCatalog,
   selectCases, inheritedCases, selectionRows, impactClosure, validateSelection, currentReviewAdapter, prelaunch, currentIdentity, runId,
   finalRendered, latestPhase4Sources, sourceReceipts, inheritedBinding, completionSourceReceipts, recordInterruption, preWindowCases, verifyFixProof, coverageExpectation, validateDriver, reviewedDrivers,
   treePaths, savedNativeSnapshot, relaunchCase, packagedSubject, prepareSource, validateBuild, validateSourceProject,

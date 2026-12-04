@@ -241,20 +241,24 @@ function showState(suffix, sample) {
     ...declaredChecks[suffix](sample)], {library: true});
 }
 
-// Pages the form's local scroll, revealed through the Settings frame's own Viewport scroll that holds it and then
-// through the library scroll that holds the Viewport. The library scroll alone cannot page a track the inner Viewport
-// clips (07-31 Run 1, clipWidth 417); the Viewport alone cannot page with a bar the library scroll hides (07-31 Run 4
-// F44: its horizontal bar at y 1 014, the library scroll's visible part ending at y 584).
-const settingsViewport = collection + '/Settings/Frame/Viewport';
-const formScrolls = Object.freeze([settingsViewport, libraryScroll]);
-const pageForm = (id, checks) => ({id, control: localScroll, checks: [positive(localScroll, 'scroll_vertical'),
-  ...checks], drive: driver => driver.click(localScroll + '/_v_scroll', {scrollPage: 1, scroll: formScrolls})});
+// D-40 (07-31 Run 6 F57): scrolls the Settings form with the mouse wheel over the form until `target` is shown whole
+// (scenarios.wheelReveal), as a player does. The wheel moves the form's LocalScroll first, then the Settings Viewport
+// that holds it, then the library scroll that holds the Viewport. The former track clicks on the Viewport's vertical
+// bar could not reach it: at the library's horizontal end that bar lies under the library's own vertical bar
+// (INSPECTION_SCROLL_END, Run 6). A target the wheel brings fully down but leaves beside the library's view is shown
+// by a track click on the library's own horizontal bar.
+const wheelForm = (id, target, checks) => ({id, control: localScroll, checks: [positive(localScroll, 'scroll_vertical'),
+  exists(target), ...checks], drive: driver => driver.wheel(target, {over: localScroll, pan: libraryScroll})});
 
-// overflow scrolls its overflowed diagnostics; long-text proves the Phase 4 ui-kit observation
-// last-control-reachable for UI-FORMS-CONTROLS/long-text.
+// overflow scrolls its overflowed form to the last diagnostic; long-text proves the Phase 4 ui-kit observation
+// last-control-reachable for UI-FORMS-CONTROLS/long-text with its last control, Return.
 const reachSteps = {
-  overflow: sample => [pageForm('scroll-overflowed-form', [view('state', sample.id)])],
-  'long-text': () => [pageForm('reach-last-control', [exists(content + '/Return')])],
+  overflow: sample => {
+    assert(sample.diagnostics.length > 0, 'INSPECTION_FORMS_OVERFLOW ' + sample.id);
+    return [wheelForm('scroll-overflowed-form', content + '/Diagnostics/Diagnostic' + (sample.diagnostics.length - 1),
+      [view('state', sample.id)])];
+  },
+  'long-text': () => [wheelForm('reach-last-control', content + '/Return', [])],
 };
 
 for (const legacyId of handoff) {
