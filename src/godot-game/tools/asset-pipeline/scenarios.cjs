@@ -1729,12 +1729,13 @@ async function revealGeometry(geometry,node) {
 }
 
 // D-40 (07-31 Run 6 F57): the UIH reach rows scroll the Settings form with the mouse wheel over the form, as a player
-// does. At the library scroll's end the Settings Viewport's vertical bar lies under the library's own bar (or past
-// the surface the library scrolls), so no click can page it; Godot's ScrollContainer takes a wheel notch over its
+// does. In the reach rows' Fit-to-window state the Settings Viewport has no scrollbar (its Extent fits it; measured
+// headless in repair round 10). The former track click on the form's LocalScroll bar was placed by controlBounds
+// without the Canvas zoom (x 1 216-1 248 instead of the drawn 1 024-1 051), so it missed the form bar and stopped at
+// the library's horizontal end (Run 6 F57; backlog 999.3, D-41). Godot's ScrollContainer takes a wheel notch over its
 // content and moves by a page / 8 (ScrollBar.PAGE_DIVISOR) per notch, and a container that cannot move passes the
 // notch to the next scroll container up (the force-passed scroll event), so the form's LocalScroll moves first and
-// then the next container out that can still move. Repair round 10 measured the real hub headless (no window): the
-// Settings Viewport shows no scrollbar (its Extent fits it), so after the LocalScroll the library scroll moves.
+// then the next container out that can still move: the library scroll, since the Viewport cannot move.
 const WHEEL_NOTCHES_MAX=5;
 const WHEEL_ACTIONS=40;
 const WHEEL_POLLS=5;
