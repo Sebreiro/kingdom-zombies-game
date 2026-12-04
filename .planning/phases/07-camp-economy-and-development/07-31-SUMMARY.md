@@ -458,7 +458,7 @@ Creator decisions D-38 (F55: fix the game; the HUD's disabled Open inventory is 
 | Commit | Subject | Proof |
 | --- | --- | --- |
 | b44d576 | docs: D-38, D-39 | — |
-| bfe02eb | fix: Tab wraps inside the camp window and site panel (F55, D-38) | Tier 1 CampFocus_* (3), SiteFocus_TabAtEitherEnd_WrapsInsideThePanel; 60/60 with Phase06UiStateTests |
+| bfe02eb | fix: Tab wraps inside the camp window and site panel (F55, D-38) | Tier 1 CampFocus_* (3), SiteFocus_TabAtEitherEnd_WrapsInsideThePanel; 60/60 with Phase06UiStateTests. Model and predicate evidence only (corrected in repair round 6): Shift+Tab, the site-panel wrap and the restore after close have no engine evidence from this round |
 | 92585ae | fix: phase07.solo.people expects the D-38 wrap | SelectRow tests 12/12 (Run 5 walk, CAMP_FOCUS) |
 | ba4b98b | fix: nested reveal pages beyond the scrollbar handle (F56) | RevealNested_Run5Scene_PagesBeyondTheHandle (Run 5 message reproduced without the range) |
 | edc5c24 | chore: current producer replay | current-replay --check PASS |
@@ -466,9 +466,24 @@ Creator decisions D-38 (F55: fix the game; the HUD's disabled Open inventory is 
 | 590f96c | chore: producer stages pinned to the new spans registry | ac08 --check PASS (repositorySha256 52de675fcf19) |
 
 - Checks at 590f96c (clean): three `--check` modes PASS; strict build and basic.pure PASS; `phase07.headless` 15/15, `phase07.headless.lan` 3/3, `phase06.headless` 6/6; verification cases (five of the six ac-08 callers and the two spans consumers) 7/7, and the sixth caller `gameplay-checks.core.permissions` PASS; node suites all pass (phase07-drivers 282/282). No game window.
-- Deviations: game code outside the task's `<files>` (FoundationHud.Live.cs, FoundationHudState.cs, two Tier 1 classes, 07-UI-SPEC, 07-SCENARIOS), approved by the creator for D-38. The Tier 1 wrap tests use a test model of Godot's Tab order (pure tests cannot run the engine); the rendered people case is the engine proof. FoundationRoot.cs did not change, so no identity-closure or asset rebind.
+- Deviations: game code outside the task's `<files>` (FoundationHud.Live.cs, FoundationHudState.cs, two Tier 1 classes, 07-UI-SPEC, 07-SCENARIOS), approved by the creator for D-38. The Tier 1 wrap tests use a simplified, hand-built test model of Godot's Tab order (pure tests cannot run the engine); the rendered people case is engine evidence for forward Tab in the camp window only (repair round 6 adds Shift+Tab). FoundationRoot.cs did not change, so no identity-closure or asset rebind.
 - Open: whether the Viewport's vertical bar can be clicked once the library scroll reaches its end (F56 evidence) is still unproven; the focused attempt shows it.
 - Next: the repair-16 review (`.local/temp/phase07-review/repair-16/request.json`), then a focused attempt against Run 5's report.
+
+## Phase-end Task 2 (2026-12-04): repair round 6, awaiting the repair-17 review
+
+The repair-16 review (2 warnings, 2 info) is fixed. Full record: 07-RENDERED-EVIDENCE.md "Repair round 6".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| bebaa84 | fix: track clicks avoid ancestor scrollbars and page by direction (repair16R-WR-01, IN-01) | RevealNested_Run5Scene: Viewport bar click for widths 8–16, covered reveal, covered click, short handles (max 5 000 and 10 000); four subtests fail before the fix |
+| 815d93e | fix: people Tab walk fails at once on a lost focus and checks the Shift+Tab wrap (repair16R-WR-02, IN-02) | SelectRow: Run 5 frames 375–381 give CAMP_FOCUS at once (failed before); tabCycle forward and backward |
+| d35622f | docs: TabStep is a simplified model; 07-SCENARIOS row 2 states the D-38 evidence | — |
+| 3839f05 | chore: ac-08 bindings for repair round 6 | ac08 --check PASS (repositorySha256 11810db9614d) |
+
+- Checks at 3839f05 (clean): three `--check` modes PASS; strict build and basic.pure PASS; `phase07.headless` 15/15, `phase07.headless.lan` 3/3, `phase06.headless` 6/6; verification cases 7/7 and `gameplay-checks.core.permissions` PASS; Tier 1 Phase07CampInteractionTests and Phase07SitePanelTests 39/39; node suites all pass (phase07-drivers 292/292). No game window.
+- D-38 evidence: once `phase07.solo.people` passes rendered, Tab and Shift+Tab in the camp window have engine evidence. The site-panel wrap and the restored Open inventory stop after close have Tier 1 model or predicate evidence only. A rendered restore check was not added, because the draw record has no focus mode and Godot's Tab with no focus owner is unproven.
+- Next: the repair-17 review (`.local/temp/phase07-review/repair-17/request.json`), then a focused attempt against Run 5's report.
 
 ## Self-Check: PASSED
 
