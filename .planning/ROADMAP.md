@@ -741,3 +741,13 @@ Scope: (a) a script that regenerates `docs/code/engine-generated-spans.json` fro
 
 Plans:
 - [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.3: Make the hub's Settings scrollbar reachable with the mouse (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: in the inspection hub, the Settings form's `Viewport` scroll container must show its own vertical scrollbar where a mouse can click it. Inset or shrink the `Settings` panel inside the UI library surface so that the bar no longer lies under the library scroll's own vertical bar, nor past the surface the library scrolls. `IdentityKit` makes the library surface at least 1 280 px wide, and `SessionLayouts.ProjectSettings` adds a `Settings` panel of the surface's full size holding the `Viewport`. Evidence: 07-31 Run 6 (report `.local/runs/game-tests/5e2d7510-a61e-4ce6-b6c5-d743b12bfeff/summary.json`, revision e3120ac), finding F57: `asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow` and `long-text` failed with `INSPECTION_SCROLL_END …/LibraryScroll/_h_scroll no track beyond the handle: value=871 page=409 max=1280 direction=1`. With the library scrolled fully right, no click through the library could page the Viewport vertically (07-RENDERED-EVIDENCE.md "Run 6"). Phase 7 changed only the test: the reach rows scroll the form with the mouse wheel (07-CONTEXT D-40). Captured by the creator on 2026-12-04. Not to be implemented in Phase 7.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
