@@ -451,6 +451,25 @@ Run 5 (`1936d9e4-fc80-443a-bf59-1166774f1d16`, `--failed` against Run 4, at 43b2
 - No source changed after Run 5; the records are committed.
 - Next: the creator's F55 decision, then one repair round for F55 and F56, its review, and a focused attempt against Run 5's report.
 
+## Phase-end Task 2 (2026-12-04): repair round 5, awaiting the repair-16 review
+
+Creator decisions D-38 (F55: fix the game; the HUD's disabled Open inventory is no focus stop while the camp window or a site panel is open, so Tab wraps inside the panel) and D-39 (MSI Afterburner and RTSS may keep running) are recorded in 07-CONTEXT.md. Full record: 07-RENDERED-EVIDENCE.md "Repair round 5".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| b44d576 | docs: D-38, D-39 | — |
+| bfe02eb | fix: Tab wraps inside the camp window and site panel (F55, D-38) | Tier 1 CampFocus_* (3), SiteFocus_TabAtEitherEnd_WrapsInsideThePanel; 60/60 with Phase06UiStateTests |
+| 92585ae | fix: phase07.solo.people expects the D-38 wrap | SelectRow tests 12/12 (Run 5 walk, CAMP_FOCUS) |
+| ba4b98b | fix: nested reveal pages beyond the scrollbar handle (F56) | RevealNested_Run5Scene_PagesBeyondTheHandle (Run 5 message reproduced without the range) |
+| edc5c24 | chore: current producer replay | current-replay --check PASS |
+| 72da585 | chore: ac-08 bindings | rows 711, callers 6 |
+| 590f96c | chore: producer stages pinned to the new spans registry | ac08 --check PASS (repositorySha256 52de675fcf19) |
+
+- Checks at 590f96c (clean): three `--check` modes PASS; strict build and basic.pure PASS; `phase07.headless` 15/15, `phase07.headless.lan` 3/3, `phase06.headless` 6/6; verification cases (five of the six ac-08 callers and the two spans consumers) 7/7, and the sixth caller `gameplay-checks.core.permissions` PASS; node suites all pass (phase07-drivers 282/282). No game window.
+- Deviations: game code outside the task's `<files>` (FoundationHud.Live.cs, FoundationHudState.cs, two Tier 1 classes, 07-UI-SPEC, 07-SCENARIOS), approved by the creator for D-38. The Tier 1 wrap tests use a test model of Godot's Tab order (pure tests cannot run the engine); the rendered people case is the engine proof. FoundationRoot.cs did not change, so no identity-closure or asset rebind.
+- Open: whether the Viewport's vertical bar can be clicked once the library scroll reaches its end (F56 evidence) is still unproven; the focused attempt shows it.
+- Next: the repair-16 review (`.local/temp/phase07-review/repair-16/request.json`), then a focused attempt against Run 5's report.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
