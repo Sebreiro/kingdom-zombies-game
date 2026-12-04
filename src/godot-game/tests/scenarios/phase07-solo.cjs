@@ -877,10 +877,36 @@ function wholeDrawn(entry) {
 // populationCap of 100) and the job buttons. A press that returns the focus to a control it already held has closed
 // the cycle without the row and fails at once.
 // 07-31 Run 5 F55, D-38: Tab past the last job button wraps to the first camp tab. The HUD's disabled Open inventory
-// is not a focus stop while the camp window is open, so it is not counted, and a press that puts the focus on a HUD
-// control fails at once (before D-38 the focus landed there and was released, and the walk ran out its deadline).
+// is not a focus stop while the camp window is open, so it is not counted, and a press that takes the focus out of
+// the camp window fails at once with CAMP_FOCUS (tabMove; before D-38 the walk ran out its deadline).
 const hudControl = path => path.startsWith('RunHud/');
 const rosterTabLimit = draw => visible(draw).filter(entry => entry.interactive && !hudControl(entry.path)).length;
+const focusOf = draw => visible(draw).find(entry => entry.focused)?.path;
+
+// One Tab press (Shift+Tab when `backward`) from the focus that `before` draws. Returns the first later draw whose
+// focus is on another visible control. A Tab that leaves the camp window shows no focused control at all, since the
+// HUD releases Open inventory's focus in the frame it takes it (07-31 Run 5 draws 377-381, repair-16 review
+// repair16R-WR-02). So a draw at least two frames past `before` with no focused visible control, like a draw with the
+// focus on a HUD control, ends the wait and fails at once with CAMP_FOCUS (D-38). The draw just after `before` is not
+// taken for it: it may predate the press.
+async function tabMove(state, peer, before, label, backward = false) {
+  const focused = focusOf(before);
+  if (backward) {
+    await run.press(state, peer, key.shift, true);
+    try { await run.tap(state, peer, 9); } finally { await run.press(state, peer, key.shift, false); }
+  } else await run.tap(state, peer, 9);
+  const draw = await run.after(peer, later => {
+    const now = focusOf(later);
+    return now ? now !== focused : later.drawFrame > before.drawFrame + 1;
+  }, label, before.drawFrame);
+  const next = focusOf(draw);
+  const press = backward ? 'Shift+Tab' : 'Tab';
+  const where = ' from ' + focused + ' (' + label + ', draw ' + draw.drawFrame + ')';
+  if (!next) throw new Error('CAMP_FOCUS ' + press + ' left the camp window (no focus owner, D-38)' + where);
+  if (hudControl(next)) throw new Error('CAMP_FOCUS ' + press + ' left the camp window for ' + next + ' (D-38)' + where);
+  return draw;
+}
+
 async function rowInView(state, peer, target) {
   let draw = run.last(peer);
   if (wholeDrawn(found(draw, target))) return draw;
@@ -888,25 +914,54 @@ async function rowInView(state, peer, target) {
   const held = new Set();
   for (let count = 0; count < limit; count++) {
     const before = draw;
-    const focused = visible(before).find(entry => entry.focused)?.path;
+    const focused = focusOf(before);
     if (!focused) throw new Error('CAMP_PRECONDITION a focused camp control before the roster scroll to ' + target);
     held.add(focused);
-    await run.tap(state, peer, 9);
-    draw = await run.after(peer, later => visible(later).some(entry => entry.focused && entry.path !== focused),
-      'Tab moves the camp focus towards ' + target, before.drawFrame);
+    draw = await tabMove(state, peer, before, 'Tab moves the camp focus towards ' + target);
     if (found(draw, target)?.focused) {
       return run.after(peer, later => found(later, target)?.focused === true && wholeDrawn(found(later, target)),
         target + ' focused and wholly drawn', draw.drawFrame - 1);
     }
-    const next = visible(draw).find(entry => entry.focused)?.path;
-    if (hudControl(next)) {
-      throw new Error('CAMP_FOCUS Tab left the camp window for ' + next + ' (D-38) towards ' + target);
-    }
+    const next = focusOf(draw);
     if (held.has(next)) {
       throw new Error('CAMP_PRECONDITION roster row ' + target + ' not in the Tab cycle (focus back on ' + next + ')');
     }
   }
   throw new Error('CAMP_PRECONDITION roster row ' + target + ' never focused within ' + limit + ' Tab presses');
+}
+
+// D-38 in the engine, both directions (repair-16 review repair16R-IN-02): from the focused camp control, Tab once
+// round the whole focus cycle back to it, then Shift+Tab once round it the other way. Each cycle passes the window's
+// last and first focus stops, so it closes only if Tab and Shift+Tab both wrap inside the camp window; the backward
+// cycle must visit the stops in the reverse order. A press that leaves the window fails at once (tabMove), and a cycle
+// that does not close within the draw's camp focus stops (rosterTabLimit) fails with CAMP_PRECONDITION.
+async function tabCycle(state, peer) {
+  const first = run.last(peer);
+  const start = focusOf(first);
+  if (!start || hudControl(start)) throw new Error('CAMP_PRECONDITION a focused camp control before the Tab cycle');
+  const limit = rosterTabLimit(first);
+  const walk = async (backward, from) => {
+    const visited = [start];
+    let draw = from;
+    for (let count = 0; count < limit; count++) {
+      draw = await tabMove(state, peer, draw, (backward ? 'Shift+Tab' : 'Tab') + ' round the camp focus cycle',
+        backward);
+      const next = focusOf(draw);
+      if (next === start) return {visited, draw};
+      if (visited.includes(next)) {
+        throw new Error('CAMP_PRECONDITION the ' + (backward ? 'Shift+Tab' : 'Tab') + ' cycle closed on ' + next
+          + ' without ' + start);
+      }
+      visited.push(next);
+    }
+    throw new Error('CAMP_PRECONDITION the ' + (backward ? 'Shift+Tab' : 'Tab') + ' cycle did not return to ' + start
+      + ' within ' + limit + ' presses');
+  };
+  const forward = await walk(false, first);
+  const backward = await walk(true, forward.draw);
+  assert.deepEqual(backward.visited.slice(1), forward.visited.slice(1).reverse(),
+    'Shift+Tab visits the camp focus stops in the reverse Tab order (D-38)');
+  return {start, stops: forward.visited, forward: forward.draw.drawFrame, backward: backward.draw.drawFrame};
 }
 
 // 07-31 Run 3 F46: the controlled survivor's row, listed last, lay at y 1 044 below the 720 px client, and its click
@@ -1251,9 +1306,11 @@ async function peopleCase(state) {
   const cues = oneCuePerEvent(rows(), committed);
   const roster = await rosterScroll(state, peer, fixedHeader, price);
   const final = await shot(state, peer, 'people-roles', (row, draw) => groupsMatch(row, draw));
+  // D-38: Tab and Shift+Tab both wrap inside the camp window (repair-16 review repair16R-IN-02).
+  const tabs = await tabCycle(state, peer);
   return run.finish(state, 'phase07.solo.people', [peer], start, {withdrawn, bows, header: fixedHeader, controlled,
     slot, recruits, full: full.drawFrame, jobs, waiter, waiting: waitingDraw.drawFrame, awayId,
-    away: blockedAway.drawFrame, back: back.frame, enabled: enabled.drawFrame, cues, roster, steps: state.steps},
+    away: blockedAway.drawFrame, back: back.frame, enabled: enabled.drawFrame, cues, roster, tabs, steps: state.steps},
   [headerShot, ...recruitPictures, final]);
 }
 
@@ -2047,7 +2104,7 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
     toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
     requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, rowInView, routeCooldownMs, routeSpaced,
-    bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote, repairFee,
+    bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote, repairFee, tabMove, tabCycle,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,

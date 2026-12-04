@@ -1789,13 +1789,23 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
     {drawFrame: 43, controls: [tab(false), recruit(false), row('survivor-02', 316, whole(316)),
       row('survivor-01', 1012, null, true)]},
     {drawFrame: 44, controls: [tab(false), recruit(false), row('survivor-01', 560, whole(560), true)]}];
-  const drive = (first, draws) => {
+  // `stream`: the stub waits like run.after on the game's draw stream, taking the first draw past `minimum` that the
+  // predicate accepts, instead of requiring each listed draw to be accepted.
+  const drive = (first, draws, {stream = false} = {}) => {
     const calls = [];
     let index = 0;
     const stubRun = {...rendered, last: () => first,
       tap: async (state, peer, code) => { calls.push('tap ' + code); },
+      press: async (state, peer, code, pressed) => { calls.push((pressed ? 'down ' : 'up ') + code); },
       after: async (peer, predicate, label, minimum) => {
         calls.push('after ' + label.split(' ').slice(0, 3).join(' ') + ' ' + minimum);
+        if (stream) {
+          while (index < draws.length) {
+            const next = draws[index++];
+            if (next.drawFrame > minimum && predicate(next)) return next;
+          }
+          assert.fail('RENDERED_DEADLINE no more draws for ' + label);
+        }
         const next = draws[index++];
         assert(next, 'no more draws for ' + label);
         assert.equal(predicate(next), true, label);
@@ -1809,7 +1819,8 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
         return {drawFrame: 51};
       }};
     const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
-    return {calls, select: id => driver.helpers.selectRow({}, {role: 'solo'}, id)};
+    return {calls, select: id => driver.helpers.selectRow({}, {role: 'solo'}, id),
+      cycle: () => driver.helpers.tabCycle({}, {role: 'solo'})};
   };
   await t.test('the Run 3 controlled row is tabbed into view, then clicked at its drawn centre', async () => {
     const {calls, select} = drive(run3, sequence);
@@ -1883,12 +1894,63 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
     assert.deepEqual(calls.filter(call => call === 'tap 9').length, 3);
     assert.deepEqual(calls.slice(-2), ['click 264,592', 'committed roster selects survivor-06 50']);
   });
-  await t.test('a Tab that puts the focus on a HUD control fails at once', async () => {
-    const lost = [{drawFrame: 41, controls: [hud(true), ...run5('none').controls.slice(1)]}];
-    const {calls, select} = drive({...run5('job'), drawFrame: 40}, lost);
-    await assert.rejects(select('survivor-06'),
-      /CAMP_FOCUS Tab left the camp window for RunHud\/Actions\/OpenInventory \(D-38\) towards .*Survivor_survivor-06/);
+  // Repair-16 review repair16R-WR-02: what the game draws when Tab leaves the camp window. Run 5's walk was on the last
+  // job (draw 375), the Tab was input event 41, and draws 377-381 show no focused control at all, because the HUD
+  // releases Open inventory's focus in the frame it takes it. The wait ends on draw 377 with CAMP_FOCUS, not the
+  // deadline; a draw just after the last focused one (376) is not taken for it.
+  const lostAt = (frames, first = 375) => frames.map(frame => ({...run5(frame === first + 1 ? 'job' : 'none'),
+    drawFrame: frame}));
+  await t.test('Run 5: a Tab that leaves no focused control fails at once (draws 377-381)', async () => {
+    const {calls, select} = drive({...run5('job'), drawFrame: 375}, lostAt([376, 377, 378, 379, 380, 381]),
+      {stream: true});
+    await assert.rejects(select('survivor-06'), {message: 'CAMP_FOCUS Tab left the camp window (no focus owner, D-38)'
+      + ' from CampWindow/CampPanels/CampContent/Detail/DetailBody/Job_warrior-archer (Tab moves the camp focus'
+      + ' towards CampWindow/CampPanels/CampContent/Roster/RosterRows/Survivor_survivor-06, draw 377)'});
     assert.deepEqual(calls.filter(call => call === 'tap 9'), ['tap 9']);
+  });
+  await t.test('a focus-less draw right after the last focused one is not taken for the Tab', async () => {
+    const draws = [{...run5('none'), drawFrame: 376}, {...run5('stash'), drawFrame: 377},
+      {...run5('recruit'), drawFrame: 378}, {...run5('sixth'), drawFrame: 379}, {...run5('sixth', 560), drawFrame: 380}];
+    const {calls, select} = drive({...run5('job'), drawFrame: 375}, draws, {stream: true});
+    await select('survivor-06');
+    assert.equal(calls.filter(call => call === 'tap 9').length, 3);
+  });
+  await t.test('a draw with the focus on a HUD control also fails at once (defensive)', async () => {
+    const {select} = drive({...run5('job'), drawFrame: 40},
+      [{drawFrame: 41, controls: [hud(true), ...run5('none').controls.slice(1)]}], {stream: true});
+    await assert.rejects(select('survivor-06'),
+      /^Error: CAMP_FOCUS Tab left the camp window for RunHud\/Actions\/OpenInventory \(D-38\) from .*Job_warrior-archer/);
+  });
+  // Repair-16 review repair16R-IN-02: the rendered people case also walks the whole focus cycle with Tab and back with
+  // Shift+Tab, so both wraps inside the camp window get engine evidence.
+  const cycleDraws = (focuses, from) => focuses.map((focus, index) => ({...run5(focus, 560), drawFrame: from + index}));
+  await t.test('Tab and Shift+Tab each go once round the camp focus cycle, in reverse orders', async () => {
+    const draws = cycleDraws(['job', 'stash', 'recruit', 'sixth', 'recruit', 'stash', 'job', 'sixth'], 41);
+    const {calls, cycle} = drive({...run5('sixth', 560), drawFrame: 40}, draws, {stream: true});
+    const sixthPath = 'CampWindow/CampPanels/CampContent/Roster/RosterRows/Survivor_survivor-06';
+    assert.deepEqual(await cycle(), {start: sixthPath, stops: [sixthPath,
+      'CampWindow/CampPanels/CampContent/Detail/DetailBody/Job_warrior-archer', 'CampWindow/CampPanels/CampTab_Stash',
+      'CampWindow/CampPanels/CampContent/RecruitButton'], forward: 44, backward: 48});
+    const presses = calls.filter(call => !call.startsWith('after'));
+    assert.deepEqual(presses, [...Array(4).fill('tap 9'), ...Array(4).fill(['down 16', 'tap 9', 'up 16']).flat()]);
+  });
+  await t.test('a Shift+Tab that leaves no focused control fails at once', async () => {
+    const draws = [...cycleDraws(['job', 'stash', 'recruit', 'sixth'], 41), ...cycleDraws(['none', 'none'], 45)];
+    const {calls, cycle} = drive({...run5('sixth', 560), drawFrame: 40}, draws, {stream: true});
+    await assert.rejects(cycle(), /^Error: CAMP_FOCUS Shift\+Tab left the camp window \(no focus owner, D-38\) from .*Survivor_survivor-06 \(Shift\+Tab round the camp focus cycle, draw 46\)/);
+    assert.equal(calls.at(-1), 'after Shift+Tab round the 44');
+  });
+  await t.test('a Shift+Tab cycle out of the reverse Tab order fails', async () => {
+    const draws = cycleDraws(['job', 'stash', 'recruit', 'sixth', 'job', 'stash', 'recruit', 'sixth'], 41);
+    const {cycle} = drive({...run5('sixth', 560), drawFrame: 40}, draws, {stream: true});
+    await assert.rejects(cycle(), /Shift\+Tab visits the camp focus stops in the reverse Tab order \(D-38\)/);
+  });
+  await t.test('a cycle that does not return within the camp focus stops fails', async () => {
+    const draws = cycleDraws(['job', 'stash', 'recruit', 'job'], 41);
+    const {cycle} = drive({...run5('sixth', 560), drawFrame: 40}, draws, {stream: true});
+    await assert.rejects(cycle(), /CAMP_PRECONDITION the Tab cycle closed on .*Job_warrior-archer without .*Survivor_survivor-06/);
+    const {cycle: unfocused} = drive({...run5('none'), drawFrame: 40}, [], {stream: true});
+    await assert.rejects(unfocused(), /CAMP_PRECONDITION a focused camp control before the Tab cycle/);
   });
 });
 
