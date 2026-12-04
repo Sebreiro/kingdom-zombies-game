@@ -2,14 +2,14 @@
 phase: 07-camp-economy-and-development
 status: clean
 depth: deep
-revision: 4722cde3ea23520e30fb14860d9a34865450bb10
+revision: bdaf08f4facb2fc4a0f06fe53893e15b4bf5c58c
 previous_revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewed: 2026-12-02T17:59:47Z
 reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
-rounds: 20
-repair_rounds: 15
-repair_range: 58d9439863dee3390026f88652034377e588a107..4722cde3ea23520e30fb14860d9a34865450bb10
+rounds: 24
+repair_rounds: 19
+repair_range: 58d9439863dee3390026f88652034377e588a107..bdaf08f4facb2fc4a0f06fe53893e15b4bf5c58c
 repair_reviewed: 2026-12-04
 files_reviewed: 189
 files_reviewed_list:
@@ -217,9 +217,9 @@ findings_all_rounds:
 findings_repair_rounds:
   p0: 0
   p1: 0
-  p2: 4
-  p3: 25
-  total: 29
+  p2: 6
+  p3: 30
+  total: 36
   open: 0
 ---
 
@@ -4180,3 +4180,633 @@ _Depth: deep_
 - Adjudication copied into the repair round 14 table: repair14R-IN-01 and repair14R-IN-02 read "Accepted in round" repair-15.
 - No new disposition. Every repair-round finding (repair1R-IN-01 to repair14R-IN-02) now reads "Accepted in round", so the 07-31 repair cycle of repair round 4 closed clean at the reviewed HEAD 4722cde. Task 2 of 07-31 resumes with the focused rendered rerun against Run 4's report.
 - Front matter (07-31 Task 2): `revision` d742e0b → 4722cde (`previous_revision` 54f1965 kept), `rounds` 16 → 20, `repair_rounds` 11 → 15, `repair_range` 58d9439..4722cde, `repair_reviewed` 2026-12-04, `files_reviewed` 189 unchanged (every code path of the repair-12 to repair-14 lanes is already listed; repair-15 reviewed documentation only), `findings_repair_rounds` P2 4, P3 25, total 29, open 0 (repair-12: one P2 and three P3; repair-13: four P3; repair-14: two P3; repair-15: none). The code paths of the repair-12 to repair-14 lanes equal `git diff --name-only 887086f..4722cde` without `.planning/` (7 paths).
+
+## 07-31 repair round 5 (Run 5 failures) and the repair round 16 request
+
+**Status: recorded at the merge of repair-16 to repair-19 (07-31 Task 2, 2026-12-04).** The repair-15 entry above closed repair round 4 clean at 4722cde and requested no repair-16 round. The focused attempt Run 5 (`1936d9e4-fc80-443a-bf59-1166774f1d16`, revision 43b2813) then failed on F55 (`phase07.solo.people`, Tab past the camp window's last control dropped keyboard focus) and F56 (both UIH reach rows, a stall in the nested reveal); 07-RENDERED-EVIDENCE records both. The creator decided D-38 (F55 is a game fix: Tab wraps inside the camp window and the site panel) and D-39 (MSI Afterburner and RivaTuner Statistics Server may keep running), recorded in 07-CONTEXT. Repair rounds 5 to 8 recorded their requests and fixes in 07-RENDERED-EVIDENCE and 07-31-SUMMARY only; this entry and the four review entries below bring them into the ledger. The front matter binding moves only with the clean repair-19 review (merge record at the end).
+
+### Repair round 16 request
+
+- Previous revision: ba8842e9c75303db18c592d4564f944acf5dfacc (the Run 5 record; only `.planning/` differs from the reviewed 4722cde). Scope: 14 paths, one lane R (the 10 code paths of `git diff --name-only ba8842e..f9fe041` without `.planning/`: docs/code/engine-generated-spans.json, src/godot-game/game/foundation/FoundationHud.Live.cs, src/godot-game/game/foundation/FoundationHudState.cs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/verification/Phase07CampInteractionTests.cs, src/godot-game/tests/verification/Phase07SitePanelTests.cs, src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tools/gameplay-checks/required-cases.json, src/godot-game/tools/verification/required-cases.json; and .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, 07-UI-SPEC.md, 07-SCENARIOS.md and 07-RENDERED-EVIDENCE.md).
+- Fixes: bfe02eb (F55, game, D-38: the HUD's disabled **Open inventory** is no focus stop while a camp or site capture reason is shown), 92585ae (F55, driver), ba4b98b (F56, driver). Rebinds: edc5c24 (current replay), 72da585 (ac-08), 590f96c (spans pin). Records: b44d576 (D-38, D-39), ba8842e (Run 5), f9fe041 (round 5).
+- Checks at 590f96c (07-RENDERED-EVIDENCE "Repair round 5"): the three `--check` modes PASS; strict build `64513af6-…`, `basic.pure` `924aaf33-…`, `phase07.headless` 15/15 `020b53de-…`, `phase07.headless.lan` 3/3 `0486f5a6-…`, `phase06.headless` 6/6 `19048d66-…`, the ac-08 callers and spans consumers 7/7 `461620b3-…`, `gameplay-checks.core.permissions` `328e773c-…`; Tier 1 60/60; `node --test` phase07-drivers 282/282. No game window.
+- Request file: .local/temp/phase07-review/repair-16/request.json (ignored), revision f9fe041252d4dd7a25f10d40377fbb12e775b824.
+
+## 07-31 repair round 16 review
+
+**Status: reviewed (2026-12-04), `issues_found`; all four findings are fixed and were accepted in repair-17 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed repair round 5 as `git diff ba8842e f9fe041` over 14 paths at deep depth. It found the F55 game fix sound on every close path and raised two warnings (repair16R-WR-01 P2, repair16R-WR-02 P3) and two infos (repair16R-IN-01, repair16R-IN-02), disposed below.
+
+### Repair round 16, lane R (14 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-16/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-16
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04T11:59:11Z
+depth: deep
+revision: f9fe041252d4dd7a25f10d40377fbb12e775b824
+base_revision: ba8842e9c75303db18c592d4564f944acf5dfacc
+files_reviewed: 14
+files_reviewed_list:
+  - src/godot-game/game/foundation/FoundationHud.Live.cs
+  - src/godot-game/game/foundation/FoundationHudState.cs
+  - src/godot-game/tests/verification/Phase07CampInteractionTests.cs
+  - src/godot-game/tests/verification/Phase07SitePanelTests.cs
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - docs/code/engine-generated-spans.json
+  - src/godot-game/tools/gameplay-checks/required-cases.json
+  - src/godot-game/tools/verification/required-cases.json
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-UI-SPEC.md
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+findings:
+  critical: 0
+  warning: 2
+  info: 2
+  total: 4
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 16, lane R: review of repair round 5 (F55 under D-38, F56)
+
+**Scope.** This review covers `git diff ba8842e f9fe041` over the 14 lane-R paths in `.local/temp/phase07-review/repair-16/request.json`. The fix commits are bfe02eb, 92585ae and ba4b98b, and the rebinds are edc5c24, 72da585 and 590f96c. I also read the 07-31-SUMMARY change for consistency. I traced these calls out of the changed code:
+- `FoundationHud.Observe` and its only caller, `FoundationRoot` :440-441 (`browsing: WorkspaceInput?.CapturesWorld`, `capture: _camp.CaptureReason`);
+- `FoundationCampWindow.CapturesWorld` (:22) and `CaptureReason` (:100), and `FoundationCampInteraction.CaptureId` (:58);
+- `FoundationDrawObserver.Interactive` (:336-339);
+- the `native.snapshot` float decoding in `native-observer.cjs` (:47);
+- every `scrollPage` caller (phase06-inspection.cjs :462 and :503, phase07-inspection.cjs :251, phase5-hub.cjs :89-91, and the session `click` in scenarios.cjs :1340-1342).
+
+No game window was used. The tree was clean at the start and at the end.
+
+## F55 (D-38): the game fix
+
+- **Restore on every close path.** The focus mode is recomputed on every `UpdateActions` (FoundationHud.Live.cs:284-285) from the same two inputs as the disable. `CaptureId` is non-null exactly when `Site is not null || Open`. `CapturesWorld` is `Open || Site is not null || _inventory.CapturesWorld`. So the following hold:
+  - **Close.** Closing the camp window or the site panel clears both inputs in the same frame, and the next `Observe` restores `_openFocus`.
+  - **Swap.** Swapping between the camp window and a site panel keeps a non-null reason, so the button stays `None`.
+  - **Phase 6 workspace.** The own-inventory workspace (browsing, no reason) keeps `_openFocus` (All). This is unchanged from Phase 6.
+  - **Teardown and LAN disconnect.** These take the `Hide()` path (`!visible`, `WaitingForHost`), which skips `UpdateActions`. The mode is stale only while the whole RunHud is invisible, and invisible controls are never Tab stops. The first visible `Observe` runs `UpdateActions` after `Build()`. A rebuilt HUD captures `_openFocus` again from a fresh Button.
+  - **Same generation, no status view.** The early return keeps the last mode, but it keeps the stale `Disabled` too, as it did before. This is not a new state.
+
+  I found no close path that leaves the button `None` while it is visible and enabled.
+- **Godot semantics.** The Run 5 draws (07-RENDERED-EVIDENCE F55, draws 377-381) show empirically that a disabled Button with focus mode All is a Tab stop in the pinned engine. `find_next_valid_focus` tests the focus mode, not `disabled`. Setting `FOCUS_NONE` removes the button from the cycle in both directions. The draw observer's `interactive` flag is `BaseButton or LineEdit` and does not depend on the focus mode, so no other driver's interactive count changes.
+- **Tier 1 adequacy.** The four tests prove the predicate `OpenFocusStop` and a hand-written list model. They do not execute `UpdateActions`, Godot's traversal, the restore, or the scene's real control order. That is acceptable under verification.md:19, because 07-RENDERED-EVIDENCE:625 credits the engine wrap only to the next rendered `phase07.solo.people`. The record does not say that the rendered case covers only part of D-38 (IN-02).
+
+## F56: the scroll helper
+
+- **Other callers are unchanged.** With `range` null, `handle` is null, `along` returns its old value, and `point` is never null. `x` and `y` are computed exactly as before. The only behaviour change outside the nested reveal is the extra Range snapshot in `page()`. That snapshot applies to the Phase 6 nested reveals as well, and its floats decode to plain numbers (native-observer.cjs:47), so `Number.isFinite` holds.
+- **Horizontal and vertical, both directions.** The `along` branch handles both axes symmetrically. The moved point stays inside the visible track (`[handle end + 3, high − 1]` or `[low, handle start − 3]`).
+- **Already at the end.** For an estimated handle longer than about 15 px, the default point falls on it, `from > to`, and the reveal fails at once with `INSPECTION_SCROLL_END`. For a shorter handle, the guard does not fire (IN-01).
+- **Reproduction.** "Without the bar range" removes `scrollRange` from the geometry. That is the pre-fix code path, and the test reproduces the exact Run 5 message (2 pages, then 18 stalled clicks). The simulated handle uses the same formula as `trackHandle`, so the subtest "with the range" is consistent by construction. It does not test the margins or the minimum grabber size. Margins make the real end come earlier than the estimate, so for page-down the 3 px slack is on the safe side.
+- **After the reveal.** The reveal now completes, but the click that follows lands on the library's own vertical bar (WR-01).
+
+## Rebinds
+
+The hashes of FoundationHud.Live.cs (`7296af67…`), FoundationHudState.cs (`ab6013c8…`), Phase07CampInteractionTests.cs (`8409fc09…`), Phase07SitePanelTests.cs (`7375d8a6…`) and engine-generated-spans.json (`bd57c7fc…`) match the new values in both required-cases.json files and in the spans snapshot. The five `repositorySha256` callers and the gameplay-checks caller all moved to `52de675f…`. The `sourceInputsSha256` (`eb90a4c8…`) matches the `current-replay --check` output. All three `--check` modes pass at f9fe041 (see below).
+
+## Warnings
+
+### repair16R-WR-01: The F56 reveal ends with the Viewport's vertical bar under the library's own vertical bar, so the next track click lands on the library bar (P2)
+
+**File:** `src/godot-game/tools/asset-pipeline/scenarios.cjs:1461-1466` (`page`), `:1420-1436` (`controlClick`), `:1439-1445` (`requireUnclipped`); `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:2630`
+
+**Issue:** The fix pages the library's horizontal bar to its end, `ox` 871. At that offset the Run 5 trace puts the Viewport's `_v_scroll` centre at x 1248 (839 + 1280 − 871, 07-RENDERED-EVIDENCE:613). That is exactly where the library's own `_v_scroll` begins: (1248, 300, 8 × 272), clip width 417 = h-bar 409 + v-bar 8. `revealColumn` judges the target against the library's clip rect. A ScrollContainer clips to its whole rect, its scrollbars included. So the reveal counts the half of the Viewport bar that lies under the library's bar as visible and stops.
+
+`page('_v_scroll', 1)` then calls `controlClick` on `Viewport/_v_scroll`. Its point is the middle of the clip-visible columns, so the click lands at x 1248 for any bar width up to 16 px. `requireUnclipped` checks only clipping ancestors, not scrollbars of an ancestor ScrollContainer drawn over the content. The ScrollContainer's bars are internal children placed after its content, so they take the click.
+
+I reproduced this with the test's own Run 5 geometry: `ox` 871 and `oy` 458, as the subtest "with it the third page …" ends. `controlClick(Viewport/_v_scroll, {scrollPage: 1})` returns (1248, 554) for bar widths 8, 12 and 16. Each point is inside the library's vertical bar. At `oy` 458 (its end) that bar's handle spans y ≈ 471-572, so the click starts a drag and pages nothing.
+
+In the UIH reach rows (`phase07-inspection.cjs:251`, `formScrolls` = [Viewport, library]), every Viewport page in the vertical loop at :1479-1490 is therefore swallowed. The rows stall again and end in `INSPECTION_SCROLL_REQUIRED …/LocalScroll/_v_scroll` or the group deadline. The record lists this as "not proven" (07-RENDERED-EVIDENCE:613 and :627). However, the driver's own simulation already predicts the failure. The name of the subtest at :2630 ("… reveals the bar") claims more than the following click can deliver. Running a focused attempt now would spend a rendered run to rediscover this.
+
+**Fix:** When a nested target is judged or clicked, subtract the visible scrollbars of each clipping ScrollContainer ancestor from that ancestor's clip rect. For example, `clippingRects` can return the container rect minus its visible `_v_scroll`/`_h_scroll`. Then `revealColumn` sees only the 4-6 px of the Viewport bar left of x 1248, and the click lands at x ≈ 1245, on the Viewport bar. Alternatively, make `requireUnclipped` reject a point inside a visible ancestor scrollbar with its own code, so the case fails at once instead of after 20 stalled pages. Add a subtest that continues the Run 5 scene to the Viewport click and asserts that the click reaches the Viewport bar.
+
+### repair16R-WR-02: `CAMP_FOCUS` cannot fire for the regression it names; a lost focus still runs to the deadline (P3)
+
+**File:** `src/godot-game/tests/scenarios/phase07-solo.cjs:895-904`; `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:1886-1892`; 07-CONTEXT D-38 ("fails at once if the HUD button takes focus"); 07-SCENARIOS row 2 ("focus on a HUD control fails at once with `CAMP_FOCUS`")
+
+**Issue:** The check requires a draw in which a `RunHud/` control is `focused`. While the camp window is open, `UpdateActions` releases the button's focus in the same `_process` (FoundationHud.Live.cs:278-281) before any draw records it. Run 5 proves this: draws 377-381 show no focused control at all, not Open inventory focused (07-RENDERED-EVIDENCE:612). The HUD's other children are mouse-ignored ColorRects and Labels, which cannot be stops.
+
+If D-38 regresses, for example because the focus mode is not applied or is restored too early, the draws look like Run 5 again. In that case `run.after` at :895 waits for "some entry focused and not the previous one" and fails with the old `RENDERED_DEADLINE … Tab moves the camp focus`, after the full budget. The `hudControl(next)` branch is reachable only through the synthetic draw `hud(true)` in the driver test, a state the game cannot produce. So the D-38 and 07-SCENARIOS claim "fails at once" is not what the driver does.
+
+**Fix:** Detect focus loss in the wait. After the Tab, accept a draw newer than `before.drawFrame + 1` that has no focused visible control as a terminal outcome, and throw `CAMP_FOCUS Tab left the camp window (no focus owner, D-38)`. Keep the HUD-path check only if a HUD focus can actually be drawn. Replace the driver test's `hud(true)` draw with a draw that has no focused control. If the deadline behaviour is kept instead, reword D-38 and 07-SCENARIOS.
+
+## Info
+
+### repair16R-IN-01: The end-of-track guard misses a handle that lies wholly beyond the default point; such a click pages backwards
+
+**File:** `src/godot-game/tools/asset-pipeline/scenarios.cjs:1513-1518`
+
+**Issue:** `along` moves or refuses the point only when the point falls within the handle estimate ± 3 px. For page-down, the default point is `length − 18` (or `high − 8` when the far end is clipped). If the handle lies wholly after that point, the point is returned unchanged. A Godot track click before the handle pages up, so a page-down request moves the content the wrong way.
+
+Two conditions cause this:
+- **Short handle at the end.** For example, on a 272 px bar with max 5 000 and page 272, the handle estimate is 257-272, and `clickPoint` returns y = origin + 254. I checked this in a scratch script, and max 10 000 gives the same result.
+- **Clipped far end.** The far end is clipped (edgeBand only needs 16 of its 32 px visible), and the handle sits near the clip.
+
+07-RENDERED-EVIDENCE:627 says a bar with no track beyond its handle "fails at once". That holds only when the estimated handle covers the default point. No current UIH bar is known to be this short, so this is not a present failure.
+
+**Fix:** With a range, decide by direction. For `scrollPage > 0`, move the point whenever `point <= start + handle.end + HANDLE_SLACK`. For `scrollPage < 0`, move it whenever `point >= start + handle.start − HANDLE_SLACK`. Add the short-handle case to the "handle estimate" subtest.
+
+### repair16R-IN-02: Only forward Tab in the camp window gets engine evidence; the record does not say that Shift+Tab, the site panel and the restore are model-only
+
+**File:** `src/godot-game/tests/verification/Phase07CampInteractionTests.cs:282-330`, `:463-482`; `src/godot-game/tests/verification/Phase07SitePanelTests.cs:263`; 07-RENDERED-EVIDENCE:625
+
+**Issue:** `TabStep` is documented as "the keyboard Tab order of Godot 4.7.2". It is a flat circular list that leaves out the following:
+- `focus_next`/`focus_previous` overrides;
+- top-level and sub-window boundaries;
+- the recursive focus behaviour.
+
+Its inputs are built by hand. The assertions labelled "without D-38" (:291-292, :307-308) hold by construction of that list. `CampFocus_WindowCloses_…` asserts `TabStep([(OpenInventory, true)], OpenInventory) == OpenInventory`, which is true for any one-stop list. No Tier 1 or headless test runs `UpdateActions` or the `_openFocus` restore.
+
+The selected rendered `phase07.solo.people` walk exercises only forward Tab past the last job button in the camp window. Shift+Tab, the site-panel wrap and the restore after close are covered by no rendered case. Yet 07-RENDERED-EVIDENCE:625 says "the wrap in the engine itself is proven only by the next rendered `phase07.solo.people`" and lists all D-38 behaviours before that sentence.
+
+**Fix:** In 07-RENDERED-EVIDENCE (and in the 07-31-SUMMARY row for bfe02eb), state that Shift+Tab, the site-panel wrap and the restore have model or predicate evidence only. Either accept that limit explicitly, in the manner of D-37, or add a step to a selected rendered case. Change the `TabStep` summary to "a model of …", not "the … order of Godot 4.7.2".
+
+## Other checks
+
+- **Documents.** D-38 (07-CONTEXT), the 07-UI-SPEC Tab-wrap bullet and HUD action row, 07-SCENARIOS row 2 and 07-RENDERED-EVIDENCE repair round 5 agree with each other and with the code, except for the "fails at once" claim in WR-02. The site-panel order in the model (`CloseSite` built first, `SiteSelector` built last by `??=`) matches FoundationSitePanel.cs:64 and :175. D-39 matches the evidence wording.
+- **`rosterTabLimit`.** Excluding `RunHud/` paths is correct under D-38. Disabled job buttons stay counted, which is right, because a disabled Button is still a stop. `next` cannot be undefined at :902, because `run.after` at :895 only accepts a draw with a focused entry.
+- **`OpenFocusStop`'s `!browsing` clause.** It is redundant under the current invariant (a non-null reason implies `CapturesWorld`), but it is cheap and documented. I did not report it.
+
+## Checks actually run (at f9fe041, clean tree)
+
+- `git diff ba8842e f9fe041` over the 14 paths and the 07-31-SUMMARY diff.
+- `node src/godot-game/tools/verification/ac08-bindings.cjs --check`: `PASS ac08-bindings f9fe041252d4 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=52de675fcf19…`.
+- `node src/godot-game/tools/verification/current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`.
+- `node src/godot-game/tools/verification/asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 282/282 pass, including the three new SelectRow subtests and the four `RevealNested_Run5Scene_PagesBeyondTheHandle` subtests.
+- `sha256sum` of the five rebound files, compared with both required-cases.json files and the spans registry.
+- Two scratch scripts in the session scratchpad. One calls `controlClick` on `Viewport/_v_scroll` in the Run 5 end state (WR-01). The other calls `clickPoint`/`trackHandle` for short handles at the end of the track (IN-01).
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build and no Tier 1 `dotnet test`. The 07-31-SUMMARY claims for basic.strict-build, basic.pure, the headless groups and the 60/60 Tier 1 result were not re-executed.
+- WR-01 rests on the Run 5 trace geometry as the driver test encodes it, and on Godot's ScrollContainer placing its bars over its content. The live library may differ by a few pixels. The conclusion holds for any Viewport bar up to 16 px wide whose centre sits at the library's v-bar edge.
+- Godot's handle formula (margins, minimum grabber size) was reasoned from the engine's ScrollBar implementation, not measured.
+- No tracked file was edited. Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-04T11:59:11Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 16 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 2, info 2, total 4, necessity 0, matching its `repair16R-WR-01`, `repair16R-WR-02`, `repair16R-IN-01` and `repair16R-IN-02` headings. The body above is verbatim.
+- Reviewed revision f9fe041252d4dd7a25f10d40377fbb12e775b824, base ba8842e9c75303db18c592d4564f944acf5dfacc, 14 files.
+- All four findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 6. A fresh round (repair-17) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair16R-WR-01 | P2 | Fixed | src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | bebaa84 | `controlClick` reads the shown scrollbars of the node's clipping ancestors (`ancestorBars`) and retakes a point that falls on one from the part they leave uncovered (`uncoveredClips`); `requireUnclipped` refuses a point on an ancestor bar with `HUB_SMOKE_CONTROL_COVERED`, and the nested reveal pages on when a target's shown part lies wholly under an ancestor bar. `RevealNested_Run5Scene_PagesBeyondTheHandle` continues the Run 5 scene to the Viewport click for bar widths 8 to 16: the click lands at x 1 248 − width/4, y 554 and pages the Viewport; before the fix it landed on the library bar | repair-17 |
+| repair16R-WR-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 815d93e | `tabMove` ends the wait at the first draw at least two frames past the last focused one with no focused visible control and fails at once with `CAMP_FOCUS Tab left the camp window (no focus owner, D-38)`; the driver test replays Run 5's frames 375–381 and fails before the fix | repair-17 |
+| repair16R-IN-01 | P3 | Fixed | src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | bebaa84 | `clickPoint` decides the track point by page direction (3 px slack). Tests: max 5 000 and 10 000 on a 272 px bar give `INSPECTION_SCROLL_END` at once in both directions; a short handle with track after it moves the point to y 569 | repair-17 |
+| repair16R-IN-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, src/godot-game/tests/verification/Phase07CampInteractionTests.cs, .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md | 815d93e, d35622f, f794299 | `TabStep` is described as a simplified, hand-built test model, not the engine's Tab order. The rendered `phase07.solo.people` ends with `tabCycle` (Tab once round the camp focus cycle back to the start, then Shift+Tab once round it in reverse; each press fails at once on a lost focus). The records state that only the camp window gets engine evidence and that the site-panel wrap and the restored stop after close have model or predicate evidence only | repair-17 (records; the reachability of `tabCycle` was raised as repair17R-WR-01) |
+
+Notes on the dispositions:
+
+- **Rebind.** `src/godot-game/tests/verification/Phase07CampInteractionTests.cs` is an ac-08 bound input; `ac08-bindings.cjs --write` moved its row and the six caller pins to repositorySha256 11810db9614d (3839f05).
+
+### Repair round 17 request
+
+- Previous revision: f9fe041252d4dd7a25f10d40377fbb12e775b824 (repair-16). Scope: 9 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, src/godot-game/tests/verification/Phase07CampInteractionTests.cs, src/godot-game/tools/gameplay-checks/required-cases.json, src/godot-game/tools/verification/required-cases.json; .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md, 07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md).
+- Fixes: bebaa84, 815d93e, d35622f; rebind 3839f05; record f794299.
+- Checks at 3839f05 (07-RENDERED-EVIDENCE "Repair round 6"): the three `--check` modes PASS; strict build `c8da4294-…`, `basic.pure` `bffb26d2-…`, `phase07.headless` 15/15 `dcf473fb-…`, `phase07.headless.lan` 3/3 `b3f96e9f-…`, `phase06.headless` 6/6 `093625e0-…`, the ac-08 callers and spans consumers 7/7 `89ad54f8-…`, `gameplay-checks.core.permissions` `7984919f-…`; Tier 1 39/39; `node --test` phase07-drivers 292/292. No game window.
+- Awaiting adjudication (lane R): repair16R-WR-01, repair16R-WR-02, repair16R-IN-01, repair16R-IN-02.
+- Request file: .local/temp/phase07-review/repair-17/request.json (ignored), revision f794299a75cbf04dbb74d947552a29010bdc171a.
+
+## 07-31 repair round 17 review
+
+**Status: reviewed (2026-12-04), `issues_found`; both findings are fixed and were accepted in repair-18 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-16 fixes as `git diff f9fe041 f794299` over 9 paths at deep depth. It accepted all four (repair16R-WR-01 to repair16R-IN-02) and found one P2 warning (repair17R-WR-01) and one P3 info (repair17R-IN-01), disposed below.
+
+### Repair round 17, lane R (9 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-17/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-17
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04T13:47:58Z
+depth: deep
+revision: f794299a75cbf04dbb74d947552a29010bdc171a
+base_revision: f9fe041252d4dd7a25f10d40377fbb12e775b824
+files_reviewed: 9
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tests/verification/Phase07CampInteractionTests.cs
+  - src/godot-game/tools/gameplay-checks/required-cases.json
+  - src/godot-game/tools/verification/required-cases.json
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 1
+  info: 1
+  total: 2
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 17, lane R: review of repair round 6 (repair-16 findings)
+
+**Scope.** This review covers `git diff f9fe041 f794299` over the nine lane-R paths in `.local/temp/phase07-review/repair-17/request.json`. The commits are bebaa84, 815d93e, d35622f and 3839f05, plus the record commit f794299.
+
+I traced these calls out of the changed code:
+- `controlClick`, `requireUnclipped`, `coveringBar`, `uncoveredClips` and `coveredTarget` back to the session geometry (`ancestorBars`, `clippingRects`, `controlBounds`, `scrollRange`) and to `native.snapshot`. For a missing node, `nativeTargets` and `nativeValues` give `{id: null, value: null}`.
+- Every caller of `controlClick`/`revealNested`: the session `click` and the four inspection drivers through it. The Phase 6 and Phase 7 driver tests build their own geometry, and without `ancestorBars` that geometry reads no bars.
+- `tabMove`/`tabCycle` into `run.after` (phase06-rendered.cjs:185, which polls only the newest draw), `run.press`/`run.tap` and `key.shift` (16, phase06-rendered.cjs:12).
+- The rest of `peopleCase` (`rosterScroll`, `shot`), up to the new `tabCycle`.
+- `FoundationDrawObserver` (:182-205), for the order of the draw record and the controls it records.
+- `FoundationCampWindow.People.ApplyRoster` and `FoundationCampRoster.Groups`, for the roster's tree order.
+
+I also read Run 5's own draw record (`.local/runs/game-tests/1936d9e4-…/15cfc42e-…/solo/draws.ndjson`) with a scratch script. No game window was used. The tree was clean at the start and at the end.
+
+## Verdict per repair-16 finding
+
+| Finding | Verdict | Basis |
+| --- | --- | --- |
+| repair16R-WR-01 (Viewport click lands on the library's v-bar) | **Resolved** | `controlClick` reads the shown bars of the clipping ancestors (`ancestorBars`). If the first point is on one of them, it picks the point again from `uncoveredClips`. In the Run 5 end state (`ox` 871, `oy` 458), the point moves from x 1 248 to x 1 248 − w/4 for bar widths 8–16 and pages the Viewport (`vy` 300). The test's hit model checks the library's bars first, which matches Godot: the internal `INTERNAL_MODE_BACK` bars are the last children, so they are hit-tested first. `requireUnclipped` refuses a point that is still covered (`HUB_SMOKE_CONTROL_COVERED`). A reveal that sees only covered columns or rows pages on. |
+| repair16R-IN-01 (short handle beyond the point pages backwards) | **Resolved** | `along` now decides by direction. For page 1 it keeps the point only if `point > start + handle.end + 3`; for page −1, only if `point < start + handle.start − 3`. Otherwise it moves the point beyond the handle, or returns null. I checked max 5 000 and 10 000 on 272 px: page 1 at the end and page −1 at the start both give null, and the `late`/`early` cases move the point correctly. |
+| repair16R-WR-02 (`CAMP_FOCUS` never fires) | **Resolved** | `tabMove` takes a draw newer than `before.drawFrame + 1` that has no focused visible control as terminal, and throws `CAMP_FOCUS … (no focus owner, D-38)`. Run 5's real draws match the test fixture: 375 and 376 have `Job_warrior-archer` focused, and 377–383 have no focused control. So the first poll at or after 377 fails at once. I found no legitimate transition that draws a focus-less frame: Godot moves key focus synchronously in `_gui_control_grab_focus`. Every draw before the Tab is processed still shows the old focus. Every focus stop on the People tab is a Button, which the observer records. |
+| repair16R-IN-02 (Tab-wrap evidence overstated) | **Resolved in the records.** The added rendered step cannot be reached yet (repair17R-WR-01). | 07-RENDERED-EVIDENCE (round-5 row and round-6 table), 07-31-SUMMARY (bfe02eb row, deviations, round 6) and 07-SCENARIOS row 2 agree on three points. Only the camp window gets engine evidence. The site-panel wrap and the restore have model or predicate evidence only. Engine entries stay pending until `phase07.solo.people` passes. The `TabStep` summary is reworded, but one clause still overreaches (repair17R-IN-01). |
+
+## Scroll helper checks (no defect found)
+
+- **Internal names.** In Godot 4.x, `ScrollContainer` creates `_h_scroll` and `_v_scroll` as `INTERNAL_MODE_BACK` children. Earlier rendered runs already paged `…/LibraryScroll/_h_scroll` and `…/Viewport/_v_scroll` through the same debugger tree, so the debugger read reaches these internal nodes. `visible` is a CanvasItem property that `scene:inspect_objects` returns.
+- **Non-scroll clipping ancestor.** `X/_v_scroll` does not exist there, so the snapshot gives `value: null`, the bar is skipped and the point is unchanged. Scratch check `plain clip`: (20, 20).
+- **Both bars shown.** The corner between the bars is not a bar in Godot. `coveringBar` does not flag a point there, because neither bar's rect contains it. `uncoveredClips` removes the corner only when a point is picked again, which is conservative. In the scratch check, a target in the corner at (295, 295) is clicked unchanged, and a target half under the v-bar moves to x 290.
+- **RTL (bar in the left half).** The point moves right of the bar (x 110).
+- **Target wholly covered.** An ordinary click fails with `HUB_SMOKE_CONTROL_COVERED`, and the test asserts the exact message. A reveal pages towards the target's centre, and a reveal at the end fails at once with `INSPECTION_SCROLL_END`.
+- **Nested reveal.** `coveredTarget` gets the inner clips only (`innerClips`), and `uncoveredClips` cuts only clips that have a matching `ancestor`. So the outer library's bars do not affect how the inner Viewport is judged, which is consistent with the F44 rule.
+- **Other callers.** A point that is not on a shown ancestor bar is returned unchanged. `firstRow` clicks skip the read. Geometry without `ancestorBars` reads no bars.
+
+## tabMove and tabCycle checks (no defect in the new code)
+
+- **Shift+Tab.** Shift down (VK 16), then the Tab tap, then Shift up in `finally`. This is the same pattern as the Ctrl+A in `typeText` (:825-827). Godot matches `ui_focus_next` and `ui_focus_prev` exactly, so Shift+Tab does not also count as Tab.
+- **Closing the cycle.** The walk ends when the focus is back on `start`. It fails if the focus returns to a stop it has already visited, or if it does not return within `rosterTabLimit(first)` presses. In Run 5 draw 375 that limit is 20, and the camp window has 20 visible Buttons (4 tabs, Close camp, Recruit, 9 rows, 5 jobs). All of them are stops, so the limit is exact, not loose. The order of the roster rows is stable during the walk: rows are sorted by label within each role group, and no roles change during the walk. So the reverse-order assertion cannot fail on a re-sort.
+
+## Rebinds
+
+`Phase07CampInteractionTests.cs` hashes to `1b003b07…`, which is the new row value. All six caller pins have moved to `11810db9614d…`, and neither the old hash `52de675f…` nor the old file hash `8409fc09…` remains under `src` or `docs`. `phase07-solo.cjs` is an `outside-validator` input with `sha256: null`, so it needs no rebind. The spans registry, the current replay and the asset inputs did not change. All three `--check` modes pass (see below).
+
+## Warnings
+
+### repair17R-WR-01: `rosterScroll` fails every rendered People run before the new `tabCycle`, so the round-6 D-38 engine evidence cannot be produced (P2)
+
+**File:** `src/godot-game/tests/scenarios/phase07-solo.cjs:1319-1341` (`rosterScroll`, unchanged since e564758), `:1307-1310` (`peopleCase`: rosterScroll, shot, then the new `tabCycle`)
+
+**Issue:** This defect comes before the round's change, but it decides whether that change can do anything. The round makes `tabCycle` the engine evidence for Tab and Shift+Tab (07-SCENARIOS row 2, 07-RENDERED-EVIDENCE round 6 table, 07-31-SUMMARY "D-38 evidence"). `tabCycle` runs only after `rosterScroll`, and `rosterScroll` cannot pass whenever the roster overflows y 640, which it does in this case (Run 5 draw 361 has rows at y 868 and 1 068). It fails in two ways.
+
+1. **The first click lands on an off-screen or clipped row.** `rows[0]` is taken in draw-record order. `FoundationDrawObserver` (:182-205) walks the tree with a `Stack`, so sibling order is reversed. In Run 5 draw 361 the interactive controls appear as `Job_warrior-archer … Job_unassigned, Survivor_survivor-01@1068, Survivor_survivor-06@868, … Survivor_survivor-08@304, RecruitButton, CloseCamp, CampTab_Main … CampTab_Stash`. So `rows[0]` is the last roster row in tree order: the controlled survivor, alone in the last UA-8 group. `activate` (`run.choose`) clicks the centre of its full rect. This is the F46 defect again: at y ≥ 720 the click fails with `DRIVER_ACK … DRIVER_MOUSE_BOUNDS`. Between y 640 and 720 the click falls outside the roster clip, on the HUD action band.
+2. **Even with a correct start, the walk leaves the roster.** The loop presses Tab `rows.length` times (`index` runs from 1 to `rows.length`). Each press must put the focus on a `Survivor_` row. From a row at tree position p (0-based, n rows), press n − p moves past the last row to the Detail's first job button. In Run 5 the job buttons follow the roster, and `Job_warrior-archer` is the window's last stop (F55). n − p ≤ n, so the predicate of `run.after(… 'Tab moves roster focus')` always fails at some press. The run then ends with `RENDERED_DEADLINE solo Tab moves roster focus`. From `rows[0]` (p = n − 1), this happens on the first press.
+
+No driver test calls `rosterScroll`, so the node suites pass. The next focused attempt would stop here, and as with repair16R-WR-01, a rendered run would be spent to find this. The records are honest only because they say "once `phase07.solo.people` passes".
+
+**Fix:**
+- Start from the first row in tree order: the row with the smallest drawn y, or the last `Survivor_` entry in draw order. Bring it into view with `rowInView`/`selectRow` instead of clicking its full-rect centre.
+- Press Tab `rows.length − 1` times, or stop as soon as the focus leaves `RosterRows`.
+- Add a driver test that replays Run 5's draw order (controls in reverse tree order, rows below 640) through `rosterScroll`, so both failures are caught without a window.
+
+## Info
+
+### repair17R-IN-01: The `TabStep` summary still credits the rendered People cycle with proving the engine order, but `TabStep` also backs the site-panel test, which has no rendered evidence
+
+**File:** `src/godot-game/tests/verification/Phase07CampInteractionTests.cs:467-468`; used by `Phase07SitePanelTests.cs:281-282`
+
+**Issue:** The reworded summary says the model "proves the predicate and the intended order, not the engine (the rendered phase07.solo.people Tab cycle does)". `SiteFocus_TabAtEitherEnd_WrapsInsideThePanel` uses the same `TabStep`. 07-RENDERED-EVIDENCE round 6 and 07-SCENARIOS row 2 both say that the site-panel wrap has model evidence only. A reader of the shared helper is told that engine proof exists for every use of it. This is the residue of repair16R-IN-02. It does not change any outcome.
+
+**Fix:** Change the clause to "(the rendered phase07.solo.people Tab cycle does, for the camp window only; the site panel has no rendered evidence)". The file is an ac-08 bound input, so the edit needs an `ac08-bindings.cjs --write` rebind.
+
+## Checks actually run (at f794299, clean tree)
+
+- `git diff f9fe041 f794299` over the nine lane paths. I read the full current `controlClick`/`revealNested`/`clickPoint` region of scenarios.cjs (:1429-1600), the session geometry (:1236-1306) and `nativeObserver.snapshot`/`nativeTargets`/`nativeValues`. In phase07-solo.cjs I read `tabMove`, `rowInView`, `tabCycle`, `selectRow`, `peopleCase` and `rosterScroll`.
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 292/292 pass.
+- `node src/godot-game/tools/verification/ac08-bindings.cjs --check`: `PASS ac08-bindings f794299a75cb rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=11810db9614d…`.
+- `node src/godot-game/tools/verification/current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`.
+- `node src/godot-game/tools/verification/asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- `sha256sum Phase07CampInteractionTests.cs` = `1b003b07…`. A `git grep` found no remaining old pins.
+- Scratch scripts in the session scratchpad:
+  - `roster-order.cjs` prints Run 5's draws 361 and 375-383 in draw-record order (WR-01, and the WR-02 frames).
+  - `bars-edge.cjs` exercises `controlClick` for a corner target, a target partly under a bar, an RTL bar, a plain clip and an inner horizontal bar under the outer vertical bar.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build and no Tier 1 `dotnet test`. The 07-31-SUMMARY round-6 claims (strict build, basic.pure, the headless groups, Tier 1 39/39) were not re-executed.
+- **Godot behaviour.** The following were reasoned from the engine source, not measured in 4.7.2: Godot's hit order for ScrollContainer bars, the names of its internal children, the synchronous focus move, and the exact-match rule for the `ui_focus_*` actions. Earlier rendered runs paging `_h_scroll`/`_v_scroll` support the names.
+- **WR-01 assumptions.** WR-01 rests on two things: Run 5's draw order and positions, and the current `FoundationDrawObserver` traversal. If the roster ever fits above y 640, `rosterScroll` returns `{fits: true}` and the defect does not show. It does not fit in this case's state.
+- No tracked file was edited. Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-04T13:47:58Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 17 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 1, total 2, necessity 0, matching its `repair17R-WR-01` and `repair17R-IN-01` headings. The body above is verbatim.
+- Reviewed revision f794299a75cbf04dbb74d947552a29010bdc171a, base f9fe041252d4dd7a25f10d40377fbb12e775b824, 9 files.
+- Adjudication copied into the repair round 16 table: repair16R-WR-01, repair16R-WR-02, repair16R-IN-01 and repair16R-IN-02 read "Accepted in round" repair-17.
+- Both new findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 7. A fresh round (repair-18) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair17R-WR-01 | P2 | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 1c28093 | `rosterScroll` takes the rows by rect top (`rosterOrder`, tree order in the RosterRows VBoxContainer), brings the first row into view and clicks it through `selectRow`, and presses Tab once per remaining row; each press must focus the next row in tree order (`CAMP_FOCUS … not the next roster row`) and scroll it until wholly drawn. `RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder` runs `rosterScroll` then `tabCycle` on Run 5's draw order; against f794299 five of its seven subtests failed. Same pattern: `bodyScroll` takes the lowest order by rect top (`BodyScroll_ReverseDrawOrder_FocusesTheLowestOrder`). The fixture's clip and scroll timing were corrected in repair round 8 (repair18R-IN-01) | repair-18 |
+| repair17R-IN-01 | P3 | Fixed | src/godot-game/tests/verification/Phase07CampInteractionTests.cs | a01bb4f | Comment only: the `TabStep` summary says the rendered `phase07.solo.people` Tab cycle gives engine evidence for the camp window only, and that the site panel has model evidence only. Rebind db167d1 (repositorySha256 4fb2e769f3f8) | repair-18 |
+
+### Repair round 18 request
+
+- Previous revision: f794299a75cbf04dbb74d947552a29010bdc171a (repair-17). Scope: 8 paths, one lane R (src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, src/godot-game/tests/verification/Phase07CampInteractionTests.cs, src/godot-game/tools/gameplay-checks/required-cases.json, src/godot-game/tools/verification/required-cases.json; .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md, 07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md).
+- Fixes: 1c28093, a01bb4f; rebind db167d1; record a938d17.
+- Checks at db167d1 (07-RENDERED-EVIDENCE "Repair round 7"): the three `--check` modes PASS; strict build `82aa8792-…`; Tier 1 39/39; the ac-08 callers and spans consumers 7/7 `d950a5f2-…`; `gameplay-checks.core.permissions` `a26e11dc-…`; `node --test` phase07-drivers 301/301, phase06-drivers 164/164, game-tests catalog 34/34. No game window.
+- Awaiting adjudication (lane R): repair17R-WR-01, repair17R-IN-01.
+- Request file: .local/temp/phase07-review/repair-18/request.json (ignored), revision a938d176deaef6b13a7a2cffe796dc01bdcd1a1f.
+
+## 07-31 repair round 18 review
+
+**Status: reviewed (2026-12-04), `issues_found`; the finding and the evidence limit are fixed and were accepted in repair-19 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-17 fixes as `git diff f794299 a938d17` over 8 paths at deep depth. It accepted both (repair17R-WR-01, repair17R-IN-01), found one P3 info (repair18R-IN-01) and recorded an evidence limit on the People header judge, disposed below.
+
+### Repair round 18, lane R (8 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-18/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-18
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04T15:07:05Z
+depth: deep
+revision: a938d176deaef6b13a7a2cffe796dc01bdcd1a1f
+base_revision: f794299a75cbf04dbb74d947552a29010bdc171a
+files_reviewed: 8
+files_reviewed_list:
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - src/godot-game/tests/verification/Phase07CampInteractionTests.cs
+  - src/godot-game/tools/gameplay-checks/required-cases.json
+  - src/godot-game/tools/verification/required-cases.json
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 18, lane R: review of repair round 7 (repair-17 findings)
+
+**Scope.** This review covers `git diff f794299 a938d17` over the eight lane-R paths in `.local/temp/phase07-review/repair-18/request.json`. The commits are 1c28093, a01bb4f and db167d1, plus the record commit a938d17.
+
+I traced these calls out of the changed code:
+- `rosterOrder`, `rosterScroll` and `bodyScroll` into `selectRow`, `rowInView`, `tabMove`, `wholeDrawn`/`drawnBox`, `headerRects`/`sameRects`, `focusOf` and `rosterTabLimit`.
+- The shared harness pieces those use: `run.after`, `run.committed`, `run.click` and `run.choose`/`control` (phase06-rendered.cjs:185-291).
+- The hand-off after the walk: `shot('people-roles')`, then `tabCycle`.
+- The game side: `FoundationCampWindow.People` (`DrawPeople`, `ApplyHeader`, `ApplyRoster`, `SurvivorRowControls`), to get the roster's real clip, its focus stops, whether rows persist, and the effect of the hover wiring (`FoundationCampLayout.Hovered`, which only plays a sound). `FoundationSitePanel` sets `SiteBody` `FollowFocus = true`, which `bodyScroll` relies on.
+
+I read Run 5's solo draw record (`.local/runs/game-tests/1936d9e4-…/15cfc42e-…/solo/draws.ndjson`, 1 363 draws) with scratch scripts. No game window was used. The tree was clean at the start and at the end.
+
+## Verdict per repair-17 finding
+
+| Finding | Verdict | Basis |
+| --- | --- | --- |
+| repair17R-WR-01 (`rosterScroll` took `rows[0]` in draw order and pressed Tab once too often) | **Resolved** | `rosterOrder` sorts the visible `Survivor_` rows by full-rect top. That is tree order: `RosterRows` is a VBoxContainer with 4 px separation, so two rows cannot tie. Rows scrolled out of view keep their full rect in the record. In Run 5 draw 193 they reach −136, and the sort handles negative tops. The walk starts with `selectRow(first)`: a wholly drawn first row is clicked at its drawn centre, and any other first row is Tabbed into view first. The walk then presses Tab `rows.length − 1` times, so it ends on the last row (the controlled survivor). It never reaches `Job_unassigned`. In the real flow the start is the away hunter's row, and reaching `survivor-08` from there takes at most 17 presses, within the 20 stops. With the export-only patch on f794299, 5 of the 7 `RosterScroll_Run5DrawOrder` subtests fail for behavioural reasons. Three of them fail first with `DRIVER_ACK click DRIVER_MOUSE_BOUNDS 264,1068`. `BodyScroll_ReverseDrawOrder` also fails. So the tests catch the old defect, not just a missing export. |
+| repair17R-IN-01 (`TabStep` summary overstated) | **Resolved** | The summary now says that the rendered cycle gives engine evidence for the camp window only, and that the site panel has model evidence only. This matches 07-SCENARIOS row 2 and the round-6 and round-7 records. The rebind is consistent (see Rebinds). |
+
+## Checks of the new code (no defect found)
+
+- **Overflow rule.** `rows.every(wholeDrawn)` cannot make a roster that fits count as overflowing. If every row lies inside the clip, `drawn` equals the rect within 0.5 px (Run 5: every row inside 272–624 has an exact drawn box). The roster's v-bar only appears on overflow, and it narrows the rows rather than cutting them. The rule also catches a roster scrolled to its end, which the old `bottom > 640` test read as fitting. A draw with no roster rows returns `fits: true`, as the old code did. `rosterScroll` runs only on the drawn People tab.
+- **First-row selection.** Three cases:
+  - If `first` is wholly drawn, `rowInView` returns without a key, and the click falls on its drawn centre. For a wholly drawn row, that is also the rect centre.
+  - If `first` is cut or out of view, Tab moves forward, wrapping under D-38, until the row is focused and wholly drawn.
+  - If `first` is already selected, `committed(Selected === id)` holds at once.
+
+  `ApplyRoster` keeps the row nodes by survivor ID and only moves them. Clicking or Tabbing never rebuilds a row, so its focus is never lost. Run 5 draw 359 shows the clicked row focused.
+- **Next-row check per Tab.** `tabMove` accepts the first later draw whose focus differs, and only then is the path compared. So it cannot fail falsely when the scroll comes before, with or after the focus. A row scrolled out of view stays `visible: true` with its `focused` flag (Run 5 draws 193 and 325), so a focus on a row that is still off-screen is not read as "no focus owner". Run 5 draws 180→181, 188→189, 192→193 and 324→325 show the scroll in the same draw as the new focus. `settled` then waits from `moved.drawFrame − 1`, so it accepts that same draw or a later one. Labels and the `Highlight` Panel are not focus stops. The rows' order and groups do not change during the walk, because rows are sorted by name within their role and no role changes. So the snapshot taken before the walk stays valid.
+- **"Wholly drawn" against the real clip.** The real clip is 272–624, not 216–624 (IN-01). `wholeDrawn` reads the observed `drawn` box, not a fixed clip, so the code is right for either. `ensure_control_visible` puts a 64 px row flush with the 352 px viewport (Run 5 row tops of exactly 272 and bottoms of exactly 624). The last row can be drawn whole at the maximum scroll (draw 193: `survivor-01` drawn 560–624). The judge's 160–640 band is implied by `wholeDrawn`.
+- **Header judge.** `CarriedMoney`'s width depends on its text: 576–721 for 200, 188 and 105, but 576–720 for 113. The deterministic flow reaches `rosterScroll` with 105 (200 − 12 − 5 × 15 − 8), so the judge matches the header shot. This check is unchanged in substance from earlier rounds, so I record it as a limit, not a finding.
+- **`bodyScroll`.** The lowest order is now taken by rect top. SiteColumn is a VBoxContainer, so tops cannot tie. `SiteBody` follows focus, so focusing the lowest order scrolls it into view. A body that overflows with no order button now fails with `CAMP_PRECONDITION` instead of a `TypeError`. No rendered run has reached this branch (Run 3: `bodyFits: true`).
+- **Hand-off into `tabCycle`.** The walk ends with the focus on the last row and `survivor-08` selected. `shot` only captures a picture. `tabCycle` reads its start and its limit (20) from the newest draw. In the forward cycle, `Job_unassigned` comes right after the start. The fixture checks the stop count and that both directions close.
+- **Other copies of the pattern.** In `peopleCase`, every roster click goes through `selectRow`. The other clicks are header, tab or job controls. The job buttons are at fixed `JobTop` rects inside the Detail scroll and were drawn whole in Run 5 (the Detail scroll has no `FollowFocus`, and the body's minimum size does not grow). I found no other "first" taken in draw order in the solo cases:
+  - `boxes.at(-1)` at :82 indexes the fixed `tabIds`.
+  - `priced[0]` and `others[0]` are guarded by length 1.
+  - The other `[0]` reads index model rows or sorted lists.
+
+  In phase07-lan.cjs, the only roster reference is a presence check (:306-308). phase07-inspection.cjs clicks through the session's `controlClick`/reveal, which repair-17 reviewed.
+
+## Info
+
+### repair18R-IN-01: `run5People` does not reproduce Run 5's roster clip or scroll timing, though its comment and the round-7 record say it does (P3)
+
+**File:** `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:1961-1964, 1974`; `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:667` ("the 216–624 roster clip", "the follow one frame after the focus"); `07-31-SUMMARY.md` (1c28093 row, "Run 5's draw order and geometry")
+
+**Issue:** The fixture claims to replay Run 5's geometry, but it differs from the real record in two ways.
+1. **Clip top.** The fixture clips rows at y 216, but Run 5's roster clips at 272. `ApplyHeader` places the roster at `ReasonTop + max(48, reason height) + 8`, which is 216 + 48 + 8 = 272 when the reason is one row. It is 291 while the reason is two lines (draw 199 onwards). In Run 5 draws 185-188, `survivor-02` has rect 220–284 but is drawn 272–284. In draws 361–376, `Group_unassigned` at 228–268 is drawn `null`. So the fixture's "scroll 0" is really the roster scrolled by 44 px. Its "at its end" subtest clicks `264,248`, where the real game would click `264,304`.
+2. **Scroll timing.** The comment says the roster follows the focus "in the frame after", as a "deferred ensure_control_visible" would. Run 5 shows the new focus and the new scroll in the same draw (180→181, 188→189, 192→193, 324→325).
+
+Neither difference hides a defect in the current code: `rosterScroll` reads the observed `drawn` boxes rather than a fixed clip, and the extra frame of lag only makes the fixture stricter. But a later change that hard-codes a 216 clip, or that depends on the scroll lagging, would pass this test and fail in the real game. The record also reports a Run 5 fact that the record itself contradicts.
+
+**Fix:** Set `clip.top` to 272 and offset the fixture's scroll by 44, so that `Group_unassigned` sits at 228–268 at scroll 0. Then update the click expectations: `264,304` at the end. Alternatively, keep the values but describe them as an approximation. Change the comment and the 07-RENDERED-EVIDENCE row to "Run 5 clips the roster at 272–624 (`ApplyHeader`: reason bottom + 8); the fixture's one-frame follow lag is stricter than Run 5, which draws the new focus and the scroll together". The test file and the records are not ac-08 bound, so no rebind is needed.
+
+## Rebinds
+
+`Phase07CampInteractionTests.cs` hashes to `064dc379…`, which is the new row value. The source set and all six caller pins have moved to `4fb2e769f3f8…`. `git grep` over `src` and `docs` finds no copy of the old `11810db9614d…` or `1b003b07…`. `phase07-solo.cjs` and the driver tests are `outside-validator` with `sha256: null`, so they need no rebind. All three `--check` modes pass.
+
+## Checks actually run (at a938d17, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 301/301 pass.
+- The new tests against the old driver: I used a scratch loader (`run-old.cjs`) that compiles `git show f794299:…/phase07-solo.cjs` in place of the current driver, in memory, plus an export-only patch that adds `rosterScroll`, `bodyScroll` and a draw-order `rosterOrder`. The new tests then gave `RosterScroll_Run5DrawOrder` 5 of 7 subtests failing and `BodyScroll_ReverseDrawOrder` failing, with the failure messages quoted above.
+- `node src/godot-game/tools/verification/ac08-bindings.cjs --check`: `PASS ac08-bindings a938d176deae rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`.
+- `node src/godot-game/tools/verification/current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`.
+- `node src/godot-game/tools/verification/asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- Scratch scripts in the session scratchpad (`scratchpad/r18/`):
+  - `rows.cjs` dumps every Run 5 roster draw: row rects, drawn boxes, focus and headings. From it I took the partial and whole row positions and the 272 clip.
+  - `header.cjs` lists the distinct rects of the People header and RecruitReason in Run 5.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build and no Tier 1 `dotnet test`. The round-7 claims in 07-31-SUMMARY (strict build, the 7/7 verification cases, permissions, Tier 1 39/39) were not re-executed.
+- **Godot behaviour reasoned, not measured in 4.7.2.** These are reasoned or inferred, not measured: how follow-focus places a row (flush with the viewport edge), that labels and Panels are not focus stops, and that Tab order is tree order. Run 5 is consistent with all three.
+- **The D-38 game wrap.** The wrap that the "at its end" path and the `rowInView` walk from a job button depend on is not rendered evidence yet. It is the game fix from round 5.
+- **The header judge.** It still compares rects that depend on the text with 0.5 px slack. It passes only because the money value at the walk (105) has the same width as the header-shot value (200).
+- No tracked file was edited. Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-04T15:07:05Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 18 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, necessity 0, matching its `repair18R-IN-01` heading. The body above is verbatim.
+- Reviewed revision a938d176deaef6b13a7a2cffe796dc01bdcd1a1f, base f794299a75cbf04dbb74d947552a29010bdc171a, 8 files.
+- Adjudication copied into the repair round 17 table: repair17R-WR-01 and repair17R-IN-01 read "Accepted in round" repair-18.
+- The finding and the header-judge evidence limit are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in 390c6d0. A fresh round (repair-19) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair18R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md | 390c6d0, bdaf08f | `run5People` reproduces Run 5's roster clip (y 272–624) and scroll timing (default scroll 44, end 520; the roster follows the focus in the same draw by default, and a `lag: 1` subtest keeps the one-frame follow covered from both starts). Against f794299, 6 of the 8 subtests and `BodyScroll_ReverseDrawOrder` fail for behavioural reasons. The round-7 record states the correction | repair-19 |
+| repair-18 evidence limit (header judge) | none (not a finding) | Fixed | src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md | 390c6d0, bdaf08f | `headerKept` replaces the exact-rect `sameRects` in the recruit loop and the roster walk: every control keeps its top and bottom, the first its left, each later one the same gap after the one before, and a control whose text is unchanged keeps its width. `PeopleHeader_TextSizedControls_KeepTheirLayout` passes Run 5's 113, 0 and draw-1 135 layouts and fails the faults; on a938d17's `sameRects` the 113 walk fails with `header rect unchanged while scrolling` | repair-19 |
+
+### Repair round 19 request
+
+- Previous revision: a938d176deaef6b13a7a2cffe796dc01bdcd1a1f (repair-18). Scope: 5 paths, one lane R (src/godot-game/tests/scenarios/phase07-solo.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md, 07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md).
+- Fixes: 390c6d0; record bdaf08f. No rebind (the driver files are `outside-validator`).
+- Checks at 390c6d0 (07-RENDERED-EVIDENCE "Repair round 8"): `node --test` phase07-drivers 308/308, phase06-drivers with the game-tests catalog 198/198; the three `--check` modes PASS. No C# changed. No game window.
+- Awaiting adjudication (lane R): repair18R-IN-01 and the header-judge evidence limit.
+- Request file: .local/temp/phase07-review/repair-19/request.json (ignored), revision bdaf08f4facb2fc4a0f06fe53893e15b4bf5c58c.
+
+## 07-31 repair round 19 review
+
+**Status: reviewed (2026-12-04), clean. The repair cycle of 07-31 repair rounds 5 to 8 is closed.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-18 fixes as `git diff a938d17 bdaf08f` over 5 paths at deep depth. It accepts repair18R-IN-01 and the header-judge evidence limit, checks the round-8 records against Run 5's draw record, and raises no finding (status `clean`). No fix delta remains, so no repair-20 round is requested. The front matter now binds `revision` bdaf08f, the clean reviewed HEAD (merge record below).
+
+### Repair round 19, lane R (5 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-19/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-19
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-04T15:21:21Z
+depth: deep
+revision: bdaf08f4facb2fc4a0f06fe53893e15b4bf5c58c
+base_revision: a938d176deaef6b13a7a2cffe796dc01bdcd1a1f
+files_reviewed: 5
+files_reviewed_list:
+  - src/godot-game/tests/scenarios/phase07-solo.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 0
+  total: 0
+  necessity: 0
+status: clean
+```
+
+# Phase 7 repair round 19, lane R: review of repair round 8 (repair-18 findings)
+
+**Scope.** This review covers `git diff a938d17 bdaf08f` over the five lane-R paths in `.local/temp/phase07-review/repair-19/request.json`. The commits are 390c6d0 and the record commit bdaf08f.
+
+I traced these calls out of the changed code:
+- `headerKept` and `headerRects` into their two callers: the recruit loop in `peopleCase` (:1264) and `rosterScroll`'s `judge` (:1367). I also traced `fixedHeader` back to `peopleHeader` at the header shot (:1142-1154, :1224). That function still requires every header text to equal the camp scope and `clipped === false`.
+- The game side: `FoundationCampWindow.ApplyHeader` (People.cs:175-200) and `FoundationCampLayout.Flow` (:68-80). `ApplyHeader` resets each control's width to 0 before `Flow`. `Flow` places the controls left to right from `PeopleLeft`, each at its minimum width, with an 8 px gap. It has no wrap and no right bound.
+- `run5People`'s stub: `draw`, `ensureVisible`, `advance`, `moveFocus`, `click` and `tap`. I checked these against `rosterScroll`, `selectRow`/`rowInView`, `tabMove`/`settled` and `tabCycle`.
+
+I read Run 5's solo draw record (`.local/runs/game-tests/1936d9e4-…/15cfc42e-…/solo/draws.ndjson`) with scratch scripts. No game window was used. The tree was clean at the start and at the end.
+
+## Verdict per repair-18 item
+
+| Item | Verdict | Basis |
+| --- | --- | --- |
+| repair18R-IN-01 (`run5People` clip and scroll timing differed from Run 5) | **Resolved** | See the Run 5 table below. With content positions at scroll 0 and a default scroll of 44, the fixture gives every row rect of draw 375. Its clip is 272–624, and its end scroll of 520 puts `survivor-01` at 560–624. By default the scroll comes in the same draw as the new focus: `moveFocus` sets `follow = lag + 1 = 1`, and `advance` runs `ensureVisible` before it builds that draw. The new `lag: 1` subtest covers the old timing from both starts. The comments and records now describe these values correctly. |
+| repair-18 evidence limit (header judge compared text-sized widths exactly) | **Resolved** | `sameRects` is replaced by `headerKept` in both callers. On a938d17's judge, the 113 walk fails with `header rect unchanged while scrolling`. On the new judge it passes. |
+
+### Run 5 against the fixture
+
+| Run 5 fact (draw record) | Fixture |
+| --- | --- |
+| Draw 179: `Group_unassigned` at 272–312 (scroll 0). Draws 361–376: at 228–268, `drawn: null`. So the clip top is 272 and the scroll is 44. | `clip.top = 272`; rows at content y + 44 → scroll 44 |
+| Draws 185–188: `survivor-02` rect 220–284, drawn 272–284 | `top = max(…, clip.top)` |
+| Draw 375: `survivor-08` 272–336, `-09` 340–404, `-07` 452–516, `-02` 564–628 (drawn to 624), `-03` 632–696 … `-06` 836–900, `-01` 1 036–1 100 | Row centres 348 … 1 112 minus 44 give exactly these rects (asserted y 1 068 / 596 / 304) |
+| `survivor-01` last in content (bottom 1 144 at scroll 0); viewport 352 | `maxScroll = 1 144 − 624 = 520`; the end subtest clicks `264,304` |
+| Draw 193: `survivor-01` at 560–624, focused | the end state in the fixture |
+| Draws 180→181, 184→185, 188→189, 192→193, 324→325: the new focus and the new scroll appear in the same draw | `lag = 0` default |
+| Draw 375 order: `-01, -06, -05, -04, -03, -02, -07, -09, -08` | `[...rows].reverse()` |
+
+In draw 193 the roster itself was at scroll 452 (`Group_unassigned` at −180), because the content then had eight rows. The "as in draw 193" in the comment and the record refers to where `survivor-01` is drawn. It does not refer to the scroll value, and the sentence says no more than that.
+
+## `headerKept`: strictness and false-failure analysis (no defect found)
+
+**What it catches.**
+- **Wrap.** `Flow` never wraps. A wrap from any other cause, or a caption that wraps its own text, changes a top or bottom, and the judge fails on it. The test covers this with "moved down" and "shorter".
+- **Overlap or reordering.** Each gap is compared with the fixed gap of 8 px, so two controls can neither overlap nor change places. The test covers this with "overlaps the population" and "gap grew".
+- **A moved row.** The first control's left edge is fixed at 40, which catches a row that moves as a whole.
+- **A zero-width control.** `right <= left` rejects one, for example a caption that turns on ClipText, whose minimum width is 0.
+- **A drifted width.** A control whose text is unchanged must keep its width within 0.5 px.
+
+**Why legitimate changes do not fail it.** Run 5 drew every distinct header text and rect at integer edges. Here are all of them:
+
+| Control | Texts and rects in Run 5 |
+| --- | --- |
+| Money | 200, 188, 173, 158, 143 and 128 at 576–721; 113 at 576–720; 105 at 576–721; 0 at 576–699 and 587–710 |
+| Fireside | "7 / 8" through "2 / 8" at 282–398; "7 / 12" and "7 / 16" at 282–409 |
+| Population | 406–568, or 417–579 after the wider fireside |
+| `RecruitButton` | "Buy recruit · 12 money" at 40–274, both enabled and disabled |
+
+So the gaps stay exactly 8 and the tops stay 160–208. The same text always draws at the same width, so rounding cannot cause a false failure under the 0.5 px slack. `ApplyHeader` changes only `Modulate` for a fireside above its limit, so that state does not change any size.
+
+The header is not an HBox and has no right-aligned or expanding control: `Flow` anchors it on the left. The left and gap rules therefore model the real layout.
+
+**How the text is recorded.** `headerRects` reads `text` from each draw-record entry. That is the Label's text, or the Button's text for `RecruitButton`, and it is the same field `peopleHeader` compares with the camp-scope copy. Adding `text` to `fixedHeader` also changes the `header` value in the report. I found no reader of that field: nothing in `src` or `docs` other than `run.finish` consumes it.
+
+**Limit (not a finding).** The money, fireside and population texts at the walk and after each recruit always differ from the header shot's. In practice, then, `headerKept` checks the width of `RecruitButton` only. A caption may grow without bound, and no right bound or `clipped` check applies after the header shot.
+
+I found no concrete failure that this lets through:
+- In the deterministic flow the row ends at about 721. The UI-SPEC header frame ends at 1 240, so overflowing it would take about 500 px of extra text.
+- A clipping caption is either cut at the header shot, where `peopleHeader` requires `clipped === false`, or drawn 0 px wide, which `right <= left` rejects.
+
+Checking "Text never clips" (UI-SPEC :230) on every judged draw would need a `clipped === false` check added to `headerKept`. That is optional hardening, not a defect.
+
+## Records
+
+- **07-RENDERED-EVIDENCE, round 8:** every Run 5 number checks out against the draw record. The test inventory matches the five subtests of `PeopleHeader_TextSizedControls_KeepTheirLayout` and the eight subtests of `RosterScroll_Run5DrawOrder`. I reproduced the f794299 counterfactual with the scratch loader: 6 of the 8 subtests fail, four of them with `DRIVER_ACK click DRIVER_MOUSE_BOUNDS 264,1068`, plus the tree-order subtest and the "at its end" subtest; `BodyScroll_ReverseDrawOrder` also fails. The a938d17 counterfactual gives the quoted `header rect unchanged while scrolling`. The scan claims match the code: `sameHeader` compares only the fixed tab and Close camp captions, and `stashLayout` reads only the NearbyTarget's left and top and the caption's left, top and right bound.
+- **The round-7 row (1c28093)** now says that the original fixture used 216–624 with a one-frame lag, and that round 8 corrects it. That is accurate.
+- **07-SCENARIOS row 2:** the header rule as written matches `headerKept`. "The detail its left" matches `judge`, which already compared only `DetailName`'s left, so the old text, "keep their rects", overstated the check. The assertion message `'detail rect unchanged while scrolling'` still says "rect", but this is cosmetic.
+- **07-31-SUMMARY, round-8 block:** it reports 308/308, 198/198 and the three `--check` lines, and says no rebind was needed. All match my runs below. `phase07-solo.cjs` and the driver tests are `outside-validator`, and `repositorySha256` is unchanged.
+
+## Checks actually run (at bdaf08f, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 308/308 pass.
+- `node --test` phase06-drivers and game-tests catalog: 198/198 pass.
+- `ac08-bindings.cjs --check`: `PASS ac08-bindings bdaf08f4facb rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`.
+- `current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`.
+- `asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- Counterfactuals, run in memory with no tracked file changed:
+  - `scratchpad/r18/run-old-roster.cjs` against `git show f794299:…/phase07-solo.cjs`: `RosterScroll_Run5DrawOrder` passes 2 of 8 subtests, and `BodyScroll_ReverseDrawOrder` fails.
+  - `scratchpad/r18/run-old-header.cjs` against a938d17 (`sameRects` exported as `headerKept`): 4 of the 5 `PeopleHeader_*` subtests fail, including the 113 walk, and all `RosterScroll` subtests pass.
+- Run 5 scripts:
+  - `scratchpad/r18/rows.cjs` gave the row rects, drawn boxes and focus per draw.
+  - `scratchpad/r19/texts.cjs` gave every distinct header text with its rect, disabled flag and clipped flag.
+  - `scratchpad/r19/heading.cjs` gave the `Group_unassigned` rect and drawn box at draws 179, 193 and 361–376.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build and no Tier 1 run. No C# changed in this round.
+- `headerKept` has not yet been evaluated on a rendered run. The analysis above rests on Run 5's recorded rects, which come from a938d17-era code with the same `ApplyHeader`/`Flow`.
+- No tracked file was edited. Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-04T15:21:21Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 19 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: clean`, findings critical 0, warning 0, info 0, total 0, necessity 0, and it has no `repair19R-` heading. The body above is verbatim.
+- Reviewed revision bdaf08f4facb2fc4a0f06fe53893e15b4bf5c58c, base a938d176deaef6b13a7a2cffe796dc01bdcd1a1f, 5 files.
+- Adjudication copied into the repair round 18 table: repair18R-IN-01 and the header-judge evidence limit read "Accepted in round" repair-19.
+- No new disposition. Every repair-round finding (repair1R-IN-01 to repair18R-IN-01) now reads "Accepted in round", so the 07-31 repair cycle of repair rounds 5 to 8 closed clean at the reviewed HEAD bdaf08f. Task 2 of 07-31 resumes with the focused rendered rerun against Run 5's report.
+- Front matter (07-31 Task 2): `revision` 4722cde → bdaf08f (`previous_revision` 54f1965 kept), `rounds` 20 → 24, `repair_rounds` 15 → 19, `repair_range` 58d9439..bdaf08f, `repair_reviewed` 2026-12-04, `files_reviewed` 189 unchanged (every code path of the repair-16 to repair-19 lanes is already listed), `findings_repair_rounds` P2 6, P3 30, total 36, open 0 (repair-16: one P2 and three P3; repair-17: one P2 and one P3; repair-18: one P3; repair-19: none). The code paths of the repair-16 to repair-18 lanes equal `git diff --name-only 4722cde..bdaf08f` without `.planning/` (10 paths).

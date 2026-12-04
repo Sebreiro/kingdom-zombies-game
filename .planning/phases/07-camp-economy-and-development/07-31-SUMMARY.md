@@ -512,6 +512,12 @@ The repair-18 review (1 info, 1 evidence limit) is fixed. Full record: 07-RENDER
 - Deviations: none beyond the brief. The scan of the other phase07 rendered steps found no other exact width of a text-sized control compared across draws.
 - Next: the repair-19 review (`.local/temp/phase07-review/repair-19/request.json`), then a focused attempt against Run 5's report.
 
+## Phase-end Task 2 (2026-12-04): repair-16 to repair-19 merged, repair rounds 5 to 8 closed
+
+The repair-19 review (lane R, `clean`, no finding) accepted repair18R-IN-01 and the header-judge evidence limit. The repair-16 to repair-19 reviews are merged verbatim into 07-REVIEW.md with their dispositions, together with the repair round 5 record and the repair-16 to repair-19 requests (rounds 5 to 8 had recorded them only here and in 07-RENDERED-EVIDENCE). Every repair-round finding reads accepted, so the repair cycle of repair rounds 5 to 8 closed clean at the reviewed HEAD bdaf08f; the ledger front matter binds `revision` bdaf08f (`rounds` 24, `repair_rounds` 19, `files_reviewed` 189, repair-round findings P2 6, P3 30, total 36, open 0). No source changed.
+
+- Next: the focused rendered rerun (Run 6) against Run 5's report, then the fresh full `--phase-end` (Run 7).
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
