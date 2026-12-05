@@ -41,7 +41,7 @@
         "catalog": "src/godot-game/tools/gameplay-checks/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "EXACT_PRODUCTION_EVENT_GUARD",
-        "repositorySha256": "4fb2e769f3f8a7bf57fe81a6ae6f4af799adbd23282321f8c0534b0e7ee6e21e",
+        "repositorySha256": "a72fae0866bb5e9cd9e42295120aee8eea931617edbb7c292a9f810ad2db6d22",
         "childMs": 75000,
         "setupMs": 60000,
         "overallMs": 5796000,

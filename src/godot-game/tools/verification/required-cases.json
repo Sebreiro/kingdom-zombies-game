@@ -4108,7 +4108,7 @@
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "f9b6d12deb5a547ab56f51645b84abc5e7672fafd3691a388d2b5ee7c71295bb"
+            "sha256": "62b44d89be9194185452b4c943cf0ac455f6e73d576b41fb9550d81b3dff3db3"
           },
           {
             "path": "src/godot-game/game/inspection/CampLayouts.cs",
@@ -4116,7 +4116,7 @@
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "55da347cdeab232c2eee214211a9372ad69bb7121bcc72a82d9b1aa5c669a2ce"
+            "sha256": "67cfd1186b1d74cf7017697a3a29c252d0e6d3f2d60e62ea28cf5497fb688e1a"
           },
           {
             "path": "src/godot-game/game/inspection/CharacterPreview.cs",
@@ -4124,7 +4124,7 @@
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "8f17990fc41244119ef8503ebc6d0138103bf824740a95d2fa4aa8418350d888"
+            "sha256": "769c226ce3a09b6ba28dbef123455fecfa89730538a24d10f06939276fb57a24"
           },
           {
             "path": "src/godot-game/game/inspection/CorpsePreview.cs",
@@ -4132,7 +4132,7 @@
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "fb9c89d81037159ef7f9b6d675bff77c32c83e45f93d983eadb36f6f7d0528c8"
+            "sha256": "ef52cb3b0bdf3c4cd50a983298d03e1f8e2e8c6cf6db9fd297ea2b4d5a517b99"
           },
           {
             "path": "src/godot-game/game/inspection/CrowdPreview.cs",
@@ -4140,7 +4140,7 @@
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "a53f5277793593e71bbf388ac61ebec2f398481815828efb95eb314fb33fabb8"
+            "sha256": "c9d3f373f132941d872c9fd3f925d0d3f69e077f994662469e7f32595aa6f304"
           },
           {
             "path": "src/godot-game/game/inspection/DataTextPreview.cs",
@@ -4151,12 +4151,20 @@
             "sha256": "a9952fca7e5eed0a4adca4179045ea50ee1e6a535215ed7752c2711f7f5588d8"
           },
           {
+            "path": "src/godot-game/game/inspection/HubResources.cs",
+            "kind": "source",
+            "owners": [
+              "src/godot-game/game/KingdomZombies.csproj"
+            ],
+            "sha256": "75edabde48261e1a84fcc2da2606c3cb25a20467bcd76f7fa1c3c77fdab7bf43"
+          },
+          {
             "path": "src/godot-game/game/inspection/IdentityKit.cs",
             "kind": "source",
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "5ce2f9d1e29d7809623ecad50cff4228a019aa8fe8ee21bd948d0799fc3f4e7f"
+            "sha256": "922f1874adcfdc9a5d28eaf48a170eee3173dbf10ddc908c3255882d1a817585"
           },
           {
             "path": "src/godot-game/game/inspection/IdentityKit.tscn",
@@ -4184,7 +4192,7 @@
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "4a1787bf1b741872b1f9a845b869e68e2757e509bd358cb1f61fdd6e7f352805"
+            "sha256": "1cb35e265a0e42586d78a64d1aac2e7619a6642f34efcd005f2c9963ae0633b9"
           },
           {
             "path": "src/godot-game/game/inspection/InspectionShell.cs",
@@ -4200,7 +4208,7 @@
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "dbe540c0eaa06f8ee1a3e5f3b9f0c861383d5e0089220af3498f3de119c99f7a"
+            "sha256": "476c306955cdb7fe7971c3c1a26039dff9953eacaa873f3f0696fc4c4beb039b"
           },
           {
             "path": "src/godot-game/game/inspection/ItemsWeaponsPreview.tscn",
@@ -4226,7 +4234,7 @@
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "ca6f25e9f4b4caa6c67418c1bd66adef1eee52018e01a7817ca0c92c8f8e9fa0"
+            "sha256": "a9c342add4e1bc9b4337cef380746c285940bab0be2304becd294b93040263ce"
           },
           {
             "path": "src/godot-game/game/inspection/WorldPreview.cs",
@@ -4234,7 +4242,7 @@
             "owners": [
               "src/godot-game/game/KingdomZombies.csproj"
             ],
-            "sha256": "6458270ac927bd0af2621a760d4b1826ad08e6dba9044de5aa78e8e52ab99aae"
+            "sha256": "fa0668b15b86c650db18f9df6c08321c3dc67a014929ff8a50f8af4b75ac8020"
           },
           {
             "path": "src/godot-game/game/packages.lock.json",
@@ -5223,6 +5231,14 @@
               "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
             ],
             "sha256": "c6b253e5c7d026ae44c17d2647487598d41b7ca5bdcbb116a490197aaa599741"
+          },
+          {
+            "path": "src/godot-game/tests/verification/HubResourceRetentionTests.cs",
+            "kind": "source",
+            "owners": [
+              "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
+            ],
+            "sha256": "e2f0a33ccda1f2d7b77c664635354d480b662968da11360d95e0d8bb2f6444a8"
           },
           {
             "path": "src/godot-game/tests/verification/InventoryLayoutTests.cs",
@@ -6991,7 +7007,7 @@
             "sha256": null
           }
         ],
-        "sourceSetSha256": "60def25031319ae9d4cd6256ef9157082e6c0d0950579f775e4f0fe077c6ca55",
+        "sourceSetSha256": "f82b927f3b4f3071f71baf606088f8c479e0c83746081d7a173250c7c98ebf60",
         "bindings": [
           {
             "path": "docs/code/generated-callsite-adaptations.json",
@@ -6999,7 +7015,7 @@
           },
           {
             "path": "docs/code/engine-generated-spans.json",
-            "sha256": "bd57c7fc2b9171f4a26f8bf706410469559e6b33f46f8a046ac4838f7d54ade9"
+            "sha256": "3b3939ccfe9dd70773c22f47bc0e82bbccc585ef9efabaaa62cae71e775a887b"
           },
           {
             "path": "docs/code/generated-layout-adaptations.json",
@@ -7392,6 +7408,7 @@
               "src/godot-game/game/inspection/CorpsePreview.cs",
               "src/godot-game/game/inspection/CrowdPreview.cs",
               "src/godot-game/game/inspection/DataTextPreview.cs",
+              "src/godot-game/game/inspection/HubResources.cs",
               "src/godot-game/game/inspection/IdentityKit.cs",
               "src/godot-game/game/inspection/InspectionInput.cs",
               "src/godot-game/game/inspection/InspectionRoot.cs",
@@ -7399,14 +7416,14 @@
               "src/godot-game/game/inspection/InventoryLayouts.cs",
               "src/godot-game/game/inspection/SessionLayouts.cs",
               "src/godot-game/game/inspection/WorldPreview.cs",
-              "src/godot-game/game/proofs/LifecycleFixture.cs",
-              "src/godot-game/game/proofs/LifetimeToken.cs"
+              "src/godot-game/game/proofs/LifecycleFixture.cs"
             ]
           },
           {
             "id": "repository-sources-11",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/game/proofs/LifetimeToken.cs",
               "src/godot-game/game/proofs/MainThreadGateway.cs",
               "src/godot-game/game/proofs/Phase1.cs",
               "src/godot-game/game/proofs/ProofResource.cs",
@@ -7421,14 +7438,14 @@
               "src/godot-game/tests/verification/AnalyzerInputIdentityTests.cs",
               "src/godot-game/tests/verification/AnalyzerSourceConsumerTests.cs",
               "src/godot-game/tests/verification/Analyzers/BodyCommentAnalyzerTests.cs",
-              "src/godot-game/tests/verification/Analyzers/BodyLengthAnalyzerTests.cs",
-              "src/godot-game/tests/verification/Analyzers/ContinuationIndentAnalyzerTests.cs"
+              "src/godot-game/tests/verification/Analyzers/BodyLengthAnalyzerTests.cs"
             ]
           },
           {
             "id": "repository-sources-12",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/Analyzers/ContinuationIndentAnalyzerTests.cs",
               "src/godot-game/tests/verification/Analyzers/LineLengthAnalyzerTests.cs",
               "src/godot-game/tests/verification/Analyzers/LocalNewDeclarationAnalyzerTests.cs",
               "src/godot-game/tests/verification/Analyzers/MemberOrderAnalyzerTests.cs",
@@ -7443,14 +7460,14 @@
               "src/godot-game/tests/verification/ArchitectureRuleTests.cs",
               "src/godot-game/tests/verification/AssetPipelinePaths.cs",
               "src/godot-game/tests/verification/AudioPresentationTests.cs",
-              "src/godot-game/tests/verification/BoundaryFixture.cs",
-              "src/godot-game/tests/verification/BuildFixture.cs"
+              "src/godot-game/tests/verification/BoundaryFixture.cs"
             ]
           },
           {
             "id": "repository-sources-13",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/BuildFixture.cs",
               "src/godot-game/tests/verification/BuildingPresentationTests.cs",
               "src/godot-game/tests/verification/CampLayoutTests.cs",
               "src/godot-game/tests/verification/CharacterBowTests.cs",
@@ -7465,14 +7482,14 @@
               "src/godot-game/tests/verification/ControlledInputPolicy.cs",
               "src/godot-game/tests/verification/ControlledRandom.cs",
               "src/godot-game/tests/verification/CurrentReplayTests.cs",
-              "src/godot-game/tests/verification/DocumentationAnchors.cs",
-              "src/godot-game/tests/verification/DocumentationDecisions.cs"
+              "src/godot-game/tests/verification/DocumentationAnchors.cs"
             ]
           },
           {
             "id": "repository-sources-14",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/DocumentationDecisions.cs",
               "src/godot-game/tests/verification/DocumentationFixture.cs",
               "src/godot-game/tests/verification/DocumentationLinks.cs",
               "src/godot-game/tests/verification/DocumentationPath.cs",
@@ -7487,14 +7504,14 @@
               "src/godot-game/tests/verification/EngineCaseTests.cs",
               "src/godot-game/tests/verification/EngineEvidencePolicy.cs",
               "src/godot-game/tests/verification/EngineEvidenceTests.cs",
-              "src/godot-game/tests/verification/EngineGeneratedTests.cs",
-              "src/godot-game/tests/verification/EngineOperationTests.cs"
+              "src/godot-game/tests/verification/EngineGeneratedTests.cs"
             ]
           },
           {
             "id": "repository-sources-15",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/EngineOperationTests.cs",
               "src/godot-game/tests/verification/EngineRun.cs",
               "src/godot-game/tests/verification/ExemptionTests.cs",
               "src/godot-game/tests/verification/ExemptionValidator.cs",
@@ -7509,14 +7526,14 @@
               "src/godot-game/tests/verification/FoundationLanLifecycleTests.cs",
               "src/godot-game/tests/verification/FoundationLanOrderingTests.cs",
               "src/godot-game/tests/verification/FoundationLanPermissionTests.cs",
-              "src/godot-game/tests/verification/FoundationLanProtocolTests.cs",
-              "src/godot-game/tests/verification/FoundationLanRunnerTests.cs"
+              "src/godot-game/tests/verification/FoundationLanProtocolTests.cs"
             ]
           },
           {
             "id": "repository-sources-16",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/FoundationLanRunnerTests.cs",
               "src/godot-game/tests/verification/FoundationLanServicesTests.cs",
               "src/godot-game/tests/verification/FoundationLifecycleTests.cs",
               "src/godot-game/tests/verification/FoundationLinkedSources.cs",
@@ -7531,17 +7548,18 @@
               "src/godot-game/tests/verification/GeneratedCallSiteAdapters.cs",
               "src/godot-game/tests/verification/GeneratedExportLayoutTests.cs",
               "src/godot-game/tests/verification/GeneratedLayoutAdapterTests.cs",
-              "src/godot-game/tests/verification/GeneratedSurfaceScanner.cs",
-              "src/godot-game/tests/verification/GeneratedSyntaxAdapterTests.cs"
+              "src/godot-game/tests/verification/GeneratedSurfaceScanner.cs"
             ]
           },
           {
             "id": "repository-sources-17",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/GeneratedSyntaxAdapterTests.cs",
               "src/godot-game/tests/verification/GodotCallSiteAdapterTests.cs",
               "src/godot-game/tests/verification/GraphFixture.cs",
               "src/godot-game/tests/verification/GraphTests.cs",
+              "src/godot-game/tests/verification/HubResourceRetentionTests.cs",
               "src/godot-game/tests/verification/InventoryLayoutTests.cs",
               "src/godot-game/tests/verification/Models/BoundaryEntity.cs",
               "src/godot-game/tests/verification/Models/BoundaryKind.cs",
@@ -7552,15 +7570,15 @@
               "src/godot-game/tests/verification/Phase06AppearanceTests.cs",
               "src/godot-game/tests/verification/Phase06BowTests.cs",
               "src/godot-game/tests/verification/Phase06DeathTests.cs",
-              "src/godot-game/tests/verification/Phase06ExternalInteractionTests.cs",
-              "src/godot-game/tests/verification/Phase06FixtureTests.cs",
-              "src/godot-game/tests/verification/Phase06InventoryInteractionTests.cs"
+              "src/godot-game/tests/verification/Phase06ExternalInteractionTests.cs"
             ]
           },
           {
             "id": "repository-sources-18",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/Phase06FixtureTests.cs",
+              "src/godot-game/tests/verification/Phase06InventoryInteractionTests.cs",
               "src/godot-game/tests/verification/Phase06InventoryTests.cs",
               "src/godot-game/tests/verification/Phase06LoadTests.cs",
               "src/godot-game/tests/verification/Phase06MeleeTests.cs",
@@ -7574,15 +7592,15 @@
               "src/godot-game/tests/verification/Phase06SuccessionTests.cs",
               "src/godot-game/tests/verification/Phase06UiStateTests.cs",
               "src/godot-game/tests/verification/Phase06WorldTests.cs",
-              "src/godot-game/tests/verification/Phase07AttachmentTests.cs",
-              "src/godot-game/tests/verification/Phase07CampAudioTests.cs",
-              "src/godot-game/tests/verification/Phase07CampCopyTests.cs"
+              "src/godot-game/tests/verification/Phase07AttachmentTests.cs"
             ]
           },
           {
             "id": "repository-sources-19",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/Phase07CampAudioTests.cs",
+              "src/godot-game/tests/verification/Phase07CampCopyTests.cs",
               "src/godot-game/tests/verification/Phase07CampDefinitionsTests.cs",
               "src/godot-game/tests/verification/Phase07CampFixtureTests.cs",
               "src/godot-game/tests/verification/Phase07CampInteractionTests.cs",
@@ -7596,15 +7614,15 @@
               "src/godot-game/tests/verification/Phase07EquipmentTests.cs",
               "src/godot-game/tests/verification/Phase07GatherTests.cs",
               "src/godot-game/tests/verification/Phase07GuardTests.cs",
-              "src/godot-game/tests/verification/Phase07HaulTests.cs",
-              "src/godot-game/tests/verification/Phase07HuntTests.cs",
-              "src/godot-game/tests/verification/Phase07MintingTests.cs"
+              "src/godot-game/tests/verification/Phase07HaulTests.cs"
             ]
           },
           {
             "id": "repository-sources-20",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/Phase07HuntTests.cs",
+              "src/godot-game/tests/verification/Phase07MintingTests.cs",
               "src/godot-game/tests/verification/Phase07MovementTests.cs",
               "src/godot-game/tests/verification/Phase07OrderTests.cs",
               "src/godot-game/tests/verification/Phase07PaymentTests.cs",
@@ -7618,15 +7636,15 @@
               "src/godot-game/tests/verification/Phase07RoleChangeTests.cs",
               "src/godot-game/tests/verification/Phase07RolesTests.cs",
               "src/godot-game/tests/verification/Phase07SafetyTests.cs",
-              "src/godot-game/tests/verification/Phase07SaleTests.cs",
-              "src/godot-game/tests/verification/Phase07ScenarioFixtureTests.cs",
-              "src/godot-game/tests/verification/Phase07SerialGroup.cs"
+              "src/godot-game/tests/verification/Phase07SaleTests.cs"
             ]
           },
           {
             "id": "repository-sources-21",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/Phase07ScenarioFixtureTests.cs",
+              "src/godot-game/tests/verification/Phase07SerialGroup.cs",
               "src/godot-game/tests/verification/Phase07SitePanelTests.cs",
               "src/godot-game/tests/verification/Phase07StructureTests.cs",
               "src/godot-game/tests/verification/Phase07UpgradeTests.cs",
@@ -7640,15 +7658,15 @@
               "src/godot-game/tests/verification/ProofProtocol.cs",
               "src/godot-game/tests/verification/RandomContractTests.cs",
               "src/godot-game/tests/verification/RegisterTests.cs",
-              "src/godot-game/tests/verification/RegisterValidator.cs",
-              "src/godot-game/tests/verification/RestoreAtomicityTests.cs",
-              "src/godot-game/tests/verification/RestoreConcurrencyProof.cs"
+              "src/godot-game/tests/verification/RegisterValidator.cs"
             ]
           },
           {
             "id": "repository-sources-22",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/RestoreAtomicityTests.cs",
+              "src/godot-game/tests/verification/RestoreConcurrencyProof.cs",
               "src/godot-game/tests/verification/RestoreMutationProof.cs",
               "src/godot-game/tests/verification/RuleBindingTests.cs",
               "src/godot-game/tests/verification/RuleBindingValidator.cs",
@@ -7662,15 +7680,15 @@
               "src/godot-game/tests/verification/SnapshotTests.cs",
               "src/godot-game/tests/verification/SourceFileFormat.cs",
               "src/godot-game/tests/verification/StateInputTests.cs",
-              "src/godot-game/tests/verification/SuppressionPolicy.cs",
-              "src/godot-game/tests/verification/SuppressionTests.cs",
-              "src/godot-game/tests/verification/TestMethodNameTests.cs"
+              "src/godot-game/tests/verification/SuppressionPolicy.cs"
             ]
           },
           {
             "id": "repository-sources-23",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tests/verification/SuppressionTests.cs",
+              "src/godot-game/tests/verification/TestMethodNameTests.cs",
               "src/godot-game/tests/verification/TestSourceIndex.cs",
               "src/godot-game/tests/verification/ThemeLayoutTests.cs",
               "src/godot-game/tests/verification/ThresholdTests.cs",
@@ -7684,15 +7702,15 @@
               "src/godot-game/tools/code-rules/BodyLengthAnalyzer.cs",
               "src/godot-game/tools/code-rules/ContinuationIndentAnalyzer.cs",
               "src/godot-game/tools/code-rules/EngineGeneratedSyntax.cs",
-              "src/godot-game/tools/code-rules/GeneratedLayout.cs",
-              "src/godot-game/tools/code-rules/GeneratedSyntax.cs",
-              "src/godot-game/tools/code-rules/LineLengthAnalyzer.cs"
+              "src/godot-game/tools/code-rules/GeneratedLayout.cs"
             ]
           },
           {
             "id": "repository-sources-24",
             "action": "repository-sources",
             "sources": [
+              "src/godot-game/tools/code-rules/GeneratedSyntax.cs",
+              "src/godot-game/tools/code-rules/LineLengthAnalyzer.cs",
               "src/godot-game/tools/code-rules/LocalNewDeclarationAnalyzer.cs",
               "src/godot-game/tools/code-rules/MemberBodies.cs",
               "src/godot-game/tools/code-rules/MemberOrderAnalyzer.cs",
@@ -10610,7 +10628,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "EXEMPTIONS_EXACT",
-        "repositorySha256": "4fb2e769f3f8a7bf57fe81a6ae6f4af799adbd23282321f8c0534b0e7ee6e21e",
+        "repositorySha256": "a72fae0866bb5e9cd9e42295120aee8eea931617edbb7c292a9f810ad2db6d22",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 1524000,
@@ -13907,7 +13925,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_CALLSITE_BOUNDARY_REJECTED",
-        "repositorySha256": "4fb2e769f3f8a7bf57fe81a6ae6f4af799adbd23282321f8c0534b0e7ee6e21e",
+        "repositorySha256": "a72fae0866bb5e9cd9e42295120aee8eea931617edbb7c292a9f810ad2db6d22",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 612000,
@@ -18326,7 +18344,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_COMPANION_COMPILED",
-        "repositorySha256": "4fb2e769f3f8a7bf57fe81a6ae6f4af799adbd23282321f8c0534b0e7ee6e21e",
+        "repositorySha256": "a72fae0866bb5e9cd9e42295120aee8eea931617edbb7c292a9f810ad2db6d22",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 516000,
@@ -18444,7 +18462,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_HANDWRITTEN_SCR0001",
-        "repositorySha256": "4fb2e769f3f8a7bf57fe81a6ae6f4af799adbd23282321f8c0534b0e7ee6e21e",
+        "repositorySha256": "a72fae0866bb5e9cd9e42295120aee8eea931617edbb7c292a9f810ad2db6d22",
         "childMs": 75000,
         "setupMs": 60000,
         "overallMs": 726000,
@@ -18597,7 +18615,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "UNREGISTERED_REAL_BUILD_SUPPRESSION",
-        "repositorySha256": "4fb2e769f3f8a7bf57fe81a6ae6f4af799adbd23282321f8c0534b0e7ee6e21e",
+        "repositorySha256": "a72fae0866bb5e9cd9e42295120aee8eea931617edbb7c292a9f810ad2db6d22",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 1524000,
