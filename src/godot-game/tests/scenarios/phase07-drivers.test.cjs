@@ -3691,8 +3691,10 @@ test('ControlClick_OneClick_ReadsItsClipsOnce', async t => {
       'the shared step before the page, the bar click, the step after the page and the click');
   });
   // repair28R-IN-02: the bars are read on demand. A fresh step that pages reads none: only a step that judges
-  // coveredTarget reads them. Bars read in every step would add a row read at the step between the two pages and put
-  // a vertical reveal with three pages above Run 1.
+  // coveredTarget reads them. Bars read in every step would add a row read at the step between the two pages: 2
+  // snapshots more per fresh paging step. With this scene's one-clip bar a vertical reveal with three pages would then
+  // cost 49 against Run 1's 47; with the F58 rows' two-clip bar 52 against 53, still below Run 1 (repair29R-IN-01).
+  // The subtest still pins the on-demand read that the records' snapshot figures are computed from.
   await t.test('a fresh step that pages reads no bars: two vertical pages', async () => {
     const node = '/root/Hub/Outer/Inner/Row', bar = '/root/Hub/Outer/_v_scroll';
     const {seen, barReads, pages, point} = await belowRow(730, 2);
