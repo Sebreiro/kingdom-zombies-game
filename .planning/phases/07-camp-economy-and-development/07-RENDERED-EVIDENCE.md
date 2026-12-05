@@ -1489,7 +1489,7 @@ The repair-29 review (lane R) found one info item against repair round 18. It is
 
 Eager reading costs 2(k − 1) more for a vertical reveal with either bar shape, and 2k more for a horizontal one (one-clip, horizontal: eager 33, 46 and 59; on demand 31, 42 and 53; Run 1 25, 33 and 41). For a vertical reveal, only with the one-clip bar does it pass Run 1, and only at k = 3. A horizontal reveal is above Run 1 at every k, whether the bars are read eagerly or on demand. (Corrected in repair round 20, repair30R-IN-01: this paragraph first gave the on-demand figures as "against 31, 42 and 53", gave no Run 1 horizontal figures, and did not limit the Run 1 sentence to vertical reveals.)
 
-The subtest is still needed, although eager reading would not put the F58 rows above Run 1. The records' snapshot figures (26, 37 and 48 vertical; 31, 42 and 53 horizontal) are computed from on-demand bar reads. If eager reading came back, every vertical figure for two or more pages and every horizontal figure would be silently wrong; the horizontal one-page figure would change too, from 31 to 33. This subtest pages vertically, so it guards only the vertical figures: at 9007125 a mutation that reads the bars eagerly in horizontal steps only (`bars-eager-h`) passed all 353 tests. Since repair round 20 a second subtest, which pages horizontally twice, guards the horizontal figures (corrected in repair round 20, repair30R-WR-01: this paragraph first said the one subtest protected both). At 9007125 the two-vertical-page subtest was the only test that failed under `bars-eager`. Rerun at 9007125 with the reviewer's `r29/runall.sh`: `none` 353/353 pass; `bars-eager` 2 fail, the two-page subtest and its parent.
+The subtest is still needed, although eager reading would not put the F58 rows above Run 1. The records' snapshot figures (26, 37 and 48 vertical; 31, 42 and 53 horizontal) are computed from on-demand bar reads. If eager reading came back, every vertical figure for two or more pages and every horizontal figure would be silently wrong; the horizontal one-page figure would change too, from 31 to 33. This subtest pages vertically, so it checks only that a vertical reveal step that pages reads no ancestor bars, that is, that vertical steps read bars on demand: at 9007125 a mutation that reads the bars eagerly in horizontal steps only (`bars-eager-h`) passed all 353 tests. Since repair round 20 a second subtest, which pages horizontally twice, checks the same for horizontal steps. Neither subtest counts the snapshots of a reveal that pages, so a different change to the reads of each page would not be caught (corrected in repair round 20, repair30R-WR-01: this paragraph first said the one subtest protected both; and in repair round 21, repair31R-IN-01: it then said that each subtest guarded its axis's figures). At 9007125 the two-vertical-page subtest was the only test that failed under `bars-eager`. Rerun at 9007125 with the reviewer's `r29/runall.sh`: `none` 353/353 pass; `bars-eager` 2 fail, the two-page subtest and its parent.
 
 I searched both records for every other eager-bars figure (`eager`, `bars read`, `on demand`, `above Run 1`, and 39, 49, 52, 33, 46, 59). The round-18 mutation table row and the SUMMARY's round-18 table row name `bars-eager` without a figure. No other unlabeled eager-bars figure was found.
 
@@ -1516,7 +1516,7 @@ The repair-30 review (lane R) found one warning and one info item against repair
 
 | Commit | Change |
 | --- | --- |
-| 7c3c43b | repair30R-WR-01: a subtest that pages horizontally twice and asserts the ancestor-bar read order; the comment above the two-vertical-page subtest says which figures each subtest guards |
+| 7c3c43b | repair30R-WR-01: a subtest that pages horizontally twice and asserts the ancestor-bar read order; the comment above the two-vertical-page subtest says which axis's on-demand bar read each subtest pins |
 | record commit | This record, 07-31-SUMMARY and the repair-31 request |
 
 **repair30R-WR-01.** The round-19 text said the two-vertical-page subtest protected the horizontal figures (31, 42 and 53) as well. It does not: it pages vertically, and with the bars read eagerly in horizontal steps only (`bars-eager-h`) all 353 tests passed. The new subtest "a fresh step that pages reads no bars: two horizontal pages" starts the row at `rect(900, 130, 200, 40)`, right of the view. Its `act` moves the row to x 600 after the first page and to x 130 after the second. It asserts:
@@ -1525,7 +1525,7 @@ The repair-30 review (lane R) found one warning and one info item against repair
 - the clip reads `[row, _h_scroll, row, _h_scroll, row, row]`: the first step, a bar click, the fresh step that pages, a bar click, the horizontal step that pages nothing and the vertical step;
 - the bar reads `[_h_scroll, _h_scroll, row, row]`: both bar clicks, the horizontal step that pages nothing (for `coveredTarget`) and the vertical step. Neither paging step reads bars.
 
-The test now has ten subtests. The comment above the two-vertical-page subtest now says that it guards the vertical figures (26, 37 and 48), and the new one guards the horizontal figures (31, 42 and 53). The round-19 paragraph above and the SUMMARY's round-19 line are corrected in place.
+The test now has ten subtests. The comment above the two-vertical-page subtest said, at 7c3c43b, that it pins the on-demand bar read in vertical steps and that the new one pins it in horizontal steps. Neither subtest counts the snapshots of a reveal that pages, so a different change to the reads of each page would not be caught (corrected in repair round 21, repair31R-IN-01: this sentence first said that each subtest guarded its axis's figures). The round-19 paragraph above and the SUMMARY's round-19 line are corrected in place.
 
 Mutations, each in an in-memory copy of `scenarios.cjs` placed in `require.cache` and `fs.readFileSync` (the reviewer's `r30/mutate.cjs` and `runall.sh`, run at 7c3c43b's tests). The tracked `scenarios.cjs` was not written, and `git status` showed only the test file during the runs:
 
@@ -1579,3 +1579,34 @@ No C# and no driver code changed, so the strict build, Tier 1, the verification 
 **Limits.** Same as round 19: the counts come from a counting model, not bytes, and the Run 1 figures are derived from 58d9439's code. No horizontal two-clip model was measured. The character bar's two clips are inferred from the scene code. Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
 
 Next: the repair-31 review (`.local/temp/phase07-review/repair-31/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
+
+## Repair round 21 (2026-12-05)
+
+The repair-31 review (lane R) found two info items against repair round 20. Both are wording fixes: no test logic, no driver code and no game code changed.
+
+| Commit | Change |
+| --- | --- |
+| 26ccae0 | repair31R-IN-02: the comments above the two two-page subtests no longer give figures |
+| record commit | This record, 07-31-SUMMARY and the repair-32 request |
+
+**repair31R-IN-01.** The round-19 and round-20 text said that each two-page subtest guarded the vertical or the horizontal figures. The subtests check less: a reveal step that pages reads no ancestor bars, so bars are read on demand. They count no snapshots in a reveal that pages, so a different change to the reads of each page would not be caught. The round-19 paragraph, the round-20 commit row and the round-20 sentence on the comment are corrected in place, and so are the SUMMARY's round-19 line and round-20 section. The round-20 line "each axis's on-demand read is now guarded by its own subtest" names only the on-demand read and is unchanged.
+
+**repair31R-IN-02.** The comment above the two-vertical-page subtest gave a vertical reveal's eager-reading costs (49 against 47; 52 against 53) as "this scene's"; the comment above the two-horizontal-page subtest did the same for 33, 46 and 59 against 31, 42 and 53. Those figures come from the reviewers' paging model, not from the scene the subtests build. Both comments now drop the figures. The first says that both subtests check only the order of clip and bar reads and count no snapshots, and points to repair rounds 19 and 20 of this record for the figures; the second points to the first. No new figure was added.
+
+**Bindings.** At 26ccae0 the three `--check` modes pass with values unchanged, so no rebind was needed:
+
+- `PASS ac08-bindings 26ccae031bc0 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`
+- `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`
+- `PASS asset-bindings modules=423 valid=180`
+
+**Window-free checks** at 26ccae0 (no game window):
+
+- `node --test` phase07-drivers 354/354, phase06-drivers 164/164;
+- the round-14 tool set 69/69; every asset-pipeline, lan-checks and game-tests test file together 87/87;
+- `edge-check.cjs 7`: exit 0, `"expected": 168`, no `EDGE_` message; `check.cjs --list` exit 0.
+
+The mutation runs were not repeated: only comments changed. No C# and no driver code changed, so the strict build, Tier 1, the verification cases and the acceptance-criteria command were not rerun. No rendered, headless or LAN run was made: free space on C: is below its minimum.
+
+**Limits.** Same as round 20.
+
+Next: the repair-32 review (`.local/temp/phase07-review/repair-32/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
