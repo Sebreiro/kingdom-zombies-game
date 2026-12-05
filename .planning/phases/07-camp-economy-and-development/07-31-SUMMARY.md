@@ -680,8 +680,22 @@ The repair-25 review (lane R) found that a click through a scroll still read its
 - **repair25R-WR-02:** the F58 cause reads "inferred"; the records state that the read count alone does not explain the crossing (Run 1 about 1 813 click snapshots, Run 8 about 1 793); the "no input, so the same clips" sentence is an assumption in the records and the `controlClick` comment, and the separate recheck against a fresh read is dropped.
 - **repair25R-IN-01:** `SessionGeometry_AncestorBars_ForwardsTheClips` evaluates the session geometry's `ancestorBars` entry around a spy and asserts the clips reach it.
 - **Checks at f826422** (no game window): `node --test` phase07-drivers 345/345, phase06-drivers 164/164, the round-14 tool set 69/69 (all asset-pipeline, lan-checks and game-tests files 87/87); `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged, so no rebind. `phase07.headless` was not rerun: C: is below its free-space minimum, so no heavy run. No C# changed.
-- **Limits:** counting model, not bytes; reveal clicks are back at Run 1's cost, not below; the full 18-row hub session is proven only by the next full run.
+- **Limits:** counting model, not bytes; at f826422 a reveal plus click with two clips costs 17 snapshots without a shown bar (equal to Run 1's 17) and 20 with one (3 above Run 1), and the character scroll that the F58 rows reveal shows its bar, so their clicks stayed above Run 1 (corrected in repair round 16, repair26R-WR-01: this line first said reveal clicks were back at Run 1's cost; the f826422 commit subject, which cannot be changed, overstates the same way); the full 18-row hub session is proven only by the next full run.
 - **Next:** the repair-26 review (`.local/temp/phase07-review/repair-26/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
+
+## Phase-end Task 2 (2026-12-05): repair round 16 (repair26R-WR-01, IN-01), awaiting the repair-27 review
+
+The repair-26 review (lane R) found that reveal-click parity with Run 1 held only without a shown bar, while the character scroll that the F58 rows reveal shows its bar, and that no test ran the session's own `ancestorBars` body. Both are fixed. No game window, rendered, headless or LAN run, and no game code change. Full record: 07-RENDERED-EVIDENCE.md "Repair round 16".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 3f559eb | fix: a reveal that pages nothing reads once for both axes, so a click through a scroll costs 11 or 13 snapshots (repair26R-WR-01, IN-01) | `ControlClick_OneClick_ReadsItsClipsOnce` two counting subtests (both fail on 91569c0's driver) and a freshness subtest; `SessionAncestorBars_GivenClips_DoesNotReadThemAgain` (fails when the session body ignores its clips) |
+
+- **repair26R-WR-01:** a horizontal reveal step that pages nothing hands its reads, bars included, to the first vertical step; after any page every step reads afresh. Reveal + click snapshots with two clips (counting model, measured with the real functions): no shown bar Run 1 17, 91569c0 17, now 11; one shown bar (the F58 rows) Run 1 17, 91569c0 20, now 13. Both are now below Run 1. The round-14 and round-15 "at Run 1's level" sentences in 07-RENDERED-EVIDENCE and the round-15 Limits line above are corrected in place. The f826422 subject ("costs 17 snapshots as in Run 1") cannot be rewritten; it held only without a shown bar.
+- **repair26R-IN-01:** the new test runs the session's `ancestorBars` source with spies and asserts that given clips are not read again.
+- **Checks at 3f559eb** (no game window): `node --test` phase07-drivers 350/350, phase06-drivers 164/164, the round-14 tool set 69/69 (all asset-pipeline, lan-checks and game-tests files 87/87); `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged, so no rebind. No C# changed; no headless run (C: below its free-space minimum).
+- **Limits:** counting model, not bytes; b = 1 for the character scroll is inferred from the scene code; a reveal that pages horizontally costs what it did at 91569c0; the full 18-row hub session is proven only by the next full run.
+- **Next:** the repair-27 review (`.local/temp/phase07-review/repair-27/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
 
 ## Self-Check: PASSED
 

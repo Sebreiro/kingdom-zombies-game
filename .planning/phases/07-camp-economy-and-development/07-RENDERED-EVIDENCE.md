@@ -1201,7 +1201,7 @@ Both Run 8 failures are driver defects, fixed in one commit. No game code change
 | 3c92a8d | F58: `controlClick` passes the clips it read to `ancestorBars` and `requireUnclipped`, so one click reads its clipping ancestors once. F59: `phase07.headless.repairs` judges the deposit rule from the worker's gatherer role receipt (`depositsBeforeWork`). Two driver tests |
 | record commit | This record, 07-31-SUMMARY and the repair-25 request |
 
-**F58.** The three reads of one click run back to back with no input between them. The fix assumes they return the same clips and reuses the first, so the separate recheck against a fresh read is dropped (repair25R-WR-02: the engine keeps processing frames between debugger round trips, so the reads could differ, for example while a layout settles). The session's `ancestorBars(node, clips)` reads the clips itself only when none are given, and `requireUnclipped(…, clips)` likewise. A first-row click, which judges no clips for its point, still reads them once for the unclipped check. Click points are unchanged when the reads agree. `ControlClick_OneClick_ReadsItsClipsOnce` (3 subtests) models the session's snapshot costs: a click reads its clips once and costs 5 snapshots (two clips, no shown bar) or 6 (one shown bar), and a first-row click reads them once. Counterfactual with 4e90e7b's `scenarios.cjs` (scratchpad `cf/count.cjs`): 3 clip reads, 11 and 12 snapshots, the same points. So a plain click (no reveal) now costs 5 snapshots against 7 in the Run 1 driver. A click through a scroll did not get below Run 1 (corrected in repair round 15, repair25R-WR-01: this sentence first said every click got cheaper than in Run 1 and that `coveredTarget` runs only while a reveal pages). Such a click (`driver.click(node, {scroll})`, the CHARACTER-PREVIEW and held-out rows' `select` and `transport`) runs `revealNested` first, and its `coveredTarget` runs at the end of every reveal axis, paging or not, and read the clips again through `ancestorBars(node)`. In the model a reveal plus click cost 17 snapshots in Run 1, 29 at 4e90e7b and 23 at 3c92a8d. Repair round 15 brings it back to 17.
+**F58.** The three reads of one click run back to back with no input between them. The fix assumes they return the same clips and reuses the first, so the separate recheck against a fresh read is dropped (repair25R-WR-02: the engine keeps processing frames between debugger round trips, so the reads could differ, for example while a layout settles). The session's `ancestorBars(node, clips)` reads the clips itself only when none are given, and `requireUnclipped(…, clips)` likewise. A first-row click, which judges no clips for its point, still reads them once for the unclipped check. Click points are unchanged when the reads agree. `ControlClick_OneClick_ReadsItsClipsOnce` (3 subtests) models the session's snapshot costs: a click reads its clips once and costs 5 snapshots (two clips, no shown bar) or 6 (one shown bar), and a first-row click reads them once. Counterfactual with 4e90e7b's `scenarios.cjs` (scratchpad `cf/count.cjs`): 3 clip reads, 11 and 12 snapshots, the same points. So a plain click (no reveal) now costs 5 snapshots against 7 in the Run 1 driver. A click through a scroll did not get below Run 1 (corrected in repair round 15, repair25R-WR-01: this sentence first said every click got cheaper than in Run 1 and that `coveredTarget` runs only while a reveal pages). Such a click (`driver.click(node, {scroll})`, the CHARACTER-PREVIEW and held-out rows' `select` and `transport`) runs `revealNested` first, and its `coveredTarget` runs at the end of every reveal axis, paging or not, and read the clips again through `ancestorBars(node)`. In the model (two clips) a reveal plus click cost 17 snapshots in Run 1 with or without a shown bar, 29 at 4e90e7b and 23 at 3c92a8d without one (32 and 26 with one). Repair round 15 brought it to 17 without a shown bar, equal to Run 1, and to 20 with one, 3 above Run 1. Repair round 16 brings it to 11 without a shown bar and 13 with one, both below Run 1's 17 (corrected in repair round 16, repair26R-WR-01: this sentence first said only "Repair round 15 brings it back to 17", but the character scroll that the F58 rows reveal shows its bar, so their clicks cost 20).
 
 **F59.** `depositsBeforeWork(rows, worker, fromFrame)` takes the trail from the receipt frame of the worker's gatherer role. It now also requires a Gathering before the first work, which the old rule let pass when the trail had none. `DepositsBeforeWork_Run8Trail_JudgesFromTheGathererRole` (5 subtests): Run 8's trail fails when judged from the run start and holds from the role; work after gathering with no delivery fails; work after the role with no gathering fails; a missing role receipt is refused.
 
@@ -1225,7 +1225,7 @@ The acceptance-criteria command was run at 3c92a8d with Run 8 as its base (revis
 
 **Limits.**
 
-- The driver records no byte count, so F58's cause is inferred from the read count, not measured in bytes. Run 1's margin under the cap is unknown. Corrected in repair round 15 (repair25R-WR-01): at 3c92a8d only plain clicks got below Run 1's reads; a click through a reveal stayed above them until round 15, which brings it back to Run 1's 17 snapshots in the model, not below.
+- The driver records no byte count, so F58's cause is inferred from the read count, not measured in bytes. Run 1's margin under the cap is unknown. Corrected in repair round 15 (repair25R-WR-01): at 3c92a8d only plain clicks got below Run 1's reads; a click through a reveal stayed above them until round 15, which brought it to Run 1's 17 snapshots in the model only without a shown bar (20 with one, against Run 1's 17). Corrected again in repair round 16 (repair26R-WR-01): round 16 brings it to 11 without a shown bar and 13 with one, both below Run 1.
 - A focused attempt against Run 8's report reruns only the 11 failed and the 10 blocked rows, so its `phase06.inspection` launch holds 11 rows, not 18. The cap over a whole 18-row session is proven only by the next full selected-set run.
 - F59's choice of worker is not deterministic; the 15/15 headless pass above does not show which survivor built the wall.
 
@@ -1249,7 +1249,7 @@ The repair-25 review (lane R) found two warnings and one info item against repai
 | 3c92a8d / 7a9f8f8 | 23 | 5 | 5 |
 | f826422 | 17 | 3 | 5 |
 
-A reveal-driven click now costs what it cost in the Run 1 driver, 2 × (4 + n + b) + (3 + n + b) for n clips and b shown bars, not less. A plain click costs 5 against Run 1's 7.
+At f826422 a reveal-driven click costs 2 × (4 + n + b) + (3 + n + b) = 11 + 3n + 3b snapshots for n clips and b shown bars. Run 1 read no bars, so its reveal plus click cost 9 + 4n whatever b is. The two are equal only when n = 2 + 3b, so at two clips only without a shown bar: 17 against 17 at b = 0, but 20 against 17 at b = 1, which is the character scroll the F58 rows reveal (corrected in repair round 16, repair26R-WR-01: this sentence first said the formula equals Run 1's cost for every n and b). A plain click costs 5 against Run 1's 7.
 
 **repair25R-WR-02.** The F58 cause cell now reads "inferred", and the F58 row states that the read count alone does not explain the crossing: about 1 813 click snapshots in Run 1 under the cap against about 1 793 in Run 8 when it crossed it. The "no input runs between the reads, so they return the same clips" sentence, here and in the `controlClick` comment, is now an assumption: the reads are back to back with no input, and the separate recheck against a fresh read is dropped.
 
@@ -1274,8 +1274,63 @@ The acceptance-criteria command was run at f826422 with Run 8 as its base (revis
 
 **Limits.**
 
-- The snapshot counts come from a counting model, not from bytes. Run 1's margin under the cap is unknown, and F58's cause is inferred. Click traffic is now at Run 1's level for reveal clicks and below it for plain clicks, but other per-launch traffic is not measured, so whether a full 18-row hub session fits is shown only by the next full selected-set run.
+- The snapshot counts come from a counting model, not from bytes. Run 1's margin under the cap is unknown, and F58's cause is inferred. At f826422 reveal-click traffic equals Run 1's only without a shown bar (17 against 17) and is above it with one (20 against 17, the character scroll the F58 rows reveal); plain clicks are below it (5 against 7). Corrected in repair round 16 (repair26R-WR-01): this sentence first said reveal clicks were at Run 1's level; round 16 brings them to 11 and 13, below Run 1. Other per-launch traffic is not measured, so whether a full 18-row hub session fits is shown only by the next full selected-set run.
 - The single-read clips rest on the stated assumption that the clips do not move between back-to-back reads.
 - The wiring test reads the session source; the session itself is not run window-free.
 
 Next: the repair-26 review (`.local/temp/phase07-review/repair-26/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
+
+## Repair round 16 (2026-12-05)
+
+The repair-26 review (lane R) found one warning and one info item against repair round 15. Both are fixed: one driver commit with its tests, and this record. No game code changed. The round-14 and round-15 sentences above that called reveal clicks "at Run 1's level" are corrected in place, each marked "corrected in repair round 16". The f826422 commit subject, "a click through a scroll costs 17 snapshots as in Run 1", overstates the same way; commit subjects are not rewritten, so this record is the correction: at f826422 that click cost 17 only without a shown bar, and 20 with the character scroll's bar.
+
+| Commit | Change |
+| --- | --- |
+| 3f559eb | repair26R-WR-01: in `revealNested` a horizontal step that pages nothing hands its reads (the target, the scroll, the clips and the ancestor bars, read at most once and only when `coveredTarget` needs them) to the first vertical step. After any page every step reads afresh. `coveredTarget` takes the step's bars instead of reading them. repair26R-IN-01: a test that runs the session's own `ancestorBars` source. Driver tests |
+| record commit | This record, 07-31-SUMMARY and the repair-27 request |
+
+**repair26R-WR-01.** Run 1's reveal plus click read no bars and cost 9 + 4n snapshots for n clips, whatever the number b of shown bars. At f826422 it cost 11 + 3n + 3b, which equals Run 1 only when n = 2 + 3b. The F58 rows (CHARACTER-PREVIEW and the held-out rows' `select` and `transport`) reveal under `Character/Controls`, whose vertical bar is shown, with two clips (`Controls` and `Preview/Surface`), so n = 2 and b = 1. When the horizontal axis pages nothing, no input runs between its reads and the first vertical step's, so round 16 reuses them under the same back-to-back assumption that `controlClick` already makes. A reveal that pages nothing now costs 7 + 2n + 2b. Measured with the real `revealNested` and `controlClick` on the counting model of `ControlClick_OneClick_ReadsItsClipsOnce` (scratchpad `count26.cjs`, the reviewer's `r26/count.cjs` pointed at 91569c0's driver for the before column; Run 1 derived from 58d9439's code, as in the review):
+
+| n, b | Run 1 (58d9439) | 91569c0 | 3f559eb | 3f559eb against Run 1 |
+| --- | --- | --- | --- | --- |
+| 2, 0 | 17 | 17 | 11 | 6 below |
+| 2, 1 (the F58 rows) | 17 | 20 | 13 | 4 below |
+| 1, 0 | 13 | 14 | 9 | 4 below |
+| 1, 1 | 13 | 17 | 11 | 2 below |
+
+The click point is (230,150) in every case, at both revisions. Clip reads per reveal plus click fall from 3 to 2. A reveal that pages horizontally costs what it cost at 91569c0, since every step after a page reads afresh; one that pages only vertically saves the reads of its first vertical step. The covered and clipped decisions and the click point are unchanged whenever the reused reads agree with fresh ones.
+
+**repair26R-IN-01.** `SessionAncestorBars_GivenClips_DoesNotReadThemAgain` cuts the session's `async function ancestorBars(node,clips)` out of `scenarios.cjs`, runs that source with spies for `native`, `clippingRects` and `controlBounds`, and asserts that given clips produce the candidate bars with no `clippingRects` read, and that a call without clips reads them once.
+
+**Tests.** `ControlClick_OneClick_ReadsItsClipsOnce` now has five subtests. The round-15 reveal subtest is replaced by two counting subtests, "a reveal that pages nothing and its click cost 11 snapshots, Run 1 17" (6 snapshots and 1 clip read after the reveal, 11 and 2 after the click) and "with the scroll bar shown a reveal and its click cost 13 snapshots, Run 1 17" (7 and 1, then 13 and 2). A third new subtest, "after a horizontal page the vertical step reads afresh", pages a row right of the scroll once and asserts the clip reads `[row, _h_scroll, row, row]`. Mutations, each written into `scenarios.cjs` and the suite rerun, then the file restored (scratchpad `mutate26.cjs`):
+
+| Mutation | Result |
+| --- | --- |
+| none | 350/350 pass |
+| 91569c0's `scenarios.cjs` | 3 fail: both counting subtests and their parent |
+| the session `ancestorBars` ignores its clips (`candidates=(await clippingRects(node))`) | 2 fail: the new IN-01 subtest and its parent |
+| the vertical step reuses the horizontal reads after a page too | 2 fail: the freshness subtest and its parent |
+| no reuse | 3 fail: both counting subtests and their parent |
+| reuse the reads but read the bars again | 3 fail: both counting subtests and their parent |
+
+**Bindings.** The driver and the driver tests are `outside-validator` with `sha256: null`. At 3f559eb the three `--check` modes pass with values unchanged, so no rebind was needed:
+
+- `PASS ac08-bindings 3f559eb54b1a rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`
+- `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`
+- `PASS asset-bindings modules=423 valid=180`
+
+**Window-free checks at 3f559eb** (no game window):
+
+- `node --test` phase07-drivers 350/350, phase06-drivers 164/164; the round-14 tool set (asset-pipeline `export-guards`, `prerequisites`, `shared-files`, lan-checks `foreground`, `inherited`, game-tests `catalog`, `runner`) 69/69; every asset-pipeline, lan-checks and game-tests test file together 87/87;
+- `edge-check.cjs 7`: exit 0, `"expected": 168`, no `EDGE_` message; `check.cjs --list` exit 0.
+
+No C# changed, so the strict build, Tier 1 and the verification cases were not rerun. No rendered, headless or LAN run was made: free space on C: is below its minimum. The acceptance-criteria command was not rerun; the change touches the same shared `scenarios.cjs` as round 15.
+
+**Limits.**
+
+- The snapshot counts come from a counting model, not from bytes. Run 1's margin under the cap is unknown, and F58's cause is inferred. Reveal clicks that page nothing are now below Run 1's (11 against 17 without a shown bar, 13 against 17 with one), and plain clicks too (5 against 7). A reveal that pages horizontally costs what it cost at 91569c0; one that pages only vertically saves its first vertical step. Other per-launch traffic is not measured, so whether a full 18-row hub session fits is shown only by the next full selected-set run.
+- b = 1 for the character Select clicks is inferred from the scene code, the overflow row and Phase 6 R2a-9, as in the review; no window-free read of the live bar exists.
+- The reused reads rest on the stated assumption that nothing moves between back-to-back reads with no input. After a page the reads are fresh.
+- The IN-01 test runs the session function's source with spies; the live session is still not run window-free.
+
+Next: the repair-27 review (`.local/temp/phase07-review/repair-27/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
