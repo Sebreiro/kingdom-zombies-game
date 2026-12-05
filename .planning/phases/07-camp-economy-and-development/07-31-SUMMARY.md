@@ -787,6 +787,18 @@ The repair-25 to repair-33 reviews are merged verbatim into 07-REVIEW.md with th
 
 - Next: the focused rendered rerun (Run 9) against Run 8's report, then the fresh full `--phase-end` (Run 10) and `edge-check.cjs 7`.
 
+## Phase-end Task 2 (2026-12-05): Run 9 passes apart from the declared rows; Run 10 fails on F60, awaiting a decision
+
+Run 9 (`a89b50c7-b096-4e01-9b20-1bcca3d63852`, revision b835899, against Run 8's report, 824.0 s) ran 21 rows: 12 passed and the nine declared rows failed with their signatures. `phase07.headless.repairs` (F59) and the eleven hub rows that F58 had failed or blocked pass in one `phase06.inspection` launch.
+
+Run 10 (`89725833-3c18-49db-8b4c-bd3d7da5686c`, revision b835899, `--phase-end --phase 7`, 19 805.0 s) failed: 186 passed, 10 failed, 0 blocked of 196. All Phase 7 rendered and inspection rows, both Critical smoke cases and F59 passed. The `phase06.inspection` launch ran all 18 rows in 1 662.4 s without `RENDERED_NATIVE_PACKET_TOTAL`, so the hub session stayed under the 256 MiB cap (F58; no byte count is recorded, so the margin is unknown). The nine declared rows failed with their signatures. One row failed outside them:
+
+- **F60** (`asset-pipeline.content.census`, `CENSUS_NATIVE_CONTENT en-0 []`): every census outcome passed, but the `en-0` child's stderr holds `InvalidOperationException: Handle is not initialized` from the Godot .NET bridge (`ScriptManagerBridge.SwapGCHandleForType`) inside `ResourceLoader.Load<Texture2D>` in `WorldPreview.Attach()`. This is the known intermittent "Item preview managed handle failure" (docs/workflow/engine-defects.md) at a load site its Phase 4 workaround does not cover (the world and effect atlas textures). No Phase 7 commit touches that code, and the case passed in Runs 1 and 8. It needs a creator decision: extend the workaround in the game's inspection code (a reviewed game-code change), or treat it as the known engine defect and rerun.
+- **Checks:** `edge-check.cjs 7` after Run 10: exit 0, expected 168, no `EDGE_` message.
+- **Disk:** before Run 10 the executor deleted Run 8's 312 leftover verification build fixtures (`.local/temp/build-*`, about 13 GiB) and 7 superseded asset-pipeline `source` folders, one entry at a time with `workspace-cleanup.cjs --apply --path`. D: went from 37.2 GiB to 8.3 GiB during the run, below its 20 GiB minimum; nothing failed on space. Run 10's 312 fixtures were deleted the same way afterwards (D: about 21 GiB). C: stayed above 10.3 GiB.
+- Full record: 07-RENDERED-EVIDENCE.md "Run 9: focused repair attempt" and "Run 10: fresh full selected-set run".
+- **Next:** the creator decision on F60, then a focused attempt against Run 10's report.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
