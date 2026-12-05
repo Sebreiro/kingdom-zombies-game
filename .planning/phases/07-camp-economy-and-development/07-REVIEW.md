@@ -2,15 +2,15 @@
 phase: 07-camp-economy-and-development
 status: clean
 depth: deep
-revision: 83da9e2dc2d8bcc3b9347b06ee430658981b2fe6
+revision: 005481bcd4b5fd640e198019a5a3023bc292b07e
 previous_revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewed: 2026-12-02T17:59:47Z
 reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
-rounds: 29
-repair_rounds: 24
-repair_range: 58d9439863dee3390026f88652034377e588a107..83da9e2dc2d8bcc3b9347b06ee430658981b2fe6
-repair_reviewed: 2026-12-04
+rounds: 38
+repair_rounds: 33
+repair_range: 58d9439863dee3390026f88652034377e588a107..005481bcd4b5fd640e198019a5a3023bc292b07e
+repair_reviewed: 2026-12-05
 files_reviewed: 189
 files_reviewed_list:
   - docs/code/engine-generated-spans.json
@@ -217,9 +217,9 @@ findings_all_rounds:
 findings_repair_rounds:
   p0: 0
   p1: 1
-  p2: 7
-  p3: 35
-  total: 43
+  p2: 10
+  p3: 50
+  total: 61
   open: 0
 ---
 
@@ -5656,3 +5656,1483 @@ _Depth: deep_
 - Adjudication copied into the repair round 23 table: repair23R-WR-01 reads "Accepted in round" repair-24.
 - No new disposition. Every repair-round finding (repair1R-IN-01 to repair23R-WR-01) now reads "Accepted in round"; the two backlog dispositions (repair21R-IN-01, repair22R-IN-01) are accepted as latent backlog 999.3 items under D-41. So the 07-31 repair cycle of repair rounds 9 to 13 closed clean at the reviewed HEAD 83da9e2. Task 2 of 07-31 resumes with the focused rendered rerun against Run 6's report.
 - Front matter (07-31 Task 2): `revision` bdaf08f → 83da9e2 (`previous_revision` 54f1965 kept), `rounds` 24 → 29, `repair_rounds` 19 → 24, `repair_range` 58d9439..83da9e2, `repair_reviewed` 2026-12-04, `files_reviewed` 189 unchanged (every code path of the repair-20 to repair-24 lanes is already listed), `findings_repair_rounds` P1 1, P2 7, P3 35, total 43, open 0 (repair-20: one P1 and one P2; repair-21: two P3; repair-22: two P3; repair-23: one P3; repair-24: none). The code paths of the repair-20 to repair-23 lanes equal `git diff --name-only bdaf08f..83da9e2` without `.planning/` (3 paths).
+
+## 07-31 repair round 14 (Run 8 failures F58, F59) and the repair round 25 request
+
+**Status: recorded at the merge of repair-25 to repair-33 (07-31 Task 2, 2026-12-05).** The repair-24 entry above closed repair rounds 9 to 13 clean at 83da9e2. The focused attempt Run 7 (`57586ad9-a960-4d41-bdca-a5a43e18f74b`, revision b2d8d76) then passed apart from the nine declared rows: both UIH reach rows passed with the D-40 wheel reveal. The fresh full selected-set run, Run 8 (`b5b65ac6-bfcd-40c4-9ef4-c05456707178`, revision 4e90e7b, `--phase-end --phase 7`), failed with 175 passed, 11 failed and 10 blocked of 196. Every Phase 7 rendered and inspection row and both Critical smoke cases passed, and the nine declared rows failed with their signatures. Two driver defects failed outside the declared table: F58 (`asset-pipeline.UIH.CHARACTER-PREVIEW.partial`, `RENDERED_NATIVE_PACKET_TOTAL`: the hub session's native observer stops at 256 MiB of debugger traffic per launch; ten later `phase06.inspection` rows were blocked) and F59 (`phase07.headless.repairs`, `the worker deposits before it works`: the rule was judged from the run start, before the worker's gatherer role). 07-RENDERED-EVIDENCE records both runs. Repair rounds 14 to 22 recorded their requests and fixes in 07-RENDERED-EVIDENCE and 07-31-SUMMARY only; this entry and the nine review entries below bring them into the ledger. The front matter binding moves only with the clean repair-33 review (merge record at the end).
+
+### Repair round 25 request
+
+- Previous revision: 4e90e7b12ee22358c87c1cb2b36acef9b9c56294 (the Run 7 record and Run 8's tested revision; only `.planning/` differs from the reviewed 83da9e2). Scope: 5 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-headless.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md).
+- Fix: 3c92a8d (F58: `controlClick` reads its clipping ancestors once and passes them to `ancestorBars` and `requireUnclipped`; F59: `depositsBeforeWork` judges the deposit rule from the worker's gatherer role receipt and requires a Gathering before the first work; driver tests `ControlClick_OneClick_ReadsItsClipsOnce` and `DepositsBeforeWork_Run8Trail_JudgesFromTheGathererRole`). Record: 7a9f8f8 (Run 8 and repair round 14).
+- Checks at 3c92a8d (07-RENDERED-EVIDENCE "Repair round 14"): `node --test` phase07-drivers 343/343, phase06-drivers 164/164, the round-14 tool set 69/69; `check.cjs --group phase07.headless` `6ff7f30c-f90f-4756-8e70-1761df7e619b` PASS 15/15; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged, so no rebind. No C# changed, so the strict build, Tier 1 and the verification cases were not rerun; no rendered window.
+- Request file: .local/temp/phase07-review/repair-25/request.json (ignored), revision 7a9f8f8d580366dca333a4bf4fe649178b039d23, depth deep.
+
+## 07-31 repair round 25 review
+
+**Status: reviewed (2026-12-05), `issues_found`; all three findings are fixed and were accepted in repair-26 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed repair round 14 as `git diff 4e90e7b 7a9f8f8` over 5 paths at deep depth. It raised two warnings (repair25R-WR-01, P2; repair25R-WR-02, P3) and one info (repair25R-IN-01, P3), disposed below.
+
+### Repair round 25, lane R (5 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-25/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-25
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T12:00:00Z
+depth: deep
+revision: 7a9f8f8d580366dca333a4bf4fe649178b039d23
+base_revision: 4e90e7b12ee22358c87c1cb2b36acef9b9c56294
+files_reviewed: 5
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-headless.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 2
+  info: 1
+  total: 3
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 25, lane R: review of repair round 14 (Run 8 F58, F59)
+
+**Scope.** This review covers `git diff 4e90e7b 7a9f8f8` over the five lane-R paths: commit 3c92a8d (the driver fix and two driver tests) and 7a9f8f8 (records). I traced:
+- `controlClick`, `requireUnclipped`, `coveredTarget`, `revealNested`, `wheelReveal`, `clickPoint` and the session's `geometry`, `ancestorBars` and `clippingRects` in `scenarios.cjs`;
+- the hub callers in `phase06-inspection.cjs`: `click`, `option`, `select`, `transport` and `choose`, which go through `driver.click(node, {scroll})`;
+- the Run 1 driver (58d9439): its `clickControl`, `requireUnclipped` and `reveal`;
+- `repairs`, `trail`, `campAction` and `receipt` use in `phase07-headless.cjs`;
+- the selection inputs of the hub rows in `game-tests/catalog.cjs`.
+
+I measured the snapshot cost of a click that goes through a reveal with the real exported `revealNested` and `controlClick`. I used the counting model of `ControlClick_OneClick_ReadsItsClipsOnce`, at 7a9f8f8 and at 4e90e7b (`git show 4e90e7b:…/scenarios.cjs`, loaded from the scratchpad with the module directory set to `asset-pipeline/`). The script is `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r25\count.cjs`.
+
+No game window was opened and no tracked file was edited. The tree was clean at 7a9f8f8 at the start and at the end.
+
+## What holds
+
+- **F58: click points and decisions are unchanged for identical reads.**
+  - `controlClick` reads `clips` once (unless `firstRow`) and passes the same array to `ancestorBars` and `requireUnclipped`. Nothing awaits an input between the reads, so nothing stale comes from this click's own actions.
+  - Every action happens outside `controlClick`:
+    - the session's `click` reveals first, then calls `clickControl`, which reads fresh;
+    - `revealNested.page` runs the outer reveal and `scrollRange` before its `controlClick`;
+    - `wheelReveal` calls `controlClick` after its fresh `layout`.
+  - With equal clip values, `clickPoint`, `coveringBar`, `uncoveredClips` and the `HUB_SMOKE_CONTROL_CLIPPED`/`COVERED` checks see the same data as before. My script gives the same point (230,150) at both revisions.
+  - A first-row click passes `undefined`, not `[]`, so `requireUnclipped` still reads the live clips. That is the old behaviour.
+  - A geometry without `ancestorBars` still gets `clips` in `requireUnclipped`.
+  - The other test geometries (:2945, :3200) ignore the new second argument and read clips themselves, which is still correct.
+- **F59: the rule is not weakened, and it is correct for every worker the scenario can pick.**
+  - `roleFrames` holds a receipt frame for every `openingIds` entry, and `worker` is always one of them.
+  - Roles are bought only after the "everyone at the fire" wait, so a worker's trail from its receipt cannot begin with the opening build.
+  - The new `lastGather >= 0` only rejects more. It fails a trail that has a Delivering but no Gathering before the first work, which the old rule passed. A worker picked before it ever gathered fails under both rules, so the change adds no new flake.
+  - The real defect the rule guards still fails: a worker unassigned with cargo goes from Gathering straight to Repairing.
+  - `receipt.frame` is the same stream-row frame that `unassign.frame` already filters on.
+- **Tests against the old code.**
+  - `ControlClick_OneClick_ReadsItsClipsOnce` subtests 1 and 2 fail at 4e90e7b: 3 clip reads and 11/12 snapshots. My script reproduces those numbers.
+  - Subtest 3 (first-row) passes at both revisions. It is a guard, not a counterfactual, and the record does not claim otherwise.
+  - In `DepositsBeforeWork_Run8Trail_JudgesFromTheGathererRole`, "work after the role with no gathering fails" would hold under the old rule, because the Delivering at index 1 satisfies it. So that subtest proves the new strictness. Subtest 1 reproduces Run 8's message prefix.
+
+## Warnings
+
+### repair25R-WR-01: A click that goes through a reveal still costs more native snapshots than in the Run 1 driver. The records claim the opposite and misdescribe when `coveredTarget` runs (P2)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1204`: "So one click now costs fewer reads than in the Run 1 driver (7 in this model). The nested reveal's `coveredTarget` still reads `ancestorBars` without clips, because it holds only the inner scroll's clips; it runs only while a reveal pages."
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1228`: "the fix brings the per-click reads below Run 1's".
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:665`: "fewer reads per click than the Run 1 driver".
+- `src/godot-game/tools/asset-pipeline/scenarios.cjs:1572`, `:1587` and `:1600` (`revealNested` → `coveredTarget` → `geometry.ancestorBars(node)` with no clips); and `:1492`, "One click reads its clipping ancestors once".
+
+**Issue.** The per-click comparison counts only `controlClick`. The CHARACTER-PREVIEW rows, including the row that crossed the cap, and the held-out character rows make most of their clicks through `driver.click(node, {scroll: characterScroll})`: `select` and `transport` at `phase06-inspection.cjs:243-244`, through `option`/`choose` and `click`. Such a click runs `revealNested` before `controlClick`. Each axis loop of `revealNested` reads `clips()`. On the final iteration, where `direction===0`, it then calls `coveredTarget`, which calls `ancestorBars(node)` without clips and so reads `clippingRects(node)` a second time.
+
+So `coveredTarget` runs on every reveal, once per axis, even when nothing pages. It does not run "only while a reveal pages". For a single scroll (`outer` empty, the `characterScroll` case), `shown` is the full `clippingRects(node)`, so "it holds only the inner scroll's clips" does not apply either.
+
+Measured with the real functions on the new test's counting model (two clips, no paging):
+
+| Driver | Reveal + click snapshots | Clip reads |
+| --- | --- | --- |
+| Run 1, 58d9439 (derived from its `reveal` and `clickControl`: 2 × (1 + 1 + 3) + (1 + 3 + 3)) | 17 | 4 |
+| 4e90e7b | 29 (32 with a shown bar) | 7 |
+| 7a9f8f8 | 23 (26 with a shown bar) | 5 |
+
+The fix removes about 21 % of the cost of such a click, not 55 %. It still leaves such a click about 35 % costlier than in the Run 1 driver, under whose cap margin Run 1's 18-row session passed. The records give "below Run 1's" as the basis for expecting the next full 18-row session to fit, and for this click type that is not true. If the next full selected-set run (about 5.5 h) fails F58 again, the cause will already have been in the code.
+
+**Fix.**
+- Remove the remaining duplicate read in `revealNested` by passing the already-read clips to `coveredTarget` → `ancestorBars`:
+  - single scroll: pass `shown`;
+  - nested: keep the unfiltered `clippingRects(node)` read, filter it with `innerClips` for `shown`, and pass the unfiltered array to `ancestorBars`.
+- That brings a reveal-driven click to 2 × (4 + n + b) + (3 + n + b), which is 17 at n = 2, b = 0. That equals Run 1's cost; it is not below it.
+- Then extend the driver test to count one `revealNested` + `controlClick` pair.
+- Correct the three record sentences: "fewer than Run 1" holds only for clicks without a reveal, and `coveredTarget` runs at the end of every reveal axis, not while paging.
+
+### repair25R-WR-02: The F58 cause is called "proven", and the identical-clips premise is stated as fact. The record's own numbers do not support either (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1186` (F58 row, Cause): "Driver traffic, proven from the code and the session record."
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1204`: "No input runs between the three reads of one click, so they return the same clips".
+- `src/godot-game/tools/asset-pipeline/scenarios.cjs:1492-1493` (same premise in the comment).
+
+**Issue.**
+1. **The cause is inferred, not proven.** By the row's own counting model, Run 1 completed 259 clicks × 7 ≈ 1 813 click snapshots under the cap, while Run 8 crossed it after 163 clicks × 11 ≈ 1 793.
+   - The per-`controlClick` read count therefore does not by itself explain the crossing.
+   - Other per-launch traffic must account for the rest: reveal reads (WR-01), `settle` polls every 50 ms (more polls in rows that ran 22–31 % slower), wheel `layout` polls, `scrollRange` reads, tree size, and unsolicited debugger messages counted by `received`.
+   - The Limits paragraph (:1228) correctly says no byte count exists. The F58 row's "proven" contradicts it.
+2. **"No input … so they return the same clips" is an assumption.** The engine keeps processing frames between debugger round trips, so the clip rects of the reads can differ even with no input (for example, while a layout settles).
+   - The fix is sound in practice: the point was always computed from the first read, and clip ancestors rarely move.
+   - What the fix actually changes is that the separate recheck against a fresh read is gone. "Click points are unchanged" holds only when the reads agree.
+
+**Fix.**
+- Reword the Cause cell to "inferred from the code and the session record; no byte count".
+- State the premise as an assumption: "the reads are back to back with no input; the recheck against a fresh read is dropped".
+
+## Info
+
+### repair25R-IN-01: No test covers the session-side `ancestorBars` wiring (P3)
+
+**File:**
+- `src/godot-game/tools/asset-pipeline/scenarios.cjs:1299`: `ancestorBars:(node,clips) => ancestorBars(node,clips)`.
+- `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:3551`.
+
+**Issue.** `ControlClick_OneClick_ReadsItsClipsOnce` runs `controlClick` against a hand-written geometry. If the session lambda reverted to its pre-fix form `node => ancestorBars(node)`, the session would read the clips twice per click again, and every test would still pass. The session-side half of F58's fix rests on review only.
+
+**Fix.** This is optional. Either add a source-level assertion that the session `geometry.ancestorBars` forwards its second argument, or note the untested wiring in the record's Limits.
+
+## Checks actually run (at 7a9f8f8, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 343/343 pass, both new tests included.
+- `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs`: 164/164 pass.
+- `ac08-bindings.cjs --check`: `PASS ac08-bindings 7a9f8f8d5803 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8a7bf…`. The value is unchanged.
+- `current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887f54e…`. The value is unchanged.
+- `asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- `scratchpad/r25/count.cjs`: the reveal + click snapshot counts in WR-01, at 7a9f8f8 and 4e90e7b. The Run 1 figure is derived by hand from 58d9439's closure-internal `reveal` and `clickControl`, which cannot be loaded outside a session.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build and no Tier 1 run. No C# changed.
+- The snapshot counts come from a counting model, not from bytes. Per-snapshot size depends on the live scene tree, so neither the 256 MiB margin nor whether the next full session fits can be judged window-free.
+- I did not re-run `check.cjs --group phase07.headless`. The executor's 15/15 pass does not show which survivor built the opening wall, as the record says.
+- The catalog gives the `phase06.inspection` rows no `inputs`, so a change to the shared `scenarios.cjs` does not select them. The record discloses this, and it predates this round. The full selected-set run still runs them.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T12:00:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 25 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 2, info 1, total 3, necessity 0, matching its `repair25R-WR-01`, `repair25R-WR-02` and `repair25R-IN-01` headings. The body above is verbatim.
+- Reviewed revision 7a9f8f8d580366dca333a4bf4fe649178b039d23, base 4e90e7b12ee22358c87c1cb2b36acef9b9c56294, 5 files.
+- The findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 15. A fresh round (repair-26) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair25R-WR-01 | P2 | Fixed | src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | f826422, 91569c0 | `revealNested` reads `clippingRects(node)` once per reveal step and hands the unfiltered read to `coveredTarget`, so its `ancestorBars(node, all)` no longer reads the clips again. `ControlClick_OneClick_ReadsItsClipsOnce` subtest 4 ("a reveal and its click cost 17 snapshots") fails with 7a9f8f8's driver (4 clip reads after the reveal). The round-14 F58 sentences are corrected in place. Parity with Run 1 held only without a shown bar; that remainder was raised as repair26R-WR-01 and fixed in repair round 16 | repair-26 |
+| repair25R-WR-02 | P3 | Fixed | src/godot-game/tools/asset-pipeline/scenarios.cjs, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | f826422, 91569c0 | none (comment and records). The F58 cause reads "inferred … no byte count"; the records state that the read count alone does not explain the crossing (Run 1 about 1 813 click snapshots under the cap, Run 8 about 1 793); the identical-clips premise is an assumption in the records and the `controlClick` comment, and the separate recheck against a fresh read is dropped | repair-26 |
+| repair25R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | f826422 | `SessionGeometry_AncestorBars_ForwardsTheClips` evaluates the session `geometry` literal's `ancestorBars` entry around a spy and asserts the click's clips reach it; it fails with the pre-F58 entry `node => ancestorBars(node)`. Repair-26 raised repair26R-IN-01 for the session function's own body, fixed in repair round 16 | repair-26 |
+
+### Repair round 26 request
+
+- Previous revision: 7a9f8f8d580366dca333a4bf4fe649178b039d23 (repair-25). Scope: 4 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md), with repair-25 R.md as required reading.
+- Fix: f826422; record 91569c0 (repair round 15).
+- Checks at f826422 (07-RENDERED-EVIDENCE "Repair round 15"): `node --test` phase07-drivers 345/345, phase06-drivers 164/164, the round-14 tool set 69/69 (all asset-pipeline, lan-checks and game-tests files 87/87); `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged at f826422 (`repositorySha256=4fb2e769f3f8…`, `sourceInputsSha256 eb90a4c85887…`, `modules=423 valid=180`), so no rebind. `phase07.headless` was not rerun: C: was below its free-space minimum, and the change touches only the hub reveal path. No C# changed, so the strict build, Tier 1 and the verification cases were not rerun; no game window.
+- Findings under adjudication (lane R): repair25R-WR-01, repair25R-WR-02, repair25R-IN-01. The request file's `adjudicate` list is empty; the reviewer adjudicated them from the required reading of repair-25 R.md and the records.
+- Request file: .local/temp/phase07-review/repair-26/request.json (ignored), revision 91569c002ebe3b16c49a93e81101b31de7205374, depth deep.
+
+## 07-31 repair round 26 review
+
+**Status: reviewed (2026-12-05), `issues_found`; both findings are fixed and were accepted in repair-27 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-25 fixes as `git diff 7a9f8f8 91569c0` over 4 paths at deep depth. It resolved all three (the reveal reads its clips once per step, the wiring test fails on the defect it guards, repair25R-WR-02 is fixed), and raised one warning (repair26R-WR-01, P2) and one info (repair26R-IN-01, P3), disposed below.
+
+### Repair round 26, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-26/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-26
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T18:00:00Z
+depth: deep
+revision: 91569c002ebe3b16c49a93e81101b31de7205374
+base_revision: 7a9f8f8d580366dca333a4bf4fe649178b039d23
+files_reviewed: 4
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 1
+  info: 1
+  total: 2
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 26, lane R: review of repair round 15 (repair25R-WR-01, WR-02, IN-01)
+
+**Scope.** This review covers `git diff 7a9f8f8 91569c0` over the four lane-R paths: commit f826422 (the driver change and two driver tests) and 91569c0 (records). I traced:
+- `revealNested`, its `clips` and `page` closures, `coveredTarget`, `uncoveredClips`, `innerClips`, `controlClick`, `requireUnclipped` and `revealGeometry` in `scenarios.cjs`;
+- the session's `geometry` literal (:1298), `ancestorBars` (:1306) and `clippingRects` (:1319);
+- the Run 1 driver's `clickControl`, `clippingRects`, `requireUnclipped` and `reveal` (`git show 58d9439:…/scenarios.cjs`, :1266-1335);
+- the hub callers that reveal: `select`, `option` and `transport` in `phase06-inspection.cjs:242-244`, which click under `characterScroll` (`…/Character/Controls`);
+- the character scroll in `CharacterPreview.cs:188-197` (a 260 × 320 `ScrollContainer`) and `InspectionShell.cs:28` (`Preview/Surface` clips);
+- every test geometry that supplies `ancestorBars` (`phase07-drivers.test.cjs` :2945, :3200, :3579).
+
+No game window was opened and no tracked file was edited. Mutations were applied to an in-memory copy of `scenarios.cjs` placed in `require.cache`. The tree was clean at 91569c0 at the start and at the end.
+
+## What holds
+
+- **The reveal reads its clips once per step.** Each axis iteration reads `bounds`, `controlBounds(inner)` and one `clippingRects(node)`. `coveredTarget` then passes that read to `ancestorBars(node, all)`.
+  - The session's `ancestorBars` uses `clips ?? await clippingRects(node)`, so it does not read the clips again.
+  - In the test's counting model the cost is 2 × (4 + n + b) + (3 + n + b): 17 snapshots and 3 clip reads at n = 2, b = 0. The test asserts exactly that, and my script (`scratchpad/r26/count.cjs`) gives the same.
+- **No stale clip data.**
+  - Within one step, nothing awaits an input between the `clippingRects` read and the `ancestorBars` visibility read.
+  - Between steps, `page` runs after `coveredTarget`, and the next iteration reads everything fresh. A nested `page` calls `revealNested` on the bar, which has its own reads. The outer reveal at :1609 reads fresh as well.
+  - A mutation that caches the first read across steps (`stale-clips`) fails 7 tests, among them the Run 4 and Run 6 nested scenes and subtest 4.
+- **Nested reveals still page from the inner scroll's clips.** `shown` is still `innerClips(all, inner)`. A mutation that drops the filter (`no-inner-filter`) fails 3 tests (the Run 6 scene and the reveal-geometry record).
+- **Click points and covered/clipped decisions are unchanged.**
+  - `controlClick` is untouched.
+  - `coveredTarget` gets the same `clips` argument (`shown`) as before.
+  - Its bars come from the same full `clippingRects(node)` that `ancestorBars(node)` used to read itself.
+  - The point is (230,150) at both revisions, with or without a shown bar.
+- **Equivalent mutation, not a gap.** Passing `shown` instead of `all` to the bars (`shown-to-bars`) passes all 345 tests, and that is expected. `uncoveredClips(clips, bars)` keeps only bars whose ancestor is one of `clips`, so an outer scroll's bars cannot change a nested `coveredTarget` decision (except for a target under 2 px wide). No production caller passes a nested `scroll` list any more, because the UIH reach rows use the wheel under D-40, so this has no traffic effect either.
+- **The tests fail on the defects they guard.**
+  - With 7a9f8f8's `scenarios.cjs` (`old`), subtest 4 fails. The same happens when only `coveredTarget`'s `all` argument is dropped (`drop-all-arg`).
+  - I replayed the wiring test's parser on source variants (`scratchpad/r26/wiring.cjs`):
+    - the pre-F58 entry `node => ancestorBars(node)` fails, and so does `(node,clips) => ancestorBars(node)`;
+    - the property shorthand `ancestorBars,` passes, which is correct because it forwards both arguments;
+    - a reformatted `const geometry = {` fails loudly ("no literal"), so the test does not pass vacuously.
+  - The only vacuous pass I found is a later reassignment of `geometry.ancestorBars` outside the literal. That is contrived.
+- **repair25R-WR-02 is fixed.**
+  - The F58 cause cell reads "inferred … no byte count".
+  - The 1 813 against 1 793 comparison is stated and correct (259 × 7, 163 × 11).
+  - The back-to-back premise is an assumption in the record (:1204) and in the `controlClick` comment (:1492-1494). Both say that the separate recheck against a fresh read is dropped.
+
+## Warnings
+
+### repair26R-WR-01: Reveal parity with Run 1 holds only for a scroll with no shown bar. The character scroll that the F58 rows reveal shows its vertical bar, so their reveal + click still costs 20 snapshots against Run 1's 17 (P2)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1252`: "A reveal-driven click now costs what it cost in the Run 1 driver, 2 × (4 + n + b) + (3 + n + b) for n clips and b shown bars, not less."
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1277`: "Click traffic is now at Run 1's level for reveal clicks and below it for plain clicks".
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1204`: "Repair round 15 brings it back to 17."
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:683` (round-15 Limits): "reveal clicks are back at Run 1's cost, not below".
+- Commit subject f826422: "a click through a scroll costs 17 snapshots as in Run 1".
+
+**Issue.**
+1. **The formula does not equal Run 1's cost in general.** Run 1's reveal and click read no bars. By its code (58d9439 :1266-1335) a reveal plus click costs 2 × (3 + n) + (1 + 2 × (1 + n)) = 9 + 4n, whatever b is. The current cost is 11 + 3n + 3b. The two are equal only when n = 2 + 3b, so at n = 2 only when b = 0.
+
+   Measured with the real `revealNested` and `controlClick` (`scratchpad/r26/count.cjs`, single scroll, no paging):
+
+   | n, b | 91569c0 | 7a9f8f8 | Run 1 |
+   | --- | --- | --- | --- |
+   | 2, 0 | 17 | 23 | 17 |
+   | 2, 1 | 20 | 26 | 17 |
+   | 1, 0 | 14 | 18 | 13 |
+   | 1, 1 | 17 | 21 | 13 |
+
+2. **The real F58 rows have b = 1.**
+   - The reveal clicks of CHARACTER-PREVIEW and the held-out rows (`select` and `transport`, `phase06-inspection.cjs:242-244`) target `…/Character/Controls/Slots/<name>/…`.
+   - Their clipping ancestors are `Character/Controls`, a `ScrollContainer` whose `clip_contents` the overflow row checks as true (`phase06-inspection.cjs:461`), and `Preview/Surface` (`InspectionShell.cs:28`). That makes n = 2.
+   - `Controls` is 260 × 320 (`CharacterPreview.cs:188-194`) and its selectors overflow it. Phase 6 R2a-9 needed track pages to reach `left/Select`, and the overflow row pages its `_v_scroll`. So its vertical bar is shown.
+   - `Controls/_v_scroll` is not an ancestor of the target, so `ancestorBars` returns it: b = 1.
+   - Each such click therefore costs 20 snapshots against Run 1's 17, about 18 % more. Before this round it cost 26, and at 4e90e7b 32.
+
+   The record does give "26 against 20 with a shown bar" (:1256), but it never sets 20 against Run 1. Its Limits generalize the no-bar figure into "at Run 1's level for reveal clicks". That is the same kind of overclaim as repair25R-WR-01, now moved from the no-bar model to the real scene. The next full selected-set run (about 5.5 h) is the only proof of the cap, and the records give parity with Run 1 as the reason to expect it to fit.
+
+**Fix.** Do one of the following:
+- **Correct the records.** State the cost for the scene the F58 rows actually reveal (n = 2 with the character scroll's bar shown): 20 against Run 1's 17. Replace "costs what it cost in the Run 1 driver … for n clips and b shown bars" with "equals Run 1's 17 only at n = 2 and b = 0". Change both Limits lines and the 07-RENDERED-EVIDENCE :1204 sentence to match.
+- **Or remove the remaining excess.**
+  - When the horizontal loop breaks at attempt 0, no input has run since its reads. The first vertical iteration can reuse that `target`, `clip`, `{all, shown}` and the bars `coveredTarget` read, under the same back-to-back assumption the record already accepts.
+  - This saves 4 + n + b snapshots per reveal that does not page horizontally: 13 at n = 2, b = 1, which is below Run 1.
+  - Add a counting subtest with `scene(true)` that asserts the shown-bar figure.
+
+## Info
+
+### repair26R-IN-01: The wiring test covers the session lambda but not the session's `ancestorBars` body, which is what actually skips the read (P3)
+
+**File:**
+- `src/godot-game/tools/asset-pipeline/scenarios.cjs:1307`: `const candidates=(clips ?? await clippingRects(node))`.
+- `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:3625-3660`.
+
+**Issue.** `SessionGeometry_AncestorBars_ForwardsTheClips` proves that the geometry entry passes the clips on. Whether the session's `ancestorBars` then uses them is still untested.
+- A mutation that makes that body ignore its argument (`candidates=(await clippingRects(node))`, `inner-ignores-clips`) passes all 345 tests.
+- In the live session that mutation would restore one extra clip read per click and per reveal axis: 23 snapshots per reveal + click at n = 2, b = 0.
+- Every hand-written test geometry has its own `ancestorBars`, and :2945 and :3200 ignore the second argument. So no test runs the session's function.
+
+The record's Limits says "the session itself is not run window-free". The SUMMARY's "asserts the clips reach it" is accurate, so this is a residual coverage gap and not an overclaim.
+
+**Fix.** This is optional. Extend the source-level test to the `async function ancestorBars(node,clips)` body: assert that its candidate list is built from `clips ??`. Alternatively, extract the candidate computation as a pure exported function, test that, and note the remaining gap in Limits.
+
+## Checks actually run (at 91569c0, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 345/345 pass.
+- `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs`: 164/164 pass.
+- `ac08-bindings.cjs --check`: `PASS ac08-bindings 91569c002ebe rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8a7bf…` (unchanged).
+- `current-replay.cjs --check`: `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887f54e…` (unchanged).
+- `asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- Mutation runs (`scratchpad/r26/mutate.cjs`, in-memory `require.cache` substitution; the tracked file was not touched):
+
+  | Mutation | Result |
+  | --- | --- |
+  | `none` | 345/345 pass |
+  | `old` (7a9f8f8) | 2 fail (subtest 4 and its parent) |
+  | `drop-all-arg` | 2 fail |
+  | `stale-clips` | 7 fail |
+  | `no-inner-filter` | 3 fail |
+  | `shown-to-bars` | 0 fail (equivalent, see above) |
+  | `inner-ignores-clips` | 0 fail (IN-01) |
+
+- `scratchpad/r26/count.cjs`: the snapshot table in WR-01, at 91569c0 and 7a9f8f8. The Run 1 column is derived by hand from 58d9439's closure-internal code, which cannot be loaded outside a session.
+- `scratchpad/r26/wiring.cjs`: the wiring test's parser replayed on the source variants listed above.
+
+The scratchpad is `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r26\`.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build and no Tier 1 run. No C# changed.
+- I did not re-run the acceptance-criteria command, so "the same 29 rows as round 14" is the executor's.
+- b = 1 for the character Select clicks is inferred from the scene code, the overflow row and Phase 6 R2a-9; no window-free read of the live bar exists.
+- The snapshot counts are a counting model, not bytes, so whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T18:00:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 26 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 1, total 2, necessity 0, matching its `repair26R-WR-01` and `repair26R-IN-01` headings. The body above is verbatim.
+- Reviewed revision 91569c002ebe3b16c49a93e81101b31de7205374, base 7a9f8f8d580366dca333a4bf4fe649178b039d23, 4 files.
+- Adjudication copied into the repair round 25 table: repair25R-WR-01, repair25R-WR-02 and repair25R-IN-01 read "Accepted in round" repair-26.
+- Both findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 16. A fresh round (repair-27) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair26R-WR-01 | P2 | Fixed | src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | 3f559eb, 7dc8979 | A horizontal reveal step that pages nothing hands its reads (target, scroll, clips and the ancestor bars, read at most once and only when `coveredTarget` needs them) to the first vertical step; after any page every step reads afresh. Two counting subtests in `ControlClick_OneClick_ReadsItsClipsOnce` ("a reveal that pages nothing and its click cost 11 snapshots, Run 1 17"; "with the scroll bar shown a reveal and its click cost 13 snapshots, Run 1 17") fail with 91569c0's driver; a third ("after a horizontal page the vertical step reads afresh") asserts the clip reads `[row, _h_scroll, row, row]`. The round-14 and round-15 "at Run 1's level" sentences are corrected in place, and the f826422 subject's overstatement is recorded. Follow-ups repair27R-WR-01, IN-01 and IN-03 were fixed in repair round 17 | repair-27 |
+| repair26R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 3f559eb | `SessionAncestorBars_GivenClips_DoesNotReadThemAgain` cuts the session's `async function ancestorBars(node,clips)` out of `scenarios.cjs`, runs it with spies and asserts that given clips are not read again; it fails when the session body ignores its clips | repair-27 |
+
+### Repair round 27 request
+
+- Previous revision: 91569c002ebe3b16c49a93e81101b31de7205374 (repair-26). Scope: 4 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md), with repair-25 and repair-26 R.md as required reading.
+- Fix: 3f559eb; record 7dc8979 (repair round 16).
+- Checks at 3f559eb (07-RENDERED-EVIDENCE "Repair round 16"): `node --test` phase07-drivers 350/350, phase06-drivers 164/164, the round-14 tool set 69/69 (all asset-pipeline, lan-checks and game-tests files 87/87); `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged at 3f559eb (`repositorySha256=4fb2e769f3f8…`, `sourceInputsSha256 eb90a4c85887…`, `modules=423 valid=180`), so no rebind. Mutation runs as tabled in the record. No rendered, headless or LAN run: C: was below its free-space minimum. No C# changed, so the strict build, Tier 1 and the verification cases were not rerun; no game window.
+- Findings under adjudication (lane R): repair26R-WR-01, repair26R-IN-01 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-27/request.json (ignored), revision 7dc897923afda2e03b9f7ad7fb65cc291afffd24, depth deep.
+
+## 07-31 repair round 27 review
+
+**Status: reviewed (2026-12-05), `issues_found`; all four findings are fixed and were accepted in repair-28 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-26 fixes as `git diff 91569c0 7dc8979` over 4 paths at deep depth. It resolved both (the counting claims hold for a reveal that pages nothing, repair26R-IN-01 is fixed), and raised one warning (repair27R-WR-01, P2) and three info items (repair27R-IN-01 to IN-03, P3), disposed below.
+
+### Repair round 27, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-27/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-27
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T21:00:00Z
+depth: deep
+revision: 7dc897923afda2e03b9f7ad7fb65cc291afffd24
+base_revision: 91569c002ebe3b16c49a93e81101b31de7205374
+files_reviewed: 4
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 1
+  info: 3
+  total: 4
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 27, lane R: review of repair round 16 (repair26R-WR-01, IN-01)
+
+**Scope.** This review covers `git diff 91569c0 7dc8979` over the four lane-R paths: commit 3f559eb (the driver change and its tests) and 7dc8979 (records). I traced:
+- `revealNested`, its new `read` closure, the `unpaged` hand-off and the per-step `bars` cache;
+- `coveredTarget`, which is now synchronous, and its two callers;
+- `controlClick`, `requireUnclipped`, `uncoveredClips` and `innerClips`;
+- the session's `geometry` literal, `ancestorBars(node,clips)` and `clippingRects` (`scenarios.cjs:1297-1330`);
+- the Run 1 driver's `clickControl`, `requireUnclipped` and `reveal` (`git show 58d9439:…/scenarios.cjs`, :1266-1336);
+- the hub reveal callers `select` and `transport` under `characterScroll` (`phase06-inspection.cjs:107, 242-244, 460-462`);
+- Phase 6 R2a-9 (`06-RENDERED-EVIDENCE.md:308`).
+
+No game window was opened, and no tracked file was edited. Mutations were applied to an in-memory copy of `scenarios.cjs`, put in `require.cache`. `fs.readFileSync` was patched for the source-reading test. The tree was clean at 7dc8979 at the start and at the end.
+
+## What holds
+
+- **The hand-off is sound in every case I could construct.**
+  - The horizontal loop leaves only through `break` on `direction===0` or by throwing at attempt 20. So `unpaged` is set only when attempt 0 paged nothing, and then no `act` ran since that step's reads.
+  - The horizontal step reads exactly what a fresh vertical step reads: the same `edgeBand(controlBounds(node), edge, across)`, `controlBounds(inner)`, `clippingRects(node)` and `innerClips` filter. So the vertical step lacks no data.
+  - When `unpaged` is set, `step.bars()` has always been awaited, because `direction===0` short-circuits into `coveredTarget`. The vertical step's `bars()` is therefore the cached read, as the comment says.
+  - A nested `page` recurses into a separate `revealNested` call with its own `unpaged`. The outer reveal after the inner one (:1617) reads afresh. `budget()` is not an input.
+- **Click points and covered/clipped decisions are unchanged whenever the reused reads agree with fresh ones.**
+  - `coveredTarget(target,shown,across,bars)` gets the same `shown`, and its bars come from the same unfiltered `all` as at 91569c0.
+  - A geometry without `ancestorBars` gives `[]`, and `!bars.length` returns false, as the old early return did.
+  - `controlClick` is untouched. The point is (230,150) in every counting case.
+  - `coveredTarget` is not exported and has no other callers.
+- **The counting claims are right for a reveal that pages nothing.** `scratchpad/r26/count.cjs`, run against 7dc8979 with the real `revealNested` and `controlClick`, gives these results; each has 2 clip reads and point (230,150):
+
+  | n, b | 7dc8979 |
+  | --- | --- |
+  | 2, 0 | 11 |
+  | 2, 1 | 13 |
+  | 1, 0 | 9 |
+  | 1, 1 | 11 |
+
+  This matches the record's table (:1293-1299), with Run 1 at 9 + 4n.
+- **The claim also holds for vertically paging reveals, which the F58 rows mostly are** (`scratchpad/r27/paging.cjs`). I used two clips, b = 1, `scrollRange` as one snapshot, and Run 1 derived from 58d9439:
+
+  | Vertical pages k | 0 | 1 | 2 | 3 |
+  | --- | --- | --- | --- | --- |
+  | 7dc8979 | 13 | 25 | 35 | 45 |
+  | Run 1 | 17 | 27 | 37 | 47 |
+
+  So "below Run 1" survives vertical paging. A reveal that pages horizontally (31/42/53 against 27/37/47) stays above Run 1. The records do not claim otherwise ("costs what it cost at 91569c0"), and no F58 row pages horizontally.
+- **repair26R-IN-01 is fixed.** `SessionAncestorBars_GivenClips_DoesNotReadThemAgain` cuts the real `async function ancestorBars(node,clips)` out of the source and runs it with spies.
+  - Two mutations each fail the new subtest and its parent: `inner-ignores-clips` (`candidates=(await clippingRects(node))`) and `inner-reads-and-uses-clips` (an unconditional `clippingRects` read whose result is unused when clips are given).
+  - The test cannot pass vacuously:
+    - a missing or duplicated header fails its `assert.notEqual` or `assert.equal`;
+    - a new free variable in the body raises a ReferenceError;
+    - the snapshot assertion proves that the candidates come from the given clips.
+- **The new counting subtests fail on the defects they guard.**
+  - 91569c0's `scenarios.cjs` (`prev`) fails both counting subtests and their parent.
+  - A per-call bars read (`bars-uncached`) fails the same three.
+  - Reuse after any break (`always-reuse`) and setting `unpaged` before the covered check and the page (`set-before-cover`) both fail the freshness subtest.
+  - The subtests are not vacuous. `act` throws, so the counting subtests prove that no page ran. `scene(true)` returns a real shown bar (b = 1) that does not cover the row.
+- **The round-14 and round-15 corrections are accurate.**
+  - At :1204, :1228, :1252 and :1277, and in SUMMARY :683, the f826422 figures (17 without a bar, 20 with one, against 17) are correct.
+  - The "n = 2 + 3b" equality condition is correct.
+  - Run 1's "with or without a shown bar" is correct, because 58d9439 reads no bars.
+  - Every new correction is marked "corrected in repair round 16", and the f826422 commit subject is corrected in the record rather than rewritten.
+
+## Warnings
+
+### repair27R-WR-01: The hand-off's reset after the first vertical step is untested. Dropping `unpaged=null` passes all 350 tests, yet it turns every reveal that pages only vertically, the F58 character-selector path, into 20 track clicks and `INSPECTION_SCROLL_REQUIRED` (P2)
+
+**File:**
+- `src/godot-game/tools/asset-pipeline/scenarios.cjs:1610-1611`: `const step=unpaged ?? await read(), …; unpaged=null;`
+- `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:3629-3648`: the only freshness subtest, which pages horizontally.
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1289` and `:1312`.
+
+**Issue.**
+1. **The new state has an unguarded exit.** `unpaged` is consumed by the first vertical iteration. If the reset at :1611 is lost or moved (for example, folded into the `??` expression, or into the `direction===0` branch), every later vertical iteration reuses the pre-page read. The target then still looks below the view, so the reveal pages again for each of its 20 attempts and throws.
+2. **I confirmed this with the real driver** (`scratchpad/r27/probe.cjs`). The scene is a row 300 px below the view, no horizontal page needed, and an `act` that scrolls it into view:
+   - at 7dc8979: 1 page, point (230,240);
+   - with the reset removed (`keep-unpaged`): 20 pages, then `INSPECTION_SCROLL_REQUIRED /root/Hub/Outer/Inner/Row clipHeight=300 centerFromClipTop=440down,440down,…`.
+3. **No test catches it.** `keep-unpaged` passes 350/350 (`scratchpad/r27/mutate.cjs`).
+   - Every existing test that pages vertically (the Run 4, Run 5 and Run 6 scenes) pages horizontally first, so `unpaged` is never set there.
+   - The new freshness subtest also pages horizontally.
+4. **This is the production path this round optimizes.** The F58 rows' `select` and `transport` reveal under `Character/Controls`, which only pages vertically. Phase 6 R2a-9 reached `Ammunition` and `BowSubject` by vertical track pages.
+5. **The record overstates the coverage.**
+   - It says "After any page every step reads afresh" (:1289).
+   - It lists "the vertical step reuses the horizontal reads after a page too → 2 fail" (:1312) as if freshness were covered.
+   - Only freshness after a horizontal page is proven.
+
+**Fix.**
+- Add a subtest next to "after a horizontal page the vertical step reads afresh". Put the row below the scroll (for example `rect(130, 430, 200, 40)`), and have `act` move it into view after one `_v_scroll` click. Assert:
+  - one page;
+  - clip reads `[row, '/root/Hub/Outer/_v_scroll', row]`, where the first read is shared by both axes and the last is the fresh read after the page;
+  - the click point.
+- Add `keep-unpaged` to the record's mutation table, and scope the freshness sentence to what the tests prove until then.
+
+## Info
+
+### repair27R-IN-01: The corrected sentences give the no-page figure as the F58 rows' cost without saying "pages nothing" (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1204`: "Repair round 16 brings it to 11 without a shown bar and 13 with one".
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1228`, the same sentence.
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1297`: the "2, 1 (the F58 rows) | … | 13" row.
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:694`: "one shown bar (the F58 rows) … now 13".
+
+**Issue.**
+- The F58 rows' Select reveals usually page vertically (R2a-9), so 13 is their floor and not their cost. That is 25, 35 or 45 at 1, 2 or 3 pages (`paging.cjs`).
+- "Below Run 1" still holds there: Run 1 costs 27, 37 and 47. So this is imprecise wording, not a false conclusion.
+- The Limits at :1331 and the commit subject do say "pages nothing". The four places above do not.
+
+**Fix.**
+- Add "for a reveal that pages nothing" to the four places.
+- Optionally add the vertical-paging comparison (for the character scroll, whose bar has two clips and no other shown bar: 11k + 15 against 12k + 17 for k pages, by hand from the session costs; the model scene in `paging.cjs`, whose bar has one clip, gives 10k + 15 against 10k + 17), and the fact that a horizontally paging reveal stays above Run 1.
+
+### repair27R-IN-02: The record says `ControlClick_OneClick_ReadsItsClipsOnce` "now has five subtests"; it has six (P3)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1305`.
+
+**Issue.** Three click subtests were kept. The round-15 reveal subtest was replaced by three new ones (two counting subtests and one freshness subtest). That makes six, and `node --test --test-name-pattern=ControlClick_OneClick_ReadsItsClipsOnce` lists six. The 345 to 350 total is consistent with six (−1 + 3, plus the new test and its 2 subtests).
+
+**Fix.** Change "five" to "six".
+
+### repair27R-IN-03: The per-step bars cache is not pinned. Hoisting `let bars` out of `read` passes all 350 tests (P3)
+
+**File:** `src/godot-game/tools/asset-pipeline/scenarios.cjs:1574-1578`.
+
+**Issue.** The comment says that the bars are "read on demand, at most once, from the step's unfiltered clips". The mutation `hoist-bars` moves `let bars;` from inside `read` to the enclosing function. With it, every step after a page would judge `coveredTarget` against the bars read before the page, and it passes 350/350.
+- No test changes ancestor-bar geometry or visibility across a page. The Run 5 library bars are fixed.
+- Today the structure keeps the cache per step, so this is a guard gap, not a defect.
+
+**Fix.** This is optional. In the new vertical-page subtest from WR-01, count `ancestorBars` calls: 1 before the page and 1 after. Alternatively, let the scene's bar appear or move after the page and assert that the post-page decision uses it.
+
+## Checks actually run (at 7dc8979, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 350/350 pass.
+- `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs`: 164/164 pass.
+- Mutation runs (`scratchpad/r27/mutate.cjs`). They use in-memory `require.cache` substitution, plus an `fs.readFileSync` patch for the source-reading test. The tracked file was not touched.
+
+  | Mutation | Result |
+  | --- | --- |
+  | `none` | 350/350 pass |
+  | `prev` (91569c0) | 3 fail (both counting subtests, parent) |
+  | `bars-uncached` | 3 fail (same) |
+  | `always-reuse` | 2 fail (freshness subtest, parent) |
+  | `set-before-cover` | 2 fail (same) |
+  | `inner-ignores-clips` | 2 fail (session subtest, parent) |
+  | `inner-reads-and-uses-clips` | 2 fail (same) |
+  | `reuse-stale-shown` (reuse at every vertical step) | 5 fail (Run 4 and Run 5 scenes) |
+  | `clips-filter-dropped` | 3 fail (Run 6 scene, reveal geometry) |
+  | `keep-unpaged` | 0 fail (WR-01) |
+  | `hoist-bars` | 0 fail (IN-03) |
+  | `bars-from-shown` | 0 fail (equivalent, as found in repair-26) |
+
+- Snapshot and behaviour scripts:
+  - `scratchpad/r26/count.cjs` gives the no-page table above.
+  - `scratchpad/r27/paging.cjs` gives the paging tables; the Run 1 column is derived by hand from 58d9439's closure code.
+  - `scratchpad/r27/probe.cjs` gives the vertical-only reveal at 7dc8979 and with `keep-unpaged`.
+
+The scratchpad is `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r27\`.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build, no Tier 1 run and no `--check` binding run. No C# changed.
+- I did not re-run the acceptance-criteria command, `edge-check.cjs` or the round-14 tool set, so those figures are the executor's.
+- All snapshot counts come from the counting model, not bytes. b = 1 and "the F58 rows page only vertically" are inferred from the scene code, the overflow row and R2a-9. Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
+- The reuse rests on the stated back-to-back assumption. `Character/Controls` has `FollowFocus = true` (`CharacterPreview.cs:188-193`). A deferred follow-focus scroll from the previous click, still settling when the reveal starts, is the kind of motion that assumption excludes. Before this round the vertical step's fresh read could still observe it; it no longer can.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T21:00:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 27 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 3, total 4, necessity 0, matching its `repair27R-WR-01`, `repair27R-IN-01`, `repair27R-IN-02` and `repair27R-IN-03` headings. The body above is verbatim.
+- Reviewed revision 7dc897923afda2e03b9f7ad7fb65cc291afffd24, base 91569c002ebe3b16c49a93e81101b31de7205374, 4 files.
+- Adjudication copied into the repair round 26 table: repair26R-WR-01 and repair26R-IN-01 read "Accepted in round" repair-27.
+- The findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 17. A fresh round (repair-28) adjudicated them; the executor wrote no acceptance of its own. The new tests pass at 3f559eb's driver, so no driver code changed.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair27R-WR-01 | P2 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | dcd0aa9 | Subtest "a reveal that pages only vertically reads afresh after its page" in `ControlClick_OneClick_ReadsItsClipsOnce`: the row at `rect(130, 430, 200, 40)` is paged into view by one `_v_scroll` track click at (496,382); asserts the clip reads `[row, _v_scroll, row, row]` and the click point (230,150). With the `unpaged=null` reset removed (`keep-unpaged`) 3 tests fail | repair-28 |
+| repair27R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | f01a678 | none (records only). 13 snapshots is the F58 rows' minimum, when nothing pages; the vertical paging figures are added and each corrected sentence is marked "corrected in repair round 17". The two-clip figures were corrected again in repair round 18 (repair28R-IN-03) | repair-28 |
+| repair27R-IN-02 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | f01a678 | none (records only). The round-16 subtest count reads six, not five; with round 17's two it is eight | repair-28 |
+| repair27R-IN-03 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | dcd0aa9 | Subtest "each reveal step reads its own bars: one before the page and one after" asserts the `ancestorBars` reads `[row, _v_scroll, row, row]`; with `let bars` hoisted out of `read` (`hoist-bars`) the reads are `[row, _v_scroll, row]` and 2 tests fail | repair-28 |
+
+### Repair round 28 request
+
+- Previous revision: 7dc897923afda2e03b9f7ad7fb65cc291afffd24 (repair-27). Scope: 4 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md), with repair-25 to repair-27 R.md as required reading.
+- Test: dcd0aa9; record f01a678 (repair round 17). `scenarios.cjs` unchanged.
+- Checks at dcd0aa9 (07-RENDERED-EVIDENCE "Repair round 17"): `node --test` phase07-drivers 352/352, phase06-drivers 164/164, the round-14 tool set 69/69 (all asset-pipeline, lan-checks and game-tests files 87/87); `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged at dcd0aa9 (`repositorySha256=4fb2e769f3f8…`, `sourceInputsSha256 eb90a4c85887…`, `modules=423 valid=180`), so no rebind. Twelve mutation runs as tabled in the record. No rendered, headless or LAN run: C: was below its free-space minimum. No C# changed, so the strict build, Tier 1 and the verification cases were not rerun; no game window.
+- Findings under adjudication (lane R): repair27R-WR-01, repair27R-IN-01, repair27R-IN-02, repair27R-IN-03 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-28/request.json (ignored), revision f01a6782cae678e12ceb0d39122bce625d9fa01f, depth deep.
+
+## 07-31 repair round 28 review
+
+**Status: reviewed (2026-12-05), `issues_found`; all three findings are fixed and were accepted in repair-29 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-27 fixes as `git diff 7dc8979 f01a678` over 4 paths at deep depth. It resolved all four (repair27R-WR-01 and IN-03 fixed with non-vacuous subtests, the figures and subtest counts right, the mutation table reproduced), and raised three info items (repair28R-IN-01 to IN-03, P3), disposed below.
+
+### Repair round 28, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-28/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-28
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T00:25:06Z
+depth: deep
+revision: f01a6782cae678e12ceb0d39122bce625d9fa01f
+base_revision: 7dc897923afda2e03b9f7ad7fb65cc291afffd24
+files_reviewed: 4
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 3
+  total: 3
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 28, lane R: review of repair round 17 (repair27R-WR-01, IN-01, IN-02, IN-03)
+
+**Scope.** This review covers `git diff 7dc8979 f01a678` over the four lane-R paths: dcd0aa9 (two subtests) and f01a678 (records). `scenarios.cjs` is byte-identical at 3f559eb, 7dc8979 and f01a678, so no driver code changed. I traced:
+- the two new subtests and their `belowRow` scene against `revealNested` (`scenarios.cjs:1563-1625`), `controlClick` (:1482-1508) and the per-step `read` closure (:1574-1579);
+- Run 1's `clickControl`, `requireUnclipped` and `reveal` (`git show 58d9439:…/scenarios.cjs`, :1266-1339), to check the executor's correction of the horizontal-paging cost;
+- which hub-session rows reveal through a scroll (`phase06-inspection.cjs:127-244, 458-505`), and the Phase 6 record of the UI-COLLECTIONS.overflow reveal (`06-RENDERED-EVIDENCE.md:423`, cause E, f403644);
+- the Run 8 F58 row (`07-RENDERED-EVIDENCE.md:1186`) and the definition of "the F58 rows" (:1292).
+
+No game window was opened, and no tracked file was edited. Mutations were applied to in-memory copies of `scenarios.cjs`, put in `require.cache`, with `fs.readFileSync` patched for the source-reading test. The tree was clean at f01a678 at the start and at the end.
+
+## What holds
+
+- **repair27R-WR-01 is fixed.** The subtest "a reveal that pages only vertically reads afresh after its page" fails on the defect it guards, and it is not vacuous.
+  - `keep-unpaged` (the reset at :1611 removed) fails both new subtests and their parent (3). The `act` assertion `pages.length === 1` throws at the second page. Without it, the reveal would page 20 times and throw.
+  - A new variant, `reset-in-return` (the reset moved into the `direction===0` branch, one of the shapes repair-27 named), also fails 3.
+  - The subtest pins both halves of the hand-off:
+    - `seen` = `[row, _v_scroll, row, row]` proves that the first vertical step reused the horizontal read. `no-reuse` gives an extra `row` read and fails 4 (both counting subtests, this one, and the parent).
+    - The read after the page proves that the next step reads afresh.
+  - I traced the assertions by hand and they hold: the page is at (496,382), because the bar is at 100 + 300 − 18 and x is 492 + 8/2. The click point is (230,150).
+- **repair27R-IN-03 is fixed.** The subtest "each reveal step reads its own bars" fails 2 under `hoist-bars`. The actual reads are `[row, _v_scroll, row]`, as the SUMMARY says. A variant that hoists `bars` but clears it before each horizontal page (`hoist-bars-reset-on-hpage`) fails the same 2.
+  - The subtest detects a hoist only by the number of calls: the scene shows no bar, so the stale and fresh bars are both `[]`. That is enough for this mutation.
+- **The figures repair-28 asked about are accurate.** `r28/paging.cjs`, run against the f01a678 driver, gives:
+
+  | Vertical pages k | 0 | 1 | 2 | 3 |
+  | --- | --- | --- | --- | --- |
+  | f01a678, one-clip bar | 13 | 25 | 35 | 45 |
+  | Run 1 (10k + 17), one-clip bar | 17 | 27 | 37 | 47 |
+  | f01a678, two-clip bar (`paging2.cjs`) | 13 | 26 | 37 | 48 |
+  | Run 1 (12k + 17), two-clip bar | 17 | 29 | 41 | 53 |
+
+  This matches the round-17 table (:1355-1358), the 11k + 15 against 12k + 17 sentence (:1360) and SUMMARY :710.
+- **The executor's correction of the horizontal-paging cost is right.** My own repair-27 R.md was wrong here.
+  - In 58d9439, `clickControl` takes `clips = firstRow || across ? [] : await clippingRects(node)` (:1275). A horizontal track click therefore costs only its bounds and the `requireUnclipped` read: 1 + (1 + n_bar) = 3.
+  - Run 1's horizontal reveal plus click is then (k + 2)(3 + n) + 3k + 7 = 8k + 17. That is 25, 33 and 41 snapshots, not 27, 37 and 47.
+  - The current driver costs 11k + 20: 31, 42 and 53, the same as 91569c0 (`paging.cjs` against 91569c0's copy). So the round-16 sentence "a reveal that pages horizontally costs what it cost at 91569c0" (:1301, :1333) is true.
+  - The current driver is above Run 1 by 3k + 3 here: 6, 9 and 12 snapshots. See IN-01 for whether this matters to the cap.
+- **The subtest counts are right.** `node --test --test-name-pattern=ControlClick_OneClick_ReadsItsClipsOnce` lists eight subtests. That is the six from round 16 plus the two new ones, which also explains the total going from 350 to 352. The record's corrections from five to six (:1305) and then to eight are correct.
+- **The mutation table (:1365-1378) reproduces exactly.** Every row gives the recorded count at f01a678: none 352/352, keep-unpaged 3, hoist-bars 2, prev 4, bars-uncached 3, always-reuse 2, set-before-cover 2, inner-ignores-clips 2, inner-reads-and-uses-clips 2, reuse-stale-shown 8, clips-filter-dropped 3, bars-from-shown 0.
+  - A minor wording point: the SUMMARY's "Twelve mutations rerun" (:712) counts the `none` baseline as one of them.
+- **The round-16 corrections are marked as such, and none of them rewrites history.** Each place repair27R-IN-01 named (:1204, :1228, :1277, :1297 and SUMMARY :694) now says "pages nothing" or "minimum", and each is marked "corrected in repair round 17".
+
+## Info
+
+### repair28R-IN-01: The record says no F58 row pages horizontally, but UI-COLLECTIONS.overflow does. That row belongs to the same capped hub session, and its reveal now costs more than in Run 1. The excess is too small to matter for the cap, but the record does not say this (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1360`: "A reveal that pages horizontally stays above Run 1 … No F58 row is known to page horizontally."
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1333`: the round-16 Limits.
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:710-714`: horizontal paging is not mentioned.
+- `src/godot-game/tests/scenarios/phase06-inspection.cjs:500-505`: `scroll-overflowed-inventory`, which runs `driver.click(…/Inventory/Scroll/_v_scroll, {scrollPage: 1, scroll: …/Art/LibraryScroll})`.
+
+**Issue.**
+1. **"The F58 rows" is defined narrowly.** At :1292 it means CHARACTER-PREVIEW and the held-out rows' `select` and `transport`. Under that definition, the sentence at :1360 is true.
+2. **The 256 MiB cap applies to the whole `phase06.inspection` launch, though.** UI-COLLECTIONS.overflow is one of the ten rows F58 blocked in Run 8 (:1186), and the next full run must run it.
+3. **That row pages horizontally.** Phase 6 recorded that its inventory bar "lay right of the library viewport: the reveal now pages a horizontal track first" (`06-RENDERED-EVIDENCE.md:423`, f403644).
+4. **So the session contains at least one reveal that costs more than in Run 1.** From the code, with n clips and b shown bars for the target and b_h for the horizontal bar, the excess for k horizontal pages is k(2 + b_h) + 3b + 2 − n, plus 1 for the final track click's `scrollRange`. That is 3k + 3 in the model (n = 2, b = b_h = 1).
+5. **The excess does not matter for the cap, by count.**
+   - For a library shape such as n = 3, b = 2, b_h = 1 to 2 and k = 1 to 3, the excess is about 9 to 18 snapshots, once per attempt of one row.
+   - Run 1's session made about 1 813 click snapshots, so the excess is under 1 %.
+   - The F58 rows' many `select` and `transport` clicks, which do not page horizontally, each save at least 2 snapshots against Run 1.
+   - The read count alone does not explain the Run 8 crossing (:1186). Whether the session fits is still shown only by the next full run, as the Limits already say.
+6. **What is missing is honesty in the record, not a defect.** A reader of :1360 would conclude that horizontal paging has no bearing on the capped session.
+
+**Fix.**
+- At :1360, after "No F58 row is known to page horizontally", add that UI-COLLECTIONS.overflow, in the same session, does page horizontally (Phase 6 cause E).
+- Give its excess over Run 1 (3k + 3 in the model, about 9 to 18 snapshots once per run with the library's likely shape).
+- Say that this is small against the session's click traffic and against the vertical-reveal savings, and that the next full run remains the proof.
+- Add one clause to the SUMMARY's round-17 Limits.
+
+### repair28R-IN-02: No test checks that bars are read on demand. Reading them eagerly passes all 352 tests, and it puts a vertical reveal with three pages above Run 1 (P3)
+
+**File:**
+- `src/godot-game/tools/asset-pipeline/scenarios.cjs:1571-1579`: the comment says "The ancestor bars are read on demand, at most once".
+- `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:3654-3691`: `belowRow`, which pages once.
+
+**Issue.**
+1. **The mutation passes the whole suite.** `bars-eager` replaces `let bars;` with `let bars=geometry.ancestorBars ? await geometry.ancestorBars(node,all) : [];`, so every reveal step reads its bars even when it pages. It passes 352/352.
+2. **The new subtests cannot see it.** `belowRow` pages once, and the step that pages is the one handed over from the horizontal axis, which had already read its bars to judge `coveredTarget`. The extra read shows only when a step that reads afresh then pages, so at k ≥ 2 vertically or k ≥ 1 horizontally.
+3. **It breaks the property the records now state.** With `bars-eager`, `paging.cjs` gives:
+   - vertical: 25, 37 and 49 against Run 1's 27, 37 and 47 for 1, 2 and 3 pages;
+   - horizontal: 33, 46 and 59 against 31, 42 and 53 at f01a678.
+4. So the "25, 35 or 45" figures that round 17 wrote into four places hold only while no test protects the on-demand read. This is a gap in what the tests guard, not a defect at f01a678, of the same kind as repair27R-IN-03.
+
+**Fix.** Give `belowRow` a two-page variant: the row at `rect(130, 730, 200, 40)`, and an `act` that moves it up 300 px per page. Assert:
+- the bar reads `[row, _v_scroll, _v_scroll, row, row]`, so the fresh step that pages reads no bars;
+- the clip reads `[row, _v_scroll, row, _v_scroll, row, row]`.
+
+`bars-eager` then adds a `row` to the bar reads and fails. Add `bars-eager` to the mutation table.
+
+### repair28R-IN-03: The in-place corrections give the one-clip-bar figures (25, 35, 45) as the F58 rows' cost, but by the record's own clip list the character bar has two clips (26, 37, 48 against 29, 41, 53) (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1204`, `:1228`, `:1333` and `:1358`.
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:694`.
+
+**Issue.**
+1. **Each of these places says** that a vertically paging reveal with the bar shown costs "25, 35 or 45 against Run 1's 27, 37 or 47". Those are the figures from `paging.cjs`, where the scroll's bar sits under one clip.
+2. **The record's own data points to two clips.**
+   - At :1292, the F58 rows' two clips are `Controls` and `Preview/Surface`.
+   - The bar `Character/Controls/_v_scroll` is a child of the same `Controls` ScrollContainer (`CharacterPreview.cs:188-193`, where a ScrollContainer clips by default), so `clippingRects` finds the same two ancestors for it.
+   - That is the two-clip shape: 26, 37 and 48 against 29, 41 and 53. :1360 gives these figures but hedges them as "may have".
+3. **The conclusion is unchanged.** The two-clip shape is further below Run 1, not closer. This is a matter of precision only, and the Limits note that both shapes are covered.
+
+**Fix.** In the four in-place sentences, give the two-clip figures as the likelier shape, or say "25 to 26, 35 to 37 or 45 to 48 against 27 to 29, 37 to 41 or 47 to 53, depending on the bar's clips".
+
+## Checks actually run (at f01a678, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 352/352 pass. `--test-name-pattern=ControlClick_OneClick_ReadsItsClipsOnce` lists 8 subtests.
+- `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs`: 164/164 pass.
+- `cmp` of `scenarios.cjs` at 3f559eb and at 7dc8979 against the working tree: identical.
+- Mutation runs (`r28/mutate.cjs` with `r28/extra.cjs`, in-memory substitution):
+
+  | Mutation | Result |
+  | --- | --- |
+  | `none` | 352/352 |
+  | `keep-unpaged` | 3 fail (both new subtests, parent) |
+  | `reset-in-return` (new) | 3 fail (same) |
+  | `hoist-bars` | 2 fail (bars subtest, parent) |
+  | `hoist-bars-reset-on-hpage` (new) | 2 fail (same) |
+  | `prev` (91569c0) | 4 fail |
+  | `no-reuse` (new) | 4 fail (both counting subtests, the vertical subtest, parent) |
+  | `bars-uncached` | 3 fail |
+  | `always-reuse`, `set-before-cover` | 2 fail each |
+  | `inner-ignores-clips`, `inner-reads-and-uses-clips` | 2 fail each |
+  | `reuse-stale-shown` | 8 fail |
+  | `clips-filter-dropped` | 3 fail |
+  | `bars-from-shown` | 0 fail (equivalent) |
+  | `bars-eager` (new) | 0 fail (IN-02) |
+
+- `r28/paging.cjs` and `r28/paging2.cjs` against f01a678, 91569c0 and `bars-eager` gave the tables above. The Run 1 horizontal figures were derived by hand from 58d9439:1266-1339.
+
+The scratchpad is `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r28\`.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build, no Tier 1 run and no `--check` binding run. No C# and no driver code changed.
+- I did not re-run `edge-check.cjs`, `check.cjs --list` or the round-14 tool set, so those figures are the executor's.
+- All snapshot counts come from the counting model, not bytes.
+- Some inputs are inferences from the code and the Phase 6 record, not measurements:
+  - that UI-COLLECTIONS.overflow pages horizontally, and how many pages it takes;
+  - the n, b and b_h of the library's shape;
+  - the character bar's two clips.
+- Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T00:25:06Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 28 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 3, total 3, necessity 0, matching its `repair28R-IN-01`, `repair28R-IN-02` and `repair28R-IN-03` headings. The body above is verbatim.
+- Reviewed revision f01a6782cae678e12ceb0d39122bce625d9fa01f, base 7dc897923afda2e03b9f7ad7fb65cc291afffd24, 4 files.
+- Adjudication copied into the repair round 27 table: repair27R-WR-01, repair27R-IN-01, repair27R-IN-02 and repair27R-IN-03 read "Accepted in round" repair-28.
+- The findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 18. A fresh round (repair-29) adjudicated them; the executor wrote no acceptance of its own. The new subtest passes at f01a678's driver, so no driver code changed.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair28R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | 57ba5e7 | none (records only). The round-17 paragraph, the round-16 Limits and the SUMMARY's round-17 Limits name UI-COLLECTIONS.overflow, which pages horizontally in the same capped hub session, its excess over Run 1 (3k + 3 in the model; 31, 42, 53 against 25, 33, 41; about 9 to 18 snapshots once per attempt with the library's estimated shape) and why it is immaterial to the cap | repair-29 |
+| repair28R-IN-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 068842c | Subtest "a fresh step that pages reads no bars: two vertical pages": the row starts at `rect(130, 730, 200, 40)`; asserts two track clicks at (496,382), the clip reads `[row, _v_scroll, row, _v_scroll, row, row]`, the bar reads `[row, _v_scroll, _v_scroll, row, row]` and the click point (230,150). With the bars read eagerly in every step (`bars-eager`) 2 tests fail, in memory and written into the tracked driver (restored afterwards) | repair-29 |
+| repair28R-IN-03 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | 57ba5e7 | none (records only). The character bar `Character/Controls/_v_scroll` has the rows' two clips; the in-place sentences give 26, 37 or 48 against Run 1's 29, 41 or 53 for 1, 2 or 3 vertical pages, and the one-clip figures stay only where labeled (rerun with `paging2.cjs` and hand-checked for k = 1) | repair-29 |
+
+### Repair round 29 request
+
+- Previous revision: f01a6782cae678e12ceb0d39122bce625d9fa01f (repair-28). Scope: 4 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md), with repair-25 to repair-28 R.md as required reading.
+- Test: 068842c; record 57ba5e7 (repair round 18). `scenarios.cjs` unchanged.
+- Checks at 068842c (07-RENDERED-EVIDENCE "Repair round 18"): `node --test` phase07-drivers 353/353, phase06-drivers 164/164, the round-14 tool set 69/69 (all asset-pipeline, lan-checks and game-tests files 87/87); `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged at 068842c (`repositorySha256=4fb2e769f3f8…`, `sourceInputsSha256 eb90a4c85887…`, `modules=423 valid=180`), so no rebind. Seventeen mutation runs as tabled in the record. No rendered, headless or LAN run: C: was below its free-space minimum. No C# changed, so the strict build, Tier 1 and the verification cases were not rerun; no game window.
+- Findings under adjudication (lane R): repair28R-IN-01, repair28R-IN-02, repair28R-IN-03 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-29/request.json (ignored), revision 57ba5e72468d8a17cbd34b824dae430f24faf180, depth deep.
+
+## 07-31 repair round 29 review
+
+**Status: reviewed (2026-12-05), `issues_found`; the finding is fixed and was accepted in repair-30 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-28 fixes as `git diff f01a678 57ba5e7` over 4 paths at deep depth. It resolved all three (repair28R-IN-01 to IN-03 fixed, the new subtest not vacuous, the mutation table reproduced row for row), and raised one info (repair29R-IN-01, P3), disposed below.
+
+### Repair round 29, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-29/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-29
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T02:10:00Z
+depth: deep
+revision: 57ba5e72468d8a17cbd34b824dae430f24faf180
+base_revision: f01a6782cae678e12ceb0d39122bce625d9fa01f
+files_reviewed: 4
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 29, lane R: review of repair round 18 (repair28R-IN-01, IN-02, IN-03)
+
+**Scope.** This review covers `git diff f01a678 57ba5e7` over the four lane-R paths: 068842c (one subtest and the reshaped `belowRow`) and 57ba5e7 (records). `git diff --quiet f01a678..57ba5e7 -- scenarios.cjs` exits 0, so the driver is byte-identical and no driver code changed. I traced:
+- the new subtest and the reshaped `belowRow` against `revealNested` (`scenarios.cjs:1563-1625`, the per-step `read` closure at :1571-1579) and `controlClick` (:1482-1508);
+- Run 1's `clickControl`, `clippingRects`, `requireUnclipped` and `reveal` (58d9439, :1266-1339) for the two-clip and horizontal Run 1 figures;
+- `CharacterPreview.cs:188-193` (`Controls` is a `ScrollContainer`) and `InspectionShell.cs:28` (`Preview/Surface` has `ClipContents = true`) for the character bar's two clips;
+- `phase06-inspection.cjs:497-505` (`scroll-overflowed-inventory`), `06-RENDERED-EVIDENCE.md:423` (f403644, "pages a horizontal track first") and `07-RENDERED-EVIDENCE.md:1186` (the seven UI-COLLECTIONS rows among the ten F58 blocked) for the UI-COLLECTIONS.overflow wording;
+- every remaining occurrence of the one-clip figures (25, 35, 45 / 27, 37, 47 / 10k) in both records.
+
+No game window was opened and no tracked file was edited. Mutations ran on in-memory copies of `scenarios.cjs` placed in `require.cache`, with `fs.readFileSync` patched for the source-reading test (scratchpad `r29/`, copied from `r28/`). The tree was clean at 57ba5e7 at the start and at the end.
+
+## What holds
+
+- **repair28R-IN-02 is fixed, and the new subtest is not vacuous.**
+  - `bars-eager` (every reveal step reads its bars) fails exactly the new subtest and its parent (2). The failure is the bar-read assertion: the actual reads gain a `row` between the two `_v_scroll` reads, as the record says.
+  - `hoist-bars`, `hoist-bars-reset-on-hpage`, `keep-unpaged`, `reset-in-return`, `prev`, `no-reuse`, `reuse-target-only` and `reuse-stale-shown` also fail it, so it adds coverage beyond `bars-eager`.
+  - I traced the assertions by hand. The row at y 730 is wholly below both clips (Inner 120-380, Outer 100-400), so the shared step pages without judging `coveredTarget`. The fresh step at y 430 is also wholly below, so it pages without reading bars. At y 130 the last step judges `coveredTarget` and reads them. Both track clicks are at (496,382), because the bar does not move. The clip reads `[row, bar, row, bar, row, row]` and the bar reads `[row, bar, bar, row, row]` follow.
+- **The reshaped `belowRow` does not weaken the earlier subtests.**
+  - With the defaults (430, 1), the `act` guard `pages.length <= 1` is equivalent to the old `pages.length === 1`, because `act` runs only after a push.
+  - The relative move `origin[1] - 300` takes 430 to 130, the old absolute target.
+  - Both earlier vertical subtests still fail under `keep-unpaged`, `reset-in-return`, `prev`, `no-reuse` and `reuse-target-only`, and the bars subtest still fails under both hoist variants.
+- **The mutation table (`07-RENDERED-EVIDENCE.md` round 18) reproduces row for row at 57ba5e7.** The results are: none 353/353, bars-eager 2, keep-unpaged 4, reset-in-return 4, hoist-bars 3, hoist-bars-reset-on-hpage 3, prev 5, no-reuse 5, reuse-target-only 5, bars-uncached 3, always-reuse 2, set-before-cover 2, inner-ignores-clips 2, inner-reads-and-uses-clips 2, reuse-stale-shown 9, clips-filter-dropped 3 and bars-from-shown 0. The table has seventeen rows, `none` included, as the SUMMARY says.
+- **repair28R-IN-03 is fixed, and the two-clip figures are right.**
+  - `paging2.cjs` at 57ba5e7 gives 13, 26, 37 and 48 against Run 1's 17, 29, 41 and 53. `paging.cjs` gives the one-clip 13, 25, 35 and 45 against 17, 27, 37 and 47.
+  - The hand check of k = 1 holds: 7 + (1 + 1 + 3 + 1) + 7 + (1 + 3 + 2) = 26 at 068842c, and 3 × 5 + (1 + 2 × 3) + 7 = 29 for Run 1 (58d9439 `clickControl`: bounds, `clippingRects` and `requireUnclipped`, each 1 + n_bar for the bar). 11k + 15 and 12k + 17 also hold for k = 2 and 3.
+  - The justification is sound and cited. `CharacterPreview.cs:188-193` builds `Controls` as a `ScrollContainer`, which clips by default in Godot 4, and its `_v_scroll` is an internal child of `Controls`. `Preview/Surface` clips (`InspectionShell.cs:28`). The driver's `clippingRects` reads the `clip_contents` flag of every ancestor, so the bar has the rows' two clips.
+  - Every in-place place repair28R-IN-03 named now gives 26, 37 or 48 against 29, 41 or 53. The one-clip figures remain only where they are labeled: `07-RENDERED-EVIDENCE.md:1204`, `:1228`, `:1333`, the round-17 table and paragraph (`:1355-1362`), round 18 (`:1415-1420`), and SUMMARY `:694`, `:710` and `:725`. I found no unlabeled 25/35/45 or 27/37/47 left in either file.
+- **repair28R-IN-01 is fixed, and the UI-COLLECTIONS.overflow wording is honest and labeled.**
+  - 3k + 3 matches 31, 42 and 53 against 25, 33 and 41.
+  - The general excess k(2 + b_h) + 3b + 2 − n follows from both drivers. Current: k(3 + n) + k(4 + n_h + b_h) + 11 + 3n + 3b. Run 1: (k + 2)(3 + n) + k(2 + n_h) + 3 + 2n. With n = 3, b = 2, b_h 1 to 2, k 1 to 3 and the final track click's `scrollRange`, it gives 9 to 18.
+  - 18 / 1 813 = 0.99 %, so "under 1 %" holds at the top of the range. The 1 813 is 259 Run 1 clicks × 7, a lower bound of session traffic, so the ratio is an upper bound.
+  - The figures are marked "in the model", "estimated from the code, not measured" and "once per attempt". The round-18 Limits name the inputs as inferred.
+  - "At least 2 snapshots per `select` or `transport` click" is a lower bound that is true for both bar shapes (two-clip savings are 4, 3, 4 and 5 for k = 0 to 3).
+- **The corrections are consistent across both records.** The round-14 F58 paragraph and Limits, the round-16 Limits, the round-17 table and paragraph, the SUMMARY's round-16 and round-17 lines, and the new round-18 sections give the same figures. Each correction is marked "repair round 18" with its finding ID. No contradicting figure is left.
+- **The counts are right.** 353/353, and `--test-name-pattern=ControlClick_OneClick_ReadsItsClipsOnce` lists nine subtests.
+
+## Info
+
+### repair29R-IN-01: The new subtest is justified by a one-clip figure that is not labeled as such. For the F58 rows' two-clip bar, reading bars eagerly keeps a three-page vertical reveal below Run 1 (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1413`: "with the bars read eagerly in every step (`bars-eager`), all 352 tests passed, although a vertical reveal with three pages then costs 49 snapshots against Run 1's 47 (the reviewer's `r28/paging.cjs`)".
+- `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:3693-3695`: "Bars read in every step would … put a vertical reveal with three pages above Run 1."
+
+**Issue.**
+1. **The 49 against 47 comes from `paging.cjs`, the one-clip-bar model.** With the bar under two clips (`paging2.cjs` on `r28/eager.cjs`), `bars-eager` costs 26, 39 and 52 against Run 1's 29, 41 and 53, so the reveal stays below Run 1 at every k.
+2. **The same round says the F58 rows' bar has two clips.** It also says that one-clip figures "stay only where they are labeled as such" (SUMMARY :725, evidence :1415). The only unlabeled one-clip figure in the new text is the rationale for the new subtest.
+3. **The test comment is accurate for its own scene.** There the bar `/root/Hub/Outer/_v_scroll` sits under `Outer` alone. Read as a general statement, though, it overstates what eager reading would do to the capped session's F58 clicks.
+4. **The subtest is still worth having.** Eager reading costs 2(k − 1) more snapshots with a two-clip bar, and it raises the horizontal excess (33, 46 and 59 against 31, 42 and 53). The wording came from my own repair28R-IN-02, which used the same one-clip figure.
+5. **This is a precision gap in the record, not a defect.**
+
+**Fix.**
+- At :1413, label the figure: "a vertical reveal with three pages then costs 49 snapshots against Run 1's 47 with a one-clip bar (52 against 53 with the F58 rows' two-clip bar, 2(k − 1) above the on-demand read)".
+- In the test comment, say "with this scene's one-clip bar, above Run 1", or state the cost as "2 snapshots more per fresh paging step".
+
+## Checks actually run (at 57ba5e7, clean tree)
+
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 353/353 pass. `--test-name-pattern=ControlClick_OneClick_ReadsItsClipsOnce` lists 9 subtests, all passing.
+- `git diff --quiet f01a678..57ba5e7 -- src/godot-game/tools/asset-pipeline/scenarios.cjs`: exit 0 (byte-identical).
+- Mutation runs (`r29/mutate.cjs`, `r29/runall.sh`, in-memory substitution): the seventeen rows above, each matching the record. I also printed the `bars-eager` failure detail to confirm which assertion fails.
+- `r29/paging.cjs` and `r29/paging2.cjs` against 57ba5e7 and against `r28/eager.cjs`: the vertical and horizontal tables quoted above.
+- Run 1's two-clip and horizontal formulas were checked by hand against 58d9439:1266-1339. The general horizontal excess was rederived from the current `revealNested` and `controlClick`.
+
+The scratchpad is `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r29\`.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build, no Tier 1 run and no `--check` binding run. No C# and no driver code changed.
+- I did not rerun `phase06-drivers`, `edge-check.cjs`, `check.cjs --list` or the round-14 tool set, so those figures are the executor's.
+- I cannot verify the executor's claim that `bars-eager` was also written into the tracked `scenarios.cjs` and restored. The file is byte-identical over the range.
+- All snapshot counts come from the counting model, not bytes. Run 1 figures are derived from 58d9439's code.
+- Some inputs are inferred from the code and records, not measured:
+  - the character bar's two clips (also an engine default: `ScrollContainer` clips);
+  - UI-COLLECTIONS.overflow's horizontal paging, its page count and the library's n, b and b_h.
+- Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T02:10:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 29 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, necessity 0, matching its `repair29R-IN-01` heading. The body above is verbatim.
+- Reviewed revision 57ba5e72468d8a17cbd34b824dae430f24faf180, base f01a6782cae678e12ceb0d39122bce625d9fa01f, 4 files.
+- Adjudication copied into the repair round 28 table: repair28R-IN-01, repair28R-IN-02 and repair28R-IN-03 read "Accepted in round" repair-29.
+- The finding is fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 19. A fresh round (repair-30) adjudicated it; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair29R-IN-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | 9007125, a00137e | none (test comment and records; phase07-drivers 353/353). The round-18 paragraph gives 49 against 47 as the one-clip figure and 26, 39 and 52 against 29, 41 and 53 as the two-clip figure; the test comment says "with this scene's one-clip bar". Rerun with the reviewer's `r29/paging.cjs`, `paging2.cjs` and `r28/eager.cjs`. Repair-30 found the round-19 rationale overclaimed the horizontal figures (repair30R-WR-01, IN-01), fixed in repair round 20 | repair-30 |
+
+### Repair round 30 request
+
+- Previous revision: 57ba5e72468d8a17cbd34b824dae430f24faf180 (repair-29). Scope: 4 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md), with repair-25 to repair-29 R.md as required reading.
+- Comment: 9007125; record a00137e (repair round 19). `scenarios.cjs` unchanged.
+- Checks at 9007125 (07-RENDERED-EVIDENCE "Repair round 19"): `node --test` phase07-drivers 353/353, phase06-drivers 164/164, the round-14 tool set 69/69 (all asset-pipeline, lan-checks and game-tests files 87/87); `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged at 9007125 (`repositorySha256=4fb2e769f3f8…`, `sourceInputsSha256 eb90a4c85887…`, `modules=423 valid=180`), so no rebind. `bars-eager` 2 fail, `none` 353/353. No rendered, headless or LAN run: C: was below its free-space minimum. No C# changed, so the strict build, Tier 1 and the verification cases were not rerun; no game window.
+- Findings under adjudication (lane R): repair29R-IN-01 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-30/request.json (ignored), revision a00137e7a5e6efeceb6a8b461a7e7c1f5599ac6c, depth deep.
+
+## 07-31 repair round 30 review
+
+**Status: reviewed (2026-12-05), `issues_found`; both findings are fixed and were accepted in repair-31 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-29 fix as `git diff 57ba5e7 a00137e` over 4 paths at deep depth. It resolved repair29R-IN-01 (fixed as requested, every figure reproduced), and raised one warning (repair30R-WR-01, P3) and one info (repair30R-IN-01, P3), disposed below.
+
+### Repair round 30, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-30/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-30
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T00:47:00Z
+depth: deep
+revision: a00137e7a5e6efeceb6a8b461a7e7c1f5599ac6c
+base_revision: 57ba5e72468d8a17cbd34b824dae430f24faf180
+files_reviewed: 4
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 1
+  info: 1
+  total: 2
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 30, lane R: review of repair round 19 (repair29R-IN-01)
+
+**Scope.** This review covers `git diff 57ba5e7 a00137e` over the four lane-R paths. The range has two commits:
+- 9007125 changes the test comment above the two-page subtest;
+- a00137e adds the round-19 sections to both records and changes the round-18 paragraph.
+
+I traced:
+- `revealNested` (`scenarios.cjs:1563-1625`): the per-step `read` closure at :1574-1579, the horizontal loop at :1588-1606 and the vertical loop at :1607-1621;
+- the test scene behind `belowRow` and the horizontal subtest (`phase07-drivers.test.cjs:3629-3709`);
+- the reviewer models `paging.cjs`, `paging2.cjs` and `eager.cjs`, copied from `r29/` and `r28/` into scratchpad `r30/`.
+
+No game window was opened and no tracked file was edited. Mutations ran on in-memory copies of `scenarios.cjs` placed in `require.cache` (`r30/mutate.cjs`, extended with two axis-specific cases). The tree was clean at a00137e at the start and at the end.
+
+## What holds
+
+- **Only comments and records changed.**
+  - 9007125 touches only `phase07-drivers.test.cjs`, with 4 insertions and 2 deletions. Every changed line is a `//` comment.
+  - a00137e touches only `07-31-SUMMARY.md` and `07-RENDERED-EVIDENCE.md`.
+  - `scenarios.cjs` is byte-identical over the range.
+- **repair29R-IN-01 is fixed as requested.**
+  - At `07-RENDERED-EVIDENCE.md:1413`, the figure "49 … against Run 1's 47" now says "with a one-clip bar". The two-clip figures 26, 39 and 52 against 29, 41 and 53 follow it, marked "corrected in repair round 19".
+  - The test comment (`phase07-drivers.test.cjs:3694-3697`) says "with this scene's one-clip bar". It gives 52 against 53 for the two-clip bar and states the cost as "2 snapshots more per fresh paging step".
+  - "This scene's one-clip bar" is accurate. The test bar `/root/Hub/Outer/_v_scroll` is under `Outer` only, and `paging.cjs` models that scene (n = 2, n_bar = 1).
+- **Every figure in the new table and in the round-18 correction reproduces at a00137e's driver.**
+
+  | Model | k = 1 | k = 2 | k = 3 |
+  | --- | --- | --- | --- |
+  | `paging.cjs`, vertical, on demand | 25 | 35 | 45 |
+  | `paging.cjs`, vertical, `eager.cjs` | 25 | 37 | 49 |
+  | `paging.cjs` Run 1 | 27 | 37 | 47 |
+  | `paging2.cjs`, vertical, on demand | 26 | 37 | 48 |
+  | `paging2.cjs`, vertical, `eager.cjs` | 26 | 39 | 52 |
+  | `paging2.cjs` Run 1 | 29 | 41 | 53 |
+  | `paging.cjs`, horizontal, on demand | 31 | 42 | 53 |
+  | `paging.cjs`, horizontal, `eager.cjs` | 33 | 46 | 59 |
+
+  The 2(k − 1) and 2k deltas hold. They also hold analytically for either bar shape: given the step's clips, an `ancestorBars` read costs 1 plus one bounds read per bar, whatever the bar's own clip count.
+- **The test still holds.**
+  - `none` passes 353/353.
+  - `bars-eager` fails 2: "a fresh step that pages reads no bars: two vertical pages" and its parent. So the claim that only this subtest fails under `bars-eager` holds.
+  - `--test-name-pattern=ControlClick_OneClick_ReadsItsClipsOnce` lists nine subtests, all passing.
+- **No unlabeled one-clip eager figure remains.** I searched both records for `eager`, `on demand`, `above Run 1`, 39, 49, 52, 33, 46 and 59.
+  - The only eager figures are at :1413 and in the round-19 table and paragraph (:1479-1490), and all are labeled by bar shape. SUMMARY :733 labels them too.
+  - The round-18 mutation table (:1433) and SUMMARY :722 name `bars-eager` without a figure.
+  - No figure contradicts another across the two records.
+- **The Limits do not overclaim measurement.** Both new sections say the counts come from a counting model, not bytes, and that Run 1 is derived from 58d9439's code. Both name the character bar's two clips as inferred, and say that the 256 MiB question needs the next full run.
+
+## Warnings
+
+### repair30R-WR-01: The round-19 rationale says the subtest protects the records' horizontal figures (31, 42 and 53). A mutation that reads bars eagerly only in horizontal reveal steps changes those figures and passes all 353 tests (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1492`: "The records' snapshot figures (26, 37 and 48 vertical; 31, 42 and 53 horizontal) are computed from on-demand bar reads. If eager reading came back, the suite would not fail without this subtest, and every one of those figures … would be silently wrong."
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:740`: "the records' figures (26, 37 and 48 vertical; 31, 42 and 53 horizontal) assume on-demand bar reads. … Without it those figures could go stale without a failing test."
+- `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:3697`: "The subtest still pins the on-demand read that the records' snapshot figures are computed from."
+
+**Issue.**
+1. **The subtest covers vertical reveals only.**
+   - It drives `belowRow(730, 2)`, a vertical-only reveal.
+   - Its bar-read assertion checks the vertical loop's fresh step (`scenarios.cjs:1607-1621`).
+   - The horizontal loop (:1588-1606) has its own `read()` and its own on-demand `step.bars()`.
+   - The only horizontal-paging subtest, "after a horizontal page the vertical step reads afresh" (:3629), records clip reads but not bar reads.
+2. **Measured.** The new mutation `bars-eager-h` makes every horizontal step read its bars (`width=clip.width; await step.bars();`).
+   - All 353 tests pass under it.
+   - `paging.cjs` with that driver gives horizontal 33, 46 and 59 instead of 31, 42 and 53. The vertical figures are unchanged.
+   - So the horizontal figures that the round-19 text says the subtest protects can go stale with no failing test, with or without the subtest.
+   - The mirror mutation `bars-eager-v` (vertical steps only) fails the two-page subtest and its parent (2). This confirms that the subtest pins only the vertical axis.
+3. **Consequence.** Only the records' coverage claim is wrong. The driver is correct at a00137e, and the records already call the horizontal excess immaterial to the cap. Still, the evidence record states a test guarantee that does not exist, and the test comment repeats it. code-review.md asks that tests and evidence be reported accurately.
+
+**Fix.** Either:
+- in :1492, SUMMARY :740 and the test comment, narrow the claim to "the vertical figures (26, 37 and 48)", and state that no test pins the horizontal ones; or
+- add a horizontal assertion so that the claim holds. For example, record `ancestorBars` calls in the subtest at :3629 (or in a two-page horizontal variant), and assert that the paging horizontal step reads no bars. Then confirm that `bars-eager-h` fails it.
+
+## Info
+
+### repair30R-IN-01: The round-19 sentences about horizontal reveals use "against" for the on-demand baseline, and say "only at k = 3" and "two or more pages", which hold only for vertical reveals (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1490`: "… and 2k more for a horizontal one (one-clip: 33, 46 and 59 against 31, 42 and 53). Only with the one-clip bar does it pass Run 1, and only at k = 3."
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1492`: "every one of those figures for two or more pages would be silently wrong".
+
+**Issue.**
+1. **"Against" changes meaning.** Everywhere else in both records, "X against Y" compares with Run 1. Here, 31, 42 and 53 are the on-demand figures, not Run 1's. Run 1's horizontal figures are 25, 33 and 41 (:1362).
+2. **"Only with the one-clip bar … only at k = 3" is false for horizontal reveals.**
+   - The sentence comes right after the horizontal clause, so it reads as covering both axes.
+   - Horizontal reveals are above Run 1 at every k even on demand (31, 42 and 53 against 25, 33 and 41), so eager reading also passes Run 1 at k = 1 and 2.
+   - The sentence is right only for vertical reveals.
+3. **"Two or more pages" is too narrow for horizontal reveals.** Eager reading adds 2k horizontally, so the horizontal k = 1 figure (31) would also change, to 33. Only the vertical k = 1 figure (26) is unaffected.
+4. **No figure is wrong**, so this is a precision gap.
+
+**Fix.**
+- Write "(one-clip: 33, 46 and 59, on demand 31, 42 and 53; Run 1 25, 33 and 41)".
+- Scope the next sentence: "For a vertical reveal, only with the one-clip bar does it pass Run 1, and only at k = 3; a horizontal reveal is above Run 1 either way."
+- In :1492, write "every vertical figure for two or more pages and every horizontal figure".
+
+## Checks actually run (at a00137e, clean tree)
+
+- `git show --stat 9007125` and `a00137e`: 1 and 2 files, as above. A filter on the test-file diff left no changed line that is not a comment.
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 353/353 pass. `--test-name-pattern=ControlClick_OneClick_ReadsItsClipsOnce`: 9 subtests pass.
+- `node --test src/godot-game/tests/scenarios/phase06-drivers.test.cjs`: 164/164 pass.
+- `r30/runall.sh . none bars-eager bars-eager-h bars-eager-v`: 353/353; 2 fail; 353/353 (no failure); 2 fail. The 2 failures are the two-page subtest and its parent.
+- `r30/paging.cjs` and `paging2.cjs` against the current driver, `r28/eager.cjs` and `r30/eager-h.cjs`: the table above, plus horizontal 33, 46 and 59 under `eager-h`.
+- A grep of both records for the eager-bars terms and figures listed above.
+
+The scratchpad is `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r30\`.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build, no Tier 1 run and no `--check` binding run. The three `PASS` binding lines, the round-14 tool set (69/69), the asset-pipeline, lan-checks and game-tests files (87/87), `edge-check.cjs 7` and `check.cjs --list` are the executor's figures, not rerun here.
+- All snapshot counts come from the counting model, not bytes. Run 1 figures are derived from 58d9439's code.
+- I did not measure a horizontal two-clip model, because `paging2.cjs` has no inner horizontal bar. The 2k delta for it rests on the `ancestorBars` cost argument above.
+- The character bar's two clips are inferred from the scene code, not measured.
+- Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T00:47:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 30 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 1, total 2, necessity 0, matching its `repair30R-WR-01` and `repair30R-IN-01` headings. The body above is verbatim.
+- Reviewed revision a00137e7a5e6efeceb6a8b461a7e7c1f5599ac6c, base 57ba5e72468d8a17cbd34b824dae430f24faf180, 4 files.
+- Adjudication copied into the repair round 29 table: repair29R-IN-01 reads "Accepted in round" repair-30.
+- Both findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 20. A fresh round (repair-31) adjudicated them; the executor wrote no acceptance of its own. No driver code changed.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair30R-WR-01 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | 7c3c43b, e39829e | Subtest "a fresh step that pages reads no bars: two horizontal pages": the row starts at `rect(900, 130, 200, 40)` and pages to x 600, then x 130; asserts two track clicks at (474,396), the clip reads `[row, _h_scroll, row, _h_scroll, row, row]` and the bar reads `[_h_scroll, _h_scroll, row, row]`. Mutations at 7c3c43b: `none` 354/354, `bars-eager-h` 2 fail, `bars-eager` 3, `bars-eager-v` 2, `hoist-bars` 4, `no-reuse` 5. Repair-31 found the records said each subtest "guards" its axis's figures (repair31R-IN-01), fixed in repair round 21 | repair-31 |
+| repair30R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | e39829e | none (records only). The round-19 paragraph labels the horizontal figures (eager 33, 46 and 59; on demand 31, 42 and 53; Run 1 25, 33 and 41, derived as 17 + 8k), limits "only with the one-clip bar, only at k = 3" to vertical reveals, and says eager reading changes the horizontal one-page figure too (31 to 33) | repair-31 |
+
+### Repair round 31 request
+
+- Previous revision: a00137e7a5e6efeceb6a8b461a7e7c1f5599ac6c (repair-30). Scope: 4 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md), with repair-25 to repair-30 R.md as required reading.
+- Test: 7c3c43b; record e39829e (repair round 20). `scenarios.cjs` unchanged.
+- Checks at 7c3c43b (07-RENDERED-EVIDENCE "Repair round 20"): `node --test` phase07-drivers 354/354, phase06-drivers 164/164, the round-14 tool set 69/69 (all asset-pipeline, lan-checks and game-tests files 87/87); `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged at 7c3c43b (`repositorySha256=4fb2e769f3f8…`, `sourceInputsSha256 eb90a4c85887…`, `modules=423 valid=180`), so no rebind. Mutation runs as tabled in the record. No rendered, headless or LAN run: C: was below its free-space minimum. No C# changed, so the strict build, Tier 1 and the verification cases were not rerun; no game window.
+- Findings under adjudication (lane R): repair30R-WR-01, repair30R-IN-01 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-31/request.json (ignored), revision e39829eff360e44d88f8d97d41a75ab626697a9f, depth deep.
+
+## 07-31 repair round 31 review
+
+**Status: reviewed (2026-12-05), `issues_found`; both findings are fixed and were accepted in repair-32 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-30 fixes as `git diff a00137e e39829e` over 4 paths at deep depth. It resolved both (the new subtest is not vacuous, every mutation and figure in the round-20 tables reproduces, the derived horizontal Run 1 figure is right), and raised two info items (repair31R-IN-01, IN-02, P3), disposed below.
+
+### Repair round 31, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-31/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-31
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T02:10:00Z
+depth: deep
+revision: e39829eff360e44d88f8d97d41a75ab626697a9f
+base_revision: a00137e7a5e6efeceb6a8b461a7e7c1f5599ac6c
+files_reviewed: 4
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 2
+  total: 2
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 31, lane R: review of repair round 20 (repair30R-WR-01, IN-01)
+
+**Scope.** This review covers `git diff a00137e e39829e` over the four lane-R paths. The range has two commits:
+- 7c3c43b changes only `phase07-drivers.test.cjs`: a comment above the two-vertical-page subtest and the new subtest "a fresh step that pages reads no bars: two horizontal pages" (:3710-3742);
+- e39829e corrects the round-19 paragraphs in place (07-RENDERED-EVIDENCE.md:1490, :1492; 07-31-SUMMARY.md:740) and adds the round-20 sections to both records.
+
+`scenarios.cjs` is byte-identical from 57ba5e7 to e39829e (`git diff --stat` empty).
+
+I traced:
+- `revealNested` (`scenarios.cjs:1563-1625`): the per-step `read` closure (:1574-1579), the horizontal loop (:1588-1606) and the vertical loop (:1607-1621), step by step for the new subtest's geometry;
+- 58d9439's `reveal` and `clickControl` (`git show 58d9439:…/scenarios.cjs`, identical to the reviewer copy `r30/scenarios-58d9439.cjs`), lines 1263-1340;
+- the reviewer models `paging.cjs`, `paging2.cjs`, `r28/eager.cjs` and a fresh `eager-h.cjs` built with `r30/mkh.cjs` from the current driver.
+
+No game window was opened and no tracked file was edited. Mutations ran on in-memory copies of `scenarios.cjs` placed in `require.cache` and `fs.readFileSync` (`r31/mutate.cjs`, copied from `r30/` and extended with four cases). The tree was clean at e39829e at the start and at the end.
+
+## What holds
+
+- **The new subtest is not vacuous.** Hand trace with `scene(false)`, the row at `rect(900, 130, 200, 40)`, the single scroll `/root/Hub/Outer` (clip x 100-500, inner clip x 120-480):
+  - step 1 reads the row's clips (`seen` row); no column is visible, so `direction` is 1 and the `direction===0 &&` guard skips `step.bars()`; `page` clicks `_h_scroll` through `controlClick` (`seen` and `barReads` `_h_scroll`); `act` moves the row to x 600;
+  - step 2 is the same (x 600-800 is still outside the inner clip); `act` moves the row to x 130;
+  - step 3 pages nothing, reads `step.bars()` for `coveredTarget` (`barReads` row) and breaks; `attempt` is 2, so `unpaged` stays null;
+  - the vertical loop reads afresh (`seen` row) and reads bars once for `coveredTarget` (`barReads` row).
+  - So `seen` is `[row, _h_scroll, row, _h_scroll, row, row]` and `barReads` is `[_h_scroll, _h_scroll, row, row]`, as asserted. Under `bars-eager-h`, `barReads` becomes `[row, _h_scroll, row, _h_scroll, row, row]`, so the assertion at :3740 fails. The `assert(pages.length <= 2)` in `act` and the `pages` assertion at :3736 bound the page count.
+- **Every mutation figure in the round-20 table reproduces at e39829e** (`r31/runall.sh`):
+
+  | Mutation | Result |
+  | --- | --- |
+  | `none` | 354/354 pass |
+  | `bars-eager-h` | 2 fail: the two-horizontal-page subtest and its parent |
+  | `bars-eager` | 3 fail: both two-page subtests and their parent |
+  | `bars-eager-v` | 2 fail: the two-vertical-page subtest and its parent |
+  | `hoist-bars` | 4 fail: both two-page subtests, "each reveal step reads its own bars" and their parent |
+  | `no-reuse` | 5 fail: the four subtests named in the record and their parent |
+  | `bars-uncached` | 3 fail: both counting subtests and their parent |
+
+- **Every figure in the round-20 table reproduces** at the current driver: `paging.cjs` vertical 25/35/45, eager 25/37/49, Run 1 27/37/47; `paging2.cjs` 26/37/48, eager 26/39/52, Run 1 29/41/53; `paging.cjs` horizontal on demand 31/42/53, eager (both `r28/eager.cjs` and a fresh `eager-h.cjs`) 33/46/59. `eager-h.cjs` leaves the vertical figures at 25/35/45.
+- **The derived horizontal Run 1 figure is right.** In 58d9439 a reveal step costs target 1 + scroll 1 + `clippingRects` (1 + n) = 5 for n = 2; a horizontal track click costs `controlBounds` 1, no clips for its point (`firstRow || across ? []`, :1275), and `requireUnclipped`'s `clippingRects` of the bar, 1 + n_bar = 2, so 3; the final click costs 1 + 2(1 + n) = 7. A reveal with k horizontal pages has k + 1 horizontal steps and one vertical step: (k + 2)·5 + 3k + 7 = 17 + 8k, that is 25, 33 and 41 (and 17 at k = 0, matching the record's 9 + 4n). 58d9439 exports no `revealNested` (its `module.exports` at :1932), so the record is right that the scripts cannot run it.
+- **The in-place corrections agree with every other figure in both records.**
+  - :1490's horizontal triple matches the round-17 paragraph (:1362: 31, 42 and 53 against 25, 33 and 41), the round-18 paragraph (:1426) and SUMMARY :726. The 3k + 3 excess (:1333, :1362, SUMMARY :713) is 31 − 25, 42 − 33 and 53 − 41.
+  - "For a vertical reveal, only with the one-clip bar does it pass Run 1, and only at k = 3" holds: 49 > 47 at k = 3, 37 = 37 at k = 2; two-clip 52 < 53. "A horizontal reveal is above Run 1 at every k" holds on demand and eager.
+  - :1492's "every vertical figure for two or more pages and every horizontal figure" matches the 2(k − 1) and 2k deltas; 26 (two-clip, k = 1) is unaffected, 31 becomes 33.
+  - SUMMARY :740 and :755 give the same figures and scope. The historical statements stay true at their revision: "at 9007125 … the only test that failed under `bars-eager`".
+  - The subtest count of ten is right (the parent has ten `t.test` calls at :3587-3714).
+- **Nothing claims bytes.** Both round-20 sections say the counts come from a counting model, that Run 1 is derived from 58d9439's code, that no horizontal two-clip model was measured, that the character bar's two clips are inferred, and that the 256 MiB question needs the next full run.
+
+## Info
+
+### repair31R-IN-01: The records say each two-page subtest "guards" the vertical or horizontal figures; the subtests pin only the on-demand bar read, and a different extra read per paging step changes the figures with all 354 tests passing (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1492`: "This subtest pages vertically, so it guards only the vertical figures … a second subtest, which pages horizontally twice, guards the horizontal figures".
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1528`: "The comment above the two-vertical-page subtest now says that it guards the vertical figures (26, 37 and 48), and the new one guards the horizontal figures (31, 42 and 53)."
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:748` ("A new subtest now guards the horizontal figures") and :754 (the same paraphrase as :1528).
+
+**Issue.**
+1. **The subtests assert call order, not counts.** Both two-page subtests record `clippingRects` and `ancestorBars` calls only. No subtest counts snapshots in a reveal that pages; the only count assertions are the page-nothing subtests (11 and 13).
+2. **Measured.** Two new in-memory mutations add one `controlBounds(inner)` read before each page:
+   - `h-page-extra` (before `page('_h_scroll', …)`): 354/354 pass; `paging.cjs` horizontal becomes 32, 44 and 56 instead of 31, 42 and 53;
+   - `v-page-extra` (before `page('_v_scroll', …)`): 354/354 pass.
+   - (An extra read in every step, `h-extra-read` and `v-extra-read`, is caught: 3 fail each, by the page-nothing counting subtests.)
+3. **The paraphrase is stronger than the comment.** The test comment (:3697-3699) says the subtests pin "the on-demand read … which the records' vertical figures … are computed from", which is accurate. The records restate it as "it guards the vertical figures", and the record's own summary line (:1541, "each axis's on-demand read is now guarded by its own subtest") is again accurate. In the round-19 paragraph's eager-reading context the intended meaning is clear, so no figure is wrong and the driver is correct; this is a precision gap of the same kind as repair30R-WR-01, much narrower.
+
+**Fix.** In :1492, :1528 and SUMMARY :748 and :754, write "guards the on-demand bar read that the vertical (horizontal) figures assume", or add "no test counts the snapshots of a reveal that pages". Alternatively, assert `counts.snapshots` in both two-page subtests so the figures themselves are pinned.
+
+### repair31R-IN-02: The new test comment gives the reviewer model's figures (2 more per paging step; 33, 46 and 59 against 31, 42 and 53) as "this scene's"; in the subtest's own scene eager reading adds 1 per paging step (P3)
+
+**File:** `src/godot-game/tests/scenarios/phase07-drivers.test.cjs:3712-3713`: "Bars read in every horizontal step would add one read before each page: 2 snapshots more per paging step, 33, 46 and 59 for one to three pages instead of 31, 42 and 53 with this scene's one-clip bar."
+
+**Issue.**
+1. The subtest builds `scene(false)` (:3715). Its `ancestorBars` returns `[]`, so one read costs 1 snapshot (the visibility read) and no bar bounds. The geometry also has no `scrollRange`.
+2. 31/42/53 and 33/46/59 come from `paging.cjs`, which shows `_v_scroll` (b = 1, so 2 snapshots per bar read) and prices `scrollRange` as one snapshot.
+3. **Measured** with the subtest's own geometry and the real driver (`r31/scenecount.cjs`, the row 380 px further right per page): on demand 26, 35 and 44 for k = 1 to 3; `eager-h` 27, 37 and 47, so 1 more per paging step. With the bar shown but still no `scrollRange`: 30, 40 and 50 against 32, 44 and 56.
+4. The comment above the vertical subtest (:3694-3696, round 19, accepted by repair-30) uses the same "this scene's one-clip bar" wording for the model's figures. Neither comment affects the assertions.
+
+**Fix.** Write "in the reviewers' paging model of this scene (the bar shown, `scrollRange` one snapshot): 2 snapshots more per paging step, …", in both comments, or drop the figures from the comment and point to the record.
+
+## Checks actually run (at e39829e, clean tree)
+
+- `git diff --stat a00137e e39829e`: 3 files (the test file and the two records). `git diff --stat 57ba5e7 e39829e -- scenarios.cjs`: empty.
+- `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs`: 354/354 pass. `phase06-drivers.test.cjs`: 164/164 pass.
+- `r31/runall.sh . none bars-eager-h bars-eager bars-eager-v hoist-bars no-reuse bars-uncached`: the table above.
+- `r31/runall.sh . h-extra-read v-extra-read h-page-extra v-page-extra`: 3 fail, 3 fail, 354/354, 354/354.
+- `paging.cjs` and `paging2.cjs` against the current driver, `r28/eager.cjs`, a fresh `r31/eager-h.cjs` and `r31/hpx.cjs` (`h-page-extra`); `r31/scenecount.cjs` for the subtest's own geometry.
+- `git show 58d9439:src/godot-game/tools/asset-pipeline/scenarios.cjs` compared byte for byte with `r30/scenarios-58d9439.cjs`: identical; the Run 1 horizontal cost derived by hand above.
+- A grep of both records for "guards", "protect", "k = 3", "two or more pages", "above Run 1", "below Run 1" and the subtest counts.
+
+The scratchpad is `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r31\`.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build, no Tier 1 run and no `--check` binding run. The three `PASS` binding lines, the round-14 tool set (69/69), the asset-pipeline, lan-checks and game-tests files (87/87), `edge-check.cjs 7` and `check.cjs --list` are the executor's figures, not rerun here.
+- All snapshot counts come from the counting model, not bytes. Run 1 figures are derived from 58d9439's code, not run.
+- No horizontal two-clip model exists; the 2k horizontal delta for a two-clip bar rests on the `ancestorBars` cost argument of repair-30.
+- The character bar's two clips are inferred from the scene code, not measured.
+- Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T02:10:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 31 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 2, total 2, necessity 0, matching its `repair31R-IN-01` and `repair31R-IN-02` headings. The body above is verbatim.
+- Reviewed revision e39829eff360e44d88f8d97d41a75ab626697a9f, base a00137e7a5e6efeceb6a8b461a7e7c1f5599ac6c, 4 files.
+- Adjudication copied into the repair round 30 table: repair30R-WR-01 and repair30R-IN-01 read "Accepted in round" repair-31.
+- Both findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 21. A fresh round (repair-32) adjudicated them; the executor wrote no acceptance of its own. No test logic and no driver code changed.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair31R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | 72e3d75 | none (records only). The round-19 paragraph, the round-20 commit row and the round-20 sentence on the comment, and the SUMMARY's round-19 line and round-20 section, say that the two-page subtests check only that a reveal step that pages reads no ancestor bars and count no snapshots in a reveal that pages; each correction is marked in place | repair-32 |
+| repair31R-IN-02 | P3 | Fixed | src/godot-game/tests/scenarios/phase07-drivers.test.cjs | 26ccae0 | none (comments only; phase07-drivers 354/354). Both two-page subtest comments drop the figures; the first says both subtests check only the order of clip and bar reads and points to repair rounds 19 and 20 of 07-RENDERED-EVIDENCE, the second points to the first. Repair-32 found the round-21 record misquoted the old vertical comment (repair32R-IN-01), fixed in repair round 22 | repair-32 |
+
+### Repair round 32 request
+
+- Previous revision: e39829eff360e44d88f8d97d41a75ab626697a9f (repair-31). Scope: 4 paths, one lane R (src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs; .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md), with repair-25 to repair-31 R.md as required reading.
+- Comments: 26ccae0; record 72e3d75 (repair round 21). `scenarios.cjs` unchanged.
+- Checks at 26ccae0 (07-RENDERED-EVIDENCE "Repair round 21"): `node --test` phase07-drivers 354/354, phase06-drivers 164/164, the round-14 tool set 69/69 (all asset-pipeline, lan-checks and game-tests files 87/87); `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged at 26ccae0 (`repositorySha256=4fb2e769f3f8…`, `sourceInputsSha256 eb90a4c85887…`, `modules=423 valid=180`), so no rebind. Mutation runs not repeated (comments only). No rendered, headless or LAN run: C: was below its free-space minimum. No C# changed, so the strict build, Tier 1 and the verification cases were not rerun; no game window.
+- Findings under adjudication (lane R): repair31R-IN-01, repair31R-IN-02 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-32/request.json (ignored), revision 72e3d75e3550a4b909d4e11342a0ded0f8d4e846, depth deep.
+
+## 07-31 repair round 32 review
+
+**Status: reviewed (2026-12-05), `issues_found`; the finding is fixed and was accepted in repair-33 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-31 fixes as `git diff e39829e 72e3d75` over 4 paths at deep depth. It resolved both (only comments and records changed, the new comments match the subtests and the driver, no overclaim remains), and raised one info (repair32R-IN-01, P3), disposed below.
+
+### Repair round 32, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-32/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-32
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T01:05:00Z
+depth: deep
+revision: 72e3d75e3550a4b909d4e11342a0ded0f8d4e846
+base_revision: e39829eff360e44d88f8d97d41a75ab626697a9f
+files_reviewed: 4
+files_reviewed_list:
+  - src/godot-game/tools/asset-pipeline/scenarios.cjs
+  - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 32, lane R: review of repair round 21 (repair31R-IN-01, IN-02)
+
+**Scope.** This review covers `git diff e39829e 72e3d75` over the four lane-R paths. The range has two commits:
+- 26ccae0 changes two comment blocks in `phase07-drivers.test.cjs` (:3693-3699 and :3710-3713);
+- 72e3d75 corrects the round-19 paragraph (07-RENDERED-EVIDENCE.md:1492), the round-20 commit row (:1519) and the round-20 sentence on the comment (:1528) in place. It corrects SUMMARY :740, :748 and :754 in place and adds the round-21 sections to both records.
+
+`scenarios.cjs` did not change (`git diff --stat e39829e 72e3d75 -- src/godot-game/tools/` is empty).
+
+No game window was opened and no tracked file was edited. The tree was clean at 72e3d75 at the start and at the end.
+
+## What holds
+
+- **Only comments and records changed.** In the test file, every added or removed line of the diff is a `//` comment line. No assertion, helper or subtest name changed. At 72e3d75, phase07-drivers passes 354/354 and phase06-drivers 164/164.
+- **The new vertical comment matches the subtest and the driver.** I traced `revealNested` (`scenarios.cjs:1563-1625`) for `belowRow(730, 2)`:
+  - the horizontal step pages nothing and reads `step.bars()` for `coveredTarget`, which is the first `row` in `barReads`;
+  - the first vertical step reuses that step (`unpaged`), and its bars are cached by `bars ??=`;
+  - both paging steps skip `step.bars()` through the `direction===0 &&` guard;
+  - the last step and the click read bars.
+
+  So no vertical step that pages calls `ancestorBars`, which is what the subtest asserts (`barReads` `[node, bar, bar, node, node]`). Under `bars-eager-v` the fresh step that pages gains one `row` read. The shared step's bars are cached, so the comment's "a row read at the step between the two pages" is exact.
+- **The new horizontal comment matches.** "Bars read in every horizontal step would add a row read before each page": under `bars-eager-h`, `barReads` becomes `[row, _h_scroll, row, _h_scroll, row, row]` (repair-31 trace, rerun below).
+- **"Neither counts the snapshots of a reveal that pages … such as a bounds read, would not fail them" is accurate.** The two subtests assert `pages`, `seen`, `barReads` and (vertical) `point` only; neither reads `counts`. `h-page-extra` and `v-page-extra` each add one `controlBounds(inner)` read before each page, and all 354 tests pass under both (rerun below).
+- **The pointer is correct.** The on-demand figures the comment refers to are in 07-RENDERED-EVIDENCE.md round 19 (:1481-1492: 25/35/45, 26/37/48 and 31/42/53) and round 20 (repair30R-IN-01). They come from the reviewers' `paging.cjs` and `paging2.cjs`, which run the real driver over a model geometry. The horizontal comment points to the vertical one, and no figure remains in either comment.
+- **No overclaim remains.** A search of both records, the phase directory and the scenario tests for "guards the/only vertical/horizontal", "guarded its axis" and "guards the figures" finds only the in-place correction notes, which quote the earlier wording as history. :1541 "each axis's on-demand read is now guarded by its own subtest" names the on-demand read only, and that is accurate.
+- **The corrections agree with each other and with the rest of both records.**
+  - :1492, :1528, SUMMARY :740, :748 and :754 all say the same thing: each subtest checks that its axis's paging steps read no ancestor bars, and neither counts paging snapshots.
+  - The round-20 row (:1519) still describes 7c3c43b correctly. That comment said "pins the on-demand read in vertical reveal steps … the next one pins it in horizontal steps".
+  - :1528 and SUMMARY :754 quote 7c3c43b's comment accurately with "said, at 7c3c43b".
+  - The historical statements stay true at their revision: :1479 and SUMMARY :739 describe 9007125's comment, and "at 9007125 … the only test that failed under `bars-eager`" is anchored to its revision.
+- **The round-21 checks hold where I could rerun them**, at 72e3d75 with a clean tree:
+
+  | Mutation | Result |
+  | --- | --- |
+  | `none` | 354/354 pass |
+  | `bars-eager-h` | 2 fail: the two-horizontal-page subtest and its parent |
+  | `bars-eager-v` | 2 fail: the two-vertical-page subtest and its parent |
+  | `bars-eager` | 3 fail: both two-page subtests and their parent |
+  | `h-page-extra`, `v-page-extra` | 354/354 pass |
+
+- **A wording note that is not a finding.** The records' "checks only that a … reveal step that pages reads no ancestor bars" (:1492, SUMMARY :740, :762) is narrower than the assertions: the subtests also check page points and clip-read order. In :1492 and :740, "only" is scoped to the axis. The understatement claims less coverage than exists, and the test comment states the full set ("the order of clip and bar reads"). Nothing is overclaimed.
+
+## Info
+
+### repair32R-IN-01: The round-21 record says the old vertical comment gave "52 against 53" as "this scene's". The comment attributed it to the F58 rows' two-clip bar (P3)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1594`. The record says: "The comment above the two-vertical-page subtest gave a vertical reveal's eager-reading costs (49 against 47; 52 against 53) as "this scene's"".
+
+**Issue.** At e39829e the comment (`phase07-drivers.test.cjs:3695-3696`, `git show e39829e:…`) read:
+
+> "With this scene's one-clip bar a vertical reveal with three pages would then cost 49 against Run 1's 47; with the F58 rows' two-clip bar 52 against 53, still below Run 1"
+
+Only 49 against 47 was labelled "this scene's"; 52 against 53 was labelled as the F58 rows'. The underlying point is still true: both pairs come from the reviewers' model (`paging.cjs`, `paging2.cjs`), and the comment now drops them. But the record misquotes what it corrected. SUMMARY :762 ("The test comments gave the reviewers' paging-model figures as the test scene's") is a looser paraphrase of the same claim. It is not wrong for 49/47 or for the horizontal 33/46/59 against 31/42/53. No figure, assertion or driver behavior is affected.
+
+**Fix.** At :1594 write: "gave a vertical reveal's one-clip eager-reading cost (49 against 47) as "this scene's" and the two-clip one (52 against 53) as the F58 rows', both from the reviewers' paging model". Alternatively, drop "(…; 52 against 53)" from the parenthesis.
+
+## Checks actually run (at 72e3d75, clean tree)
+
+- `git log --oneline e39829e..72e3d75`: two commits. `git diff --stat`: three files (the test file and the two records); `scenarios.cjs` unchanged.
+- `git diff -U0 e39829e 72e3d75 -- phase07-drivers.test.cjs`, filtered for non-comment `+`/`-` lines: none.
+- `git show e39829e:…/phase07-drivers.test.cjs` lines 3693-3700, compared with the record's quotation.
+- `node --test` phase07-drivers 354/354 (inside the `none` run) and phase06-drivers 164/164.
+- `r31/runall.sh . none bars-eager-h bars-eager-v bars-eager h-page-extra v-page-extra` (in-memory mutations through `require.cache` and `fs.readFileSync`; the tracked `scenarios.cjs` is never written): the table above.
+- A grep of both records, the phase directory and `src/godot-game/tests/scenarios/` for the "guards"/"guarded" variants and "this scene".
+
+The scratchpad scripts are in `C:\Users\User\AppData\Local\Temp\claude\e89c243faecf3e0c\6bd47f52-555c-4a35-85da-a74a6c807a71\scratchpad\r31\`; none were changed for this round.
+
+## Evidence limits
+
+- I made no rendered, LAN or headless game run, no strict build, no Tier 1 run and no `--check` binding run. These are the executor's figures, not rerun here:
+  - the three `PASS` binding lines at 26ccae0;
+  - the round-14 tool set, 69/69;
+  - the asset-pipeline, lan-checks and game-tests files, 87/87;
+  - `edge-check.cjs 7` and `check.cjs --list`.
+- All snapshot counts come from the counting model, not bytes. Run 1 figures are derived from 58d9439's code, not run. No horizontal two-clip model exists.
+- The character bar's two clips are inferred from the scene code, not measured.
+- Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T01:05:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 32 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, necessity 0, matching its `repair32R-IN-01` heading. The body above is verbatim.
+- Reviewed revision 72e3d75e3550a4b909d4e11342a0ded0f8d4e846, base e39829eff360e44d88f8d97d41a75ab626697a9f, 4 files.
+- Adjudication copied into the repair round 31 table: repair31R-IN-01 and repair31R-IN-02 read "Accepted in round" repair-32.
+- The finding is fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 22. A fresh round (repair-33) adjudicated it; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair32R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, 07-31-SUMMARY.md | 005481b | none (records only). The round-21 repair31R-IN-02 paragraph in 07-RENDERED-EVIDENCE and the SUMMARY's round-21 opening now quote the pre-round-21 vertical comment exactly: it gave only the one-clip figure (49 against 47) as "this scene's" and labeled 52 against 53 as the F58 rows' two-clip bar | repair-33 |
+
+### Repair round 33 request
+
+- Previous revision: 72e3d75e3550a4b909d4e11342a0ded0f8d4e846 (repair-32). Scope: 2 paths, one lane R (.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md and 07-31-SUMMARY.md), with repair-32 R.md as required reading.
+- Records: 005481b (repair round 22). No code, comment, backlog or binding change, so the executor ran no check; no game window.
+- Findings under adjudication (lane R): repair32R-IN-01 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-33/request.json (ignored), revision 005481bcd4b5fd640e198019a5a3023bc292b07e, depth standard.
+
+## 07-31 repair round 33 review
+
+**Status: reviewed (2026-12-05), `clean`.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-32 fix as `git diff 72e3d75 005481b` over 2 paths at standard depth. It resolved repair32R-IN-01 and raised no finding. Its first note (not a finding) asked for the round-22 records, which are added with this merge.
+
+### Repair round 33, lane R (2 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-33/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-33
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T02:00:00Z
+depth: standard
+revision: 005481bcd4b5fd640e198019a5a3023bc292b07e
+base_revision: 72e3d75e3550a4b909d4e11342a0ded0f8d4e846
+files_reviewed: 2
+files_reviewed_list:
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 0
+  total: 0
+  necessity: 0
+status: clean
+```
+
+# Phase 7 repair round 33, lane R: review of repair round 22 (repair32R-IN-01)
+
+**Scope.** This review covers `git diff 72e3d75 005481b`. The range has one commit, 005481b. It changes two lines: 07-RENDERED-EVIDENCE.md:1594 (the repair31R-IN-02 paragraph) and 07-31-SUMMARY.md:762 (the round-21 section's opening paragraph). No other file and no other line changed (`git diff --stat`: 2 files, 2 insertions, 2 deletions).
+
+No game window was opened, no test was run and no tracked file was edited. The tree was clean at 005481b at the start and at the end.
+
+## What holds
+
+- **The old comments, as the reference.** At e39829e, `phase07-drivers.test.cjs` read:
+  - :3695-3696 (vertical): "With this scene's one-clip bar a vertical reveal with three pages would then cost 49 against Run 1's 47; with the F58 rows' two-clip bar 52 against 53, still below Run 1 (repair29R-IN-01)."
+  - :3712-3713 (horizontal): "2 snapshots more per paging step, 33, 46 and 59 for one to three pages instead of 31, 42 and 53 with this scene's one-clip bar."
+- **07-RENDERED-EVIDENCE.md:1594 is now accurate.**
+  - "gave a vertical reveal's eager-reading cost with a one-clip bar (49 against 47) as "this scene's"" matches :3695: only the one-clip figure carried "this scene's".
+  - "beside the F58 rows' two-clip figure (52 against 53), which it labeled as theirs" matches :3696.
+  - "the comment above the two-horizontal-page subtest did the same for 33, 46 and 59 against 31, 42 and 53" matches :3712-3713, which attributed those figures to "this scene's one-clip bar". The comment has no F58 or two-clip horizontal figure, and the record does not claim one.
+  - "Those figures come from the reviewers' paging model" is still true of all three groups. The repair-32 review traced 49/47 and the horizontal figures to `paging.cjs` and 52/53 to `paging2.cjs`.
+  - The rest of the paragraph is unchanged, and it still describes 26ccae0's comments correctly.
+- **07-31-SUMMARY.md:762 is now accurate.** "The test comments gave some of the reviewers' paging-model figures as the test scene's: the vertical comment its one-clip figure (49 against 47), the horizontal comment 33, 46 and 59 against 31, 42 and 53". "Some of" correctly leaves out 52/53, and each listed group is the one the comment labeled "this scene's". The paragraph's other sentences are unchanged.
+- **The two records agree** with each other, with the repair-32 finding's quotation and with the round-18 and round-19 history at :1479 and SUMMARY :739. Those lines say the comment gave "with this scene's one-clip bar", which matches the e39829e text.
+- **Nothing else changed.** `git log --oneline 72e3d75..005481b` lists only 005481b. `git diff --name-only` lists only the two records, and each diff hunk replaces one line.
+
+## Notes that are not findings
+
+- Both new sentences say "corrected in repair round 22, repair32R-IN-01", but neither record has a "Repair round 22" section yet, and the SUMMARY's round-21 heading still says "awaiting the repair-32 review". Earlier rounds put the correction commit first and then the record commit ("record repair round N … and request repair-N+1"), so this follows that pattern. The round-22 record should be added before the phase is closed.
+- The record says the comment gave the *cost* as "this scene's". Strictly, the comment applied "this scene's" to the one-clip *bar* that the cost was computed for. Both records name the one-clip bar, so this paraphrase is not misleading.
+
+## Checks actually run (at 005481b, clean tree)
+
+- `git status --short`: empty.
+- `git log --oneline 72e3d75..005481b`, `git diff --stat` and `git diff 72e3d75..005481b`.
+- `git show e39829e:src/godot-game/tests/scenarios/phase07-drivers.test.cjs`, lines 3680-3725, compared with both new sentences.
+- A grep of both records for "this scene", "52 against 53", "49 against 47", "repair round 22" and "repair32R".
+
+## Evidence limits
+
+- This is a review of wording only. I made no `node --test`, binding `--check`, rendered, LAN, headless, Tier 1 or strict-build run. The 354/354 and binding figures in the round-21 record are the executor's, and the repair-32 review last reran them at 72e3d75. 005481b does not touch code.
+- The limits from repair-32 still apply: snapshot counts come from the counting model, not bytes; Run 1 is derived from code; there is no horizontal two-clip model; the full 18-row hub session is shown only by the next full selected-set run.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T02:00:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: standard_
+
+### Repair round 33 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: clean`, findings critical 0, warning 0, info 0, total 0, necessity 0, and it has no `repair33R-` heading. The body above is verbatim.
+- Reviewed revision 005481bcd4b5fd640e198019a5a3023bc292b07e, base 72e3d75e3550a4b909d4e11342a0ded0f8d4e846, 2 files, depth standard (records only).
+- Adjudication copied into the repair round 32 table: repair32R-IN-01 reads "Accepted in round" repair-33.
+- The reviewer's two notes are not findings. The first (no "Repair round 22" section yet, and the SUMMARY's round-21 heading still says "awaiting the repair-32 review") is resolved by this merge commit, which adds the round-22 sections to 07-RENDERED-EVIDENCE and 07-31-SUMMARY and updates that heading; records only, after the reviewed revision. The second (the record paraphrases the comment's "this scene's" as applying to the cost) needs no change, per the reviewer.
+- No new disposition. Every repair-round finding (repair1R-IN-01 to repair32R-IN-01) now reads "Accepted in round"; the two backlog dispositions (repair21R-IN-01, repair22R-IN-01) stay accepted as latent backlog 999.3 items under D-41. So the 07-31 repair cycle of repair rounds 14 to 22 closed clean at the reviewed HEAD 005481b. Task 2 of 07-31 resumes with the focused rendered rerun against Run 8's report.
+- Front matter (07-31 Task 2): `revision` 83da9e2 → 005481b (`previous_revision` 54f1965 kept), `rounds` 29 → 38, `repair_rounds` 24 → 33, `repair_range` 58d9439..005481b, `repair_reviewed` 2026-12-05, `files_reviewed` 189 unchanged (every code path of the repair-25 to repair-33 lanes is already listed), `findings_repair_rounds` P1 1, P2 10, P3 50, total 61, open 0 (repair-25: one P2 and two P3; repair-26: one P2 and one P3; repair-27: one P2 and three P3; repair-28: three P3; repair-29: one P3; repair-30: two P3; repair-31: two P3; repair-32: one P3; repair-33: none). The code paths of the repair-25 to repair-32 lanes equal `git diff --name-only 83da9e2..005481b` without `.planning/` (3 paths: src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-headless.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs).

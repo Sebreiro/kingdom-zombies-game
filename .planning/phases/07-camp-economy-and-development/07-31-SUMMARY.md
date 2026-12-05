@@ -757,7 +757,7 @@ The repair-30 review (lane R) found that the round-19 text said the two-vertical
 - **Limits:** counting model, not bytes; Run 1 derived from 58d9439's code; no horizontal two-clip model; the character bar's two clips are inferred from the code; the full 18-row hub session is proven only by the next full run.
 - **Next:** the repair-31 review (`.local/temp/phase07-review/repair-31/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
 
-## Phase-end Task 2 (2026-12-05): repair round 21 (repair31R-IN-01, IN-02), awaiting the repair-32 review
+## Phase-end Task 2 (2026-12-05): repair round 21 (repair31R-IN-01, IN-02), reviewed in repair-32
 
 The repair-31 review (lane R) found two wording items. The records said that each two-page subtest guarded the vertical or horizontal figures; the subtests check only that a reveal step that pages reads no ancestor bars, so bars are read on demand, and they count no snapshots in a reveal that pages. The test comments gave some of the reviewers' paging-model figures as the test scene's: the vertical comment its one-clip figure (49 against 47), the horizontal comment 33, 46 and 59 against 31, 42 and 53 (corrected in repair round 22, repair32R-IN-01). No test logic, no driver code and no game code changed; no game window, rendered, headless or LAN run. Full record: 07-RENDERED-EVIDENCE.md "Repair round 21".
 
@@ -770,6 +770,22 @@ The repair-31 review (lane R) found two wording items. The records said that eac
 - **Checks at 26ccae0** (no game window): `node --test` phase07-drivers 354/354, phase06-drivers 164/164, the round-14 tool set 69/69, all asset-pipeline, lan-checks and game-tests files 87/87; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged, so no rebind.
 - **Limits:** same as round 20.
 - **Next:** the repair-32 review (`.local/temp/phase07-review/repair-32/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
+
+## Phase-end Task 2 (2026-12-05): repair round 22 (repair32R-IN-01), reviewed clean in repair-33
+
+The repair-32 review (lane R) resolved repair31R-IN-01 and IN-02 and found one info item: the round-21 record said the old vertical test comment gave both eager figures as "this scene's", but it gave only the one-clip figure (49 against 47) that way and labeled 52 against 53 as the F58 rows' two-clip bar. The repair31R-IN-02 paragraph in 07-RENDERED-EVIDENCE and this file's round-21 opening now quote it exactly. Records only; no check was run; no game window. Full record: 07-RENDERED-EVIDENCE.md "Repair round 22".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 005481b | docs: quote the pre-round-21 vertical test comment exactly (repair32R-IN-01) | records only; repair-33 compared both sentences with the comment at e39829e |
+
+- **Review:** repair-33 (72e3d75..005481b, `clean`, standard depth) accepted repair32R-IN-01 with no finding. Its note that the round-22 sections were missing is met by the merge commit below.
+
+## Phase-end Task 2 (2026-12-05): repair-25 to repair-33 merged, repair rounds 14 to 22 closed
+
+The repair-25 to repair-33 reviews are merged verbatim into 07-REVIEW.md with their dispositions, together with the repair round 14 record and the repair-25 to repair-33 requests (rounds 14 to 22 had recorded them only here and in 07-RENDERED-EVIDENCE). All 18 findings (P2 3, P3 15) are fixed and were accepted by the next round; repair21R-IN-01 and repair22R-IN-01 stay accepted as latent backlog 999.3 items under D-41. So the repair cycle of repair rounds 14 to 22 closed clean at the reviewed HEAD 005481b; the ledger front matter binds `revision` 005481b (`rounds` 38, `repair_rounds` 33, `files_reviewed` 189, repair-round findings P1 1, P2 10, P3 50, total 61, open 0). No source changed.
+
+- Next: the focused rendered rerun (Run 9) against Run 8's report, then the fresh full `--phase-end` (Run 10) and `edge-check.cjs 7`.
 
 ## Self-Check: PASSED
 
