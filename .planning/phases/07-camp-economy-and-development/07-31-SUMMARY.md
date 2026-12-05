@@ -728,6 +728,21 @@ The repair-28 review (lane R) found that no test checked that reveal steps read 
 - **Limits:** counting model, not bytes; the character bar's clips, the overflow row's paging and the library's shape are inferred from the code; the full 18-row hub session is proven only by the next full run.
 - **Next:** the repair-29 review (`.local/temp/phase07-review/repair-29/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
 
+## Phase-end Task 2 (2026-12-05): repair round 19 (repair29R-IN-01), awaiting the repair-30 review
+
+The repair-29 review (lane R) found that the rationale for the round-18 two-page subtest gave a one-clip-bar figure without labeling it: with the bars read eagerly a three-page vertical reveal costs 49 against Run 1's 47 only with a one-clip bar. With the F58 rows' two-clip bar it costs 26, 39 and 52 against Run 1's 29, 41 and 53, which stays below Run 1. Both places are labeled now. No test logic, no driver code and no game code changed; no game window, rendered, headless or LAN run. Full record: 07-RENDERED-EVIDENCE.md "Repair round 19".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 9007125 | test: label the eager-bars rationale of the two-page subtest by bar shape (repair29R-IN-01) | comment only; phase07-drivers 353/353 |
+
+- **repair29R-IN-01:** the round-18 paragraph in 07-RENDERED-EVIDENCE now gives 49 against 47 as the one-clip figure and 26, 39 and 52 against 29, 41 and 53 as the two-clip figure. The test comment says "with this scene's one-clip bar" and states the cost as 2 snapshots more per fresh paging step. Rerun with the reviewer's `r29/paging.cjs` and `paging2.cjs` at 57ba5e7 and at `r28/eager.cjs`.
+- **Why the subtest stays:** the records' figures (26, 37 and 48 vertical; 31, 42 and 53 horizontal) assume on-demand bar reads. Eager reading adds 2(k − 1) vertically and 2k horizontally, and only this subtest fails under it (`bars-eager` 2 fail at 9007125; `none` 353/353). Without it those figures could go stale without a failing test.
+- **Search:** no other unlabeled eager-bars figure in either record; the round-18 table rows name `bars-eager` without a figure.
+- **Checks at 9007125** (no game window): `node --test` phase07-drivers 353/353, phase06-drivers 164/164, the round-14 tool set 69/69, all asset-pipeline, lan-checks and game-tests files 87/87; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged, so no rebind.
+- **Limits:** counting model, not bytes; the character bar's two clips are inferred from the code; the full 18-row hub session is proven only by the next full run.
+- **Next:** the repair-30 review (`.local/temp/phase07-review/repair-30/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)

@@ -1410,7 +1410,7 @@ The repair-28 review (lane R) found three info items against repair round 17. Al
 | 068842c | repair28R-IN-02: a subtest in `ControlClick_OneClick_ReadsItsClipsOnce` for a reveal that pages twice vertically |
 | record commit | This record, 07-31-SUMMARY and the repair-29 request |
 
-**repair28R-IN-02.** No test checked that a reveal step reads its bars on demand: with the bars read eagerly in every step (`bars-eager`), all 352 tests passed, although a vertical reveal with three pages then costs 49 snapshots against Run 1's 47 (the reviewer's `r28/paging.cjs`). The one-page scene could not see it, because its only paging step is the one handed over from the horizontal axis, which had already read its bars. `belowRow` now takes a start row and a page count, and its `act` moves the row up 300 px per page. The new subtest "a fresh step that pages reads no bars: two vertical pages" starts the row at `rect(130, 730, 200, 40)` and asserts two track clicks at (496,382), the clip reads `[row, _v_scroll, row, _v_scroll, row, row]`, the bar reads `[row, _v_scroll, _v_scroll, row, row]` (the shared step, both bar clicks, the last step and the click; none in the fresh step between the pages) and the click point (230,150). `bars-eager` was also written into the tracked `scenarios.cjs`, the suite rerun (2 failures: the new subtest and its parent; its bar reads gain a `row` between the pages) and the file restored with `git checkout --`, with `git status` showing only the test file afterwards. The test has nine subtests.
+**repair28R-IN-02.** No test checked that a reveal step reads its bars on demand: with the bars read eagerly in every step (`bars-eager`), all 352 tests passed, although a vertical reveal with three pages then costs 49 snapshots against Run 1's 47 with a one-clip bar (the reviewer's `r28/paging.cjs`). With the F58 rows' two-clip bar it costs 26, 39 and 52 against Run 1's 29, 41 and 53 for 1, 2 and 3 pages, which stays below Run 1 (`paging2.cjs`; corrected in repair round 19, repair29R-IN-01: this sentence first gave the one-clip figure unlabeled). The one-page scene could not see it, because its only paging step is the one handed over from the horizontal axis, which had already read its bars. `belowRow` now takes a start row and a page count, and its `act` moves the row up 300 px per page. The new subtest "a fresh step that pages reads no bars: two vertical pages" starts the row at `rect(130, 730, 200, 40)` and asserts two track clicks at (496,382), the clip reads `[row, _v_scroll, row, _v_scroll, row, row]`, the bar reads `[row, _v_scroll, _v_scroll, row, row]` (the shared step, both bar clicks, the last step and the click; none in the fresh step between the pages) and the click point (230,150). `bars-eager` was also written into the tracked `scenarios.cjs`, the suite rerun (2 failures: the new subtest and its parent; its bar reads gain a `row` between the pages) and the file restored with `git checkout --`, with `git status` showing only the test file afterwards. The test has nine subtests.
 
 **repair28R-IN-03.** The bar `Character/Controls/_v_scroll` is a child of the `Controls` ScrollContainer (`CharacterPreview.cs:188-193`; a ScrollContainer clips its contents), which lies inside `Preview/Surface`, so `clippingRects` finds the rows' two clips for it too. The round-14 F58 paragraph and Limits, the round-16 Limits, the round-17 table and paragraph and the SUMMARY's round-16 and round-17 lines now give the two-clip figures, 26, 37 or 48 against Run 1's 29, 41 or 53 for 1, 2 or 3 pages; the one-clip figures stay only where they are labeled as such. Rerun this round at 068842c's driver (the reviewer's `r28/paging.cjs` and `paging2.cjs`):
 
@@ -1466,3 +1466,46 @@ No C# and no driver code changed, so the strict build, Tier 1, the verification 
 - Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
 
 Next: the repair-29 review (`.local/temp/phase07-review/repair-29/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
+
+## Repair round 19 (2026-12-05)
+
+The repair-29 review (lane R) found one info item against repair round 18. It is fixed with a test-comment commit and this record. No test logic, no driver code and no game code changed.
+
+| Commit | Change |
+| --- | --- |
+| 9007125 | repair29R-IN-01: the comment above the two-page subtest labels its eager-bars figure by bar shape |
+| record commit | This record, 07-31-SUMMARY and the repair-30 request |
+
+**repair29R-IN-01.** The round-18 rationale for the two-page subtest gave "49 snapshots against Run 1's 47" for a three-page vertical reveal with the bars read eagerly. That is the one-clip-bar figure. The F58 rows' bar has two clips (repair28R-IN-03), and with it eager reading stays below Run 1. The round-18 paragraph now gives both figures, and the test comment says "with this scene's one-clip bar" and states the cost as 2 snapshots more per fresh paging step. Rerun this round with the reviewer's `r29/paging.cjs` and `paging2.cjs` at 57ba5e7's driver (on demand) and at `r28/eager.cjs` (`bars-eager`):
+
+| Vertical pages k | 1 | 2 | 3 |
+| --- | --- | --- | --- |
+| One-clip bar, on demand | 25 | 35 | 45 |
+| One-clip bar, eager | 25 | 37 | 49 |
+| Run 1, one-clip bar | 27 | 37 | 47 |
+| Two-clip bar, on demand | 26 | 37 | 48 |
+| Two-clip bar, eager | 26 | 39 | 52 |
+| Run 1, two-clip bar | 29 | 41 | 53 |
+
+Eager reading costs 2(k − 1) more for a vertical reveal with either bar shape, and 2k more for a horizontal one (one-clip: 33, 46 and 59 against 31, 42 and 53). Only with the one-clip bar does it pass Run 1, and only at k = 3.
+
+The subtest is still needed, although eager reading would not put the F58 rows above Run 1. The records' snapshot figures (26, 37 and 48 vertical; 31, 42 and 53 horizontal) are computed from on-demand bar reads. If eager reading came back, the suite would not fail without this subtest, and every one of those figures for two or more pages would be silently wrong. The subtest is the only test that fails under `bars-eager`. Rerun at 9007125 with the reviewer's `r29/runall.sh`: `none` 353/353 pass; `bars-eager` 2 fail, the two-page subtest and its parent.
+
+I searched both records for every other eager-bars figure (`eager`, `bars read`, `on demand`, `above Run 1`, and 39, 49, 52, 33, 46, 59). The round-18 mutation table row and the SUMMARY's round-18 table row name `bars-eager` without a figure. No other unlabeled eager-bars figure was found.
+
+**Bindings.** At 9007125 the three `--check` modes pass with values unchanged, so no rebind was needed:
+
+- `PASS ac08-bindings 9007125482ab rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`
+- `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`
+- `PASS asset-bindings modules=423 valid=180`
+
+**Window-free checks** (no game window):
+
+- `node --test` phase07-drivers 353/353 (`ControlClick_OneClick_ReadsItsClipsOnce` nine subtests, all passing), phase06-drivers 164/164; the round-14 tool set 69/69; every asset-pipeline, lan-checks and game-tests test file together 87/87;
+- `edge-check.cjs 7`: exit 0, `"expected": 168`, no `EDGE_` message; `check.cjs --list` exit 0.
+
+No C# and no driver code changed, so the strict build, Tier 1, the verification cases and the acceptance-criteria command were not rerun. No rendered, headless or LAN run was made: free space on C: is below its minimum.
+
+**Limits.** Same as round 18: the counts come from a counting model, not bytes, and the Run 1 figures are derived from 58d9439's code. The character bar's two clips are inferred from the scene code. Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
+
+Next: the repair-30 review (`.local/temp/phase07-review/repair-30/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
