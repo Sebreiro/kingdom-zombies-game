@@ -20,6 +20,8 @@ The run stops and waits only when work physically cannot continue: access or cre
 | Removing another session's worktree or forcing a removal | [Worktrees](cleanup.md#worktrees) |
 | A GSD `human-action` checkpoint or a `blocking-human` gate, such as a package legitimacy check, an unmet precondition or authentication; these never auto-approve | GSD executor and `execute-phase.md` |
 | Merging the finished phase's pull request | [Phase end](#phase-end) |
+| Completing the milestone, because GSD commits and tags it on the current branch | [Phase branch rules](ai-collaboration.md#phase-branches-and-pull-requests) |
+| A blocker that GSD halts with `needs_human` after three failed retries | GSD `autonomous.md` |
 
 Before stopping, the run finishes the work that does not depend on the missing thing and records the stop in the decisions record. Then it asks through the interactive controls and says exactly what the creator must do.
 
@@ -33,7 +35,7 @@ A decision that splits a phase, leaves a requirement uncovered or defers work is
 
 | Where the workflow asks | What the run does |
 | --- | --- |
-| Discuss: "Accept these answers" for each grey area | Accepts the proposed answers. The phase CONTEXT.md holds them, and one record entry names it. |
+| Discuss: "Accept these answers" for each grey area | Checks each proposed answer against the specification, the approved requirements and the project rules. Accepts the answers that agree, changes the ones that do not and records each change. The phase CONTEXT.md holds the answers, and one record entry names it. |
 | Plan: research before planning | Takes "Research first". |
 | Plan: phase split, source-audit gaps, a stalled or exhausted revision loop, or a coverage gate | Re-plans or adds a plan while attempts remain, then proceeds and records what is uncovered. |
 | Execute: a `decision` checkpoint or an architectural question from an executor | Answers it, records it, and lets the executor continue with that answer. A `human-action` checkpoint or a `blocking-human` gate is a stop. |
@@ -41,10 +43,9 @@ A decision that splits a phase, leaves a requirement uncovered or defers work is
 | Execute: an executor died mid-plan, with commits but no SUMMARY | Closes the plan out by hand when its commits are complete, and re-executes it otherwise. Never marks it done and passes over it. |
 | Verification: `human_needed` | Records `verification_deferred_human` with its items listed. Never sets the verification status to passed for the creator. |
 | Verification: `gaps_found` | Runs gap closure once. Gaps that persist are recorded as `verification_deferred_gaps`. |
-| Blocker: retry, skip or stop, including discuss or plan producing nothing and an unknown verification status | Retries while the cause is fixable. Then skips the phase and records it. Stops only on the test in [when the run stops](#when-the-run-stops). |
-| Milestone audit: `gaps_found` or `tech_debt` | Continues. The record holds the audit summary. |
-| Complete milestone: branch handling | Keeps the branches, because the creator merges. |
-| Cleanup approval | Lets the archive proceed. Prunes no branch whose pull request is not merged or closed ([worktrees](cleanup.md#worktrees)). |
+| Blocker: retry, skip or stop, including discuss or plan producing nothing and an unknown verification status | Retries while the cause is fixable, at most twice for the same step. Then skips the phase and records it, before GSD's limit of three failed retries halts the run. Stops only on the test in [when the run stops](#when-the-run-stops). |
+| Milestone audit: `gaps_found` or `tech_debt` | Records the audit summary, then stops before completing the milestone, which is a stop. The creator runs `/gsd-complete-milestone` and `/gsd-cleanup`. |
+| Cleanup: "Proceed with archiving and pruning?" and the quick-task archive question | Answers "Cancel" and "Skip" and records it. GSD's prune deletes every local branch whose upstream is gone without checking its pull request, so it is not run unattended ([worktrees](cleanup.md#worktrees)). |
 
 Both deferral states go into the `Deferred Verification` table of [STATE.md](../../.planning/STATE.md) with their resume commands: `/gsd-verify-work <phase>` for `verification_deferred_human` and `/gsd-plan-phase <phase> --gaps` for `verification_deferred_gaps`. A deferred or skipped phase is not complete and is never marked passed. After a deferral or a skip the run does not wait: it goes on to the [phase end](#phase-end) steps. A run started again leaves deferred phases out; the creator resumes them with those commands.
 
@@ -59,7 +60,7 @@ Each phase or quick task has its own decisions record. There is no shared log.
 | Phase | `.planning/phases/<NN-slug>/<NN>-DECISIONS.md`, for example `07-DECISIONS.md` |
 | Quick task | `.planning/quick/<id>-<slug>/<id>-DECISIONS.md` |
 
-The orchestrating session writes the record. It creates the file at its first decision, appends one entry per decision in order, and commits it with the step that made the decision. No file exists when the run decided nothing. An entry is not rewritten later; a changed decision gets a new entry that names the earlier one.
+The orchestrating session writes the record. Before its first commit for a phase, including the discuss and plan records, the run creates or resumes the phase branch from the latest `origin/dev` as the [phase branch rules](ai-collaboration.md#phase-branches-and-pull-requests) describe, so no record lands on `dev`. It creates the file at its first decision, appends one entry per decision in order, and commits it with the step that made the decision. No file exists when the run decided nothing. An entry is not rewritten later; a changed decision gets a new entry that names the earlier one.
 
 Entry IDs are `U-01`, `U-02` and so on. Do not use `D-NN` IDs, because they belong to CONTEXT.md and GSD parses them. Do not write decisions into `deferred-items.md`, because it belongs to the executor and GSD's audit parses it.
 
@@ -88,7 +89,7 @@ A test is never changed, weakened, skipped or deleted to get past a game bug, an
 | Case | Action |
 | --- | --- |
 | The phase's work caused the bug, or the phase's requirements or acceptance criteria cannot be met without its fix | Fix it in the phase through the [repair cycle](local-testing.md#phase-workflow). |
-| Any other game bug | It can leave the phase: file it and go on, so the phase can progress. |
+| Any other game bug | It can leave the phase: file it and continue the rest of the phase's work. The failing case stays failed, as the paragraph below the table says. |
 | A confirmed engine defect | Record it in [engine defects](engine-defects.md) with its workaround. |
 
 A bug is filed as a GitHub issue on the repository with the existing `bug` label. The Backlog section of `.planning/ROADMAP.md` is not the home for these bugs. The run first looks at the open `bug` issues and comments on an existing issue instead of filing a duplicate. Otherwise it drafts the body under `.local/temp/`, which task-end cleanup deletes, and runs `gh issue create --label bug --title "..." --body-file <file>`.
@@ -112,7 +113,7 @@ When the issue cannot be created because access is missing, the run keeps the fu
 1. The run prints every record entry in its final message for the phase: ID, kind, title, choice and follow-up. When there is no record, it says that it decided nothing without the creator.
 2. It copies the same list into a section named `Decisions made without the creator` in the phase pull request description, next to the How to reproduce section that [record evidence before deleting it](cleanup.md#record-evidence-before-deleting-it) requires.
 3. For each deferred item it names the resume command, and for each filed bug the issue number.
-4. It marks the phase pull request ready for review when the phase is complete and its required verification has passed, as the [phase branch rules](ai-collaboration.md#phase-branches-and-pull-requests) require. Those rules do not change: while verification is deferred or required work is outstanding, the pull request stays in draft.
+4. It marks the phase pull request ready for review when the phase is complete and its required verification has passed, as the [phase branch rules](ai-collaboration.md#phase-branches-and-pull-requests) require. Those rules do not change: while verification is deferred, required work is outstanding or a selected case fails because of a filed bug, the pull request stays in draft and the creator decides at review.
 5. It stops. Merging the finished phase's pull request is an action only the creator does. The run never merges its own pull request, never commits to `dev`, and never starts the next phase on an unmerged branch, because every phase branch starts from `origin/dev`. The creator merges and starts the next run. In the current roadmap each phase depends on the one before it, so a run works on one phase and then stops. Inside a phase the run does not wait for the creator.
 6. [Workspace cleanup](cleanup.md) applies as for any task.
 
