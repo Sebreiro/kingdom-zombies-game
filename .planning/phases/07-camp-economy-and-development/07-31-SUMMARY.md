@@ -831,7 +831,7 @@ The repair-34 review (`.local/temp/phase07-review/repair-34/R.md`, deep, at eb6a
 - **Disk:** no build was made. C: 11 GiB and D: 21 GiB free.
 - **Next:** the repair-35 review (`.local/temp/phase07-review/repair-35/request.json`), then a focused attempt against Run 10's report.
 
-## Phase-end Task 2 (2026-12-05): repair round 25 (repair-35 review), awaiting the repair-36 review
+## Phase-end Task 2 (2026-12-05): repair round 25 (repair-35 review), reviewed in repair-36
 
 The repair-35 review (`.local/temp/phase07-review/repair-35/R.md`, standard, at f39f11b) found two info items in the round-24 records and no warning. This round changes records only (07-RENDERED-EVIDENCE.md, this file, engine-defects.md, D-43 and the D-42 note in 07-CONTEXT.md). No C# or test code changed, so there is no rebind. No game window, rendered, headless, LAN or census run. Full record: 07-RENDERED-EVIDENCE.md "Repair round 25".
 
@@ -841,6 +841,15 @@ The repair-35 review (`.local/temp/phase07-review/repair-35/R.md`, standard, at 
 - **Checks** (no game window): `current-replay`, `ac08-bindings` and `asset-bindings` `--check` PASS with unchanged values (`sourceInputsSha256 6216b65b057a…`; `f39f11be7951 rows=713 checked=395 callers=6 repositorySha256=a72fae0866bb…`; `modules=423 valid=180`), each exit 0; `edge-check.cjs 7` exit 0, expected 168, no `EDGE_`; `check.cjs --list` exit 0. `node --test` was not rerun, because no driver, tool or test file changed.
 - **Disk:** no build was made. C: 11 GiB and D: 21 GiB free.
 - **Next:** the repair-36 review (`.local/temp/phase07-review/repair-36/request.json`), then a focused attempt against Run 10's report.
+
+## Phase-end Task 2 (2026-12-05): repair round 26 (repair-36 and repair-37 reviews), awaiting the repair-38 review
+
+Records only; no C# or test code changed, so no rebind; no game window. Full record: 07-RENDERED-EVIDENCE.md "Repair round 26".
+
+- **repair36R-IN-01:** "no `.import` file is tracked" was false as written (`icon.svg.import` is tracked); every instance now says "for the PNGs" (commit 681213f). D-43 keeps its text, with a dated note under it.
+- **repair37R-WR-01, IN-01, IN-02:** commit 681213f had put the round-26 evidence section inside round 25 under a `###` heading, left the status lines saying round 25 awaited repair-36, and said "only the PNGs have no `.import` file", which ignores the TTF fonts and WAVs. The section now follows round 25 under `##`, the sentence and the status lines are corrected, and this entry is added.
+- **Checks:** `edge-check.cjs 7` exit 0; binding values are those of round 25.
+- **Next:** the repair-38 review (`.local/temp/phase07-review/repair-38/request.json`), then a focused attempt against Run 10's report.
 
 ## Self-Check: PASSED
 
