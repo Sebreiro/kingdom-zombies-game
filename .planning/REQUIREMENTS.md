@@ -144,7 +144,7 @@ Source: Spec §3; A-01–A-03, A-15–A-17, A-30, A-33, A-45.
 - [ ] **WORLD-02**: Active portals block survivors even when jumping, permit zombies through, and become permanently passable after destruction.
 - [ ] **WORLD-03**: Players experience configured day/night cycles, opening scheduled-wave grace, and three-day escalation boundaries.
 - [ ] **WORLD-04**: Dawn applies each daily event once, including across saving/loading and late joining.
-- [ ] **WORLD-05**: Completed living outer walls define camp borders, with inner-wall/refuge fallback and danger-aware safe-work conditions.
+- [x] **WORLD-05**: Completed living outer walls define camp borders, with inner-wall/refuge fallback and danger-aware safe-work conditions.
 - [ ] **WORLD-06**: Players have independent cameras and a shared explored minimap that preserves known terrain, portals, defenses, and teammate identity without revealing unknown threats.
 - [ ] **WORLD-07**: Active gameplay continues during solo/multiplayer inventories, menus, saving, and the victory overlay.
 
@@ -152,11 +152,11 @@ Source: Spec §3; A-01–A-03, A-15–A-17, A-30, A-33, A-45.
 
 Source: Spec §6; A-28–A-30.
 
-- [ ] **ECON-01**: Players pay for actions using accessible physical money in their own carried inventory, with current-state validation and no charge on failed or duplicate actions.
-- [ ] **ECON-02**: Players can sell only actual shared-stash food, receiving physical proceeds in that stash rather than an automatic carried wallet.
-- [ ] **ECON-03**: Gatherers collect finite plant food into real inventories, with each plant refilled to its configured limit once per dawn.
-- [ ] **ECON-04**: Hunters consume real ammunition to hunt rabbits and deer and collect their existing meat inventory.
-- [ ] **ECON-05**: Wildlife batches respect daily identities and living caps while preserving animals left from earlier days.
+- [x] **ECON-01**: Players pay for actions using accessible physical money in their own carried inventory, with current-state validation and no charge on failed or duplicate actions.
+- [x] **ECON-02**: Players can sell only actual shared-stash food, receiving physical proceeds in that stash rather than an automatic carried wallet.
+- [x] **ECON-03**: Gatherers collect finite plant food into real inventories, with each plant refilled to its configured limit once per dawn.
+- [x] **ECON-04**: Hunters consume real ammunition to hunt rabbits and deer and collect their existing meat inventory.
+- [x] **ECON-05**: Wildlife batches respect daily identities and living caps while preserving animals left from earlier days.
 
 ### Recruitment, roles, and logistics
 
@@ -164,25 +164,25 @@ Source: Spec §§6.4, 7.1–7.3; A-06, A-10–A-16, A-26, A-28.
 
 - [ ] **NPC-01**: Players can buy recruits only at the main building, receiving the basic outfit without replenishing money, food, weapons, or starting supplies.
 - [ ] **NPC-02**: Recruitment obeys separate fireside and total-population limits, completed-tier capacity, and non-destructive temporary-control overflow rules.
-- [ ] **NPC-03**: Players can assign gatherer, hunter, melee-warrior, and warrior-archer roles to living uncontrolled NPCs returned to the main building, with specified costs, same-role behavior, cargo/obsolete-gear deposit before new duties, and visible missing-equipment waiting.
-- [ ] **NPC-04**: NPCs safely acquire and upgrade real equipment from the stash while preserving replaced gear and container contents.
-- [ ] **NPC-05**: NPCs restock actual food/ammunition and safely stow or drop unusable gear without creating or deleting items.
+- [x] **NPC-03**: Players can assign gatherer, hunter, melee-warrior, and warrior-archer roles to living uncontrolled NPCs returned to the main building, with specified costs, same-role behavior, cargo/obsolete-gear deposit before new duties, and visible missing-equipment waiting.
+- [x] **NPC-04**: NPCs safely acquire and upgrade real equipment from the stash while preserving replaced gear and container contents.
+- [x] **NPC-05**: NPCs restock actual food/ammunition and safely stow or drop unusable gear without creating or deleting items.
 - [ ] **NPC-06**: Every civilian job may work outside camp in reachable, zombie-clear daylight territory; civilians abandon unsafe work and flee with cargo, fight only when escape is blocked, and retreat from exterior work at night.
-- [ ] **NPC-07**: Unassigned workers alone automatically select and perform shared paid construction, repair, and clearing under configured priorities; replacement builders preserve the same payment and completed progress.
-- [ ] **NPC-08**: Eligible non-busy ordinary NPCs can reserve, collect, and deliver loot within capacity while retaining their role; carrier death leaves cargo on the carrier's corpse.
+- [x] **NPC-07**: Unassigned workers alone automatically select and perform shared paid construction, repair, and clearing under configured priorities; replacement builders preserve the same payment and completed progress.
+- [x] **NPC-08**: Eligible non-busy ordinary NPCs can reserve, collect, and deliver loot within capacity while retaining their role; carrier death leaves cargo on the carrier's corpse.
 
 ### Structures and paid work
 
 Source: Spec §8; A-17–A-21.
 
-- [ ] **BUILD-01**: Players can pay workers to clear required trees and unlock reachable building sites without producing a wood resource.
-- [ ] **BUILD-02**: Players can build and upgrade the main building, walls, and towers through three tiers with completed-main-tier prerequisites.
-- [ ] **BUILD-03**: Accepted work orders commit once, preserve progress on interruption, and supply no completed benefits while a new frame remains unfinished.
-- [ ] **BUILD-04**: An old tier remains functional during an upgrade; valid construction, rebuild, and upgrade completion restores full destination-tier health at the original price/work quantity, while destruction retains the specified last-completed-tier behavior.
-- [ ] **BUILD-05**: One fixed repair fee of 50% of current-tier full build valuation, rounded up with a minimum of one and independent of missing health, buys worker repairs to full health including damage during that active order; no extra fee is charged, and damage after closure requires a new purchase.
-- [ ] **BUILD-06**: Players can rebuild a destroyed defense at its last completed tier while retaining useful inner walls.
-- [ ] **BUILD-07**: Standalone tower tiers provide one, two, and three structural archers with no survivor inventory, population use, corpse, or transferable loot.
-- [ ] **BUILD-08**: The tier-three main building provides exactly two single-archer level-one attack profiles sharing the main building's health.
+- [x] **BUILD-01**: Players can pay workers to clear required trees and unlock reachable building sites without producing a wood resource.
+- [x] **BUILD-02**: Players can build and upgrade the main building, walls, and towers through three tiers with completed-main-tier prerequisites.
+- [x] **BUILD-03**: Accepted work orders commit once, preserve progress on interruption, and supply no completed benefits while a new frame remains unfinished.
+- [x] **BUILD-04**: An old tier remains functional during an upgrade; valid construction, rebuild, and upgrade completion restores full destination-tier health at the original price/work quantity, while destruction retains the specified last-completed-tier behavior.
+- [x] **BUILD-05**: One fixed repair fee of 50% of current-tier full build valuation, rounded up with a minimum of one and independent of missing health, buys worker repairs to full health including damage during that active order; no extra fee is charged, and damage after closure requires a new purchase.
+- [x] **BUILD-06**: Players can rebuild a destroyed defense at its last completed tier while retaining useful inner walls.
+- [x] **BUILD-07**: Standalone tower tiers provide one, two, and three structural archers with no survivor inventory, population use, corpse, or transferable loot.
+- [x] **BUILD-08**: The tier-three main building provides exactly two single-archer level-one attack profiles sharing the main building's health.
 
 ### Zombies, waves, and portal pressure
 
@@ -441,30 +441,30 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | WORLD-02 | Phase 8 | Pending |
 | WORLD-03 | Phase 8 | Pending |
 | WORLD-04 | Phase 9 | Pending |
-| WORLD-05 | Phase 7 | Pending |
+| WORLD-05 | Phase 7 | Complete |
 | WORLD-06 | Phase 9 | Pending |
 | WORLD-07 | Phase 9 | Pending |
-| ECON-01 | Phase 7 | Pending |
-| ECON-02 | Phase 7 | Pending |
-| ECON-03 | Phase 7 | Pending |
-| ECON-04 | Phase 7 | Pending |
-| ECON-05 | Phase 7 | Pending |
+| ECON-01 | Phase 7 | Complete |
+| ECON-02 | Phase 7 | Complete |
+| ECON-03 | Phase 7 | Complete |
+| ECON-04 | Phase 7 | Complete |
+| ECON-05 | Phase 7 | Complete |
 | NPC-01 | Phase 7 | Pending |
 | NPC-02 | Phase 7 | Pending |
-| NPC-03 | Phase 7 | Pending |
-| NPC-04 | Phase 7 | Pending |
-| NPC-05 | Phase 7 | Pending |
+| NPC-03 | Phase 7 | Complete |
+| NPC-04 | Phase 7 | Complete |
+| NPC-05 | Phase 7 | Complete |
 | NPC-06 | Phase 7 | Pending |
-| NPC-07 | Phase 7 | Pending |
-| NPC-08 | Phase 7 | Pending |
-| BUILD-01 | Phase 7 | Pending |
-| BUILD-02 | Phase 7 | Pending |
-| BUILD-03 | Phase 7 | Pending |
-| BUILD-04 | Phase 7 | Pending |
-| BUILD-05 | Phase 7 | Pending |
-| BUILD-06 | Phase 7 | Pending |
-| BUILD-07 | Phase 7 | Pending |
-| BUILD-08 | Phase 7 | Pending |
+| NPC-07 | Phase 7 | Complete |
+| NPC-08 | Phase 7 | Complete |
+| BUILD-01 | Phase 7 | Complete |
+| BUILD-02 | Phase 7 | Complete |
+| BUILD-03 | Phase 7 | Complete |
+| BUILD-04 | Phase 7 | Complete |
+| BUILD-05 | Phase 7 | Complete |
+| BUILD-06 | Phase 7 | Complete |
+| BUILD-07 | Phase 7 | Complete |
+| BUILD-08 | Phase 7 | Complete |
 | ZOMB-01 | Phase 8 | Pending |
 | ZOMB-02 | Phase 8 | Pending |
 | ZOMB-03 | Phase 8 | Pending |

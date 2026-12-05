@@ -1047,7 +1047,7 @@
     },
     {
       "file": "src/godot-game/foundation/FoundationRoot.cs",
-      "sha256": "96e0f4c449dac1b9fe72d1190d0cb59ced401dfe2316230a689c7fe4e4deccfb"
+      "sha256": "fc0fe19ff0c227217ede0637659bb6311e6afeb30a331e82e3b9f1a2085c2334"
     },
     {
       "file": "src/godot-game/inspection/InspectionInput.cs",

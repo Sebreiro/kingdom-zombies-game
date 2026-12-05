@@ -27,6 +27,7 @@ internal sealed class FoundationActorArt : IDisposable
         gateway.RequireThread();
         _root = root;
         _gateway = gateway;
+        _assets = assets;
         _state = assets.State();
         _motion = assets.Presentation();
         _collapse = assets.CollapseMilliseconds;
@@ -49,11 +50,16 @@ internal sealed class FoundationActorArt : IDisposable
         root.AddChild(node: _crown);
     }
 
+    /// <summary>
+    /// Applies one subject. A living, standing survivor that is not striking, aiming or flinching poses with the
+    /// work-special <paramref name="work"/> action (AN-11 to AN-13) and its tool; otherwise the delivered pose stays.
+    /// </summary>
     internal void Apply(FoundationEquipmentProjection.Subject subject, long elapsed, Vector2 at,
-            (double x, double y)? cursor)
+            (double x, double y)? cursor, string? work = null)
     {
         _gateway.RequireThread();
         _root.Position = at - new Vector2(x: 24, y: 48);
+        _work = subject.DiedAt.HasValue ? null : work;
         bool wear = _layers.IsDefault || !Enumerable.SequenceEqual(first: subject.Layers, second: _layers)
                 || _crown.Visible != subject.Crowned;
         if (wear)
@@ -80,12 +86,16 @@ internal sealed class FoundationActorArt : IDisposable
         }
     }
 
+    private const int HandX = 34;
+    private const int HandY = 26;
+
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
     private readonly CharacterPreview _composition;
     private readonly AppearanceState _state;
     private readonly CharacterPresentation _motion;
     private readonly Sprite2D _crown;
+    private readonly FoundationAppearanceAssets _assets;
     private readonly double _collapse;
     private ImmutableArray<FoundationEquipmentProjection.Layer> _layers;
     private ImmutableHashSet<string> _broken = [];
@@ -95,6 +105,12 @@ internal sealed class FoundationActorArt : IDisposable
     private double? _lastFlinch;
     private string _lastPose = "";
     private string _bowStage = "inactive";
+    private FoundationCampCueState.Art? _campArt;
+    private string? _work;
+    private string? _workAction;
+    private long _workStart;
+    private Sprite2D? _tool;
+    private string? _toolKey;
 
     private string CorpsePose(double age)
     {
@@ -151,9 +167,81 @@ internal sealed class FoundationActorArt : IDisposable
 
         JsonElement sample = _motion.Snapshot;
         _bowStage = Text(sample: sample, field: "bowStage");
-        string upper = flinch ? "hit" : bow ? "aim" : Text(sample: sample, field: "upperPose");
-        Draw(subject: subject, upper: upper, lower: Text(sample: sample, field: "lowerPose"),
-                facing: aim.facing, track: sample, wear: wear);
+        bool working = _work is not null && movement is "idle" && !subject.StrikeAt.HasValue && !bow && !flinch;
+        Finish(subject: subject, sample: sample, upper: flinch ? "hit" : bow ? "aim" : Text(sample: sample,
+                field: "upperPose"), facing: aim.facing, work: WorkSample(elapsed: elapsed, working: working),
+                wear: wear);
+    }
+
+    /// <summary>Draws the work pose and tool when working, otherwise the delivered pose without a tool.</summary>
+    private void Finish(FoundationEquipmentProjection.Subject subject, JsonElement sample, string upper, int facing,
+            (string Pose, double Angle, string? Tool)? work, bool wear)
+    {
+        string lower = Text(sample: sample, field: "lowerPose");
+        if (work is { } pose)
+        {
+            Draw(subject: subject, upper: pose.Pose, lower: _work is "Gather" or "Carry" ? pose.Pose : lower,
+                    facing: facing, track: default, wear: wear);
+            Tool(key: pose.Tool, angle: pose.Angle, facing: facing);
+            return;
+        }
+
+        Tool(key: null, angle: 0, facing: facing);
+        Draw(subject: subject, upper: upper, lower: lower, facing: facing, track: sample, wear: wear);
+    }
+
+    private FoundationCampCueState.Art CampArt()
+    {
+        return _campArt ??= _assets.CampArt();
+    }
+
+    /// <summary>Gets the work-special sample at the age since the current action started, or null when idle.</summary>
+    private (string Pose, double Angle, string? Tool)? WorkSample(long elapsed, bool working)
+    {
+        if (!working || _work is not { } action)
+        {
+            _workAction = null;
+            return null;
+        }
+
+        if (!StringComparer.Ordinal.Equals(x: action, y: _workAction))
+        {
+            _workAction = action;
+            _workStart = elapsed;
+        }
+
+        return CampArt().WorkPose(action: action, seconds: Math.Max(val1: 0, val2: elapsed - _workStart) / 1000.0);
+    }
+
+    /// <summary>Shows the hammer or axe component at the hand (mirrors the hub's WorkTool), or removes it.</summary>
+    private void Tool(string? key, double angle, int facing)
+    {
+        _gateway.RequireThread();
+        if (key is null)
+        {
+            _tool?.QueueFree();
+            _tool = null;
+            _toolKey = null;
+            return;
+        }
+
+        if (_tool is null || !StringComparer.Ordinal.Equals(x: key, y: _toolKey))
+        {
+            _tool?.QueueFree();
+            (int x, int y) pivot = CampArt().Pivot(component: key);
+            _tool = new Sprite2D
+            {
+                Name = "WorkTool", Texture = _assets.Part(pack: FoundationCampCueState.Art.Work, key: key),
+                Centered = false, Offset = new Vector2(x: -pivot.x, y: -pivot.y), ZIndex = 35,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            };
+            _root.AddChild(node: _tool);
+            _toolKey = key;
+        }
+
+        _tool.Position = new Vector2(x: facing == 1 ? HandX : 48 - HandX, y: HandY);
+        _tool.Scale = new Vector2(x: facing, y: 1);
+        _tool.Rotation = (float)(facing * angle);
     }
 
     private void Draw(FoundationEquipmentProjection.Subject subject, string upper, string lower, int facing,

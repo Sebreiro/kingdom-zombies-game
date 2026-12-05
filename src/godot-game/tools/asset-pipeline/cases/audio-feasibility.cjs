@@ -8,10 +8,12 @@ const HISTORICAL_REPLAY={
   revision:1,
   executableSha256:'41981a311167214a5cbffeb90998ed25568b937e7aa5b6bcadeaa1faa4a45418',
 };
+// Revision 2 (executable 5699bdfd4b69, library 091cfaffba5d) was a private runtime deleted on 2026-12-02;
+// revision 3 is the python.json repin to the python-build-standalone build.
 const CURRENT_REPLAY={
-  revision:2,
-  executableSha256:'5699bdfd4b6924c69d0a1f6b1d75d7760698567ce81b92d4fcc8bb2af4eeba84',
-  librarySha256:'091cfaffba5da38cea075b310399799bc2025a365f6ed266d94c92e6fc91f3c3',
+  revision:3,
+  executableSha256:'4796bc182e858e4440f638fe5dab250d6172745ddec84e41c6afbc192a3198f9',
+  librarySha256:'20f90b7ce0d97e23c15385cd1731dfbdeabe3c50eb8d3c5c105f780dcc88f5a6',
 };
 const IDS=['feasibility.action','feasibility.confirmation','feasibility.ambience'];
 function pcm(value){

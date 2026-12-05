@@ -142,6 +142,7 @@ internal sealed partial class FoundationCoordinator
         _localExternalPage = default;
         _respawnPoll.Clear();
         RunActionFeedback = null;
+        CampActionFeedback = null;
         ActionHudFeedback = null;
         VitalsHudFeedback = null;
         BindingId = "";

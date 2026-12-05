@@ -19,11 +19,72 @@ const own = native.own;
 const nearby = native.nearby;
 const external = native.external;
 const item = native.item;
-// Copy the workspace shows while an authorized view is still being installed.
-const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…']);
-// Every observed run text (FoundationDrawObserver): the HUD, workspace, spectator card and transfer notice layers,
-// the world help and each roster row.
-const textLayers = /^(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred)(?:\/|$)|Hint$|Roster\/[^/]+$)/;
+
+// The TXT-01 rows (07-03), read once: production loads only this catalog (D-23).
+let copyRows = null;
+const textRows = () => copyRows ??= new Map(JSON.parse(fs.readFileSync(path.join(__dirname,
+  '../../game/content/text/en.json'), 'utf8')).rows.map(row => [row.id, row]));
+
+// FoundationCampCopy.Value: integers in invariant digits, nonnegative numbers truncated to hundredths ("0.##"), a
+// countdown as m:ss rounded up to the next second, and text as given. Anything else is not a value of that type.
+function copyValue(id, type, value) {
+  if (type === 'text' && typeof value === 'string') return value;
+  if (type === 'integer' && Number.isSafeInteger(value) && value >= 0) return String(value);
+  if (type === 'nonnegative-number' && Number.isFinite(value) && value >= 0) return hundredths(value);
+  if (type === 'countdown' && Number.isSafeInteger(value) && value >= 0) {
+    const seconds = Math.floor(value / 1000) + (value % 1000 === 0 ? 0 : 1);
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  }
+  throw new Error('CAMP_COPY ' + id);
+}
+
+// Truncates a nonnegative JSON number to hundredths from its own shortest decimal spelling, as
+// FoundationCampCopy.Hundredths truncates the decimal it parsed: no binary rounding moves a digit up, so 0.999999999
+// reads 0.99 (07-29 1E-IN-08). A JSON literal with more digits than a double keeps is still read as its double.
+function hundredths(value) {
+  const [mantissa, exponent = '0'] = String(value).split('e');
+  const [whole, fraction = ''] = mantissa.split('.');
+  let digits = whole + fraction;
+  let point = whole.length + Number(exponent);
+  if (point <= 0) {
+    digits = '0'.repeat(1 - point) + digits;
+    point = 1;
+  }
+  digits = digits.padEnd(point, '0');
+  const integer = digits.slice(0, point).replace(/^0+(?=\d)/, '');
+  const kept = digits.slice(point, point + 2).replace(/0+$/, '');
+  return kept ? integer + '.' + kept : integer;
+}
+
+// The production text of a TXT-01 row as FoundationCampCopy.Format writes it: a row with plural forms picks zero for
+// a count of 0, one for 1 and other otherwise; each {name} takes its typed value, and a value ending with a full stop
+// absorbs the template's following full stop (FoundationCampCopy.Substitute). An unknown id, a missing or mistyped
+// value, or a value for no placeholder throws CAMP_COPY <id>.
+function copy(id, values = {}) {
+  const row = textRows().get(id);
+  if (!row) throw new Error('CAMP_COPY ' + id);
+  const types = row.placeholders ?? {};
+  if (Object.keys(values).some(name => !Object.hasOwn(types, name))) throw new Error('CAMP_COPY ' + id);
+  const shown = Object.fromEntries(Object.entries(types).map(([name, type]) => {
+    if (!Object.hasOwn(values, name)) throw new Error('CAMP_COPY ' + id);
+    return [name, copyValue(id, type, values[name])];
+  }));
+  const count = values.count;
+  const template = !row.plural ? row.text : count === 0 && row.plural.zero !== undefined ? row.plural.zero
+    : count === 1 ? row.plural.one : row.plural.other;
+  return template.replace(/\{([A-Za-z]+)\}(\.?)/g, (token, name, stop) => {
+    if (!Object.hasOwn(shown, name)) throw new Error('CAMP_COPY ' + id);
+    return shown[name] + (stop && !shown[name].endsWith('.') ? stop : '');
+  });
+}
+
+// Copy the workspace shows while an authorized view is still being installed, and the camp window's opening line
+// before the current epoch's camp scope arrives (UIC-04).
+const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…', copy('camp.pending.opening')]);
+// Every observed run text (FoundationDrawObserver): the HUD, workspace, spectator card, transfer notice, camp window,
+// site panel and camp world cue layers, the world help and each roster row.
+const textLayers = new RegExp('^(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred|CampWindow|SitePanel'
+  + '|CampCues)(?:/|$)|Hint$|Roster/[^/]+$)');
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.
 const dragStart = 4;
 
@@ -121,7 +182,7 @@ async function open(context, roles) {
   }
 }
 
-function after(peer, predicate, label, before = 0) {
+function after(peer, predicate, label, before = 0, milliseconds = undefined) {
   return render.until([peer], () => {
     const frame = last(peer);
     if (!frame?.drawn || frame.drawFrame <= before || !predicate(frame)) return null;
@@ -130,7 +191,7 @@ function after(peer, predicate, label, before = 0) {
     assert.equal(frame.role, peer.role);
     assert.equal(frame.profile, peer.profile);
     return frame;
-  }, peer.role + ' ' + label);
+  }, peer.role + ' ' + label, milliseconds);
 }
 
 // The last left or right item press the peer's workspace observed (`phase06.ItemPress` in one draw): the click's
@@ -163,8 +224,8 @@ async function explainPress(peer, mark, waiting) {
   }
 }
 
-function committed(peer, predicate, label, before = 0) {
-  return after(peer, frame => frame.input.phase06?.World && predicate(frame.input, frame), label, before);
+function committed(peer, predicate, label, before = 0, milliseconds = undefined) {
+  return after(peer, frame => frame.input.phase06?.World && predicate(frame.input, frame), label, before, milliseconds);
 }
 
 function control(peer, selector) {
@@ -179,10 +240,19 @@ function control(peer, selector) {
   });
 }
 
+// The focused draw is one whose frame began after the driver acknowledged the foreground. A draw can still report the
+// focus the peer held earlier (07-31 Run 4: guest-1 drew focused true at 2052-2068 while the host held the foreground,
+// false at 2069-2070 and true again from 2071; repair-12 review repair12R-WR-01), and a draw flushed after the request
+// but drawn before the window processed the focus change proves nothing newer (repair-13 review repair13R-IN-02). So
+// the mark is the last draw on disk once the acknowledgement is in, and the accepted draw is at least two past it. The
+// game writes one draw per frame with consecutive drawFrame (FoundationDrawObserver.Draw): draw mark + 1 was written
+// after the mark was read, and the frame of draw mark + 2 began only after that write, so it processed the window
+// events delivered by then. Returns the focused draw, so a resting draw read for a click can be bounded by it.
 async function focus(state, peer) {
   const ack = await state.input.send(peer, {action: 'focus', method});
   assert.equal(ack.focused, true);
-  await after(peer, frame => frame.focused, 'owned foreground');
+  const mark = last(peer)?.drawFrame ?? 0;
+  return after(peer, frame => frame.focused, 'owned foreground', mark + 1);
 }
 
 function send(state, peer, request) {
@@ -220,10 +290,10 @@ async function choose(state, peer, selector, button) {
   return click(state, peer, await control(peer, selector), button);
 }
 
-async function moveUntil(state, peer, code, predicate, label) {
+async function moveUntil(state, peer, code, predicate, label, milliseconds = undefined) {
   const before = last(peer).drawFrame;
   await press(state, peer, code, true);
-  try { return await committed(peer, predicate, label, before); }
+  try { return await committed(peer, predicate, label, before, milliseconds); }
   finally { await press(state, peer, code, false); }
 }
 
@@ -261,10 +331,15 @@ const shown = (draw, pattern) => draw.controls.filter(entry => entry.visible && 
 const menuShown = draw => draw.controls.some(entry => entry.path === 'Menu/Start' && entry.visible);
 const dragging = /\/(?:PlacementPreview|QuantityToMove)$/;
 const browsing = draw => draw.input.inventoryOpen === true;
+const editing = draw => draw.controls.some(entry => entry.visible && entry.focused === true
+  && entry.path.endsWith('/QuantityField'));
+const campOpen = draw => draw.input.campWindow?.Open === true;
 
 // D-14: Escape cancels an active drag and leaves browsing open, then closes the active inventory window, and only
 // then reaches the in-run Escape action that returns to the menu. The workspace closes its item menu, nearby target
-// list and bag windows, in that order, before the workspace itself.
+// list and bag windows, in that order, before the workspace itself. E168 (07-13, 07-18, 07-24) then leaves a focused
+// Food sales quantity field, closes the site list, the site panel and the camp window (with its Stash tab workspace)
+// before the own inventory window opened with I.
 const escapeOrder = [
   {step: 'cancel drag or split preview', active: draw => browsing(draw) && shown(draw, dragging) > 0,
     done: draw => browsing(draw) && shown(draw, dragging) === 0},
@@ -275,6 +350,12 @@ const escapeOrder = [
     done: draw => browsing(draw) && shown(draw, /\/NearbyChoice_[^/]+$/) === 0},
   {step: 'close bag window', active: draw => browsing(draw) && shown(draw, /\/CloseBag_[^/]+$/) > 0,
     done: (draw, before) => browsing(draw) && shown(draw, /\/CloseBag_[^/]+$/) < shown(before, /\/CloseBag_[^/]+$/)},
+  {step: 'leave editing field', active: editing, done: draw => !editing(draw)},
+  {step: 'close site list', active: draw => shown(draw, /\/SiteChoices\//) > 0,
+    done: draw => shown(draw, /\/SiteChoices\//) === 0},
+  {step: 'close site panel', active: draw => shown(draw, /^SitePanel\//) > 0,
+    done: draw => shown(draw, /^SitePanel\//) === 0},
+  {step: 'close camp window', active: campOpen, done: draw => !campOpen(draw) && !browsing(draw)},
   {step: 'close inventory window', active: browsing, done: draw => !browsing(draw)},
   {step: 'return to ordinary menu', active: () => true, done: menuShown},
 ];
@@ -353,14 +434,19 @@ function finish(state, id, peers, start, observations, pictures) {
     inputs: interactions, images: pictures.map(({image}) => image)}, [...files, state.input.file]);
 }
 
+// The camp Stash tab id (FoundationCampInteraction.Tab.Stash).
+const stashTab = 'Stash';
+
+// UA-3, D-01 (07-13): E within the main building always opens the camp window on Stash with the stash selected, so
+// E is sent only once the camp scope reports the main building in reach.
 async function stash(state, peer) {
   if (last(peer).input.phase06.Views.external?.Header.Kind === 'Stash') return last(peer);
+  const reach = await committed(peer, row => row.campWindow?.AtMainBuilding === true,
+    'camp scope reports the main building in reach');
   await tap(state, peer, key.interact);
-  const show = await after(peer, draw => draw.input.nearby?.kind === 'Stash'
-    || draw.controls.some(entry => named('NearbyChoice_Stash')(entry) && entry.visible), 'nearby stash selector');
-  if (show.input.nearby.kind !== 'Stash') await choose(state, peer, named('NearbyChoice_Stash'));
-  return committed(peer, row => external(row)?.Header.Kind === 'Stash' && row.nearby?.kind === 'Stash',
-    'native and authoritative stash view');
+  return committed(peer, row => row.campWindow?.Open === true && row.campWindow.Tab === stashTab
+    && external(row)?.Header.Kind === 'Stash' && row.nearby?.kind === 'Stash',
+  'E at the main building opens the camp window on Stash with the stash selected', reach.drawFrame);
 }
 
 async function bagWindow(state, peer, selector, id, scope) {
@@ -388,6 +474,6 @@ async function drag(state, peer, from, to, held = async () => null) {
 
 module.exports = {open, close, reset, enter, join, menu, key, last, after, committed, focus, send, press, tap,
   pointer, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture, finish,
-  stash, bagWindow, drag, settledView, itemPress, pressMark, pressSince, explainPress, fixture: native.inject,
+  stash, bagWindow, drag, settledView, copy, itemPress, pressMark, pressSince, explainPress, fixture: native.inject,
   privacy: native.privacy, motionInterval: native.motionInterval, profileNames: native.profileNames};
 

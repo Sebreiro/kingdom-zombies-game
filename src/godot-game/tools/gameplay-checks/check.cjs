@@ -35,6 +35,15 @@ function acquireLock(root,nonce) {
     fs.unlinkSync(file);
   };
 }
+// The command limit of one plain C# case.
+const CaseCommandMs=180000;
+// The longest a selected case can run before one of its own deadlines stops it: a staged case (core.permissions,
+// D-35) its setup build plus its CALLER_AGGREGATE_DEADLINE overallMs, a plain C# case its command limit. Rendered
+// cases carry no catalog deadline (0); the suite's base limit covers them.
+function caseDeadlineMs(item) {
+  if(item.callerStages)return item.callerStages.setupMs+item.callerStages.overallMs;
+  return item.implementation==='csharp'?CaseCommandMs:0;
+}
 async function csharp(context,item) {
   if (item.callerStages) {
     requireTrue(item.id==='core.permissions','STAGED_CASE_UNKNOWN');
@@ -52,7 +61,7 @@ async function csharp(context,item) {
   const env={...context.env,PHASE1_ROOT:context.root,PHASE1_RESULT_DIRECTORY:context.directory,PHASE1_NONCE:context.nonce,PHASE1_INPUT:context.input,PHASE1_TOOL:context.tool,PHASE1_PLATFORM:context.platform};
   let run;
   try {
-    run=await command('dotnet',[path.join(context.root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll'),'--filter-method',item.test,'--report-xunit-ctrf','--report-xunit-ctrf-filename',item.id+'.ctrf.json','--results-directory',context.directory],{cwd:dotnetLaunch(context.root,'dotnet',[]).cwd,env},180000);
+    run=await command('dotnet',[path.join(context.root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll'),'--filter-method',item.test,'--report-xunit-ctrf','--report-xunit-ctrf-filename',item.id+'.ctrf.json','--results-directory',context.directory],{cwd:dotnetLaunch(context.root,'dotnet',[]).cwd,env},CaseCommandMs);
   } catch(error) {fs.writeFileSync(path.join(context.directory,item.id+'.console.log'),error.stack);throw error;}
   fs.writeFileSync(path.join(context.directory,item.id+'.console.log'),run.stdout+run.stderr);
   const report=read(path.join(context.directory,item.id+'.ctrf.json'));
@@ -165,5 +174,5 @@ function toolIdentity(root,env=environment(root)){
     pins:hash(fs.readFileSync(path.join(root,'src/godot-game/tools/verification/toolchain.json'))),
     testBinary:hash(fs.readFileSync(path.join(root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll')))}));
 }
-module.exports={main,select,reconcile,acquireLock,inputManifest,environment,toolIdentity,nativeContext};
+module.exports={main,select,reconcile,acquireLock,inputManifest,environment,toolIdentity,nativeContext,caseDeadlineMs,CaseCommandMs};
 if(require.main===module)main(path.resolve(__dirname,'../../../..'),process.argv.slice(2)).catch(error=>{console.error(error.stack);process.exitCode=1;});

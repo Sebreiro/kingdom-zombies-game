@@ -57,8 +57,9 @@ internal static class FoundationAutomation
 
     /// <summary>
     /// Delivers one input.request, deletes it and writes one newline-terminated input.ack line: the request's sequence,
-    /// then, for a phase06-action request only, a space and the sequence that request allocated. Every other request,
-    /// including phase06-workspace, fixture-attack and spectator-proof-lethal requests, acks its own sequence alone.
+    /// then, for a phase06-action request only (including the camp kinds), a space and the sequence that request
+    /// allocated. Every other request, including phase06-workspace, fixture-attack, fixture-structure-attack and
+    /// spectator-proof-lethal requests, acks its own sequence alone.
     /// An error thrown before Deliver returns (for example DRIVER_ACTION) leaves the request in place, with no ack.
     /// </summary>
     internal static void Tick(Control root, MainThreadGateway gateway, FoundationCoordinator? coordinator)
@@ -148,7 +149,7 @@ internal static class FoundationAutomation
         {
             return 0;
         }
-        else if (action is "fixture-attack" or "fixture-step" && OwnedPhase()
+        else if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" && OwnedPhase()
                 && coordinator?.FixtureAction(action: action, request: request) == true)
         {
             return 0;
@@ -189,6 +190,8 @@ internal static class FoundationAutomation
 
         string? kind = request.GetProperty(propertyName: "kind").GetString();
         return kind is "select" or "browse" or "quick" or "place" or "merge" or "drop" or "assign" or "food" or "close"
+                || kind is not null && FoundationCampProtocol.ActionKinds.Contains(item: kind,
+                        equalityComparer: StringComparer.Ordinal)
                 ? coordinator.SubmitRunAction(kind: kind, request: request.GetProperty(propertyName: "request"))
                         ?.sequence : null;
     }

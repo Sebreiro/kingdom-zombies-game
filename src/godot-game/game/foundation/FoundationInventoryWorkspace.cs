@@ -61,7 +61,11 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _root = root;
         _gateway = gateway;
         _coordinator = coordinator;
+        _layout = new FoundationCampLayout(gateway: gateway);
     }
+
+    /// <summary>Gets whether the workspace is the camp window's Stash tab.</summary>
+    internal bool CampMode => _campHeader is not null;
 
     internal int VisibleSlotCount => _targets.Count(predicate: region =>
             region.Kind is "equipment" && region.Token == 0);
@@ -106,6 +110,46 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _pending = null;
         _epoch = 0;
         _owner = "";
+        _campHeader = null;
+        RemoveNotice();
+    }
+
+    /// <summary>
+    /// Opens the workspace as the camp window's Stash tab (D-01): the external pane with the shared stash preselected,
+    /// bag windows limited below the header row and the camp header drawn in place of Close inventory (UA-2).
+    /// </summary>
+    internal bool OpenCamp(Func<Control, (float stripLeft, Button active)> header)
+    {
+        _gateway.RequireThread();
+        if (_epoch <= 0 || _model.Open)
+        {
+            return false;
+        }
+
+        _campHeader = header;
+        _model.Limit = FoundationCampInteraction.StashLimit(bounds: Bounds());
+        _model.Show(external: true);
+        SelectStash();
+        _dirty = true;
+        RefreshWindows();
+        Project();
+        return true;
+    }
+
+    /// <summary>
+    /// Leaves camp mode: an open Stash tab closes through the delivered Close (stash selection closed, bag windows
+    /// cleared, their positions kept), and the workspace notice is removed (D-04).
+    /// </summary>
+    internal void CloseCamp()
+    {
+        _gateway.RequireThread();
+        if (CampMode && _model.Open)
+        {
+            Close();
+        }
+
+        _campHeader = null;
+        _campStripLeft = 0;
         RemoveNotice();
     }
 
@@ -122,6 +166,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Model _model = new();
+    private readonly FoundationCampLayout _layout;
     private readonly List<TargetRegion> _targets = [];
     private readonly Dictionary<long, Control> _bagPanels = [];
     private FoundationInventoryArt? _art;
@@ -149,6 +194,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private (long id, Vector2 offset)? _movingBag;
     private ImmutableArray<long> _requestedOwn = [];
     private ImmutableArray<long> _requestedExternal = [];
+    private Func<Control, (float stripLeft, Button active)>? _campHeader;
+    private float _campStripLeft;
 
     private FoundationRunView? Own => View(scope: "own");
     private FoundationRunView? External => AuthorizedExternal();
@@ -208,10 +255,19 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _bagPanels.Clear();
         Model.Rect bounds = Bounds();
         _content = Surface(parent: _layer, name: "InventoryPanels", frame: bounds, opacity: 0.88f);
-        Button close = ButtonAt(parent: _content, name: "CloseInventory", text: "Close inventory",
-                at: new Model.Rect(x: bounds.Width - 166, y: 4, width: 156, height: 40), action: Close);
-        Flow(left: bounds.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X), top: 4,
-                height: 40, controls: [close]);
+        Button close;
+        if (_campHeader is { } header)
+        {
+            (_campStripLeft, close) = header(arg: _content);
+        }
+        else
+        {
+            close = ButtonAt(parent: _content, name: "CloseInventory", text: "Close inventory",
+                    at: new Model.Rect(x: bounds.Width - 166, y: 4, width: 156, height: 40), action: Close);
+            Flow(left: bounds.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X),
+                    top: 4, height: 40, controls: [close]);
+        }
+
         _message = LabelAt(parent: _content, text: _feedback, at: new Model.Rect(x: 336, y: 464,
                 width: (_model.External ? NearbyLeft : bounds.Width) - 352, height: 46));
         Button? headwear = DrawEquipment();
@@ -219,9 +275,32 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         DrawExternal();
         DrawBags();
         PaintSlots(item: _model.Drag?.Item);
-        RestoreFocus(previous: focused?.ToString(), fallback: _nearbyFocus ?? headwear ?? close);
+        RestoreFocus(previous: focused?.ToString(), fallback: CampMode ? close : _nearbyFocus ?? headwear ?? close);
         _model.Projected(version: Model.Version(readback: _readback));
         _dirty = false;
+    }
+
+    /// <summary>
+    /// Selects the shared stash for the camp Stash tab through the ordinary select action. It skips the page-local
+    /// nearby check on purpose: the host authorizes reach itself, and the stash may sit on another nearby page.
+    /// </summary>
+    private void SelectStash()
+    {
+        if (_pending.HasValue)
+        {
+            return;
+        }
+
+        _showNearbyChoices = false;
+        _dirty = true;
+        if (_selected == FoundationCampInteraction.StashTarget)
+        {
+            return;
+        }
+
+        DepartExternal(keepOpen: true);
+        _selecting = FoundationCampInteraction.StashTarget;
+        Send(command: Model.SelectTarget(target: FoundationCampInteraction.StashTarget));
     }
 
     private void RestoreFocus(string? previous, Button fallback)
@@ -288,8 +367,17 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
         int width = _model.External ? 416 : Bounds().Width - 348;
         const int Left = 336;
-        LabelAt(parent: _content, text: "Carried storage",
-                at: new Model.Rect(x: Left, y: 4, width: width, height: 36), heading: true);
+        if (CampMode)
+        {
+            _ = _layout.BoundedHeading(parent: _content, text: "Carried storage", left: Left, top: 4,
+                    limit: FoundationCampInteraction.CarriedLimit(stripLeft: _campStripLeft));
+        }
+        else
+        {
+            LabelAt(parent: _content, text: "Carried storage",
+                    at: new Model.Rect(x: Left, y: 4, width: width, height: 36), heading: true);
+        }
+
         VBoxContainer content = ScrollFlow(parent: _content, name: "CarriedStorage",
                 at: new Model.Rect(x: Left, y: 50, width: width, height: 400));
         Model.Item[] storage = [.. Items(view: Own).Where(predicate: item => item.StorageWidth.HasValue)];

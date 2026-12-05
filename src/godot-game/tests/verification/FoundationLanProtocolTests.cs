@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -53,6 +55,42 @@ public sealed class FoundationLanProtocolTests
         CheckOpaqueActors();
         CheckActorTime();
         ProofProtocol.Record(id: "core.protocol", diagnostic: "DETACHED_SHAPE_CONTENT_OWNER_REVISION_ATOMICITY");
+    }
+
+    /// <summary>A roster and the guest wire accept actors at the travel limit and reject one subunit beyond.</summary>
+    [Fact]
+    public void Roster_TravelLimitEdges_AcceptOnlyInside()
+    {
+        foreach (long edge in new[] { -RunWorld.TravelLimitSubunits, RunWorld.TravelLimitSubunits })
+        {
+            EdgeRoster(position: edge).Participants[0].Actor.PositionSubunits.ShouldBe(expected: edge);
+            long beyond = edge + Math.Sign(value: edge);
+            Should.Throw<InvalidDataException>(actual: () => EdgeRoster(position: beyond))
+                    .Message.ShouldBe(expected: "FOUNDATION_PARTICIPANT");
+        }
+
+        var port = new FoundationHarnessConnection();
+        var guest = new FoundationCoordinator(playerId: "guest", label: "Guest", connection: port);
+        guest.Join(address: "test", port: 24680);
+        guest.Update(elapsedMilliseconds: 0);
+        string attempt = port.Sent.Single().Envelope.AttemptId;
+        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1");
+        session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
+        port.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "baseline", sessionId: "s",
+                playerId: "guest", actorId: "a2", bindingId: "b2", revision: session.Snapshot.Revision,
+                snapshot: session.Snapshot, attemptId: attempt));
+        guest.Update(elapsedMilliseconds: 0);
+        session.MarkReady(bindingId: "b2").ShouldBeTrue();
+        var state = new FoundationEnvelope(kind: "state", sessionId: "s", revision: session.Snapshot.Revision,
+                snapshot: session.Snapshot, attemptId: attempt);
+        string json = Encoding.UTF8.GetString(bytes: FoundationProtocol.Encode(envelope: state));
+        string edgeJson = json.Replace(oldValue: "-8000", newValue: RunWorld.TravelLimitSubunits.ToString(
+                provider: CultureInfo.InvariantCulture), comparisonType: StringComparison.Ordinal);
+        port.Raw(sender: 1, payload: Encoding.UTF8.GetBytes(s: edgeJson));
+        guest.Update(elapsedMilliseconds: 0);
+        guest.Ready.ShouldBeTrue();
+        guest.Snapshot.ShouldNotBeNull().Participants.All(predicate: participant =>
+                participant.Actor.PositionSubunits == RunWorld.TravelLimitSubunits).ShouldBeTrue();
     }
 
     private static void CheckActorTime()
@@ -175,8 +213,9 @@ public sealed class FoundationLanProtocolTests
             json.Replace(oldValue: "foundation.fixture.v1", newValue: "other",
                     comparisonType: StringComparison.Ordinal),
             json.Replace(oldValue: "-8000", newValue: "NaN", comparisonType: StringComparison.Ordinal),
-            json.Replace(oldValue: "-8000", newValue: "59001", comparisonType: StringComparison.Ordinal),
-            json.Replace(oldValue: "\"ProtocolVersion\":2", newValue: "\"ProtocolVersion\":1",
+            json.Replace(oldValue: "-8000", newValue: Beyond(sign: 1), comparisonType: StringComparison.Ordinal),
+            json.Replace(oldValue: "-8000", newValue: Beyond(sign: -1), comparisonType: StringComparison.Ordinal),
+            json.Replace(oldValue: "\"ProtocolVersion\":3", newValue: "\"ProtocolVersion\":2",
                     comparisonType: StringComparison.Ordinal),
             json.Replace(oldValue: "\"Kind\":\"state\"", newValue: "\"Kind\":\"state\",\"extra\":0",
                     comparisonType: StringComparison.Ordinal),
@@ -185,6 +224,19 @@ public sealed class FoundationLanProtocolTests
             json.Replace(oldValue: "\"Revision\":2", newValue: "\"Revision\":1",
                     comparisonType: StringComparison.Ordinal),
             "{\"nested\":" + new string(c: '[', count: 20) + "0" + new string(c: ']', count: 20) + "}"];
+    }
+
+    private static FoundationSnapshot EdgeRoster(long position)
+    {
+        return new FoundationSnapshot(sessionId: "s", revision: 0, participants:
+                [new FoundationParticipantState(bindingId: "local", label: "Host", slot: 1, ready: true,
+                        actor: new FoundationActorState(sessionId: "s", playerId: "host", actorId: "a1",
+                                positionSubunits: position, facing: 1, elapsedMilliseconds: 0))]);
+    }
+
+    private static string Beyond(int sign)
+    {
+        return (sign * (RunWorld.TravelLimitSubunits + 1)).ToString(provider: CultureInfo.InvariantCulture);
     }
 
     private static string DuplicateField(string json, string field)

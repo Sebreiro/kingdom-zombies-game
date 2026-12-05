@@ -88,6 +88,7 @@ internal sealed class FoundationViewInbox
             ClearScope(scope: "nearby", serial: Floor(scope: "nearby"));
             ClearScope(scope: "own", serial: Floor(scope: "own"));
             ClearScope(scope: "external", serial: Floor(scope: "external"));
+            ClearScope(scope: "camp", serial: Floor(scope: "camp"));
             ClearWindows(external: false, serial: 0);
             ClearWindows(external: true, serial: 0);
         }
@@ -122,6 +123,7 @@ internal sealed class FoundationViewInbox
         ClearScope(scope: "nearby", serial: Floor(scope: "nearby"));
         ClearScope(scope: "own", serial: Floor(scope: "own"));
         ClearScope(scope: "external", serial: Floor(scope: "external"));
+        ClearScope(scope: "camp", serial: Floor(scope: "camp"));
         ClearWindows(external: false, serial: 0);
         ClearWindows(external: true, serial: 0);
     }
@@ -190,6 +192,7 @@ internal sealed class FoundationViewInbox
             ClearScope(scope: "nearby", serial: Floor(scope: "nearby"));
             ClearScope(scope: "own", serial: Floor(scope: "own"));
             ClearScope(scope: "external", serial: Floor(scope: "external"));
+            ClearScope(scope: "camp", serial: Floor(scope: "camp"));
             ClearWindows(external: false, serial: 0);
             ClearWindows(external: true, serial: 0);
         }
@@ -235,6 +238,7 @@ internal sealed class FoundationViewInbox
             _correlation = envelope.Sequence;
             _header = frame.Body ?? throw new InvalidOperationException(message: "RUN_HEADER");
             _nearby = frame.Scope is "nearby";
+            _camp = frame.Scope is "camp";
             _loose = frame.Scope is "external" ? FoundationProtocol.ExternalLoosePageLength(body: _header) : null;
             _gear = _loose.HasValue ? _header.GetProperty(propertyName: "GearCount").GetInt32() : 0;
             _parts = new ImmutableArray<JsonElement>[frame.Parts];
@@ -300,6 +304,7 @@ internal sealed class FoundationViewInbox
         private readonly JsonElement _header;
         private readonly long _correlation;
         private readonly bool _nearby;
+        private readonly bool _camp;
         private readonly int? _loose;
         private readonly int _gear;
         private readonly HashSet<string> _identities = new(comparer: StringComparer.Ordinal);
@@ -309,6 +314,12 @@ internal sealed class FoundationViewInbox
 
         private string Identity(JsonElement row)
         {
+            if (_camp)
+            {
+                return row.GetProperty(propertyName: "Kind").GetRawText() + "|"
+                        + row.GetProperty(propertyName: "TargetId").GetRawText();
+            }
+
             string id = row.GetProperty(propertyName: "Id").GetRawText();
             return _nearby ? row.GetProperty(propertyName: "Kind").GetRawText() + id : id;
         }

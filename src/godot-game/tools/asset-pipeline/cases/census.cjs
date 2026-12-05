@@ -712,6 +712,13 @@ foreach ($test in $discovery.tests) {
 $discovery | ConvertTo-Json -Depth 12 -EscapeHandling EscapeNonAscii
 `;
 
+// PowerShell 7 from the shared root's .local/tools/ when it is installed there, otherwise pwsh on PATH.
+function powerShell(env=process.env){
+ const file=require('../../workspace-paths.cjs').locations(undefined,env).tools('pwsh','7.6.9',
+  process.platform==='win32'?'pwsh.exe':'pwsh');
+ return fs.statSync(file,{throwIfNoEntry:false})?.isFile()?file:'pwsh';
+}
+
 async function proveCompiledNativePermissions(context){
  const path=require('node:path'),phase1=require('../../verification/check.cjs');
  const manifest=content.document(ROOT,'src/godot-game/tools/verification/required-cases.json');
@@ -738,7 +745,7 @@ async function proveCompiledNativePermissions(context){
  const testMethod='Check_PresenterNative_RequiresExactGuardedMember';
  const typeName='ContentNativePermissionTests',namespace='KingdomZombies.Phase1.Tests';
  const method=`${namespace}.${typeName}.${testMethod}`;
- const discoveryCommand=await runner.command(context,'native-permissions-discovery','pwsh',
+ const discoveryCommand=await runner.command(context,'native-permissions-discovery',powerShell(),
   ['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(PERMISSION_DISCOVERY,'utf16le').toString('base64')],
   {env:{...env,KZ_DOTNET:dotnet,KZ_TEST_ASSEMBLY:assembly,KZ_PERMISSION_METHOD:method,KZ_XUNIT_COMMON:xunit}});
  need(discoveryCommand.stderr==='','NATIVE_PERMISSIONS_DISCOVERY_STDERR');
@@ -803,7 +810,7 @@ runner.registerCase('content.native-permissions',{...metadata,title:'Exact final
  evidence:['census-controls.json','census-source-proof.json','native-permissions-packaged-controls.json','native-permissions-inputs.json',
   'native-permissions-selection.json','native-permissions-execution.json','result.json']},nativePermissions);
 
-Object.assign(module.exports,{census,nativeCohorts,nativeCensus,nativePermissions});
+Object.assign(module.exports,{census,nativeCohorts,nativeCensus,nativePermissions,powerShell});
 
 const ARCHIVE_SUBJECTS=[
   {

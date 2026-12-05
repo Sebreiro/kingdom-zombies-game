@@ -13,8 +13,8 @@ The exact baseline is [toolchain.json](../../src/godot-game/tools/verification/t
 | Godot .NET | 4.7.2 stable | Platform archives below; retain the entire `GodotSharp` directory |
 | C# / target | 14.0 / net10.0 | Explicit project declarations; compiler `5.9.0-1.26529.119 (2ab2854867733112c84ac12c4273d7970ac3afdf)` comes from SDK 10.0.404 |
 | Local coverage tool | 18.12.0 | [Microsoft dotnet-coverage](https://www.nuget.org/packages/dotnet-coverage/18.12.0), pinned in the repository tool manifest; collection is proved in a later plan |
-| PowerShell, x64 | 7 (`pwsh` on `PATH`; 7.6.9 verified) | [Microsoft PowerShell releases](https://github.com/PowerShell/PowerShell/releases); the Phase 4 `content.native-permissions` check runs its test discovery through `pwsh` and fails with `spawn pwsh ENOENT` without it |
-| CPython, x64 | 3.12.14 | Runs the Phase 4 media, archive and pixel scripts. [python.json](../../src/godot-game/tools/asset-pipeline/python.json) pins the executable, `python312.dll` and Pillow 13.0.0, and every launch verifies them. Set `KZ_PHASE4_PYTHON` when the same build is installed elsewhere. UnityPy 1.23.0 loads from the donor resource folder and each script checks its version |
+| PowerShell, x64 | 7.6.9 | The [shared Python and PowerShell](#shared-python-and-powershell) install. The Phase 4 `content.native-permissions` check runs its test discovery through it, or through `pwsh` on `PATH` when the shared install is absent, and fails with `spawn pwsh ENOENT` without either |
+| CPython, x64 | 3.12.14 | Runs the Phase 4 media, archive and pixel scripts, from the [shared Python and PowerShell](#shared-python-and-powershell) install. [python.json](../../src/godot-game/tools/asset-pipeline/python.json) pins the build, the executable, `python312.dll` and Pillow 13.0.0, and every launch verifies them. Set `KZ_PHASE4_PYTHON` when the same build is installed elsewhere. UnityPy 1.23.0 loads from the donor resource folder and each script checks its version |
 
 The installed SDK is a prerequisite. [global.json](../../src/godot-game/global.json) disables SDK roll-forward and prerelease selection. The bootstrap checks actual Node, SDK, compiler, engine and managed runtime identities instead of treating declarations as proof. Roslyn NuGet development packages have separate version numbers; they are not the SDK compiler version.
 
@@ -68,6 +68,25 @@ Agent sessions get the shared Node without a manual step:
 - Codex cannot change `PATH` for a session. Its SessionStart hook in the tracked `.codex/hooks.json` prints the exact PATH line as session context, and the agent prefixes its shell commands with it. Trust the hook once with `/hooks`. Alternatively, start `codex` from a shell that has already evaluated the setup script's line.
 
 Both hooks do nothing until the shared Node is installed, and never fail a session start.
+
+## Shared Python and PowerShell
+
+The Phase 4 asset pipeline runs CPython and PowerShell 7 from the shared root's `.local/tools/`, found through [workspace-paths.cjs](../../src/godot-game/tools/workspace-paths.cjs) like Node and Godot. No script installs them yet; install both by hand once per repository, on Windows x64.
+
+| Tool | Archive in `.local/downloads/` | Official source | SHA-256 | Installed executable |
+| --- | --- | --- | --- | --- |
+| CPython 3.12.14 | `python/cpython-3.12.14+20260929-x86_64-pc-windows-msvc-install_only.tar.gz` | [python-build-standalone release 20260929](https://github.com/astral-sh/python-build-standalone/releases/download/20260929/cpython-3.12.14%2B20260929-x86_64-pc-windows-msvc-install_only.tar.gz) | `28728baf30b65e263f0b25c5a85be8226e7ab0d212fbadd6a8f0f796139fa804` | `.local/tools/python/3.12.14/python/python.exe` |
+| PowerShell 7.6.9 | `pwsh/PowerShell-7.6.9-win-x64.zip` | [PowerShell release v7.6.9](https://github.com/PowerShell/PowerShell/releases/download/v7.6.9/PowerShell-7.6.9-win-x64.zip) | `ce7484804c0f0ad4dda10c958e71acdaf7eebfb22505c1b480f89e0e9f1da94d` | `.local/tools/pwsh/7.6.9/pwsh.exe` |
+
+Run these steps from the main checkout's root, in Git Bash:
+
+1. Download both archives into the folders above and compare `sha256sum` with the table.
+2. Unpack CPython: `mkdir -p .local/tools/python/3.12.14 && tar -xzf .local/downloads/python/cpython-3.12.14+20260929-x86_64-pc-windows-msvc-install_only.tar.gz -C .local/tools/python/3.12.14`. The archive holds one `python/` folder.
+3. Install Pillow into it: `.local/tools/python/3.12.14/python/python.exe -m pip install pillow==13.0.0`.
+4. Unpack PowerShell: `mkdir -p .local/tools/pwsh/7.6.9 && unzip -q .local/downloads/pwsh/PowerShell-7.6.9-win-x64.zip -d .local/tools/pwsh/7.6.9`.
+5. Check the install: `node -e "require('./src/godot-game/tools/asset-pipeline/python.cjs').verifyPython()"` exits 0 when the executable, `python312.dll`, the version and Pillow match [python.json](../../src/godot-game/tools/asset-pipeline/python.json).
+
+Every launch fails with `PYTHON_PIN missing <path>` until CPython is installed, and with `PYTHON_PIN executable` or `PYTHON_PIN runtime library` when the bytes differ from the pin. The `content.native-permissions` check uses `pwsh` on `PATH` when the shared PowerShell is absent. Neither tool changes the user `PATH`. A setup script like the [Node setup](#shared-node) is a follow-up.
 
 Confirmed defects in this engine version, with the workaround each one has in this repository, are listed in [engine defects](engine-defects.md). Check that page before you upgrade the engine or change how a harness starts it.
 

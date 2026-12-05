@@ -5,9 +5,13 @@ namespace KingdomZombies.Core;
 /// <summary>Applies one opposing hit using equipment condition before that hit.</summary>
 internal static class RunDamage
 {
+    /// <summary>
+    /// Applies one hit from the named source; <paramref name="sourceKind"/> tells a survivor source from an intrinsic
+    /// structural guard slot and is carried into the receipt for death attribution.
+    /// </summary>
     internal static (RunInventory inventory, RunPopulation.Survivor survivor, Hit? receipt) Apply(
             RunInventory inventory, RunCombatDefinitions definitions, RunPopulation.Survivor survivor,
-            string sourceId, bool sourceHostile, decimal raw, decimal at)
+            string sourceId, bool sourceHostile, decimal raw, decimal at, SourceKind sourceKind = SourceKind.Survivor)
     {
         if (raw < 0 || survivor.Health <= 0 || survivor.Hostile == sourceHostile)
         {
@@ -34,7 +38,7 @@ internal static class RunDamage
             FlinchAt = at,
         };
         var hit = new Hit(sourceId: sourceId, targetId: survivor.Id, raw: raw, damage: harm, healthBefore:
-                survivor.Health, healthAfter: health, at: at);
+                survivor.Health, healthAfter: health, at: at, sourceKind: sourceKind);
         return (inventory, next, hit);
     }
 
@@ -47,11 +51,25 @@ internal static class RunDamage
 
     private static readonly string[] _armorSlots = ["body-armor", "headwear"];
 
+    /// <summary>
+    /// Who released an arrow or struck a hit. Structure means an intrinsic structural guard slot with no body,
+    /// inventory or population.
+    /// </summary>
+    internal enum SourceKind
+    {
+        /// <summary>A survivor, friendly or hostile, named by its survivor ID.</summary>
+        Survivor,
+
+        /// <summary>A structural guard slot, named by its slot ID.</summary>
+        Structure,
+    }
+
     internal sealed record Hit
     {
         internal Hit(string sourceId, string targetId, decimal raw, decimal damage, decimal healthBefore,
-                decimal healthAfter, decimal at)
+                decimal healthAfter, decimal at, SourceKind sourceKind = SourceKind.Survivor)
         {
+            SourceKind = sourceKind;
             SourceId = sourceId;
             TargetId = targetId;
             Raw = raw;
@@ -60,6 +78,9 @@ internal static class RunDamage
             HealthAfter = healthAfter;
             At = at;
         }
+
+        /// <summary>Gets whether <see cref="SourceId"/> names a survivor or a structural guard slot.</summary>
+        internal SourceKind SourceKind { get; }
 
         internal string SourceId { get; }
         internal string TargetId { get; }

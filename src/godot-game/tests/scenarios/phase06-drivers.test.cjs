@@ -45,6 +45,17 @@ function control(pathName, text = '', extra = {}) {
 
 const menuControls = () => [control('Menu/Start', 'Start'), control('Menu/Quit', 'Quit')];
 
+// A live peer draws every frame, so a focus request is followed by new draws of the current scene: run.focus waits
+// for a focused draw at least two past the last draw on disk once the request is acknowledged (07-31 repair-12 review
+// repair12R-WR-01, repair-13 review repair13R-IN-02).
+function redraw(peer) {
+  const file = path.join(peer.directory, 'draws.ndjson');
+  const rows = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean) : [];
+  if (!rows.length) return;
+  peer.frame += 1;
+  fs.appendFileSync(file, JSON.stringify({...JSON.parse(rows.at(-1)), drawFrame: peer.frame}) + '\n');
+}
+
 function fakeInput(directory, react = () => {}) {
   const records = [];
   const file = path.join(directory, 'native-input-1.json');
@@ -52,6 +63,7 @@ function fakeInput(directory, react = () => {}) {
     async send(peer, request) {
       const row = {...request, ok: true, pid: peer.pid, focused: true};
       records.push(row);
+      if (request.action === 'focus') setTimeout(() => { redraw(peer); redraw(peer); }, 0);
       react(peer, request);
       return row;
     },
@@ -491,7 +503,27 @@ test('SettledView_OutsidePanel_Rejected', async t => {
     assert.match(source, /\|\| Obstructed\(control: control, rect: rect, enclosure: enclosure\);/);
     assert.match(source, pattern(String.raw`bounds = enclosure is \{ \} region`,
       String.raw`\? new \{ left = region\.Position\.X, top = region\.Position\.Y, right = region\.End\.X,`,
-      String.raw`bottom = region\.End\.Y \} : null \}\);`));
+      String.raw`bottom = region\.End\.Y \} : null,`));
+    // D-32: the drawn extent (text band, then every clipping ancestor) is recorded beside the full rect. The band and
+    // clip arithmetic is FoundationPresentation.TextBand and Clipped, executed by Phase07WorldCueTests
+    // (repair1R-IN-01); these pins hold the observer to calling them with the label's own values.
+    assert.match(source, pattern(String.raw`drawn = drawn is \{ \} extent \? new \{ left = extent\.Left, top = extent\.Top,`,
+      String.raw`right = extent\.Right,`, String.raw`bottom = extent\.Bottom \} : null \}\);`));
+    assert.match(source, pattern(String.raw`if \(control is Label words && words\.GetThemeStylebox\(name: "normal"\) is StyleBoxEmpty style\)`,
+      String.raw`\{`, String.raw`band = FoundationPresentation\.TextBand\(top: rect\.Position\.Y, height: rect\.Size\.Y,`,
+      String.raw`alignment: words\.VerticalAlignment switch`, String.raw`\{`,
+      String.raw`VerticalAlignment\.Center => FoundationPresentation\.TextAlignment\.Center,`,
+      String.raw`VerticalAlignment\.Bottom => FoundationPresentation\.TextAlignment\.Bottom,`,
+      String.raw`VerticalAlignment\.Fill => FoundationPresentation\.TextAlignment\.Fill,`,
+      String.raw`_ => FoundationPresentation\.TextAlignment\.Top,`,
+      String.raw`\}, lines: words\.GetVisibleLineCount\(\), lineHeight: words\.GetLineHeight\(\),`,
+      String.raw`lineSpacing: words\.GetThemeConstant\(name: "line_spacing"\),`,
+      String.raw`marginTop: style\.GetMargin\(margin: Side\.Top\), marginBottom: style\.GetMargin\(margin: Side\.Bottom\)\);`));
+    assert.match(source, pattern(String.raw`for \(Node\? node = control\.GetParent\(\); node is Control parent; node = parent\.GetParent\(\)\)`,
+      String.raw`\{`, String.raw`Rect2 clip = parent\.GetGlobalRect\(\);`,
+      String.raw`if \(parent\.ClipContents\) \{ clips\.Add\(item: \(clip\.Position\.X, clip\.Position\.Y, clip\.End\.X, clip\.End\.Y\)\); \}`));
+    assert.match(source, pattern(String.raw`drawn = FoundationPresentation\.Clipped\(`,
+      String.raw`extent: \(rect\.Position\.X, band\.Top, rect\.End\.X, band\.Top \+ band\.Height\), clips: clips\);`));
     assert.match(obstructed, pattern(String.raw`Rect2 inner = rect\.Grow\(by: -0\.5f\);`,
       String.raw`if \(enclosure is \{ \} region && !region\.Encloses\(b: inner\)\)`, String.raw`\{`, 'return true;'));
     assert.match(obstructed, pattern(String.raw`for \(int index = control\.GetIndex\(\) \+ 1;`,
@@ -520,6 +552,28 @@ test('WorkspaceLayout_RightAligned_UsesFlowWidth', () => {
   assert.doesNotMatch(sources, /- \w+\.GetCombinedMinimumSize\(\)\.X/, 'no right edge from the minimum alone');
   assert.match(sources, /private void Flow\(float left, float top, float height, Control\[\] controls\)/);
   assert.doesNotMatch(sources, /_ = Flow\(/);
+});
+
+// The camp header (07-13, UA-2) right-aligns Close camp and the four tabs from measured Flow widths in the one shared
+// layout helper. The CloseInventory settled-view fixtures in this file stay valid: the own-inventory workspace opened
+// with I still builds Close inventory; only the camp window's Stash tab replaces it with the camp header.
+test('CampHeader_RightAligned_UsesFlowWidth', () => {
+  const directory = path.join(__dirname, '../../game/foundation');
+  const read = name => fs.readFileSync(path.join(directory, name), 'utf8');
+  const layout = read('FoundationCampLayout.cs');
+  const window = read('FoundationCampWindow.cs');
+  const workspace = read('FoundationInventoryWorkspace.Layout.cs');
+  assert.ok(layout.includes('Math.Max(val1: control.Size.X, val2: control.GetCombinedMinimumSize().X)'),
+    'the shared Width rule is the Flow width');
+  for (const [name, source] of [['FoundationCampLayout.cs', layout], ['FoundationCampWindow.cs', window]]) {
+    assert.doesNotMatch(source, /- \w+\.GetCombinedMinimumSize\(\)\.X/, name + ': no right edge from the minimum alone');
+  }
+  assert.match(window, /_layout\.Width\(/, 'the camp header measures with the shared Width');
+  assert.match(window, /using Model = KingdomZombies\.Foundation\.FoundationCampInteraction;/);
+  assert.match(window, /\b(?:FoundationCampInteraction|Model)\.Layout\(/,
+    'the camp header places through the engine-free FoundationCampInteraction.Layout');
+  assert.match(workspace, /private void Flow\(float left, float top, float height, Control\[\] controls\)\s*\{\s*_gateway\.RequireThread\(\);\s*_layout\.Flow\(/,
+    'the workspace Flow delegates to the shared layout');
 });
 
 const escapeKey = 4194305;
@@ -589,6 +643,126 @@ test('Menu_EscapeEffects_FollowD14Order', async t => {
     assert.deepEqual(await run.menu(state, peer), []);
     assert.equal(sent.filter(row => row.action === 'key').length, 0);
   });
+});
+
+// 07-28 (07-13 hand-off, research Pitfall 2): E at the main building opens the camp window on Stash, so the shared
+// stash helper waits for the camp scope's main-building signal before it sends E.
+test('CampStash_MainBuildingReach_OpensCampOnStash', async t => {
+  const directory = scratch(t);
+  const peer = fakePeer(directory, 'solo', 4301);
+  const world = () => ({World: {Elapsed: 0}, Views: {}});
+  const away = {inventoryOpen: false, phase06: world(), nearby: null,
+    campWindow: {Open: false, Tab: 'Stash', Pending: false, AtMainBuilding: false}};
+  const reach = {...away, campWindow: {...away.campWindow, AtMainBuilding: true}};
+  const stashTab = {inventoryOpen: true, nearby: {kind: 'Stash', page: 1},
+    phase06: {World: {Elapsed: 0}, Views: {external: {Header: {Kind: 'Stash', TargetId: 'foundation.stash'},
+      Rows: []}}}, campWindow: {Open: true, Tab: 'Stash', Pending: false, AtMainBuilding: true}};
+  let scene = away, events = 0;
+  const show = lastInput => writeDraw(peer, {inputEvents: events, lastInput, ...scene}, []);
+  show(null);
+  const input = fakeInput(directory, (target, request) => {
+    if (request.action !== 'key') return;
+    if (request.key === 69 && request.pressed && scene === reach) scene = stashTab;
+    events += 1;
+    show({key: request.key, pressed: request.pressed, echo: false});
+  });
+  const keysWhileAway = [];
+  const timer = setTimeout(() => {
+    keysWhileAway.push(input.records.filter(row => row.action === 'key').length);
+    scene = reach;
+    show(null);
+  }, 300);
+  t.after(() => clearTimeout(timer));
+  const opened = await run.stash({directory, nonce, peers: [peer], input}, peer);
+  assert.deepEqual(keysWhileAway, [0], 'no key is sent while the main building is out of reach');
+  assert.deepEqual(input.records.filter(row => row.action === 'key').map(row => [row.key, row.pressed]),
+    [[69, true], [69, false]]);
+  assert.equal(opened.input.campWindow.Open, true);
+  assert.equal(opened.input.campWindow.Tab, 'Stash');
+  assert.equal(opened.input.phase06.Views.external.Header.Kind, 'Stash');
+  assert.equal(opened.input.nearby.kind, 'Stash');
+});
+
+const campInput = (campWindow, open = false) => ({inventoryOpen: open, phase06: {Views: {}}, campWindow});
+const campScene = (controls, campWindow, open = false) => ({input: campInput(campWindow, open),
+  controls: [control('Menu/Start', 'Start', {visible: false}), ...controls]});
+const campOpen = (tab, extra = {}) => ({Open: true, Tab: tab, Pending: false, AtMainBuilding: true, ...extra});
+const campClosed = () => ({Open: false, Tab: 'Stash', Pending: false, AtMainBuilding: true});
+const sitePanel = name => 'SitePanel/SitePanels/' + name;
+const e168Scenes = () => [
+  campScene([control('CampWindow/CampPanels/CampContent/QuantityField', '3', {focused: true, interactive: true})],
+    campOpen('Food')),
+  campScene([control(sitePanel('SiteChoices/Rows/SiteChoice_left_wall_1'), 'Left wall 1'),
+    control(sitePanel('CloseSite'), 'Close site')], campClosed()),
+  campScene([control(sitePanel('CloseSite'), 'Close site')], campClosed()),
+  campScene([control('CampWindow/CampPanels/CloseCamp', 'Close camp')], campOpen('People')),
+  inRun([], false),
+  {input: {inventoryOpen: false}, controls: menuControls()},
+];
+
+test('Menu_CampEscapeEffects_FollowE168Order', async t => {
+  await t.test('field, site list, site panel and camp window close before the menu', async t => {
+    const {state, peer} = scriptedEscapes(t, e168Scenes());
+    assert.deepEqual(await run.menu(state, peer), ['leave editing field', 'close site list', 'close site panel',
+      'close camp window', 'return to ordinary menu']);
+  });
+  await t.test('the camp Stash tab closes as the camp window with its inventory', async t => {
+    const {state, peer} = scriptedEscapes(t, [campScene([control('InventoryWorkspace/InventoryPanels/CloseCamp',
+      'Close camp')], campOpen('Stash'), true), inRun([], false), {input: {inventoryOpen: false},
+      controls: menuControls()}]);
+    assert.deepEqual(await run.menu(state, peer), ['close camp window', 'return to ordinary menu']);
+  });
+  for (const [scene, step] of [[0, 'leave editing field'], [1, 'close site list'], [2, 'close site panel'],
+    [3, 'close camp window']]) {
+    await t.test('a missing ' + step + ' effect fails with its name', async t => {
+      const {state, peer} = scriptedEscapes(t, e168Scenes(), {apply: index => index !== scene});
+      await assert.rejects(run.menu(state, peer), new RegExp('Escape acknowledged without its D-14 effect "' + step + '"'));
+    });
+  }
+  await t.test('the delivered D-14 scenes keep exactly the delivered steps', async t => {
+    const {state, peer} = scriptedEscapes(t, d14Scenes());
+    assert.deepEqual(await run.menu(state, peer), ['cancel drag or split preview', 'close bag window',
+      'close bag window', 'close inventory window', 'return to ordinary menu']);
+  });
+});
+
+// 07-08 hand-off: the LAN driver's spectator center clamp is FoundationSpectator.CameraLimitPixels.
+test('SpectatorCenter_CameraLimit_MatchesFoundationSpectator', () => {
+  const spectator = fs.readFileSync(path.join(__dirname, '../../game/foundation/FoundationSpectator.cs'), 'utf8');
+  const constant = name => Number(spectator.match(new RegExp('const \\w+ ' + name + ' = ([\\d_]+);'))[1]
+    .replaceAll('_', ''));
+  const limit = constant('TravelLimitSubunits') * constant('PixelsPerUnit') / 1000 - constant('HalfViewportPixels');
+  assert.match(spectator, /CameraLimitPixels = TravelLimitSubunits \* PixelsPerUnit \/ 1000 - HalfViewportPixels;/);
+  const source = fs.readFileSync(lanFile, 'utf8');
+  const clamp = Number(source.match(/const cameraLimitPixels = (\d+);/)?.[1]);
+  assert.equal(clamp, limit);
+  assert.equal(clamp, 4480);
+  assert.match(source, /Math\.max\(-cameraLimitPixels, Math\.min\(cameraLimitPixels,/);
+});
+
+// 07-28 changed regressions: the Phase 6 stash cases reach the stash through the camp window and close it with Close
+// camp; the own inventory opened with I keeps Close inventory.
+test('Phase06Rendered_StashCases_UseCampWindow', () => {
+  const body = (source, name) => {
+    const start = source.indexOf('async function ' + name + '(');
+    assert(start >= 0, name);
+    const end = source.indexOf('\n}\n', start);
+    return source.slice(start, end);
+  };
+  const soloSource = fs.readFileSync(soloFile, 'utf8');
+  const lanSource = fs.readFileSync(lanFile, 'utf8');
+  for (const name of ['stash', 'overlappingSelection']) {
+    assert.match(body(soloSource, name), /named\('CloseCamp'\)/, name);
+    assert.doesNotMatch(body(soloSource, name), /named\('CloseInventory'\)/, name);
+  }
+  assert.match(body(soloSource, 'inventory'), /named\('CloseInventory'\)/);
+  const selection = body(soloSource, 'overlappingSelection');
+  const target = selection.indexOf("named('NearbyTarget')");
+  assert(target >= 0 && target < selection.indexOf('NearbyChoice_Npc_'), 'NearbyTarget before the first NPC choice');
+  assert.doesNotMatch(selection, /if \(index\) await run\.choose\(state, peer, named\('NearbyTarget'\)\)/);
+  assert.match(selection, /AtMainBuilding/);
+  assert.match(body(lanSource, 'conflicts'), /named\('CloseCamp'\)/);
+  assert.doesNotMatch(body(lanSource, 'conflicts'), /named\('CloseInventory'\)/);
 });
 
 function loadWith(file, stubs) {
@@ -1642,4 +1816,99 @@ test('InspectionDriver_Budget_SumsSelectedCaseAllowances', async t => {
     assert.match(source, /processes\.timeBudget\(budgetMs\(context\.selectedCases\), controller\.signal\)/);
     assert.doesNotMatch(source, /17 \* 60_000/);
   });
+});
+
+// 07-31 Run 1 F11 to F13: a site's Health is public camp state (UA-13 bars), so it alone is excused from the scan.
+test('Privacy_PublicSiteHealth_OnlyMemberExcused', () => {
+  const row = world => ({phase06: {World: world}});
+  const scan = world => /"(?:Stamp|Quantity|ItemId|RootTime|Quick|Health|Stamina)"/
+    .test(JSON.stringify(native.publicWorld(row(world))));
+  assert.equal(scan({Actors: [{Id: 'a'}], Sites: [{Id: 'right.wall.1', Health: 250, Maximum: 250}]}), false);
+  assert.equal(scan({Actors: [{Id: 'a'}], Sites: [{Id: 'right.wall.1', Health: null}]}), false);
+  assert.equal(scan({Actors: [{Id: 'a', Health: 100}], Sites: []}), true, 'actor health stays private');
+  assert.equal(scan({Actors: [], Sites: [{Id: 'right.wall.1', Health: 250, Stamp: 3}]}), true,
+    'another private member inside a site is still found');
+  assert.equal(scan({Actors: [], Loot: [{Health: 1}]}), true, 'a world without Sites is scanned whole');
+});
+
+// 07-31 Run 1 F24, F26: the guest's Phase 7 spawn (-4544) already lies east of the old absolute -7700 line, so
+// movement is judged from the guest's own position when the hold began.
+test('Tracer_GuestMovement_JudgedFromHoldStart', t => {
+  const directory = scratch(t);
+  const [host, guest] = [fakePeer(directory, 'host', 1), fakePeer(directory, 'guest', 2)];
+  const snapshot = (revision, east) => ({Revision: revision, Participants: [
+    {Actor: {PlayerId: host.profile, PositionSubunits: -8000}},
+    {Actor: {PlayerId: guest.profile, PositionSubunits: east}}]});
+  const row = (revision, east) => ({nonce, provenance: 'read-only-state-observation', ready: true, nativeActors: 2,
+    snapshot: snapshot(revision, east)});
+  const write = (peer, rows) => fs.writeFileSync(path.join(peer.directory, 'frames.ndjson'),
+    rows.map(entry => JSON.stringify(entry) + '\n').join(''));
+  const context = {nonce};
+  write(host, [row(5, -4544)]);
+  write(guest, [row(5, -4544)]);
+  assert.equal(network.coherent([host, guest], context, -4544), null, 'the spawn itself is no movement');
+  write(host, [row(5, -4544), row(6, -4300)]);
+  write(guest, [row(5, -4544), row(6, -4300)]);
+  assert.equal(network.coherent([host, guest], context, -4544), null, '244 subunits is within the 300 margin');
+  write(host, [row(5, -4544), row(7, -4200)]);
+  write(guest, [row(5, -4544), row(7, -4200)]);
+  assert.equal(network.coherent([host, guest], context, -4544).guest.snapshot.Revision, 7);
+  // repair1R-IN-04: the 300-subunit margin's edges and a westward hold.
+  for (const [delta, expected, label] of [[300, null, 'exactly 300 is no movement'], [301, 9, '301 is movement'],
+    [-400, null, 'a westward hold is no eastward movement']]) {
+    write(host, [row(9, -4544 + delta)]);
+    write(guest, [row(9, -4544 + delta)]);
+    assert.equal(network.coherent([host, guest], context, -4544)?.guest.snapshot.Revision ?? null, expected, label);
+  }
+  write(guest, [row(7, -4200)]);
+  write(host, [row(7, -4100)]);
+  assert.equal(network.coherent([host, guest], context, -4544), null, 'peers disagreeing at a revision');
+  write(host, [row(8, -7600)]);
+  write(guest, [row(8, -7600)]);
+  assert.equal(network.coherent([host, guest], context).guest.snapshot.Revision, 8, 'the Phase 6 lane default');
+});
+
+// repair1R-IN-02, IN-03: both baselines come from the guest's ready snapshot, and a missing actor is a diagnostic.
+test('Tracer_HoldStart_BothPeersRelative_MissingActorCoded', () => {
+  const ready = {snapshot: {Participants: [{Actor: {PlayerId: 'host-profile', PositionSubunits: -6200}},
+    {Actor: {PlayerId: 'guest-profile', PositionSubunits: -4544}}]}};
+  assert.deepEqual(network.holdStart(ready, 'guest-profile', 'host-profile'), {from: -4544, hostFrom: -6200},
+    'a host spawn off the Phase 6 -8000 lane is its own baseline');
+  assert.throws(() => network.holdStart(ready, 'other-profile', 'host-profile'), /^Error: GUEST_ACTOR_REQUIRED$/);
+  assert.throws(() => network.holdStart(ready, 'guest-profile', 'other-profile'), /^Error: HOST_ACTOR_REQUIRED$/);
+  assert.throws(() => network.holdStart({}, 'guest-profile', 'host-profile'), /^Error: GUEST_ACTOR_REQUIRED$/);
+});
+
+// D-33: the idle window starts at the first full frame after Host ready; that frame's cost is evidence, and a stall
+// anywhere after it still fails.
+test('IdlePoll_WindowFromFirstFullFrame_LaterStallFails', () => {
+  const rows = (gaps, readyAt = 3) => {
+    let now = 1000;
+    return [8, 8, 8, ...gaps].map((gap, index) => ({frame: index + 1, nowMilliseconds: (now += gap), ready: index >= readyAt - 1}));
+  };
+  const steady = Array.from({length: 120}, () => 20);
+  const hitch = rows([320, ...steady]);
+  const window = network.idleWindow(hitch);
+  assert.equal(window.firstFrameMilliseconds, 320, 'the first-frame hitch is recorded');
+  assert.equal(window.readyFrame, 3);
+  assert.equal(window.firstFrame, 4);
+  assert.equal(window.maximumUpdateGapMilliseconds, 20, 'the hitch is outside the judged gaps');
+  assert.equal(window.frames, 121);
+  assert.equal(network.idleWindow(rows([320, ...steady.slice(0, 50)])), null, 'under 2 s is still waiting');
+  assert.equal(network.idleWindow(rows(steady, 200)), null, 'no ready frame yet');
+  assert.throws(() => network.idleWindow(rows([320, 251, ...steady])), /^Error: IDLE_POLL_STALLED_UPDATES$/,
+    'a stall on the frame after the first full frame');
+  assert.throws(() => network.idleWindow(rows([20, ...steady.slice(0, 60), 251, ...steady.slice(0, 60)])),
+    /^Error: IDLE_POLL_STALLED_UPDATES$/, 'a stall mid-window');
+  assert.equal(network.idleWindow(rows([20, 250, ...steady])).maximumUpdateGapMilliseconds, 250, '250 ms is the limit');
+  assert.throws(() => network.idleWindow(rows([20, ...Array.from({length: 20}, () => 110)])),
+    /^Error: IDLE_POLL_STALLED_UPDATES$/, 'fewer than 60 frames over 2 s');
+});
+
+// 07-29 1E-IN-08: copy() truncates hundredths from the received number's own decimal spelling, as
+// FoundationCampCopy.Hundredths does, so a binary rounding step never moves a digit up.
+test('Phase06Rendered_CopyHundredths_TruncateLikeFoundationCampCopy', () => {
+  assert.equal(run.copy('camp.site.health', {current: 0.999999999, maximum: 249.999999996}), 'Health 0.99 / 249.99');
+  assert.equal(run.copy('camp.site.health', {current: 62.5, maximum: 250}), 'Health 62.5 / 250');
+  assert.equal(run.copy('camp.site.health', {current: 0.0000001, maximum: 1.009}), 'Health 0 / 1');
 });

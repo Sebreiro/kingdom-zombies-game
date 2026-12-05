@@ -34,7 +34,7 @@ public sealed class Phase06PublicationTests
     {
         var hello = new FoundationEnvelope(kind: "hello", playerId: "peer", label: "Guest");
         FoundationProtocol.Decode(bytes: FoundationProtocol.Encode(envelope: hello)).ProtocolVersion
-                .ShouldBe(expected: 2);
+                .ShouldBe(expected: 3);
     }
 
     /// <summary>Real oversized wire parts keep roster and world paired while private death fencing proceeds.</summary>
@@ -393,6 +393,14 @@ public sealed class Phase06PublicationTests
         room.Exchange(sender: 2, guest: guest);
         Phase06DeathTests.Loot(session: session).Deaths.ContainsKey(key: "wire-target").ShouldBeTrue();
         CheckGuestFood(room: room, guest: guest, session: session, survivor: survivor);
+    }
+
+    /// <summary>Reads the host coordinator's authority session for direct seeding and comparison.</summary>
+    internal static FoundationSession Session(FoundationCoordinator coordinator)
+    {
+        FieldInfo field = typeof(FoundationCoordinator).GetField(name: "_session",
+                bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance).ShouldNotBeNull();
+        return field.GetValue(obj: coordinator).ShouldBeOfType<FoundationSession>();
     }
 
     private static void CheckSolo()
@@ -834,13 +842,6 @@ public sealed class Phase06PublicationTests
         return JsonSerializer.SerializeToElement(value: new { TargetKind = "Stash", TargetId = "foundation.stash" });
     }
 
-    private static FoundationSession Session(FoundationCoordinator coordinator)
-    {
-        FieldInfo field = typeof(FoundationCoordinator).GetField(name: "_session",
-                bindingAttr: BindingFlags.NonPublic | BindingFlags.Instance).ShouldNotBeNull();
-        return field.GetValue(obj: coordinator).ShouldBeOfType<FoundationSession>();
-    }
-
     private static byte[] ReadLargeConfig(string path, int limit)
     {
         using Stream stream = typeof(FoundationSession).Assembly.GetManifestResourceStream(name: path)
@@ -1001,7 +1002,8 @@ public sealed class Phase06PublicationTests
         session.Inventory.Find(itemId: id)?.Quantity.ShouldBe(expected: 1);
     }
 
-    private sealed class Room
+    /// <summary>Connects one host coordinator to harness guests over the encoded wire.</summary>
+    internal sealed class Room
     {
         internal Room(Func<string, int, byte[]?>? read = null, string? fixture = null)
         {

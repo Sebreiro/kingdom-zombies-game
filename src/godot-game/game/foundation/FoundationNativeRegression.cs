@@ -98,8 +98,8 @@ internal static class FoundationNativeRegression
 
         world.Position = new Vector2(x: float.NaN, y: float.PositiveInfinity);
         FoundationView.Project(world: world, actor: Participant(id: "local", slot: 1).Actor, gateway: gateway);
-        Require(value: world.Position.IsFinite() && world.Position.X is >= 320 and <= 960,
-                message: "FINITE_CAMERA_RECOVERY");
+        Require(value: world.Position.IsFinite() && world.Position.X >= 640 - FoundationSpectator.CameraLimitPixels
+                && world.Position.X <= 640 + FoundationSpectator.CameraLimitPixels, message: "FINITE_CAMERA_RECOVERY");
         foreach ((FoundationSnapshot Snapshot, string Binding) sample in MarkerCases())
         {
             world.RemoveMeta(name: "projection_tick");
@@ -260,7 +260,8 @@ internal static class FoundationNativeRegression
 
     private static IEnumerable<(FoundationSnapshot Snapshot, string Binding)> MarkerCases()
     {
-        foreach (long edge in new[] { -59000L, 59000L })
+        const long Edge = FoundationSpectator.TravelLimitSubunits;
+        foreach (long edge in new[] { -Edge, Edge })
         {
             FoundationParticipantState[] actors = [.. Enumerable.Range(start: 1, count: 4).Select(selector: slot =>
                     Participant(id: "edge" + slot, slot: slot, position: edge))];

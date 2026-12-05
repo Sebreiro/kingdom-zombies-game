@@ -346,6 +346,2123 @@
       ]
     },
     {
+      "id": "camp.access.main",
+      "text": "Main building out of reach. Move closer and press E to reopen the camp. — Extended inspection label: Main building out of reach. Move closer and press E to reopen the camp.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.access.site",
+      "text": "{site} is out of reach. Move closer to reopen. — Extended inspection label: {site} is out of reach. Move closer to reopen.",
+      "placeholders": {
+        "site": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.access.survivor",
+      "text": "{name} is no longer in the camp. Choose another survivor. — Extended inspection label: {name} is no longer in the camp. Choose another survivor.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.action.job",
+      "text": "Job change — Extended inspection label: Job change",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.action.order",
+      "text": "Order — Extended inspection label: Order",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.action.recruit",
+      "text": "Recruitment — Extended inspection label: Recruitment",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.building",
+      "text": "Building {site} — Extended inspection label: Building {site}",
+      "placeholders": {
+        "site": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.clearing",
+      "text": "Clearing trees — Extended inspection label: Clearing trees",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.collecting-equipment",
+      "text": "Collecting equipment — Extended inspection label: Collecting equipment",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.defending",
+      "text": "Defending: escape blocked — Extended inspection label: Defending: escape blocked",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.delivering",
+      "text": "Delivering food — Extended inspection label: Delivering food",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.depositing",
+      "text": "Depositing cargo — Extended inspection label: Depositing cargo",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.eating",
+      "text": "Eating — Extended inspection label: Eating",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.fleeing",
+      "text": "Fleeing danger — Extended inspection label: Fleeing danger",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.gathering",
+      "text": "Gathering {food} — Extended inspection label: Gathering {food}",
+      "placeholders": {
+        "food": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.guarding",
+      "text": "Guarding {post} — Extended inspection label: Guarding {post}",
+      "placeholders": {
+        "post": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.hauling",
+      "text": "Hauling loot — Extended inspection label: Hauling loot",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.hunting",
+      "text": "Hunting — Extended inspection label: Hunting",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.idle",
+      "text": "Idle at the fireside — Extended inspection label: Idle at the fireside",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.repairing",
+      "text": "Repairing {site} — Extended inspection label: Repairing {site}",
+      "placeholders": {
+        "site": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.restocking-arrows",
+      "text": "Restocking arrows — Extended inspection label: Restocking arrows",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.restocking-food",
+      "text": "Restocking food — Extended inspection label: Restocking food",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.retreating",
+      "text": "Retreating for the night — Extended inspection label: Retreating for the night",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.returning",
+      "text": "Returning to the main building — Extended inspection label: Returning to the main building",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.waiting-equipment",
+      "text": "Waiting for equipment — Extended inspection label: Waiting for equipment",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.blocked.destroyed",
+      "text": "Destroyed. Rebuild it first. — Extended inspection label: Destroyed. Rebuild it first.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.blocked.full-health",
+      "text": "Already at full health. — Extended inspection label: Already at full health.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.blocked.highest-tier",
+      "text": "Highest tier reached. — Extended inspection label: Highest tier reached.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.blocked.main-tier",
+      "text": "Requires a completed main building at tier {tier}. — Extended inspection label: Requires a completed main building at tier {tier}.",
+      "placeholders": {
+        "tier": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.blocked.order",
+      "text": "A paid order is already in progress here. — Extended inspection label: A paid order is already in progress here.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.blocked.portal",
+      "text": "Unreachable: an active portal blocks the route. — Extended inspection label: Unreachable: an active portal blocks the route.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.blocked.trees",
+      "text": "Trees block this site. Clear them first. — Extended inspection label: Trees block this site. Clear them first.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.clock.day",
+      "text": "Day {day} · Night in {remaining} — Extended inspection label: Day {day} · Night in {remaining}",
+      "placeholders": {
+        "day": "integer",
+        "remaining": "countdown"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.clock.night",
+      "text": "Day {day} · Dawn in {remaining} — Extended inspection label: Day {day} · Dawn in {remaining}",
+      "placeholders": {
+        "day": "integer",
+        "remaining": "countdown"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.close",
+      "text": "Close camp — Extended inspection label: Close camp",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.cue.building",
+      "text": "Building — Extended inspection label: Building",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.cue.clearing",
+      "text": "Clearing — Extended inspection label: Clearing",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.cue.danger",
+      "text": "Danger — Extended inspection label: Danger",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.cue.nightfall",
+      "text": "Nightfall — Extended inspection label: Nightfall",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.cue.rebuilding",
+      "text": "Rebuilding — Extended inspection label: Rebuilding",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.cue.repair",
+      "text": "Paid repair — Extended inspection label: Paid repair",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.cue.upgrading",
+      "text": "Upgrading — Extended inspection label: Upgrading",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.cue.waiting",
+      "text": "Waiting — Extended inspection label: Waiting",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.error.destroyed",
+      "text": "Destroyed. The paid order ended without a refund. — Extended inspection label: Destroyed. The paid order ended without a refund.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.error.not-completed",
+      "text": "{action} not completed: {reason}. No money was spent. — Extended inspection label: {action} not completed: {reason}. No money was spent.",
+      "placeholders": {
+        "action": "text",
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.error.unavailable",
+      "text": "Camp unavailable. Reopen it to try again. — Extended inspection label: Camp unavailable. Reopen it to try again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.explain.clearing",
+      "text": "Opens the building sites behind these trees. No wood is produced; food plants stay. — Extended inspection label: Opens the building sites behind these trees. No wood is produced; food plants stay.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.explain.rebuild",
+      "text": "Rebuilds directly at tier {tier}. No border or archers until finished. — Extended inspection label: Rebuilds directly at tier {tier}. No border or archers until finished.",
+      "placeholders": {
+        "tier": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.explain.repair",
+      "text": "Fixed fee, paid once. Workers repair to full health, including new damage, at no extra charge. — Extended inspection label: Fixed fee, paid once. Workers repair to full health, including new damage, at no extra charge.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.explain.upgrade",
+      "text": "Tier {old} stays active until the upgrade finishes. Completion restores full health. — Extended inspection label: Tier {old} stays active until the upgrade finishes. Completion restores full health.",
+      "placeholders": {
+        "old": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.after",
+      "text": "Stash money after sale {result} — Extended inspection label: Stash money after sale {result}",
+      "placeholders": {
+        "result": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.clamped",
+      "text": "Stash stock changed to {count}. Quantity reduced to {count}. — Extended inspection label: Stash stock changed to {count}. Quantity reduced to {count}.",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Stash stock changed to {count}. Quantity reduced to {count}. — Extended inspection label: Stash stock changed to {count}. Quantity reduced to {count}.",
+        "one": "Stash stock changed to {count}. Quantity reduced to {count}. — Extended inspection label: Stash stock changed to {count}. Quantity reduced to {count}.",
+        "other": "Stash stock changed to {count}. Quantity reduced to {count}. — Extended inspection label: Stash stock changed to {count}. Quantity reduced to {count}."
+      }
+    },
+    {
+      "id": "camp.food.decrease",
+      "text": "Decrease quantity — Extended inspection label: Decrease quantity",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.decrease-symbol",
+      "text": "− — Extended inspection label: −",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.empty.body",
+      "text": "Deposit berries, fruit or meat in the stash, then sell them here. — Extended inspection label: Deposit berries, fruit or meat in the stash, then sell them here.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.empty.heading",
+      "text": "No food in the shared stash. — Extended inspection label: No food in the shared stash.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.empty.selected",
+      "text": "No {food} in the stash. — Extended inspection label: No {food} in the stash.",
+      "placeholders": {
+        "food": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.heading",
+      "text": "Shared stash food — Extended inspection label: Shared stash food",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.in-stash",
+      "text": "In stash {count} — Extended inspection label: In stash {count}",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "In stash {count} — Extended inspection label: In stash {count}",
+        "one": "In stash {count} — Extended inspection label: In stash {count}",
+        "other": "In stash {count} — Extended inspection label: In stash {count}"
+      }
+    },
+    {
+      "id": "camp.food.increase",
+      "text": "Increase quantity — Extended inspection label: Increase quantity",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.increase-symbol",
+      "text": "+ — Extended inspection label: +",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.invalid",
+      "text": "Enter a whole number from 1 to {count}. — Extended inspection label: Enter a whole number from 1 to {count}.",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Enter a whole number from 1 to {count}. — Extended inspection label: Enter a whole number from 1 to {count}.",
+        "one": "Enter a whole number from 1 to {count}. — Extended inspection label: Enter a whole number from 1 to {count}.",
+        "other": "Enter a whole number from 1 to {count}. — Extended inspection label: Enter a whole number from 1 to {count}."
+      }
+    },
+    {
+      "id": "camp.food.max",
+      "text": "Max — Extended inspection label: Max",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.max-tooltip",
+      "text": "Select all {count} in stash — Extended inspection label: Select all {count} in stash",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Select all {count} in stash — Extended inspection label: Select all {count} in stash",
+        "one": "Select all {count} in stash — Extended inspection label: Select all {count} in stash",
+        "other": "Select all {count} in stash — Extended inspection label: Select all {count} in stash"
+      }
+    },
+    {
+      "id": "camp.food.note",
+      "text": "Proceeds go to the shared stash, not your carried money. — Extended inspection label: Proceeds go to the shared stash, not your carried money.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.proceeds",
+      "text": "Proceeds {proceeds} money — Extended inspection label: Proceeds {proceeds} money",
+      "placeholders": {
+        "proceeds": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.quantity",
+      "text": "Quantity — Extended inspection label: Quantity",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.row",
+      "text": "{count} in stash · {price} money each — Extended inspection label: {count} in stash · {price} money each",
+      "placeholders": {
+        "count": "integer",
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "{count} in stash · {price} money each — Extended inspection label: {count} in stash · {price} money each",
+        "one": "{count} in stash · {price} money each — Extended inspection label: {count} in stash · {price} money each",
+        "other": "{count} in stash · {price} money each — Extended inspection label: {count} in stash · {price} money each"
+      }
+    },
+    {
+      "id": "camp.food.sell",
+      "text": "Sell {count} × {food} · {proceeds} money — Extended inspection label: Sell {count} × {food} · {proceeds} money",
+      "placeholders": {
+        "count": "integer",
+        "food": "text",
+        "proceeds": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Sell {count} × {food} · {proceeds} money — Extended inspection label: Sell {count} × {food} · {proceeds} money",
+        "one": "Sell {count} × {food} · {proceeds} money — Extended inspection label: Sell {count} × {food} · {proceeds} money",
+        "other": "Sell {count} × {food} · {proceeds} money — Extended inspection label: Sell {count} × {food} · {proceeds} money"
+      }
+    },
+    {
+      "id": "camp.food.sell-heading",
+      "text": "Sell {food} — Extended inspection label: Sell {food}",
+      "placeholders": {
+        "food": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.sold",
+      "text": "Sold {count} × {food} for {proceeds} money. Proceeds are in the stash. — Extended inspection label: Sold {count} × {food} for {proceeds} money. Proceeds are in the stash.",
+      "placeholders": {
+        "count": "integer",
+        "food": "text",
+        "proceeds": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Sold {count} × {food} for {proceeds} money. Proceeds are in the stash. — Extended inspection label: Sold {count} × {food} for {proceeds} money. Proceeds are in the stash.",
+        "one": "Sold {count} × {food} for {proceeds} money. Proceeds are in the stash. — Extended inspection label: Sold {count} × {food} for {proceeds} money. Proceeds are in the stash.",
+        "other": "Sold {count} × {food} for {proceeds} money. Proceeds are in the stash. — Extended inspection label: Sold {count} × {food} for {proceeds} money. Proceeds are in the stash."
+      }
+    },
+    {
+      "id": "camp.food.stale",
+      "text": "Sale not completed: the stash now has {count} × {food}. No food or money moved. Check the new quote and press Sell again. — Extended inspection label: Sale not completed: the stash now has {count} × {food}. No food or money moved. Check the new quote and press Sell again.",
+      "placeholders": {
+        "count": "integer",
+        "food": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Sale not completed: the stash now has {count} × {food}. No food or money moved. Check the new quote and press Sell again. — Extended inspection label: Sale not completed: the stash now has {count} × {food}. No food or money moved. Check the new quote and press Sell again.",
+        "one": "Sale not completed: the stash now has {count} × {food}. No food or money moved. Check the new quote and press Sell again. — Extended inspection label: Sale not completed: the stash now has {count} × {food}. No food or money moved. Check the new quote and press Sell again.",
+        "other": "Sale not completed: the stash now has {count} × {food}. No food or money moved. Check the new quote and press Sell again. — Extended inspection label: Sale not completed: the stash now has {count} × {food}. No food or money moved. Check the new quote and press Sell again."
+      }
+    },
+    {
+      "id": "camp.food.stash-money",
+      "text": "Stash money {money} — Extended inspection label: Stash money {money}",
+      "placeholders": {
+        "money": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.food.unit-price",
+      "text": "Unit price {price} money — Extended inspection label: Unit price {price} money",
+      "placeholders": {
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.guard.refuge",
+      "text": "the main refuge — Extended inspection label: the main refuge",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.hint.main",
+      "text": "Main building in reach (E). — Extended inspection label: Main building in reach (E).",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.hint.site",
+      "text": "{site} in reach (E). — Extended inspection label: {site} in reach (E).",
+      "placeholders": {
+        "site": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.hud.close-camp-first",
+      "text": "Close the camp first (I). — Extended inspection label: Close the camp first (I).",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.hud.close-site-first",
+      "text": "Close the site first (I). — Extended inspection label: Close the site first (I).",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.money.need",
+      "text": "Need {price} carried money; you carry {money}. — Extended inspection label: Need {price} carried money; you carry {money}.",
+      "placeholders": {
+        "money": "integer",
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.order.build",
+      "text": "Build {structure} · {price} money — Extended inspection label: Build {structure} · {price} money",
+      "placeholders": {
+        "price": "integer",
+        "structure": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.order.clear",
+      "text": "Clear trees · {price} money — Extended inspection label: Clear trees · {price} money",
+      "placeholders": {
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.order.rebuild",
+      "text": "Rebuild at tier {tier} · {price} money — Extended inspection label: Rebuild at tier {tier} · {price} money",
+      "placeholders": {
+        "price": "integer",
+        "tier": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.order.repair",
+      "text": "Repair to full health · {fee} money — Extended inspection label: Repair to full health · {fee} money",
+      "placeholders": {
+        "fee": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.order.upgrade",
+      "text": "Upgrade to tier {tier} · {price} money — Extended inspection label: Upgrade to tier {tier} · {price} money",
+      "placeholders": {
+        "price": "integer",
+        "tier": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.orders.heading",
+      "text": "Orders — Extended inspection label: Orders",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.orders.none",
+      "text": "Full health at the highest tier. Nothing to buy here now. — Extended inspection label: Full health at the highest tier. Nothing to buy here now.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.pending.job",
+      "text": "Changing job… — Extended inspection label: Changing job…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.pending.opening",
+      "text": "Opening camp… — Extended inspection label: Opening camp…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.pending.order",
+      "text": "Placing order… — Extended inspection label: Placing order…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.pending.recruiting",
+      "text": "Recruiting… — Extended inspection label: Recruiting…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.pending.selling",
+      "text": "Selling… — Extended inspection label: Selling…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.controlled",
+      "text": "Controlled by P{slot} — Extended inspection label: Controlled by P{slot}",
+      "placeholders": {
+        "slot": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.empty.body",
+      "text": "Select a survivor to see their job, activity and job prices. — Extended inspection label: Select a survivor to see their job, activity and job prices.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.empty.heading",
+      "text": "No survivor selected. — Extended inspection label: No survivor selected.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.fireside",
+      "text": "Fireside {count} / {limit} — Extended inspection label: Fireside {count} / {limit}",
+      "placeholders": {
+        "count": "integer",
+        "limit": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Fireside {count} / {limit} — Extended inspection label: Fireside {count} / {limit}",
+        "one": "Fireside {count} / {limit} — Extended inspection label: Fireside {count} / {limit}",
+        "other": "Fireside {count} / {limit} — Extended inspection label: Fireside {count} / {limit}"
+      }
+    },
+    {
+      "id": "camp.people.group-heading",
+      "text": "{group} · {count} — Extended inspection label: {group} · {count}",
+      "placeholders": {
+        "count": "integer",
+        "group": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "{group} · {count} — Extended inspection label: {group} · {count}",
+        "one": "{group} · {count} — Extended inspection label: {group} · {count}",
+        "other": "{group} · {count} — Extended inspection label: {group} · {count}"
+      }
+    },
+    {
+      "id": "camp.people.group.controlled",
+      "text": "Controlled by players — Extended inspection label: Controlled by players",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.group.gatherer",
+      "text": "Gatherers — Extended inspection label: Gatherers",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.group.hunter",
+      "text": "Hunters — Extended inspection label: Hunters",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.group.melee-warrior",
+      "text": "Melee warriors — Extended inspection label: Melee warriors",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.group.warrior-archer",
+      "text": "Warrior archers — Extended inspection label: Warrior archers",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.job",
+      "text": "{role} · {price} money — Extended inspection label: {role} · {price} money",
+      "placeholders": {
+        "price": "integer",
+        "role": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.job-blocked.away",
+      "text": "{name} must return to the main building to change jobs. — Extended inspection label: {name} must return to the main building to change jobs.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.job-blocked.controlled",
+      "text": "Controlled by P{slot}. Player-controlled survivors cannot change jobs. — Extended inspection label: Controlled by P{slot}. Player-controlled survivors cannot change jobs.",
+      "placeholders": {
+        "slot": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.job-blocked.fireside",
+      "text": "Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places. — Extended inspection label: Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places.",
+      "placeholders": {
+        "count": "integer",
+        "limit": "integer",
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places. — Extended inspection label: Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places.",
+        "one": "Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places. — Extended inspection label: Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places.",
+        "other": "Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places. — Extended inspection label: Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places."
+      }
+    },
+    {
+      "id": "camp.people.job-current",
+      "text": "{role} · Current job — Extended inspection label: {role} · Current job",
+      "placeholders": {
+        "role": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.money",
+      "text": "Your money {money} — Extended inspection label: Your money {money}",
+      "placeholders": {
+        "money": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.name-suffix",
+      "text": "{name} · {suffix} — Extended inspection label: {name} · {suffix}",
+      "placeholders": {
+        "name": "text",
+        "suffix": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.population",
+      "text": "Population {population} / {cap} — Extended inspection label: Population {population} / {cap}",
+      "placeholders": {
+        "cap": "integer",
+        "population": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.recruit",
+      "text": "Buy recruit · {price} money — Extended inspection label: Buy recruit · {price} money",
+      "placeholders": {
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.recruit-blocked.fireside",
+      "text": "Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place. — Extended inspection label: Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place.",
+      "placeholders": {
+        "count": "integer",
+        "limit": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place. — Extended inspection label: Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place.",
+        "one": "Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place. — Extended inspection label: Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place.",
+        "other": "Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place. — Extended inspection label: Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place."
+      }
+    },
+    {
+      "id": "camp.people.recruit-blocked.money",
+      "text": "Need {price} carried money; you carry {money}. Withdraw money from the stash first. — Extended inspection label: Need {price} carried money; you carry {money}. Withdraw money from the stash first.",
+      "placeholders": {
+        "money": "integer",
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.recruit-blocked.population",
+      "text": "Camp population limit reached ({population} / {cap}). — Extended inspection label: Camp population limit reached ({population} / {cap}).",
+      "placeholders": {
+        "cap": "integer",
+        "population": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.recruit-note",
+      "text": "Recruits arrive unassigned with a shirt, trousers and boots. — Extended inspection label: Recruits arrive unassigned with a shirt, trousers and boots.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.requirement-item.bow",
+      "text": "a usable bow and arrows — Extended inspection label: a usable bow and arrows",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.requirement-item.melee",
+      "text": "a usable one-handed melee weapon — Extended inspection label: a usable one-handed melee weapon",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.requirement.bow",
+      "text": "Needs a usable bow and arrows — Extended inspection label: Needs a usable bow and arrows",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.requirement.melee",
+      "text": "Needs a usable one-handed melee weapon — Extended inspection label: Needs a usable one-handed melee weapon",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.requirement.none",
+      "text": "No tool required — Extended inspection label: No tool required",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.status.away",
+      "text": "Job: {role} · Away — Extended inspection label: Job: {role} · Away",
+      "placeholders": {
+        "role": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.status.home",
+      "text": "Job: {role} · At the main building — Extended inspection label: Job: {role} · At the main building",
+      "placeholders": {
+        "role": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.waiting-detail",
+      "text": "Waiting for equipment: {requirement} in the stash. — Extended inspection label: Waiting for equipment: {requirement} in the stash.",
+      "placeholders": {
+        "requirement": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.role.gatherer",
+      "text": "Gatherer — Extended inspection label: Gatherer",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/definitions/roles/1/label"
+        }
+      ]
+    },
+    {
+      "id": "camp.role.hunter",
+      "text": "Hunter — Extended inspection label: Hunter",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/definitions/roles/2/label"
+        }
+      ]
+    },
+    {
+      "id": "camp.role.melee-warrior",
+      "text": "Melee warrior — Extended inspection label: Melee warrior",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/definitions/roles/3/label"
+        }
+      ]
+    },
+    {
+      "id": "camp.role.unassigned",
+      "text": "Unassigned — Extended inspection label: Unassigned",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/definitions/roles/0/label"
+        }
+      ]
+    },
+    {
+      "id": "camp.role.warrior-archer",
+      "text": "Warrior archer — Extended inspection label: Warrior archer",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/definitions/roles/4/label"
+        }
+      ]
+    },
+    {
+      "id": "camp.side.left",
+      "text": "left — Extended inspection label: left",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.side.right",
+      "text": "right — Extended inspection label: right",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.archers",
+      "text": "Archers {archers} — Extended inspection label: Archers {archers}",
+      "placeholders": {
+        "archers": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.attached",
+      "text": "Attached archers 2 (share the main building's health) — Extended inspection label: Attached archers 2 (share the main building's health)",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.close",
+      "text": "Close site — Extended inspection label: Close site",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.fireside",
+      "text": "Fireside places {places} — Extended inspection label: Fireside places {places}",
+      "placeholders": {
+        "places": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.frame",
+      "text": "Unfinished frame: no border, archers or capacity until complete. — Extended inspection label: Unfinished frame: no border, archers or capacity until complete.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.health",
+      "text": "Health {current} / {maximum} — Extended inspection label: Health {current} / {maximum}",
+      "placeholders": {
+        "current": "nonnegative-number",
+        "maximum": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.name",
+      "text": "{structure} {number} ({side}) — Extended inspection label: {structure} {number} ({side})",
+      "placeholders": {
+        "number": "integer",
+        "side": "text",
+        "structure": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.stash-pages",
+      "text": "Stash pages: unlimited — Extended inspection label: Stash pages: unlimited",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.status",
+      "text": "{structure} · Tier {tier} · {tierName} — Extended inspection label: {structure} · Tier {tier} · {tierName}",
+      "placeholders": {
+        "structure": "text",
+        "tier": "integer",
+        "tierName": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.workers",
+      "text": "Workers {workers} / {maxWorkers} — Extended inspection label: Workers {workers} / {maxWorkers}",
+      "placeholders": {
+        "maxWorkers": "integer",
+        "workers": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.structure.clearing",
+      "text": "Trees — Extended inspection label: Trees",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.structure.main",
+      "text": "Main building — Extended inspection label: Main building",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.structure.tower",
+      "text": "Tower — Extended inspection label: Tower",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.structure.wall",
+      "text": "Wall — Extended inspection label: Wall",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
+          "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.success.job",
+      "text": "{name}: job set to {role}. — Extended inspection label: {name}: job set to {role}.",
+      "placeholders": {
+        "name": "text",
+        "role": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.success.order",
+      "text": "Order placed. Unassigned workers start when it is safe. — Extended inspection label: Order placed. Unassigned workers start when it is safe.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.success.recruit",
+      "text": "{name} joined the camp. — Extended inspection label: {name} joined the camp.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.success.repair",
+      "text": "Repair complete. Full health. — Extended inspection label: Repair complete. Full health.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.success.tier",
+      "text": "{structure} tier {tier} complete. Full health restored. — Extended inspection label: {structure} tier {tier} complete. Full health restored.",
+      "placeholders": {
+        "structure": "text",
+        "tier": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.survivor.name",
+      "text": "Survivor {ordinal} — Extended inspection label: Survivor {ordinal}",
+      "placeholders": {
+        "ordinal": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.tab.food",
+      "text": "Food sales — Extended inspection label: Food sales",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.tab.main",
+      "text": "Main building — Extended inspection label: Main building",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.tab.people",
+      "text": "People — Extended inspection label: People",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.tab.stash",
+      "text": "Stash — Extended inspection label: Stash",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/config/map-sites.json",
+          "path": "/interaction/overlapSample/1/label"
+        },
+        {
+          "file": "src/godot-game/content/world/map.json",
+          "path": "/interaction/overlapSample/1/label"
+        }
+      ]
+    },
+    {
+      "id": "camp.wait.danger",
+      "text": "Paused: danger nearby. — Extended inspection label: Paused: danger nearby.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.wait.night",
+      "text": "Paused for the night. — Extended inspection label: Paused for the night.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.wait.route",
+      "text": "Paused: no safe route. — Extended inspection label: Paused: no safe route.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.wait.worker",
+      "text": "Waiting for an unassigned worker. — Extended inspection label: Waiting for an unassigned worker.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.work.clearing",
+      "text": "Paid clearing · {done} / {total} worker-seconds — Extended inspection label: Paid clearing · {done} / {total} worker-seconds",
+      "placeholders": {
+        "done": "nonnegative-number",
+        "total": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.work.construction",
+      "text": "Paid construction · {done} / {total} worker-seconds — Extended inspection label: Paid construction · {done} / {total} worker-seconds",
+      "placeholders": {
+        "done": "nonnegative-number",
+        "total": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.work.heading",
+      "text": "Paid work — Extended inspection label: Paid work",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.work.none",
+      "text": "No paid work order. — Extended inspection label: No paid work order.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.work.rebuild",
+      "text": "Paid rebuild at tier {tier} · {done} / {total} worker-seconds — Extended inspection label: Paid rebuild at tier {tier} · {done} / {total} worker-seconds",
+      "placeholders": {
+        "done": "nonnegative-number",
+        "tier": "integer",
+        "total": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.work.repair",
+      "text": "Paid repair · Health {current} / {maximum} — Extended inspection label: Paid repair · Health {current} / {maximum}",
+      "placeholders": {
+        "current": "nonnegative-number",
+        "maximum": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.work.upgrade",
+      "text": "Paid upgrade to tier {tier} · {done} / {total} worker-seconds — Extended inspection label: Paid upgrade to tier {tier} · {done} / {total} worker-seconds",
+      "placeholders": {
+        "done": "nonnegative-number",
+        "tier": "integer",
+        "total": "nonnegative-number"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "category.audio",
       "text": "Audio — Extended inspection label: Audio",
       "placeholders": {},
@@ -2508,17 +4625,6 @@
       ]
     },
     {
-      "id": "source.14d33bd014e6b4e7c359",
-      "text": "Unassigned — Extended inspection label: Unassigned",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/0/label"
-        }
-      ]
-    },
-    {
       "id": "source.1904001d0f2afbd28ac9",
       "text": "Belt with pouches — Extended inspection label: Belt with pouches",
       "placeholders": {},
@@ -4240,21 +6346,6 @@
         {
           "file": "src/godot-game/content/config/items.json",
           "path": "/definitions/19/name"
-        }
-      ]
-    },
-    {
-      "id": "source.38bdfeaa67bdbe8aee5c",
-      "text": "Stash — Extended inspection label: Stash",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/config/map-sites.json",
-          "path": "/interaction/overlapSample/1/label"
-        },
-        {
-          "file": "src/godot-game/content/world/map.json",
-          "path": "/interaction/overlapSample/1/label"
         }
       ]
     },
@@ -6268,17 +8359,6 @@
       ]
     },
     {
-      "id": "source.5c8c6c87837ebaa81479",
-      "text": "Warrior archer — Extended inspection label: Warrior archer",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/4/label"
-        }
-      ]
-    },
-    {
       "id": "source.5ccc2e8715d7a17c3110",
       "text": "Money — Extended inspection label: Money",
       "placeholders": {},
@@ -6934,17 +9014,6 @@
         {
           "file": "src/godot-game/content/ui/inventory.json",
           "path": "/samples/4/name"
-        }
-      ]
-    },
-    {
-      "id": "source.680ce38047bf1f299d9f",
-      "text": "Hunter — Extended inspection label: Hunter",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/2/label"
         }
       ]
     },
@@ -8538,17 +10607,6 @@
         {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/samples/2/reason"
-        }
-      ]
-    },
-    {
-      "id": "source.8945c2a3fca746a8968a",
-      "text": "Gatherer — Extended inspection label: Gatherer",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/1/label"
         }
       ]
     },
@@ -12119,17 +14177,6 @@
         {
           "file": "src/godot-game/content/ui/inventory.json",
           "path": "/samples/5/warning"
-        }
-      ]
-    },
-    {
-      "id": "source.b3bc4f445b15598abc2b",
-      "text": "Melee warrior — Extended inspection label: Melee warrior",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/3/label"
         }
       ]
     },

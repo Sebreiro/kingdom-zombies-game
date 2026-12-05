@@ -78,6 +78,43 @@ internal sealed class RunInventory
         return Enumerable.SequenceEqual(first: items, second: Items) ? this : WithItems(items: items);
     }
 
+    /// <summary>
+    /// Mints new items of one definition at one location that is not a grid cell: full stacks and a final remainder,
+    /// numbered from <see cref="NextItemId"/>. It throws before building anything, so this instance never changes.
+    /// </summary>
+    internal RunInventory MintStacks(RunDefinitions.Item definition, int quantity, Location location)
+    {
+        ArgumentNullException.ThrowIfNull(argument: definition);
+        ArgumentNullException.ThrowIfNull(argument: location);
+        ArgumentOutOfRangeException.ThrowIfLessThan(value: quantity, other: 1);
+        if (location is GridCell)
+        {
+            throw new ArgumentException(message: "RUN_INVENTORY_MINT_GRID", paramName: nameof(location));
+        }
+
+        int stacks = ((quantity - 1) / definition.MaxStack) + 1;
+        long next = checked(NextItemId + stacks);
+        var items = Items.ToBuilder();
+        for (int index = 0; index < stacks; index++)
+        {
+            items.Add(item: new Item(id: NextItemId + index, definitionId: definition.Id,
+                    quantity: Math.Min(val1: definition.MaxStack, val2: quantity - (index * definition.MaxStack)),
+                    condition: definition.MaximumCondition, location: location, storageGrid: definition.Storage));
+        }
+
+        return WithItems(items: items.ToImmutable(), nextItemId: next);
+    }
+
+    /// <summary>Moves every item a dead animal owned, unchanged, to the ground pile that marks its remains.</summary>
+    internal RunInventory MoveAnimalRemains(string animalId, string pileId)
+    {
+        ImmutableArray<Item> items = [.. Items.Select(selector: item =>
+                item.Location is AnimalBody body && StringComparer.Ordinal.Equals(x: body.AnimalId, y: animalId)
+                        ? item with { Location = new Ground(pileId: pileId) }
+                        : item)];
+        return Enumerable.SequenceEqual(first: items, second: Items) ? this : WithItems(items: items);
+    }
+
     internal bool HasLoot(string id)
     {
         return Items.Any(predicate: item => item.Location switch
@@ -224,5 +261,19 @@ internal sealed class RunInventory
         }
 
         internal string PileId { get; }
+    }
+
+    /// <summary>
+    /// Real items owned by a living animal. They are not carried, not loot and not accessible; they move only when
+    /// the animal dies.
+    /// </summary>
+    internal sealed record AnimalBody : Location
+    {
+        internal AnimalBody(string animalId)
+        {
+            AnimalId = animalId;
+        }
+
+        internal string AnimalId { get; }
     }
 }
