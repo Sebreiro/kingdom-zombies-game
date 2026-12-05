@@ -759,7 +759,7 @@ The repair-30 review (lane R) found that the round-19 text said the two-vertical
 
 ## Phase-end Task 2 (2026-12-05): repair round 21 (repair31R-IN-01, IN-02), awaiting the repair-32 review
 
-The repair-31 review (lane R) found two wording items. The records said that each two-page subtest guarded the vertical or horizontal figures; the subtests check only that a reveal step that pages reads no ancestor bars, so bars are read on demand, and they count no snapshots in a reveal that pages. The test comments gave the reviewers' paging-model figures as the test scene's. No test logic, no driver code and no game code changed; no game window, rendered, headless or LAN run. Full record: 07-RENDERED-EVIDENCE.md "Repair round 21".
+The repair-31 review (lane R) found two wording items. The records said that each two-page subtest guarded the vertical or horizontal figures; the subtests check only that a reveal step that pages reads no ancestor bars, so bars are read on demand, and they count no snapshots in a reveal that pages. The test comments gave some of the reviewers' paging-model figures as the test scene's: the vertical comment its one-clip figure (49 against 47), the horizontal comment 33, 46 and 59 against 31, 42 and 53 (corrected in repair round 22, repair32R-IN-01). No test logic, no driver code and no game code changed; no game window, rendered, headless or LAN run. Full record: 07-RENDERED-EVIDENCE.md "Repair round 21".
 
 | Commit | Subject | Proof |
 | --- | --- | --- |
