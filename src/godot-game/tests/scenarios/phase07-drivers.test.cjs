@@ -3691,12 +3691,12 @@ test('ControlClick_OneClick_ReadsItsClipsOnce', async t => {
       'the shared step before the page, the bar click, the step after the page and the click');
   });
   // repair28R-IN-02: the bars are read on demand. A fresh step that pages reads none: only a step that judges
-  // coveredTarget reads them. Bars read in every step would add a row read at the step between the two pages: 2
-  // snapshots more per fresh paging step. With this scene's one-clip bar a vertical reveal with three pages would then
-  // cost 49 against Run 1's 47; with the F58 rows' two-clip bar 52 against 53, still below Run 1 (repair29R-IN-01).
-  // This subtest pins the on-demand read in vertical reveal steps, which the records' vertical figures (26, 37 and 48)
-  // are computed from; the next one pins it in horizontal steps, for the horizontal figures (31, 42 and 53)
-  // (repair30R-WR-01).
+  // coveredTarget reads them. Bars read in every step would add a row read at the step between the two pages. This
+  // subtest checks that a vertical reveal step that pages reads no ancestor bars; the next one checks the same for
+  // horizontal steps (repair30R-WR-01). Both check the order of clip and bar reads only: neither counts the snapshots
+  // of a reveal that pages, so an extra read per page that changes neither order, such as a bounds read, would not
+  // fail them. The snapshot figures that assume on-demand reads come from the reviewers' paging model, not from this
+  // scene: see 07-RENDERED-EVIDENCE.md, repair rounds 19 and 20 (repair29R-IN-01, repair31R-IN-02).
   await t.test('a fresh step that pages reads no bars: two vertical pages', async () => {
     const node = '/root/Hub/Outer/Inner/Row', bar = '/root/Hub/Outer/_v_scroll';
     const {seen, barReads, pages, point} = await belowRow(730, 2);
@@ -3709,8 +3709,8 @@ test('ControlClick_OneClick_ReadsItsClipsOnce', async t => {
   });
   // repair30R-WR-01: the horizontal loop reads its bars on demand too. A row right of the view takes two horizontal
   // pages; neither paging step reads bars, and the horizontal step that pages nothing reads them once for
-  // coveredTarget. Bars read in every horizontal step would add one read before each page: 2 snapshots more per paging
-  // step, 33, 46 and 59 for one to three pages instead of 31, 42 and 53 with this scene's one-clip bar.
+  // coveredTarget. Bars read in every horizontal step would add a row read before each page. For the snapshot figures
+  // see the comment above (repair31R-IN-02).
   await t.test('a fresh step that pages reads no bars: two horizontal pages', async () => {
     const {geometry} = scene(false);
     const node = '/root/Hub/Outer/Inner/Row', bar = '/root/Hub/Outer/_h_scroll';
