@@ -3646,6 +3646,49 @@ test('ControlClick_OneClick_ReadsItsClipsOnce', async t => {
     assert.deepEqual(seen, [node, '/root/Hub/Outer/_h_scroll', node, node],
       'the paging step, the bar click, the step after the page and a fresh vertical step');
   });
+  // repair27R-WR-01, repair27R-IN-03: a reveal that pages only vertically, as the F58 rows' Select reveals under
+  // Character/Controls do (Phase 6 R2a-9). The horizontal step pages nothing and hands its reads to the first vertical
+  // step, which pages once; the vertical step after that page reads afresh, its bars included. A hand-off that is not
+  // reset after the first vertical step would judge every later step by the pre-page read and page 20 times; bars
+  // cached across steps would judge the step after the page by the bars read before it.
+  const belowRow = async () => {
+    const {geometry, counts} = scene(false);
+    const node = '/root/Hub/Outer/Inner/Row';
+    const row = {[node]: rect(130, 430, 200, 40)};
+    const bounds = geometry.controlBounds;
+    geometry.controlBounds = async name => row[name] ? (counts.snapshots++, row[name]) : bounds(name);
+    const seen = [], barReads = [], pages = [];
+    const clippingRects = geometry.clippingRects;
+    geometry.clippingRects = async name => {
+      seen.push(name);
+      return clippingRects(name);
+    };
+    const ancestorBars = geometry.ancestorBars;
+    geometry.ancestorBars = async (name, clips) => {
+      barReads.push(name);
+      return ancestorBars(name, clips);
+    };
+    await scenarios.revealNested(geometry, node, '/root/Hub/Outer', async (kind, x, y) => {
+      pages.push([kind, x, y]);
+      assert.equal(pages.length, 1, 'one page brings the row into view: ' + JSON.stringify(pages));
+      row[node] = rect(130, 130, 200, 40);
+    });
+    return {seen, barReads, pages, point: await scenarios.controlClick(geometry, node)};
+  };
+  await t.test('a reveal that pages only vertically reads afresh after its page', async () => {
+    const node = '/root/Hub/Outer/Inner/Row';
+    const {seen, pages, point} = await belowRow();
+    assert.deepEqual(pages, [['click', 496, 382]], 'one track click below the handle');
+    assert.deepEqual(seen, [node, '/root/Hub/Outer/_v_scroll', node, node],
+      'one read for both axes before the page, the bar click, the fresh step after the page and the click');
+    assert.deepEqual(point, {x: 230, y: 150});
+  });
+  await t.test('each reveal step reads its own bars: one before the page and one after', async () => {
+    const node = '/root/Hub/Outer/Inner/Row';
+    const {barReads} = await belowRow();
+    assert.deepEqual(barReads, [node, '/root/Hub/Outer/_v_scroll', node, node],
+      'the shared step before the page, the bar click, the step after the page and the click');
+  });
 });
 
 // repair25R-IN-01: the session's geometry hands the click's clips to ancestorBars. Its pre-F58 form
