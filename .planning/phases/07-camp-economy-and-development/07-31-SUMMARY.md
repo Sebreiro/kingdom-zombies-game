@@ -799,6 +799,26 @@ Run 10 (`89725833-3c18-49db-8b4c-bd3d7da5686c`, revision b835899, `--phase-end -
 - Full record: 07-RENDERED-EVIDENCE.md "Run 9: focused repair attempt" and "Run 10: fresh full selected-set run".
 - **Next:** the creator decision on F60, then a focused attempt against Run 10's report.
 
+## Phase-end Task 2 (2026-12-05): repair round 23 (F60, D-42), awaiting the repair-34 review
+
+Creator decision D-42: F60 is the known engine defect "Item preview managed handle failure" (docs/workflow/engine-defects.md), and the creator chose option A, to extend its workaround. The inspection hub now keeps the managed wrapper of every resource it loads alive for the whole hub session. No driver or test-runner code changed; no game window, rendered, headless, LAN or census run. Full record: 07-RENDERED-EVIDENCE.md "Repair round 23".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| daa45f6 | fix: keep every hub resource wrapper alive for the hub session (F60, D-42) | Tier 1 `HubResourceRetentionTests` 4/4 (six repeats); all 4 fail on 208d353's production sources; the site test also fails with only the F60 site unwrapped |
+| a01a38e | chore: current producer replay re-derived | current-replay --check PASS |
+| 04a69f6 | chore: ac-08 bindings for repair round 23 | rows 713, callers 6 |
+| 68a30a8 | chore: both producer stages pinned to the re-derived spans registry | ac08 --check PASS (repositorySha256 a72fae0866bb) |
+| cd39c4a | docs: D-42 in 07-CONTEXT.md | — |
+
+- **Fix:** `HubResources` (static `Open`, `Close`, `Keep<T>`; no Godot call) holds each kept resource in a reference-equality set while a hub session is open. `InspectionRoot._Ready` opens the session before `Recheck()`, and `_ExitTree` closes it last. All 24 other `ResourceLoader.Load` calls in `game/inspection` pass their result to `HubResources.Keep`, including `WorldPreview.Attach`'s world and effect atlases (the F60 site); the item preview scenes keep the Phase 5 `ItemScenes` owner. Loads still run per selection; only the lifetime changes. Outside a hub session nothing is held, so gameplay `CharacterPreview` is unchanged.
+- **Deviation:** the Phase 5 holder is an instance passed to `WorldPreview.OpenInspector`. Threading an instance to all 24 sites would change about a dozen preview signatures, each an exact row in the presenter register and `ContentNativePermissionTests`. The static holder keeps `InspectionRoot` as the session owner and changes no signature.
+- **Docs:** engine-defects.md records the Run 10 recurrence, the load site, the extended workaround, its Tier 1 proof and the gameplay loads it does not cover.
+- **Checks at cd39c4a** (clean tree, no game window): strict build and basic.pure PASS (`540257fd-…`); verification cases 7/7 (`97fa37eb-…`) and `gameplay-checks.core.permissions` PASS (`324949d4-…`); the three `--check` modes PASS after the rebind; the hub-related verification classes 346/437 from the test DLL, every failure an input that only its asset-pipeline case provides (89 missing `04-23-current-model`, 2 `WORLD_INSPECTOR_REPORT_REQUIRED`); `node --test` 518/518 and 195/195; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0.
+- **Disk:** 139 leftover `.local/temp/build-*` fixtures deleted one at a time with `workspace-cleanup.cjs --apply --path` (D: 14 to 21 GiB); C: 11 GiB.
+- **Limits:** the census and `world.replacement` were not run, so F60 has no engine evidence yet; the defect is intermittent, and the race order was not traced.
+- **Next:** the repair-34 review (`.local/temp/phase07-review/repair-34/request.json`), then a focused attempt against Run 10's report.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
