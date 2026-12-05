@@ -842,7 +842,7 @@ The repair-35 review (`.local/temp/phase07-review/repair-35/R.md`, standard, at 
 - **Disk:** no build was made. C: 11 GiB and D: 21 GiB free.
 - **Next:** the repair-36 review (`.local/temp/phase07-review/repair-36/request.json`), then a focused attempt against Run 10's report.
 
-## Phase-end Task 2 (2026-12-05): repair round 26 (repair-36 and repair-37 reviews), awaiting the repair-38 review
+## Phase-end Task 2 (2026-12-05): repair round 26 (repair-36 and repair-37 reviews), reviewed in repair-38
 
 Records only; no C# or test code changed, so no rebind; no game window. Full record: 07-RENDERED-EVIDENCE.md "Repair round 26".
 
@@ -850,6 +850,13 @@ Records only; no C# or test code changed, so no rebind; no game window. Full rec
 - **repair37R-WR-01, IN-01, IN-02:** commit 681213f had put the round-26 evidence section inside round 25 under a `###` heading, left the status lines saying round 25 awaited repair-36, and said "only the PNGs have no `.import` file", which ignores the TTF fonts and WAVs. The section now follows round 25 under `##`, the sentence and the status lines are corrected, and this entry is added.
 - **Checks:** `edge-check.cjs 7` exit 0; binding values are those of round 25.
 - **Next:** the repair-38 review (`.local/temp/phase07-review/repair-38/request.json`), then a focused attempt against Run 10's report.
+
+## Phase-end Task 2 (2026-12-05): repair round 27 (repair-38 review); repair-34 to repair-39 merged, repair rounds 23 to 27 closed
+
+- **repair38R-IN-01:** round 26 called the note under D-43 "dated", but it had no date. Commit 69f5fe9 labels it "2026-12-05"; D-43 keeps its text. Records only, one line in 07-CONTEXT.md.
+- **Review:** repair-39 (43e62b5..69f5fe9, `clean`, standard depth) resolved repair38R-IN-01 with no finding.
+- **Merge:** the repair-34 to repair-39 reviews are merged verbatim into 07-REVIEW.md with their dispositions, together with the repair round 23 record and the repair-34 to repair-39 requests. All 11 findings (P2 1, P3 10) are fixed and were accepted by the next round. So the repair cycle of repair rounds 23 to 27 closed clean at the reviewed HEAD 69f5fe9; the ledger front matter binds `revision` 69f5fe9 (`rounds` 44, `repair_rounds` 39, `files_reviewed` 202 with the 13 new code paths of repair round 23, repair-round findings P1 1, P2 11, P3 60, total 72, open 0). F60 is not shown fixed by this; see engine-defects.md. Full record: 07-RENDERED-EVIDENCE.md "Repair round 27".
+- **Next:** the focused attempt against Run 10's report at the merge commit, with the newly affected cases, then a fresh full selected-set run.
 
 ## Self-Check: PASSED
 

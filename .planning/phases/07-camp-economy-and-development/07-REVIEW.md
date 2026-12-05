@@ -2,19 +2,20 @@
 phase: 07-camp-economy-and-development
 status: clean
 depth: deep
-revision: 005481bcd4b5fd640e198019a5a3023bc292b07e
+revision: 69f5fe9f3a9aae1a240bd4ef9b3325a24e506a2f
 previous_revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewed: 2026-12-02T17:59:47Z
 reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
-rounds: 38
-repair_rounds: 33
-repair_range: 58d9439863dee3390026f88652034377e588a107..005481bcd4b5fd640e198019a5a3023bc292b07e
+rounds: 44
+repair_rounds: 39
+repair_range: 58d9439863dee3390026f88652034377e588a107..69f5fe9f3a9aae1a240bd4ef9b3325a24e506a2f
 repair_reviewed: 2026-12-05
-files_reviewed: 189
+files_reviewed: 202
 files_reviewed_list:
   - docs/code/engine-generated-spans.json
   - docs/content/fields.md
+  - docs/workflow/engine-defects.md
   - src/godot-game/core/FoundationSession.cs
   - src/godot-game/core/FoundationSnapshot.cs
   - src/godot-game/core/KingdomZombies.Core.csproj
@@ -122,6 +123,17 @@ files_reviewed_list:
   - src/godot-game/game/foundation/FoundationView.cs
   - src/godot-game/game/foundation/FoundationViewInbox.cs
   - src/godot-game/game/foundation/FoundationWorld.tscn
+  - src/godot-game/game/inspection/BuildingPreview.cs
+  - src/godot-game/game/inspection/CampLayouts.cs
+  - src/godot-game/game/inspection/CharacterPreview.cs
+  - src/godot-game/game/inspection/CorpsePreview.cs
+  - src/godot-game/game/inspection/CrowdPreview.cs
+  - src/godot-game/game/inspection/HubResources.cs
+  - src/godot-game/game/inspection/IdentityKit.cs
+  - src/godot-game/game/inspection/InspectionRoot.cs
+  - src/godot-game/game/inspection/InventoryLayouts.cs
+  - src/godot-game/game/inspection/SessionLayouts.cs
+  - src/godot-game/game/inspection/WorldPreview.cs
   - src/godot-game/tests/scenarios/phase06-drivers.test.cjs
   - src/godot-game/tests/scenarios/phase06-headless.cjs
   - src/godot-game/tests/scenarios/phase06-lan.cjs
@@ -137,6 +149,7 @@ files_reviewed_list:
   - src/godot-game/tests/verification/FoundationLanProtocolTests.cs
   - src/godot-game/tests/verification/FoundationLinkedSources.cs
   - src/godot-game/tests/verification/FoundationMovementTests.cs
+  - src/godot-game/tests/verification/HubResourceRetentionTests.cs
   - src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj
   - src/godot-game/tests/verification/Phase06PublicationTests.cs
   - src/godot-game/tests/verification/Phase06SnapshotTests.cs
@@ -217,9 +230,9 @@ findings_all_rounds:
 findings_repair_rounds:
   p0: 0
   p1: 1
-  p2: 10
-  p3: 50
-  total: 61
+  p2: 11
+  p3: 60
+  total: 72
   open: 0
 ---
 
@@ -7136,3 +7149,853 @@ _Depth: standard_
 - The reviewer's two notes are not findings. The first (no "Repair round 22" section yet, and the SUMMARY's round-21 heading still says "awaiting the repair-32 review") is resolved by this merge commit, which adds the round-22 sections to 07-RENDERED-EVIDENCE and 07-31-SUMMARY and updates that heading; records only, after the reviewed revision. The second (the record paraphrases the comment's "this scene's" as applying to the cost) needs no change, per the reviewer.
 - No new disposition. Every repair-round finding (repair1R-IN-01 to repair32R-IN-01) now reads "Accepted in round"; the two backlog dispositions (repair21R-IN-01, repair22R-IN-01) stay accepted as latent backlog 999.3 items under D-41. So the 07-31 repair cycle of repair rounds 14 to 22 closed clean at the reviewed HEAD 005481b. Task 2 of 07-31 resumes with the focused rendered rerun against Run 8's report.
 - Front matter (07-31 Task 2): `revision` 83da9e2 → 005481b (`previous_revision` 54f1965 kept), `rounds` 29 → 38, `repair_rounds` 24 → 33, `repair_range` 58d9439..005481b, `repair_reviewed` 2026-12-05, `files_reviewed` 189 unchanged (every code path of the repair-25 to repair-33 lanes is already listed), `findings_repair_rounds` P1 1, P2 10, P3 50, total 61, open 0 (repair-25: one P2 and two P3; repair-26: one P2 and one P3; repair-27: one P2 and three P3; repair-28: three P3; repair-29: one P3; repair-30: two P3; repair-31: two P3; repair-32: one P3; repair-33: none). The code paths of the repair-25 to repair-32 lanes equal `git diff --name-only 83da9e2..005481b` without `.planning/` (3 paths: src/godot-game/tools/asset-pipeline/scenarios.cjs, src/godot-game/tests/scenarios/phase07-headless.cjs, src/godot-game/tests/scenarios/phase07-drivers.test.cjs).
+
+## 07-31 repair round 23 (Run 10 failure F60, D-42) and the repair round 34 request
+
+**Status: recorded at the merge of repair-34 to repair-39 (07-31 Task 2, 2026-12-05).** The repair-33 entry above closed repair rounds 14 to 22 clean at 005481b. The focused attempt Run 9 (`a89b50c7-b096-4e01-9b20-1bcca3d63852`, revision b835899) then passed apart from the nine declared rows: F58 and F59 passed. The fresh full selected-set run, Run 10 (`89725833-3c18-49db-8b4c-bd3d7da5686c`, revision b835899, `--phase-end --phase 7`), failed with 186 passed and 10 failed of 196. The nine declared rows failed with their signatures, and one row failed outside them: F60 (`asset-pipeline.content.census`, `CENSUS_NATIVE_CONTENT en-0 []`). Every census outcome passed, but the `en-0` child's stderr holds the .NET bridge error "Handle is not initialized" from `ResourceLoader.Load<Texture2D>` in `WorldPreview.Attach()`. That is the known intermittent "Item preview managed handle failure" (docs/workflow/engine-defects.md), at a hub load site the Phase 5 workaround does not cover. Under creator decision D-42, repair round 23 extended that workaround to every hub load site (`HubResources`); under D-43 the creator accepted the hub session's memory residency. 07-RENDERED-EVIDENCE records both runs. Repair rounds 23 to 27 recorded their requests and fixes in 07-RENDERED-EVIDENCE and 07-31-SUMMARY only; this entry and the six review entries below bring them into the ledger. The front matter binding moves only with the clean repair-39 review (merge record at the end).
+
+### Repair round 34 request
+
+- Previous revision: 208d353bfdef20d0b668786824e5fc08195f5ed7 (the Run 9 and Run 10 record; only `.planning/` differs from Run 10's tested revision b835899). Scope: 19 paths, one lane R (src/godot-game/game/inspection/HubResources.cs, src/godot-game/game/inspection/InspectionRoot.cs, src/godot-game/game/inspection/WorldPreview.cs, src/godot-game/game/inspection/BuildingPreview.cs, src/godot-game/game/inspection/CampLayouts.cs, src/godot-game/game/inspection/CharacterPreview.cs, src/godot-game/game/inspection/CorpsePreview.cs, src/godot-game/game/inspection/CrowdPreview.cs, src/godot-game/game/inspection/IdentityKit.cs, src/godot-game/game/inspection/InventoryLayouts.cs, src/godot-game/game/inspection/SessionLayouts.cs, src/godot-game/tests/verification/HubResourceRetentionTests.cs, docs/workflow/engine-defects.md, docs/code/engine-generated-spans.json, src/godot-game/tools/gameplay-checks/required-cases.json, src/godot-game/tools/verification/required-cases.json, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md).
+- Fix: daa45f6 (`HubResources` keeps every hub resource wrapper alive for the hub session: `InspectionRoot._Ready` opens the session before any selection and `_ExitTree` closes it last, and all 24 other `ResourceLoader.Load` sites in `game/inspection` pass their result to `HubResources.Keep`; Tier 1 `HubResourceRetentionTests`; engine-defects.md records the recurrence and the extended workaround). Rebind: a01a38e (current producer replay), 04a69f6 (ac-08 bindings, rows 713), 68a30a8 (both producer stages pinned to the re-derived spans registry). Decision: cd39c4a (D-42). Record: eb6a6a5 (repair round 23).
+- Checks at cd39c4a and 68a30a8 (07-RENDERED-EVIDENCE "Repair round 23"): `check.cjs --case basic.strict-build,basic.pure` PASS 2/2 (`540257fd-27fa-4088-929e-bf3b2fd7d064`), Tier 1 with the four new tests; the ac-08 callers and spans consumers 7/7 (`97fa37eb-403f-4d13-bdd8-1270df1a48be`) and `gameplay-checks.core.permissions` PASS (`324949d4-d0bc-472b-9ab4-0357d9f5b63e`); the three `--check` modes PASS after the rebind; the hub-related verification classes from the test DLL 346 of 437 (the other 91 need inputs only their asset-pipeline cases provide); `node --test` drivers 518/518 and tools 195/195; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0. Counterfactual: all four Tier 1 tests fail on 208d353's production sources. No census, rendered, headless or LAN run; no game window.
+- Request file: .local/temp/phase07-review/repair-34/request.json (ignored), revision eb6a6a558139db4a62362c37264050c0e53fd284, depth deep.
+
+## 07-31 repair round 34 review
+
+**Status: reviewed (2026-12-05), `issues_found`; all four findings are fixed and were accepted in repair-35 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed repair round 23 as `git diff 208d353 eb6a6a5` over 19 paths at deep depth. It raised one warning (repair34R-WR-01, P3) and three info items (repair34R-IN-01, IN-02, IN-03, P3), disposed below.
+
+### Repair round 34, lane R (19 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-34/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-34
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T17:30:22Z
+depth: deep
+revision: eb6a6a558139db4a62362c37264050c0e53fd284
+base_revision: 208d353bfdef20d0b668786824e5fc08195f5ed7
+files_reviewed: 19
+files_reviewed_list:
+  - src/godot-game/game/inspection/HubResources.cs
+  - src/godot-game/game/inspection/InspectionRoot.cs
+  - src/godot-game/game/inspection/WorldPreview.cs
+  - src/godot-game/game/inspection/BuildingPreview.cs
+  - src/godot-game/game/inspection/CampLayouts.cs
+  - src/godot-game/game/inspection/CharacterPreview.cs
+  - src/godot-game/game/inspection/CorpsePreview.cs
+  - src/godot-game/game/inspection/CrowdPreview.cs
+  - src/godot-game/game/inspection/IdentityKit.cs
+  - src/godot-game/game/inspection/InventoryLayouts.cs
+  - src/godot-game/game/inspection/SessionLayouts.cs
+  - src/godot-game/tests/verification/HubResourceRetentionTests.cs
+  - docs/workflow/engine-defects.md
+  - docs/code/engine-generated-spans.json
+  - src/godot-game/tools/gameplay-checks/required-cases.json
+  - src/godot-game/tools/verification/required-cases.json
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 1
+  info: 3
+  total: 4
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 34, lane R: review of repair round 23 (F60, D-42)
+
+**Scope.** This review covers `git diff 208d353 eb6a6a5` over the 19 lane-R paths. The range has six commits: daa45f6 (the fix, the Tier 1 test and engine-defects.md), a01a38e, 04a69f6 and 68a30a8 (the rebind), cd39c4a (D-42) and eb6a6a5 (the records). I traced:
+- every `ResourceLoader.Load`/`GD.Load` in `game/inspection` and every other way the hub obtains a managed wrapper of a shared native resource (`.Texture` getters, `AtlasTexture.Atlas`, `GetAnimation`, theme or font getters);
+- the `Dispose` calls in the hub, to check that no kept resource is ever disposed;
+- `InspectionRoot`'s lifecycle (`_Ready`, `_ExitTree`, `AcceptPreview`) and `InspectionShell.Install`/`Detach`;
+- how every harness creates and tears down the hub (`census.cjs`, `hub.cjs`, `audio.cjs`, `world.cjs`, `text-data.cjs`, `bodies-a.cjs`);
+- the gameplay users of `CharacterPreview` (`FoundationActorArt`, `FoundationAppearanceAssets`, `FoundationInventoryArt`);
+- the Run 10 stack in `census-native-en-0.stderr.log`.
+
+No game window was opened and no tracked file was edited. The tree was clean at eb6a6a5 at the start and at the end.
+
+## What holds
+
+- **The F60 site and every other load site are covered.**
+  - `game/inspection` has no subfolders. It has 25 `ResourceLoader.Load` calls and no `GD.Load` or fully qualified spelling.
+  - 24 of them are the single `resource:` argument of `HubResources.Keep`, including both atlases in `WorldPreview.Attach` (`:222`, `:225`). The 25th is the `PackedScene` in `WorldPreview.ProjectInspectorItem` (`:776`), which the Phase 5 `ItemScenes` owner retains.
+  - I counted the record's breakdown and it is right: ten theme sites, thirteen texture sites and one font site.
+  - The hub calls no `Foundation*` loader.
+  - `InspectionShell.Install`'s `GetAnimation` would hand out a wrapper of a scene-cached `Animation`, but only for a preview that already holds an `AnimationPlayer` when it is installed. Every current caller installs an empty root, and `InspectionRoot.AcceptPreview` has no caller. So no uncovered acquisition path is live today.
+- **The holder is correct for the way it is used.**
+  - `Keep` returns its argument unchanged. Null passes through to the existing `?? throw`.
+  - The session counter supports nested sessions: two hubs in one process keep everything until the last one closes, and the GC test proves it.
+  - No kept resource is ever disposed. Every hub `Dispose` targets an `AtlasTexture`, `StyleBox`, `AudioStreamWav` or other resource the hub created itself. So a later load of a cached resource returns the same held wrapper, and the reference-equality set grows only with distinct resources.
+- **Thread safety holds by construction.** Every `Keep` call wraps a `ResourceLoader.Load`, a native call that `EngineAccessPolicy` only allows after `_gateway.RequireThread()`. So the set is only ever touched on the main thread, and the finalizer thread never touches it.
+- **Session order.**
+  - `Open` is the second statement of `_Ready`, before `_shell.Attach()` and `Recheck()`.
+  - The constructor (`ResourceBrowser`) and field initializers load nothing.
+  - `_Process` cannot run before `_Ready`.
+  - Every harness frees the hub before `quit` on its normal path, so `_ExitTree` runs and the session closes. That includes `census.cjs:567`, `hub.cjs`, `audio.cjs:1510`, `world.cjs:726` and `text-data.cjs:293`.
+  - Releasing the held wrappers in `_ExitTree` while the hub's nodes still exist is not the F60 window. Those natives are still referenced, so the bridge holds them with strong handles until the nodes are freed, and nothing loads them again afterwards.
+- **Gameplay is unaffected while sessions are balanced.** `FoundationActorArt` → `CharacterPreview.OpenComposition` → `Texture` calls `Keep` outside any session, and `Keep` then holds nothing. No game process hosts the hub (`run/main_scene.asset_inspection` is a separate main scene).
+- **Memory is bounded and acceptable for a developer hub.** The set holds at most one wrapper per distinct resource. Decoded RGBA8, all 17 PNGs under `game/assets` total about 55 MiB. The largest are `donor-kit.png` (21.6 MiB), `effects.png` (16.0) and `environment.png` (8.0). The themes and fonts are small. That ceiling is reached only if a session visits every atlas.
+- **The static holder is a justified deviation.**
+  - `HubResources` makes no Godot call, so it needs no `EngineAccessPolicy` row, and the strict build and the rules cases pass.
+  - `ProofSequence` already uses static mutable state in the game assembly.
+  - The records disclose the trade-off with threading an instance to about a dozen preview signatures (SUMMARY "Deviation", evidence "Why a static holder").
+  - The cost is hidden coupling: `CharacterPreview`, which gameplay also uses, now reads process-wide hub state. The records state this.
+- **The Tier 1 tests are not vacuous.**
+  - `Keep_OpenHubSession_RetainsWrapperUntilLastClose` fails against a `Keep` that holds nothing (the first `IsAlive` is false). It also fails against one that never releases (the last `IsAlive` is true), and that final `false` assertion also shows that nothing else roots the stand-in.
+  - The stand-in is created inside a `NoInlining` method. `HashSet<T>.Clear` clears its entry array for reference types, and xUnit runs a class's tests one after another. So the GC assertion is deterministic. Five runs of mine gave 4/4.
+  - At 208d353 the two holder tests stop with `TypeLoadException`, the site test sees 24 unretained sites, and the session test fails on the `_Ready` prefix. This matches the record.
+  - Loading a fresh copy of the game assembly per test is the established pattern (`AudioPresentationTests`, `CampLayoutTests`, `ContentInspectorTests` and others).
+- **The rebind followed the documented procedure, and its values are honest.**
+  - Order: `current-replay --write` (a01a38e), then `ac08-bindings --write` (04a69f6), then the two `registries.spans` pins (68a30a8), each in its own commit after the code commit. This is the order 590f96c set in repair round 5.
+  - The pinned `3b3939ccfe9d…` equals `sha256sum docs/code/engine-generated-spans.json` at eb6a6a5. The old pin `bd57c7fc2b91…` equals the file at 208d353.
+  - The registry diff contains only regenerated `currentProducerReplay` data: ten changed source hashes, `HubResources.cs` added as input 97 and as a snapshot, and the reordered snapshot list.
+  - My three `--check` runs reproduce the recorded values exactly (see Checks).
+- **The records mostly state their limits honestly.** engine-defects.md keeps "Working diagnosis", says the order was not traced and keeps "A passing rerun alone cannot resolve the intermittent failure". It lists the gameplay loads it does not cover. The SUMMARY's Limits says F60 has no engine evidence yet. The exception is WR-01.
+
+## Warnings
+
+### repair34R-WR-01: The record says a passing census, together with the Tier 1 test, "proves the fix". It also labels an untraced hypothesis as the "Cause" (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1748`: "The defect is intermittent (it passed in Runs 1 and 8 at the same code), so a passing census proves the fix only together with the Tier 1 binding."
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1719`: heading "**Cause, from the Run 10 stack.**", followed by "The bridge swaps a wrapper's GC handle when the native reference count of a cached resource changes. Each world preview held its atlas wrapper only in a field, so the wrapper became eligible for finalization when the selection retired the preview".
+
+**Issue.**
+1. **A census pass plus the Tier 1 test does not prove the fix.**
+   - The Tier 1 test proves only that wrappers are retained: `Keep` holds, `Close` releases, and every load site is wrapped.
+   - Whether retention removes the race is exactly what has not been traced.
+   - A census pass is one sample of an intermittent failure that also passed at the unfixed code (Runs 1 and 8).
+   - engine-defects.md:83, the authority this round extends, says the opposite: "Keep the workaround until engine source or a targeted trace establishes safe wrapper reuse. A passing rerun alone cannot resolve the intermittent failure."
+   - If the focused attempt passes, this sentence lets the next record call F60 fixed on evidence that cannot establish it.
+2. **The "Cause" paragraph states a hypothesis as fact.** The paragraph does end "The order of finalization and reuse was not traced", but the heading and the two declarative sentences present the mechanism as established. engine-defects.md calls the same reasoning a "Working diagnosis".
+   - The mechanism is also simplified. While the preview's nodes and `AtlasTexture`s still reference the atlas, the bridge holds the wrapper with a strong handle. The wrapper becomes collectable only after those native users are freed and the reference count falls to 1, not "when the selection retired the preview".
+   - This is the same kind of wording repair25R-WR-02 corrected for F58 ("proven" against "inferred").
+
+**Fix.**
+- :1748: "A passing census is consistent with the fix but cannot prove it: the defect is intermittent and passed at the unfixed code in Runs 1 and 8. The Tier 1 test proves only that the wrappers are retained."
+- :1719: rename the heading to "Working diagnosis, from the Run 10 stack". Phrase the two sentences as the hypothesis ("consistent with …"), and say the wrapper becomes collectable once the preview's native users are freed.
+
+## Info
+
+### repair34R-IN-01: The session can be left open, or closed early, without any signal. `Close` is the last statement of `_ExitTree`, and an unmatched `Close` is silently ignored (P3)
+
+**File:**
+- `src/godot-game/game/inspection/InspectionRoot.cs:126-153` (`HubResources.Close()` at :152, after ten teardown calls).
+- `src/godot-game/game/inspection/HubResources.cs:20-31` (`if (_sessions == 0) return;`).
+- `src/godot-game/tests/verification/HubResourceRetentionTests.cs:82` (requires `_ExitTree` to *end* with `Close`).
+
+**Issue.**
+- **An exception earlier in `_ExitTree` skips `Close`.** That includes any preview's `Close`/`Detach`, `_shell.Detach()` or a `GetNode` that returns null. The process-wide counter then stays at 1 or more. Every wrapper stays held until the process exits, and any later `Keep` in that process retains as well, including gameplay `CharacterPreview`. That contradicts "Outside a hub session nothing is held" (engine-defects.md:81, SUMMARY :814, RENDERED-EVIDENCE :1721).
+- **Re-adding the same root closes the session without reopening it.** If the same `InspectionRoot` is removed and added again, `_ExitTree` runs on removal but `_Ready` does not run again. The session closes, protection silently stops, and the next `_ExitTree`'s `Close` is swallowed by the guard.
+- **A second hub in the same process is not protected at its first loads.** Such a hub starts right after the first session released its wrappers. Its first loads can then meet a wrapper that is being finalized, which is the window the workaround closes inside a session.
+- No harness or player path does any of this today. Every harness creates one hub per process and frees it before `quit`, and re-adding already breaks the hub's own signal wiring. So the consequence is latent.
+- The guard's behaviour is not asserted anywhere. `Keep_NoHubSession_RetainsNothing` calls `Close` first, but it would pass the same if `Close` let the count go to −1.
+
+**Fix (optional).**
+- Put `HubResources.Close()` in a `finally` around the teardown, or make it the first statement, and update the session test to match.
+- Optionally pair `Open` with `_EnterTree` instead of `_Ready`.
+- Optionally report an unmatched `Close` (for example `GD.PushError` from `InspectionRoot`), or assert it in a test, instead of ignoring it silently.
+
+### repair34R-IN-02: "Only the wrappers' lifetime changes" understates the change. The native resources also stay resident for the whole session (P3)
+
+**File:**
+- `docs/workflow/engine-defects.md:81` ("Each load still runs on every selection, so only the wrappers' lifetime changes").
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1721` (same claim).
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:814` ("only the lifetime changes").
+- `.planning/phases/07-camp-economy-and-development/07-CONTEXT.md:122` ("touches only the wrappers' lifetime").
+
+**Issue.** A held managed wrapper holds a native reference, so each kept texture, theme and font now stays resident, decoded and cached, from its first load until the session ends. Before the change it was freed once its last preview was gone. The set is bounded, and at most about 55 MiB of decoded atlas data (see What holds) is fine for a developer hub. But the records never state this residency or size it, and "only the wrappers' lifetime" reads as if native memory were unaffected.
+
+**Fix.** Add one clause to engine-defects.md:81 (and the evidence record if wanted): "and with them the native resources, which stay loaded for the session; all atlases together are about 55 MiB decoded".
+
+### repair34R-IN-03: The edited status paragraph calls the original workaround "the Phase 4 workaround". engine-defects.md and the history attribute it to Phase 5 (P3)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:7`: "a hub load site the Phase 4 workaround does not cover. Under creator decision D-42, repair round 23 extends that workaround".
+
+**Issue.** engine-defects.md:10 ("Workaround implemented in Phase 5 …") and :74 ("The Phase 5 workaround did not cover that load site") give Phase 5. `WorldPreview.ItemScenes` first appears in b9aaa2b ("Phase 5: CI and repeatable game testing"). The defect was seen in Phase 4, but the workaround dates from Phase 5. This round edited the line, so the wording is in scope.
+
+**Fix.** Change it to "the Phase 5 workaround" (or "the workaround of the Phase 4 defect").
+
+## Notes that are not findings
+
+- D-42 (07-CONTEXT.md:122) says the change follows "the existing pattern in which `InspectionRoot` owns the retention". Strictly, `InspectionRoot` owns the session, and a process-wide static owns the wrappers. The SUMMARY and the evidence record describe the deviation accurately. D-42 also classifies F60 as "the known … engine defect, … not a Phase 7 game defect". That is the creator's classification, on a diagnosis that is still untraced, and it is recorded as a decision, so I leave it.
+- The site test scans only the top level of `game/inspection` and matches the `ResourceLoader.Load`/`GD.Load` spellings. That is enough today: there are no subfolders and no other spellings. The exact count of 25 forces a decision whenever a load site is added.
+- The Tier 1 tests need `PHASE1_ROOT`. Run directly from the test DLL without it, all four stop with `DirectoryNotFoundException`, as the other root-relative tests do. The verification runner sets it.
+
+## Checks actually run (at eb6a6a5, clean tree)
+
+- `git status --short`: empty, before and after.
+- `KingdomZombies.Phase1.Tests.exe --filter-class KingdomZombies.Phase1.Tests.HubResourceRetentionTests` from the existing 17:57 build. I confirmed the build contains `HubResources` in the game DLL and the new test class in the test DLL, and that it is newer than daa45f6. With `PHASE1_ROOT` set to the worktree, 5 runs all gave 4/4. Without it, 4/4 fail with `DirectoryNotFoundException` (environment only).
+- `node src/godot-game/tools/verification/current-replay.cjs --check`: `PASS current-replay 57 historical, 30 changed, 41 added; sourceInputsSha256 6216b65b057a34e7…`.
+- `node src/godot-game/tools/verification/ac08-bindings.cjs --check`: `PASS ac08-bindings eb6a6a558139 rows=713 checked=395 sourceStages=25 callers=6 repositorySha256=a72fae0866bb5e9c…`.
+- `node src/godot-game/tools/verification/asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- `sha256sum` of `engine-generated-spans.json` at eb6a6a5 and 208d353, compared with both `registries.spans` pins.
+- A structural JSON diff of the spans registry and `required-cases.json` between 208d353 and eb6a6a5 (scratchpad `jdiff.cjs`).
+- A decoded-size count of every PNG under `game/assets` (scratchpad `pngdims.cjs`).
+- No build was made, and no `.local/temp/build-*` entry was created.
+
+## Evidence limits
+
+- I made no rendered, headless, LAN or census run, no strict build, no `node --test` run and no `check.cjs` invocation. The strict-build, 7/7, permissions, 346/437 and 518/518 figures in the round-23 record are the executor's.
+- I did not rebuild 208d353 to rerun the counterfactual. The "all 4 fail without the fix" result is checked by reasoning from the test code, not by execution.
+- The race itself is untraced. Neither the Tier 1 test nor this review can show that retention removes F60. Only engine-source analysis or a targeted trace can, and an intermittent pass in the focused attempt cannot (WR-01).
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T17:30:22Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 34 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 3, total 4, necessity 0, matching its `repair34R-WR-01`, `repair34R-IN-01`, `repair34R-IN-02` and `repair34R-IN-03` headings. The body above is verbatim.
+- Reviewed revision eb6a6a558139db4a62362c37264050c0e53fd284, base 208d353bfdef20d0b668786824e5fc08195f5ed7, 19 files.
+- No earlier finding was under adjudication: repair-33 had closed the previous cycle clean.
+- The reviewer's three notes are not findings and need no change: D-42's wording is the creator's decision, the site test's scope and exact count hold today, and the Tier 1 tests need `PHASE1_ROOT` like the other root-relative tests.
+- All four findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 24, records only. A fresh round (repair-35) adjudicated them; the executor wrote no acceptance of its own. No C# or test code changed.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair34R-WR-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md, docs/workflow/engine-defects.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md | f39f11b | none (records only). "Not run" in repair round 23 now says the Tier 1 tests prove only that the wrappers are kept alive, a passing census rerun proves nothing about F60 (the census also passed at the unfixed code in Runs 1 and 8), and whether the fix removes F60 is unproven; "Cause" is now a "Working diagnosis" hypothesis | repair-35 |
+| repair34R-IN-01 | P3 | Fixed (recorded as known limits; code unchanged) | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md, docs/workflow/engine-defects.md | f39f11b | none (records only). The four latent session limits are recorded: an earlier throw in `_ExitTree` skips `Close`; re-adding the same root closes the session without reopening it; a hub created after an earlier one closed loads unprotected at first; an unmatched `Close` is silently ignored. None occurs in a current harness or player path. Repair-35 confirmed the four limits against the code and noted limit 3 was stated too broadly, narrowed in repair round 25 | repair-35 |
+| repair34R-IN-02 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md, docs/workflow/engine-defects.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md | f39f11b | none (records only). The records now say the native textures, themes and fonts also stay loaded for the whole hub session, about 55 MiB decoded if every atlas is visited. Repair-35 found the acceptance wording unrecorded (repair35R-IN-01, now D-43) | repair-35 |
+| repair34R-IN-03 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md | f39f11b | none (records only). "the Phase 4 workaround" is now "the Phase 5 workaround" in the evidence status paragraph and the SUMMARY's Run 10 entry; "Phase 4 diagnosis" stays | repair-35 |
+
+### Repair round 35 request
+
+- Previous revision: eb6a6a558139db4a62362c37264050c0e53fd284 (repair-34). Scope: 4 paths, one lane R (docs/workflow/engine-defects.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md), with repair-34 R.md as required reading.
+- Records: f39f11b (repair round 24). No C# or test code changed, so no rebind.
+- Checks (07-RENDERED-EVIDENCE "Repair round 24"): the three `--check` modes PASS with unchanged values (`sourceInputsSha256 6216b65b057a…`, `rows=713 checked=395 callers=6 repositorySha256=a72fae0866bb…`, `modules=423 valid=180`); `node --test` drivers 518/518 and tools 195/195; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0. No build and no game window.
+- Findings under adjudication (lane R): repair34R-WR-01, repair34R-IN-01, repair34R-IN-02, repair34R-IN-03 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-35/request.json (ignored), revision f39f11be79510fd4a9d72650be582398d6698636, depth standard.
+
+## 07-31 repair round 35 review
+
+**Status: reviewed (2026-12-05), `issues_found`; both findings are fixed and were accepted in repair-36 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-34 fixes as `git diff eb6a6a5 f39f11b` over 4 paths at standard depth. It resolved all four and raised two info items (repair35R-IN-01, IN-02, P3), disposed below.
+
+### Repair round 35, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-35/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-35
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T17:40:14Z
+depth: standard
+revision: f39f11be79510fd4a9d72650be582398d6698636
+base_revision: eb6a6a558139db4a62362c37264050c0e53fd284
+files_reviewed: 4
+files_reviewed_list:
+  - docs/workflow/engine-defects.md
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 2
+  total: 2
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 35, lane R: review of repair round 24 (records after repair-34)
+
+**Scope.** This review covers `git diff eb6a6a5 f39f11b`, one commit (f39f11b) that changes only the four lane-R record files. No C#, test, tool or registry file changed. I checked every changed statement against the unchanged code it describes:
+- `src/godot-game/game/inspection/HubResources.cs`
+- `src/godot-game/game/inspection/InspectionRoot.cs` (`_Ready` :65-90, `_ExitTree` :126-153)
+- `src/godot-game/tests/verification/HubResourceRetentionTests.cs`
+- `Inspection.tscn`, `InspectionTheme.tres`, and the 25 load sites in `game/inspection`
+
+I also checked the statements against `04-24-SUMMARY.md`, D-42 and the repair-34 R.md. No game window was opened and no tracked file was edited. The tree was clean at f39f11b at the start and at the end.
+
+Necessity is not assessed: the change is records only, so no code guard is in scope.
+
+## What holds
+
+- **repair34R-WR-01 is fixed.**
+  - The evidence record no longer says a passing census "proves the fix". "Not run" (:1748-1752) now says three things: the Tier 1 tests prove only that the wrappers are retained; a passing census proves nothing about F60, because the census passed at the unfixed code in Runs 1 and 8; and whether retention removes F60 is unproven.
+  - "Cause" is now "Working diagnosis … This is a hypothesis; it was not traced" (:1719). It states the strong-handle period correctly: the wrapper becomes collectable only after the native users are freed and the reference count falls back to the wrapper's own reference.
+  - engine-defects.md "Working diagnosis" (:76) makes the same correction. "Verification" (:90) adds that neither the Tier 1 tests nor a passing `world.replacement` or census run proves the workaround. It backs this with the five Phase 4 reruns, which 04-24-SUMMARY:110 records.
+  - The D-42 note (07-CONTEXT:123) and the SUMMARY (:826) say the same.
+  - A repository-wide search finds no remaining statement that F60 is fixed, resolved or proven. The only "proves the fix" left in the four files is in the round-24 bullets, which quote and retract it.
+- **repair34R-IN-01 is recorded, and the four limits match the code.**
+  1. `HubResources.Close()` is the last statement of `_ExitTree` (`InspectionRoot.cs:152`). A throw in the ten teardown calls or eight `GetNode` unsubscriptions before it skips the call. The static counter then stays above zero for the process, and any later `Keep` in that process retains, including gameplay `CharacterPreview` (`CharacterPreview.cs:2027`).
+  2. Removing and re-adding the same root runs `_ExitTree` (`Close`, which clears the set at count 0) but not `_Ready`, because Godot calls `_Ready` once per node unless `RequestReady` is called. The next `Close` then hits the guard.
+  3. A hub created after the first one closes calls `Open` only after `_held.Clear()` released the old wrappers, so its first loads have the unprotected window.
+  4. The guard `if (_sessions == 0) return;` (`HubResources.cs:22-25`) is not asserted. `Keep_NoHubSession_RetainsNothing` (:43-50) calls `Close` first, and it would also pass at −1, because `Keep` retains only when `_sessions > 0`.
+  - "The code is unchanged" is true: the diff touches no source.
+  - The reason for no backlog entry also holds. 999.1 came from quick task 261123-ltj's context, 999.2 from the creator, and 999.3 from D-40/D-41.
+- **repair34R-IN-02 is fixed.** Every place that said "only the wrappers' lifetime changes" now states the native residency: engine-defects.md:81, evidence :1721, SUMMARY :814 and the D-42 note.
+  - The figure has its basis where it is first stated: "the 17 PNGs under `game/assets` total about 55 MiB decoded (RGBA8)" (:1721). engine-defects.md:81 gives the same basis without the format. The SUMMARY and CONTEXT say "about" and point to the evidence record.
+  - I recomputed it from the PNG headers and got 17 files and 55.3 MiB at 4 bytes per pixel. The largest are `donor-kit.png` (21.6 MiB), `effects.png` (16.0) and `environment.png` (8.0).
+  - "about" marks it as an approximation computed from image sizes, not a measurement. See IN-01 and IN-02 for the two clauses around it.
+- **repair34R-IN-03 is fixed.** "Phase 5 workaround" is now used in the evidence status paragraph (:7) and in the SUMMARY's Run 10 entry (:796), matching engine-defects.md:10/:74 and D-42.
+  - The only remaining "Phase 4 workaround" strings are the round-24 bullets that quote the correction.
+  - "Phase 4 diagnosis" (:1719, :1754) is right: 04-24-SUMMARY:110 records the suspected finalizer race in Phase 4 and says the workaround was "not applied" there.
+- **The in-place edits to the append-only evidence file are all listed in the round-24 section.**
+  - Status paragraph: IN-03, plus the routine status refresh.
+  - "Cause" renamed to "Working diagnosis": WR-01.
+  - "Fix" residency clause: IN-02.
+  - "Not run" rewrite: WR-01.
+  - The inserted "Known limits of the hub session" block (:1756-1761): IN-01. That block is itself labeled "recorded in repair round 24".
+  - No failure outcome, run identity or count was rewritten.
+  - The SUMMARY's two in-place edits (:796 and :814) are listed in its round-24 IN-03 and IN-02 bullets.
+- **No contradiction with engine-defects.md or D-42.**
+  - D-42 still classifies F60 as the known engine defect. The round keeps that classification and calls only the mechanism a hypothesis.
+  - D-42's original wording ("touches only the wrappers' lifetime", "`InspectionRoot` owns the retention") is left as decided, and the note under it corrects it without rewriting the decision.
+  - engine-defects.md's rule "Keep the workaround until engine source or a targeted trace establishes safe wrapper reuse" is repeated in the evidence record (:1752), not weakened.
+- **The checks recorded for round 24 reproduce.** The three `--check` modes at f39f11b give:
+  - `PASS current-replay 57 historical, 30 changed, 41 added; sourceInputsSha256 6216b65b057a34e7…`
+  - `PASS ac08-bindings f39f11be7951 rows=713 checked=395 sourceStages=25 callers=6 repositorySha256=a72fae0866bb5e9c…`
+  - `PASS asset-bindings modules=423 valid=180`
+
+  These are the recorded values, so no rebind was needed.
+
+## Info
+
+### repair35R-IN-01: The records say the residency "is accepted for a developer hub", including in a note under creator decision D-42. No one recorded that acceptance (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-CONTEXT.md:123` ("which is bounded and accepted for a developer hub (repair34R-IN-02)")
+- `docs/workflow/engine-defects.md:81` ("This is accepted for a developer hub.")
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1721` ("It is accepted for a developer hub."), :1771
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:814`, :828
+
+**Issue.**
+- The only source for the judgment is the repair-34 review. Its "What holds" says "acceptable for a developer hub", and IN-02 says "is fine for a developer hub". That is a reviewer's opinion.
+- The records turn it into the passive "accepted", with no one named as accepting it.
+- In 07-CONTEXT.md, the decision register, the sentence sits under D-42 ("The decision itself stands"). There it reads as a creator acceptance of the session-long residency, but D-42 and the creator's instructions contain no such acceptance.
+- No behavior depends on this, but a later round could cite it as a creator decision.
+
+**Fix.** Name who judged it, for example "which the repair-34 review judged acceptable for a developer hub". Use the same wording in engine-defects.md:81, evidence :1721/:1771 and SUMMARY :814/:828. Alternatively, have the creator confirm it as part of D-42.
+
+### repair35R-IN-02: The "Fix" paragraph says each resource "was freed once its last preview was gone" before the change. That is not true of the inspection theme or the donor-kit atlas it references (P3)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1721` ("each stays loaded, decoded and cached from its first load until the session closes, where before it was freed once its last preview was gone")
+
+**Issue.**
+- `Inspection.tscn:6` declares `res://assets/ui/InspectionTheme.tres` as an external resource, and `:22`/`:57` assign it to hub nodes. So the hub scene already kept the theme loaded for the hub's whole lifetime before repair round 23.
+- `InspectionTheme.tres:3` references `res://assets/common/donor-kit.png`, the largest PNG (21.6 MiB decoded). So about 40% of the quoted ~55 MiB was resident for the whole session before the change as well.
+- The claim is wrong for the theme sites (ten of the 24 kept sites) and for the largest atlas, and it overstates what the change adds. The extra residency is at most about 34 MiB.
+- The 55 MiB is still a correct ceiling for total residency, and the error is on the safe side.
+
+**Fix.** Qualify the clause, for example: "where before a preview-only resource was freed once its last preview was gone (the inspection theme and its donor-kit atlas were already held by the hub scene)". Optionally say that the increase over the previous residency is at most about 34 MiB.
+
+## Notes that are not findings
+
+- **Limit 3 is stated more broadly than it applies.** The records say "a second hub in the same process starts loading as the first session releases". That holds only for a hub created after the first one closes. Two hubs that coexist share one counted session, so both are protected until the last closes. The wording errs on the conservative side, matches the repair-34 description, and no harness creates two hubs. I leave it.
+- **One causal claim is not shown by its reason.** Evidence :1756 says every harness frees the hub before `quit`, "so `_ExitTree` runs to its end". Freeing guarantees that `_ExitTree` runs, not that it completes. That it completes rests on the hub cases' clean-stderr requirement. Limit 1 covers the other case.
+- **The SUMMARY drops a qualifier.** Its round-24 IN-01 bullet (:827) leaves out "in that process" for the gameplay `CharacterPreview` consequence. The evidence record and engine-defects.md state the qualifier, and the bullet points to them.
+- **One bullet compresses the load-site claim.** Evidence :1750 says "every hub load site is wrapped". The exception, the `ItemScenes` `PackedScene` site, is stated precisely in the same section's "Fix" and "Tier 1 proof" and in engine-defects.md:90.
+- **The ~55 MiB is an image-data figure.** It is computed from PNG dimensions at RGBA8. It excludes mipmaps, driver overhead and any CPU-side copy, and no `.import` file is tracked to confirm the import settings. "about" and "decoded (RGBA8)" describe it adequately.
+
+## Checks actually run (at f39f11b, clean tree)
+
+- `git status --short`: empty, before and after.
+- `git diff eb6a6a5 f39f11b` in full, and `--stat`: four `.md` files, 59 insertions, 9 deletions. No source path changed.
+- `node src/godot-game/tools/verification/current-replay.cjs --check`, `ac08-bindings.cjs --check` and `asset-bindings.cjs --check`, with the results above.
+- A count of decoded PNG sizes under `src/godot-game/game/assets`, using the scratchpad script `png.cjs` outside the repository.
+- Text searches across `.planning`, `docs` and `src/godot-game/game` for the following:
+  - "Phase 4 workaround" and "Phase 4 diagnosis";
+  - overclaim phrases ("proves the fix", "F60 fixed/resolved", "removes F60");
+  - "accepted for a developer hub";
+  - every `HubResources.Keep` and `res://` load path in `game/inspection`;
+  - the theme's external resources;
+  - the origins of the 999.x backlog entries.
+
+## Evidence limits
+
+- I made no build, no game, rendered, headless, LAN or census run, no `node --test` run and no `check.cjs` invocation. The 518/518, 195/195, `edge-check` and `check.cjs --list` results in the round-24 record are the executor's.
+- The F60 race is still untraced. Nothing in this round, or in this review, shows that retention removes it. Only engine source or a targeted trace can, as the records now say.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T17:40:14Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: standard_
+
+### Repair round 35 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 2, total 2, necessity 0, matching its `repair35R-IN-01` and `repair35R-IN-02` headings. The body above is verbatim.
+- Reviewed revision f39f11be79510fd4a9d72650be582398d6698636, base eb6a6a558139db4a62362c37264050c0e53fd284, 4 files.
+- Adjudication copied into the repair round 34 table: repair34R-WR-01, IN-01, IN-02 and IN-03 read "Accepted in round" repair-35.
+- Of the reviewer's five notes, three made a statement inaccurate and are fixed in repair round 25 (limit 3 narrowed to a hub created after an earlier one closed; freeing the hub guarantees only that `_ExitTree` runs; the SUMMARY's round-24 bullet says "in that process"). The other two (the "every hub load site is wrapped" bullet and the "about 55 MiB" basis) are accurate where they stand and are left; the basis is now labeled as decoded image data.
+- Both findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 25, records only; repair35R-IN-01 was decided by the creator as D-43. A fresh round (repair-36) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair35R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, docs/workflow/engine-defects.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md | 9b7ea7a | none (records only). The creator decided the residency as D-43 (07-CONTEXT.md): the hub keeps the resources it loads in memory while it is open, at most about 34 MiB over the behaviour before D-42, released when the hub closes, with gameplay unaffected. Every "accepted for a developer hub" now cites D-43 | repair-36 |
+| repair35R-IN-02 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, docs/workflow/engine-defects.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md | 9b7ea7a, 681213f | none (records only). "Fix" in repair round 23 says the hub scene already held the inspection theme and its `donor-kit.png` (`Inspection.tscn:6`/`:22`); about 55 MiB is the ceiling for total residency and the change adds at most about 34 MiB, decoded image data only. Repair-36 found "no `.import` file is tracked" false as written (repair36R-IN-01), fixed in 681213f | repair-36 |
+
+### Repair round 36 request
+
+- Previous revision: f39f11be79510fd4a9d72650be582398d6698636 (repair-35). Scope: 4 paths, one lane R (docs/workflow/engine-defects.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md), with repair-35 and repair-34 R.md as required reading.
+- Records: 9b7ea7a (repair round 25, with D-43). No C# or test code changed, so no rebind.
+- Checks (07-RENDERED-EVIDENCE "Repair round 25"): the three `--check` modes PASS with unchanged values, each exit 0; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0. `node --test` was not rerun, because no driver, tool or test file changed. No build and no game window.
+- Findings under adjudication (lane R): repair35R-IN-01, repair35R-IN-02 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-36/request.json (ignored), revision 9b7ea7abcadb3cba6119181a35635ffa0ee73e5a, depth standard.
+
+## 07-31 repair round 36 review
+
+**Status: reviewed (2026-12-05), `issues_found`; the finding is fixed and was accepted in repair-37 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-35 fixes as `git diff f39f11b 9b7ea7a` over 4 paths at standard depth. It resolved both, confirmed the residency figures from the PNG headers, and raised one info item (repair36R-IN-01, P3), disposed below.
+
+### Repair round 36, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-36/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-36
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T19:32:01Z
+depth: standard
+revision: 9b7ea7abcadb3cba6119181a35635ffa0ee73e5a
+base_revision: f39f11be79510fd4a9d72650be582398d6698636
+files_reviewed: 4
+files_reviewed_list:
+  - docs/workflow/engine-defects.md
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 36, lane R: review of repair round 25 (records after repair-35)
+
+**Scope.** This review covers `git diff f39f11b 9b7ea7a`, one commit that changes only the four lane-R record files (45 insertions, 11 deletions). No C#, test, tool or registry file changed. I checked every changed statement against the unchanged code and assets it describes:
+- `src/godot-game/game/inspection/HubResources.cs`
+- `src/godot-game/game/inspection/Inspection.tscn`
+- `src/godot-game/game/assets/ui/InspectionTheme.tres`
+- the PNG headers under `src/godot-game/game/assets`
+- `src/godot-game/game/project.godot`
+
+I also checked them against the repair-35 R.md, which this round answers. No game window was opened and no tracked file was edited. The tree was clean at 9b7ea7a at the start and at the end.
+
+Necessity is not assessed: the change is records only, so no code guard is in scope.
+
+D-43 is a creator decision made in this session. As instructed, I checked only that it is recorded faithfully and in the project's style. I did not question the decision.
+
+## What holds
+
+- **D-43 is recorded faithfully and in the register's style.**
+  - 07-CONTEXT.md:124 uses the same form as D-41 and D-42: `**D-43 (creator, 2026-12-05; 07-31 repair-35 review, repair35R-IN-01):**`, followed by the decision, its basis and its evidence.
+  - Its content matches the stated decision. The hub keeps the resources it loads in memory while it is open. This adds at most about 34 MiB over the behaviour before D-42. The memory is released when the hub closes, and gameplay is unaffected.
+  - The gameplay claim holds. The hub is hosted only through the `run/main_scene.asset_inspection` feature override (`project.godot:15`). `Keep` retains only while `_sessions > 0` (`HubResources.cs:38`).
+  - The exceptions point to the known limits in engine-defects.md. The anchor `#item-preview-managed-handle-failure` is the one D-42 already uses.
+- **Every acceptance wording cites D-43.**
+  - In the four files, "accepted for a developer hub" now appears only where it is quoted in the round-25 bullets (SUMMARY :838, evidence :1788).
+  - Each former site now names D-43:
+    - the D-42 note (CONTEXT :123)
+    - engine-defects.md:81, which links to the Phase 7 context
+    - evidence "Fix" (:1721) and the repair34R-IN-02 bullet (:1771)
+    - SUMMARY "Fix" (:814) and its repair34R-IN-02 bullet (:828)
+- **The residency figures are correct.** I recomputed them from the PNG headers at 4 bytes per pixel.
+  - There are 17 PNGs under `game/assets`, totalling 55.32 MiB.
+  - `common/donor-kit.png` is 2048×2763, which is 21.59 MiB.
+  - The remainder is 33.73 MiB. "About 55 MiB" and "at most about 34 MiB" are therefore right.
+  - `Inspection.tscn:6` declares `res://assets/ui/InspectionTheme.tres`, and `:22` assigns it to `Summary` (and `:57` to `Shell`). `InspectionTheme.tres:3` references `res://assets/common/donor-kit.png`. So the hub scene held both for its whole lifetime before repair round 23, as the records now say.
+  - The scene also holds `bow.png` (`Inspection.tscn:3`), and the Phase 5 `ItemScenes` owner may already hold the equipment atlases. Both only lower the real increase, so "at most about 34 MiB" stays a correct upper bound.
+  - "Decoded image data only" is stated in every place that gives the figures. RGBA8 overstates any PNG that has no alpha channel, which again keeps the figure on the safe side.
+- **Limit 3 is narrowed correctly.** `Open` increments `_sessions`, and only the `Close` that reaches 0 calls `_held.Clear()` (`HubResources.cs:14-31`). So two hubs that exist at the same time share one counted session and stay protected until the last one closes. Only a hub created after an earlier one has fully closed meets the unprotected window. The evidence (:1760), engine-defects.md (:87) and the SUMMARY (:827) now say this.
+- **The `_ExitTree` wording is narrowed correctly.** The evidence lead sentence (:1756) now says only that `_ExitTree` runs. It says that freeing does not show `_ExitTree` runs to its end, and it points to limit 1. The lead sentence in engine-defects.md never made the stronger claim.
+- **The SUMMARY's round-24 IN-01 bullet** (:827) now says "in that process", which matches the evidence and engine-defects.md.
+- **The in-place edits to the append-only evidence file are listed completely.** They are the status paragraph, "Fix", the lead sentence and limit 3 of the known limits, and the repair34R-IN-02 bullet. This is exactly the set of hunks in the diff. No failure outcome, run identity or count was rewritten.
+  - "Three of the five notes … are fixed; the other two are left" matches the five notes in the repair-35 R.md.
+- **The recorded checks reproduce.** At 9b7ea7a:
+  - `PASS current-replay 57 historical, 30 changed, 41 added; sourceInputsSha256 6216b65b057a34e7…`
+  - `PASS ac08-bindings 9b7ea7abcadb rows=713 checked=395 sourceStages=25 callers=6 repositorySha256=a72fae0866bb5e9c…`
+  - `PASS asset-bindings modules=423 valid=180`
+
+  These are the recorded values, apart from the HEAD prefix, so no rebind was needed.
+
+## Info
+
+### repair36R-IN-01: "No `.import` file is tracked" is literally false. `src/godot-game/game/icon.svg.import` is tracked; only the PNGs have no tracked `.import` file (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-CONTEXT.md:124` (D-43: "because no `.import` file is tracked to confirm the import settings")
+- `docs/workflow/engine-defects.md:81` ("mipmaps are not confirmed, because no `.import` file is tracked")
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1721`, :1789
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:839`
+
+**Issue.**
+- `git ls-files '*.import'` returns `src/godot-game/game/icon.svg.import`, so a tracked `.import` file exists.
+- That file sets `mipmaps/generate=false` for the SVG icon.
+- None of the 17 PNGs under `game/assets` has a `.import` file, tracked or on disk. So the intended conclusion still holds: the PNGs' mipmap setting cannot be confirmed from the repository.
+- The figures are not affected. The flaw is in the sentence's stated reason, which a reader can disprove with one command.
+- The wording came from the repair-35 review's own note, which said the same thing.
+
+**Fix.** Say "no `.import` file is tracked for the PNGs" (or "for the PNGs under `game/assets`") in the five places listed. D-43's wording can be corrected the same way as the D-42 note, in a dated note under the decision, so that the decision text itself is left as recorded.
+
+## Notes that are not findings
+
+- The theme embeds its fallback `FontFile` sub-resources (`InspectionTheme.tres`), so the hub scene already held those fonts too. The records speak only of decoded image data when they give the 34 MiB increase, so the statement is accurate.
+- The evidence status paragraph says D-43 accepts "the hub session's memory residency" without giving the figure. The figure is in "Fix" and D-43, so the summary is accurate.
+
+## Checks actually run (at 9b7ea7a, clean tree)
+
+- `git status --short`: empty, before and after.
+- `git diff f39f11b 9b7ea7a` in full, and `--stat`.
+- `node src/godot-game/tools/verification/current-replay.cjs --check`, `ac08-bindings.cjs --check` and `asset-bindings.cjs --check`, with the results above.
+- A count of decoded PNG sizes under `src/godot-game/game/assets` from the IHDR headers, using an inline `node -e` script that wrote no file.
+- A search for image files and `.import` files under `src/godot-game/game`, and `git ls-files '*.import'`.
+- Reads of `Inspection.tscn` (:1-30, :50-60), the `InspectionTheme.tres` header and `HubResources.cs`. A search of `game` for `Inspection.tscn` hosts.
+- Text searches across `.planning`, `docs` and `src/godot-game/game` for "accepted/acceptable for a developer hub", `MiB`, and the `ResourceLoader.Load` paths in `game/inspection`.
+
+## Evidence limits
+
+- I made no build, no game, rendered, headless, LAN or census run, no `node --test` run and no `check.cjs` or `edge-check.cjs` invocation. The `edge-check` and `check.cjs --list` results in the round-25 record are the executor's.
+- The decoded figures are computed from image dimensions, not measured residency.
+- The F60 race is still untraced. Nothing in this round, or in this review, shows that retention removes it.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T19:32:01Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: standard_
+
+### Repair round 36 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, necessity 0, matching its `repair36R-IN-01` heading. The body above is verbatim.
+- Reviewed revision 9b7ea7abcadb3cba6119181a35635ffa0ee73e5a, base f39f11be79510fd4a9d72650be582398d6698636, 4 files.
+- Adjudication copied into the repair round 35 table: repair35R-IN-01 and repair35R-IN-02 read "Accepted in round" repair-36.
+- The reviewer's two notes are not findings and need no change, per the reviewer.
+- The finding is fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 26, records only. A fresh round (repair-37) adjudicated it; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair36R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md, docs/workflow/engine-defects.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md | 681213f, 43e62b5 | none (records only). Every instance now says no `.import` file is tracked "for the PNGs"; D-43 keeps its text, with a note under it. Repair-37 found the new evidence section misplaced and its sentence "only the PNGs have no `.import` file" overcorrected (repair37R-WR-01, IN-02), both fixed in 43e62b5 | repair-37 |
+
+### Repair round 37 request
+
+- Previous revision: 9b7ea7abcadb3cba6119181a35635ffa0ee73e5a (repair-36). Scope: 4 paths, one lane R (.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, docs/workflow/engine-defects.md), with repair-36 R.md as required reading.
+- Records: 681213f (repair round 26). No C# or test code changed, so no rebind; `edge-check.cjs 7` exit 0. No build and no game window.
+- Findings under adjudication (lane R): repair36R-IN-01 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-37/request.json (ignored), revision 681213ff1c1b5794082800e04ad6bd29673a3b96, depth standard.
+
+## 07-31 repair round 37 review
+
+**Status: reviewed (2026-12-05), `issues_found`; all three findings are fixed and were accepted in repair-38 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-36 fix as `git diff 9b7ea7a 681213f` over 4 paths at standard depth. It resolved the wording in every place repair36R-IN-01 named, and raised one warning (repair37R-WR-01, P2) and two info items (repair37R-IN-01, IN-02, P3), disposed below.
+
+### Repair round 37, lane R (4 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-37/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-37
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T20:10:00Z
+depth: standard
+revision: 681213ff1c1b5794082800e04ad6bd29673a3b96
+base_revision: 9b7ea7abcadb3cba6119181a35635ffa0ee73e5a
+files_reviewed: 4
+files_reviewed_list:
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - docs/workflow/engine-defects.md
+findings:
+  critical: 0
+  warning: 1
+  info: 2
+  total: 3
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 37, lane R: review of repair round 26 (records after repair-36)
+
+**Scope.** This review covers `git diff 9b7ea7a 681213f`. That is one commit, 681213f, which changes only the four lane-R record files (9 insertions, 4 deletions). No C#, test, tool or registry file changed. I checked every changed statement against `git ls-files`, the files on disk under `src/godot-game/game`, and the repair-36 R.md that this round answers. No game window was opened and no tracked file was edited. The tree was clean at 681213f at the start and at the end.
+
+Necessity is not assessed: the change is records only, so no code guard is in scope.
+
+## What holds
+
+- **Every instance of the IN-01 wording is fixed.** `git ls-files '*.import'` returns only `src/godot-game/game/icon.svg.import`, and no `.import` file exists on disk under `src/godot-game/game` apart from it. Of the five places that repair36R-IN-01 named, four now say "tracked for the PNGs": engine-defects.md:81, evidence :1721 and :1789, and SUMMARY :839. The fifth, D-43, is handled by a note, as the next bullet describes. A search of `.planning` and `docs` finds no other "no `.import` file is tracked" statement.
+- **D-43 keeps its text.** The only change to 07-CONTEXT.md is one added line, :125. D-43 at :124 is byte-identical to its text at 9b7ea7a. The new note follows the form of the D-42 note at :123: `*Note (repair round 26, repair-36 review):*`. The D-42 note does not give a calendar date either. The note corrects the claim accurately: `icon.svg.import` is tracked, no PNG has one, and the figures are unchanged.
+- **The in-place edits in the new section are listed accurately.** Round 26 names two in-place edits to the evidence file: "Fix" in "Repair round 23" (:1721) and the repair35R-IN-02 bullet (:1789). Those are exactly the two modified hunks in the evidence file. It also names engine-defects.md, 07-31-SUMMARY and the D-43 note, and these match the other three files in the diff. No failure outcome, run identity or count was rewritten.
+- **Nothing else changed.** The diff has exactly the four files and the hunks listed above. The SUMMARY edit adds "(wording corrected in repair round 26, repair36R-IN-01)", which is accurate.
+
+## Warnings
+
+### repair37R-WR-01: The "Repair round 26" section was inserted inside "Repair round 25", so round 25's checks, disk line and "Next" now appear under round 26 (P2)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1797-1808`
+
+**Issue.**
+- At 9b7ea7a, the round-25 section (`## Repair round 25`, :1784) ended with its in-place-edits bullet, then `**Window-free checks** (on the round-25 tree before the commit …)`, the `node --test` and disk line, and `Next: the repair-36 review (…/repair-36/request.json) …`.
+- Round 26 was inserted after the in-place-edits bullet, before **Window-free checks**. Its heading is `### Repair round 26`. Every other round uses `##` (:1583, :1614, :1706, :1765, :1784). The `###` level makes round 26 a subsection of round 25.
+- So the following lines now sit under the round-26 heading, after round 26's own paragraph:
+  - :1801-1806, round 25's checks, labeled "on the round-25 tree", and its `node --test` and disk statement;
+  - :1808, `Next: the repair-36 review`.
+- A reader of round 26 therefore sees round 25's checks and a next step that has already happened. Round 26's next step is the repair-37 review (`.local/temp/phase07-review/repair-37/request.json` exists). Round 26 also records no checks of its own.
+- This breaks the per-round structure of the append-only evidence file. A reader cannot tell which checks, disk figures and next step belong to which round.
+
+**Fix.** Move the round-26 block after :1808, the end of round 25, and use `## Repair round 26 (2026-12-05)` like the other rounds. Give it its own closing lines. State which checks were or were not run for round 26, for example "records only, no check rerun" or the actual results. End it with `Next: the repair-37 review (.local/temp/phase07-review/repair-37/request.json), then a focused attempt against Run 10's report.`
+
+## Info
+
+### repair37R-IN-01: The status paragraph and 07-31-SUMMARY still say round 25 awaits the repair-36 review, and the SUMMARY has no round-26 entry (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:7` ("Repair round 25 awaits the repair-36 review.")
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:834` (heading "… repair round 25 (repair-35 review), awaiting the repair-36 review")
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:843` ("**Next:** the repair-36 review …")
+
+**Issue.**
+- The repair-36 review has been done, and its finding was fixed in round 26. These three statements are now false as current-state claims.
+- Round 25 refreshed the status paragraph in the same commit as its fixes, and its in-place edits list that refresh. Round 26 did not.
+- The SUMMARY records round 26 only in a parenthetical on the round-25 bullet (:839). Earlier rounds each have a "Phase-end Task 2" entry, so the SUMMARY has no section that records round 26 or says it awaits repair-37.
+
+**Fix.** Update the status paragraph's last sentence, for example: "Repair round 26 corrects one record wording after the repair-36 review and awaits the repair-37 review." Add a short SUMMARY entry, "Phase-end Task 2 (2026-12-05): repair round 26 (repair-36 review), awaiting the repair-37 review". Point its "Next" at repair-37, and leave the round-25 heading as history. Also list the status-paragraph refresh among round 26's in-place edits.
+
+### repair37R-IN-02: "Only the PNGs have no `.import` file" overcorrects: the fonts and WAVs have none either (P3)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1799`
+
+**Issue.**
+- `git ls-files src/godot-game/game` lists three TTFs (`assets/ui/Fallback.ttf`, `LiberationSans.ttf`, `PerfectDOSVGA437.ttf`) and two WAVs (`assets/audio/actions.wav`, `interface-ambience.wav`).
+- None of these five files has a `.import` file, tracked or on disk. The only `.import` file is `icon.svg.import`.
+- "Only the PNGs have no `.import` file" is therefore false, and the hub loads the typography fonts through `HubResources.Keep`.
+- The other wordings ("no `.import` file is tracked for the PNGs" in the D-43 note, :1721, :1789, engine-defects.md:81 and SUMMARY :839) are accurate. This sentence alone states the reverse generalisation.
+- The figures and the conclusion are unaffected.
+
+**Fix.** Write "No PNG has a `.import` file, so the conclusion …" or "Apart from `icon.svg`, no asset has a tracked `.import` file …".
+
+## Checks actually run (at 681213f, clean tree)
+
+- `git status --short`: empty, before and after.
+- `git diff 9b7ea7a 681213f`, in full, with `--stat` and `--word-diff`; `git log 9b7ea7a..681213f` (one commit).
+- `git ls-files '*.import'`; `find src/godot-game/game -name '*.import'`; `git ls-files src/godot-game/game` filtered to importable extensions (17 png, 1 svg, 3 ttf, 2 wav).
+- `git grep` over `.planning` and `docs` for `.import` statements and for `repair-36`, `repair-37` and `round 26`.
+- Reads of evidence :1780-1808 and of the section headings, 07-CONTEXT.md :122-125, SUMMARY :834-843, and engine-defects.md :78-83.
+
+## Evidence limits
+
+- I made no build and no game, rendered, headless, LAN or census run. I ran no `node --test`, no binding `--check` and no `check.cjs` or `edge-check.cjs`. No code, tool or test changed, and the round records no checks of its own.
+- The F60 race is still untraced, and nothing in this round bears on it.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T20:10:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: standard_
+
+### Repair round 37 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 2, total 3, necessity 0, matching its `repair37R-WR-01`, `repair37R-IN-01` and `repair37R-IN-02` headings. The body above is verbatim.
+- Reviewed revision 681213ff1c1b5794082800e04ad6bd29673a3b96, base 9b7ea7abcadb3cba6119181a35635ffa0ee73e5a, 4 files.
+- Adjudication copied into the repair round 36 table: repair36R-IN-01 reads "Accepted in round" repair-37.
+- All three findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 26, records only. A fresh round (repair-38) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair37R-WR-01 | P2 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md | 43e62b5 | none (records only). "Repair round 26" now follows round 25's checks, disk line and Next line under a `##` heading, with its own checks, disk and Next lines; round 25's text otherwise matches 9b7ea7a | repair-38 |
+| repair37R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md | 43e62b5 | none (records only). The status paragraph says round 26 awaits repair-38; the SUMMARY's round-25 heading says "reviewed in repair-36", and a round-26 entry is added | repair-38 |
+| repair37R-IN-02 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md | 43e62b5 | none (records only). "No PNG under `game/assets` has an `.import` file"; the section says the TTF fonts and WAVs have none either. Repair-38 found that round 26 calls the D-43 note "dated" though it had no date (repair38R-IN-01), fixed in 69f5fe9 | repair-38 |
+
+### Repair round 38 request
+
+- Previous revision: 681213ff1c1b5794082800e04ad6bd29673a3b96 (repair-37). Scope: 2 paths, one lane R (.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md), with repair-37 R.md as required reading.
+- Records: 43e62b5 (repair round 26, fixes for repair-37). No C# or test code changed, so no rebind; `edge-check.cjs 7` exit 0. No build and no game window.
+- Findings under adjudication (lane R): repair37R-WR-01, repair37R-IN-01, repair37R-IN-02 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-38/request.json (ignored), revision 43e62b563080062bbbafb5a89024013d46feec7f, depth standard.
+
+## 07-31 repair round 38 review
+
+**Status: reviewed (2026-12-05), `issues_found`; the finding is fixed and was accepted in repair-39 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-37 fixes as `git diff 681213f 43e62b5` over 2 paths at standard depth. It resolved all three and raised one info item (repair38R-IN-01, P3), disposed below.
+
+### Repair round 38, lane R (2 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-38/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-38
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T21:00:00Z
+depth: standard
+revision: 43e62b563080062bbbafb5a89024013d46feec7f
+base_revision: 681213ff1c1b5794082800e04ad6bd29673a3b96
+files_reviewed: 2
+files_reviewed_list:
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 38, lane R: review of repair round 26 (fixes for repair-37)
+
+**Scope.** This review covers `git diff 681213f 43e62b5`. That range is one commit, 43e62b5, and it changes only the two lane-R record files (21 insertions, 6 deletions). No C#, test, tool or registry file changed. I checked each changed statement against the files at 43e62b5, `git ls-files`, the files on disk under `src/godot-game/game`, 07-CONTEXT.md, and the repair-37 R.md that this round answers. I also compared round 25's text with its text at 9b7ea7a. No game window was opened and no tracked file was edited. The tree was clean at 43e62b5 at the start and at the end.
+
+Necessity is not assessed: the change is records only, so no code guard is in scope.
+
+## What holds
+
+- **repair37R-WR-01 is fixed.** `## Repair round 26 (2026-12-05, repair-36 and repair-37 reviews)` is now at evidence :1806. That is after round 25's in-place-edits bullet, its **Window-free checks**, its `node --test` and disk line, and its `Next: the repair-36 review` line. The heading uses `##`, like rounds 21 to 25 (:1583, :1614, :1706, :1765, :1784). Round 26 now has its own window-free checks line, disk figures and `Next: the repair-38 review` line.
+- **Round 25's text is intact.** I extracted round 25 from 9b7ea7a and from 43e62b5 and compared them. They differ only in the repair35R-IN-02 bullet, where 681213f changed "No `.import` file is tracked" to "… tracked for the PNGs", and in the blank line before the new round-26 heading. Everything in the file before round 25 matches 9b7ea7a, apart from the status paragraph (:7) and "Fix" in round 23 (:1721). Both of those are in-place edits that round 26 names.
+- **repair37R-IN-02 is fixed.** The new sentence, "No PNG under `game/assets` has an `.import` file" (:1808), is accurate. Every tracked game PNG is under `src/godot-game/game/assets`. The other tracked PNGs are under `.planning/` and `src/godot-game/references/`. `find src/godot-game/game -name '*.import'` returns only `icon.svg.import`. The section's description of the earlier error is also accurate: `assets/ui` has three TTFs and `assets/audio` has two WAVs, and none of them has an `.import` file. Outside the two quotations of the corrected phrase, the records no longer contain "only the PNGs".
+- **repair37R-IN-01 is fixed.** The last sentences of the status paragraph (:7) now say "Repair round 26 corrects the records after the repair-36 and repair-37 reviews and awaits the repair-38 review". This matches the state of the work. The SUMMARY heading for round 25 (:834) now says "reviewed in repair-36". That is true, and it follows the round-21 form at :760. Round 25's "**Next:** the repair-36 review" (:843) is left as history, as earlier entries do. The new SUMMARY entry (:845-851) records round 26 and points its Next line at repair-38.
+- **The other statements in round 26 are accurate.** "D: 21 GiB and C: 11 GiB free" matches `df` at review time. "no C# or test code changed" matches the diffs of 681213f and 43e62b5. The binding values are inferred from round 25, not rerun, and the record says so.
+
+## Info
+
+### repair38R-IN-01: Round 26 calls the D-43 note "dated", but the note has no date (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1808` ("D-43 keeps its text, with a dated note under it in 07-CONTEXT.md")
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:849` ("D-43 keeps its text, with a dated note under it"), which this commit adds
+
+**Issue.**
+- The note at `07-CONTEXT.md:125` begins `*Note (repair round 26, repair-36 review):*` and gives no date. D-43 at :124 has a date, but the note under it does not.
+- A reader who looks for the date of the correction will not find one. The note is identified by its round, not by a date.
+- The wording first appeared in 681213f. The repair-37 review saw that the note has no calendar date but did not raise it, and 43e62b5 now repeats the wording in the SUMMARY.
+- The claim is minor. It changes no figure or conclusion.
+
+**Fix.** In both places, write "with a note under it" or "with a round-26 note under it". If a date is wanted, add "2026-12-05" to the note's label in 07-CONTEXT.md.
+
+## Checks actually run (at 43e62b5, clean tree)
+
+- `git status --short`: empty, before and after.
+- `git log 681213f..43e62b5` (one commit); `git diff 681213f 43e62b5` in full, with `--stat`.
+- I extracted round 25 and the text before it from `git show 9b7ea7a:…/07-RENDERED-EVIDENCE.md` into the session scratchpad and compared them with `diff` against 43e62b5.
+- `git ls-files '*.png'`, `git ls-files '*.import'`, `find src/godot-game/game -name '*.import'`, and `git ls-files src/godot-game/game` filtered to ttf, wav and svg.
+- Searches of `.planning` and `docs` for "only the PNGs", "dated note" and the `.import` wording in engine-defects.md.
+- Reads of evidence :1775-1814 and the section headings, SUMMARY :760-851, and 07-CONTEXT.md :123-125.
+- `df -h /c /d`: C: 11 GiB and D: 21 GiB available.
+
+## Evidence limits
+
+- I did not run `edge-check.cjs 7`. It launches .NET test discovery, and this review does not run game tests, so the record's "exit 0" is not independently confirmed. No binding `--check`, `node --test` or `check.cjs` was run either. No build and no game, rendered, headless, LAN or census run was made.
+- The F60 race is still untraced, and nothing in this round bears on it.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T21:00:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: standard_
+
+### Repair round 38 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, necessity 0, matching its `repair38R-IN-01` heading. The body above is verbatim.
+- Reviewed revision 43e62b563080062bbbafb5a89024013d46feec7f, base 681213ff1c1b5794082800e04ad6bd29673a3b96, 2 files.
+- Adjudication copied into the repair round 37 table: repair37R-WR-01, IN-01 and IN-02 read "Accepted in round" repair-38.
+- The finding is fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 27, records only. A fresh round (repair-39) adjudicated it; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair38R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-CONTEXT.md | 69f5fe9 | none (records only). The round-26 note under D-43 is now labeled "2026-12-05", the date of the commit that added it, so "a dated note" in 07-RENDERED-EVIDENCE and 07-31-SUMMARY is accurate; D-43 keeps its text | repair-39 |
+
+### Repair round 39 request
+
+- Previous revision: 43e62b563080062bbbafb5a89024013d46feec7f (repair-38). Scope: 1 path, one lane R (.planning/phases/07-camp-economy-and-development/07-CONTEXT.md), with repair-38 R.md as required reading.
+- Records: 69f5fe9 (repair round 27, one line in 07-CONTEXT.md). No code, comment or binding change, so the executor ran no check; no game window.
+- Findings under adjudication (lane R): repair38R-IN-01 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-39/request.json (ignored), revision 69f5fe9f3a9aae1a240bd4ef9b3325a24e506a2f, depth standard.
+
+## 07-31 repair round 39 review
+
+**Status: reviewed (2026-12-05), `clean`.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-38 fix as `git diff 43e62b5 69f5fe9` over 1 path at standard depth. It resolved repair38R-IN-01 and raised no finding.
+
+### Repair round 39, lane R (1 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-39/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-39
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-05T21:30:00Z
+depth: standard
+revision: 69f5fe9f3a9aae1a240bd4ef9b3325a24e506a2f
+base_revision: 43e62b563080062bbbafb5a89024013d46feec7f
+files_reviewed: 1
+files_reviewed_list:
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+findings:
+  critical: 0
+  warning: 0
+  info: 0
+  total: 0
+  necessity: 0
+status: clean
+```
+
+# Phase 7 repair round 39, lane R: review of the round-26 note date (fix for repair38R-IN-01)
+
+**Scope.** This review covers `git diff 43e62b5 69f5fe9`. That range is one commit, 69f5fe9, and it changes one line in `07-CONTEXT.md` (1 insertion, 1 deletion). No C#, test, tool, registry or other record file changed. I checked the changed line against the rest of 07-CONTEXT.md, against the two records that call the note "dated", and against the commit that added the note. No game window was opened and no tracked file was edited. The tree was clean at 69f5fe9 when the review started and when it finished.
+
+Necessity is not assessed: the change is records only, so no code guard is in scope.
+
+## What holds
+
+- **Only one line changed.** `git diff --name-only 43e62b5 69f5fe9` lists only `07-CONTEXT.md`. The diff changes only :125, where `*Note (repair round 26, repair-36 review):*` becomes `*Note (2026-12-05, repair round 26, repair-36 review):*`. The rest of the note is byte-identical, and so are D-43 (:124) and the round-24 note (:123).
+- **The date is correct.** The note was added in 681213f, which was authored and committed on Sat Dec 5 2026 at 20:33 +0100. That is 2026-12-05, the date the note now carries. It is also the date of D-43 (:124) and of the repair-36 review that the note answers.
+- **The date uses the file's format.** Every date in 07-CONTEXT.md is ISO `YYYY-MM-DD`: the decision labels (D-25 to D-43, :88-:124), the section heading at :78, and the only other dated sub-bullet, `*Suite limit (repair-6 review repair6R-IN-02, 2026-12-03):*` (:109). The two other notes (:119, :123) have no date, so there was no dated note to copy. The new note puts the date first in the parenthesis, as the decision labels do (`(creator, 2026-12-05; …)`). The :109 sub-bullet puts it last. That is a difference in placement only. It makes no statement wrong and needs no change.
+- **The "dated" wording is now accurate.** 07-RENDERED-EVIDENCE.md :1808 says "D-43 keeps its text, with a dated note under it in 07-CONTEXT.md", and 07-31-SUMMARY.md :849 says "D-43 keeps its text, with a dated note under it". The note under D-43 at :125 now has a date. "D-43 keeps its text" is still true, because 69f5fe9 does not touch :124. These two records are the only places under the phase directory that call the note "dated" or refer to it by that description.
+- **repair38R-IN-01 is fixed.** The fix takes the third option that the repair-38 review offered: add "2026-12-05" to the note's label. The commit message names the finding.
+
+## Findings
+
+None. No statement in the changed line, or in the records that describe it, is inaccurate or misleading.
+
+## Checks actually run (at 69f5fe9, clean tree)
+
+- `git status --short`: empty. `git rev-parse HEAD`: 69f5fe9f3a9aae1a240bd4ef9b3325a24e506a2f.
+- `git diff --stat 43e62b5..69f5fe9`, `git diff 43e62b5..69f5fe9` in full, `git diff --name-only 43e62b5 69f5fe9`, and `git log --oneline 43e62b5..69f5fe9` (one commit).
+- `git log -1 --format='%ad %cd' 681213f`, which gives the date the note was added.
+- I searched 07-CONTEXT.md for `*Note` labels, for `(creator, YYYY-` labels, and for every `YYYY-MM-DD` date.
+- I searched `.planning/phases/07-camp-economy-and-development/` for "dated note", "round-26 note" and "note under it".
+- Reads of 07-31-SUMMARY.md :849 and 07-RENDERED-EVIDENCE.md :1808.
+
+## Evidence limits
+
+- This round touched no code, so I ran no build, test, binding `--check`, `node --test`, `check.cjs` or `edge-check.cjs`. No game, rendered, headless, LAN or census run was made.
+- The F60 race is still untraced, and nothing in this round bears on it.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-05T21:30:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: standard_
+
+### Repair round 39 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: clean`, findings critical 0, warning 0, info 0, total 0, necessity 0, and it has no `repair39R-` heading. The body above is verbatim.
+- Reviewed revision 69f5fe9f3a9aae1a240bd4ef9b3325a24e506a2f, base 43e62b563080062bbbafb5a89024013d46feec7f, 1 file, depth standard (records only).
+- Adjudication copied into the repair round 38 table: repair38R-IN-01 reads "Accepted in round" repair-39.
+- The merge commit adds the repair round 27 sections to 07-RENDERED-EVIDENCE and 07-31-SUMMARY and moves their status lines past the repair-38 review; records only, after the reviewed revision. 07-CONTEXT.md is unchanged.
+- No new disposition. Every repair-round finding (repair1R-IN-01 to repair38R-IN-01) now reads "Accepted in round"; the two backlog dispositions (repair21R-IN-01, repair22R-IN-01) stay accepted as latent backlog 999.3 items under D-41. So the 07-31 repair cycle of repair rounds 23 to 27 closed clean at the reviewed HEAD 69f5fe9. F60 itself is not shown fixed: the defect is intermittent, and only engine source or a targeted trace can settle it (engine-defects.md). Task 2 of 07-31 resumes with the focused attempt against Run 10's report.
+- Front matter (07-31 Task 2): `revision` 005481b → 69f5fe9 (`previous_revision` 54f1965 kept), `rounds` 38 → 44, `repair_rounds` 33 → 39, `repair_range` 58d9439..69f5fe9, `repair_reviewed` 2026-12-05, `files_reviewed` 189 → 202 (13 code paths of the repair-34 lane added: docs/workflow/engine-defects.md, the eleven changed `src/godot-game/game/inspection` files and src/godot-game/tests/verification/HubResourceRetentionTests.cs; the other three were already listed), `findings_repair_rounds` P1 1, P2 11, P3 60, total 72, open 0 (repair-34: four P3; repair-35: two P3; repair-36: one P3; repair-37: one P2 and two P3; repair-38: one P3; repair-39: none). The code paths of the repair-34 to repair-39 lanes equal `git diff --name-only 005481b..69f5fe9` without `.planning/` (16 paths).
