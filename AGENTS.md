@@ -4,7 +4,7 @@ KingdomZombies is a Godot/C# side-view survival and camp-management game for sol
 
 This is the documentation entry point. Open the documents relevant to the current task.
 
-Before starting or finishing phase implementation, follow the [phase branch and pull request rules](docs/workflow/ai-collaboration.md#phase-branches-and-pull-requests). Before finishing any task, follow the [workspace cleanup rules](docs/workflow/cleanup.md).
+Before starting or finishing phase implementation, follow the [phase branch and pull request rules](docs/workflow/ai-collaboration.md#phase-branches-and-pull-requests). Before finishing any task, follow the [workspace cleanup rules](docs/workflow/cleanup.md). During a `/gsd-autonomous` run, follow the [unattended decisions rule](docs/workflow/unattended-decisions.md).
 
 | Need | Read |
 | --- | --- |
@@ -13,6 +13,7 @@ Before starting or finishing phase implementation, follow the [phase branch and 
 | Game development tools and generated output | [Game tools](src/godot-game/tools/README.md) |
 | AI collaboration, phase branches/PRs, testing platforms, and decisions | [AI collaboration](docs/workflow/ai-collaboration.md) |
 | Deleting task outputs and worktrees at task end, and the cleanup command | [Workspace cleanup](docs/workflow/cleanup.md) |
+| Deciding questions without the creator in `/gsd-autonomous` runs, the per-task decisions record, and fixing or filing game bugs | [Unattended decisions](docs/workflow/unattended-decisions.md) |
 | C# rules, executable definitions, exemptions, and qualitative review | [Code index](docs/code/README.md) |
 | Project boundaries and architecture decisions | [Architecture index](docs/architecture/README.md) |
 | Toolchain prerequisites and isolated setup | [Development setup](docs/workflow/setup.md) |
