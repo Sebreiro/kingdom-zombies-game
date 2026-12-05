@@ -737,11 +737,25 @@ The repair-29 review (lane R) found that the rationale for the round-18 two-page
 | 9007125 | test: label the eager-bars rationale of the two-page subtest by bar shape (repair29R-IN-01) | comment only; phase07-drivers 353/353 |
 
 - **repair29R-IN-01:** the round-18 paragraph in 07-RENDERED-EVIDENCE now gives 49 against 47 as the one-clip figure and 26, 39 and 52 against 29, 41 and 53 as the two-clip figure. The test comment says "with this scene's one-clip bar" and states the cost as 2 snapshots more per fresh paging step. Rerun with the reviewer's `r29/paging.cjs` and `paging2.cjs` at 57ba5e7 and at `r28/eager.cjs`.
-- **Why the subtest stays:** the records' figures (26, 37 and 48 vertical; 31, 42 and 53 horizontal) assume on-demand bar reads. Eager reading adds 2(k − 1) vertically and 2k horizontally, and only this subtest fails under it (`bars-eager` 2 fail at 9007125; `none` 353/353). Without it those figures could go stale without a failing test.
+- **Why the subtest stays:** the records' figures (26, 37 and 48 vertical; 31, 42 and 53 horizontal) assume on-demand bar reads. Eager reading adds 2(k − 1) vertically and 2k horizontally, and only this subtest fails under it (`bars-eager` 2 fail at 9007125; `none` 353/353). It pages vertically, so it guards only the vertical figures: horizontal-only eager reading (`bars-eager-h`) passed all 353 tests at 9007125, and without a second subtest the horizontal figures could go stale without a failing test. Repair round 20 adds that subtest (corrected in repair round 20, repair30R-WR-01: this line first said the one subtest protected both).
 - **Search:** no other unlabeled eager-bars figure in either record; the round-18 table rows name `bars-eager` without a figure.
 - **Checks at 9007125** (no game window): `node --test` phase07-drivers 353/353, phase06-drivers 164/164, the round-14 tool set 69/69, all asset-pipeline, lan-checks and game-tests files 87/87; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged, so no rebind.
 - **Limits:** counting model, not bytes; the character bar's two clips are inferred from the code; the full 18-row hub session is proven only by the next full run.
 - **Next:** the repair-30 review (`.local/temp/phase07-review/repair-30/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
+
+## Phase-end Task 2 (2026-12-05): repair round 20 (repair30R-WR-01, IN-01), awaiting the repair-31 review
+
+The repair-30 review (lane R) found that the round-19 text said the two-vertical-page subtest also protected the horizontal figures, although horizontal-only eager bar reads (`bars-eager-h`) passed all 353 tests. It also found that the round-19 horizontal sentence used "against" for the on-demand figures and applied a vertical-only Run 1 claim to both axes. A new subtest now guards the horizontal figures, and the records are corrected in place. No driver code and no game code changed; no game window, rendered, headless or LAN run. Full record: 07-RENDERED-EVIDENCE.md "Repair round 20".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| 7c3c43b | test: a fresh reveal step that pages reads no bars, over two horizontal pages (repair30R-WR-01) | one subtest in `ControlClick_OneClick_ReadsItsClipsOnce`: 2 fail under `bars-eager-h`, 3 under `bars-eager` (both two-page subtests and their parent), in memory |
+
+- **repair30R-WR-01:** the row starts at `rect(900, 130, 200, 40)` and pages to x 600, then x 130. The subtest asserts two track clicks at (474,396), the clip reads `[row, _h_scroll, row, _h_scroll, row, row]` and the bar reads `[_h_scroll, _h_scroll, row, row]`, so neither paging step reads bars. The test now has ten subtests. The comment above the two-vertical-page subtest says that it guards the vertical figures (26, 37 and 48), and the new one guards the horizontal figures (31, 42 and 53). Mutations at 7c3c43b: `none` 354/354; `bars-eager-h` 2 fail; `bars-eager` 3; `bars-eager-v` 2; `hoist-bars` 4; `no-reuse` 5.
+- **repair30R-IN-01:** the round-19 paragraph now labels the horizontal figures (eager 33, 46 and 59; on demand 31, 42 and 53; Run 1 25, 33 and 41). It limits "only with the one-clip bar, only at k = 3" to vertical reveals, and says that a horizontal reveal is above Run 1 at every k either way. It also says that eager reading changes the horizontal one-page figure too (31 to 33). All figures were rerun with `r30/paging.cjs`, `paging2.cjs`, `r28/eager.cjs` and `r30/eager-h.cjs` at 7c3c43b. The horizontal Run 1 figures are derived (17 + 8k).
+- **Checks at 7c3c43b** (no game window): `node --test` phase07-drivers 354/354, phase06-drivers 164/164, the round-14 tool set 69/69, all asset-pipeline, lan-checks and game-tests files 87/87; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; the three `--check` modes PASS with values unchanged, so no rebind.
+- **Limits:** counting model, not bytes; Run 1 derived from 58d9439's code; no horizontal two-clip model; the character bar's two clips are inferred from the code; the full 18-row hub session is proven only by the next full run.
+- **Next:** the repair-31 review (`.local/temp/phase07-review/repair-31/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
 
 ## Self-Check: PASSED
 
