@@ -3603,20 +3603,48 @@ test('ControlClick_OneClick_ReadsItsClipsOnce', async t => {
     await scenarios.controlClick(geometry, '/root/Hub/Outer/Inner/Row', {firstRow: true});
     assert.equal(counts.clippingRects, 1);
   });
-  // repair25R-WR-01: a hub click through a scroll (driver.click(node, {scroll})) reveals first. Each reveal axis reads
-  // the row, the scroll and the clips, and its coveredTarget bars reuse that read. The Run 1 driver (58d9439) cost 17
-  // snapshots here, 2 x (1 + 1 + 3) + (1 + 3 + 3); 4e90e7b cost 29 and 7a9f8f8 23.
-  await t.test('a reveal and its click cost 17 snapshots, as in Run 1: each step reads its clips once', async () => {
-    const {geometry, counts} = scene(false);
+  // repair25R-WR-01, repair26R-WR-01: a hub click through a scroll (driver.click(node, {scroll})) reveals first. A
+  // reveal step reads the row, the scroll and the clips once, and its coveredTarget bars reuse that read. A horizontal
+  // step that pages nothing hands its reads to the first vertical step. The Run 1 driver (58d9439) read no bars and
+  // cost 9 + 4n snapshots for n clips: 17 here, 2 x (1 + 1 + 3) + (1 + 3 + 3), with or without a shown bar.
+  // 91569c0 cost 11 + 3n + 3b for b shown bars: 17 without a bar, 20 with one; 7a9f8f8 23 and 26.
+  const shownRow = async (coveringBar, reveal, click) => {
+    const {geometry, counts} = scene(coveringBar);
     const node = '/root/Hub/Outer/Inner/Row';
     await scenarios.revealNested(geometry, node, '/root/Hub/Outer', async () => {
       throw new Error('the row is shown: no page');
     });
-    assert.equal(counts.clippingRects, 2, 'one clip read per reveal axis');
-    assert.equal(counts.snapshots, 12, 'per axis: the row, the scroll, the flag read, two clips and the bars');
+    assert.equal(counts.clippingRects, 1, 'one clip read for both reveal axes');
+    assert.equal(counts.snapshots, reveal, 'the row, the scroll, the flag read, two clips and the bars, once');
     assert.deepEqual(await scenarios.controlClick(geometry, node), {x: 230, y: 150});
-    assert.equal(counts.clippingRects, 3);
-    assert.equal(counts.snapshots, 17);
+    assert.equal(counts.clippingRects, 2);
+    assert.equal(counts.snapshots, click);
+  };
+  await t.test('a reveal that pages nothing and its click cost 11 snapshots, Run 1 17', async () => {
+    await shownRow(false, 6, 11);
+  });
+  await t.test('with the scroll bar shown a reveal and its click cost 13 snapshots, Run 1 17', async () => {
+    await shownRow(true, 7, 13);
+  });
+  await t.test('after a horizontal page the vertical step reads afresh', async () => {
+    const {geometry, counts} = scene(false);
+    const node = '/root/Hub/Outer/Inner/Row';
+    const rects = {'/root/Hub/Outer/Inner/Row': rect(600, 130, 200, 40), '/root/Hub/Outer/_h_scroll':
+      rect(100, 392, 392, 8)};
+    const bounds = geometry.controlBounds;
+    geometry.controlBounds = async name => rects[name] ? (counts.snapshots++, rects[name]) : bounds(name);
+    const seen = [];
+    const clippingRects = geometry.clippingRects;
+    geometry.clippingRects = async name => {
+      seen.push(name);
+      return clippingRects(name);
+    };
+    await scenarios.revealNested(geometry, node, '/root/Hub/Outer', async (kind, x, y) => {
+      assert.deepEqual([kind, x, y], ['click', 474, 396]);
+      rects['/root/Hub/Outer/Inner/Row'] = rect(130, 130, 200, 40);
+    });
+    assert.deepEqual(seen, [node, '/root/Hub/Outer/_h_scroll', node, node],
+      'the paging step, the bar click, the step after the page and a fresh vertical step');
   });
 });
 
@@ -3657,6 +3685,51 @@ test('SessionGeometry_AncestorBars_ForwardsTheClips', () => {
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], '/root/Hub/Outer/Row');
   assert.equal(calls[0][1], clips, 'the clips already read reach ancestorBars: ' + entry);
+});
+
+// repair26R-IN-01: the session's own ancestorBars must build its candidate bars from the clips it is given. A body
+// that read clippingRects(node) again would restore one clip read per click and per reveal step while the forwarding
+// test above still passed. The test runs the session's function source with spies for the session closure.
+test('SessionAncestorBars_GivenClips_DoesNotReadThemAgain', async t => {
+  const source = fs.readFileSync(path.join(repository, 'src/godot-game/tools/asset-pipeline/scenarios.cjs'), 'utf8');
+  const header = 'async function ancestorBars(node,clips) {';
+  const start = source.indexOf(header);
+  assert.notEqual(start, -1, 'the session ancestorBars');
+  assert.equal(source.indexOf(header, start + 1), -1, 'one session ancestorBars');
+  let depth = 0, end = start + header.length - 1;
+  do {
+    depth += source[end] === '{' ? 1 : source[end] === '}' ? -1 : 0;
+    end++;
+  } while (depth > 0);
+  const body = source.slice(start, end);
+  const session = () => {
+    const reads = [], snapshots = [];
+    const clippingRects = async node => {
+      reads.push(node);
+      return [{ancestor: '/root/Hub/Read', origin: [0, 0], width: 1, height: 1}];
+    };
+    const native = {snapshot: async (pid, checks) => {
+      snapshots.push(checks.map(check => check.node));
+      return {values: checks.map(() => ({value: false}))};
+    }};
+    const controlBounds = async () => ({origin: [0, 0], width: 1, height: 1});
+    const ancestorBars = new Function('native', 'pid', 'path', 'clippingRects', 'controlBounds',
+      'return ' + body + ';')(native, 1, path, clippingRects, controlBounds);
+    return {ancestorBars, reads, snapshots};
+  };
+  await t.test('given clips, the bars come from them and nothing is read again', async () => {
+    const {ancestorBars, reads, snapshots} = session();
+    const given = [{ancestor: '/root/Hub/Given', origin: [0, 0], width: 1, height: 1}];
+    assert.deepEqual(await ancestorBars('/root/Hub/Given/Row', given), []);
+    assert.deepEqual(reads, [], 'no clippingRects read: ' + body.split('\n')[1]);
+    assert.deepEqual(snapshots, [['/root/Hub/Given/_v_scroll', '/root/Hub/Given/_h_scroll']]);
+  });
+  await t.test('without clips it reads them once itself', async () => {
+    const {ancestorBars, reads, snapshots} = session();
+    await ancestorBars('/root/Hub/Read/Row');
+    assert.deepEqual(reads, ['/root/Hub/Read/Row']);
+    assert.deepEqual(snapshots, [['/root/Hub/Read/_v_scroll', '/root/Hub/Read/_h_scroll']]);
+  });
 });
 
 // 07-31 Run 8: phase07.headless.repairs failed "the worker deposits before it works" because the chosen worker had

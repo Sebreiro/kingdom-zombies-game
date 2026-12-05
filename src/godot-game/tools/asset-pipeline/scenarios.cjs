@@ -1544,11 +1544,9 @@ function uncoveredClips(clips,bars) {
 }
 // True when the scene shows ancestor scrollbars and the part of `target` its clips leave visible lies wholly under them
 // (`across`: judged by columns, else by rows). Such a target only seems revealed: a reveal that stopped there clicked
-// the bar (repair16R-WR-01). Without ancestorBars nothing is covered. `all` is clippingRects(node) as the reveal step
-// already read it, before `clips` narrowed it to an inner scroll; the bars reuse it (repair25R-WR-01).
-async function coveredTarget(geometry,node,target,clips,across,all) {
-  if (!geometry.ancestorBars) return false;
-  const bars=await geometry.ancestorBars(node,all);
+// the bar (repair16R-WR-01). `bars` is the reveal step's ancestorBars, read from that step's one unfiltered
+// clippingRects(node) (repair25R-WR-01); a geometry without ancestorBars gives none, and then nothing is covered.
+function coveredTarget(target,clips,across,bars) {
   if (!bars.length) return false;
   const shown=uncoveredClips(clips,bars);
   if (across) {
@@ -1570,11 +1568,14 @@ async function revealNested(geometry,node,scroll,act,edge=0,across=false) {
   const trace=[];
   let height=0, width=0;
   const bounds=async () => edgeBand(await controlBounds(node),edge,across);
-  // A nested inner scroll is judged by its own clips only: the outer ones hide parts it cannot page into view.
-  // `all` is the step's one unfiltered read, which coveredTarget's bars reuse (repair25R-WR-01).
-  const clips=async () => {
-    const all=await clippingRects(node);
-    return {all,shown:outer.length ? innerClips(all,inner) : all};
+  // One reveal step's reads: the target, the scroll and the clips once. A nested inner scroll is judged by its own
+  // clips only (`shown`): the outer ones hide parts it cannot page into view. The ancestor bars are read on demand,
+  // at most once, from the step's unfiltered clips (repair25R-WR-01).
+  const read=async () => {
+    const target=await bounds(), clip=await controlBounds(inner), all=await clippingRects(node);
+    let bars;
+    return {target,clip,shown:outer.length ? innerClips(all,inner) : all,
+      bars:async () => bars ??= geometry.ancestorBars ? await geometry.ancestorBars(node,all) : []};
   };
   // 07-31 Run 5 F56: the click avoids the bar's handle, read from its Range just before the click.
   const page=async (bar,direction) => {
@@ -1585,14 +1586,20 @@ async function revealNested(geometry,node,scroll,act,edge=0,across=false) {
   };
   // A target right or left of a wide scroll view is first paged into view with the horizontal track.
   // A target whose visible part lies wholly under an ancestor scrollbar is paged on, as if not shown (coveredTarget).
+  // A horizontal step that pages nothing hands its reads, bars included, to the first vertical step: no input runs
+  // between them (repair26R-WR-01). After any page every step reads afresh.
+  let unpaged=null;
   for(let attempt=0;;attempt++){
     budget();
-    const target=await bounds(), clip=await controlBounds(inner), {all,shown}=await clips();
+    const step=await read(), {target,clip,shown}=step;
     width=clip.width;
     let direction=revealColumn(target,clip,visibleColumns(target,shown));
-    if(direction===0 && await coveredTarget(geometry,node,target,shown,true,all))
+    if(direction===0 && coveredTarget(target,shown,true,await step.bars()))
       direction=revealColumn(target,clip,{left:0,right:0});
-    if(direction===0)break;
+    if(direction===0) {
+      if(attempt===0) unpaged=step;
+      break;
+    }
     if(attempt===20)throw new Error('INSPECTION_SCROLL_REQUIRED '+node+' clipWidth='+Math.round(width)+
       ' centerFromClipLeft='+trace.join(','));
     trace.push(Math.round(target.origin[0]+target.width/2-clip.origin[0])+(direction<0?'left':'right'));
@@ -1600,10 +1607,11 @@ async function revealNested(geometry,node,scroll,act,edge=0,across=false) {
   }
   for(let attempt=0;attempt<20;attempt++){
     budget();
-    const target=await bounds(), clip=await controlBounds(inner), {all,shown}=await clips();
+    const step=unpaged ?? await read(), {target,clip,shown}=step;
+    unpaged=null;
     height=clip.height;
     let direction=revealPage(target,clip,visibleSpan(target,shown));
-    if(direction===0 && await coveredTarget(geometry,node,target,shown,false,all))
+    if(direction===0 && coveredTarget(target,shown,false,await step.bars()))
       direction=revealPage(target,clip,{top:0,bottom:0});
     if(direction===0) {
       if(outer.length) await revealNested(geometry,node,outer,act,edge,across);
