@@ -1,0 +1,157 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Shouldly;
+using Xunit;
+
+namespace KingdomZombies.Phase1.Tests;
+
+/// <summary>
+/// Proves the inspection hub's workaround for the item preview managed handle failure (docs/workflow/engine-defects.md,
+/// recurred as F60 in Phase 7 Run 10 at WorldPreview.Attach): every resource the hub loads is retained by the compiled
+/// HubResources holder for the whole hub session, so no wrapper of a cached native resource is finalized while a later
+/// selection loads that resource again.
+/// </summary>
+[Trait("Tier", "1")]
+public sealed class HubResourceRetentionTests
+{
+    /// <summary>A kept wrapper stays reachable while any hub session is open; the last close releases it.</summary>
+    [Fact]
+    public void Keep_OpenHubSession_RetainsWrapperUntilLastClose()
+    {
+        Type subject = Subject();
+        Call(subject: subject, name: "Open");
+        Call(subject: subject, name: "Open");
+        WeakReference kept = Kept(subject: subject);
+        Collect();
+        kept.IsAlive.ShouldBeTrue();
+        Call(subject: subject, name: "Close");
+        Collect();
+        kept.IsAlive.ShouldBeTrue();
+        Call(subject: subject, name: "Close");
+        Collect();
+        kept.IsAlive.ShouldBeFalse();
+    }
+
+    /// <summary>Outside a hub session, such as gameplay, keeping a resource leaves its lifetime unchanged.</summary>
+    [Fact]
+    public void Keep_NoHubSession_RetainsNothing()
+    {
+        Type subject = Subject();
+        Call(subject: subject, name: "Close");
+        WeakReference kept = Kept(subject: subject);
+        Collect();
+        kept.IsAlive.ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// Every ResourceLoader.Load in the hub passes its result straight to HubResources.Keep, including the two Run 10
+    /// atlases in WorldPreview.Attach. The only other site is the item preview scene the ItemScenes owner retains.
+    /// </summary>
+    [Fact]
+    public void Load_EveryHubLoadSite_IsRetainedForTheSession()
+    {
+        InvocationExpressionSyntax[] loads = [.. Directory.GetFiles(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/inspection"), searchPattern: "*.cs").SelectMany(selector: file =>
+                        Parse(path: file).DescendantNodes().OfType<InvocationExpressionSyntax>()).Where(
+                                predicate: call => call.Expression.ToString().StartsWith(value: "ResourceLoader.Load",
+                                        comparisonType: StringComparison.Ordinal)
+                                        || call.Expression.ToString().StartsWith(value: "GD.Load",
+                                                comparisonType: StringComparison.Ordinal))];
+        loads.Length.ShouldBe(expected: 25);
+        loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBe(
+                expected: ["WorldPreview.ProjectInspectorItem ResourceLoader.Load<PackedScene>"]);
+        loads.Where(predicate: call => Site(load: call) is "WorldPreview.Attach ResourceLoader.Load<Texture2D>").Select(
+                selector: call => call.ArgumentList.Arguments.Single().Expression.ToString()).ShouldBe(
+                        expected: ["\"res://assets/world/environment.png\"", "\"res://assets/effects/effects.png\""]);
+    }
+
+    /// <summary>The hub opens its session before any selection can load and closes it on leaving the tree.</summary>
+    [Fact]
+    public void Session_InspectionRoot_OpensBeforeLoadsAndClosesOnExit()
+    {
+        MethodDeclarationSyntax[] methods = [.. Parse(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/inspection/InspectionRoot.cs")).DescendantNodes()
+                .OfType<MethodDeclarationSyntax>()];
+        string[] ready = Statements(methods: methods, name: "_Ready");
+        ready.Take(count: 2).ShouldBe(expected: ["_gateway.RequireThread();", "HubResources.Open();"]);
+        ready.Last().ShouldBe(expected: "Recheck();");
+        Statements(methods: methods, name: "_ExitTree").Last().ShouldBe(expected: "HubResources.Close();");
+        methods.SelectMany(selector: method => method.DescendantNodes().OfType<InvocationExpressionSyntax>())
+                .Count(predicate: call => call.Expression.ToString() is "HubResources.Open"
+                        or "HubResources.Close").ShouldBe(expected: 2);
+    }
+
+    /// <summary>Loads a fresh copy of the game assembly, so each test has its own static session state.</summary>
+    private static Type Subject()
+    {
+        var assembly = Assembly.Load(rawAssembly: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/.godot/mono/temp/bin/Debug/KingdomZombies.dll")));
+        return assembly.GetType(name: "KingdomZombies.Inspection.HubResources", throwOnError: true)
+                ?? throw new InvalidOperationException();
+    }
+
+    private static void Call(Type subject, string name)
+    {
+        MethodInfo method = subject.GetMethod(name: name, bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)
+                ?? throw new InvalidOperationException(message: name);
+        method.Invoke(obj: null, parameters: null);
+    }
+
+    [MethodImpl(methodImplOptions: MethodImplOptions.NoInlining)]
+    private static WeakReference Kept(Type subject)
+    {
+        MethodInfo keep = subject.GetMethod(name: "Keep", bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)
+                ?? throw new InvalidOperationException(message: "Keep");
+        var resource = new Version(major: 4, minor: 7);
+        keep.MakeGenericMethod(typeArguments: typeof(Version)).Invoke(obj: null, parameters: [resource])
+                .ShouldBeSameAs(expected: resource);
+        return new WeakReference(target: resource);
+    }
+
+    private static void Collect()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+    }
+
+    private static bool Retained(InvocationExpressionSyntax load)
+    {
+        return load.Parent is ArgumentSyntax { NameColon.Name.Identifier.ValueText: "resource" } argument
+                && argument.Parent?.Parent is InvocationExpressionSyntax keep
+                && keep.Expression.ToString() is "HubResources.Keep"
+                && keep.ArgumentList.Arguments.Count == 1;
+    }
+
+    private static string Site(InvocationExpressionSyntax load)
+    {
+        MemberDeclarationSyntax member = load.Ancestors().OfType<MemberDeclarationSyntax>().First();
+        string name = member switch
+        {
+            MethodDeclarationSyntax method => method.Identifier.ValueText,
+            ConstructorDeclarationSyntax constructor => constructor.Identifier.ValueText,
+            _ => member.Kind().ToString(),
+        };
+        return load.Ancestors().OfType<TypeDeclarationSyntax>().First().Identifier.ValueText + "." + name + " "
+                + load.Expression;
+    }
+
+    private static string[] Statements(MethodDeclarationSyntax[] methods, string name)
+    {
+        return [.. methods.Single(predicate: method => StringComparer.Ordinal.Equals(x: method.Identifier.ValueText,
+                y: name)).Body.ShouldNotBeNull().Statements.Select(selector: statement => statement.ToString())];
+    }
+
+    private static SyntaxNode Parse(string path)
+    {
+        return CSharpSyntaxTree.ParseText(text: File.ReadAllText(path: path).ReplaceLineEndings(replacementText: "\n"),
+                cancellationToken: TestContext.Current.CancellationToken).GetRoot(
+                        cancellationToken: TestContext.Current.CancellationToken);
+    }
+}

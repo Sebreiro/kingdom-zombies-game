@@ -363,7 +363,7 @@ internal sealed class CorpsePreview
         _gateway.RequireThread();
         string path = pack.GetProperty(propertyName: "atlas").GetProperty(propertyName: "path").GetString()
                 ?? MissingText();
-        Texture2D atlas = ResourceLoader.Load<Texture2D>(path: "res://" + path)
+        Texture2D atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: "res://" + path))
                 ?? throw new InvalidDataException(message: "CORPSE_ATLAS_MISSING " + path);
         JsonElement rect = part.GetProperty(propertyName: "atlasRect");
         var texture = new AtlasTexture
