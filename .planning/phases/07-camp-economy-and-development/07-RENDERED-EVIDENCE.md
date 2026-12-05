@@ -1201,7 +1201,7 @@ Both Run 8 failures are driver defects, fixed in one commit. No game code change
 | 3c92a8d | F58: `controlClick` passes the clips it read to `ancestorBars` and `requireUnclipped`, so one click reads its clipping ancestors once. F59: `phase07.headless.repairs` judges the deposit rule from the worker's gatherer role receipt (`depositsBeforeWork`). Two driver tests |
 | record commit | This record, 07-31-SUMMARY and the repair-25 request |
 
-**F58.** The three reads of one click run back to back with no input between them. The fix assumes they return the same clips and reuses the first, so the separate recheck against a fresh read is dropped (repair25R-WR-02: the engine keeps processing frames between debugger round trips, so the reads could differ, for example while a layout settles). The session's `ancestorBars(node, clips)` reads the clips itself only when none are given, and `requireUnclipped(…, clips)` likewise. A first-row click, which judges no clips for its point, still reads them once for the unclipped check. Click points are unchanged when the reads agree. `ControlClick_OneClick_ReadsItsClipsOnce` (3 subtests) models the session's snapshot costs: a click reads its clips once and costs 5 snapshots (two clips, no shown bar) or 6 (one shown bar), and a first-row click reads them once. Counterfactual with 4e90e7b's `scenarios.cjs` (scratchpad `cf/count.cjs`): 3 clip reads, 11 and 12 snapshots, the same points. So a plain click (no reveal) now costs 5 snapshots against 7 in the Run 1 driver. A click through a scroll did not get below Run 1 (corrected in repair round 15, repair25R-WR-01: this sentence first said every click got cheaper than in Run 1 and that `coveredTarget` runs only while a reveal pages). Such a click (`driver.click(node, {scroll})`, the CHARACTER-PREVIEW and held-out rows' `select` and `transport`) runs `revealNested` first, and its `coveredTarget` runs at the end of every reveal axis, paging or not, and read the clips again through `ancestorBars(node)`. In the model (two clips) a reveal plus click cost 17 snapshots in Run 1 with or without a shown bar, 29 at 4e90e7b and 23 at 3c92a8d without one (32 and 26 with one). Repair round 15 brought it to 17 without a shown bar, equal to Run 1, and to 20 with one, 3 above Run 1. Repair round 16 brings a reveal that pages nothing to 11 without a shown bar and 13 with one, both below Run 1's 17 (corrected in repair round 16, repair26R-WR-01: this sentence first said only "Repair round 15 brings it back to 17", but the character scroll that the F58 rows reveal shows its bar, so their clicks cost 20). 13 is the F58 rows' minimum, reached only when nothing pages; their Select reveals usually page vertically (Phase 6 R2a-9), and with the bar shown a reveal plus click that pages vertically 1, 2 or 3 times costs 25, 35 or 45 snapshots against Run 1's 27, 37 or 47 (corrected in repair round 17, repair27R-IN-01: this sentence first gave 13 as their cost without saying "pages nothing"; see "Repair round 17").
+**F58.** The three reads of one click run back to back with no input between them. The fix assumes they return the same clips and reuses the first, so the separate recheck against a fresh read is dropped (repair25R-WR-02: the engine keeps processing frames between debugger round trips, so the reads could differ, for example while a layout settles). The session's `ancestorBars(node, clips)` reads the clips itself only when none are given, and `requireUnclipped(…, clips)` likewise. A first-row click, which judges no clips for its point, still reads them once for the unclipped check. Click points are unchanged when the reads agree. `ControlClick_OneClick_ReadsItsClipsOnce` (3 subtests) models the session's snapshot costs: a click reads its clips once and costs 5 snapshots (two clips, no shown bar) or 6 (one shown bar), and a first-row click reads them once. Counterfactual with 4e90e7b's `scenarios.cjs` (scratchpad `cf/count.cjs`): 3 clip reads, 11 and 12 snapshots, the same points. So a plain click (no reveal) now costs 5 snapshots against 7 in the Run 1 driver. A click through a scroll did not get below Run 1 (corrected in repair round 15, repair25R-WR-01: this sentence first said every click got cheaper than in Run 1 and that `coveredTarget` runs only while a reveal pages). Such a click (`driver.click(node, {scroll})`, the CHARACTER-PREVIEW and held-out rows' `select` and `transport`) runs `revealNested` first, and its `coveredTarget` runs at the end of every reveal axis, paging or not, and read the clips again through `ancestorBars(node)`. In the model (two clips) a reveal plus click cost 17 snapshots in Run 1 with or without a shown bar, 29 at 4e90e7b and 23 at 3c92a8d without one (32 and 26 with one). Repair round 15 brought it to 17 without a shown bar, equal to Run 1, and to 20 with one, 3 above Run 1. Repair round 16 brings a reveal that pages nothing to 11 without a shown bar and 13 with one, both below Run 1's 17 (corrected in repair round 16, repair26R-WR-01: this sentence first said only "Repair round 15 brings it back to 17", but the character scroll that the F58 rows reveal shows its bar, so their clicks cost 20). 13 is the F58 rows' minimum, reached only when nothing pages; their Select reveals usually page vertically (Phase 6 R2a-9), and with the bar shown a reveal plus click that pages vertically 1, 2 or 3 times costs 26, 37 or 48 snapshots against Run 1's 29, 41 or 53, because the bar `Character/Controls/_v_scroll` lies under the same two clips as the rows (corrected in repair round 17, repair27R-IN-01: this sentence first gave 13 as their cost without saying "pages nothing"; see "Repair round 17". Corrected again in repair round 18, repair28R-IN-03: round 17 gave here the figures for a bar with one clip, 25, 35 or 45 against 27, 37 or 47; see "Repair round 18").
 
 **F59.** `depositsBeforeWork(rows, worker, fromFrame)` takes the trail from the receipt frame of the worker's gatherer role. It now also requires a Gathering before the first work, which the old rule let pass when the trail had none. `DepositsBeforeWork_Run8Trail_JudgesFromTheGathererRole` (5 subtests): Run 8's trail fails when judged from the run start and holds from the role; work after gathering with no delivery fails; work after the role with no gathering fails; a missing role receipt is refused.
 
@@ -1225,7 +1225,7 @@ The acceptance-criteria command was run at 3c92a8d with Run 8 as its base (revis
 
 **Limits.**
 
-- The driver records no byte count, so F58's cause is inferred from the read count, not measured in bytes. Run 1's margin under the cap is unknown. Corrected in repair round 15 (repair25R-WR-01): at 3c92a8d only plain clicks got below Run 1's reads; a click through a reveal stayed above them until round 15, which brought it to Run 1's 17 snapshots in the model only without a shown bar (20 with one, against Run 1's 17). Corrected again in repair round 16 (repair26R-WR-01): round 16 brings a reveal that pages nothing to 11 without a shown bar and 13 with one, both below Run 1. Corrected in repair round 17 (repair27R-IN-01): 13 is the minimum, reached only when nothing pages; with the bar shown a reveal that pages vertically 1, 2 or 3 times costs 25, 35 or 45 against Run 1's 27, 37 or 47.
+- The driver records no byte count, so F58's cause is inferred from the read count, not measured in bytes. Run 1's margin under the cap is unknown. Corrected in repair round 15 (repair25R-WR-01): at 3c92a8d only plain clicks got below Run 1's reads; a click through a reveal stayed above them until round 15, which brought it to Run 1's 17 snapshots in the model only without a shown bar (20 with one, against Run 1's 17). Corrected again in repair round 16 (repair26R-WR-01): round 16 brings a reveal that pages nothing to 11 without a shown bar and 13 with one, both below Run 1. Corrected in repair round 17 (repair27R-IN-01): 13 is the minimum, reached only when nothing pages; with the bar shown a reveal that pages vertically 1, 2 or 3 times costs 26, 37 or 48 against Run 1's 29, 41 or 53, the bar having the rows' two clips (figures corrected in repair round 18, repair28R-IN-03: round 17 gave the one-clip-bar figures 25, 35 or 45 against 27, 37 or 47).
 - A focused attempt against Run 8's report reruns only the 11 failed and the 10 blocked rows, so its `phase06.inspection` launch holds 11 rows, not 18. The cap over a whole 18-row session is proven only by the next full selected-set run.
 - F59's choice of worker is not deterministic; the 15/15 headless pass above does not show which survivor built the wall.
 
@@ -1330,7 +1330,7 @@ No C# changed, so the strict build, Tier 1 and the verification cases were not r
 
 **Limits.**
 
-- The snapshot counts come from a counting model, not from bytes. Run 1's margin under the cap is unknown, and F58's cause is inferred. Reveal clicks that page nothing are now below Run 1's (11 against 17 without a shown bar, 13 against 17 with one), and plain clicks too (5 against 7). A reveal that pages horizontally costs what it cost at 91569c0; one that pages only vertically saves its first vertical step (25, 35 or 45 against Run 1's 27, 37 or 47 for 1, 2 or 3 pages with the bar shown; added in repair round 17, repair27R-IN-01). Other per-launch traffic is not measured, so whether a full 18-row hub session fits is shown only by the next full selected-set run.
+- The snapshot counts come from a counting model, not from bytes. Run 1's margin under the cap is unknown, and F58's cause is inferred. Reveal clicks that page nothing are now below Run 1's (11 against 17 without a shown bar, 13 against 17 with one), and plain clicks too (5 against 7). A reveal that pages horizontally costs what it cost at 91569c0, 3k + 3 above Run 1 in the model; UI-COLLECTIONS.overflow, in the same capped hub session, pages horizontally (added in repair round 18, repair28R-IN-01; see "Repair round 18"); one that pages only vertically saves its first vertical step (26, 37 or 48 against Run 1's 29, 41 or 53 for 1, 2 or 3 pages with the bar shown and under the rows' two clips; added in repair round 17, repair27R-IN-01, which gave the one-clip-bar figures 25, 35 or 45 against 27, 37 or 47; corrected in repair round 18, repair28R-IN-03). Other per-launch traffic is not measured, so whether a full 18-row hub session fits is shown only by the next full selected-set run.
 - b = 1 for the character Select clicks is inferred from the scene code, the overflow row and Phase 6 R2a-9, as in the review; no window-free read of the live bar exists.
 - The reused reads rest on the stated assumption that nothing moves between back-to-back reads with no input. After a page the reads are fresh.
 - The IN-01 test runs the session function's source with spies; the live session is still not run window-free.
@@ -1354,10 +1354,12 @@ The repair-27 review (lane R) found one warning and three info items against rep
 
 | Vertical pages k | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |
-| dcd0aa9 (driver unchanged since 3f559eb) | 13 | 25 | 35 | 45 |
-| Run 1 (58d9439) | 17 | 27 | 37 | 47 |
+| dcd0aa9 (driver unchanged since 3f559eb), bar under one clip | 13 | 25 | 35 | 45 |
+| Run 1 (58d9439), bar under one clip | 17 | 27 | 37 | 47 |
+| dcd0aa9, bar under two clips (the F58 rows; rows added in repair round 18, repair28R-IN-03) | 13 | 26 | 37 | 48 |
+| Run 1 (58d9439), bar under two clips | 17 | 29 | 41 | 53 |
 
-So a reveal that pages only vertically stays 2 below Run 1 for every k ≥ 1 (10k + 15 against 10k + 17). With a bar that has two clips, as the character scroll's bar under `Controls` and `Preview/Surface` may have, the same measurement (a variant scene with the bar under the inner clip) gives 26, 37 and 48 against Run 1's 29, 41 and 53 (11k + 15 against 12k + 17). A reveal that pages horizontally stays above Run 1: 31, 42 and 53 snapshots for 1, 2 or 3 pages. `r27/paging.cjs` prints 27, 37 and 47 for Run 1 there, but its formula prices a horizontal bar click like a vertical one; in 58d9439 a horizontal track click reads no clips for its point (`firstRow || across ? []`) and only those of `requireUnclipped`, so it costs 1 + (1 + n_bar) = 3 and Run 1 costs 17 + 8k, that is 25, 33 and 41. No F58 row is known to page horizontally.
+So a reveal that pages only vertically stays 2 below Run 1 for every k ≥ 1 with a one-clip bar (10k + 15 against 10k + 17). With a bar that has two clips, as the character scroll's bar under `Controls` and `Preview/Surface` has (corrected in repair round 18, repair28R-IN-03: this sentence first said "may have"), the same measurement (a variant scene with the bar under the inner clip) gives 26, 37 and 48 against Run 1's 29, 41 and 53 (11k + 15 against 12k + 17). A reveal that pages horizontally stays above Run 1: 31, 42 and 53 snapshots for 1, 2 or 3 pages. `r27/paging.cjs` prints 27, 37 and 47 for Run 1 there, but its formula prices a horizontal bar click like a vertical one; in 58d9439 a horizontal track click reads no clips for its point (`firstRow || across ? []`) and only those of `requireUnclipped`, so it costs 1 + (1 + n_bar) = 3 and Run 1 costs 17 + 8k, that is 25, 33 and 41. No F58 row is known to page horizontally. UI-COLLECTIONS.overflow does, and it runs in the same capped `phase06.inspection` session, among the rows F58 blocked in Run 8 (added in repair round 18, repair28R-IN-01): its `scroll-overflowed-inventory` step clicks the inventory bar through `Art/LibraryScroll`, whose reveal pages the horizontal track first (Phase 6 cause E, f403644). Its excess over Run 1 is 3k + 3 in the model (6, 9 or 12 snapshots for 1, 2 or 3 pages; measured above as 31, 42 and 53 against 25, 33 and 41). For n target clips, b shown bars at the target and b_h for the horizontal bar, the excess is k(2 + b_h) + 3b + 2 − n, plus 1 for the final track click's `scrollRange`; with the library's likely shape (n = 3, b = 2, b_h 1 or 2, k 1 to 3, estimated from the code, not measured) that is about 9 to 18 snapshots, once per attempt of that row. That is under 1 % of Run 1's roughly 1 813 click snapshots, and smaller than what the F58 rows' vertical reveals save against Run 1 (at least 2 snapshots per `select` or `transport` click), so it does not bear on the cap; the next full run remains the proof.
 
 **repair27R-IN-02.** The round-16 subtest count is corrected from five to six. With this round's two subtests the test has eight.
 
@@ -1398,3 +1400,69 @@ No C# and no driver code changed, so the strict build, Tier 1, the verification 
 - Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
 
 Next: the repair-28 review (`.local/temp/phase07-review/repair-28/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
+
+## Repair round 18 (2026-12-05)
+
+The repair-28 review (lane R) found three info items against repair round 17. All three are fixed: one test commit, and this record. No driver code and no game code changed: the new subtest passes at f01a678's driver, so it exposes no defect. The sentences above that the review found imprecise are corrected in place, each marked "repair round 18".
+
+| Commit | Change |
+| --- | --- |
+| 068842c | repair28R-IN-02: a subtest in `ControlClick_OneClick_ReadsItsClipsOnce` for a reveal that pages twice vertically |
+| record commit | This record, 07-31-SUMMARY and the repair-29 request |
+
+**repair28R-IN-02.** No test checked that a reveal step reads its bars on demand: with the bars read eagerly in every step (`bars-eager`), all 352 tests passed, although a vertical reveal with three pages then costs 49 snapshots against Run 1's 47 (the reviewer's `r28/paging.cjs`). The one-page scene could not see it, because its only paging step is the one handed over from the horizontal axis, which had already read its bars. `belowRow` now takes a start row and a page count, and its `act` moves the row up 300 px per page. The new subtest "a fresh step that pages reads no bars: two vertical pages" starts the row at `rect(130, 730, 200, 40)` and asserts two track clicks at (496,382), the clip reads `[row, _v_scroll, row, _v_scroll, row, row]`, the bar reads `[row, _v_scroll, _v_scroll, row, row]` (the shared step, both bar clicks, the last step and the click; none in the fresh step between the pages) and the click point (230,150). `bars-eager` was also written into the tracked `scenarios.cjs`, the suite rerun (2 failures: the new subtest and its parent; its bar reads gain a `row` between the pages) and the file restored with `git checkout --`, with `git status` showing only the test file afterwards. The test has nine subtests.
+
+**repair28R-IN-03.** The bar `Character/Controls/_v_scroll` is a child of the `Controls` ScrollContainer (`CharacterPreview.cs:188-193`; a ScrollContainer clips its contents), which lies inside `Preview/Surface`, so `clippingRects` finds the rows' two clips for it too. The round-14 F58 paragraph and Limits, the round-16 Limits, the round-17 table and paragraph and the SUMMARY's round-16 and round-17 lines now give the two-clip figures, 26, 37 or 48 against Run 1's 29, 41 or 53 for 1, 2 or 3 pages; the one-clip figures stay only where they are labeled as such. Rerun this round at 068842c's driver (the reviewer's `r28/paging.cjs` and `paging2.cjs`):
+
+| Vertical pages k | 0 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| 068842c, bar under one clip | 13 | 25 | 35 | 45 |
+| Run 1, bar under one clip (17 + 10k) | 17 | 27 | 37 | 47 |
+| 068842c, bar under two clips | 13 | 26 | 37 | 48 |
+| Run 1, bar under two clips (17 + 12k) | 17 | 29 | 41 | 53 |
+
+Hand check of the two-clip k = 1 figure at 068842c: the shared step reads the row, the scroll and the clips (1 + 1 + 3) and its bars (1 + 1), 7; the page reads `scrollRange` and clicks the bar (1 + 1 + 3 + 1), 6; the fresh step after the page reads 7; the click reads the row, the clips and the bars (1 + 3 + 2), 6; 26 in all. Run 1 (58d9439): three reveal steps of 3 + n = 5, one bar click of 1 + 2(1 + n_bar) = 7 and the final click of 1 + 2(1 + n) = 7, 29.
+
+**repair28R-IN-01.** The round-17 paragraph and the round-16 Limits now say that UI-COLLECTIONS.overflow pages horizontally in the same capped session, give its excess over Run 1 (3k + 3 in the model, about 9 to 18 snapshots with the library's estimated shape, once per attempt of the row) and say why it does not bear on the cap. The horizontal model was rerun: 31, 42 and 53 at 068842c, and Run 1's 25, 33 and 41 rederived from 58d9439 (`(k + 2)(3 + n)` for the reveal steps, `1 + (1 + n_bar)` per horizontal track click, 7 for the final click).
+
+**Mutations.** Each in an in-memory copy of `scenarios.cjs` substituted in `require.cache` and `fs.readFileSync` (the reviewer's `r28/mutate.cjs` and `runall.sh`, rerun at 068842c's tests):
+
+| Mutation | Result at 068842c |
+| --- | --- |
+| none | 353/353 pass |
+| `bars-eager` (new): bars read in every reveal step | 2 fail: the two-page subtest and its parent |
+| `keep-unpaged` | 4 fail: the three vertical-paging subtests and their parent |
+| `reset-in-return` | 4 fail: the same |
+| `hoist-bars` | 3 fail: the bars subtest, the two-page subtest and their parent |
+| `hoist-bars-reset-on-hpage` | 3 fail: the same |
+| `prev` (91569c0) | 5 fail: both counting subtests, the one- and two-page vertical subtests and their parent |
+| `no-reuse` | 5 fail: the same |
+| `reuse-target-only` | 5 fail: the same |
+| `bars-uncached` | 3 fail: both counting subtests and their parent |
+| `always-reuse` | 2 fail: the horizontal freshness subtest and its parent |
+| `set-before-cover` | 2 fail: the same |
+| `inner-ignores-clips` | 2 fail: the session `ancestorBars` subtest and its parent |
+| `inner-reads-and-uses-clips` | 2 fail: the same |
+| `reuse-stale-shown` | 9 fail: the three vertical-paging subtests, the Run 4 and Run 5 scenes and their parents |
+| `clips-filter-dropped` | 3 fail: the Run 6 scene subtests and their parent |
+| `bars-from-shown` | 0 fail (equivalent, as found in repair-26) |
+
+**Bindings.** At 068842c the three `--check` modes pass with values unchanged, so no rebind was needed:
+
+- `PASS ac08-bindings 068842c050c7 rows=711 checked=393 sourceStages=25 callers=6 repositorySha256=4fb2e769f3f8…`
+- `PASS current-replay 57 historical, 25 changed, 40 added; sourceInputsSha256 eb90a4c85887…`
+- `PASS asset-bindings modules=423 valid=180`
+
+**Window-free checks at 068842c** (no game window):
+
+- `node --test` phase07-drivers 353/353, phase06-drivers 164/164; the round-14 tool set (asset-pipeline `export-guards`, `prerequisites`, `shared-files`, lan-checks `foreground`, `inherited`, game-tests `catalog`, `runner`) 69/69; every asset-pipeline, lan-checks and game-tests test file together 87/87;
+- `edge-check.cjs 7`: exit 0, `"expected": 168`, no `EDGE_` message; `check.cjs --list` exit 0.
+
+No C# and no driver code changed, so the strict build, Tier 1, the verification cases and the acceptance-criteria command were not rerun. No rendered, headless or LAN run was made: free space on C: is below its minimum.
+
+**Limits.**
+
+- The snapshot counts come from a counting model, not from bytes, and the Run 1 figures are derived from 58d9439's code, not run. The character bar's two clips are inferred from the scene code; that UI-COLLECTIONS.overflow pages horizontally, how many pages it takes and the library's n, b and b_h are inferred from the code and the Phase 6 record.
+- Whether a full 18-row hub session fits the 256 MiB cap is shown only by the next full selected-set run.
+
+Next: the repair-29 review (`.local/temp/phase07-review/repair-29/request.json`), then a focused attempt against Run 8's report and a fresh full selected-set run.
