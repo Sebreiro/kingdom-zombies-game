@@ -3650,11 +3650,12 @@ test('ControlClick_OneClick_ReadsItsClipsOnce', async t => {
   // Character/Controls do (Phase 6 R2a-9). The horizontal step pages nothing and hands its reads to the first vertical
   // step, which pages once; the vertical step after that page reads afresh, its bars included. A hand-off that is not
   // reset after the first vertical step would judge every later step by the pre-page read and page 20 times; bars
-  // cached across steps would judge the step after the page by the bars read before it.
-  const belowRow = async () => {
+  // cached across steps would judge the step after the page by the bars read before it. Each page moves the row up
+  // 300 pixels, so a row at y 730 takes two pages.
+  const belowRow = async (top = 430, pageCount = 1) => {
     const {geometry, counts} = scene(false);
     const node = '/root/Hub/Outer/Inner/Row';
-    const row = {[node]: rect(130, 430, 200, 40)};
+    const row = {[node]: rect(130, top, 200, 40)};
     const bounds = geometry.controlBounds;
     geometry.controlBounds = async name => row[name] ? (counts.snapshots++, row[name]) : bounds(name);
     const seen = [], barReads = [], pages = [];
@@ -3670,8 +3671,8 @@ test('ControlClick_OneClick_ReadsItsClipsOnce', async t => {
     };
     await scenarios.revealNested(geometry, node, '/root/Hub/Outer', async (kind, x, y) => {
       pages.push([kind, x, y]);
-      assert.equal(pages.length, 1, 'one page brings the row into view: ' + JSON.stringify(pages));
-      row[node] = rect(130, 130, 200, 40);
+      assert(pages.length <= pageCount, pageCount + ' pages bring the row into view: ' + JSON.stringify(pages));
+      row[node] = rect(130, row[node].origin[1] - 300, 200, 40);
     });
     return {seen, barReads, pages, point: await scenarios.controlClick(geometry, node)};
   };
@@ -3688,6 +3689,19 @@ test('ControlClick_OneClick_ReadsItsClipsOnce', async t => {
     const {barReads} = await belowRow();
     assert.deepEqual(barReads, [node, '/root/Hub/Outer/_v_scroll', node, node],
       'the shared step before the page, the bar click, the step after the page and the click');
+  });
+  // repair28R-IN-02: the bars are read on demand. A fresh step that pages reads none: only a step that judges
+  // coveredTarget reads them. Bars read in every step would add a row read at the step between the two pages and put
+  // a vertical reveal with three pages above Run 1.
+  await t.test('a fresh step that pages reads no bars: two vertical pages', async () => {
+    const node = '/root/Hub/Outer/Inner/Row', bar = '/root/Hub/Outer/_v_scroll';
+    const {seen, barReads, pages, point} = await belowRow(730, 2);
+    assert.deepEqual(pages, [['click', 496, 382], ['click', 496, 382]], 'two track clicks below the handle');
+    assert.deepEqual(seen, [node, bar, node, bar, node, node],
+      'the shared step, a bar click, the fresh step that pages, a bar click, the last step and the click');
+    assert.deepEqual(barReads, [node, bar, bar, node, node],
+      'the shared step, both bar clicks, the last step and the click: none in the fresh step that pages');
+    assert.deepEqual(point, {x: 230, y: 150});
   });
 });
 
