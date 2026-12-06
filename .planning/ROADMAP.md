@@ -751,3 +751,13 @@ Scope: `controlBounds` in `src/godot-game/tools/asset-pipeline/scenarios.cjs` pl
 
 Plans:
 - [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.4: Store hashes or compressed text instead of full source snapshots in the engine spans registry (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: shrink `docs/code/engine-generated-spans.json` by storing hashes or compressed text instead of the full `currentProducerReplay.sourceSnapshots`. Each snapshot holds the full text of a changed or added producer source, so the file grows with every game-source change. In 07-31 repair round 23 the rebind (`current-replay.cjs --write`) grew it from 3 739 859 to 4 100 222 bytes (65 to 71 snapshots, 1 708 050 to 2 067 986 bytes of snapshots), past the 4 000 000-byte read limit of `RegisterValidator.Read`, and `verification.register` failed with `JSON_SIZE_LIMIT` (F61, Run 12 `8bf2d27a-bcd9-4d85-9427-d607cf284102`). 07-31 repair round 28 gave this file alone an 8 000 000-byte limit (`RegisterValidator.RequireSize`, option B); this item removes the growth that consumes it. `current-replay.cjs --check` and the consumers of the snapshots (`EngineGeneratedTests`) must still prove the same replay from the stored form, and a changed producer source must stay reviewable. Related: 999.2 (deriving the producer registry). Decided by the creator on 2026-12-05 (07-CONTEXT D-44, option C). Not to be implemented in Phase 7.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)

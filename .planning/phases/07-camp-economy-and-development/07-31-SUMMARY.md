@@ -869,6 +869,22 @@ Run 12 (`8bf2d27a-bcd9-4d85-9427-d607cf284102`, revision f7d31f9, `--case` with 
 - Full record: 07-RENDERED-EVIDENCE.md "Run 11: focused repair attempt" and "Run 12: newly affected cases".
 - **Next:** the creator decision on F61, its repair and review, then the fresh full selected-set run (Run 13) and `edge-check.cjs 7`.
 
+## Phase-end Task 2 (2026-12-05): repair round 28 (F61, D-44), awaiting the repair-40 review
+
+Creator decision D-44: F61 is fixed with a per-file limit (option B); option C, storing hashes or compressed text instead of the full `sourceSnapshots`, is ROADMAP backlog Phase 999.4 (with its phase folder, as 999.3 had). Verification code only; no game window, rendered, headless, LAN or census run. Full record: 07-RENDERED-EVIDENCE.md "Repair round 28".
+
+| Commit | Subject | Proof |
+| --- | --- | --- |
+| b0633dc | fix: give the engine spans registry its own 8 MB JSON limit (F61, D-44) | Tier 1 `RegisterSizeLimitTests` 3/3; `Read_SpansRegistryAtCurrentSize_Parses` fails with `JSON_SIZE_LIMIT` on 7ebcfa5's `RegisterValidator.cs` |
+| f506ff1 | chore: ac-08 bindings for repair round 28 | rows 714, callers 6 |
+
+- **Fix:** `RegisterValidator.Read` calls `RequireSize`, which keeps the general 4 000 000-byte limit for every path except the exact `docs/code/engine-generated-spans.json`, limited to 8 000 000 bytes (the `GeneratedSurfaceScanner` XML limit; 3.9 MB of headroom over the current 4 100 222 bytes, about ten rebinds of round 23's size). The doc comments and `docs/code/rule-matrix.md` record the limit and why it exists.
+- **Bindings:** only the ac-08 rebind was needed (the new test file and the changed `RegisterValidator.cs`); `current-replay --check` passed unchanged, so `engine-generated-spans.json` stays at 4 100 222 bytes. The three `--check` modes pass at f506ff1 (`sourceInputsSha256 6216b65b057a…`; `rows=714 checked=396 callers=6 repositorySha256=a4fde74033cc…`; `modules=423 valid=180`).
+- **Checks at f506ff1** (clean tree, no game window): strict build and basic.pure PASS, Tier 1 820/820 (`c0e97365-…`); `verification.engine` PASS (`0b28c163-…`); `verification.register` 46/46 with the three F61 obligations, docs 36/36, pins 27/27, runner 36/36 (`236b8bef-…`); the 113 `verification.rules` cases that reach `RegisterValidator` or `RuleMatrix` all pass in five invocations; `node --test` 518/518 and 195/195; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0.
+- **Deviation:** the full `verification.rules` group was not run, because it would take D: below its 20 GiB minimum (Run 12 left it at 11.5 GiB), and the cleanup command cannot run while a check holds the lock. Two invocations were stopped near the minimum and rerun in smaller parts; neither is evidence.
+- **Disk:** build fixtures deleted one at a time after each invocation, and Run 10's superseded build payload and an older `imported-game` deleted the same way; reports kept. D: 22.9 GiB and C: 10.4 GiB free at the end.
+- **Next:** the repair-40 review (`.local/temp/phase07-review/repair-40/request.json`), then the fresh full selected-set run (Run 13).
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
