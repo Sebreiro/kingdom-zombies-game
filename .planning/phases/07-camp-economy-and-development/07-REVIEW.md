@@ -2,18 +2,19 @@
 phase: 07-camp-economy-and-development
 status: clean
 depth: deep
-revision: 69f5fe9f3a9aae1a240bd4ef9b3325a24e506a2f
+revision: bb626d4b7e2b10f6610102b149cc06a8e7cfb080
 previous_revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewed: 2026-12-02T17:59:47Z
 reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
-rounds: 44
-repair_rounds: 39
-repair_range: 58d9439863dee3390026f88652034377e588a107..69f5fe9f3a9aae1a240bd4ef9b3325a24e506a2f
-repair_reviewed: 2026-12-05
-files_reviewed: 202
+rounds: 47
+repair_rounds: 42
+repair_range: 58d9439863dee3390026f88652034377e588a107..bb626d4b7e2b10f6610102b149cc06a8e7cfb080
+repair_reviewed: 2026-12-06
+files_reviewed: 205
 files_reviewed_list:
   - docs/code/engine-generated-spans.json
+  - docs/code/rule-matrix.md
   - docs/content/fields.md
   - docs/workflow/engine-defects.md
   - src/godot-game/core/FoundationSession.cs
@@ -195,6 +196,8 @@ files_reviewed_list:
   - src/godot-game/tests/verification/Phase07WorkerTests.cs
   - src/godot-game/tests/verification/Phase07WorldCueTests.cs
   - src/godot-game/tests/verification/Phase07WorldTests.cs
+  - src/godot-game/tests/verification/RegisterSizeLimitTests.cs
+  - src/godot-game/tests/verification/RegisterValidator.cs
   - src/godot-game/tests/verification/RunnerContractTests.cs
   - src/godot-game/tools/asset-pipeline/cases/text-data.cjs
   - src/godot-game/tools/asset-pipeline/content.cjs
@@ -231,8 +234,8 @@ findings_repair_rounds:
   p0: 0
   p1: 1
   p2: 11
-  p3: 60
-  total: 72
+  p3: 66
+  total: 78
   open: 0
 ---
 
@@ -7999,3 +8002,562 @@ _Depth: standard_
 - The merge commit adds the repair round 27 sections to 07-RENDERED-EVIDENCE and 07-31-SUMMARY and moves their status lines past the repair-38 review; records only, after the reviewed revision. 07-CONTEXT.md is unchanged.
 - No new disposition. Every repair-round finding (repair1R-IN-01 to repair38R-IN-01) now reads "Accepted in round"; the two backlog dispositions (repair21R-IN-01, repair22R-IN-01) stay accepted as latent backlog 999.3 items under D-41. So the 07-31 repair cycle of repair rounds 23 to 27 closed clean at the reviewed HEAD 69f5fe9. F60 itself is not shown fixed: the defect is intermittent, and only engine source or a targeted trace can settle it (engine-defects.md). Task 2 of 07-31 resumes with the focused attempt against Run 10's report.
 - Front matter (07-31 Task 2): `revision` 005481b → 69f5fe9 (`previous_revision` 54f1965 kept), `rounds` 38 → 44, `repair_rounds` 33 → 39, `repair_range` 58d9439..69f5fe9, `repair_reviewed` 2026-12-05, `files_reviewed` 189 → 202 (13 code paths of the repair-34 lane added: docs/workflow/engine-defects.md, the eleven changed `src/godot-game/game/inspection` files and src/godot-game/tests/verification/HubResourceRetentionTests.cs; the other three were already listed), `findings_repair_rounds` P1 1, P2 11, P3 60, total 72, open 0 (repair-34: four P3; repair-35: two P3; repair-36: one P3; repair-37: one P2 and two P3; repair-38: one P3; repair-39: none). The code paths of the repair-34 to repair-39 lanes equal `git diff --name-only 005481b..69f5fe9` without `.planning/` (16 paths).
+
+## 07-31 Run 11, Run 12 (F61), repair round 28 (D-44) and the repair round 40 request
+
+**Status: recorded at the merge of repair-40 to repair-42 (07-31 Task 2, 2026-12-06).** The repair-39 entry above closed repair rounds 23 to 27 clean at 69f5fe9, and the merge commit f7d31f9 is the revision that the next two runs tested. The focused attempt Run 11 (`863e95d0-ce96-43d1-8c58-8a6d05090564`, `--failed` against Run 10's report) passed apart from the nine declared rows: the census passed, which proves nothing about the intermittent F60. Run 12 (`8bf2d27a-bcd9-4d85-9427-d607cf284102`, the 76 newly affected cases) failed with 75 passed and 1 failed: `verification.register` failed on F61, where `register.binding-precoverage`, `register.binding-index` and `register.binding-order` refused `docs/code/engine-generated-spans.json` with `JSON_SIZE_LIMIT`, because repair round 23's rebind (a01a38e) grew it from 3 739 859 to 4 100 222 bytes, past `RegisterValidator.Read`'s 4 000 000-byte limit. 7ebcfa5 recorded both runs. Under creator decision D-44 (07-CONTEXT.md), repair round 28 gave that registry alone an 8 000 000-byte limit and moved shrinking it to ROADMAP backlog 999.4. Repair rounds 28 to 30 recorded their requests and fixes in 07-RENDERED-EVIDENCE and 07-31-SUMMARY only; this entry and the three review entries below bring them into the ledger. The front matter binding moves only with the clean repair-42 review (merge record at the end).
+
+### Repair round 40 request
+
+- Previous revision: 7ebcfa59689f53c78eff3144f257b3c783f70e07 (the Run 11 and Run 12 record; only `.planning/` differs from their tested revision f7d31f9). Scope: 10 paths, one lane R (src/godot-game/tests/verification/RegisterValidator.cs, src/godot-game/tests/verification/RegisterSizeLimitTests.cs, docs/code/rule-matrix.md, src/godot-game/tools/gameplay-checks/required-cases.json, src/godot-game/tools/verification/required-cases.json, .planning/ROADMAP.md, .planning/phases/999.4-compact-spans-source-snapshots/.gitkeep, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md).
+- Fix: b0633dc (`RegisterValidator.Read` calls `RequireSize`, which keeps the 4 000 000-byte limit for every path except the exact ordinal `docs/code/engine-generated-spans.json`, limited to 8 000 000 bytes; both throw the unchanged `JSON_SIZE_LIMIT`; Tier 1 `RegisterSizeLimitTests`, 3 tests; docs/code/rule-matrix.md documents the per-file limit). Rebind: f506ff1 (ac-08 bindings, rows 713 to 714, six caller rows). Decision and records: f835243 (D-44, backlog 999.4 and its phase folder, repair round 28).
+- Checks at f506ff1 (07-RENDERED-EVIDENCE "Repair round 28"): `check.cjs --case basic.strict-build,basic.pure` PASS 2/2 (`c0e97365-8f70-4025-88c8-01d7abe2109d`), Tier 1 820/820 with the three new tests; `verification.engine` PASS (`0b28c163-4d11-4c85-8ab0-c5d4840e014e`); `verification.register` 46/46 with the three F61 obligations, docs 36/36, pins 27/27 and runner 36/36 (`236b8bef-6fca-4850-a117-58d2cfc9cd26`); 113 of the 457 `verification.rules` cases in five invocations, all passing; the three `--check` modes PASS (`rows=714 checked=396 sourceStages=25 callers=6 repositorySha256=a4fde74033cc…`); `node --test` drivers 518/518 and tools 195/195; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0. Counterfactual: `Read_SpansRegistryAtCurrentSize_Parses` fails with `JSON_SIZE_LIMIT` on 7ebcfa5's `RegisterValidator.cs`. Not run: the other 344 rules cases, the sixth rebound caller `gameplay-checks.core.permissions` (found by repair-40), and every game-window, headless, LAN or census case.
+- Request file: .local/temp/phase07-review/repair-40/request.json (ignored), revision f835243fe063bf3e49ec9608f9a4f28c35f98f27, depth deep.
+
+## 07-31 repair round 40 review
+
+**Status: reviewed (2026-12-06), `issues_found`; all five findings are fixed (repair40R-IN-04 in the records, its doc-comment half left for backlog 999.4) and were accepted in repair-41 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed repair round 28 as `git diff 7ebcfa5 f835243` over 10 paths at deep depth. It found the fix correct and narrow, and raised one warning (repair40R-WR-01, P3) and four info items (repair40R-IN-01 to IN-04, P3), disposed below.
+
+### Repair round 40, lane R (10 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-40/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-40
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-06T01:03:02Z
+depth: deep
+revision: f835243fe063bf3e49ec9608f9a4f28c35f98f27
+base_revision: 7ebcfa59689f53c78eff3144f257b3c783f70e07
+files_reviewed: 10
+files_reviewed_list:
+  - src/godot-game/tests/verification/RegisterValidator.cs
+  - src/godot-game/tests/verification/RegisterSizeLimitTests.cs
+  - docs/code/rule-matrix.md
+  - src/godot-game/tools/gameplay-checks/required-cases.json
+  - src/godot-game/tools/verification/required-cases.json
+  - .planning/ROADMAP.md
+  - .planning/phases/999.4-compact-spans-source-snapshots/.gitkeep
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 1
+  info: 4
+  total: 5
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 40, lane R: review of repair round 28 (F61, D-44)
+
+**Scope.** This review covers `git diff 7ebcfa5 f835243` over the 10 lane-R paths. The range has three commits: b0633dc (the fix, `RegisterSizeLimitTests` and the rule-matrix.md paragraph), f506ff1 (the ac-08 rebind) and f835243 (D-44, backlog 999.4 with its folder, the evidence record and the SUMMARY). I traced:
+- every `RegisterValidator.Read` call site in `tests/verification` (35 calls in 12 files), including the two that take a variable path (`ExemptionValidator.AddRecords:490` and `RuleMatrix.Permissions:57`) and their callers;
+- every other reader of `docs/code/engine-generated-spans.json`: `EngineGeneratedTests:554` and `:1474` (`File.ReadAllText`, no limit), `asset-pipeline/evidence.cjs:828` (`document()`, 8 MiB cap), `current-replay.cjs` and the `registries.spans` hash pin in `check.cjs:530`;
+- every `RegisterValidator.Parse` caller that reads a file without going through `Read`;
+- the `verification.rules` membership by test class (457 cases), to check the 113-case selection;
+- the six ac-08 callers the rebind changed, in both catalogs;
+- the cited verification and game-tests reports under `.local/runs`.
+
+No game window was opened, nothing was built and no tracked file was edited. The tree was clean at f835243 at the start and at the end.
+
+## What holds
+
+- **The fix is correct and narrow.**
+  - `Read` passes the caller's `relative` string to `RequireSize`, not the combined path, and the comparison is `StringComparer.Ordinal` against the literal `docs/code/engine-generated-spans.json`.
+  - For every path except that exact string, the behaviour is unchanged: the limit is still 4 000 000 bytes, the comparison is still `>`, and the exception and message are still `InvalidDataException("JSON_SIZE_LIMIT")`.
+  - The pre-existing archive-entry limit (`RegisterValidator.cs:621`, 4 000 000 per entry and 20 000 000 in total) is a separate guard and is untouched.
+- **The exact-path key is robust on both platforms for every current caller.**
+  - The key is compared with the caller's string before any path resolution, so the result does not depend on platform path semantics. `Path.Combine(Root, "docs/code/…")` accepts the forward slashes on Windows and Linux alike.
+  - The only caller that reaches the spans registry is `RuleMatrix.Permissions:57`, which builds `"docs/code/" + file` from a fixed five-element array. That produces exactly the key on both OSes.
+  - Every other spelling fails closed, with the same `JSON_SIZE_LIMIT`: backslashes, `./`, a different case (which on Windows names the same file), the bare file name, and an absolute path. A mismatch can only refuse, never widen. Because the file is already over 4 MB, a refusal shows up immediately on the development OS.
+- **No other caller can reach the larger limit.**
+  - `AddRecords` has three literal callers (`ExemptionValidator.cs:252-257`): generated-callsite, generated-layout and engine-adaptations.
+  - Every other `Read` call names a literal file other than the registry.
+  - An absolute path or `PHASE1_ROOT` redirection cannot make a different file match the key. The key selects only the registry under whichever root is configured.
+- **The tests prove what they claim, and the discriminating test fails on the old code.**
+  - `Read_SpansRegistryAtCurrentSize_Parses` fails at 7ebcfa5 with `JSON_SIZE_LIMIT`. The old `Read` refuses any file over 4 000 000 bytes, and the test requires the file on disk to be over that limit. This matches the executor's counterfactual.
+  - The other two tests do not compile at 7ebcfa5, as the record says. What they guard against is an over-broad fix, not the regression. I checked them against the plausible wrong fixes, and each would fail:
+    - 8 MB for every file fails on `register.json` at 4 000 001.
+    - `OrdinalIgnoreCase` fails on the `DOCS/…` spelling.
+    - A `GetFileName` match or an `EndsWith` match fails on the bare name and on `./…`.
+    - Separator normalisation fails on the backslash spelling.
+    - `>=` instead of `>` fails on the `NotThrow` at 4 000 000 and at 8 000 000.
+    - `Read` passing the combined path to `RequireSize` fails in the first test.
+  - The on-disk 4 000 001-byte `Read` checks the message exactly. A zero-filled file would otherwise fail in `JsonDocument.Parse` with a `JsonException`, so the assertion proves that the size check runs before parsing.
+- **The temporary file is cleaned up.**
+  - The file has a GUID name in `Path.GetTempPath()`, and `File.Delete` runs in `finally`.
+  - `File.Delete` of a missing file does not throw, so a failed write still cleans up.
+  - Only a killed process could leave 4 MB in `%TEMP%` (on C:).
+  - I counted `register-size-*` in `%TEMP%` before and after three runs, and it was 0 both times.
+- **The rebind follows the documented procedure (07-31-PLAN Step 5).**
+  - The code was committed first (b0633dc), and `ac08-bindings --write` ran in its own commit (f506ff1).
+  - `ac08-bindings --check --rev b0633dc` reproduces the recorded 10 differences exactly: the missing `RegisterSizeLimitTests.cs` row, the `RegisterValidator.cs` hash, `sourceSetSha256`, `stages` and six callers, `core.permissions` among them.
+  - The new hashes `ea37145d…` and `a472f2aa…` equal `sha256sum` of the two files at HEAD.
+  - The stage changes only move one source across each 16-file chunk boundary (repository-sources-21 to -24), so no stage id changed and the theory rows still match.
+  - Step 5 says "`--check` and then `--write`" for C#. The round ran only `--check`. That is harmless: the check passed, so `--write` would have produced identical bytes. The record states it.
+  - The spans registry is byte-identical (4 100 222 at both 7ebcfa5 and f835243), so neither `registries.spans` pin needed a change.
+- **The figures in the records are right.**
+  - The spans registry was 3 739 859 bytes at 208d353 and is 4 100 222 at eb6a6a5 and f835243.
+  - It had 65 snapshots (1 708 050 bytes) and now has 71 (2 067 986 bytes).
+  - Headroom: 8 000 000 − 4 100 222 = 3 899 778 bytes, or 10.8 rebinds of +360 363 bytes each.
+  - The cited reports exist at f506ff1 with the recorded counts:
+    - `4ab64086` passes 46/46 with no failures;
+    - the five rules invocations are 3, 3, 34, 25 and 48, all passing, 113 in total;
+    - `c0e97365`'s `basic.pure` discovery and `tests.json` contain the three new tests;
+    - `b8bc5d11` (Run 12's register child, at f7d31f9) shows the three F61 failures with `JSON_SIZE_LIMIT`;
+    - the interrupted `664d95f0` has no `summary.json`, so it is correctly not cited as evidence.
+- **The 113-of-457 selection is honestly recorded and adequately justified.**
+  - The behaviour change is confined to `Read` of the exact spans path.
+  - The only path to it is `RuleMatrix.Permissions`, reached through `RuleMatrix.Matches` from `RuleBindingTests`, which is in the register group and ran 46/46.
+  - The 113 are a superset. By class, I count `EnforcementTests` 73, `ExemptionTests` 22, `ThresholdTests` 4, `DocumentationTests` 4, `TestMethodNameTests` 2, `SuppressionTests` 2, `RunnerContractTests` 2 and `ConsumerPolicyTests` 1, plus `ac-08.complete` and the rebound callers.
+  - The 344 cases that were not run are analyzer, graph, snapshot, architecture, random and adapter tests. None of them reaches `Read`, and the new file adds no assembly reference.
+  - The record says plainly that the full group was not run and why (disk), and the two stopped invocations are disclaimed.
+  - The criterion as written ("test classes reach `RegisterValidator` or `RuleMatrix`") does not describe the whole set. `rules.godot-callsite-boundary` (`GodotCallSiteAdapterTests`) reaches neither class; it is in the set because it is a rebound caller. See WR-01.
+- **D-44, backlog 999.4 and its folder are consistent.** 999.4 has a `.gitkeep` folder as 999.3 has, and its numbers and run identity are right. D-44 states option B and option C accurately.
+
+## Warnings
+
+### repair40R-WR-01: The sixth rebound ac-08 caller, `gameplay-checks.core.permissions`, was not run, and the record's "Not run" list omits it (P3)
+
+**File:**
+- `src/godot-game/tools/gameplay-checks/required-cases.json:44` (`repositorySha256` `a72fae08…` → `a4fde740…`).
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1924`: the rules selection, which silently includes five of the six callers.
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1932`: "Not run".
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:879`, `:883`: "callers 6".
+
+**Issue.**
+- f506ff1 rebinds six caller rows. The executor ran five of them (`R-50.positive`, `rules.godot-callsite-boundary`, `rules.godot-companion-positive`, `rules.godot-companion-negative`, `rules.exemptions`) in the rules invocations `c2eaf084` and `c5a59c89`.
+- The sixth, `gameplay-checks.core.permissions` (stage `EXACT_PRODUCTION_EVENT_GUARD`, which repeats the ac-08 repository stages), was not run.
+- The "Not run" paragraph does not name it. It lists only the full rules group and "every game-window, headless, LAN or census case", and `core.permissions` is none of those.
+- Every earlier ac-08 rebind in this record ran all six callers, the sixth as `--case gameplay-checks.core.permissions`:
+  - repair round 5 (`328e773c`, :631);
+  - its follow-up rounds (`7984919f`, `a26e11dc`, :657 and :673);
+  - repair round 23 (`324949d4`, :1741).
+- The SUMMARY's "callers 6" sits next to "all pass", so it reads as if all six were exercised. The only evidence for the sixth is `ac08-bindings --check`, which checks the pinned hash, not the case.
+- The risk that the case fails is low. No game source changed, and `ac-08.complete` and the five rules callers pass the shared repository stages. But code-review.md requires that unexecuted checks are reported accurately, and the established per-rebind practice was dropped without saying so.
+- The stated rules criterion also hides the caller rule: `rules.godot-callsite-boundary` reaches neither class and is in the set only because it is a rebound caller.
+
+**Fix.** Either run `node src/godot-game/tools/game-tests/check.cjs --case gameplay-checks.core.permissions` at the repaired revision and record its identity, or add to :1932: "`gameplay-checks.core.permissions`, the sixth rebound ac-08 caller, was not run (disk); its binding is checked only by `ac08-bindings --check`, and it runs in Run 13." At :1924, state the criterion as "… reach `RegisterValidator` or `RuleMatrix`, plus the five rebound ac-08 callers in the group".
+
+## Info
+
+### repair40R-IN-01: The caller-impact argument names three `Read` call sites that do not call `Read` (P3)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1904`: "every other `Read` call site (among them `ExemptionValidator`, `DocumentationProjects`, `SourceFileFormat` and the register, threshold, pin and runner tests) names another file".
+
+**Issue.**
+- `DocumentationProjects.cs:16`, `PinEdgeTests.cs:37` and `RunnerContractTests.cs:658`/`:676` call `RegisterValidator.Parse(File.ReadAllBytes(...))`. They bypass `Read`, and with it every size limit.
+- The actual `Read` callers outside the register, threshold and rule-binding tests are:
+  - `DocumentationTests:300`;
+  - `EngineGeneratedTests:413`, `:414` and `:1145`;
+  - `ExemptionTests`;
+  - `ExemptionValidator`;
+  - `GeneratedSurfaceScanner:51`;
+  - `RuleMatrix:57`;
+  - `SourceFileFormat:52`;
+  - `TestMethodNameTests:69`;
+  - `RegisterValidator:216` itself.
+- The conclusion still holds, because only `RuleMatrix` reads the registry through `Read`. But the list is not the one the reviewer can check.
+- Relatedly, rule-matrix.md:9 opens "Register validation reads every JSON file with a 4 000 000-byte limit". That is true only of files read through `Read`.
+
+**Fix.** Replace the parenthesis with the actual `Read` callers, or with "every other `Read` caller passes a literal path other than the registry". At rule-matrix.md:9, say "`RegisterValidator.Read` reads each JSON file with …".
+
+### repair40R-IN-02: D-44 calls the fix "reviewed" before its review, and "passed the general limit" reads as a pass (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-CONTEXT.md:126`: "The fix is a reviewed verification-code change in repair round 28" and "The spans registry passed the general limit at 4 100 222 bytes".
+- `docs/code/rule-matrix.md:9`: "it passed the general limit at 4 100 222 bytes" and "a backlog item stores hashes or compressed text instead of the full snapshots".
+
+**Issue.**
+- D-44 was committed in f835243, before this review. The evidence record (:7) and the SUMMARY (:872) correctly say the fix "awaits the repair-40 review". D-44 is the durable decision record, and it states the review as already done.
+- "Passed the limit" means "went over" here. In verification records, though, "passed" means a success, and F61 is the opposite.
+- In rule-matrix.md, which is permanent project documentation, "a backlog item stores …" states in the present tense something that is not implemented.
+
+**Fix.**
+- D-44: "The fix is a verification-code change in repair round 28, with Tier 1 tests, reviewed in repair-40."
+- "Passed" → "exceeded" in both files.
+- rule-matrix.md: "backlog item 999.4 would store hashes or compressed text instead".
+
+### repair40R-IN-03: Backlog 999.4 leaves out the round-28 code it makes obsolete, and its scope misdescribes the snapshots (P3)
+
+**File:**
+- `.planning/ROADMAP.md:758`.
+- `src/godot-game/tests/verification/RegisterSizeLimitTests.cs:21-23`.
+- `src/godot-game/tests/verification/RegisterValidator.cs:62-82`.
+- `docs/code/rule-matrix.md:9`.
+
+**Issue.**
+1. **999.4 will break a test it does not name.**
+   - `Read_SpansRegistryAtCurrentSize_Parses` asserts a property of today's data: the file is larger than `SizeLimit`, and `currentProducerReplay.sourceSnapshots` exists.
+   - 999.4's goal is to make the first false and probably to change the second. The test will then fail on its precondition.
+   - The scope names `current-replay.cjs --check` and `EngineGeneratedTests` as consumers that must keep working. It does not name `RegisterSizeLimitTests`, `RequireSize`/`SpansSizeLimit` or the rule-matrix.md paragraph, all of which should be removed or revisited there.
+2. **"This item removes the growth" holds only for hashes.** The scope also allows compressed text, which still grows with every changed source, only more slowly. The doc comment at `RegisterValidator.cs:69-70` repeats the claim.
+3. **The snapshots are not "the full text".** They are stored as `contentBase64` (keys `path`, `sha256`, `contentBase64`). The 2 067 986 snapshot bytes therefore include about 33 % base64 overhead. Storing UTF-8 text instead, the cheapest change and one that keeps the sources reviewable in a diff, would recover about 0.5 MB. D-44, the doc comment and rule-matrix.md say "full text" too.
+
+**Fix.**
+- Add to 999.4's scope: "remove `RegisterValidator.RequireSize`/`SpansSizeLimit`, the `RegisterSizeLimitTests` spans cases and the rule-matrix.md paragraph, or rebase them on the new size", and "the snapshots are base64 today".
+- Say "slows or removes the growth" for compressed text.
+
+### repair40R-IN-04: The 8 000 000 rationale cites an unrelated XML limit, and does not mention the other cap on the same file (P3)
+
+**File:**
+- `src/godot-game/tests/verification/RegisterValidator.cs:68-69`: "The limit matches the eight-million-character XML limit of `GeneratedSurfaceScanner`".
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:1904`, and the SUMMARY :881.
+
+**Issue.**
+- `GeneratedSurfaceScanner.ValidateEffectiveTarget:77` sets `MaxCharactersInDocument = 8_000_000` for MSBuild target XML. That is a different document, in a different unit (characters), so the equal number gives no reason for this limit. The real reason is the headroom.
+- Meanwhile another reader of the same registry has its own cap, and nothing records it: `asset-pipeline/evidence.cjs:828` → `document()` → `read(..., 8 * 1024 * 1024)`, where `safeFile` requires `stat.size <= 8 388 608` (`EVIDENCE_FILE`).
+- Today `RegisterValidator`'s 8 000 000 is the lower limit, so it trips first with the documented code.
+- If anyone raises `SpansSizeLimit` past 8 MiB in the meantime, the asset-pipeline evidence check fails next, with an unrelated diagnostic.
+
+**Fix.** Replace the "matches" sentence with the actual reason, for example "chosen for headroom (about ten round-23-sized rebinds), and below the 8 MiB cap of `asset-pipeline/evidence.cjs` `document()`, which also reads this file". Make the same correction in the evidence record.
+
+## Notes that are not findings
+
+- A future caller that builds the path with `Path.Combine("docs", "code", …)` would match the key on Linux and be refused on Windows. The failure is loud and deterministic on the development OS, and the record documents the exact-spelling rule. `JSON_SIZE_LIMIT` carries no path, which made F61 slower to attribute. That is pre-existing.
+- `RequireSize` checks the length from `FileInfo`, and `ReadAllBytes` then reads whatever is on disk (time of check against time of use). This is pre-existing and irrelevant for tracked repository files.
+- `5c6461f4` (the direct `--group register`) has `status: fail` because `ac-06.complete` is blocked as `IMPLEMENTATION_PENDING`. The record says so, and the credited register evidence is `4ab64086` (pass).
+- STATE.md's backlog table lists only 999.1. 999.2 and 999.3 were not added either, and STATE.md is outside this range, so I leave it.
+- The phase-specific link from `docs/code/rule-matrix.md` into `.planning/phases/07-…/07-CONTEXT.md` will dangle if the phase folder is archived. `review.md` already links into `.planning/phases/01-…`, so this follows existing practice.
+
+## Checks actually run (at f835243, clean tree)
+
+- `git status --short`: empty, before and after.
+- `node src/godot-game/tools/verification/current-replay.cjs --check`: `PASS current-replay 57 historical, 30 changed, 41 added; sourceInputsSha256 6216b65b057a34e7…`.
+- `node src/godot-game/tools/verification/ac08-bindings.cjs --check`: `PASS ac08-bindings f835243fe063 rows=714 checked=396 sourceStages=25 callers=6 repositorySha256=a4fde74033cc1df4…`.
+- `node src/godot-game/tools/verification/ac08-bindings.cjs --check --rev b0633dc`: `FAIL … 10 difference(s)`. The list equals the record's.
+- `node src/godot-game/tools/verification/asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- `sha256sum` of `RegisterSizeLimitTests.cs` and `RegisterValidator.cs` against the rebound rows. `git cat-file -s` of the spans registry at 208d353, eb6a6a5 and f835243. Snapshot count and key shape at 208d353 and HEAD (the scratchpad copy was deleted afterwards).
+- The existing test build (`bin/Debug/net10.0`, built 00:21, after the 23:43 sources; it contains `RegisterSizeLimitTests`), with `PHASE1_ROOT` set to the worktree:
+  - `--filter-class …RegisterSizeLimitTests` twice: 3/3 each time;
+  - `--filter-class …RuleBindingTests`: 10/10;
+  - `register-size-*` in `%TEMP%`: 0 before and 0 after.
+- A read of `summary.json` for the cited verification reports `b8bc5d11`, `4ab64086`, `c2eaf084`, `c5a59c89`, `360b1cc1`, `166de0ab`, `f1bef1bf` and `5c6461f4`, and of `c0e97365`'s `basic.pure` test list.
+- No build was made, no `check.cjs` was invoked, and no `.local/temp/build-*` entry was created.
+
+## Evidence limits
+
+- I made no strict build, no `check.cjs` run, no `node --test` run, and no rendered, headless, LAN or census run. The figures for strict build, 820/820, register 46/46, docs, pins, runner, engine, the 113 rules cases, 518/518 and 195/195 are the executor's. I confirmed only that their reports exist with those counts.
+- I did not rebuild 7ebcfa5 to rerun the counterfactual. That `Read_SpansRegistryAtCurrentSize_Parses` fails without the fix is checked by reasoning from the old `Read`.
+- The 344 rules cases that were not run, and `gameplay-checks.core.permissions` (WR-01), have no evidence at this revision. The fresh full selected-set run (Run 13) owns them.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-06T01:03:02Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: deep_
+
+### Repair round 40 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 1, info 4, total 5, necessity 0, matching its `repair40R-WR-01` and `repair40R-IN-01` to `repair40R-IN-04` headings. The body above is verbatim.
+- Reviewed revision f835243fe063bf3e49ec9608f9a4f28c35f98f27, base 7ebcfa59689f53c78eff3144f257b3c783f70e07, 10 files.
+- No earlier finding was under adjudication: repair-39 had closed the previous cycle clean.
+- The reviewer's five notes are not findings and need no change: the `Path.Combine` spelling fails loudly on the development OS, the time-of-check note and the `5c6461f4` status are pre-existing or already recorded, STATE.md's backlog table is outside the range, and the link into the phase folder follows existing practice.
+- All five findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 29, in the records and by one caller run; no C# or test code changed. repair40R-IN-04's fix also asked for the `SpansSizeLimit` doc comment (`RegisterValidator.cs:68-69`) to give the real reason; round 29 left that comment, because a comment edit is an ac-08 rebind with fresh caller runs, and named it in backlog 999.4. A fresh round (repair-41) adjudicated them and accepted leaving the comment; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair40R-WR-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md | 99eee1c | `check.cjs --case gameplay-checks.core.permissions` at f835243, clean tree, PASS 1/1 (`3afc5148-e85a-4ae9-9dd6-cb9101974cc7`, stage `EXACT_PRODUCTION_EVENT_GUARD` from 72 executed stages). The round-28 commit table and "Not run" paragraph name the case; the rules criterion names `ac-08.complete`, the five rebound callers and `rules.godot-callsite-boundary`; the SUMMARY's "callers 6" says which callers ran where | repair-41 |
+| repair40R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, docs/code/rule-matrix.md | 99eee1c | none (records only). The caller-impact sentence lists only the true `RegisterValidator.Read` call sites, and says that `DocumentationProjects`, `PinEdgeTests` and `RunnerContractTests` call `Parse(File.ReadAllBytes(...))`, which has no size limit; rule-matrix.md says "`RegisterValidator.Read` reads each JSON file" | repair-41 |
+| repair40R-IN-02 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, docs/code/rule-matrix.md | 99eee1c, bb626d4 | none (records only). D-44 keeps its text; a dated note under it says "reviewed" was premature and "passed" means "exceeded"; rule-matrix.md says "exceeded" and "backlog item 999.4 would store". Repair-41 found the note's outcome sentence too broad (repair41R-IN-01), corrected in bb626d4 | repair-41 |
+| repair40R-IN-03 | P3 | Fixed | .planning/ROADMAP.md, docs/code/rule-matrix.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md | 99eee1c | none (records only). Backlog 999.4 names `RequireSize`, `SpansRegistry`, `SpansSizeLimit` and its doc comment, the `RegisterSizeLimitTests` spans cases and the rule-matrix.md paragraph; it says hashes remove the growth while compressed text only slows it, and that the snapshots are `contentBase64` (about 33 % overhead, about 0.5 MB recoverable as UTF-8 text) | repair-41 |
+| repair40R-IN-04 | P3 | Fixed in the records; doc comment left for backlog 999.4 | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md, docs/code/rule-matrix.md | 99eee1c, bb626d4 | none (records only). The 8 000 000-byte reason is the headroom (3 899 778 bytes, about ten round-23-sized rebinds) and stays below the 8 MiB cap of `asset-pipeline/evidence.cjs` `document()`; the `GeneratedSurfaceScanner` figure is recorded as a coincidence. The `SpansSizeLimit` doc comment (`RegisterValidator.cs:65-70`) still gives the old reason; repair-41 accepted leaving it and found the summary sentences overstated the repair (repair41R-IN-01), corrected in bb626d4 | repair-41 |
+
+### Repair round 41 request
+
+- Previous revision: f835243fe063bf3e49ec9608f9a4f28c35f98f27 (repair-40). Scope: 5 paths, one lane R (docs/code/rule-matrix.md, .planning/ROADMAP.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md), with repair-40 R.md, the `core.permissions` report and `asset-pipeline/evidence.cjs` as required reading.
+- Records and caller run: 99eee1c (repair round 29). No C# or test code changed, so no rebind.
+- Checks (07-RENDERED-EVIDENCE "Repair round 29"): the three `--check` modes PASS with unchanged values; `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0; `gameplay-checks.core.permissions` PASS (`3afc5148-…`). No build and no game window.
+- Findings under adjudication (lane R): repair40R-WR-01, repair40R-IN-01, repair40R-IN-02, repair40R-IN-03, repair40R-IN-04 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-41/request.json (ignored), revision 99eee1c77467645fc278265cd4929b962608ce0b, depth standard.
+
+## 07-31 repair round 41 review
+
+**Status: reviewed (2026-12-06), `issues_found`; the finding is fixed and was accepted in repair-42 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-40 fixes as `git diff f835243 99eee1c` over 5 paths at standard depth. It resolved all five, accepted leaving the `SpansSizeLimit` doc comment for backlog 999.4, and raised one info item (repair41R-IN-01, P3), disposed below.
+
+### Repair round 41, lane R (5 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-41/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-41
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-06T01:31:21Z
+depth: standard
+revision: 99eee1c77467645fc278265cd4929b962608ce0b
+base_revision: f835243fe063bf3e49ec9608f9a4f28c35f98f27
+files_reviewed: 5
+files_reviewed_list:
+  - docs/code/rule-matrix.md
+  - .planning/ROADMAP.md
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 41, lane R: review of repair round 29 (repair-40 findings)
+
+**Scope.** This review covers `git diff f835243 99eee1c`, the single commit 99eee1c. It changes only the five lane-R records. I checked each claimed fix against the code, the cited reports and the repair-40 findings. I traced:
+- the `core.permissions` run report (`3afc5148-…`) and the gameplay-checks report it links to;
+- every `RegisterValidator.Read` and `RegisterValidator.Parse` call site under `src/godot-game`;
+- `RegisterValidator.Read`/`Parse`/`RequireSize` and the `SpansSizeLimit` doc comment;
+- `RegisterSizeLimitTests`;
+- `asset-pipeline/evidence.cjs` `document()`/`read()`/`safeFile()`;
+- the source-set rules of `ac08-bindings.cjs`;
+- the snapshot sizes in `docs/code/engine-generated-spans.json`.
+
+No game window was opened, nothing was built, no test or check was run, and no tracked file was edited. The tree was clean at 99eee1c at the start and at the end.
+
+Necessity is not assessed: the change is records only, so no code guard is in scope.
+
+## What holds
+
+- **repair40R-WR-01 is fixed, and the run record is accurate.**
+  - `3afc5148-e85a-4ae9-9dd6-cb9101974cc7/summary.json` has these fields:
+    - revision `f835243fe063…`, `clean: true` and `sourceChanged: false`;
+    - command `check.cjs --case gameplay-checks.core.permissions`;
+    - `status: pass`, no failures and `durationMilliseconds` 1 148 899. The SUMMARY's "1 149 s" is that figure rounded.
+  - Its only member is `core.permissions`, with these fields:
+    - diagnostic `EXACT_PRODUCTION_EVENT_GUARD`;
+    - location "Aggregated complete original predicate conjunction from 72 executed stages";
+    - 72 stages, all `pass`;
+    - `legacyReport` `.local/runs/gameplay-checks/win32-x64/be8247b6-…/summary.json`, which exists.
+  - "as repair rounds 5 and 23 did" is right. Round 5 and its follow-ups ran `--case gameplay-checks.core.permissions` (`328e773c`, `7984919f`, `a26e11dc`), and so did round 23 (`324949d4`).
+  - "the result holds for the repaired revision" holds.
+    - 99eee1c changes only `.planning/` files and `docs/code/rule-matrix.md`.
+    - `ac08-bindings.cjs` excludes `.planning/`. It classifies `.md` files as `outside-validator`, with a `null` hash, so a record edit cannot change any binding.
+    - The 72 stages are engine-generated origin/boundary stages and Godot call stages. None of them reads `rule-matrix.md`.
+  - The round-28 "Not run" paragraph, its commit table and the SUMMARY's caller row now say which callers ran where. The rules criterion now names `ac-08.complete`, the rebound callers and `rules.godot-callsite-boundary`, as repair-40 asked.
+- **repair40R-IN-01 is fixed.** The 13 files in the corrected list are exactly the files that call `RegisterValidator.Read` (grep over `src/godot-game`):
+  - `DocumentationTests`, `EngineGeneratedTests`, `ExemptionTests`, `ExemptionValidator`, `GeneratedSurfaceScanner`, `RegisterTests`, `RegisterValidator`:216, `RuleBindingTests`, `SourceFileFormat`, `TestMethodNameTests` and `ThresholdTests`;
+  - plus `RuleMatrix`:57 and `RegisterSizeLimitTests`:22/:47.
+
+  The other claims also hold:
+  - `AddRecords` has three literal callers (`ExemptionValidator.cs:252`, `:255` and `:257`).
+  - `DocumentationProjects`:16, `PinEdgeTests`:37 and `RunnerContractTests`:658/:676 call `Parse(File.ReadAllBytes(...))`.
+  - `Parse` (`RegisterValidator.cs:30-37`) has no size check, so rule-matrix.md's new clause is true.
+- **repair40R-IN-02 is fixed, and D-44's text is unchanged.** In the diff, the D-44 bullet is an unchanged context line, and the only change in 07-CONTEXT.md is the added, dated note. The note is correct on each point:
+  - D-44 was recorded before any review.
+  - "passed" means "exceeded".
+  - The snapshots are base64 under `contentBase64`, beside `path` and `sha256`.
+  - Hashes would remove the growth, while compressed text would only slow it.
+
+  In rule-matrix.md, "exceeded" and "backlog item 999.4 would store" are in place.
+- **repair40R-IN-03 is fixed, and the figures are right.** I measured the registry at HEAD:
+  - The file is 4 100 222 bytes and holds 71 snapshots with the keys `path`, `sha256` and `contentBase64`.
+  - The compact snapshot array is 2 067 986 bytes.
+  - The base64 content is 2 056 872 bytes and decodes to 1 542 582 bytes, a ratio of 1.3334. "About 33 %" is correct.
+  - Stored as JSON-escaped UTF-8 text, the content would be 1 597 570 bytes, a saving of 459 302 bytes. "About 0.5 MB" is a fair rounding.
+  - `Read_SpansRegistryAtCurrentSize_Parses` (`RegisterSizeLimitTests.cs:21`, `:23`) requires the file to be over `SizeLimit` and to hold `sourceSnapshots`, as 999.4 now says.
+  - 999.4 names `RequireSize`, `SpansRegistry`, `SpansSizeLimit` and its doc comment, the spans cases and the rule-matrix.md paragraph.
+- **repair40R-IN-04 is fixed in the records.**
+  - `evidence.cjs:828` reads the spans registry through `document()`. `document()` (:85-86) uses `read(..., 8 * 1024 * 1024)`, and `safeFile`:62 refuses sizes over that limit with `EVIDENCE_FILE`. 8 000 000 is therefore below 8 388 608.
+  - The headroom figures check out: 8 000 000 − 4 100 222 = 3 899 778, and 3 899 778 / 360 363 = 10.8 rebinds.
+  - The records now call the `GeneratedSurfaceScanner` figure a coincidence, a count of characters in MSBuild target XML.
+- **Leaving the stale doc comment is acceptable and is disclosed.**
+  - `RegisterValidator.cs:65-70` still says "full text", "matches the eight-million-character XML limit" and "removes the growth". The "Left in code" paragraph (evidence record) and bullet (SUMMARY) quote exactly these three phrases.
+  - They also state the real cost of a fix. `.cs` files are `source` rows with a bound hash in `ac08-bindings.cjs`, so a comment edit needs an ac-08 rebind and fresh caller runs.
+  - Backlog 999.4 names the comment.
+  - The comment is not wrong about behaviour: the limit, the key and the headroom figure are right. It also already gives the true reason, "about 3.9 MB of headroom".
+  - The round-28 Fix paragraph of the evidence record also says that the comment still cites the XML limit.
+  - Only some summary sentences overstate the repair; see IN-01.
+- **The window-free binding checks support "no rebind needed".** `ac08-bindings --check` reads committed blobs at `HEAD`, so before the commit it checked f835243, not the edited tree. That is sufficient, because none of the round-29 edits is a bound input (see WR-01 above).
+
+## Info
+
+### repair41R-IN-01: Summary sentences say the repair-40 findings were all in the records and are all repaired, but repair40R-IN-04 targeted the `SpansSizeLimit` doc comment, which is left unchanged (P3)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md:7`: "found the fix correct and one warning and four info items in the records; repair round 29 repairs them".
+- `.planning/phases/07-camp-economy-and-development/07-CONTEXT.md:127` (the D-44 note): "raised one warning and four info items in the records".
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:881`: the round-28 Fix bullet, "The doc comments and `docs/code/rule-matrix.md` record the limit and why it exists". The same bullet now calls the `GeneratedSurfaceScanner` equality "a coincidence (corrected in repair round 29)".
+- The same "in the records" wording is in the openings of the round-29 section (`07-RENDERED-EVIDENCE.md:1938`) and of the SUMMARY's round-29 section (`07-31-SUMMARY.md:890`).
+
+**Issue.**
+- repair40R-IN-04's first file is `RegisterValidator.cs:68-69`, and its fix is "Replace the 'matches' sentence with the actual reason". repair40R-IN-03 also names `RegisterValidator.cs:62-82`. Two of the five findings therefore are not purely about the records.
+- The round fixed the records half and deliberately left the comment. That is acceptable (see "What holds"), and the "Left in code" paragraph and bullet disclose it accurately.
+- The top-level status paragraph and the D-44 note do not mention the comment. They describe all five findings as in the records and as repaired.
+- The SUMMARY's round-28 Fix bullet still credits the doc comments with recording "why it exists", next to a sentence that calls the comment's stated reason a coincidence.
+- A reader of the status paragraph or of D-44 alone would conclude that nothing from repair-40 remains open in code. Yet `SpansSizeLimit` still gives the coincidental XML limit as a reason and still says the snapshots keep "the full text".
+- The impact is low. The comment does not change behaviour, and the detailed sections are correct.
+
+**Fix.** Change the summary-level wording only, with no code change:
+- At `07-RENDERED-EVIDENCE.md:7`: "…four info items, in the records and the `SpansSizeLimit` doc comment; repair round 29 repairs the records and leaves the comment to backlog 999.4, …".
+- In the D-44 note and the two round-29 openings, drop "in the records" or add "(two of them also in the `SpansSizeLimit` doc comment, left for 999.4)".
+- In the SUMMARY round-28 Fix bullet, end with "the `SpansSizeLimit` doc comment still gives the old reason (see repair round 29)", as the evidence record's round-28 paragraph already does.
+
+## Notes that are not findings
+
+- rule-matrix.md:9, "headroom for about ten more rebinds of that size": the paragraph never states the size of the round-23 rebind (+360 363 bytes), so "that size" has to be read as "that rebind's". The meaning is recoverable from the context, and the evidence record gives the figure.
+- rule-matrix.md says the snapshots hold "every changed producer source". 999.4 says "changed or added" (30 changed and 41 added). This wording predates the round, and the round did not introduce it.
+- The runner places `core.permissions` in run group `gameplay-checks.headless`. The round-29 statement "no … headless … run" uses "headless" for the headless game sessions, as round 23 did. The case launched no game (`launchCount: 0`, `needsGameWindow: false`).
+- The ROADMAP and the D-44 note cite `.local/temp/phase07-review/repair-40/R.md`. That follows existing practice (D-43 cites repair-35), and the IDs stay resolvable once the review is merged into 07-REVIEW.md.
+- 07-REVIEW.md is not updated in this range. Previous rounds merged it after the review, so I leave it.
+
+## Checks actually run (at 99eee1c, clean tree)
+
+- `git status --short`: empty, before and after. `git rev-parse HEAD`: 99eee1c.
+- `git diff --stat` and the full `git diff f835243..99eee1c`.
+- A read of `3afc5148-…/summary.json`, with a node one-liner that counts the stages, their statuses and the top-level fields. I also listed the linked gameplay-checks report folder.
+- A grep for `RegisterValidator.Read(`, `RegisterValidator.Parse(` and `AddRecords(` under `src/godot-game`.
+- A read of `RegisterValidator.cs:18-82`, `RuleMatrix.cs`, `RegisterSizeLimitTests.cs`, `DocumentationValidator.cs` and the source-set part of `ac08-bindings.cjs`.
+- A grep of `evidence.cjs` for `document`, `read`, `safeFile` and the spans read.
+- A node one-liner, in memory with no file written, that measures the snapshot count and keys and the sizes of the snapshot array, of the base64 content, of the decoded content and of the JSON-escaped text.
+- A grep of 07-RENDERED-EVIDENCE.md for the earlier `core.permissions` runs.
+
+## Evidence limits
+
+- I ran no build, no test, no `check.cjs` and no binding `--check`. The round-29 figures for `current-replay`, `ac08-bindings`, `asset-bindings`, `edge-check.cjs 7` and `check.cjs --list` are the executor's. I confirmed only from the code that the record edits cannot change a binding.
+- I cannot verify the disk figures (19.9 GiB, 23 GiB, 54 fixtures).
+- The 344 rules cases that were not run, and every game-window, headless, LAN and census case, have no evidence at this revision. They belong to Run 13.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-06T01:31:21Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: standard_
+
+### Repair round 41 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, necessity 0, matching its `repair41R-IN-01` heading. The body above is verbatim.
+- Reviewed revision 99eee1c77467645fc278265cd4929b962608ce0b, base f835243fe063bf3e49ec9608f9a4f28c35f98f27, 5 files.
+- Adjudication copied into the repair round 40 table: repair40R-WR-01 and repair40R-IN-01 to IN-04 read "Accepted in round" repair-41.
+- The reviewer's five notes are not findings and need no change, per the reviewer.
+- The finding is fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in repair round 30, records only. A fresh round (repair-42) adjudicated it; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair41R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md | bb626d4 | none (records only). The evidence status paragraph and round-29 opening, the D-44 note (corrected in place and marked; D-44's text unchanged), and the SUMMARY's round-29 opening, IN-04 bullet and round-28 Fix bullet now say that four repair-40 findings were fixed in full and IN-04 in the records only, with the `SpansSizeLimit` doc comment left for backlog 999.4 | repair-42 |
+
+### Repair round 42 request
+
+- Previous revision: 99eee1c77467645fc278265cd4929b962608ce0b (repair-41). Scope: 3 paths, one lane R (.planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md), with repair-40 and repair-41 R.md as required reading.
+- Records: bb626d4 (repair round 30). No C# or test code changed, so no rebind.
+- Checks (07-RENDERED-EVIDENCE "Repair round 30"): the three `--check` modes PASS with unchanged values; `edge-check.cjs 7` exit 0, expected 168. No test, no build and no game window.
+- Findings under adjudication (lane R): repair41R-IN-01 (from the required reading; the request file's `adjudicate` list is empty).
+- Request file: .local/temp/phase07-review/repair-42/request.json (ignored), revision bb626d4b7e2b10f6610102b149cc06a8e7cfb080, depth standard.
+
+## 07-31 repair round 42 review
+
+**Status: reviewed (2026-12-06), `clean`.** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-41 fix as `git diff 99eee1c bb626d4` over 3 paths at standard depth. It resolved repair41R-IN-01 and raised no finding.
+
+### Repair round 42, lane R (3 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-42/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-42
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-06T01:36:20Z
+depth: standard
+revision: bb626d4b7e2b10f6610102b149cc06a8e7cfb080
+base_revision: 99eee1c77467645fc278265cd4929b962608ce0b
+files_reviewed: 3
+files_reviewed_list:
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+findings:
+  critical: 0
+  warning: 0
+  info: 0
+  total: 0
+  necessity: 0
+status: clean
+```
+
+# Phase 7 repair round 42, lane R: review of repair round 30 (repair41R-IN-01)
+
+**Scope.** This review covers `git diff 99eee1c bb626d4`, the single commit bb626d4. It changes only the three lane-R records. I checked each changed sentence against these sources:
+- the repair-40 findings (`.local/temp/phase07-review/repair-40/R.md`, IN-03 and IN-04);
+- the repair-41 finding (`.local/temp/phase07-review/repair-41/R.md`, IN-01);
+- the current `SpansSizeLimit` doc comment (`RegisterValidator.cs:65-70`);
+- `docs/code/rule-matrix.md:9`;
+- backlog 999.4 in ROADMAP.md.
+
+I also searched the records for any remaining sentence that says the comment was fixed.
+
+No game window was opened, nothing was built, no test or check was run, and no tracked file was edited. The tree was clean at bb626d4 at the start and at the end.
+
+Necessity is not assessed: the change is records only, so no code guard is in scope.
+
+## What holds
+
+- **The diff is exactly what round 30 says it changed.** It has 26 insertions and 6 deletions in three files, and every hunk is one of the listed corrections or the new round-30 section:
+  - 07-RENDERED-EVIDENCE.md: the status paragraph (:7), the round-29 opening (:1938) and the new "Repair round 30" section.
+  - 07-CONTEXT.md: the D-44 note (:127).
+  - 07-31-SUMMARY.md: the round-28 Fix bullet (:881), the round-29 opening (:890), the round-29 IN-04 bullet (:896) and the new round-30 section.
+
+  The round-30 list of corrected places ("the status paragraph …, the opening of 'Repair round 29' …, the D-44 note …, and in 07-31-SUMMARY the opening and IN-04 bullet of its round-29 section and the round-28 Fix bullet") matches these hunks one for one. ROADMAP.md, rule-matrix.md and the round-29 "Left in code" paragraph and bullet are untouched, as stated.
+- **"Four fixed in full, IN-04 in the records only" is accurate.**
+  - repair40R-IN-04's fix asks for the "matches" sentence to be replaced, and its first file is `RegisterValidator.cs:68-69`. At bb626d4, lines 68-69 still say "The limit matches the eight-million-character XML limit of `GeneratedSurfaceScanner`". The records half is done (repair-41 confirmed it), so "in the records only" is correct.
+  - repair40R-IN-03 cites the comment under **File** and in its Issue items 2 and 3. Its **Fix**, however, asks only for changes to the 999.4 scope ("remove … `SpansSizeLimit` …", "the snapshots are base64 today", "slows or removes the growth"). Repair-41 confirmed that 999.4 now has all of them, so "fixed in full" holds for IN-03. Both the evidence record and the SUMMARY also say that IN-03 "also cites"/"cites too" the comment, so nothing is hidden.
+  - WR-01, IN-01 and IN-02 make no claim about the comment. Repair-41 found all three fixed.
+- **Each corrected sentence is accurate.**
+  - Evidence status paragraph (:7): "fixed four of them in full and repair40R-IN-04 in the records only … The `SpansSizeLimit` doc comment, which IN-04 targets and IN-03 also cites, is unchanged and left for backlog 999.4". This is true. "the summary sentences that called all five repaired" describes the old ":7" wording ("repair round 29 repairs them") correctly.
+  - Evidence round-29 opening (:1938): the same split, a pointer to "Left in code", and the mark "wording corrected in repair round 30, repair41R-IN-01".
+  - SUMMARY round-29 opening (:890) and IN-04 bullet (:896): the same split, and "in the records, the 8 000 000-byte reason is now the headroom". The bullet's claims all concern the records, which repair-41 verified.
+  - SUMMARY round-28 Fix bullet (:881): "`docs/code/rule-matrix.md` records the limit and why it exists" is true, because rule-matrix.md:9 gives the 8 000 000 limit, the headroom and the 8 MiB `evidence.cjs` cap. "The `SpansSizeLimit` doc comment records the limit but still gives the old reason, the `GeneratedSurfaceScanner` XML limit, and the 'full text' wording" also matches lines 65-70.
+  - The round-30 sections in both files say "found every repair-40 fix in place and raised one info item". That matches repair-41's frontmatter (`info: 1`, `total: 1`) and its "What holds" section, which accepted leaving the comment.
+  - `RegisterValidator.cs:68-69` (evidence round 30) and `:65-70` (both "Left in code" entries) are both correct at bb626d4. The first is the "matches" sentence and the second is the whole summary.
+- **No record still says that the comment was fixed.** I grepped the three records, ROADMAP.md, STATE.md, rule-matrix.md and 07-REVIEW.md for `repair-40`, `repair40R`, `SpansSizeLimit`, "doc comment", "in the records" and "round 29". Every remaining mention of the comment does one of three things:
+  - says it is unchanged or left for 999.4 (evidence :1938, :1946; SUMMARY :890, :897; D-44 note; status :7);
+  - says it still cites the old wording (evidence round-28 Fix :1904; SUMMARY :881);
+  - names it as code that 999.4 revisits (ROADMAP :758; SUMMARY :895).
+
+  The evidence round-29 IN-04 bullet (:1944) claims the new justification only for "Repair round 28", rule-matrix.md and 07-31-SUMMARY, which are all records. Round 30's statement "No other record says that the comment was fixed" therefore holds.
+- **D-44's own text is unchanged, and the note's in-place correction is marked.** In the diff, the D-44 bullet (:126) is a context line, and the only changed line in 07-CONTEXT.md is the note (:127). The note keeps its round-29 date and heading. Only the sentence about the outcome changed, from "four info items in the records (repair40R-IN-02)" to "four info items (repair40R-IN-02). Repair round 29 fixed four of them in full and repair40R-IN-04 in the records only; the `SpansSizeLimit` doc comment that IN-04 targets is unchanged and left for backlog 999.4 (corrected in repair round 30, repair41R-IN-01)". The rest of the note ("reviewed", "passed", base64, hashes against compressed text, evidence, "The decision itself stands") is byte-identical.
+
+## Notes that are not findings
+
+- The evidence round-28 Fix paragraph (:1904) still says that the doc comment and rule-matrix.md "record the limit, its reason and the 999.4 backlog item", and the next sentence says the comment still cites the old wording. Round 30 did not touch it. It is not misleading: the comment does state the headroom ("about 3.9 MB of headroom") and "the backlog item", and the disclaimer sits right after the sentence. Repair-41 had already accepted this paragraph.
+- The SUMMARY round-29 IN-04 bullet's new label "(records only)" carries no "corrected in repair round 30" mark of its own. The round-29 opening two lines above does carry the mark, and the round-30 bullet lists this edit, so the history is recoverable.
+- "no test run" (SUMMARY and evidence, round 30) sits beside the three binding `--check` modes and `edge-check.cjs 7`. These are window-free tool checks, which earlier rounds also listed separately from tests. The SUMMARY's check line omits `sourceStages=25`, which the evidence line has. Earlier rounds follow the same pattern.
+
+## Checks actually run (at bb626d4, clean tree)
+
+- `git status --short`: empty, before and after. `git rev-parse HEAD`: bb626d4.
+- `git diff --stat`, the full `git diff 99eee1c..bb626d4`, and `--word-diff=plain` of the same range.
+- A read of `RegisterValidator.cs:40-110`.
+- A read of repair-40 R.md, IN-03 and IN-04 (:161-193), and of the whole of repair-41 R.md.
+- A read of rule-matrix.md:9, of the evidence record at :1904 and :1942-1950, and a grep of ROADMAP.md:758.
+- Greps of the records listed above for the remaining mentions of the comment and of round 29.
+
+## Evidence limits
+
+- I ran no build, no test, no `check.cjs` and no binding `--check`. The round-30 figures for `current-replay`, `ac08-bindings`, `asset-bindings` and `edge-check.cjs 7` are the executor's. A records-only change cannot alter a binding (see repair-41).
+- The comment at `RegisterValidator.cs:65-70` is still stale. Backlog 999.4 owns it, so it is not a finding here.
+- The full `verification.rules` group and every game-window, headless, LAN and census case have no evidence at this revision. They belong to Run 13.
+- Human qualitative components stay Pending, and no merge is authorized.
+
+---
+
+_Reviewed: 2026-12-06T01:36:20Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: standard_
+
+### Repair round 42 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: clean`, findings critical 0, warning 0, info 0, total 0, necessity 0, and it has no `repair42R-` heading. The body above is verbatim.
+- Reviewed revision bb626d4b7e2b10f6610102b149cc06a8e7cfb080, base 99eee1c77467645fc278265cd4929b962608ce0b, 3 files, depth standard (records only).
+- Adjudication copied into the repair round 41 table: repair41R-IN-01 reads "Accepted in round" repair-42.
+- The merge commit moves the status lines of 07-RENDERED-EVIDENCE and 07-31-SUMMARY past the repair-42 review; records only, after the reviewed revision. 07-CONTEXT.md is unchanged.
+- No new disposition. Every repair-round finding (repair1R-IN-01 to repair41R-IN-01) now reads "Accepted in round"; the two backlog dispositions (repair21R-IN-01, repair22R-IN-01) stay accepted as latent backlog 999.3 items under D-41, and the `SpansSizeLimit` doc comment of repair40R-IN-04 stays with backlog 999.4 under D-44. So the 07-31 repair cycle of repair rounds 28 to 30 closed clean at the reviewed HEAD bb626d4. The full `verification.rules` group and every game-window, headless, LAN and census case have no evidence at this revision; they belong to the fresh full selected-set run (Run 13). F60 is not shown fixed (engine-defects.md).
+- Front matter (07-31 Task 2): `revision` 69f5fe9 → bb626d4 (`previous_revision` 54f1965 kept), `rounds` 44 → 47, `repair_rounds` 39 → 42, `repair_range` 58d9439..bb626d4, `repair_reviewed` 2026-12-06, `files_reviewed` 202 → 205 (3 code paths of the repair-40 lane added: docs/code/rule-matrix.md, src/godot-game/tests/verification/RegisterSizeLimitTests.cs and src/godot-game/tests/verification/RegisterValidator.cs; the two `required-cases.json` files were already listed), `findings_repair_rounds` P1 1, P2 11, P3 66, total 78, open 0 (repair-40: five P3; repair-41: one P3; repair-42: none). The code paths of the repair-40 to repair-42 lanes equal `git diff --name-only 69f5fe9..bb626d4` without `.planning/` (5 paths).

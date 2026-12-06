@@ -885,7 +885,7 @@ Creator decision D-44: F61 is fixed with a per-file limit (option B); option C, 
 - **Disk:** build fixtures deleted one at a time after each invocation, and Run 10's superseded build payload and an older `imported-game` deleted the same way; reports kept. D: 22.9 GiB and C: 10.4 GiB free at the end.
 - **Next:** the repair-40 review (`.local/temp/phase07-review/repair-40/request.json`), then the fresh full selected-set run (Run 13).
 
-## Phase-end Task 2 (2026-12-06): repair round 29 (repair-40 review), awaiting the repair-41 review
+## Phase-end Task 2 (2026-12-06): repair round 29 (repair-40 review), reviewed in repair-41
 
 The repair-40 review (`.local/temp/phase07-review/repair-40/R.md`, deep, at f835243) found the round-28 fix correct, and found one warning and four info items (P3 5). This round fixes four of them in full and repair40R-IN-04 in the records only: IN-04 also targets the `SpansSizeLimit` doc comment, which IN-03 cites too, and the comment is left for backlog 999.4 (wording corrected in repair round 30, repair41R-IN-01). This round changes records only (07-RENDERED-EVIDENCE.md, this file, a note under D-44 in 07-CONTEXT.md, backlog 999.4 in ROADMAP.md, `docs/code/rule-matrix.md`) and runs the one missing caller case. No C# or test code changed, so there is no rebind. No game window, rendered, headless, LAN or census run. Full record: 07-RENDERED-EVIDENCE.md "Repair round 29".
 
@@ -899,13 +899,19 @@ The repair-40 review (`.local/temp/phase07-review/repair-40/R.md`, deep, at f835
 - **Disk:** the permissions run's 54 build fixtures were deleted one at a time after it. D: reached 19.9 GiB at the end of the run, 0.1 GiB under the minimum, while the check lock blocked cleanup. D: 23 GiB and C: 10.4 GiB free at the end.
 - **Next:** the repair-41 review (`.local/temp/phase07-review/repair-41/request.json`), then the fresh full selected-set run (Run 13).
 
-## Phase-end Task 2 (2026-12-06): repair round 30 (repair-41 review), awaiting the repair-42 review
+## Phase-end Task 2 (2026-12-06): repair round 30 (repair-41 review), reviewed clean in repair-42
 
 The repair-41 review (`.local/temp/phase07-review/repair-41/R.md`, standard, at 99eee1c) found every repair-40 fix in place and raised one info item. Records only (07-RENDERED-EVIDENCE.md, this file, the D-44 note in 07-CONTEXT.md); no C# or test change, no rebind, no game window and no test run. Full record: 07-RENDERED-EVIDENCE.md "Repair round 30".
 
 - **repair41R-IN-01:** summary sentences said that all five repair-40 findings were in the records and repaired, but repair40R-IN-04 mainly targets the `SpansSizeLimit` doc comment, which round 29 left unchanged. They now say four were fixed in full and IN-04 in the records only, with the comment left for backlog 999.4: the evidence status paragraph and round-29 opening, the D-44 note (corrected in place and marked; D-44's text unchanged), and this file's round-29 opening and IN-04 bullet and round-28 Fix bullet. No other record claims the comment was fixed.
 - **Checks** (no game window): `current-replay`, `ac08-bindings` and `asset-bindings` `--check` PASS with unchanged values (`sourceInputsSha256 6216b65b057a…`; `rows=714 checked=396 callers=6 repositorySha256=a4fde74033cc…`; `modules=423 valid=180`); `edge-check.cjs 7` exit 0, expected 168, no `EDGE_`.
 - **Next:** the repair-42 review (`.local/temp/phase07-review/repair-42/request.json`), then the fresh full selected-set run (Run 13).
+
+## Phase-end Task 2 (2026-12-06): repair-40 to repair-42 merged, repair rounds 28 to 30 closed
+
+- **Review:** repair-42 (99eee1c..bb626d4, `clean`, standard depth) resolved repair41R-IN-01 with no finding.
+- **Merge:** the repair-40 to repair-42 reviews are merged verbatim into 07-REVIEW.md with their dispositions, together with the Run 11, Run 12 and repair round 28 record and the repair-40 to repair-42 requests. All 6 findings (P3 6) are fixed and were accepted by the next round; the `SpansSizeLimit` doc comment of repair40R-IN-04 stays with backlog 999.4. So the repair cycle of repair rounds 28 to 30 closed clean at the reviewed HEAD bb626d4; the ledger front matter binds `revision` bb626d4 (`rounds` 47, `repair_rounds` 42, `files_reviewed` 205 with the 3 new code paths of repair round 28, repair-round findings P1 1, P2 11, P3 66, total 78, open 0). `.local/temp/phase07-review.json` names the merge commit. Full record: 07-RENDERED-EVIDENCE.md "Repair-42 review and merge".
+- **Next:** the fresh full selected-set run (Run 13) at the merge commit, then `edge-check.cjs 7`.
 
 ## Self-Check: PASSED
 
