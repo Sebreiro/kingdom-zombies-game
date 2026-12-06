@@ -4,18 +4,18 @@ milestone: v0.1
 milestone_name: Complete playable LAN campaign
 current_phase: 07
 current_phase_name: Camp economy and development
-current_plan: 0
-status: ready_to_discuss
-stopped_at: Phase 6 complete and verified
-last_updated: "2026-11-30T17:16:30.955Z"
-last_activity: 2026-11-30
-last_activity_desc: Phase 6 verified (passed, 5/5 criteria, 29/29 requirements) and marked complete; next action is discussing Phase 7
-state_head: f1fc73fd24106fbd56dbc2d9cd10a9f9b4ce2802
+current_plan: 32 (07-01 to 07-30 and 07-32 complete; 07-31 next)
+status: executing
+stopped_at: Completed 07-30-PLAN.md
+last_updated: "2026-12-02T18:28:57.909Z"
+last_activity: 2026-12-02
+last_activity_desc: Executed 07-30 (binding chain rederivation)
+state_head: 577bdd98e30e951c3828073c4403204a7f646100
 progress:
   total_phases: 12
   completed_phases: 6
-  total_plans: 116
-  completed_plans: 90
+  total_plans: 124
+  completed_plans: 123
   percent: 50
 ---
 
@@ -33,15 +33,15 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 
 ## Current Position
 
-Phase: 07 (Camp economy and development) — NOT STARTED, DISCUSSION NEXT
-Current Plan: 0 (not planned)
-Total Plans in Phase: TBD
-Status: Phase 6 complete and verified; next action: discuss Phase 7
-Last activity: 2026-11-30 — Completed quick task 261130-nzg: cleaned the checkout, all worktrees, 17 merged/closed local branches, 87 stale user PATH entries and agent caches (D: +12.1 GiB, C: +5.3 GiB); added the during-task cleanup rule (docs/workflow/cleanup.md#during-a-task), workspace-cleanup --path and the dotnet first-run PATH guard.
+Phase: 07 (Camp economy and development) — EXECUTING
+Current Plan: 32 (07-01 to 07-30 and 07-32 complete; 07-31 next)
+Total Plans in Phase: 32
+Status: 07-30 complete (binding chain rederived once after the clean review: C1-C6 ab89ea4..577bdd9, CHAIN IN ORDER; current-replay, asset-bindings and ac08-bindings --check PASS on 577bdd9; ac-08 K=25; phase1-baseline-mtp rebound, R-67.positive passes; content.census PYTHON_PIN known environment failure handed to 07-31; only the 19 binding outputs changed after 54f1965). Before that, 07-29 complete on feature/07-camp-economy-and-development (whole-phase review: five fresh rounds, 49 findings plus 2 gate-raised rows all fixed or deduplicated and accepted, round 5 clean; 07-REVIEW.md status clean bound to reviewed source 54f1965; ledger rows K-27 (D-30) and K-28 (D-27) added at close; `--pr` 31ee64e3 passed 4/4 at 32f64db; edge census 168/168); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev; next action: 07-31
+Last activity: 2026-12-01 — 07-21 paid tree clearing: camp-clear {Site, Price} with ClearBlock (OutOfReach, OrderInProgress, NotEligible, PortalBlocks via Passable) then StaleQuote and Charge last; the territory tick accrues counted Clearing workers within the 6 u extent and clears once with OrderCompleted, opening the pair only through Access; ORDER_KIND and CLEARING_UNKNOWN; clearing rows carry Workers and Waiting; E087 single Contributors assertion updated; E103-E109 pass; `--pr` 1e022a51 passed 4/4 (660 tests). Earlier: 07-20 upgrades, flat-fee repair and rebuild: camp-upgrade, camp-repair and camp-rebuild {Site, Price} with current-state Block helpers and Charge last; AccrueRepair restores 10 health per counted Repairing worker-second up to Defense.Maximum and closes once; rebuild frames at the last completed tier; Destroyed rows report LastCompletedTier; E124-E138 and E167 pass; `--pr` 2467fd33 passed 4/4 (646 tests). Earlier: 07-18 People and Food sales tabs: engine-free FoundationCampQuote (UA-9 default, steps, Max, ASCII digits, live clamp, visible camp-sell terms) and FoundationCampRoster (D-09 header, six job groups, detail with live job reasons, recruit naming and 2 s highlight, camp-recruit and camp-role terms); one request in flight per window and one Submit path; campWindow records the whole Observation; E153 and E154 pass; `--pr` 811dd181 passed 4/4 (596 tests) and phase06.headless be0c0b02 passed 6/6. Earlier: 07-16 finite plants and gathering: authored camps grow the six DT-09 plants at the opening dawn (berry 8, fruit 6) and each dawn refills them to the limit once (PlantDay guard); gatherers walk to the nearest open permitted plant, spend 3 s of their own work per unit into real carried storage (Harvest rows hold progress) and deliver through Deposit; exterior work stops at nightfall and danger discards progress; PLANT_DAY/SET/STOCK/HARVEST restore rules (PlantDay 0 half of PLANT_SET handed to 07-26); E026-E032 pass; seven earlier Safety/Roles/Reserves methods isolated from real gathering under the standing authorization (8f9f4b7); `--pr` 9c876fdd passed 4/4 (549 tests) and phase06.headless 929f55e4 passed 6/6. Earlier: 07-15 NPC upkeep: hungry NPCs eat real food with the 6 s NPC cooldown on FoodAvailableAt; RunCombatRefill refills an empty arrow hand and falls back to melee or fists in a fight (stow or drop pile); calm NPCs at the stash top up 3 food and their role arrows; RunCampEquipment acquires missing essentials at once and upgrades every 20 s with container-preserving swaps; E068-E081 pass; the orchestrator-authorized test-only fix 535bb6f isolated five earlier Roles/Safety methods from upkeep (outline deviation 3); `--pr` 63d7b560 passed 4/4. Earlier: 07-14 roles: an accepted camp-role change marks the survivor (people JobChanges, PEOPLE_JOB_CHANGE) and Roles deposits its collected cargo and obsolete role gear at the stash before any new duty (cargo first, ascending ID, identities, conditions and nesting kept); missing data-derived essentials the stash cannot supply give WaitingForEquipment (TargetId null) and Roles yields to Equipment when it can; warriors guard the nearest completed living camp wall site or the refuge, re-target on destruction and close on local hostiles to weapon reach (archers stand); E061-E067 pass; `--pr` c6317484 passed 4/4 (496 tests). Earlier: 07-13 camp window: E at the main building opens FoundationCampWindow (the WorkspaceInput slot, single camp scope requester) on Stash with the stash preselected, in the delivered frame (24, 112, 1232, 528) with four measured tabs and Close camp in the Stash header row; engine-free FoundationCampInteraction holds all view state; shared FoundationCampLayout; HUD capture reason, main-building hint and campWindow frames; E156 and E168 pass; `--pr` 137a8e45 passed 4/4 (470 tests) and phase06.headless c9a5d26f passed 6/6 with the updated drivers. Earlier: 07-12 persistent daily wildlife: authored camps admit 2 rabbits and 1 deer per zone each dawn within the living cap of 24, each animal owning real IT-10 meat in a hidden AnimalBody location; friendly arrows hit animals (Kind.Wildlife), a dead animal's meat moves once to a lootable carcass pile, and animals flee camp characters within 8 u; E040-E046 pass; `--pr` 554284d0 passed 4/4 (458 tests) and phase06.headless afbebe41 passed 6/6. Earlier: 07-11 camp DEBUG fixtures: camp, camp-breach and camp-portal start the authored camp with stationary melee and ranged stand-ins at content-derived positions; fixture-structure-attack fires one production hostile arrow at a living defense; `--pr` 2971d9ea passed 4/4 (439 tests) and phase06.headless 921b7b7b passed 6/6. Earlier: 07-10 camp NPC movement and safety: portal barrier collision, DT-07 dispatcher, flee/defend/retreat with committed interruption events and the post-tick action phase; `--pr` feb39154 passed 4/4 (397 tests) and phase06.headless 29832d31 passed 6/6. Earlier: 07-05 camp wire contract: protocol 3, eight camp kinds and camp-view, Clock plus seven public camp collections, private reach-gated camp scope via RequestRunCamp; `--pr` 874cf11a passed 4/4 and phase06.headless bab7f277 passed 6/6. (07-01 Step 0 baseline `--pr` d9838c4d passed 4/4 with no failures.)
 
 Progress: [█████░░░░░] 50%
 
-Milestone progress: 6 of 12 phases, 90 of 116 planned plans complete with two Phase 4 plans waived, and 58 of 136 requirements complete.
+Milestone progress: 6 of 12 phases, 90 of 124 planned plans complete with two Phase 4 plans waived, and 58 of 136 requirements complete.
 
 ## Performance Metrics
 
@@ -107,12 +107,44 @@ Milestone progress: 6 of 12 phases, 90 of 116 planned plans complete with two Ph
 | Phase 06 P24 | 2688min | 2 tasks | 35 files |
 | Phase 06 P15 | 330min | 2 tasks | 5 files |
 | Phase 06 P26 | 808min | 4 tasks | 17 files |
+| Phase 07 P01 | 30min | 4 tasks | 15 files |
+| Phase 07 P02 | 25min | 4 tasks | 7 files |
+| Phase 07 P03 | 22min | 4 tasks | 14 files |
+| Phase 07 P04 | 25min | 3 tasks | 4 files |
+| Phase 07 P05 | 26min | 4 tasks | 16 files |
+| Phase 07 P06 | 17min | 3 tasks | 7 files |
+| Phase 07 P07 | 25min | 3 tasks | 9 files |
+| Phase 07 P08 | 75min | 4 tasks | 17 files |
+| Phase 07 P09 | 33min | 4 tasks | 13 files |
+| Phase 07 P10 | 35min | 4 tasks | 14 files |
+| Phase 07 P11 | 30min | 3 tasks | 3 files |
+| Phase 07 P12 | 31min | 3 tasks | 9 files |
+| Phase 07 P13 | 33min | 4 tasks | 18 files |
+| Phase 07 P14 | 50min | 4 tasks | 4 files |
+| Phase 07 P16 | 29min | 3 tasks | 7 files |
+| Phase 07 P17 | 31min | 4 tasks | 13 files |
+| Phase 07 P18 | 40min | 4 tasks | 11 files |
+| Phase 07 P19 | 3h | 4 tasks | 10 files |
+| Phase 07 P20 | 26min | 4 tasks | 7 files |
+| Phase 07 P21 | 22min | 3 tasks | 6 files |
+| Phase 07 P22 | 31min | 3 tasks | 3 files |
+| Phase 07 P23 | 40min | 4 tasks | 9 files |
+| Phase 07 P24 | 52 min | 4 tasks | 9 files |
+| Phase 07 P25 | 57min | 4 tasks | 16 files |
+| Phase 07 P26 | 25min | 4 tasks | 6 files |
+| Phase 07 P27 | 9h | 4 tasks | 14 files |
+| Phase 07 P28 | 38min | 4 tasks | 11 files |
+| Phase 07 P32 | 90 min | 4 tasks | 11 files |
+| Phase 7 P29 | multi-session (2026-12-02) | 4 tasks | 71 files |
+| Phase 07 P30 | 18 min | 3 tasks | 19 files |
 
 ## Accumulated Context
 
 ### Decisions
 
-- [Phase 07 planning, 2026-11-18]: Camp economy and development is planned in 24 plans / 49 tasks / 18 waves (0–17). Research, pattern mapping and the revised independent [plan check](phases/07-camp-economy-and-development/07-PLAN-CHECK.md) are complete with no remaining findings. The [coverage ledger](phases/07-camp-economy-and-development/07-COVERAGE.md) assigns all 22 global requirements, 25 local requirements, 48 acceptance criteria, 168 edges and 18 decisions. Implementation remains blocked on actual Phase 5/6 delivery and the 07-01 contract/evidence audit; validation flags remain draft/pending. Phase 04 stays the active implementation/continuation on its existing branch and draft PR. This future-phase planning record grants no feature/test acceptance or phase advancement.
+- [Phase 07 replan, 2026-12-01]: Phase 7 was fully replanned (D-19) after the three-auditor revision audit ([07-REVIEWS](phases/07-camp-economy-and-development/07-REVIEWS.md)) found the 2026-11-18 plans could not execute against the delivered tree. D-20: the 12 release-acceptance rows (A-06, A-10, A-11, A-12, A-13, A-15, A-18, A-19, A-20, A-21, A-25, A-29) go to Phase 10 with no Phase 7 credit. D-21: the UI contract 07-UI-SPEC is approved with UA-1 rejected (the HUD action row stays visible, so the camp window uses the delivered Phase 6 workspace frame) and UA-2–UA-13 accepted. D-22: survivors are named Survivor {ordinal} from the stable ID. D-23: all Phase 7 player-facing copy goes through the TXT-01 text catalog now, accepting the binding chain and reselected asset rows. D-24: the six UIH form/control handoff rows run in the kept inspection hub (phase07.inspection, replacing phase07.forms). The replan has 32 plans in 11 waves ([outline](phases/07-camp-economy-and-development/07-PLAN-OUTLINE.md); 07-26 split into 07-26 and 07-32 on 2026-12-01), uses the shared runner with 168 Tier-1 edge methods, rendered LAN with a host and one guest (four-player variants to Phase 11), and regenerated [07-VALIDATION](phases/07-camp-economy-and-development/07-VALIDATION.md); the 2026-11-18 coverage ledger and plan check are retired, and the 2026-11-18 records below are history. The new plan check is in progress; no implementation or acceptance is claimed.
+
+- [Phase 07 planning, 2026-11-18, superseded by the 2026-12-01 replan]: Camp economy and development is planned in 24 plans / 49 tasks / 18 waves (0–17). Research, pattern mapping and the revised independent plan check (since retired; findings in [07-REVIEWS](phases/07-camp-economy-and-development/07-REVIEWS.md)) were complete with no remaining findings. The coverage ledger (since retired; ownership now in [07-PLAN-OUTLINE](phases/07-camp-economy-and-development/07-PLAN-OUTLINE.md)) assigned all 22 global requirements, 25 local requirements, 48 acceptance criteria, 168 edges and 18 decisions. Implementation remains blocked on actual Phase 5/6 delivery and the 07-01 contract/evidence audit; validation flags remain draft/pending. Phase 04 stays the active implementation/continuation on its existing branch and draft PR. This future-phase planning record grants no feature/test acceptance or phase advancement.
 
 - [Phase 07 specification, 2026-11-18]: [07-SPEC.md](phases/07-camp-economy-and-development/07-SPEC.md) locks 25 local requirements for the same 22 Phase 7 project IDs, with 48 future acceptance checks, 168 explicit edge resolutions and ambiguity 0.026. Reviewed civilian danger remains at or within 12 u. Next preparatory step is discuss-phase 7; current Phase 04 implementation/continuation and all feature acceptance statuses remain unchanged.
 
@@ -229,6 +261,84 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 06]: 06-15 complete (2026-11-29): Run 3 `31e62718` on `aa5682b` passed 155 of 164 (the 9 others are the D-46 and deferred Phase 4 rows scoped out before the run); recorded as specifically blocked, not passed; no repair followed. D-49 rows (admission, two-player timing, eleven `.four-player` variants) were omitted as Phase 11-owned with no Phase 6 credit. Hosted Linux basic failed on `aa5682b` with an intermittent runner test; see [06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md)
 - [Phase 06]: 06-26 D-50 (creator, 2026-11-30): A-05, A-22, A-23 and A-27 are carried by Phase 10 release acceptance with no Phase 6 credit; the catalog owner stays 6 because `acceptanceRows` derives it
 - [Phase 06]: 06-26 complete (2026-11-30): the pager, spectator row, Close inventory and bag headers lay out from real control sizes; `settledView` rejects covered, escaping and unbuilt-appearance views; the review is clean after the re-review, with GR-01 (P3) carried forward as gate hardening; phase-end run `85473c2c` on `71fe736` passed 155 of 164 with the 9 expected failures; the creator accepted all 31 judgment items and keeps the inspection hub after release. See [06-26-SUMMARY](phases/06-survivors-inventory-and-combat/06-26-SUMMARY.md)
+- [Phase 07]: 07-01: run snapshot stays Version 1 with required Camp and CampReceipts members; Phase06_E122 still rejects Version 2
+- [Phase 07]: 07-01: camp commands commit only through FoundationSession.ApplyCampAction (per-binding receipt of generation, sequence, kind and status); feature plans edit only their section and action partial files
+- [Phase 07]: 07-01: camp activity cargo and reservations use long RunInventory item IDs
+- [Phase 07]: 07-02: every Phase 7 tunable is read from RunDefinitions.Camp (RunCampDefinitions); duplicates are equality-checked at load and never exposed; the opening record type is OpeningSettings
+- [Phase 07]: 07-02: camp documents are read after the delivered six (time, jobs, map-sites, structures, towers), so delivered diagnostics and the 600 s / 64 KiB limits are unchanged
+- [Phase 07]: 07-03: camp copy is served by FoundationCampCopy (Parse/Load/Text/Format/SurvivorName) over 165 TXT-01 camp.* rows; Argument exposes Whole/Real/Content because the factory names cannot be property names
+- [Phase 07]: 07-03: R-67.positive fails on the phase1-baseline-mtp proof-project hash after the FoundationCampCopy.cs link until 07-30 C2 rebinds it; --pr passes
+- [Phase 07]: 07-04: owner-7 handoff rows run in phase07.inspection without phaseEnd or a phase07 tag; later phases reselect them only via the inspection/asset-rendered tags, driver path or the phase06-inspection.cjs input (reversible)
+- [Phase 07]: 07-05: RunStash.StashQuantity had not landed, so CampView uses a private RunProjections.StashStock fallback with 07-06's direct-stash rule; 07-26/07-29 fold it into RunStash.StashQuantity
+- [Phase 07]: 07-05: Camp wire contract closed on protocol 3: Clock after CampRight, camp collections after the delivered five, private camp scope only via RequestRunCamp and ReadRunViews(includeCamp)
+- [Phase 07]: 07-06: stash stock = direct StashCell items only (container contents excluded); sales judged only on submitted food, quantity and unit price vs current reach, price and stock (D-14)
+- [Phase 07]: 07-06: RunCampPayment.Charge is the one payment entry; it spends only the lease payer's carried IT-01 in ID order via RunStash.TakeInIdOrder and never charges a rejected or candidate-less preparation
+- [Phase 07]: 07-07: The fireside counts unleased ordinary survivors with InitialRole; population counts every ordinary survivor including controlled ones; FiresideLimit comes from the lowest-ID Main structure CompletedTier or Opening.InitialMainTier
+- [Phase 07]: 07-07: Recruit check order OutOfReach, StaleQuote, PopulationLimit, FiresideFull, InsufficientMoney; camp-role rows use TargetId survivor/role with price 0 for the current role
+- [Phase 07]: 07-08: portal barriers are a survivor-only RunWorld.SurvivorBarriers collection derived from the territory's Portal.Active on every RunPublication and never persisted (not RunWorld.Blockers)
+- [Phase 07]: 07-08: one travel limit RunWorld.TravelLimitSubunits = 320000 (DT-09 edges) bounds locomotion, roster, snapshot, hostile placement and LAN evidence; session start rejects mismatched DT-09 edges with RUN_WORLD_EDGES
+- [Phase 07]: 07-09: the camp clock saturates (a phase ending at long.MaxValue never ends; it stops before day int.MaxValue+1) and replays at most 128 whole cycles per step, jumping older cycles without events or dawn effects
+- [Phase 07]: 07-09: a run's first Step processes day 1's opening dawn (six processed IDs, RefillPlants and IntroduceWildlife) without a Dawn event; Processed holds only the current day's dawn.{day}.{event} IDs
+- [Phase 07]: 07-10: camp NPC autonomy runs only on an authored territory (RunCampTerritory.Authored); plain and Phase 6 fixture sessions keep stationary NPCs
+- [Phase 07]: 07-10: a civilian interruption releases reservations and commits its one InterruptedDanger/InterruptedNightfall event only from a non-safety kind; Fleeing, Defending and Retreating transitions among themselves commit nothing
+- [Phase 07]: 07-10: survivor barriers stop living non-hostile survivors at the near face via one per-call bound in walk, sprint and air (height ignored, barriers span every jump height); RunProjectiles Trace call site handed to 07-17
+- [Phase 07]: 07-11: fixture-structure-attack is a camp-family capability; Phase 6 fixture modes return Unavailable and the trigger validates a living IT-07-holding hostile attacker and a living RunWorld.Defense target before the production attack fence, so a late retry is InvalidAction and damage never applies twice
+- [Phase 07]: 07-11: camp stand-ins sit at content-derived x (camp -40000 facing +1, camp-breach +6000 facing -1, camp-portal +40000 facing -1); camp-portal destroys left.portal.1 through 07-08 destroyedPortals; Tier-1 InlineData strings stay ASCII and at most 50 characters for basic.pure name matching
+- [Phase 07]: 07-12: only authored-map camps (non-empty territory portals) admit wildlife; plain sessions and DEBUG Phase 6 fixtures never mint meat or draw, narrowing 07-09's opening-dawn note
+- [Phase 07]: 07-12: same-Step order is contacts on Step-start animals, dawn admission against animals alive at the start of the camp tick, then the resources slot applies hits and flight; animal arrow box assumed 500 x 1000 subunits (character box)
+- [Phase 07]: 07-13: the camp window is the single camp scope requester for every living control epoch, so E routing, the UA-6 hint and access loss read one AtMainBuilding signal on host and guest
+- [Phase 07]: 07-13: FoundationCampInteraction.Observe only reports the Closing; FoundationCampWindow closes the Stash workspace through CloseCamp (delivered Close), the layer and the model
+- [Phase 07]: 07-14: a pending job change is the people-state marker JobChanges (ordinal survivor IDs), written only by the accepted ChangeRole commit and cleared only by Roles.Act; Survivor.Role stays the single role authority (B-10)
+- [Phase 07]: 07-14: a completed deposit turns the record Idle in the same Step, so Depositing is published only while a deposit cannot complete; Returning, Depositing, WaitingForEquipment and Idle carry TargetId null and Guarding carries a camp wall site ID or null for the refuge
+- [Phase 07]: 07-14: outside a pending change Roles claims only Idle, WaitingForEquipment and Guarding records and yields to 07-15's Equipment hook when the stash can supply every missing essential group
+- [Phase 07]: 07-15: Survivor.FoodAvailableAt stays the single food-cooldown authority; NPC meals pass the DT-08 6 000 ms through RunFood.Prepare, controlled meals keep 2 000 ms
+- [Phase 07]: 07-15: the calm rule reuses RestStartedAt and FlinchAt (5 s each); top-ups serve any calm NPC at the stash
+- [Phase 07]: 07-15: a RestockingArrows trip starts only for a bow-role NPC that carries a usable bow; a missing bow stays with Roles (Waiting) or the Equipment acquisition
+- [Phase 07]: 07-15: Upkeep.Equipment claims only Idle, WaitingForEquipment, Guarding and CollectingEquipment records, so it never interrupts a work duty
+- [Phase 07]: 07-15: earlier Roles/Safety tests are isolated from upkeep test-side (NoUpgrades, NoFood, SeedWorker replaces rows); the weaponless nightfall warrior asserts the CollectingEquipment acquisition trip
+- [Phase 07]: 07-16: plants are created by SeedPlants in the resources slot on the tick after the opening dawn; uncollected work is a Harvest row beside the plant; same-Step order is dawn refill, collection, then decisions
+- [Phase 07]: 07-16: no new gathering trip starts at night (interior trips continue); a plant is open when its stock minus other gatherers targeting it is above 0; the PlantDay 0 half of PLANT_SET is handed to 07-26 because the 07-01/07-05 seam seeds hold plants at PlantDay 0
+- [Phase 07]: 07-17: Upgrade orders may keep a null WorkTotal in Validate (07-07 MainTier seeds); the tick never advances an order without WorkTotal
+- [Phase 07]: 07-17: a dead Defense row ends its order (OrderEnded, no refund) and drops CompletedTier to 0; only a dead never-completed frame loses its row
+- [Phase 07]: 07-17: Defense gains only Maximum; kind, tiers and the order stay on the camp structure record with the same ID (B-10)
+- [Phase 07]: 07-18: the Food feedback slot shows the sale result first, then one state line; the clamp line is not repeated under the stale line, which already names the current stock
+- [Phase 07]: 07-18: the People header reason shows the recruit result first, then the host's current status line
+- [Phase 07]: 07-18: FoundationCampInteraction.Observation members carry [JsonInclude] so frames.ndjson campWindow = camp serializes the record whole
+- [Phase 07]: 07-18: one Submit method in FoundationCampWindow is the only path to SubmitRunAction; one request is in flight per window; 07-24 reuses Submit, the tracker and FoundationCampRoster.SiteLabel
+- [Phase 07]: 07-19: hunters shoot from 12 u +/- 3 u on the camp side through RunCombat.Prepare with one arrow in flight; carcass meat is reserved by ID, collected under the hauling rules and delivered as Delivering
+- [Phase 07]: 07-19: idle NPCs of any role haul corpse and pile items by ID in configured DT-07 order below the inclusive 16 kg threshold; corpse/pile reservations are released at reconcile once their holder is no longer Hunting or Hauling, and restore rejects PEOPLE_HAUL_STAGE, PEOPLE_RESERVED_REMAINS, PEOPLE_RESERVED_CARGO and PEOPLE_RESERVATION_OWNER
+- [Phase 07]: 07-19: hunting and hauling decide and shoot nothing over a zero-length Step; six earlier-plan witnesses were isolated from real hauling under the standing authorization (07-26 hand-off)
+- [Phase 07]: 07-20: Repair needs a living completed Defense with Maximum and CompletedTier >= 1; WorkDone counts worked worker-seconds, Contributors the counted workers; closure at Defense.Maximum with one OrderCompleted, no money path in the tick
+- [Phase 07]: 07-20: RebuildBlock checks TierRequirement for the last completed tier then Access (trees, portals); the destroyed main is never repaired, upgraded or rebuilt
+- [Phase 07]: 07-20: Destroyed public Sites rows report Tier = LastCompletedTier; frames keep Tier 0 with OrderTier the target
+- [Phase 07]: 07-21: clearing reach is the DT-09 extent (6 u) inclusive; camp-clear refuses a clearing whose main-building route crosses an active portal (PortalBlocks via Passable); site unlocks stay with RunCampSites.Access
+- [Phase 07]: 07-21: E087's seeded clearing order Contributors assertion now expects the workers counted in the latest tick (empty while the only worker flees); ORDER_KIND not relaxed (07-29 to review)
+- [Phase 07]: 07-22: unassigned workers re-choose each decision; incumbents keep claims against lower-ID newcomers; Building tasks need a WorkTotal; clearing reach is 07-21's RunCampTerritory.ReachSubunits
+- [Phase 07]: 07-22: structure Sites Waiting is projected in CampSites through Build.Waiting; clearing rows keep 07-21's Waiting
+- [Phase 07]: 07-23: a guard slot's defended structure is its host (tower, or main for attachments); attacker pairs come from hostile Defense impacts
+- [Phase 07]: 07-23: Reconcile prunes attackers only; slots are re-derived each guards slot so 07-05's seeded witness slot survives a publish
+- [Phase 07]: 07-23: GUARD_SLOT_SOURCE applies the target and ReadyAt rules; the SlotId/ValidSource rule is handed to 07-26 with the 07-01/07-05 seed rename
+- [Phase 07]: 07-24: FoundationCoordinator.WorldHint is unchanged; 07-13 already lets a non-null reach replace the stash sentence in both stash states
+- [Phase 07]: 07-24: the site panel and the Main building tab share the Tab.Main request key; while the panel is open Accepts refuses every other tab
+- [Phase 07]: 07-24: a Wall or Tower frame is in reach by the display-only 3 u frame rule (pinned to map-sites.json), so the panel opens and stays open on paid progress although a frame has no purchase row
+- [Phase 07]: 07-24: Observation Site, SiteList and Reach are written only when set (JsonIgnore WhenWritingNull), so the delivered campWindow JSON is unchanged with no site open
+- [Phase 07]: 07-25: an interruption cue starts on its first on-screen display while fresh; an event first seen 2000 ms or more after its At is handled silently; Shown gains one entry per event per session
+- [Phase 07]: 07-25: the sound ledger keeps 07-09's freshness rule (skip only when Elapsed - At exceeds 2000 ms); E155's sound half is proven at 2001 ms; handed to 07-26
+- [Phase 07]: 07-25: guard releases start for a new Arrows ID first seen within 2000 subunits (horizontal) of the post, per slot, bounded by 4096
+- [Phase 07]: 07-25: a malformed camp row or pack hides the camp art layer and records fault:{code} in campArt instead of throwing into the frame
+- [Phase 07]: 07-26: restore-time CLOCK_PROCESSED_ID (static KnownDawnEvents, own Day) and CLOCK_PHASE_END (null only unstepped; long.MaxValue end valid)
+- [Phase 07]: 07-26: authored-only WILDLIFE_ZONE, WILDLIFE_ID, PLANT_REFILL_DAY, WILDLIFE_BATCH_DAY and the PlantDay 0 half of PLANT_SET; the converse animal-day rule is rejected (E045)
+- [Phase 07]: 07-26: GUARD_SLOT_SOURCE rule (a) adopted; seam, wire and Population slot seeds renamed to left.tower.1.guard-0; 07-19 kept all PEOPLE_* rules
+- [Phase 07]: 07-27: finding 4 fixed by an open-site reach hold: the site panel's open Wall or Tower stays in reach within the authored 3 u radius of the public position whatever its public state (guest private scope and public world arrive separately); E-open lists and clearings keep 07-24's rule
+- [Phase 07]: 07-27: LAN headless caseAllowanceMs recalibrated from two clean runs (278e6f8c, 93a4dd06): races 60 s, orders 70 s, spectator 60 s; phase07.headless 15/15 twice
+- [Phase 07]: 07-28: rendered phase07 rows carry no phaseEnd (OQ5); owner 7 selects them at the Phase 7 end and impact.phase07 later
+- [Phase 07]: 07-28: rendered LAN runs a host and one guest; the three phase07.lan .four-player forms are planned owner-11 rows with no Phase 7 credit
+- [Phase 07]: 07-28: hintFits accepts the hint sentence at a line start (host and solo append the rest sentence); stash bags are equipped by dragging onto equipment_backpack (no item-menu option)
+- [Phase 07]: 07-32: restore bounds that read configuration use configuration-independent ceilings (Contributors 100, plant stock 10 000, gather progress 600 000 ms); Contributors restore ascending only; authored-map structures name DT-09 sites (STRUCTURE_SITE) and survivors configured roles (PEOPLE_ROLE); cargo captured in ID order
+- [Phase 7]: 07-29: 07-REVIEW.md clean after five fresh rounds, bound to reviewed source 54f1965; D-30 and D-27 creator-decision changes traced as ledger rows K-27 and K-28
+- [Phase 07]: 07-30: binding chain rederived once after the clean 07-29 review (C1-C6, CHAIN IN ORDER); only the 19 binding outputs changed after 54f1965
+- [Phase 07]: 07-30: phase1-baseline-mtp rebound to the Phase 7 proof project (MTP REBIND SAFE links=+8); R-67.positive passes
+- [Phase 07]: 07-30: ac-08 K=25 source stages; R-50.positive and rules.exemptions overallMs 1524000
 
 ### Pending Todos
 
@@ -243,7 +353,7 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 - Phase 11 added: Nightly full regression testing (TEST-11) after Phase 10; immediate reduced local testing and saved scenario/run-group metadata are not deferred.
 - Phase 05 edited: Creator local testing amendment: no VM, development OS/1280x720 only after whole implementation and review; Critical/new/changed/affected selection now; grouped repair checks followed by the full selected-set pass.
 - Phase 12 added: Stash and inventory filtering deferred from Phase 6 by creator on 2026-11-16; INV-14 owns filtering, while INV-10 retains pages/access/transfers. Current scope: 135 requirements across 12 phases, 14 complete and 121 pending.
-- Phase 05 and Phase 11 edited: Creator-approved test-scope amendment on 2026-11-23. Phase 5 delivers one shared runner and catalog, three tiers, basic PR checks and the existing solo/LAN scenarios. Measured coverage with the eight transferred IDs, full hosted Windows/Linux runs, evidence reuse validation, exhaustive runner trials, the other 17 Phase 4 rendered cases and the Phase 1 follow-ups move to Phase 11 under the new TEST-12. Five cheaper local testing rules apply to Phases 6–10. Current scope: 136 requirements across 12 phases, 19 complete and 117 pending. The Phase 7 plans need a revision pass before execution.
+- Phase 05 and Phase 11 edited: Creator-approved test-scope amendment on 2026-11-23. Phase 5 delivers one shared runner and catalog, three tiers, basic PR checks and the existing solo/LAN scenarios. Measured coverage with the eight transferred IDs, full hosted Windows/Linux runs, evidence reuse validation, exhaustive runner trials, the other 17 Phase 4 rendered cases and the Phase 1 follow-ups move to Phase 11 under the new TEST-12. Five cheaper local testing rules apply to Phases 6–10. Current scope: 136 requirements across 12 phases, 19 complete and 117 pending. The Phase 7 plans needed a revision pass before execution; it landed as the 2026-12-01 replan (32 plans).
 
 ### Blockers/Concerns
 
@@ -256,6 +366,7 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 - [Release] Reference-PC hardware and required real mixed-OS LAN/endurance environments need actual recording and measurements before release acceptance.
 - [Phase 3 diagnostics] The completion CLI reports six supposed missing file references in 03-01-SUMMARY: four are executable command strings, and two are phase-relative `tdd/03-01-task*-red.json` paths. Both actual phase-local RED files exist. Independent verification checked the real artifacts and source links; the generic summary-path diagnostic remains disclosed without changing immutable summary metadata.
 - 06-26 complete: the phase-end run `85473c2c` on the reviewed `71fe736` passed 155 of 164; the 9 others are specifically blocked (D-46 and the eight deferred Phase 4 recipe cases). The creator accepted all 31 judgment items and recorded D-50. Open but not blocking: GR-01 gate hardening and the other items carried in [06-VERIFICATION](phases/06-survivors-inventory-and-combat/06-VERIFICATION.md). Next: phase 6 verification re-run.
+- 07-09 --pr 11b0e347 basic.pure 361/363: Phase07CampSeamTests CampSeam_EveryPublication_CarriesTheCamp (line 28) and CampSeam_MalformedCampData_RejectsAtomically (null PhaseEndsAt now valid) contradict the live clock; 07-09 may not edit that file; orchestrator decision / 07-26 hand-off (WINDOWS 45)
 
 ### Quick Tasks Completed
 
@@ -287,9 +398,11 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:30:00.000Z
-Stopped at: Phase 6 complete and verified; next: discuss Phase 7
+Last session: 2026-12-02T18:28:56.502Z
+Stopped at: Completed 07-30-PLAN.md
 Resume file: None
+
+Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
 
 Phase 4 closed on the reviewed source `5c637da` (bound in `1e0fe27`, gates passing). The [closure exception](phases/04-asset-production/04-CLOSURE-EXCEPTION.md) records what was not performed and its new owners.
 

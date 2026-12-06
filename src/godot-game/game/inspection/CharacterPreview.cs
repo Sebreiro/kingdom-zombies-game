@@ -2024,7 +2024,7 @@ internal sealed class CharacterPreview
         _ = pack;
         if (!_textures.TryGetValue(key: atlas, value: out Texture2D? texture))
         {
-            texture = ResourceLoader.Load<Texture2D>(path: "res://" + atlas)
+            texture = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: "res://" + atlas))
                     ?? throw new InvalidDataException(message: "CHARACTER_ATLAS_MISSING " + atlas);
             _textures.Add(key: atlas, value: texture);
         }

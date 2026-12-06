@@ -26,7 +26,8 @@ const KEY_COUNT = 42;
 const CALLER_ACTION = 'repository';
 const CALLER_SOURCE_ACTIONS = ['repository-auth', 'repository-shape', SOURCES_ACTION];
 const CALLER_BASE_MS = 180000;
-const CALLER_STAGE_MS = 48000;
+// Each stage's budget is the caller's pinned childMs plus this margin (check.cjs callerPlan; D-34).
+const CALLER_STAGE_MARGIN_MS = 3000;
 const THEORY_FILE = 'src/godot-game/tests/verification/ExemptionTests.cs';
 
 class BindingError extends Error {
@@ -202,7 +203,7 @@ function deriveCallerStages(callerStages, repositoryStages) {
   const run = repositoryStages.filter(stage => CALLER_SOURCE_ACTIONS.includes(stage.action))
     .map(stage => ({id: prefix + '-' + stage.id, action: CALLER_ACTION, sourceStageId: stage.id}));
   const next = [...stages.slice(0, first), ...run, ...stages.slice(first + count)];
-  return {...callerStages, stages: next, overallMs: CALLER_BASE_MS + next.length * CALLER_STAGE_MS};
+  return {...callerStages, stages: next, overallMs: CALLER_BASE_MS + next.length * (callerStages.childMs + CALLER_STAGE_MARGIN_MS)};
 }
 
 /** Applies the derived ac-08 block to both catalogs: the repository case, then every caller's hash and stages. */

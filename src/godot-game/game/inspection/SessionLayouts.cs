@@ -375,7 +375,8 @@ internal sealed class SessionLayouts
     {
         _gateway.RequireThread();
         var panel = new PanelContainer { Name = "Session", Size = new Vector2(x: 1168, y: 640),
-                Theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres"),
+                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                        path: "res://assets/ui/InspectionTheme.tres")),
                 MouseFilter = Control.MouseFilterEnum.Stop };
         _root.AddChild(node: panel);
         _owned.Add(item: panel);
@@ -576,7 +577,8 @@ internal sealed class SessionLayouts
         }
         var panel = new PanelContainer { Name = "SessionConfirmation", ZIndex = 50,
                 Position = new Vector2(x: 100, y: 100), Size = new Vector2(x: 960, y: 340),
-                Theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres") };
+                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                        path: "res://assets/ui/InspectionTheme.tres")) };
         _root.AddChild(node: panel);
         _owned.Add(item: panel);
         var content = new VBoxContainer { Name = "Content" };
@@ -725,7 +727,8 @@ internal sealed class SessionLayouts
     {
         _gateway.RequireThread();
         var panel = new PanelContainer { Name = "Settings", Size = _root.Size,
-                Theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres"),
+                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                        path: "res://assets/ui/InspectionTheme.tres")),
                 MouseFilter = Control.MouseFilterEnum.Stop };
         _root.AddChild(node: panel);
         _owned.Add(item: panel);

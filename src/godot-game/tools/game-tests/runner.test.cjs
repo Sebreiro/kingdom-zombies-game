@@ -394,3 +394,32 @@ test('RunGroups_LegacyAdapters_ReportNumericTiming', async t => {
   assert.equal(timeouts['game-tests/scenario-group.cjs'], 2 * 30_000 + limitMarginMs);
   assert.equal(timeouts['gameplay-checks/check.cjs'], 70 * 60_000);
 });
+
+// repair-6 review repair6R-IN-02 (D-35): a gameplay-checks child's limit covers the deadlines its selected cases carry,
+// so core.permissions' CALLER_AGGREGATE_DEADLINE (overallMs 5 796 000) names the case before the child times out.
+test('ChildLimit_GameplayChecks_CoversSelectedCaseDeadlines', () => {
+  const {childLimit, limits, gameplayStartMs} = require('./suites.cjs');
+  const {caseDeadlineMs, CaseCommandMs} = require('../gameplay-checks/check.cjs');
+  const {loadCatalog} = require('./catalog.cjs');
+  const required = require('../gameplay-checks/required-cases.json').cases;
+  const repository = path.resolve(__dirname, '../../../..');
+  const rows = loadCatalog(repository).cases.filter(row => row.adapter === 'gameplay-checks');
+  const headless = rows.filter(row => Number(row.tier) !== 3), rendered = rows.filter(row => Number(row.tier) === 3);
+  const permissions = required.find(item => item.id === 'core.permissions');
+  assert.equal(caseDeadlineMs(permissions), permissions.callerStages.setupMs + permissions.callerStages.overallMs);
+  assert.equal(caseDeadlineMs(required.find(item => item.id === 'core.authority')), CaseCommandMs);
+  assert.equal(caseDeadlineMs(required.find(item => item.id === 'rendered.tracer')), 0);
+  const deadlines = headless.map(row => caseDeadlineMs(required.find(item => item.id === row.legacyId)));
+  assert.equal(deadlines.length, 7);
+  // The full headless batch: 60 000 + 5 796 000 + 6 x 180 000, plus the start margin (120.6 min).
+  assert.equal(childLimit('gameplay-checks', headless), deadlines.reduce((sum, value) => sum + value) + gameplayStartMs);
+  assert.equal(childLimit('gameplay-checks', headless), 7_236_000);
+  assert(childLimit('gameplay-checks', headless) > permissions.callerStages.setupMs + permissions.callerStages.overallMs);
+  assert(childLimit('gameplay-checks', [rows.find(row => row.legacyId === 'core.permissions')])
+    > caseDeadlineMs(permissions), 'core.permissions alone');
+  // Batches whose deadlines fit keep the base limit; other adapters keep theirs.
+  assert.equal(childLimit('gameplay-checks', headless.filter(row => row.legacyId !== 'core.permissions')),
+    limits['gameplay-checks']);
+  assert.equal(childLimit('gameplay-checks', rendered), limits['gameplay-checks']);
+  assert.equal(childLimit('lan-checks', headless), limits['lan-checks']);
+});

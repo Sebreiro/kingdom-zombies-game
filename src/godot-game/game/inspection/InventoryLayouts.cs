@@ -674,8 +674,8 @@ internal sealed class InventoryLayouts
     {
         _gateway.RequireThread();
         var panel = new PanelContainer { Name = "Inventory", Position = new Vector2(x: 0, y: 80),
-                Size = new Vector2(x: 1168, y: 600), Theme = ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres") };
+                Size = new Vector2(x: 1168, y: 600), Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                        path: "res://assets/ui/InspectionTheme.tres")) };
         var scroll = new ScrollContainer { Name = "Scroll" };
         var content = new VBoxContainer { Name = "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _root.AddChild(node: panel);
@@ -832,9 +832,9 @@ internal sealed class InventoryLayouts
         JsonElement icon = Find(rows: _icons, id: Text(value: item, key: "definition"));
         int[] rect = icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
                 .Select(selector: value => value.GetInt32()).ToArray();
-        var texture = new AtlasTexture { Atlas = ResourceLoader.Load<Texture2D>(path: "res://"
-                + Text(value: icon, key: "texture")), Region = new Rect2(x: rect[0], y: rect[1], width: rect[2],
-                        height: rect[3]), FilterClip = true };
+        var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                path: "res://" + Text(value: icon, key: "texture"))), Region = new Rect2(x: rect[0], y: rect[1],
+                        width: rect[2], height: rect[3]), FilterClip = true };
         _textures.Add(item: texture);
         var image = new TextureRect { Name = "Icon", Texture = texture, Size = new Vector2(x: 32, y: 32),
                 CustomMinimumSize = new Vector2(x: 32, y: 32), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,

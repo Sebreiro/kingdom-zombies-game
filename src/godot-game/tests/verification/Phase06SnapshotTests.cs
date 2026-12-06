@@ -45,7 +45,10 @@ public sealed class Phase06SnapshotTests
         RunInventory.StashCell rotated = Phase06InventoryTests.Cell(session: source, item: bow,
                 page: bowCell.Page, x: 6, y: 8, rotated: true);
         Phase06InventoryTests.Move(session: source, source: bow, target: rotated).ShouldBeTrue();
-        source.TryAddHostile(id: "limit", position: 59000, facing: -1, health: 100).ShouldBeTrue();
+        source.TryAddHostile(id: "beyond", position: RunWorld.TravelLimitSubunits + 1, facing: -1, health: 100)
+                .ShouldBeFalse();
+        source.TryAddHostile(id: "limit", position: RunWorld.TravelLimitSubunits, facing: -1, health: 100)
+                .ShouldBeTrue();
         FoundationSession current = StartWithChangedGeometry();
         current.Definitions.StashGrid.Width.ShouldBe(expected: 7);
         current.TryRestoreRunSnapshot(data: source.CaptureRunSnapshot(), error: out string? error)
@@ -57,7 +60,7 @@ public sealed class Phase06SnapshotTests
         Phase06InventoryTests.Find(session: current, id: bow.Id).Location.ShouldBe(expected: rotated);
         Phase06InventoryTests.Find(session: current, id: sourceItem.Id).Location.ShouldBe(expected: outer);
         current.Population.Survivors.Single(predicate: survivor => survivor.Hostile).PositionSubunitsExact
-                .ShouldBe(expected: 59000);
+                .ShouldBe(expected: RunWorld.TravelLimitSubunits);
         Load(data: current.CaptureRunSnapshot()).Inventory.StashGrid.ShouldBe(expected: current.Inventory.StashGrid);
     }
 

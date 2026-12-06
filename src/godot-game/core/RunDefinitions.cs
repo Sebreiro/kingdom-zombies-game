@@ -20,7 +20,7 @@ internal sealed class RunDefinitions
 
     internal RunDefinitions(Start start, SurvivorSettings survivors, InventorySettings inventory,
             ImmutableDictionary<string, Item> items, ImmutableDictionary<string, RunFood.Nutrition>? food = null,
-            RunCombatDefinitions? combat = null)
+            RunCombatDefinitions? combat = null, RunCampDefinitions? camp = null)
     {
         SurvivorCount = start.SurvivorCount;
         PlayerLimit = start.PlayerLimit;
@@ -35,6 +35,7 @@ internal sealed class RunDefinitions
         Items = items;
         Food = food ?? Default.Food;
         Combat = combat ?? Default.Combat;
+        Camp = camp ?? Default.Camp;
         StashGrid = inventory.StashGrid;
         MaximumContainerLevels = inventory.MaximumContainerLevels;
         QuickSlotCount = inventory.QuickSlotCount;
@@ -49,7 +50,10 @@ internal sealed class RunDefinitions
         "left-hand", "right-hand",
     ];
     internal static ImmutableArray<string> DocumentPaths { get; } =
-            [InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath];
+    [
+        InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath, JobsPath, MapSitesPath,
+        StructuresPath, TowersPath,
+    ];
     internal static RunDefinitions Default => _embedded.Value;
     internal int SurvivorCount { get; }
     internal int PlayerLimit { get; }
@@ -64,6 +68,7 @@ internal sealed class RunDefinitions
     internal ImmutableDictionary<string, Item> Items { get; }
     internal ImmutableDictionary<string, RunFood.Nutrition> Food { get; }
     internal RunCombatDefinitions Combat { get; }
+    internal RunCampDefinitions Camp { get; }
     internal Size StashGrid { get; }
     internal int MaximumContainerLevels { get; }
     internal int QuickSlotCount { get; }
@@ -77,13 +82,130 @@ internal sealed class RunDefinitions
         SurvivorSettings survivors = Read(path: SurvivorsPath, id: "DT-03", read: read, parse: ReadSurvivors);
         ImmutableDictionary<string, Item> items = Read(path: ItemsPath, id: "DT-04", read: read,
                 parse: root => ReadItems(root: root, stash: inventory.StashGrid));
-        Start start = Read(path: RunPath, id: "DT-01", read: read, parse: root => ReadStart(root: root, items: items));
+        (Start start, RunCampDefinitions.OpeningSettings opening) = Read(path: RunPath, id: "DT-01", read: read,
+                parse: root => ReadRun(root: root, items: items));
         RunCombatDefinitions combat = Read(path: CombatPath, id: "DT-05", read: read,
                 parse: root => ReadCombat(root: root, items: items));
-        ImmutableDictionary<string, RunFood.Nutrition> food = Read(path: FoodPath, id: "DT-08", read: read,
-                parse: root => ReadFood(root: root, items: items));
+        (ImmutableDictionary<string, RunFood.Nutrition> food, RunCampDefinitions.FoodSettings campFood,
+                RunCampDefinitions.WildlifeSettings wildlife) = Read(path: FoodPath, id: "DT-08", read: read,
+                        parse: root => ReadFoodAndWildlife(root: root, items: items, opening: opening));
+        RunCampDefinitions.TimeSettings time = Read(path: TimePath, id: "DT-02", read: read,
+                parse: RunCampDefinitions.ReadTime);
+        RunCampDefinitions.JobSettings jobs = Read(path: JobsPath, id: "DT-07", read: read,
+                parse: root => RunCampDefinitions.ReadJobs(root: root, opening: opening, start: start,
+                        survivors: survivors, inventory: inventory, items: items, combat: combat));
+        RunCampDefinitions.SiteMap sites = Read(path: MapSitesPath, id: "DT-09", read: read,
+                parse: root => RunCampDefinitions.ReadSites(root: root, food: campFood, wildlife: wildlife,
+                        survivors: survivors));
+        RunCampDefinitions.StructureSettings structures = Read(path: StructuresPath, id: "DT-10", read: read,
+                parse: root => RunCampDefinitions.ReadStructures(root: root, opening: opening, jobs: jobs,
+                        sites: sites));
+        RunCampDefinitions.GuardSettings guards = Read(path: TowersPath, id: "DT-11", read: read,
+                parse: root => RunCampDefinitions.ReadGuards(root: root, structures: structures));
+        var camp = new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: campFood,
+                wildlife: wildlife, sites: sites, structures: structures, guards: guards);
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,
-                food: food, combat: combat);
+                food: food, combat: combat, camp: camp);
+    }
+
+    internal static decimal Milliseconds(JsonElement root, string name, decimal minimum = 0)
+    {
+        return Number(parent: root, field: name, minimum: minimum, maximum: MaximumDurationSeconds) * 1000;
+    }
+
+    internal static JsonElement FieldFrom(Dictionary<string, JsonElement> rows, string id)
+    {
+        return rows.TryGetValue(key: id, value: out JsonElement row) ? row : throw Invalid(field: id);
+    }
+
+    internal static Dictionary<string, JsonElement> IndexById(JsonElement rows, string field)
+    {
+        var indexed = new Dictionary<string, JsonElement>(comparer: StringComparer.Ordinal);
+        foreach (JsonElement row in rows.EnumerateArray())
+        {
+            string id = Text(parent: row, field: field);
+            Require(condition: indexed.TryAdd(key: id, value: row), field: field + "." + id);
+        }
+
+        return indexed;
+    }
+
+    internal static ImmutableArray<string> ReadOutfit(JsonElement parent, string field)
+    {
+        return [.. Array(parent: parent, field: field).EnumerateArray()
+                .Select(selector: value => ReadText(value: value, field: field))];
+    }
+
+    internal static JsonElement Array(JsonElement parent, string field)
+    {
+        JsonElement value = Field(parent: parent, field: field);
+        Require(condition: value.ValueKind is JsonValueKind.Array, field: field);
+        return value;
+    }
+
+    internal static JsonElement Field(JsonElement parent, string field)
+    {
+        return parent.ValueKind is JsonValueKind.Object && parent.TryGetProperty(propertyName: field,
+                value: out JsonElement value) ? value : throw Invalid(field: field);
+    }
+
+    internal static bool Flag(JsonElement parent, string field)
+    {
+        return Field(parent: parent, field: field).ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => throw Invalid(field: field),
+        };
+    }
+
+    internal static string Text(JsonElement parent, string field)
+    {
+        return ReadText(value: Field(parent: parent, field: field), field: field);
+    }
+
+    internal static string? NullableText(JsonElement parent, string field)
+    {
+        JsonElement value = Field(parent: parent, field: field);
+        return value.ValueKind is JsonValueKind.Null ? null : ReadText(value: value, field: field);
+    }
+
+    internal static string ReadText(JsonElement value, string field)
+    {
+        return value.ValueKind is JsonValueKind.String && value.GetString() is { Length: > 0 and <= 128 } text
+                ? text : throw Invalid(field: field);
+    }
+
+    internal static int Integer(JsonElement parent, string field, int minimum, int maximum)
+    {
+        return ReadInteger(value: Field(parent: parent, field: field), field: field, minimum: minimum,
+                maximum: maximum);
+    }
+
+    internal static int ReadInteger(JsonElement value, string field, int minimum, int maximum)
+    {
+        return value.ValueKind is JsonValueKind.Number && value.TryGetInt32(value: out int number)
+                && number >= minimum && number <= maximum ? number : throw Invalid(field: field);
+    }
+
+    internal static decimal Number(JsonElement parent, string field, decimal minimum, decimal maximum)
+    {
+        JsonElement value = Field(parent: parent, field: field);
+        return value.ValueKind is JsonValueKind.Number && value.TryGetDecimal(value: out decimal number)
+                && number >= minimum && number <= maximum ? number : throw Invalid(field: field);
+    }
+
+    internal static void Require(bool condition, string field)
+    {
+        if (!condition)
+        {
+            throw Invalid(field: field);
+        }
+    }
+
+    internal static InvalidDataException Invalid(string field)
+    {
+        return new InvalidDataException(message: field);
     }
 
     private const string InventoryPath = "content/config/inventory.json";
@@ -92,6 +214,11 @@ internal sealed class RunDefinitions
     private const string RunPath = "content/config/run.json";
     private const string CombatPath = "content/config/combat.json";
     private const string FoodPath = "content/config/food-wildlife.json";
+    private const string TimePath = "content/config/time.json";
+    private const string JobsPath = "content/config/jobs.json";
+    private const string MapSitesPath = "content/config/map-sites.json";
+    private const string StructuresPath = "content/config/structures.json";
+    private const string TowersPath = "content/config/towers.json";
     private static readonly Lazy<RunDefinitions> _embedded = new(valueFactory: () => Load(read: ReadEmbedded));
     private static readonly ImmutableArray<string?> _itemSlots = [null, "either-logical-hand",
         "either-logical-hand", "either-logical-hand", "either-logical-hand", "either-logical-hand",
@@ -253,11 +380,6 @@ internal sealed class RunDefinitions
                 foodCooldown: Milliseconds(root: root, name: "foodCooldownSeconds", minimum: 0.001m));
     }
 
-    private static decimal Milliseconds(JsonElement root, string name, decimal minimum = 0)
-    {
-        return Number(parent: root, field: name, minimum: minimum, maximum: MaximumDurationSeconds) * 1000;
-    }
-
     private static ImmutableDictionary<string, Item> ReadItems(JsonElement root, Size stash)
     {
         JsonElement definitions = Array(parent: root, field: "definitions");
@@ -372,6 +494,22 @@ internal sealed class RunDefinitions
                 field: "initialStash.stacks");
         return new Start(survivorCount: survivors, playerLimit: players, role: role, outfit: outfit,
                 stash: stacks, respawnDelay: ReadRespawnDelay(root: root));
+    }
+
+    private static (Start start, RunCampDefinitions.OpeningSettings opening) ReadRun(JsonElement root,
+            ImmutableDictionary<string, Item> items)
+    {
+        Start start = ReadStart(root: root, items: items);
+        return (start, RunCampDefinitions.ReadOpening(root: root, survivorCount: start.SurvivorCount));
+    }
+
+    private static (ImmutableDictionary<string, RunFood.Nutrition> nutrition, RunCampDefinitions.FoodSettings food,
+            RunCampDefinitions.WildlifeSettings wildlife) ReadFoodAndWildlife(JsonElement root,
+                    ImmutableDictionary<string, Item> items, RunCampDefinitions.OpeningSettings opening)
+    {
+        ImmutableDictionary<string, RunFood.Nutrition> nutrition = ReadFood(root: root, items: items);
+        RunCampDefinitions.FoodSettings food = RunCampDefinitions.ReadFood(root: root, items: items);
+        return (nutrition, food, RunCampDefinitions.ReadWildlife(root: root, food: food, opening: opening));
     }
 
     private static decimal ReadRespawnDelay(JsonElement root)
@@ -509,106 +647,11 @@ internal sealed class RunDefinitions
                 field: "handRules");
     }
 
-    private static JsonElement FieldFrom(Dictionary<string, JsonElement> rows, string id)
-    {
-        return rows.TryGetValue(key: id, value: out JsonElement row) ? row : throw Invalid(field: id);
-    }
-
-    private static Dictionary<string, JsonElement> IndexById(JsonElement rows, string field)
-    {
-        var indexed = new Dictionary<string, JsonElement>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement row in rows.EnumerateArray())
-        {
-            string id = Text(parent: row, field: field);
-            Require(condition: indexed.TryAdd(key: id, value: row), field: field + "." + id);
-        }
-
-        return indexed;
-    }
-
-    private static ImmutableArray<string> ReadOutfit(JsonElement parent, string field)
-    {
-        return [.. Array(parent: parent, field: field).EnumerateArray()
-                .Select(selector: value => ReadText(value: value, field: field))];
-    }
-
     private static Size ReadSize(JsonElement value, string field)
     {
         Require(condition: value.ValueKind is JsonValueKind.Array && value.GetArrayLength() == 2, field: field);
         return new Size(width: ReadInteger(value: value[0], field: field, minimum: 1, maximum: 64),
                 height: ReadInteger(value: value[1], field: field, minimum: 1, maximum: 64));
-    }
-
-    private static JsonElement Array(JsonElement parent, string field)
-    {
-        JsonElement value = Field(parent: parent, field: field);
-        Require(condition: value.ValueKind is JsonValueKind.Array, field: field);
-        return value;
-    }
-
-    private static JsonElement Field(JsonElement parent, string field)
-    {
-        return parent.ValueKind is JsonValueKind.Object && parent.TryGetProperty(propertyName: field,
-                value: out JsonElement value) ? value : throw Invalid(field: field);
-    }
-
-    private static bool Flag(JsonElement parent, string field)
-    {
-        return Field(parent: parent, field: field).ValueKind switch
-        {
-            JsonValueKind.True => true,
-            JsonValueKind.False => false,
-            _ => throw Invalid(field: field),
-        };
-    }
-
-    private static string Text(JsonElement parent, string field)
-    {
-        return ReadText(value: Field(parent: parent, field: field), field: field);
-    }
-
-    private static string? NullableText(JsonElement parent, string field)
-    {
-        JsonElement value = Field(parent: parent, field: field);
-        return value.ValueKind is JsonValueKind.Null ? null : ReadText(value: value, field: field);
-    }
-
-    private static string ReadText(JsonElement value, string field)
-    {
-        return value.ValueKind is JsonValueKind.String && value.GetString() is { Length: > 0 and <= 128 } text
-                ? text : throw Invalid(field: field);
-    }
-
-    private static int Integer(JsonElement parent, string field, int minimum, int maximum)
-    {
-        return ReadInteger(value: Field(parent: parent, field: field), field: field, minimum: minimum,
-                maximum: maximum);
-    }
-
-    private static int ReadInteger(JsonElement value, string field, int minimum, int maximum)
-    {
-        return value.ValueKind is JsonValueKind.Number && value.TryGetInt32(value: out int number)
-                && number >= minimum && number <= maximum ? number : throw Invalid(field: field);
-    }
-
-    private static decimal Number(JsonElement parent, string field, decimal minimum, decimal maximum)
-    {
-        JsonElement value = Field(parent: parent, field: field);
-        return value.ValueKind is JsonValueKind.Number && value.TryGetDecimal(value: out decimal number)
-                && number >= minimum && number <= maximum ? number : throw Invalid(field: field);
-    }
-
-    private static void Require(bool condition, string field)
-    {
-        if (!condition)
-        {
-            throw Invalid(field: field);
-        }
-    }
-
-    private static InvalidDataException Invalid(string field)
-    {
-        return new InvalidDataException(message: field);
     }
 
     [StructLayout(layoutKind: LayoutKind.Auto)]

@@ -1,4 +1,5 @@
 #if DEBUG
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
@@ -8,8 +9,14 @@ using System.Text.Json;
 
 namespace KingdomZombies.Core;
 
-/// <summary>Builds independent stationary combat runs for owned Phase 6 observation scenarios.</summary>
-internal static class RunCombatFixture
+/// <summary>
+/// Builds independent stationary combat runs: the Phase 6 observation modes in this file and the Phase 7 camp family
+/// in RunCombatFixture.Camp.cs. Fixture hostiles act only on a local DEBUG trigger, through production combat rules,
+/// so their results count for rule acceptance, while zombie behavior belongs to Phase 8. fixture-attack names the
+/// Phase 6 hostiles in every fixture mode and the camp stand-ins only in camp modes, where the ranged stand-in may aim
+/// at a named survivor.
+/// </summary>
+internal static partial class RunCombatFixture
 {
     internal const string Owner = "survivor-01";
     internal const string First = "fixture.melee-a";
@@ -22,6 +29,12 @@ internal static class RunCombatFixture
     internal static FoundationSession Create(string mode, string sessionId, string playerId, string actorId,
             RunDefinitions definitions)
     {
+        if (IsCamp(mode: mode))
+        {
+            return CreateCamp(mode: mode, sessionId: sessionId, playerId: playerId, actorId: actorId,
+                    definitions: definitions);
+        }
+
         if (mode is not ("field" or "bow" or "life" or "far" or "wire"))
         {
             throw new InvalidDataException(message: "FIXTURE_MODE");
@@ -61,12 +74,26 @@ internal static class RunCombatFixture
         }
 
         string? name = request.GetProperty(propertyName: "Target").GetString();
-        if (name is not (First or Second or Bowman))
+        bool camp = IsCamp(mode: session.FixtureMode) && name is CampMelee or CampRanged;
+        if (name is null || !camp && name is not (First or Second or Bowman))
         {
             return ("InvalidAction", false);
         }
 
         RunCombat.Aim? aim = name is Bowman ? Aim(root: root) : null;
+        if (name is CampRanged && camp)
+        {
+            aim = CampAim(root: root, request: request);
+            if (aim is null)
+            {
+                return ("InvalidAction", false);
+            }
+        }
+        else if (camp && request.TryGetProperty(propertyName: "Survivor", value: out _))
+        {
+            return ("InvalidAction", false);
+        }
+
         RunCombat.Outcome outcome = session.AttackUncontrolled(survivorId: name, sequence: sequence, aim: aim);
         return (outcome.Status.ToString(), outcome.Replayed);
     }
@@ -189,6 +216,31 @@ internal static class RunCombatFixture
         }
 
         (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: root.Population.ForLease(lease: lease));
+        return new RunCombat.Aim(x: (double)x, y: (double)y + 500);
+    }
+
+    /// <summary>
+    /// Aims the camp ranged stand-in. Without a Survivor member it aims at the local survivor, as the Phase 6 bowman
+    /// does. A Survivor member must be a JSON string naming, ordinally, a living non-hostile survivor, whose contact it
+    /// aims at with the same offset. Anything else returns null, which the trigger reports as InvalidAction before
+    /// any attack.
+    /// </summary>
+    private static RunCombat.Aim? CampAim(FoundationSession.RunPublication root, JsonElement request)
+    {
+        if (!request.TryGetProperty(propertyName: "Survivor", value: out JsonElement member))
+        {
+            return Aim(root: root);
+        }
+
+        string? id = member.ValueKind is JsonValueKind.String ? member.GetString() : null;
+        RunPopulation.Survivor? survivor = id is null ? null : root.Population.Survivors.FirstOrDefault(
+                predicate: row => string.Equals(a: row.Id, b: id, comparisonType: StringComparison.Ordinal));
+        if (survivor is not { Hostile: false, Health: > 0 })
+        {
+            return null;
+        }
+
+        (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: survivor);
         return new RunCombat.Aim(x: (double)x, y: (double)y + 500);
     }
 

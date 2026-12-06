@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 
 namespace KingdomZombies.Core;
@@ -26,14 +27,34 @@ internal sealed class RunPopulation
     internal static RunPopulation Create(RunDefinitions definitions, string sessionId, string playerId)
     {
         ImmutableArray<Survivor> survivors = [.. Enumerable.Range(start: 1, count: definitions.SurvivorCount)
-                .Select(selector: ordinal => new Survivor(
-                        id: FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}"),
+                .Select(selector: ordinal => new Survivor(id: SurvivorId(ordinal: ordinal),
                         positionSubunits: StartingPosition, facing: 1, health: definitions.MaximumHealth,
                         stamina: definitions.MaximumStamina, role: definitions.InitialRole))];
         return new RunPopulation(survivors: survivors, leases: [new Lease(sessionId: sessionId,
                 playerId: playerId, bindingId: "local", slot: 1, survivorId: survivors[0].Id, generation: 1)],
                 issuedBindings: ImmutableHashSet.Create(equalityComparer: StringComparer.Ordinal, item: "local"),
                 lastControlGeneration: 1);
+    }
+
+    /// <summary>Formats the canonical survivor ID shared by the starting survivors and every recruit (D-22).</summary>
+    internal static string SurvivorId(long ordinal)
+    {
+        return FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}");
+    }
+
+    /// <summary>
+    /// Reads the ordinal of a canonical survivor ID (<see cref="SurvivorId"/>: survivor- plus a positive ordinal of at
+    /// least two digits, compared ordinally), or null for any other spelling. It is the single ordinal rule of the
+    /// People projection and of restore (07-29 1A-IN-01).
+    /// </summary>
+    internal static long? Ordinal(string id)
+    {
+        const string Prefix = "survivor-";
+        return id.StartsWith(value: Prefix, comparisonType: StringComparison.Ordinal)
+                && long.TryParse(s: id.AsSpan(start: Prefix.Length), style: NumberStyles.None,
+                        provider: CultureInfo.InvariantCulture, result: out long ordinal)
+                && ordinal >= 1 && StringComparer.Ordinal.Equals(x: id, y: SurvivorId(ordinal: ordinal)) ? ordinal
+                : null;
     }
 
     internal RunInventory CreateInitialInventory(RunDefinitions definitions)
@@ -128,10 +149,39 @@ internal sealed class RunPopulation
                 issuedBindings: IssuedBindings, lastControlGeneration: LastControlGeneration);
     }
 
+    /// <summary>Admits a new survivor; every row is kept in the ordinal ID order snapshot restore produces.</summary>
+    internal RunPopulation? Admit(Survivor survivor)
+    {
+        if (Survivors.Any(predicate: existing => StringComparer.Ordinal.Equals(x: existing.Id, y: survivor.Id)))
+        {
+            return null;
+        }
+
+        return new RunPopulation(survivors: [.. Survivors.Add(item: survivor).OrderBy(keySelector: row => row.Id,
+                comparer: StringComparer.Ordinal)], leases: Leases, issuedBindings: IssuedBindings,
+                lastControlGeneration: LastControlGeneration);
+    }
+
+    /// <summary>
+    /// Is true while a player lease controls the survivor: the one leased rule every camp duty skips (07-29
+    /// 1B-IN-03).
+    /// </summary>
+    internal bool Leased(string survivorId)
+    {
+        return Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivorId));
+    }
+
+    /// <summary>Lists living, non-hostile survivors in ordinal ID order; the single ordinary filter.</summary>
+    internal ImmutableArray<Survivor> Ordinary()
+    {
+        return [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl)
+                .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)];
+    }
+
     internal ImmutableArray<Survivor> Candidates()
     {
-        return [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl && !Leases.Any(
-                predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivor.Id)))
+        return [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl
+                && !Leased(survivorId: survivor.Id))
                 .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)];
     }
 

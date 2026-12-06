@@ -1,37 +1,19 @@
 # Phase 7: Camp economy and development - Research
 
-**Researched:** 2026-11-18 (Europe/Paris)
-**Domain:** Host-authoritative Godot/C# camp simulation, physical economy, autonomous jobs and development
-**Confidence:** MEDIUM — repository contracts are directly grounded; production Phase 6 integration names and the future Phase 5 runner must be verified after delivery.
+**Researched:** 2026-11-30 (Europe/Paris), refresh against the delivered tree
+**Domain:** Host-authoritative Godot 4.7.2/C# camp simulation on the delivered Phase 6 single writer, physical economy, autonomous NPC jobs, three-tier development, and Phase 5 shared-runner verification
+**Confidence:** HIGH for delivered seams and testing model (read this session with file:line); MEDIUM for the recommended extension design (derived, not compiled); LOW items are listed in the Assumptions Log
+
+**Supersedes** the 2026-11-18 research entirely. That file was written against a movement-only `FoundationSession`, pre-consolidation paths and a per-phase runner; none of its validation, sampling, command or path sections apply. Domain analysis that survived re-verification is carried forward below with fresh citations. All paths are repository-relative; `core/`, `game/`, `tests/` and `tools/` abbreviate `src/godot-game/core/`, `src/godot-game/game/`, `src/godot-game/tests/` and `src/godot-game/tools/` only where a table says so.
 
 <user_constraints>
 ## User Constraints (from CONTEXT.md)
 
-The following locked scope and decisions are copied verbatim from the context. Source: [VERIFIED: .planning/phases/07-camp-economy-and-development/07-CONTEXT.md:15-74,143-145].
-
-<!-- DATA_a73c81e9_START -->
-**25 requirements are locked, including the 22 requirements assigned to Phase 7.** Read [07-SPEC.md](07-SPEC.md) before research, planning, or implementation. It defines the complete requirements, constraints, acceptance checks, and source scenario boundaries.
-
-**In scope**
-
-- A playable working camp on both sides, authored work, food and wildlife areas, and representative active and destroyed portal barriers.
-- Authoritative day and night transitions, finite resources, once-per-day events, and live camp borders with refuge fallback before dependent jobs.
-- The 22 requirements assigned to Phase 7: WORLD-05, ECON-01–05, NPC-01–08, and BUILD-01–08.
-- Physical payments, food sales, recruitment limits, autonomous roles, equipment, food and ammunition, safety, hauling, and shared paid work.
-- Three tiers for the main building, walls, and towers. Damageable frames, full-health build, rebuild and upgrade completion, and one flat-fee repair order to full health.
-- Basic nearest-wall or refuge guarding and structural tower attacks using the shared combat and item rules.
-- Working camp panels, produced art and sound, feature configuration, coherent snapshots, and repeatable scenarios with solo, host, and guest evidence.
-
-**Out of scope**
-
-- Phase 8 owns the full six-portal map and campaign, shared exploration and minimap, the full zombie roster and scheduled waves, full warrior allocation and rally/recall, and campaign outcomes.
-- Phase 9 owns full saves and player-facing load, reconnection, late join, and complete changed-configuration behavior. Phase 12 owns stash and inventory filtering.
-- The specification excludes direct NPC task and target commands, new economy systems such as crafting and equipment shops, alternate repair billing, and runtime dependence on recovered source folders.
-- Hosted and release procedures own physical mixed-OS LAN, supported-display, hardware, endurance, release balance, and other distinct evidence.
+Copied verbatim from [07-CONTEXT.md](07-CONTEXT.md). D-01 to D-21 and 07-SPEC.md are locked.
 
 ### Locked Decisions
 
-### Main-building navigation
+#### Main-building navigation
 
 - **D-01:** Use one tabbed camp window with **Stash**, **People**, **Food sales**, and **Main building**. Open on Stash every time. The Stash tab incorporates the Phase 6 equipment, carried storage, and shared stash workspace with its existing paging, item access, and transfer rules.
 - **D-02:** Make the camp window almost full screen and semi-transparent. Carry forward the wooden frames and dark interiors. Keep the active world and warning cues visible. Each selected tab gets the entire workspace, so the equipment and storage grids appear only on Stash.
@@ -39,14 +21,14 @@ The following locked scope and decisions are copied verbatim from the context. S
 - **D-04:** Leaving Stash closes open bag windows and remembers their positions for this session. Returning to the tab leaves them closed until manually reopened. Apply normal inventory cancellation and access rules to any unfinished interaction.
 - **D-05:** Keep the camp window open on nonlethal damage and show the damage cues over it. Death or loss of main-building access closes the window.
 
-### People and role assignment
+#### People and role assignment
 
 - **D-06:** Use one scrollable roster grouped by current job, with a heading and count for each role. Include the survivor's current job and activity, including equipment waiting.
 - **D-07:** Keep the roster visible while the selected survivor's status, role choices, prices, and gear requirements appear to its right.
 - **D-08:** For a survivor who is away or under player control, show the job choices disabled with the specific reason. Keep prices and gear requirements visible and update availability as the survivor's state changes.
 - **D-09:** Put **Buy recruit**, its carried-money price, and both the fireside and total population counts in a fixed header above the roster. Keep these visible while scrolling or inspecting a survivor. Show which limit or other eligibility rule is blocking recruitment.
 
-### Purchases and food sales
+#### Purchases and food sales
 
 - **D-10:** Let players type an exact whole-number sale quantity or adjust it with +/−. **Max** selects the current available quantity of the chosen food.
 - **D-11:** Show current stash stock, selected quantity, unit price, total proceeds, and resulting stash money before **Sell**. The button submits the visible quote directly, including a quantity selected with Max.
@@ -54,534 +36,799 @@ The following locked scope and decisions are copied verbatim from the context. S
 - **D-13:** Refresh the food-sale view and quote as current stock and prices arrive. If the available stock falls below the selected amount before Sell is pressed, reduce the amount to the available stock and update the displayed proceeds. At zero stock, the sale action is unavailable. A sale still needs an explicit Sell click.
 - **D-14:** Evaluate the submitted sale against the quantity and price shown when the player pressed Sell. When the host rejects a changed quote or otherwise stale action, show the current values and explain the rejection. Preserve food and money on the rejected request and require a new click for any revised sale.
 
-### Work and safety feedback
+#### Work and safety feedback
 
 - **D-15:** As a player approaches a site with a paid order, show a small work bar or waiting marker in the world. The site panel shows the full paid progress and current state.
 - **D-16:** Mark the nearby repair bar as paid repair and show current health against full health. The bar can move down after further damage during the paid order and back up as workers restore health.
 - **D-17:** When a nearby civilian stops work because of danger or nightfall, show a brief marker identifying that cause, then let the retreat animation carry the action. Keep the current activity and reason in the People tab.
 - **D-18:** Keep the nearby site waiting marker compact. Put the specific waiting reason in the site panel, such as no eligible worker, danger, or nightfall.
 
-### the agent's Discretion
+#### Creator decisions after the predecessor delivery (2026-11-30)
+
+- **D-19:** The 2026-11-18 Phase 7 plans are superseded. Phase 7 is replanned against the delivered Phase 5 runner and catalog and the delivered Phase 6 code, with the 56 findings in [07-REVIEWS.md](07-REVIEWS.md) as binding input. D-01 to D-18 and the 07-SPEC.md requirements, acceptance checks and edges stay locked. The research and pattern map are refreshed first; where this file's code insights below disagree with the delivered code, the delivered code and the refreshed research govern.
+- **D-20:** The 12 release-acceptance rows that the shared catalog assigns to Phase 7 are carried by Phase 10 release acceptance with no Phase 7 credit; their catalog owner stays 7. This follows the Phase 6 precedent D-50.
+- **D-21:** The UI contract [07-UI-SPEC.md](07-UI-SPEC.md) records creator decisions UA-1 to UA-13. UA-1 is rejected: the HUD action row stays visible and usable while the camp window or a site panel is open, so the camp window uses the delivered Phase 6 workspace frame. UA-2 to UA-13 are accepted as written.
+
+**In scope / out of scope (spec lock):** A playable working camp on both sides, authored work, food and wildlife areas, and representative active and destroyed portal barriers; authoritative day/night, finite resources, once-per-day events and live borders with refuge fallback; the 22 Phase 7 requirements; physical payments, food sales, recruitment limits, autonomous roles, equipment, food and ammunition, safety, hauling and shared paid work; three tiers for main building, walls and towers with damageable frames, full-health completion and one flat-fee repair to full health; basic nearest-wall/refuge guarding and structural tower attacks; working camp panels, produced art and sound, configuration, coherent snapshots and repeatable solo/host/guest scenarios. **Out:** Phase 8 full six-portal map, campaign, exploration/minimap, zombie roster and waves, warrior allocation/rally/recall, outcomes; Phase 9 saves, load, reconnection, late join, changed-configuration behavior; Phase 12 stash filtering; direct NPC task/target commands, crafting, shops, alternate repair billing, runtime donor-folder dependence; physical mixed-OS LAN, display, hardware, endurance and release balance.
+
+### Claude's Discretion
 
 Research and planning can choose exact panel dimensions, responsive layout and scroll behavior, roster ordering within each role, cue range and duration, marker art, short labels, and display precision. Preserve the selected transitions, visibility, interaction, and live-update behavior. Use authoritative committed state for costs, ownership, progress, and feedback. Existing architecture, content identities, and verification procedures apply.
 
 ### Deferred Ideas (OUT OF SCOPE)
 
 No new backlog items came out of the discussion. Later-phase owners are listed in the specification boundary.
-<!-- DATA_a73c81e9_END -->
+
+**Creator rules carried by the orchestrator:** the developer inspection hub stays after release and no plan may schedule its removal; D-01–D-21 and 07-SPEC.md stay locked.
 </user_constraints>
+
+<phase_requirements>
+## Phase Requirements
+
+Statements quoted from `.planning/REQUIREMENTS.md:147-185` [VERIFIED: read this session]. "Spec R" is the locked 07-SPEC requirement that maps the ID.
+
+| ID | Description | Spec R / ACs | Research support (sections below) |
+|----|-------------|--------------|-----------------------------------|
+| WORLD-05 | Completed living outer walls define camp borders, with inner-wall/refuge fallback and danger-aware safe-work conditions. | R02; AC-03/04/07 | Delivered `RunWorld.Borders()`/`Safety()` reused (F-2); world extent, portal blockers, routes (F-1, F-3) |
+| ECON-01 | Players pay for actions using accessible physical money in their own carried inventory, with current-state validation and no charge on failed or duplicate actions. | R03; AC-05/07 | Payment helper on `CarriedBy`, camp receipt journal (Seam recipe S-1, S-5; F-7) |
+| ECON-02 | Players can sell only actual shared-stash food, receiving physical proceeds in that stash rather than an automatic carried wallet. | R04; AC-06/07 | Stash minting helper, private `camp` scope (stash privacy), quote rule (F-7, Pitfall 6) |
+| ECON-03 | Gatherers collect finite plant food into real inventories, with each plant refilled to its configured limit once per dawn. | R05; AC-02/08 | Clock/dawn events, plant section, carried minting (Pattern 2, F-7) |
+| ECON-04 | Hunters consume real ammunition to hunt rabbits and deer and collect their existing meat inventory. | R06; AC-09 | Wildlife target kind in projectiles, meat location (F-5) |
+| ECON-05 | Wildlife batches respect daily identities and living caps while preserving animals left from earlier days. | R07; AC-02/10 | Separate wildlife collection + own replay stream (F-5) |
+| NPC-01 | Players can buy recruits only at the main building, receiving the basic outfit without replenishing money, food, weapons, or starting supplies. | R08; AC-11 | `RunPopulation.Add`, recruit ID counter, outfit minting, `RunSuccession.Settle` on publish (F-7) |
+| NPC-02 | Recruitment obeys separate fireside and total-population limits, completed-tier capacity, and non-destructive temporary-control overflow rules. | R09; AC-12/13 | Ordinary-survivor filter excluding `Hostile`; main tier from structure state (F-6) |
+| NPC-03 | Players can assign gatherer, hunter, melee-warrior, and warrior-archer roles to living uncontrolled NPCs returned to the main building, with specified costs, same-role behavior, cargo/obsolete-gear deposit before new duties, and visible missing-equipment waiting. | R10; AC-14/15/16 | `Survivor.Role` single authority; NPC activity record (F-3, B-10) |
+| NPC-04 | NPCs safely acquire and upgrade real equipment from the stash while preserving replaced gear and container contents. | R11; AC-17/18 | Pure Phase 6 transfer ops inside the camp tick (Pattern 3) |
+| NPC-05 | NPCs restock actual food/ammunition and safely stow or drop unusable gear without creating or deleting items. | R12; AC-18/19/20 | `FoodAvailableAt` shared timestamp, NPC refill op beside `RunCombat` (F-3; COMBAT-04 stays Phase 8) |
+| NPC-06 | Every civilian job may work outside camp in reachable, zombie-clear daylight territory; civilians abandon unsafe work and flee with cargo, fight only when escape is blocked, and retreat from exterior work at night. | R13; AC-04/21/22 | Routes, portal blockers, stand-in hostiles, clock (F-1, F-3, F-4) |
+| NPC-07 | Unassigned workers alone automatically select and perform shared paid construction, repair, and clearing under configured priorities; replacement builders preserve the same payment and completed progress. | R14; AC-23/24 | One order slot per site, worker-second accrual in the camp tick (F-6) |
+| NPC-08 | Eligible non-busy ordinary NPCs can reserve, collect, and deliver loot within capacity while retaining their role; carrier death leaves cargo on the carrier's corpse. | R15; AC-25/26 | Reservations by item ID; delivered `MoveToCorpse` moves equipment-rooted cargo (F-3) |
+| BUILD-01 | Players can pay workers to clear required trees and unlock reachable building sites without producing a wood resource. | R16; AC-27/29 | Site/clearing section, portal-state fixtures (F-1, F-6) |
+| BUILD-02 | Players can build and upgrade the main building, walls, and towers through three tiers with completed-main-tier prerequisites. | R17; AC-12/28/31 | Structure state keyed to `RunWorld.Defense` ids; main health (F-6) |
+| BUILD-03 | Accepted work orders commit once, preserve progress on interruption, and supply no completed benefits while a new frame remains unfinished. | R18; AC-24/29/30/32 | Frames as `Living && !Completed` defenses; arrows hit frames (F-6) |
+| BUILD-04 | An old tier remains functional during an upgrade; valid construction, rebuild, and upgrade completion restores full destination-tier health at the original price/work quantity, while destruction retains the specified last-completed-tier behavior. | R19; AC-31/32 | Order slot separate from completed tier (Pattern 5) |
+| BUILD-05 | One fixed repair fee of 50% of current-tier full build valuation, rounded up with a minimum of one and independent of missing health, buys worker repairs to full health including damage during that active order; no extra fee is charged, and damage after closure requires a new purchase. | R20; AC-33/34/35 | Repair order = full-health target, 10 hp/s per worker (Pattern 5) |
+| BUILD-06 | Players can rebuild a destroyed defense at its last completed tier while retaining useful inner walls. | R21; AC-36 | Last-completed-tier field on structure state (F-6) |
+| BUILD-07 | Standalone tower tiers provide one, two, and three structural archers with no survivor inventory, population use, corpse, or transferable loot. | R22; AC-37/38 | Arrow source discriminator + codec validation (F-8) |
+| BUILD-08 | The tier-three main building provides exactly two single-archer level-one attack profiles sharing the main building's health. | R23; AC-39 | Same structural slot model, main attachments (F-8) |
+
+Spec R01 (time/dawn), R24 (interfaces) and R25 (authority/snapshots/config/proof) are delivery obligations without separate IDs; they are covered by Patterns 1–2, the UI binding section and Validation Architecture.
+</phase_requirements>
 
 ## Summary
 
-Plan this as successive complete camp behaviors inside the existing pure Core, Godot composition and multiplayer ports. The current movement authority validates ownership/sequence and publishes immutable participant snapshots; it is a pattern source, not an inventory, payment, autonomous job or paid-work implementation. The Phase 6 specification explicitly makes persistent survivors, item ownership, local access, combat, corpses, Respawn and snapshots prerequisite production systems. Begin execution by reading and verifying those delivered APIs; do not create a parallel camp inventory or count fixture substitutes as delivery. [VERIFIED: src/core/FoundationSession.cs:8-23,73-100,148-165; .planning/phases/06-survivors-inventory-and-combat/06-SPEC.md:33-49,61-135; 07-SPEC.md:19-28,207-220]
+Phase 5 and Phase 6 are merged and verified (`16163c9`, 06-VERIFICATION `status: passed`). Phase 7 therefore extends a **real, closed production authority**, not a movement tracer. `FoundationSession` is the only production writer; its immutable `RunPublication` has exactly nine members and is replaced only by `TryPublish`, `PublishInventory` and `Step`/`FinishStep`. The snapshot document is a strict closed v1 schema, the LAN protocol is a strict v2 exact-shape allowlist, Godot reaches Core only through `FoundationCoordinator.SubmitRunAction`/`ReadRunRender`, and no Core gameplay type is public. Nothing in this architecture has an extension registry: every camp feature must edit the same ten-odd predecessor files unless the plans first build a **camp seam** that those files reference once. [VERIFIED: core/FoundationSession.cs:1034-1060, :958-993, :995-1015, :260-280; core/RunSnapshotCodec.cs:84-90; game/foundation/FoundationProtocol.cs:18, :295-306]
 
-The key invariant is one authoritative commit joining eligibility, exact physical item effects, order/population changes and a result. Time, resources, reservations, paid progress, cooldowns and emitted effects must share that committed root. NPCs use the same real item/combat operations as controlled survivors, with role/safety policy deciding their intent. Construction work is a retained quantity, while paid repair is a target of full health; those need different progress semantics. [VERIFIED: 07-SPEC.md:234-238,260-294,304-320; src/core/ExampleStateStore.cs:22-43]
+The delivered world cannot host the authored camp yet. Actors are clamped to ±59 u in six code sites and the camera to ±320 px (±20 u at 16 px/u), while DT-09 places wall pairs at ±25/±75 u, active portals at ±100 u and map edges at ±320 u (authored at 8 px/u). There is no NPC movement (unleased survivors get a null intent), no route or movement-blocking model, no wildlife actor or faction beyond a binary `Hostile` flag, no structure damage source in production (only DEBUG stationary fixture hostiles), no non-survivor arrow source (the codec rejects it), no production audio player, no survivor display names and no camp configuration in `RunDefinitions`. These are Phase 7-owned foundations and must land before the features that need them. [VERIFIED: core/RunLocomotion.cs:119,190,237; core/RunSnapshotCodec.cs:173; core/RunWorld.cs:44-46,169; core/FoundationSession.cs:522,928-939; game/foundation/FoundationView.cs:89; game/content/config/map-sites.json]
 
-**Primary recommendation:** first deliver a headless production tracer that opens the real camp workspace, assigns a real unassigned worker, accepts one carried-money site purchase, walks the worker to it, advances actual work and observes the completed structure on solo/host/guest views. Then extend that same path to the remaining roles, resource loops and lifecycle cases. This is an implementation recommendation derived from the locked working-camp goal and the no-window implementation policy; it is not permission to omit the full phase or require a rendered gate after a task. [VERIFIED: 07-SPEC.md:14-17,187-193,318-320; docs/workflow/local-testing.md:5-21]
+Testing is the Phase 5 shared model: Tier-1 xUnit tests per task, touched Tier-2 groups per plan, the 168 edges as `Phase07_E###_…` Tier-1 methods checked by `edge-check.cjs 7`, Phase 7 rows added only to `tools/game-tests/catalog.json` with drivers under `tests/scenarios/` and procedures in `07-SCENARIOS.md`, rendered LAN as host plus one guest (D-49), the six `UIH.UI-FORMS-CONTROLS.*` handoff rows activated for owner 7, and one `--phase-end --phase 7` run after the whole-phase review. A dry selection evaluated this session already picks 84–89 rows before any Phase 7 row exists. [VERIFIED: tools/game-tests/catalog.cjs select(); docs/workflow/local-testing.md; docs/workflow/shared-game-tests.md]
+
+**Primary recommendation:** Plan a **foundation-first, seam-first** sequence. Wave 1 adds one `RunCamp` aggregate with pre-declared per-feature section files to `RunPublication`, the snapshot, the step pipeline and `RunDefinitions`; wave 2 adds the complete camp wire contract (protocol v3) derived from 07-UI-SPEC; waves 3–4 deliver world extent, portal blockers, NPC movement, clock and camp fixtures. Feature plans then edit only their own section files, so same-wave plans never collide on shared predecessor files. Catalog rows, drivers and `07-SCENARIOS.md` come in one late plan with a single writer.
 
 ## Architectural Responsibility Map
 
-These assignments are recommendations within the existing responsibility boundary, not new architectural tiers or projects. Core owns pure gameplay, Godot owns native lifecycle/composition, and multiplayer abstractions remain independent replaceable contracts. [VERIFIED: docs/architecture/boundaries.md:3-19; docs/architecture/decisions/0003-state-and-engine.md:7-15]
+KingdomZombies has no web tiers; the equivalent tiers are the enforced projects [VERIFIED: docs/architecture/README.md index; core/KingdomZombies.Core.csproj:15 `InternalsVisibleTo Include="KingdomZombies.Phase1.Tests"`].
 
 | Capability | Primary Tier | Secondary Tier | Rationale |
-| --- | --- | --- | --- |
-| Money, sale, recruitment, roles and accepted orders | Core authority | Godot command adapter | All validations and physical consequences commit together. |
-| Time/dawn events, borders, safety, task selection, hauling | Core simulation | Godot elapsed/native movement integration | Supply explicit time and current world facts; views cannot grant work. |
-| Item ownership, fit, load, food, arrows, damage, death, control | Delivered Phase 6 Core contracts | Godot presentation | Extend common production operations, including NPC callers. |
-| Input capture, tabs, bag windows, People/sale/site presentation | Godot client view | Core immutable projections | Local focus is view state; eligibility and outcomes remain authoritative. |
-| Connection binding, command transport, publication installation | Godot coordinator/provider | Independent multiplayer ports | Keep actual sender/lifetime binding and monotonic coherent installation. |
-| Definitions, art, audio and translation references | Packaged content plus Core validation | Godot resource loading/playback | Parse data separately from native objects; no donor-directory runtime dependency. |
-| Snapshots | Core detached state/validation | Existing coordinator/Phase 9 future persistence | Current feature round trips are required; save UX and late join keep later ownership. |
+|------------|-------------|----------------|-----------|
+| Money, sales, recruitment, role changes, paid orders | Core authority (`FoundationSession` + internal `RunCamp*`) | Godot adapter submits JSON via `SubmitRunAction` | One commit joins eligibility, physical item effects and result; Core types stay internal (R-34) |
+| Clock, dawn events, borders, safety, NPC policy, work accrual, wildlife, structural archers | Core step pipeline (`Step`/`FinishStep` camp tick) | Godot supplies only elapsed time (`FoundationCoordinator.Update`) | Host elapsed time is the only clock; views cannot advance work |
+| Item ownership, fit, load, food, arrows, damage, death, succession | Delivered Phase 6 Core operations | — | Reused as pure functions on candidate roots; never duplicated |
+| Public camp state (sites, plants, wildlife, roster, clock) | Core `RunProjections.Public` → `FoundationPublicWorld` | Godot presenters | Same bytes for every peer; no private item data |
+| Viewer-specific camp data (stash stock/money quote, eligibility, carried money) | Core `RunProjections.Private` new `camp` scope | Godot camp window | Stash contents are private to reachable viewers (Phase 6 P02) |
+| Tabs, selection, typed quantity, scroll, bag positions, input capture | Godot engine-free interaction model | Godot presenters | View state never enters the host root or snapshot (B-12, UI-SPEC) |
+| Wire validation and versioning | Godot `FoundationProtocol` | `FoundationPublicWorld`, `FoundationViewInbox` | Exact-shape allowlists reject unknown fields |
+| Definitions | Core `RunDefinitions` (strict typed loader) | Godot native reader via `RequiredRunResources` | One loader, embedded for tests, read natively in game |
+| Art and audio playback | Godot presenters under `game/foundation/` | Packaged Phase 4 content | Engine calls only in registered guarded tuples |
+| Scenarios and evidence | Shared runner `tools/game-tests/` | Drivers in `tests/scenarios/` | No per-phase runner (D-35/D-41) |
 
 ## Project Constraints (from AGENTS.md)
 
-- Read the focused documents selected by the root guide; the guide explicitly requires the branch/PR rules before starting or finishing phase implementation. This research does not start implementation or switch the active branch. [VERIFIED: AGENTS.md:5-24]
-- At implementation start, branch from current origin/dev, push the first implementation commit and open a draft PR to dev; reuse the same branch/PR, keep it draft until checks finish, then mark it ready. Merge remains the creator's decision. [VERIFIED: docs/workflow/ai-collaboration.md:5-17]
-- Keep the enforced project graph, pure engine-independent rules, provider/port independence, native thread/lifetime fences, strict detached snapshot validation and atomic immutable root replacement. Do not add a project, service architecture or broad exemption to make camp code compile. [VERIFIED: docs/architecture/boundaries.md:3-19; docs/architecture/decisions/0003-state-and-engine.md:7-15]
-- Preserve the executable code rules, central pins, lock files, strict compiler/analyzer policy and exact permissions. Literal current settings include `"14.0"`, `"enable"`, `"disable"` and `true` for the corresponding shared language/nullability/implicit-using/warnings properties; see the verbatim baseline below. Use focused small responsibilities and review invariants/public surface with the existing qualitative checklist. [VERIFIED: docs/code/README.md:3-23; Directory.Build.props:3-15; docs/code/review-checklist.md]
-- Implement the entire phase without rendered game windows; review its entire code and fix findings first. Routine local rendered work is Windows at 1280×720, without a VM. Use all active Critical plus all new/changed and affected cases, grouped independent scenarios, batched repairs, focused repair checks, then the entire selected set on the repaired build. Keep hosted/release evidence distinct. No per-task rendered tracer gate. [VERIFIED: docs/workflow/local-testing.md:5-39; docs/workflow/ai-collaboration.md:29-50]
-- Store stable scenario IDs, requirement/source mapping, importance/rationale, setup/seed, production actions, observations, replay, process roles, ordered run groups, resets, deadlines and owned cleanup. Preserve immutable failure history, reports and input identities; a planned/unselected/blocked case receives no pass credit. [VERIFIED: docs/workflow/local-testing.md:41-73]
-- Use exact ordinal local Markdown path/heading identity, strict UTF-8 and project documentation validation; documentation checks must preserve the Git index. [VERIFIED: docs/code/README.md:23; docs/workflow/verification.md:69-75]
+No `CLAUDE.md` and no `.claude/skills` exist for this project; AGENTS.md is the rule index [VERIFIED: AGENTS.md read this session]. Directives the planner must honor:
 
-## Specification Reconciliation
-
-The specification now has a dated reconciliation immediately under Goal for all D-01–D-18. It changes no requirement statement, global owner/status, acceptance checkbox or edge resolution. It binds the later UI decisions to the already-required interfaces and transaction outcomes. [VERIFIED: 07-SPEC.md:10-17; 07-CONTEXT.md:43-69]
-
-| Decisions | Planning consequence |
-| --- | --- |
-| D-01–D-05 | One tabbed camp window always opens on Stash; Phase 6 grids exist only there. Preserve bag positions but close bags on leaving. All tabs block gameplay intent without pausing. Nonlethal damage keeps the window; death/access loss closes it. |
-| D-06–D-09 | Grouped roster plus persistent selected details; live disabled reasons; recruitment price and both caps fixed above scrolling. |
-| D-10–D-14 | Editable integer quantity, +/− and Max; current visible quote; one Sell click; pre-click stock clamp; stale clicked quote rejects unchanged and needs another click. Direct priced buttons for every other paid action. |
-| D-15–D-18 | Nearby compact work/wait cues and detailed panels. Paid repair displays current health/full health and can fall after damage. Civilian danger/night cue is brief; People retains the reason. |
-
-The inspection data explicitly says `"sampleDataOnly": true` and `"gameplayTransactions": false`. Its sale quantity has `Editable = false`, calls `Modal(amount: amount, result: result)`, and creates `Name = "SaleConfirmation"`. Reuse theme/composition ideas, not these superseded interaction choices. [VERIFIED: src/godot-game/content/ui/camp-panels.json:2-5; src/godot-game/inspection/CampLayouts.cs:932-948,1112-1128]
+- Follow [phase branch and PR rules](../../../docs/workflow/ai-collaboration.md#phase-branches-and-pull-requests) before starting and finishing: work stays on `feature/07-camp-economy-and-development`; open a **draft PR to `dev`** at the first implementation push; keep its description current (scope, completed/pending verification, branch, worktree path); mark the same PR ready only after required checks; never merge. Every PR description has a **How to reproduce** section. [VERIFIED: docs/workflow/ai-collaboration.md:7-21]
+- Follow [workspace cleanup](../../../docs/workflow/cleanup.md): check free space (checkout drive ≥ 20 GiB, profile drive ≥ 10 GiB) with `node src/godot-game/tools/workspace-cleanup.cjs` before every heavy step; after each plan, wave or repair iteration record evidence, then delete only the bulky payload of superseded runs with `workspace-cleanup.cjs --apply --path <entry>`; keep reports until task end; at task end clean up, stop owned processes and build servers, check user `PATH`, and remove the worktree after push. [VERIFIED: docs/workflow/cleanup.md:13-56,92-101]
+- All game code, tests and tools live under `src/godot-game/`; tool folders are named by responsibility, never by phase. [CITED: docs/architecture/repository-layout.md:5-9]
+- C# rules are executable: strict analyzers, named arguments, method bodies ≤ 60 lines (`private const int MaxLines = 60;`), R-34 public-type allowlist, engine-access tuples. [VERIFIED: tools/code-rules/BodyLengthAnalyzer.cs:44; docs/code/README.md]
+- Implement the whole phase without real game windows; review and fix the whole phase before rendered tests; rendered tests on the development OS at 1280×720 without a VM. [VERIFIED: docs/workflow/local-testing.md:13-21]
+- Keep the inspection hub (creator rule; `game/inspection/` stays buildable and its samples unchanged). [CITED: .planning/PROJECT.md:179 via 07-REVIEWS C-16]
+- Known engine defects in [engine-defects.md](../../../docs/workflow/engine-defects.md) apply to harness changes (Windows editor import race; item preview handle retention). [VERIFIED: docs/workflow/engine-defects.md:7-10]
 
 ## Standard Stack
 
 ### Core
 
-Use the project's existing pins, not a latest-version upgrade. Version/publication dates of newer releases are outside this phase; installed-version probes below establish the working environment, not upstream currency. No external package installation is recommended. [VERIFIED: .planning/PROJECT.md:143-158; global.json:2-6; tools/phase1/toolchain.json:3-13]
+No new package, engine, framework or service is introduced. The toolchain is the pinned project toolchain [VERIFIED: probes this session: `node --version` → `v24.22.1`; `dotnet` present at `/c/Program Files/dotnet/dotnet`].
 
-<!-- DATA_35edc871_START -->
-Verbatim baseline: `"engine": "4.7.2"`, `"engineFullVersion": "4.7.2.stable.mono.official.ed1daf0bf"`, `"sdk": "10.0.404"`, `"language": "14.0"`, `"framework": "net10.0"`, `"node": "24.22.1"`, `"runtime": "10.0.15"`, `"editorRuntime": "8.0.16"`. Shared properties: `<Nullable>enable</Nullable>`, `<ImplicitUsings>disable</ImplicitUsings>`, `<LangVersion>14.0</LangVersion>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`, `<MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>`. Existing test pins: `<PackageVersion Include="xunit.v3" Version="[4.0.2]" />`, `<PackageVersion Include="Shouldly" Version="[4.3.0]" />`.
-<!-- DATA_35edc871_END -->
-[VERIFIED: tools/phase1/toolchain.json:3-13; Directory.Build.props:3-8; Directory.Packages.props:10-11]
+| Component | Version | Purpose | Why standard |
+|-----------|---------|---------|--------------|
+| Godot .NET | 4.7.2 (pinned) | Native scene, controls, ENet transport, presenters | Delivered; Phases 1–6 build on it |
+| C# / .NET | net10.0, LangVersion 14.0 | Core simulation and Godot composition | Delivered strict build |
+| xUnit v3 / Shouldly | pinned in `Directory.Packages.props` | Tier-1 tests in `tests/verification/KingdomZombies.Phase1.Tests.csproj` | The only verification project; no sixth project |
+| Node.js | 24.22.1 | Shared runner, drivers, binding tools | Delivered Phase 5 runner |
 
-| Component | Version | Purpose | Planning rule |
-| --- | --- | --- | --- |
-| Godot .NET | 4.7.2 | Existing native scenes, controls, transport and presentation | Keep pinned archive/feed and current adapters. |
-| C# / .NET | 14.0 / net10.0; SDK 10.0.404 | Core transactions/simulation and native composition | Preserve engine-free Core and strict analyzers. |
-| Node.js | 24.22.1 | Existing repository/case/evidence runners | Extend delivered Phase 5 runner when available. |
-| Existing xUnit / Shouldly | 4.0.2 / 4.3.0 | Existing executable proof project | Reuse its actual project/runner; do not add a sixth test project. |
+### Supporting (delivered in-repo, reuse instead of building)
 
-### Supporting
-
-Use immutable collections, ordinal identity comparison, checked integer arithmetic and the existing strict JSON/native resource paths. Foundation snapshots copy detached participants before validation, and the proof store commits only after decode and cancellation checks. These are patterns to apply to the larger delivered Phase 6 root, not a reason to reuse the movement-only snapshot schema for camp state. [VERIFIED: src/core/FoundationSnapshot.cs:12-27,34-57; src/core/ExampleStateStore.cs:22-43; src/godot-game/foundation/FoundationProtocol.cs:28-51,149-160]
+| Facility | Location | Use in Phase 7 |
+|----------|----------|----------------|
+| Shared runner and catalog | `tools/game-tests/check.cjs`, `catalog.cjs`, `catalog.json` | All test selection and phase-end runs |
+| Edge census | `tools/game-tests/edge-check.cjs` | `edge-check.cjs 7` at integration and phase end |
+| Scenario group adapter | `tools/game-tests/scenario-group.cjs` | Drivers export `open/cases/reset/close/budgetMs` |
+| Binding chain | `tools/verification/current-replay.cjs`, `asset-bindings.cjs`, `ac08-bindings.cjs`; `tools/asset-pipeline/cases/text-data.cjs` | After C#, content or catalog/driver changes |
+| Cleanup | `tools/workspace-cleanup.cjs` | Free space checks and `--path` deletion |
+| Replayable random | `core/ReplayRandom.cs` (`MaxDrawPosition = 1_000_000`) | Second stream for wildlife placement |
 
 ### Alternatives Considered
 
-| Instead of | Could use | Decision |
-| --- | --- | --- |
-| Existing Core policies and task/state records | External behavior-tree/ECS framework | Keep the existing boundary; explicit priorities and interruption state are already specified. |
-| Existing physical ownership/transfer operations | Camp wallet, NPC inventory copy or UI-maintained stock | Use actual items and authoritative transactions as required. |
-| Existing authored route/access model | A new pathfinding service | Reuse and extend Phase 6 reachability with authored barriers; full-map campaign remains later. |
+| Instead of | Could use | Tradeoff / decision |
+|------------|-----------|---------------------|
+| One `RunCamp` aggregate with section files | A new member on `RunPublication` per feature | Rejected: every feature would edit `FoundationSession.cs`, the codec and the protocol (B-02, B-05, C-01) |
+| Extending `RunDefinitions` | A second `CampConfiguration` loader (old 07-22) | Rejected (B-06, C-08): duplicate strict loader, late consumers |
+| Widening the world to DT-09 units | Mapping DT-09 into ±59 u | Rejected: changes authored distances (12 u danger, 60 u hunting, 20–28 u tower ranges) |
+| Behavior trees/ECS for NPCs | Explicit priority policy in Core | Keep explicit priorities from DT-07 `work.overridePriority`/`unassignedPriority` |
 
-These decisions follow the explicit no-new-architecture and physical-economy constraints. [VERIFIED: 07-SPEC.md:202-220; 07-CONTEXT.md:27-34]
+**Installation:** none.
 
-**Installation:** none. **Package Legitimacy Audit:** not applicable: this research recommends no new package or package upgrade. Retain the existing official engine archive, central package pins and lock files. A later plan introducing a dependency must run the legitimacy gate in its actual ecosystem; the current seam's npm/PyPI/crates gate is not a NuGet legitimacy verdict. [VERIFIED: tools/phase1/toolchain.json:14-47; Directory.Packages.props:1-21; .codex/gsd-core/bin/gsd-tools.cjs:4490-4506]
+## Package Legitimacy Audit
+
+Not applicable: this phase installs no external package (npm, NuGet or other). No `package-legitimacy` check was run because there is nothing to check. A plan that later proposes a dependency must stop for a `checkpoint:human-verify`.
+
+| Package | Registry | Age | Downloads | Source Repo | Verdict | Disposition |
+|---------|----------|-----|-----------|-------------|---------|-------------|
+| (none) | — | — | — | — | — | — |
+
+**Packages removed due to [SLOP] verdict:** none. **Packages flagged as suspicious [SUS]:** none.
+
+## Delivered Architecture the Plans Build On
+
+Every value quoted here was read this session.
+
+### D-1. `FoundationSession` is the single production writer
+
+- Class doc still reads `"Owns identified participants and the sole intent and elapsed movement authority."` (`core/FoundationSession.cs:12`); it is public and allow-listed in `docs/code/visibility-exemptions.json`. Every mutation runs under `private readonly Lock _gate = new();` (`:703`).
+- The root is the nested internal class with this exact constructor [VERIFIED: core/FoundationSession.cs:1036-1038]:
+
+```csharp
+internal RunPublication(FoundationSnapshot snapshot, RunWorld world, long elapsedMilliseconds,
+        RunDefinitions definitions, RunPopulation population, RunInventory inventory, RunCombat.State combat,
+        RunDeathAndLoot.State loot, RunSuccession.State succession)
+```
+
+- It is constructed in exactly four places: `FoundationSession.cs:373` (constructor), `:874` (`FinishStep`), `:983` (`TryPublish`) and `RunSnapshotCodec.cs:51` (`Decode`) [VERIFIED: grep this session].
+- `TryPublish(participants, world, population, inventory, combat, loot, succession)` (`:958-993`) re-runs `RunDeathAndLoot.Reconcile`, `RefreshRest` when the world changed, and `RunSuccession.Settle` on **every** publish, then increments the roster revision. `PublishInventory` (`:995-1015`) adds `ValidInventory` (identity keeping, `RunInventoryRules.IsValid`, saved-layout continuation) and quick-reference invalidation.
+- `Step(long elapsedMilliseconds)` (`:260-280`) captures `RunPublication current = _publication;`, runs `RunProjectiles.Advance` with `AdvancePopulation` and `MovementControl` callbacks, then **assigns** `_publication = FinishStep(...)`. Any publish made by a callee inside `Step` is overwritten (C-03).
+- `MovementControl` (`:928-939`) returns an intent only for a survivor with a live lease and a current controller; every other survivor gets `(null, 0)`. NPCs never move today.
+- Receipt journals are private dictionaries (`_intents`, `_foodRequests`, `_attackRequests`, `_respawnReceipts`, item receipts; `:704-714`) captured by hand in `CaptureRunDocument` (`:716-746`) and installed in `InstallRunDocument` (`:748-770`).
+- Reusable internal seams: `AttackUncontrolled(survivorId, sequence, aim)` (`:489-504`, unleased living attacker), `TryAddHostile(id, position, facing, health)` (`:517-541`, DEBUG fixture only), `TryReplaceRunWorld` (`:670-677`), `TryEditInventory(edit, out change, drop)` (`:684-701`). All of them **publish**, so they may be called between Steps but never from inside the step pipeline.
+- Starting position: `internal const long StartingPosition = -8000;` (`core/RunPopulation.cs:10`); the main building and stash anchor are at the origin: `RunWorld.Foundation` = `new(origin: default, groundContactSubunits: 0, mainBuilding: default, ranges: DefaultRanges, defenses: [], blockers: [], hostiles: [], anchors: [new Anchor(id: StashId, contact: default, kind: Access.Stash)])` (`core/RunWorld.cs:44-46`), `internal const string StashId = "foundation.stash";` (`:15`), `DefaultRanges = new(refugeUnits: 12, dangerUnits: 12, localUnits: 3, stashUnits: 4)` (`:41-42`).
+
+### D-2. Snapshot: `RunSnapshotDocument` / `RunSnapshotCodec` (strict v1)
+
+- Top-level members are all `required` (`core/RunSnapshotDocument.cs:6-21`): `Version, SessionId, Revision, Elapsed, Participants, World, Population, Inventory, Combat, Loot, Succession, Intents, FoodReceipts, AttackReceipts, RespawnReceipts, ItemReceipts`.
+- `internal enum LocationKind { Equipment, CorpseEquipment, Ground, Stash, Container }` (`:23`).
+- Codec options [VERIFIED: core/RunSnapshotCodec.cs:84-90]: `private const int Version = 1;`, `AllowDuplicateProperties = false`, `RespectNullableAnnotations = true`, `UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow`. Decode rejects `document.Version != Version` (`:34-37`), rejects null array entries, restores against the **live** `RunDefinitions` (definitions are not in the snapshot), and runs `ValidateRun` (`:111-122`).
+- Precedent for safe optional members: `public string MovementPose { get; init; } = "idle";` and four nullable members without `required` (`RunSnapshotDocument.cs:130-134`), added in Phase 6 (`16163c9`).
+- Validators that Phase 7 must extend: `ValidSurvivor` (`:167-188`, position `survivor.PositionSubunitsExact is >= -59000 and <= 59000` at `:173`, role `ValidId`, sprint fence `stamp.generation >= 1 && stamp.generation <= root.Population.LastControlGeneration`), `ValidMotion` (`:190-199`, `MovementPose is "walk" or "faster"` when moving else `"idle"`), `ValidateCombat` (`:305-339`, arrow source must be a survivor with `shooter.Hostile == arrow.Hostile`), `ValidImpact` (`:341-354`, kinds `Survivor`, `Terrain`, `Defense`), `ValidHit` (`:356-366`, source and target must both be survivors of opposite factions).
+- No game code captures or restores a snapshot: `CaptureRunSnapshot`/`TryRestoreRunSnapshot` (`FoundationSession.cs:407-444`) are internal and only `tests/verification/Phase06SnapshotTests.cs` calls them [VERIFIED: grep of `game/` and `core/` returned no other caller]. Phase 9 owns saves, load and late join.
+- `Phase06_E122` rejects a document edited to `root["Version"] = 2` (`tests/verification/Phase06SnapshotTests.cs:208`).
+
+### D-3. Protocol: `FoundationProtocol` v2 exact-shape allowlists
+
+[VERIFIED: game/foundation/FoundationProtocol.cs]
+
+- Constants (`:16-21`): `internal const int MaximumBytes = 32768;`, `internal const int Version = 2;`, `internal const int MaximumWindowSelectors = 16;`, `internal const int MaximumViewRows = 4096;`, `internal const int MaximumViewParts = 256;`. The hello envelope carries `ProtocolVersion` checked by `Compatible(... expected: Version)` (`:73`).
+- Action allowlist (`:295-300`):
+
+```csharp
+return action is "move" or "attack" or "food" or "select" or "browse" or "close" or "drop" or "quick"
+        or "place" or "merge" or "respawn" or "window" or "assign" or "workspace" or "nearby-page"
+        or "external-items-page";
+```
+
+- Scope allowlist (`:302-306`): `scope is "status" or "nearby" or "own" or "external"` or a window scope `own.1`–`own.16` / `external.1`–`external.16`.
+- World body shape (`:44-45`): `["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Actors", "Defenses", "Loot", "Arrows", "Corpses"]`; public part header (`:547`): `["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight"]`.
+- Public row shapes (`:560-567`): `"Actors" => ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Equipment", "Movement", "StrikeAt", "StrikeUntil", "AimX", "AimY", "FlinchAt", "ArrowReady"]`, `"Corpses" => ["Id", "SurvivorId", "X", "Y", "Facing", "Hostile", "At", "Equipment"]`, `"Defenses" => ["Id", "X", "Y", "Living", "Completed", "IsWall"]`, `"Loot" => ["Id", "X", "Y", "Kind"]`, `"Arrows" => ["Id", "X", "Y", "VelocityX", "VelocityY"]`; anything else throws `"WIRE_PUBLIC_COLLECTION"`.
+- `Shape(value, names)` (`:652-665`) throws `"WIRE_SHAPE"` on any missing, duplicate or extra property. Actors carry no role, kind or activity; defenses carry no health or tier; arrows carry no source.
+- The Phase 6 version bump to 2 is pinned by `Phase06PublicationTests.GameplayVersion_CurrentEpoch_IdentifiesScopedPublicationFrames` (`.ShouldBe(expected: 2)`, `tests/verification/Phase06PublicationTests.cs:36`) and `FoundationLanProtocolTests` (`"\"ProtocolVersion\":2"` → `1` rejection, `:179`).
+- Public world assembly: `internal const int MaximumParts = 2048;`, `internal const int MaximumRows = 262144;` (`game/foundation/FoundationPublicWorld.cs:14-15`), `private static readonly string[] _collections = ["Actors", "Corpses", "Defenses", "Loot", "Arrows"];` (`:83`), header copier `Header(JsonElement world)` (`:121-131`).
+
+### D-4. The only Godot → Core path
+
+[VERIFIED: game/foundation/FoundationCoordinator.RunWire.cs:19-98, :236-298; game/foundation/FoundationCoordinator.cs:86-127, :225-241]
+
+- `SubmitRunAction(string kind, JsonElement request)` → host: `DispatchBoundRunAction` → `FoundationSession.DispatchRunAction(identity, (survivor, epoch, sequence), kind, request)` (`FoundationSession.cs:104-125`), which returns `"AccessLost"` for a stale/absent living lease (blocks spectators) and then calls `RunProjections.Dispatch` (`core/RunProjections.cs:141-173`). Guest: envelope to host → `ReceiveRunAction` (`:236`, per-peer sequence/replay fence) → `DispatchPeerAction` (`:285`). Feedback to Godot is only `RunActionFeedback (sequence, kind, status, replayed)` (`:15`).
+- `ReadRunRender()` (`:69-95`) pairs `ReadRunPublic()` and `ReadBoundRunViews(...)` at the same revision into a `FoundationRunReadback`; guests read `_guestRunReadback`. `RequestRunWindows(ownGrid, externalGrid)` (`:97`) requests private windows.
+- `FoundationCoordinator.Update(elapsed)` calls `_session.Step(elapsedMilliseconds)` every frame and broadcasts at ≥ 16 ms (`FoundationCoordinator.cs:86-127`).
+- DEBUG headless time skip: `FixtureAction("fixture-step")` with `if (elapsed is <= 0 or > 180000)` (`FoundationCoordinator.cs:232-241`).
+- `RunProjections.Dispatch` routes `"move"`, `"attack"`, `"food"`, DEBUG `"proof-lethal"`/`"fixture-attack"`, and everything else to `ItemAction(... ReadItemAction(root, kind, request))`; JSON/InvalidData failures return `"InvalidAction"` (`core/RunProjections.cs:141-173`). Strict request options are `_strict` (`:175-180`).
+
+### D-5. R-34 public-type allowlist and engine access
+
+- Core is internal except types listed in `docs/code/visibility-exemptions.json` (rule `"R-34"`); `tests/verification/ArchitectureRuleTests.cs:40-50` (`Scan_ProductionVisibility_RejectsUnregisteredPublicType`) rejects any unregistered public type [VERIFIED]. Phase 6 added no public Core type; Phase 7 must not either. A new public type needs a registry row and human approval (`docs/architecture/boundaries.md:15` per C-02).
+- Engine calls are legal only in exact `file|type|method` tuples listed in `EngineAccessPolicy._presenters` (`tests/verification/EngineAccessPolicy.cs:127`, matched at `:950`), each opening with a captured `MainThreadGateway.RequireThread()` guard; 127 foundation tuples exist today [VERIFIED: grep count].
+- `tools/asset-pipeline/evidence.cjs:765-794` (`guardedHostTuples`) accepts presenter tuples only under `src/godot-game/game/inspection/` and `src/godot-game/game/foundation/` ("A presenter in any other file fails closed"). **Put every Phase 7 Godot file in `game/foundation/`** (also required by catalog impact, see V-6).
+- Engine-free Godot models are compiled into the test project by explicit `<Compile Include=... Link=...>` rows (`tests/verification/KingdomZombies.Phase1.Tests.csproj:10-49`), e.g. `FoundationInput.cs`, `FoundationInventoryInteraction.cs`, `FoundationHudState.cs`, the coordinator partials and `FoundationProtocol.cs`.
+
+### D-6. `RunDefinitions` configuration loading
+
+[VERIFIED: core/RunDefinitions.cs:15-19, :51-52, :73-94, :116-142, :289-306, :355-375; core/KingdomZombies.Core.csproj:16-17; game/foundation/FoundationRoot.cs:272; tests/verification/BuildFixture.cs:38]
+
+- `internal const int MaximumDurationSeconds = 600;`, `internal const int MaximumDocumentBytes = 65536;`, `internal const int MaximumStartingStacks = 512;`.
+- `DocumentPaths = [InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath]` with paths `"content/config/inventory.json"`, `"content/config/survivors.json"`, `"content/config/items.json"`, `"content/config/run.json"`, `"content/config/combat.json"`, `"content/config/food-wildlife.json"`.
+- `Read<T>` checks size, strict UTF-8, `MaxDepth = 16`, unique properties, the `"id"` header and `"version"` = 1, and wraps failures as `"RUN_DEFINITION_INVALID " + path`.
+- `ReadFood` reads only the three `food` rows (`Require(condition: rows.Count == 3, field: "food")`); `ReadStart` reads `startingSurvivors` (8..8), `playerLimit` (4..4), `initialUncontrolledRole` (`"unassigned"`), outfit, stash and succession, and ignores `recruitedSurvivorCap`, `livingWildlifeCap`, `initialDay`, `initialPhase`, `initialMainTier`, `initialSiteState`.
+- Embedding: `<EmbeddedResource Include="../game/content/config/run.json;../game/content/config/survivors.json;../game/content/config/items.json;../game/content/config/inventory.json;../game/content/config/combat.json;../game/content/config/food-wildlife.json" LogicalName="content/config/%(Filename)%(Extension)" />`. The native reader iterates `FoundationSession.RequiredRunResources` (`FoundationRoot.cs:272`) and the build fixture copies the same paths (`BuildFixture.cs:38`), so **adding a path to `DocumentPaths` plus the csproj include is the whole loading change**; export already includes `*.json` (`game/export_presets.cfg:9`).
+- The Phase 7 documents fit the loader: `map-sites.json` 19 287 B depth 6, `structures.json` 14 173 B depth 5, `towers.json` 4 000 B depth 7, `jobs.json` 8 885 B depth 4, `time.json` 678 B depth 2 [VERIFIED: node probe this session]. `world/map.json` is presentation data and need not enter Core.
+
+### D-7. `RunProjections` and `FoundationPublicWorld`
+
+- `RunProjections.Public(root)` (`core/RunProjections.cs:31-78`) builds one anonymous object (`Elapsed`, `OriginX`, `Ground`, `CampLeft = world.CampBorders.left`, `CampRight`, `Actors`, `Corpses`, `Defenses`, `Loot`, `Arrows`) serialized to a `JsonElement`. The actor row builder is `Actor(root, actor, gear)` (`:274-300`).
+- `RunProjections.Private(...)` (`:80-139`) returns the `status` scope plus nearby/own/external windows for a living controller.
+- `FoundationPublicWorld.Encode` splits all `_collections` rows into `world-part` frames; `FoundationViewInbox` (`game/foundation/FoundationViewInbox.cs`) assembles and fences private scopes by name.
+- Stash contents are private: a remote or blocked stash cannot be inspected and private items never appear in public bytes (06-VALIDATION P02, enforced by `Phase06PublicationTests`).
+
+### D-8. Godot composition, workspace slot and input
+
+[VERIFIED: game/foundation/FoundationRoot.cs:20-32,220; FoundationInput.cs:16-19,101-112; FoundationWorldInput.cs:100-166,215-245; FoundationInventoryWorkspace.Layout.cs:32-160]
+
+- `FoundationRoot : Control` is the only production node script; presenters are plain composed classes. One slot: `internal FoundationInput.IWorkspace? WorkspaceInput { get; set; }` (`FoundationRoot.cs:220`), set to `_inventory` at `:32`.
+- `IWorkspace { bool CapturesWorld { get; } bool Handle(WorkspaceCommand command); }` with `WorkspaceCommand { Interact, Inventory, Escape }`; gameplay is `WorldAllowed(alive, focused, popup, panel, guiFocused)`. `FoundationWorldInput.HandleKey` routes Escape/E/I to `HandleWorkspace`, which asks the slot first and otherwise calls `SelectNearby()` for E.
+- Layout helpers named by 07-UI-SPEC (`Surface`, `Flow`, `Compact`, `Caption`, `ScrollFlow`, `ButtonAt`, `LabelAt`, `TextLine`, `Bounds`) are **private instance methods of the partial class `FoundationInventoryWorkspace`** (`FoundationInventoryWorkspace.Layout.cs:32-160`). `Bounds()` = `new Model.Rect(x: 24, y: 112, width: Math.Max(val1: 320, val2: (int)size.X - 48), height: Math.Max(val1: 240, val2: (int)size.Y - 192))`.
+- Production copy is hard-coded English (`game/foundation/FoundationCopy.cs`); production code does not read the TXT-01 catalog (only `core/ContentPack.cs` for the inspection hub).
+- No production audio playback exists; `AudioStreamPlayer` appears only in `game/inspection/AudioPreview.cs` and `InspectionShell.cs` [VERIFIED: grep].
+- Camera: `world.Position = new Vector2(x: 640 - Math.Clamp(value: camera, min: -320, max: 320), y: 0);` (`FoundationView.cs:89`) and `Math.Clamp(value: value, min: -320, max: 320)` (`FoundationSpectator.cs:356`); actors draw at `PositionSubunits * 16f / 1000` (`FoundationView.cs:52,78`); aim converts with `localX * 1000 / 16` (`FoundationInput.cs:53`). The placeholder ground polygon spans x −960…960 px (`FoundationWorld.tscn`).
+
+## File-Touch Matrix (shared predecessor files)
+
+"Seam" = the wave-1/2 seam plans in the recommended decomposition (see last section). After the seams, feature plans should touch only the cells marked.
+
+| Shared file | Why it must change | Recommended owner |
+|-------------|--------------------|-------------------|
+| `core/FoundationSession.cs` | `RunPublication` member, 4 construction sites, `TryPublish(camp:)`, camp tick hook in `FinishStep`, NPC intent in `MovementControl`, camp receipt journal capture/install | Core seam only (+ one bounds edit at `:522` by the world plan) |
+| `core/RunSnapshotDocument.cs` | `required CampData Camp`, `CampReceipts`, new `LocationKind` value for animal meat, arrow source kind | Core seam (Camp section); wildlife plan (`LocationKind`); structural-guard plan (arrow source) |
+| `core/RunSnapshotCodec.cs` | Capture/Decode/Validate camp; position bound `:173`; `ValidImpact` wildlife kind; arrow/hit source validation | Core seam; world plan (`:173`); wildlife plan; structural-guard plan — one per wave |
+| `core/RunDefinitions.cs`, `core/KingdomZombies.Core.csproj` | DT-01 Phase 7 fields, DT-02/07/08(all)/09/10/11 typed sections, embedding | Core seam only (all six documents at once) |
+| `core/RunProjections.cs` | Public camp collections/header, private `camp` scope, `Dispatch` → camp actions | Wire seam only |
+| `core/RunWorld.cs` | Travel limit, authored sites/portal blockers, `Defense` tier/maximum/frame, main-building health | World plan; structures plan |
+| `core/RunLocomotion.cs` | Travel limit, blocker collision for survivors | World plan; NPC movement plan (sequential) |
+| `core/RunProjectiles.cs`, `core/RunCombat.cs`, `core/RunDamage.cs` | Frames damageable, wildlife contacts, structure-sourced arrows/hits, target predicate | Wildlife plan; structures plan; structural-guard plan (sequential) |
+| `core/RunStash.cs`, `core/RunPopulation.cs` | Minting helpers; ordinary-survivor filter, recruit add | Economy plan |
+| `core/RunCombatFixture.cs` (DEBUG) | Camp fixture modes, structure-attack trigger, destroyed-portal variant | NPC movement/safety plan |
+| `game/foundation/FoundationProtocol.cs`, `FoundationPublicWorld.cs`, `FoundationViewInbox.cs`, `FoundationCoordinator.RunWire.cs` | v3, camp actions, collections, header, `camp` scope | Wire seam only |
+| `game/foundation/FoundationAutomation.cs` | DEBUG camp action kinds, fixture modes | Wire seam (kinds); NPC/fixture plan (modes) |
+| `game/foundation/FoundationRoot.cs`, `FoundationWorldInput.cs`, `FoundationInventoryWorkspace*.cs` | Camp window slot, E routing, Stash tab header, helper extraction | Camp window plan; site panel plan (sequential) |
+| `game/foundation/FoundationHud.Live.cs` | Clock, hint move, Open inventory disable reason | Clock plan; camp window plan (different waves) |
+| `game/foundation/FoundationView.cs`, `FoundationSpectator.cs`, `FoundationWorld.tscn` | Camera clamp, ground extent | World plan |
+| `tests/verification/EngineAccessPolicy.cs`, `KingdomZombies.Phase1.Tests.csproj` | New presenter tuples, engine-free model links | One Godot plan per wave |
+| `tests/verification/Phase06SnapshotTests.cs`, `Phase06PublicationTests.cs`, `FoundationLanProtocolTests.cs`, `FoundationMovementTests.cs` | Pinned version/bounds values | The seam or world plan that changes the pinned value |
+| `tools/gameplay-checks/rendered.cjs` | `rendered.world` asserts the ±59000 clamp (`:260-278`) | World plan |
+| `tests/scenarios/phase06-*.cjs` | Stash opening path changes (Close camp, Stash tab) | Camp window plan (headless) and scenarios plan (rendered) |
+| `tools/game-tests/catalog.json`, `catalog.cjs`, `catalog.test.cjs`, `tests/scenarios/phase07-*.cjs`, `07-SCENARIOS.md` | Rows, impact, owner-7 handoff activation, drivers | Scenarios plan only |
+| `game/content/**` (config, text, schema), `docs/content/fields.md`, packs, `pack-index.json` | Only if a content value or field changes | Avoid in Phase 7; if unavoidable, one plan with the full binding chain |
+
+## Extension Recipes (how to add camp state without collisions)
+
+### S-1. Camp core seam (one aggregate, pre-declared sections)
+
+Add one immutable `RunCamp` aggregate and pass it through the root exactly once:
+
+1. `RunPublication` gains `RunCamp camp` (`Camp` property). Update the four construction sites (`FoundationSession.cs:373, :874, :983`, `RunSnapshotCodec.cs:51`). `TryPublish` gains an optional `RunCamp? camp = null` defaulting to `current.Camp`.
+2. Create `RunCamp` with **one property per feature section, each a record in its own file**, all present from day one with an empty/initial state: clock/events, territory (sites, portals, clearings), structures and orders, people (recruit counter, NPC activity records, reservations), resources (plants), wildlife (animals, random stream), structural guards, quote/receipt data as needed. Feature plans then fill in their section file only.
+3. The seam defines the **camp tick contract** once: `FinishStep` calls one `RunCamp.Advance(...)` that invokes each section's `Advance` in a fixed order (clock and dawn events → territory/safety → orders/work accrual → resources/wildlife → structural guards → NPC policy decisions for the next step). Sections receive and return a candidate bundle (population, inventory, world, combat, camp) built with pure Phase 6 operations; the bundle is validated once with the same `ValidInventory` rule before `FinishStep` constructs the root.
+4. `MovementControl` consults a camp-owned NPC intent table for survivors **without a lease** (leased survivors keep their player intent). NPCs walk only (no sprint), so `SprintFence` stays null and passes `ValidSurvivor`; work and retreat poses live in the camp activity record, never in `MovementPose`.
+5. Snapshot: add `public required CampData Camp { get; init; }` and a camp receipt array to `RunSnapshotDocument`; each section supplies its own nested `Data` DTO, capture, restore and validate functions in its own file, called from the codec once. **Recommended version policy:** keep `Version = 1` and make `Camp` required. No persisted v1 document exists outside tests (no game caller of capture/restore), Phase 9 owns save compatibility, and bumping to 2 would invert `Phase06_E122`'s assertion that `Version = 2` is rejected. If the planner prefers a bump, it must edit `Phase06SnapshotTests.cs:208` in the same task and record why. Never use a non-required member as a "maybe absent" camp: a restored run without camp data must reject, not silently start an empty camp. [ASSUMED: policy choice; evidence for its premises is VERIFIED above]
+6. Commands that need idempotency (purchases, sales, role changes, orders) use one camp receipt journal keyed like `_foodRequests` (binding, generation → sequence, status), captured into the document. Duplicate sequence returns the recorded status with `replayed: true` and no second charge.
+7. `RunDefinitions` gains one `Camp` member built from DT-01's Phase 7 fields and DT-02, DT-07, all of DT-08, DT-09, DT-10, DT-11 — all six paths added to `DocumentPaths` and the csproj include in the same task. Duplicated values get one authority or a startup equality check: DT-01 `recruitedSurvivorCap` 100 vs DT-07 `recruitment.populationCap` 100; DT-01 `livingWildlifeCap` 24 vs DT-08 `wildlife.livingCap` 24; DT-01 `initialUncontrolledRole` vs DT-07 `recruitment.initialRole`; DT-03 `load.softKilograms` vs DT-07 `hauling.softLoadKilograms` 20/`returnKilograms` 16 (C-08). The 600 s duration cap fits DT-02 (`"daylightSeconds": 600`, `"nightSeconds": 300`).
+
+### S-2. Camp wire seam (complete contract first, protocol v3)
+
+07-UI-SPEC fixes every displayed value, so the wire contract can be written once:
+
+1. **Public** (all peers): a header extension (`Day`, `Phase`, `PhaseRemaining`, recruit price and population counts) and new collections such as `Sites` (id, kind, side, tier, health, maximum, frame/destroyed state, order kind, progress, workers, waiting reason), `Plants` (id, stock), `Wildlife` (id, species, X, Y, alive), `Portals` (id, active) and `People` (id, label, role, activity, reason, at-main, controlling slot). Add them to `RunProjections.Public`, `FoundationProtocol.ValidateWorld`/`ValidPublicPart`/`ValidatePublicRow`, `FoundationPublicWorld._collections` and `Header`.
+2. **Private** `camp` scope (requested only while a camp window or site panel is open, and only answered while the viewer is in reach): stash food stock per food, stash money, the viewer's carried money, per-action eligibility and blocking reason. Stash data **must not** go public (D-7). Add the scope to `ValidScope`/`ValidScopeBody`, `FoundationViewInbox`, `ReadBoundRunViews`/`ReadRunRender` and `RequestRunWindows`.
+3. **Actions**: add all camp kinds at once to `KnownAction` and `RunProjections.Dispatch` (for example `camp-recruit`, `camp-role`, `camp-sell`, `camp-order`), routed to one internal `RunCampActions` dispatcher that returns `"Unavailable"` for not-yet-implemented kinds. Requests are strict JSON (`_strict`). Rejections are status codes; current values arrive through the projections (C-02).
+4. To keep feature plans out of `FoundationProtocol.cs`, put the camp field lists in a separate engine-free `FoundationCampProtocol` table file whose per-section arrays the hub references; feature plans edit only their own section's arrays. [ASSUMED: structuring choice]
+5. Bump `FoundationProtocol.Version` to **3** (Phase 6 precedent: v2 in `16163c9`), updating `Phase06PublicationTests.cs:36` and `FoundationLanProtocolTests.cs:179`. Guests and hosts must run the same build; the hello check already rejects a mismatch.
+6. DEBUG automation: extend the kind whitelist at `FoundationAutomation.cs:191-192` (`return kind is "select" or "browse" or "quick" or "place" or "merge" or "drop" or "assign" or "food" or "close"`) with the camp kinds so headless drivers can submit them through `SubmitRunAction`.
+7. Measure the public world for a 100-survivor, many-site camp against `MaximumRows`/`MaximumParts` and the 32 768-byte message limit (C-10); an oversized world publication is skipped for that tick (06-09-SUMMARY), which would stall guests silently.
+
+### S-3. Adding a feature after the seams
+
+A feature plan edits: its section file(s) in `core/` (state, Advance, capture/restore/validate, projection rows, action handler), its `FoundationCampProtocol` arrays, its Tier-1 test class(es) `tests/verification/Phase07<Feature>Tests.cs` with `[Trait("Tier", "1")]`, and — only if it renders — its presenter in `game/foundation/` plus `EngineAccessPolicy` tuples and csproj links. It never edits `FoundationSession.cs`, the codec hub, `RunProjections.cs` or `FoundationProtocol.cs`.
+
+## Missing Foundations and How to Build Them
+
+### F-1. World extent, scale and authored camp geometry
+
+**Delivered:** ±59 000 subunits in `RunLocomotion.cs:119,190,237`, `RunSnapshotCodec.cs:173`, `RunWorld.cs:169` (`const long ActorTravelLimit = 59000;`), `FoundationSession.cs:522`, `FoundationSnapshot.cs:68` (public type), `FoundationNativeRegression.cs:263`; tests `FoundationMovementTests.cs:78,85`, `Phase06SnapshotTests.cs:48,60`, `FoundationLanProtocolTests.cs` (`"59001"` invalid); rendered regression `tools/gameplay-checks/rendered.cjs:260-278` (`requireTrue(right.actor.PositionSubunits===59000 && ...,'RIGHT_CLAMP')`, case `gameplay-checks.rendered.world`, required, owner 2). Camera ±320 px.
+
+**Authored (DT-09, `game/content/config/map-sites.json`):** `"pixelsPerUnit": 8`, `edges` `[-320, 320]`; portals `left/right.portal.1–3` at ±100/±190/±280 with `"blocker":{"rect":[-1,-64,2,70],"blocks":["survivor"],"passes":["zombie"],"extendsAllJumpHeights":true}`; walls ±25 (`.1`), ±75 (`.2`, clearing 1), ±155 (`.3`, clearing 2, requires portal 1 destroyed), ±245 (`.4`); towers ±21/±71/±151/±241; clearings ±50/±125/±215; plants berry ±10, ±50 and fruit ±16 (`dawnStock` 8/6); wildlife zones ±45/±130/±230, width 15, batch `{"rabbit":2,"deer":1}`. Rules: `"activePortal": "uncrossable-survivor-boundary-all-jump-heights"`, `"firstSitePairs": "available-without-clearing"`, `"outerSites": "associated-clearing-and-all-intervening-portals-destroyed"`. `"initialSiteState": "unbuilt"`, `"initialMainTier": 1` (DT-01).
+
+**Recommendation:** keep Core units (`SubunitsPerUnit = 1000`) and the runtime 16 logical px per unit; use DT-09 positions as gameplay truth (×1000 subunits). Replace every ±59 000 literal with one constant derived from or checked against DT-09 `edges` (±320 000). Seed the production world from DT-09: active portal blockers on both sides (production starts with all portals active; Phase 8 destroys them), unbuilt wall/tower sites as camp structure records (not `Defense` rows until a frame exists), clearings, plants and wildlife zones. Widen the camera clamp to `edge × 16 − 640` px and extend the ground. Draw 8 px/u authored map art at integer scale 2 so it aligns with 16 px/u gameplay. Update the pinned tests and `rendered.world` in the same plan (the case should clamp at the active left/right portal blocker instead of ±59 000). [ASSUMED: art scale 2 and the exact rendered.world rewrite — verify against Phase 4 art bodies before execution]
+
+### F-2. Borders, safety and danger (reuse, do not duplicate)
+
+`RunWorld.Borders()` (`core/RunWorld.cs:199-223`) already returns the outermost `IsWall && Completed && Living` defense per side, else `MainBuilding.X ± RefugeUnits × 1000`; towers, unfinished and destroyed walls are excluded. `Safety(actor)` (`:78-83`) is inclusive Euclidean against `RunWorld.Hostiles` within `DangerUnits`. These satisfy AC-03 and the 12 u cutoff; Phase 7 adds **route** safety (no hostile within 12 u of any point of the route and work location; no active portal crossed) as a new function, and keeps exterior-work permission distinct from `SafeGroundRest` natural recovery (`DT-07 safety.exteriorNaturalHealing: false`). `RunWorld.Hostiles` are points independent of population positions; if a stand-in hostile ever moves, the point must be updated in the same candidate.
+
+### F-3. NPC movement, routes, activity and autonomous actions
+
+- **Movement:** camp NPC intent table → `MovementControl` for unleased survivors (S-1.4). The world is one horizontal line; a route from x₁ to x₂ is reachable iff no active survivor-blocking portal lies strictly between them and both lie within the travel limit. Add blocker collision to `RunLocomotion` for survivors (stop at the blocker face at every height, because `extendsAllJumpHeights`), which also stops players. Wildlife and zombies are not survivors and are unaffected.
+- **Activity record (single owner, C-14):** one record per survivor ID (activity, target ID, stage, reason, cargo item IDs, last-decision time for the 20 s equipment interval) in the people section. Role stays on `Survivor.Role` (validated by `ValidId` at `RunSnapshotCodec.cs:172`). Cargo is item IDs only; ownership stays in `RunInventory`.
+- **Discrete NPC actions inside the tick:** use pure operations on the candidate (`RunItemTransfer.Move/Split/Merge/RemoveOne`, `RunStash.Deposit/WithdrawToCarried`, `RunFood.Prepare(current, survivor, …)`, `RunCombat.Prepare(current, attacker, aim)`), building an intermediate `RunPublication` where an operation requires one. Never call `TryPublish`, `PublishInventory`, `TryEditInventory` or `AttackUncontrolled` from inside `Step`.
+- **Control changes:** `RunSuccession.Settle` can lease any NPC on any publish. The policy must skip leased survivors, release their reservations and keep their cargo; a returned survivor resumes from its record.
+- **Hauling death:** `RunInventory.MoveToCorpse` moves only Equipment-rooted items (`core/RunInventory.cs:71-79`); cargo carried in equipped bags or hands is Equipment-rooted, so carrier death leaves it on the corpse without new code.
+- **Food:** NPC eating writes the shared `Survivor.FoodAvailableAt`; the player cooldown is DT-03 2 s, the NPC cooldown DT-08 `"cooldownSeconds": 6`. Decide explicitly that the timestamp is set with the NPC value when an NPC eats and the player value when a controlled survivor eats (B-10). NPC arrow refill/fallback is new Core work beside `RunCombat`; COMBAT-04 credit stays with Phase 8 (B-19).
+
+### F-4. Structure damage source and stand-in hostiles
+
+Production has no hostiles or defenses; DEBUG `RunCombatFixture` creates stationary hostile survivors via `TryAddHostile` and only for modes `if (mode is not ("field" or "bow" or "life" or "far" or "wire"))` (`core/RunCombatFixture.cs:22-25`); `fixture.request` is 1–16 bytes (`FoundationAutomation.cs:42-50`); attacks fire only on the local-binding DEBUG `fixture-attack` trigger. Hostile arrows already damage defenses (`RunProjectiles.cs:159-170`, `Apply` `:189-201`). **Recommendation:** add a DEBUG camp fixture family (for example `camp`, `camp-breach`, `camp-portal`) that seeds authored camp state, places stationary hostile bowmen and melee stand-ins at authored positions, and a `fixture-structure-attack` trigger that makes a named stand-in fire at a named structure. Phase 7 rule acceptance may count fixture hostiles that use production combat rules, exactly as Phase 6 did; zombie AI, pursuit and waves stay Phase 8. The "attacker of the defended structure" fact for AC-37 is derivable from recorded defense impacts (`RunProjectiles.Impact` with `Kind.Defense`, target ID and the arrow's `SourceId`).
+
+### F-5. Wildlife actors, faction, meat, corpses and daily identities
+
+Recommended representation: **a separate wildlife collection in the camp aggregate**, not population rows. Population rows would leak into successor candidates (`RunPopulation.Candidates()`, `:131-136`), NPC inventory targets (`RunExternalAccess.Nearby`, `:20-35`), recruitment counts and the `Hostile` faction test (`RunCombat.cs:213`, `RunProjectiles.cs:174`). Consequences to plan:
+
+- Per-species speed and health from DT-08 `prey` (`rabbit` 15 HP, 4 u/s, 2 meat; `deer` 40 HP, 4.5 u/s, 5 meat), detection `"dangerDistanceUnits": 8` from camp characters, `"hunterBeyondBorderUnits": 60`, `"activePortalCrossing": false`.
+- Hunter arrows: add a wildlife contact pass and an `Impact` kind for wildlife in `RunProjectiles` and `ValidImpact`; only friendly arrows may hit wildlife; towers never target wildlife (`towers.json targeting.wildlife: false`).
+- Meat: mint real IT-10 items at admission into a new non-accessible location (for example an animal-owned location kind added to `RunInventory`, `RunInventoryRules`, `RunSnapshotDocument.LocationKind` and the codec), and move the same items at death into a `Ground(pileId)` carcass pile that hauling and players can loot. Identity is created once; death and pickup never reroll (AC-09). [ASSUMED: "existing meat inventory" interpreted as items minted at admission; an integer-on-record alternative would mint at death]
+- Daily identity: processed event IDs such as `dawn.{day}.introduce-wildlife.{zone}` committed with the admissions; animal IDs derived from zone, day and ordinal; skipped/partial batches still mark the event processed (AC-10, E165).
+- Randomness: a second persisted `ReplayRandom` stream (seed + draw position) in the camp, so `RunSuccession`'s stream stays unchanged.
+
+### F-6. Structures, orders, frames and main-building health
+
+- `RunWorld.Defense` is `{Id, Contact, Completed, Living, IsWall, Health}` with `health = 100` default and no tier or maximum (`core/RunWorld.cs:249-267`); arrows hit only `defense is { Completed: true, Living: true }` (`RunProjectiles.cs:161`); the main building is a point with no health (`:33`).
+- **Single authority (B-10):** keep health in `RunWorld.Defense` (projectiles already damage it) and extend it with kind, tier, maximum health and frame state; keep last completed tier and the order in the camp structure record keyed by the same ID. Give the main building a `Defense`-like structure row (not a wall, never a border) so damage, repair and destruction use the same path.
+- **Frames:** a new or rebuilt frame is `Living && !Completed` at 25% of destination maximum (DT-10 `"unfinishedHealthFraction": 0.25`); change the arrow filter to `Living` so frames are damageable while borders still require `Completed`. An upgrading structure stays `Completed` at its old tier.
+- **One order slot per structure/site (B-16):** one order type with a kind discriminator (clearing, construction, upgrade, repair, rebuild), paid terms captured at acceptance (price, worker-seconds, or full-health target), progress, and contributor IDs. A second paid request rejects without charge.
+- **Workers:** unassigned only, priority per DT-07 `"unassignedPriority": ["paid-main-repair","paid-outer-wall-repair","other-paid-repair","paid-construction-upgrade","paid-clearing","corpse-hauling","fireside-idle"]`, `"maximumWorkers": 3`, tie `"nearest-reachable-eligible"` then stable ID; repair `"healthPerWorkerSecond": 10`.
+- **Configured tiers** [VERIFIED: structures.json via node probe]: main 600/1400/3200 HP, price 0/200/500, work 0/90/150 s, valuation 100/300/800, fee 50/150/400, fireside 8/12/16; wall 250/900/2200 HP, price 20/60/140, work 20/35/50, rebuild 20/80/220, fee 10/40/110, requires main 1/2/3; tower 300/800/1600 HP, price 40/90/180, work 30/45/60, rebuild 40/130/310, fee 20/65/155; clearing prices 15/25/35, work 30/45/60.
+
+### F-7. Item creation helpers, payments and NPC transfer paths
+
+- `RunStash.AddStartingStack` creates a **new** item without merging and throws `"RUN_STARTING_STASH_FIT"` when no cell fits (`core/RunStash.cs:23-31`); `FindStashCell` already opens a new page when every page is full (`:158-175`); `Deposit` merges stack-first but requires an existing non-stash path (`:33-61`); `PlaceInStorage` and `FindStashCell` are private. Add internal helpers for minting into the stash stack-first (sale proceeds, recruit-free) and into a survivor's carried storage (gathered food; recruit outfit into equipment slots), owned by the economy plan and reused by gathering, wildlife and recruitment.
+- Payment: carried money is `inventory.CarriedBy(survivorId).Where(item => item.DefinitionId is "IT-01")` (same rule as `Hud.Money`, `core/RunProjections.Hud.cs:30`). Spend exact integer amounts from stacks in stable item-ID order, leaving change in the original stacks (DT-07 `"change": "original-stacks"`); never touch stash, NPC, corpse or other players' money.
+- Recruits: `RunPopulation.Add(survivor)` exists (`:125-129`); IDs today are `survivor-{ordinal:D2}` from `Create` (`:28-32`). Persist a next-ordinal counter in the camp; do not call `CreateInitialInventory` (it rebuilds the starting stash). Commit through a normal publish so `RunSuccession.Settle` serves queued Respawn requests (AC-11). Fireside and total counts exclude `Hostile` rows (fixture hostiles are population entries).
+- Food sale quote: validate the submitted food, quantity and unit price against current stash stock and configured price; reject unchanged with current values when stock < quantity or the price differs (D-14). Do not use `ReadRunViewFence`'s inventory version, which changes on any inventory change (C-09). [ASSUMED: no extra revision token is needed for D-14]
+
+### F-8. Non-survivor arrow sources (towers and main attachments)
+
+`RunProjectiles.Launch(current, RunPopulation.Survivor shooter, aim, damage)` takes origin, `SourceId` and faction from a survivor (`core/RunProjectiles.cs:11-33`); the codec requires `survivors.TryGetValue(key: arrow.SourceId, ...)` and `shooter.Hostile == arrow.Hostile` (`RunSnapshotCodec.cs:314-315`) and `ValidHit` requires a survivor source (`:360`). Add an arrow-source discriminator (survivor or structure slot) to `RunProjectiles.Arrow`, `RunDamage.Hit` and their DTOs; validate structure sources against the camp's structural slots (`{structureId}.archer.{n}`; main attachments `guard-left`/`guard-right`); origins from DT-11 `sockets[].projectileOrigin` and `mainAttachments[].position` converted to world units. Profiles: towers 1/2/3 archers, 20/24/28 u, 14/20/26 damage, 1.4 s; main tier 3: two attachments at the tier-1 profile sharing main health (`towers.json`). One plan owns these edits; the main-attachment work reuses them.
+
+### F-9. Production presentation gaps
+
+- **Audio:** no production player exists; add one `game/foundation/` cue presenter that plays committed one-shot events once per event ID (AU-12/13/14/16/17/20/25/26) and never on republish or reinstall (AC-41). Listening verdicts remain Phase 9.
+- **Survivor display names:** production survivors have IDs only; Phase 6 labels NPCs `"Survivor"` (`FoundationInventoryWorkspace.External.cs:602`). The People roster and copy (`{name} joined the camp.`) need a label rule (see Open Question 1).
+- **World art:** structures (`content/packs/main-buildings.json`, `defenses.json`, `guards.json`), wildlife (`corpses-wildlife.json`), work animations (`content/animation/work-special.json`) and portals (`effects-portals.json`) are packaged; production loads packs directly through `Godot.FileAccess` as `FoundationAppearanceAssets` does (`:28-117`). Do not reference `game/inspection/` types from production.
 
 ## Architecture Patterns
 
 ### System Architecture Diagram
 
-The diagram is the recommended flow derived from the existing single-writer composition and locked acceptance; component names are conceptual responsibilities, not claims that new APIs already exist. [VERIFIED: src/godot-game/foundation/FoundationCoordinator.cs:77-107,116-134,161-200; 07-SPEC.md:234-238,308-320]
-
 ```mermaid
 flowchart TD
-    U[Player selects displayed action] --> V[Godot camp view and input context]
-    N[NPC safety and job policy] --> I[Intent through common production operations]
-    V --> C[Local or guest command adapter]
-    C --> B[Transport binding and lifetime validation]
-    B --> I
-    T[Explicit host elapsed time] --> E[Time boundaries and ordered daily events]
-    E --> W[Prepare actual worker, movement and combat effects]
-    W --> H[One Core authority and current committed root]
-    I --> H
-    H --> Q{Ownership, quote, range, funds, capacity and target valid?}
-    Q -->|No| R[Unchanged state plus current values and reason]
-    Q -->|Yes| P[Prepare physical transfers and state changes]
-    P --> K[Validate candidate then commit one immutable root]
-    K --> S[Coherent publication and feature snapshot]
-    S --> A[Existing solo, host and guest installation paths]
-    A --> D[Panels, world presenters, cues and audio]
+    P[Player click or key in camp window / site panel] --> V[Engine-free camp interaction model]
+    V --> S[FoundationCoordinator.SubmitRunAction kind+JSON]
+    G[Guest peer] -->|action envelope| R[ReceiveRunAction sequence fence]
+    S --> D[FoundationSession.DispatchRunAction lease check]
     R --> D
-    F[Packaged definitions, art and sound] --> P
-    F --> D
+    D --> Q{Camp receipt: duplicate?}
+    Q -->|yes| RR[Recorded status, replayed]
+    Q -->|no| A[RunCampActions handler on current root]
+    A --> E{Range, funds, caps, target state, quote valid?}
+    E -->|no| X[Status code, nothing changed]
+    E -->|yes| C[Pure candidate: payment, items, population, camp]
+    C --> TP[TryPublish / PublishInventory: validate, Reconcile, Settle]
+    T[Host elapsed: Coordinator.Update] --> ST[Step: projectiles + movement with NPC intents]
+    ST --> CT[Camp tick: clock/dawn events, safety, work, wildlife, guards, NPC actions]
+    CT --> FS[FinishStep: one validated RunPublication]
+    TP --> PUB[RunPublication incl. Camp]
+    FS --> PUB
+    PUB --> PJ[RunProjections.Public + private camp scope]
+    PJ --> W[FoundationPublicWorld / view parts, protocol v3]
+    W --> RD[ReadRunRender on host and guests]
+    RD --> UI[Camp window, site panel, HUD clock, world cues, audio once per event]
+    PUB --> SNAP[CaptureRunSnapshot (tests only; Phase 9 saves)]
 ```
 
-### Recommended Project Structure and Component Responsibilities
+### Recommended Project Structure
 
-Keep the existing projects. The following new basenames and directories are **proposed candidates**, not verified existing paths or final Phase 6 symbols. Resolve actual extension points after the prerequisite inspection. Group by responsibility rather than placing all rules into the movement session or a native scene script. [VERIFIED: docs/architecture/boundaries.md:3-19; 07-SPEC.md:210-220]
+```
+src/godot-game/
+├── core/
+│   ├── RunCamp.cs                 # aggregate + tick order (seam)
+│   ├── RunCamp<Section>.cs        # one file per section: Clock, Territory, Structures, Orders,
+│   │                              #   People (activity, reservations, recruits), Plants, Wildlife, Guards
+│   ├── RunCampActions*.cs         # command handlers (per feature partial files)
+│   ├── RunCampDefinitions.cs      # typed DT-02/07/08/09/10/11 + DT-01 fields, built by RunDefinitions
+│   └── (edited) FoundationSession, RunSnapshot*, RunProjections, RunWorld, RunLocomotion, RunProjectiles…
+├── game/foundation/
+│   ├── FoundationCampProtocol.cs  # camp wire field tables (engine-free, linked into tests)
+│   ├── FoundationCampInteraction.cs # tab/selection/quantity view state (engine-free, linked)
+│   ├── FoundationCamp*.cs         # camp window, site panel, world cues, structure/wildlife presenters, audio
+│   └── (edited) FoundationRoot, FoundationWorldInput, FoundationInventoryWorkspace*, FoundationHud.Live…
+├── tests/verification/Phase07*Tests.cs   # Tier-1, Phase07_E###_ methods
+└── tests/scenarios/phase07-*.cjs         # one driver per run group + phase07-drivers.test.cjs
+```
 
-| Candidate ownership / proposed file family | Responsibility | Existing analog to inspect |
-| --- | --- | --- |
-| Core: proposed CampTransactions, CampOrders and CampProjection | Atomic actions, receipts/eligibility, paid site lifecycle and immutable views | FoundationSession, ExampleStateStore and delivered Phase 6 authority |
-| Core: proposed CampTime, CampTerritory, CampResources | Time boundaries, processed daily IDs, borders, plant stock and wildlife admissions | Explicit elapsed input and delivered Phase 6 access/safety |
-| Core: proposed NpcJobs, NpcEquipment and HaulingReservations | Intent priority, physical visits, real inventory operations, cargo and reservation validation | Delivered Phase 6 transfer/combat/control APIs |
-| Godot: proposed camp view/controllers and world presenters | Four-tab shell, shared Stash workspace, People, sale/site views, nearby markers | Foundation input/lifetime integration; CampLayouts and InventoryLayouts visual composition |
-| Existing configuration/content domains | Typed validation/mapping, production field docs, packaged references and translations | Jobs, food/wildlife, structures, towers, map/site and time definitions |
-| Existing proof project and delivered Phase 5 catalog | Pure transitions, headless native/network scenarios and post-review rendered groups | Phase 3 catalog/evidence/selection patterns |
+All names are proposals; the planner names types (07-UI-SPEC: proposed class names are not binding).
 
-The named existing analogs were opened this session. They establish responsibilities; proposed names do not authorize a public API or exemption. Prefer internal types where the existing composition permits them and check exact compiled boundaries/public-surface rules. [VERIFIED: src/core/FoundationSession.cs:8-23; src/core/ExampleStateStore.cs:6-23; src/godot-game/foundation/FoundationInput.cs:5-23; tests/phase1/KingdomZombies.Phase1.Tests.csproj:9-46; docs/code/README.md:5-20]
+### Pattern 1: One current-state transaction with exact terms
 
-### Pattern 1: One current-state transaction with a reviewable quote
+The request carries the visible terms (target, price or quantity and unit price). The handler resolves the acting survivor from the trusted lease, checks range (main building 4 u = `StashUnits`; sites `interactionRadius` 3), funds, caps, target state and terms, prepares every item and state change on a candidate, validates once, then commits once. Rejections return a reason code and change nothing; the client shows current projected values. (Carried forward from the old research; re-grounded on `DispatchRunAction` and `PublishInventory`.)
 
-Use the delivered Phase 6 command envelope, identity binding, transaction preparation and inventory mutation paths. A camp action must carry the intended target and displayed commercial terms, plus a request identity tied to session/control lifetime. On the host, resolve the acting controlled survivor from the trusted connection binding, validate the target and all required current-state facts, prepare exact item moves and the gameplay consequence, validate the whole candidate, then commit once. Publish the result and current projection. Do not debit before checking the site/capacity, and do not replace a rejected command with a new purchase automatically. [VERIFIED: 07-SPEC.md:234-238,246-254,282-294; src/core/FoundationSession.cs:73-89,137-145; src/godot-game/foundation/FoundationCoordinator.cs:161-200]
+### Pattern 2: Explicit time with individually committed dawn events
 
-For sales, capture the exact visible quantity and price at click time. Maintain a quote revision/token over the relevant food availability and commercial terms, rather than rejecting on every movement revision. Refresh/clamp the view before the click; after submission, reject a quote whose relevant inputs changed. Never apply a smaller quantity or new price silently. A conservative per-food stock revision is a practical implementation choice; document it and test stale same-item mutations, NPC/player competition, unrelated movement and duplicate requests. The locked rule is a changed/stale quote rejection with zero mutation and a new click, not a particular wire field name. [VERIFIED: 07-CONTEXT.md:58-62; 07-SPEC.md:234-238]
+Advance phase time from host elapsed only; at a boundary inside the step interval, process transition events in DT-02 order (`"dawnEvents": ["advance-day", "update-stage", "refill-plants", "introduce-wildlife", "retreat-eligible-zombies", "autosave"]`) and record each processed ID in the same candidate. Phase 7 implements `advance-day`, `refill-plants` and `introduce-wildlife`; it records but does not perform `update-stage`, `retreat-eligible-zombies` and `autosave` (Phase 8/9) and must not claim them. `"activeGamePauses": false`: menus never pause. Loading is not dawn (AC-02). Within one `Step`, movement is integrated once; the camp tick must apportion work and timers to the part of the interval in which they apply (for example stop exterior work at the nightfall instant). Declare the equivalence tolerance for "1 × N ms vs N × 1 ms" (AC-01) in the tests.
 
-Payment preparation selects only accessible carried money stacks owned by that survivor, in deterministic ordinal order, with exact integer totals and retained change. Sale preparation consumes only the chosen actual stash food and uses the normal stack-first paged deposit for physical proceeds. NPC/player operations compete through the same commit path. Retain accepted command/result identity through the snapshot/lifetime rules delivered by Phase 6; do not confuse movement sequence rejection with a complete economic receipt design. [VERIFIED: 07-SPEC.md:234-238,308-316; src/godot-game/content/config/jobs.json:4-23; src/core/FoundationSession.cs:73-89]
+### Pattern 3: Interruptible NPC policy over real operations
 
-### Pattern 2: Explicit time and individually committed daily events
-
-Use explicit host elapsed time with retained fractional progress; split long intervals at relevant transitions so a hitch cannot skip a dawn, grant unsafe night work or compress cooldowns into one decision. Keep ordered event processing separate from reading views/snapshots. Store day/phase progress and stable event/subject/day identities in the feature root. Commit each resource event and its processed identity together, so a snapshot before or between events can resume without replay. A skipped/partial wildlife batch is processed for that day; free cap space later must not retry it. [VERIFIED: 07-SPEC.md:226-228,240-244,308-314; src/core/FoundationSession.cs:92-100; docs/architecture/decisions/0003-state-and-engine.md:7-11]
-
-The exact authored time contract is quoted here to avoid inventing event strings:
-
-<!-- DATA_b830d96f_START -->
-`"id": "DT-02"`, `"daylightSeconds": 600`, `"nightSeconds": 300`, `"activeGamePauses": false`, `"dailyEventPolicy": "once-per-dawn-no-replay-on-load-or-join"`, `"dawnEvents": ["advance-day", "update-stage", "refill-plants", "introduce-wildlife", "retreat-eligible-zombies", "autosave"]`, `"transitionTiming": "at-phase-boundary"`.
-<!-- DATA_b830d96f_END -->
-[VERIFIED: src/godot-game/content/config/time.json:2-18]
-
-Implement the owned time/resource events now. Preserve ordered extension points and ownership for campaign retreat and actual autosave orchestration; do not fabricate a successful save/retreat event or transfer Phase 8/9 acceptance to this phase. Plants refill to configured stock. Wildlife admission iterates otherwise equal zones by stable identity, creates persistent animal identity and actual meat inventory once at admission, retains old animals and routes death through common corpse ownership. [VERIFIED: 07-SPEC.md:187-205,226-244,322-335; src/godot-game/content/config/food-wildlife.json:52-105]
-
-### Pattern 3: Live territory and interruptible NPC policy over real actions
-
-Calculate borders from completed living walls on each side with inner-wall/refuge fallback; towers and unfinished frames cannot contribute. Revalidate both route and work location, not just the NPC's current position. Reuse the Phase 6 authored reachability model, adding representative active/destroyed portal barriers and current threat clearance. An active portal must remain blocking at all legal jump heights. Keep work-safety permission distinct from natural-healing qualification. [VERIFIED: 07-SPEC.md:230-232,266-268; specs/0.1/initial-spec.md:160-170; src/godot-game/content/config/map-sites.json:49-68]
-
-Use explicit, snapshot-preserved job/activity records with current target, pending physical action, cooldown/progress and reason. Before ordinary duty, evaluate safety/escape, necessary self-defense, food and essential restocking. All specialists keep their primary duty before optional hauling. A role is not an activity: an assigned hunter waiting for equipment remains a hunter, and an unassigned builder away working still counts in fireside occupancy. On interruption release only unused claims; committed cargo stays with the carrier. Walk and fight through common movement/combat, so load and damage remain real. [VERIFIED: 07-SPEC.md:248-274; src/godot-game/content/config/jobs.json:126-146,186-247]
-
-At a safe actual stash visit, plan suitable equipment changes using common fit/containment rules and preserve replaced gear/descendants before equipping replacements. Role equipment lists need semantic mapping: melee entries are suitable alternatives, not a demand to own every listed weapon. NPC automatic arrow-hand refill consumes carried reserves; stash restocking is a separate safe visit. Broken/empty fallback must legally stow or persistently drop unusable gear before a hand is freed. [VERIFIED: specs/0.1/initial-spec.md:429-459; 07-SPEC.md:252-264]
+Order each NPC's decision as DT-07 `"overridePriority": ["safety-escape","immediate-self-defense","necessary-food","essential-restocking"]`, then role duty, then optional hauling. A role is not an activity: an assigned hunter waiting for gear stays a hunter (`missingEquipment: "Waiting for equipment"`). Release only unused reservations on interruption; collected cargo stays with the carrier. Decisions read the start-of-step root; effects are applied in the tick.
 
 ### Pattern 4: Reservations protect selection; transfers establish ownership
 
-Reserve actual item identity and an eligible quantity without removing it from its source. At pickup, recheck the reservation, source quantity/location, carrier capacity, current safety and target existence, then transfer through Phase 6 once. A player withdrawal or actor death may invalidate an outstanding claim. Clear/replan that claim without restoring already collected items to their old corpse. Track cargo as references/classification on the actual ownership graph, not copied item records. Deposit only cargo while preserving personal equipment and configured reserves. [VERIFIED: 07-SPEC.md:260-276; specs/0.1/initial-spec.md:330-350]
+Reserve by item ID and quantity without moving the item. At pickup recheck source, fit, load, safety and existence, then transfer once with the pure operations. Snapshot restore validates reservations against actual sources and carriers and rejects contradictions atomically.
 
-Snapshot restore must validate reservations against actual sources/carriers and reject contradictory ownership atomically. Keep in-transit cargo, job and original item identities coherent with death: carrier death transfers all its remaining belongings to its own corpse. Nonempty loot cannot age out, including a broken item or an empty container item. [VERIFIED: 07-SPEC.md:260-276,308-316; specs/0.1/initial-spec.md:334-351]
+### Pattern 5: Completed structure state separate from the paid order
 
-### Pattern 5: Separate completed structure state from its paid order
-
-Model the persistent site, last completed tier, current living structure/health, optional destination/order and retained work separately. Payment creates one noncancelable order; contributors are the currently eligible unassigned workers physically present, capped by configuration. Fixed-quantity work advances only their actual worker-seconds. A new/rebuilt frame is damageable and grants no completed benefit; an upgrading old tier continues at actual current health. Completion validates that the same living order still exists, switches completed tier once, restores full destination health and publishes its benefits once. Destruction that commits first ends the order and cannot be undone by later work. [VERIFIED: 07-SPEC.md:270-288; src/godot-game/content/config/structures.json:410-439]
-
-For repair, retain a paid-to-full-health goal, not a fixed purchased number of health points. Charge its fixed current-tier full-valuation fee once; subsequent damage extends actual required restoration at no extra fee. Use current health/full health for D-16, not a monotonically increasing historical restored counter. Close immediately at full health; a later committed hit requires another explicit purchase. Buyer death/disconnect does not change the job. Main destruction stops both work and attachments permanently within this phase's boundary. [VERIFIED: 07-SPEC.md:288-302; src/godot-game/content/config/structures.json:441-470; 07-CONTEXT.md:66-69]
-
-Structural archers are structure-owned attack slots/cooldowns, not ordinary survivors with invented inventories. Each attacks independently through common projectile collision/faction rules. Standalone tiers and main attachments read their own attack profiles; a main attachment has the lower single-archer profile and shares main health. Tie resolution uses nearest eligible zombie, attacker-of-defended-structure preference, then stable identity. Use current destroyed/completed state to gate attacks and presentation. [VERIFIED: 07-SPEC.md:298-302; src/godot-game/content/config/towers.json:4-88]
+Completed tier and benefits change only at validated completion; completion sets full destination health once; destruction ends the order without refund and cannot be undone by later work. A repair order is a full-health target, not purchased health: further damage during the order is covered, the order closes at full health, later damage needs a new purchase, and the D-16 bar shows current/maximum health.
 
 ### Anti-Patterns to Avoid
 
-- Debiting money and later discovering an invalid site, or auto-adjusting a clicked sale: violates atomic no-charge rejection. [VERIFIED: 07-SPEC.md:234-238; 07-CONTEXT.md:59-62]
-- Granting new-tier capacity/border/guards when paid, or carrying old damage into valid completion: contradicts completed-tier/full-health rules. [VERIFIED: 07-SPEC.md:280-288]
-- Advancing paid work in a view getter, animation callback or snapshot installation: only actual eligible elapsed contributors earn work. [VERIFIED: 07-SPEC.md:270-272,308-314]
-- A reserved item disappearing from its source before pickup, returning after carrier death, or a replacement bag losing nested descendants: contradicts physical ownership. [VERIFIED: 07-SPEC.md:260-276]
-- A fullscreen transparent panel with only GUI mouse filtering: global held-input polling can still issue gameplay intent; explicitly close/clear the gameplay context as well. [CITED: https://docs.godotengine.org/en/stable/classes/class_input.html] [VERIFIED: src/godot-game/foundation/FoundationInput.cs:15-45]
-- Reusing the inspection role IDs as production enums: the sample says `"id": "melee"` and `"id": "archer"`, whereas production configuration says `"roleId": "melee-warrior"` and `"roleId": "warrior-archer"`. Use exact canonical IDs and a deliberate presentation mapping. [VERIFIED: src/godot-game/content/ui/camp-panels.json:33-43; src/godot-game/content/config/jobs.json:99-123]
+- **Publishing from inside `Step`:** `_publication = FinishStep(...)` overwrites it (C-03).
+- **Parallel facts:** a second border, role, food cooldown, structure health or money field next to the delivered one (B-10).
+- **View state in the root:** tabs, selection, typed quantity, bag positions (B-12).
+- **Stash data in the public world:** breaks Phase 6 privacy (P02).
+- **Public Core types or direct adapter→Core links:** violates R-34 (C-02).
+- **New folders outside `game/foundation/` or a phase-named tool folder:** fails `evidence.cjs` and throws `SELECTION_UNKNOWN_IMPACT` (verified dry run).
+- **Copying the inspection sale behavior:** the sample has `"sampleDataOnly": true` and a confirmation modal; production follows D-10–D-14 and leaves `game/inspection/CampLayouts.cs` and `content/ui/camp-panels.json` unchanged (C-16).
 
 ## Don't Hand-Roll
 
-| Problem | Don't build | Use instead | Grounding |
-| --- | --- | --- | --- |
-| NPC inventories, payment stacks, sale deposits | Parallel wallet/stock or simplified NPC bags | Delivered Phase 6 ownership, transfer, stack, fit and paged stash operations | [VERIFIED: 07-SPEC.md:210-218,234-238,260-264] |
-| Hunter, warrior and tower hits | Independent damage/faction/arrow collision code | Common production combat with actor-appropriate ammunition source | [VERIFIED: 07-SPEC.md:242,256,264,298-302] |
-| Control after recruitment/departure | Separate successor picker or cloned survivor | Existing Phase 6 explicit Respawn queue/control path | [VERIFIED: 07-SPEC.md:246-250; ../06-survivors-inventory-and-combat/06-CONTEXT.md:90-99] |
-| Native lifetime/thread safety | Unfenced callbacks retaining old panels/sessions | Existing lifetime guard and engine-thread dispatch | [VERIFIED: docs/architecture/decisions/0003-state-and-engine.md:7-15] |
-| Multiplayer game authority | A second local-host fast path or scene RPC authority | Existing coordinator/provider ports plus the same Core transactions | [VERIFIED: src/godot-game/foundation/FoundationCoordinator.cs:116-134,161-200] |
-| Scenario selection/evidence reuse | New Phase 7 certification framework | Delivered Phase 5 mechanisms, verified before adoption | [VERIFIED: docs/workflow/verification.md:9-23; ../05-ci-and-repeatable-game-testing/05-CONTEXT.md:61-68] |
+| Problem | Don't Build | Use Instead | Why |
+|---------|-------------|-------------|-----|
+| NPC inventory edits, deposits, withdrawals | Parallel NPC bag or wallet | `RunItemTransfer`, `RunStash`, `RunInventoryRules.IsValid`, `ValidInventory` | Identity, fit, rotation, nesting and load rules already proven by Phase 6 edges |
+| NPC/structure hits | New damage/faction code | `RunCombat.Prepare`, `RunProjectiles`, `RunDamage` with a source discriminator | Armor, friendly pass-through, terrain and death attribution |
+| Control after recruitment | Own successor picker | `RunSuccession.Settle` on publish | FIFO waiting, replay random, receipts |
+| Death and corpses | Custom cargo transfer | `RunDeathAndLoot.ApplyDeaths`/`MoveToCorpse` | Equipment-rooted cargo already moves |
+| Config parsing | Second loader | `RunDefinitions.Read<T>` helpers | Size, UTF-8, depth, unique-key and header checks |
+| Test selection, evidence, timeouts | Phase 7 runner/manifest | `tools/game-tests/check.cjs`, catalog, `scenario-group.cjs` | D-35/D-41; AC-39 of 05-SPEC |
+| Edge census | Per-edge catalog cases | `edge-check.cjs 7` + Tier-1 methods | Census fails on missing/duplicate/unexpected IDs |
+| UI row layout | Hand-written widths | Delivered `Flow`/`Caption` rules (extract to a shared helper) | 06-26 layout repairs |
 
-**Key insight:** policy is new here; ownership, combat, control, transport, lifecycle and test accounting must remain shared. That follows the specified Phase 6 prerequisite and prohibition on a new architecture. [VERIFIED: 07-SPEC.md:202-220]
+**Key insight:** the new work is policy and camp state; ownership, combat, control, transport, lifetime and test accounting stay shared.
 
-## Content and Configuration Integration
+## Runtime State Inventory
 
-Use existing authored domains as baseline input, then validate their gameplay interpretation and update field documentation/text bindings with changes. Asset inspection does not certify production gameplay. The exact currently declared content IDs are `"DT-02"`, `"DT-07"`, `"DT-08"`, `"DT-09"`, `"DT-10"` and `"DT-11"`, quoted from each domain's `"id"` field. [VERIFIED: src/godot-game/content/config/time.json:2; src/godot-game/content/config/jobs.json:2; src/godot-game/content/config/food-wildlife.json:2; src/godot-game/content/config/map-sites.json:2; src/godot-game/content/config/structures.json:2; src/godot-game/content/config/towers.json:2]
-
-| Existing domain | Production integration | Required validation |
-| --- | --- | --- |
-| Time | Phase/fraction and ordered resource events | Finite positive durations, boundary processing, exact processed identities; no menu pause. |
-| Jobs | Payment, prices, roles, preference/reserves, safety/work/hauling | Destination role alternatives, integer money/caps, ties, safe visits, retained belongings and no wages. |
-| Food/wildlife | Recovery/sale, finite plant stock, prey admission/meat | Valid food/item references, integer stocks/batches, cap partials, one-time physical creation. |
-| Map/site | Working camp on both sides, authored sites/plants/zones and representative barriers | Units/anchors, stable instance IDs, route clearance, passable destroyed portals; no full campaign claim. |
-| Structures | Full tier/prerequisite/price/work/valuation/frame/lifecycle data | Incremental upgrade versus cumulative rebuild/repair valuation, fractional frame health, impossible states. |
-| Towers | Independent structural profiles and sockets | Actual count and attack profile, shared-main health, no population/inventory artifacts. |
-
-The integration/validation obligations above come from the complete phase configuration and numeric acceptance, not a newly selected framework. [VERIFIED: 07-SPEC.md:278-316; specs/0.1/assets-and-resources.md:448-475]
-
-Key exact authored values to preserve while mapping:
-
-<!-- DATA_629a8db3_START -->
-- Recruitment: `"price": 12`, `"populationCap": 100`, `"outfitRefs": ["IT-11", "IT-12", "IT-17"]` (whitespace collapsed only); `"newSupplies": false`.
-- Work: `"maximumWorkers": 3`, `"workerRole": "unassigned"`, `"constructionClearingUnit": "worker-seconds"`, `"repairUnit": "actual-health-restored"`.
-- Safety: `"noWallRefugeUnits": 12`, `"enemyClearanceUnits": 12`, `"exteriorNaturalHealing": false`.
-- Food/reserves: `"npcReserveItems": 3`, `"healthThresholdFraction": 0.6`, `"staminaThresholdFraction": 0.3`, `"cooldownSeconds": 6`; `"hunterArrowReserve": 30`, `"archerArrowReserve": 60`, `"arrowHandIncluded": true`.
-- Repairs: `"priceFormula": "max(1,ceil(fraction*current-tier-full-valuation))"`, `"fraction": 0.5`, `"minimumFee": 1`, `"healthPerWorkerSecond": 10`, `"additionalDamageCoveredUntilFull": true`.
-<!-- DATA_629a8db3_END -->
-[VERIFIED: src/godot-game/content/config/jobs.json:35-63,169-184,186-213,238-247; src/godot-game/content/config/food-wildlife.json:27-38; src/godot-game/content/config/structures.json:441-464]
-
-The food data currently describes `"location": "separate-main-building-food-menu"`; treat it as the food-sale destination within the selected camp tab shell, not authority to create a separate confirmation flow. Preserve inspection history and stable content identity while production composition follows D-01 and D-10–D-14. If the field's documented meaning changes, update its validation/documentation/consumers together. [VERIFIED: src/godot-game/content/config/food-wildlife.json:40-50; 07-CONTEXT.md:43,58-62]
-
-Bind produced building tier/damage/frame/ruin visuals, worker/gather/hunt/carry/retreat animations, real equipment/corpse appearances, warning/UI theme/text and applicable payment/recruit/sale/work/bow/audio events to current state or committed event identity. Do not replay one-shot sounds because a full state was republished or installed. Asset plan obligations include separate independent guard anchors and attack origins; art silhouettes cannot substitute for collision/navigation/interaction geometry. [VERIFIED: specs/0.1/assets-and-resources.md:300-317,384-395,411-440; 07-SPEC.md:304-310; src/godot-game/content/config/structures.json:472-480]
-
-## Suggested Complete Vertical Slices
-
-These are recommended plan boundaries, not a replacement roadmap or a reduced deliverable. Each slice includes its configuration mapping, common authority path, production view/projection, feature snapshot state and pure/headless proof. Finish every slice and full-phase review before opening any rendered window. [VERIFIED: 07-SPEC.md:187-193,308-320; docs/workflow/local-testing.md:5-21]
-
-1. **Prerequisite read and end-to-end paid worker tracer.** Verify delivered Phase 6 APIs/evidence, extend early time and territory, compose real camp access on Stash, route a direct-priced site order through actual carried payment, and dispatch an existing unassigned worker to a reachable authored site. Prove actual work, completion, snapshot and guest convergence headlessly. Reuse representative threats/barriers from Phase 6; do not postpone safety to Phase 8.
-2. **People and sustainable physical economy.** Complete recruitment/basic outfit/caps/Respawn integration, paid roles/cargo-first transitions, missing gear, grouped People UI and safe real equipment/food/ammo visits. Add gatherer plants, daily refill and direct quoted stash-food sales. Exercise NPC/player competition and stale quotes at each transaction boundary.
-3. **Hunting, wildlife and general logistics.** Add once-only zone admissions with existing meat, real hunter arrows/kill/corpse recovery, all-role idle hauling, claims/pickup/deposit/death and full safety/night interruption. Preserve specialist duty and persistent belongings.
-4. **Complete development and defense.** Finish clearing groups/site unlocks and every main/wall/tower tier, old-tier upgrade behavior, frame destruction, full-health completion, paid-to-full repairs, last-tier rebuilds, basic real warriors and structure-owned archers/main attachments. Both sides and representative portal-state branches must be covered.
-5. **Whole-camp hardening and acceptance.** Complete Unicode/configuration/snapshot/malformed-input/transport-budget and concurrency edges, all D-01–D-18 feedback, catalog/source/edge mapping, independent review/fixes, declared post-review solo/LAN rendered groups and the required repair/final selected-set cycle.
-
-Avoid a sequence that builds all domain classes first and defers every playable UI/authority integration to the final plan. The tracer should prove the same command/item/view chain later slices extend; no test-only wallet, teleporting worker or timer-only automatic completion can count. [VERIFIED: 07-SPEC.md:234-238,266-276,318-320; .planning/PROJECT.md:129-141]
+Not a rename/migration phase. The bounds widening and protocol bump change no stored runtime data: there are no persisted saves (Phase 9), no external service configuration, no OS registrations, no secrets and no installed artifacts carrying these values. Build outputs (`bin/`, `obj/`, `.godot/`) regenerate. None found — verified by the absence of any game caller of snapshot capture/restore and by the Phase 6 save boundary.
 
 ## Common Pitfalls
 
-| Pitfall | Failure mode | Prevention / decisive check |
-| --- | --- | --- |
-| Treating future contracts as current | Planner references invented item/control APIs or movement fixture admission creates supplies | Mandatory delivered Phase 6 source/evidence read; real ownership tests before camp implementation. [VERIFIED: 07-SPEC.md:19-28,210-218] |
-| Quoting by global movement revision | Every moving world invalidates sale, or changed food/price is accepted silently | Relevant quote identity plus unchanged-state stale rejection and a new click. [VERIFIED: 07-CONTEXT.md:58-62; src/core/FoundationSession.cs:92-100] |
-| Duplicate irreversible effects | Retry charges twice, creates another recruit, replays dawn or completion cue | Command/event identities and consequence in the same candidate; replay before/after snapshot tests. [VERIFIED: 07-SPEC.md:228,234-238,282,308-316] |
-| Stationary safety assumption | Border breach, exact cutoff or a dangerous route leaves workers working | Boundary/route revalidation and actual flee/self-defense transitions at exact distance/nightfall. [VERIFIED: 07-SPEC.md:230-232,266-268] |
-| Repair as purchased health | More damage prompts another bill or bar never falls | Paid full-health target, actual health progress, no payer dependency, closure/hit ordering tests. [VERIFIED: 07-SPEC.md:290-294; 07-CONTEXT.md:67] |
-| Upgrade/frame state collapse | Unfinished wall expands camp; destroyed upgrade revives at completion | Separate completed state/order/health; destruction and completion tested in both committed orders. [VERIFIED: 07-SPEC.md:280-288] |
-| Capacity shortcuts | NPC conjures bag, deletes displaced gear or counts only top-level weight | Shared ownership/placement/load and persistent legal fallback; nested-container identity census. [VERIFIED: 07-SPEC.md:260-276] |
-| Wildlife cap/event confusion | Skipped batch respawns later, or death creates fresh meat | Mark batch even with zero admission; real animal inventory at spawn and exact corpse transfer. [VERIFIED: 07-SPEC.md:228,242-244] |
-| Structural guard inheritance | Guards get recruited, reserve arrows, corpse loot or haul | Separate structure-owned attack slots; assert zero ordinary belongings/population changes. [VERIFIED: 07-SPEC.md:298-302] |
-| Unlimited state versus fixed packet bounds | Camp snapshot grows beyond existing transport limit | Measure delivered Phase 6 payload/codec behavior using realistic camp/population/nested-stash fixtures before widening bounds. [VERIFIED: src/godot-game/foundation/FoundationProtocol.cs:13-22; 07-SPEC.md:248,280,308-316] |
-| False acceptance through previews/headless logs | Source fixture results counted as gameplay/readability/listening/physical LAN | Separate pure, native headless, rendered input/review and hosted/release evidence. [VERIFIED: 07-SPEC.md:217-220,318-320; docs/workflow/verification.md:25-27] |
+### Pitfall 1: Shared-file collisions between same-wave plans
+**What goes wrong:** two plans both edit `FoundationSession.cs`, the codec, `RunProjections.cs` or `FoundationProtocol.cs`. **Avoid:** seams first (S-1, S-2), then section files only; one Godot plan per wave touching `EngineAccessPolicy.cs`/test csproj; one catalog writer. **Warning sign:** a plan's `files_modified` lists a hub file outside the seam plans.
 
-The current wire cap is explicitly `internal const int MaximumBytes = 32768;`. A complete camp has growing inventory state; this is a risk to measure, not a claim that a particular future Phase 6 snapshot fails. Compression does not remove the decoded application limit. Reuse any delivered bounded snapshot-transfer solution before designing changes within the same ports. Never truncate possessions, arbitrarily cap stash pages, or remove bounds to conceal an oversized state. [VERIFIED: src/godot-game/foundation/FoundationProtocol.cs:13-22; src/godot-game/foundation/FoundationWireFrame.cs:14-30,43-51; 07-SPEC.md:260,280,308-316]
+### Pitfall 2: Phase 6 regressions broken by the camp window
+**What goes wrong:** UA-2/UA-3 make E at the main building open the camp window and replace **Close inventory** with **Close camp** on the Stash tab, but Phase 6 drivers navigate `InventoryWorkspace/InventoryPanels/CloseInventory` and open the stash with E (`tests/scenarios/phase06-solo.cjs:165,197`, `phase06-lan.cjs:198`, `phase06-headless.cjs:493`, `phase06-drivers.test.cjs`). These rows are `phaseEnd: true` and always selected. **Avoid:** the camp window plan updates the headless driver and its driver tests; the scenarios plan updates the rendered drivers; record each as a changed regression.
+
+### Pitfall 3: World-bounds widening breaks pinned cases
+`gameplay-checks.rendered.world`, `FoundationMovementTests`, `Phase06SnapshotTests`, `FoundationLanProtocolTests` and `FoundationNativeRegression` pin ±59 000; the camera clamp hides anything beyond ±60 u. Change them in the bounds task, not later.
+
+### Pitfall 4: Long steps hide transitions
+`fixture-step` accepts up to 180 000 ms; one `Step` integrates movement once, so NPCs would walk through nightfall or into danger without re-deciding. Drivers should step ≤ 1 s around observed transitions, and the tick must split time-based accruals at phase boundaries.
+
+### Pitfall 5: Duplicate irreversible effects
+Retries charging twice, a second recruit, dawn replay after restore, completion cue replay. Camp receipts and processed event IDs live in the same candidate as the effect; one-shot audio keys on committed event IDs.
+
+### Pitfall 6: Stash privacy in the Food sales tab
+Stash stock and money belong in the private `camp` scope for reachable viewers only.
+
+### Pitfall 7: Snapshot validators reject NPC state
+`ValidSurvivor` requires `SprintFence.generation ≥ 1` and `MovementPose` in `walk`/`faster`/`idle`; NPCs must not sprint with generation 0 or carry work poses there.
+
+### Pitfall 8: Survivor ID ordering beyond 99
+`survivor-{ordinal:D2}` yields `survivor-100`, which sorts ordinally before `survivor-11`. Ties use ordinal ID order (AC-45), which stays deterministic but is not numeric; state it in tests and the roster sort.
+
+### Pitfall 9: Wildlife leaking into survivor systems
+If wildlife became population rows it would be a successor, an NPC inventory target and a recruitment count. Keep it a separate collection (F-5).
+
+### Pitfall 10: Binding chain and phase-end cost
+Any game C# change requires `current-replay.cjs --write` (writes `docs/code/engine-generated-spans.json`), which selects the `verification.rules`/`engine`/`register` groups (dry run: +3 rows; Phase 6 paid 4 153 s for `verification.rules`). Content/text edits select 23 asset rows (dry run) and Phase 6 saw nine known failing rows reselected after pack-index/delivery rebinding. Budget the phase end accordingly and avoid content edits.
+
+### Pitfall 11: Copy source
+Production copy is hard-coded English today; 07-UI-SPEC says copy goes through TXT-01, whose catalog has none of the Phase 7 strings (`"Buy recruit"` 0 occurrences in `content/text/en.json`). Resolve before UI plans (Open Question 2).
 
 ## Code Examples
 
-### Validate before committing a complete root
+### Commit seam a camp action must reuse (verbatim)
 
-This existing proof-store excerpt demonstrates detached preparation and one commit. It is **not** the future camp API; integrate with the delivered Phase 6 transaction root. Source statements are quoted verbatim, and no new enum, error code or serialized field is invented. [VERIFIED: src/core/ExampleStateStore.cs:33-38]
-
-<!-- DATA_421b9e7d_START -->
 ```csharp
-cancellationToken.ThrowIfCancellationRequested();
-ExampleState candidate = SnapshotCodec.Decode(document: document);
-beforeCommit?.Invoke(obj: candidate);
-cancellationToken.ThrowIfCancellationRequested();
-Interlocked.Exchange(location1: ref _root, value: candidate);
-return candidate;
-```
-<!-- DATA_421b9e7d_END -->
-
-### Keep input context independent of simulation
-
-The existing input helper closes held commands on context changes. Extend the delivered Phase 6 equivalent to all camp tabs; the authoritative session continues stepping. [VERIFIED: src/godot-game/foundation/FoundationInput.cs:15-23; 07-CONTEXT.md:45]
-
-<!-- DATA_5c60d2ab_START -->
-```csharp
-internal void SetContext(bool gameplay)
+// Source: src/godot-game/core/FoundationSession.cs:995-1014
+private bool PublishInventory(RunPublication current, RunInventory candidate, RunPopulation population,
+        out RunItemTransfer.Change? change, RunDeathAndLoot.DropSite? drop = null)
 {
-    if (_gameplay != gameplay)
+    change = null;
+    if (!_active || !ReferenceEquals(objA: current, objB: _publication)
+            || ReferenceEquals(objA: candidate, objB: current.Inventory)
+            || !ValidInventory(current: current, candidate: candidate, population: population))
     {
-        Clear();
-        _gameplay = gameplay;
+        return false;
     }
+
+    RunInventory updated = RunQuickReferences.Invalidate(inventory: candidate, definitions: current.Definitions);
+    if (!TryPublish(participants: current.Snapshot.Participants, population: population, inventory: updated,
+            world: drop?.World, loot: drop?.Loot))
+    {
+        return false;
+    }
+
+    change = new RunItemTransfer.Change(before: current.Inventory, after: updated);
+    return true;
 }
 ```
-<!-- DATA_5c60d2ab_END -->
 
-Godot GUI event consumption prevents subsequent unhandled-input delivery, but global input polling remains unaffected. Therefore use GUI capture plus gameplay-intent gating/held-clear behavior; Escape and numeric quantity editing must not leak into world actions. These API facts were checked against official docs; no undocumented C# skeleton is supplied. [CITED: https://docs.godotengine.org/en/stable/tutorials/inputs/inputevent.html] [CITED: https://docs.godotengine.org/en/stable/classes/class_input.html]
+### The step overwrite that forbids publishing inside the tick (verbatim)
 
-### Sale race trace to encode as a production test
+```csharp
+// Source: src/godot-game/core/FoundationSession.cs:266-278
+RunPublication current = _publication;
+long elapsed = checked(current.ElapsedMilliseconds + elapsedMilliseconds);
+RunProjectiles.Frame flight = RunProjectiles.Advance(current: current, now: elapsed,
+        advance: (frame, from, to) => AdvancePopulation(current: current, frame: frame,
+                previous: from, elapsed: to),
+        control: survivor => MovementControl(current: current, survivor: survivor));
+// ... participants ...
+_publication = FinishStep(current: current, snapshot: snapshot, flight: flight, elapsed: elapsed);
+```
 
-The context's exact example is “seven selected berries and a stock update to four.” Before Sell, show four and revised proceeds. After the click, a changed quote must yield unchanged food/money, current corrected values, a rejection reason and no further sale until another click. Exercise both race orders with real stash withdrawal/NPC consumption, and replay the losing request. This is a trace of locked behavior, not existing test code. [VERIFIED: 07-CONTEXT.md:58-62,136-138]
+### Idempotent receipt pattern to copy for camp commands (verbatim)
 
-## State of the Art
+```csharp
+// Source: src/godot-game/core/FoundationSession.cs:601-608
+if (_foodRequests.TryGetValue(key: lease.BindingId,
+        value: out (long generation, long sequence, RunFood.Status status) previous)
+        && previous.generation == lease.Generation && sequence <= previous.sequence)
+{
+    bool replayed = sequence == previous.sequence;
+    return new RunFood.Result(status: replayed ? previous.status : RunFood.Status.StaleRequest,
+            survivor: survivor, replayed: replayed);
+}
+```
 
-No engine/framework migration is recommended. The current authoritative source is the pinned baseline plus the later context and source specification amendments. [VERIFIED: .planning/PROJECT.md:143-158; 07-CONTEXT.md:43-69; 07-SPEC.md:10-17]
+## State of the Art (old research vs delivered tree)
 
-| Superseded approach | Required current approach | Change authority | Impact |
-| --- | --- | --- | --- |
-| Separate Open stash navigation / sale confirmation sample | Four-tab camp shell opening on Stash; direct displayed-quote Sell | Phase 7 context, 2026-11-18 | Production behavior supersedes inspection samples. |
-| Absolute-damage carry-forward at upgrade completion | Full-health valid build/rebuild/upgrade completion | Final Phase 7 specification/source amendment | No extra money or worker time to heal at valid completion. |
-| Bounded repair purchase / automatic extra charges | One fixed fee until full health; another purchase only after closure | Final creator repair amendment | Keep full-health target rather than prepaid health quota or payer takeover. |
-| Per-task rendered tracer / local VM / failed-only closure | Whole-phase implementation and review, then grouped development-OS tests and full selected-set final pass | Local policy, 2026-11-15 | Use headless production tracer during development. |
-
-Grounding for the historical/current comparisons: [VERIFIED: 07-CONTEXT.md:43,58-69,136-138; 07-SPEC.md:285-294,551-561; docs/workflow/local-testing.md:3-21].
-
-## Environment Availability
-
-| Dependency | Required by | Available | Observed version / evidence | Fallback or action |
-| --- | --- | --- | --- | --- |
-| Node.js | Existing research/test runners | Yes | `node --version` → `v24.22.1` | Preserve pin. [VERIFIED: local command probe, 2026-11-18] |
-| .NET SDK | C# strict builds/tests | Yes | `dotnet --version` → `10.0.404` | Use isolated setup; command availability is not a fresh solution-build pass. [VERIFIED: local command probe, 2026-11-18] |
-| Godot .NET console | Native headless and later rendered scenarios | Yes | `--version` → `4.7.2.stable.mono.official.ed1daf0bf` | Resolve exact archive executable via existing bootstrap. [VERIFIED: local command probe, 2026-11-18; tools/phase1/toolchain.json:17-24] |
-| Context7 MCP / ctx7 CLI | Research lookup | Not available in this session | Tool inventory has no Context7 entry; command lookup returned no ctx7 command | Official documentation via web fallback used. [VERIFIED: tool inventory and command lookup, 2026-11-18] |
-| Phase 5 production catalog/reuse integration | Phase 7 feature verification | Not yet established | Current STATE is Phase 4; Phase 5/6 are required predecessors | Re-read delivered Phase 5 commands before planning executable selectors. [VERIFIED: .planning/STATE.md:5-16,26-44; ../06-survivors-inventory-and-combat/06-SPEC.md:3-7] |
-| Phase 6 production inventory/combat/control/snapshot | Every camp slice | Required future delivery | Current Core session is movement-only; Phase 6 status says implementation pending | Dependency gate before Phase 7 implementation; do not fake a replacement. [VERIFIED: src/core/FoundationSession.cs:8-23,92-100; ../06-survivors-inventory-and-combat/06-SPEC.md:3-7,33-49] |
-
-**Missing dependencies with no implementation fallback:** delivered Phase 6 gameplay and the prerequisite verification integration. These block implementation readiness, not writing a dependency-aware plan. **Research fallback used:** official web documentation because Context7 was unavailable. No database, cloud account or new package is required by this research. [VERIFIED: 07-SPEC.md:202-220; 07-CONTEXT.md:73; .planning/STATE.md:5-16]
-
-## Validation Architecture
-
-Validation is enabled by `"nyquist_validation": true`; security is enabled by `"security_enforcement": true`, with `"security_asvs_level": 1`. The framework below separates existing commands from proposed Phase 7 selectors. No Phase 7 test is claimed implemented or passed by this research. [VERIFIED: .planning/config.json:26-56]
-
-### Test Framework and Currently Executable Commands
-
-| Property | Current evidence |
-| --- | --- |
-| Framework | Existing xUnit executable proof project with existing Shouldly references; pins quoted in Standard Stack. [VERIFIED: tests/phase1/KingdomZombies.Phase1.Tests.csproj:1-7,42-45; Directory.Packages.props:10-11] |
-| Current catalogs | Existing Phase 1/3 independently declared cases and Phase 4 content proofs; Phase 3 list command succeeded during this research. [VERIFIED: tools/phase3/required-cases.json:1-40; docs/workflow/verification.md:25-47; local `--list` probe] |
-| Current Phase 7 framework/config | No delivered Phase 7 implementation is claimed. Use the actual completed Phase 5 catalog and Phase 6 production driver when they exist. [VERIFIED: 07-SPEC.md:19-28,210-220] |
-| Quick existing pure feedback | `node tools/phase3/check.cjs --case core.authority` — existing command, inherited movement authority only. [VERIFIED: tools/phase3/check.cjs:7-16; tools/phase3/required-cases.json:6-39] |
-| Existing native no-window groups | `node tools/phase3/check.cjs --group network` — production foundation headless transport, not camp acceptance. [VERIFIED: docs/workflow/lan-foundation-checks.md:15-31] |
-| Existing strict build | `dotnet build KingdomZombies.slnx --no-restore --disable-build-servers -p:UseSharedCompilation=false -nodeReuse:false -p:NuGetAudit=false -v:q` after isolated setup/locked restore. [VERIFIED: docs/workflow/verification.md:49-57] |
-| Existing documentation feedback | `node tools/phase1/check.cjs --group docs`; exact navigation case also exists. [VERIFIED: docs/workflow/verification.md:31-43] |
-| Existing full Phase 1 command | `node tools/phase1/check.cjs --phase 1` — full inherited obligations; neither a Phase 7 selector nor a substitute for feature validation. [VERIFIED: docs/workflow/verification.md:41-47] |
-| Proposed Phase 7 quick/full commands | Define and verify actual catalog selectors after reading delivered Phase 5 CLI. The family names below are proposed test IDs, not runnable flags or files. |
-
-Pure feature test families should target less than 30 seconds after build, using explicit time advancement instead of real-time waits. This is a planning budget, not a measured performance claim or authorization to shorten required behavior. Headless process groups get recorded deadlines based on real startup/transport measurements. [VERIFIED: docs/workflow/local-testing.md:43-61; ../05-ci-and-repeatable-game-testing/05-CONTEXT.md:85-105]
-
-### Phase Requirements → Test Map
-
-All IDs/descriptions below are copied from the approved requirements. Each proposed family requires both pure behavior tests and production headless integration, plus the applicable post-review rendered scenario. `P7.<family>` is a **proposed selector placeholder**, not an executable command. Actual command spelling is a Wave 0 deliverable. All Phase 7 test files are **Wave 0/new**, not present delivery. [VERIFIED: .planning/REQUIREMENTS.md:144,152-182; 07-SPEC.md:318-320]
-
-<phase_requirements>
-## Phase Requirements
-
-| ID | Description | Research Support / proposed family |
-| --- | --- | --- |
-| WORLD-05 | Completed living outer walls define camp borders, with inner-wall/refuge fallback and danger-aware safe-work conditions. | Territory/interrupt policy; P7.territory. |
-| ECON-01 | Players pay for actions using accessible physical money in their own carried inventory, with current-state validation and no charge on failed or duplicate actions. | Common transaction/receipt path; P7.payments. |
-| ECON-02 | Players can sell only actual shared-stash food, receiving physical proceeds in that stash rather than an automatic carried wallet. | Exact visible quote, real stash transfers; P7.sales. |
-| ECON-03 | Gatherers collect finite plant food into real inventories, with each plant refilled to its configured limit once per dawn. | Worker time, finite stock and daily identities; P7.gathering. |
-| ECON-04 | Hunters consume real ammunition to hunt rabbits and deer and collect their existing meat inventory. | Shared combat/ownership and safe routes; P7.hunting. |
-| ECON-05 | Wildlife batches respect daily identities and living caps while preserving animals left from earlier days. | Individual event commits and stable admissions; P7.wildlife. |
-| NPC-01 | Players can buy recruits only at the main building, receiving the basic outfit without replenishing money, food, weapons, or starting supplies. | Atomic basic-outfit recruit and Phase 6 control queue; P7.recruitment. |
-| NPC-02 | Recruitment obeys separate fireside and total-population limits, completed-tier capacity, and non-destructive temporary-control overflow rules. | Real role/control counting, cap conflicts; P7.population. |
-| NPC-03 | Players can assign gatherer, hunter, melee-warrior, and warrior-archer roles to living uncontrolled NPCs returned to the main building, with specified costs, same-role behavior, cargo/obsolete-gear deposit before new duties, and visible missing-equipment waiting. | People/role transition and nearest guard; P7.roles. |
-| NPC-04 | NPCs safely acquire and upgrade real equipment from the stash while preserving replaced gear and container contents. | Actual safe visits and atomic gear plans; P7.equipment. |
-| NPC-05 | NPCs restock actual food/ammunition and safely stow or drop unusable gear without creating or deleting items. | Common consumption, reserves and legal fallback; P7.supplies. |
-| NPC-06 | Every civilian job may work outside camp in reachable, zombie-clear daylight territory; civilians abandon unsafe work and flee with cargo, fight only when escape is blocked, and retreat from exterior work at night. | Whole-route safety and role/activity separation; P7.safety. |
-| NPC-07 | Unassigned workers alone automatically select and perform shared paid construction, repair, and clearing under configured priorities; replacement builders preserve the same payment and completed progress. | Shared order and actual contributors; P7.workers. |
-| NPC-08 | Eligible non-busy ordinary NPCs can reserve, collect, and deliver loot within capacity while retaining their role; carrier death leaves cargo on the carrier's corpse. | Reservation/ownership separation and real cargo; P7.hauling. |
-| BUILD-01 | Players can pay workers to clear required trees and unlock reachable building sites without producing a wood resource. | Retained paid clearing and authored site unlocks; P7.clearing. |
-| BUILD-02 | Players can build and upgrade the main building, walls, and towers through three tiers with completed-main-tier prerequisites. | Completed-tier versus pending destination; P7.tiers. |
-| BUILD-03 | Accepted work orders commit once, preserve progress on interruption, and supply no completed benefits while a new frame remains unfinished. | Atomic accepted orders and damageable frames; P7.orders. |
-| BUILD-04 | An old tier remains functional during an upgrade; valid construction, rebuild, and upgrade completion restores full destination-tier health at the original price/work quantity, while destruction retains the specified last-completed-tier behavior. | Lifecycle ordering and full-health completion; P7.completion. |
-| BUILD-05 | One fixed repair fee of 50% of current-tier full build valuation, rounded up with a minimum of one and independent of missing health, buys worker repairs to full health including damage during that active order; no extra fee is charged, and damage after closure requires a new purchase. | Paid full-health target and actual health bar; P7.repairs. |
-| BUILD-06 | Players can rebuild a destroyed defense at its last completed tier while retaining useful inner walls. | Retained site/last completed tier; P7.rebuilding. |
-| BUILD-07 | Standalone tower tiers provide one, two, and three structural archers with no survivor inventory, population use, corpse, or transferable loot. | Structure-owned attack slots/common projectile path; P7.towers. |
-| BUILD-08 | The tier-three main building provides exactly two single-archer level-one attack profiles sharing the main building's health. | Independent attachments gated by actual main completion; P7.attachments. |
-</phase_requirements>
-
-### Complete Local Acceptance and Edge Allocation
-
-Use the canonical edge rows to generate a coverage crosswalk from each exact edge ID to a concrete assertion/case and observable result. Do not reduce the 168 resolved specification edges to a few happy-path scenarios. The table maps every local requirement and all 48 acceptance IDs to proposed families; supplemental shared checks apply to every family. Every future automated command is presently **not defined — Wave 0**. [VERIFIED: 07-SPEC.md:344-514]
-
-| Local requirement / proposed family | Acceptance coverage | Exact edge allocation |
-| --- | --- | --- |
-| R01 time | AC-01,02,43,45 | E001–E004, E165–E166 |
-| R02 territory | AC-03,04,07,45 | E005–E011 |
-| R03 payments | AC-05,07,45 | E012–E018 |
-| R04 sales | AC-06,07,45 | E019–E025 |
-| R05 gathering | AC-02,08,45 | E026–E032 |
-| R06 hunting | AC-04,09,18,20,26,45 | E033–E039 |
-| R07 wildlife | AC-02,10,45 | E040–E046 |
-| R08 recruitment | AC-05,07,11,45 | E047–E053 |
-| R09 population | AC-07,12,13,45 | E054–E060 |
-| R10 roles/guard | AC-07,14,15,16,45 | E061–E067 |
-| R11 equipment | AC-17,18,45 | E068–E074 |
-| R12 supplies | AC-18,19,20,45 | E075–E081 |
-| R13 safety | AC-04,21,22,45 | E082–E088 |
-| R14 workers | AC-23,24,45 | E089–E095 |
-| R15 hauling | AC-18,25,26,45 | E096–E102 |
-| R16 clearing | AC-27,29,45 | E103–E109 |
-| R17 tiers | AC-12,28,31,45 | E110–E116 |
-| R18 orders/frames | AC-24,29,30,32,45 | E117–E123 |
-| R19 completion | AC-31,32,45 | E124–E127 |
-| R20 repairs | AC-33,34,35,45 | E128–E131, E167 |
-| R21 rebuilding | AC-03,30,36,45 | E132–E138 |
-| R22 towers | AC-37,38,45 | E139–E145 |
-| R23 attachments | AC-32,39,45 | E146–E152 |
-| R24 UI/input/audio | AC-40,41,45,46; D-01–D-18 | E153–E156, E168 |
-| R25 snapshot/config/identity/evidence | AC-42,43,44,45,46,47,48 | E157–E164 |
-
-For each family, automate exact boundary/adjacent/empty/ordering/precision/idempotency/concurrency cases actually assigned by the source edge table. Use stable equal-definition/distinct-instance fixtures and shuffled enumeration to expose identity collapse. Numeric tests include exact funds, integer quantities/overflow, inclusive border/danger/range, fractional health and worker time; failures assert no mutation of either physical ownership or paid consequences. Snapshot tests cover mid-order, mid-pickup, between daily events and valid/invalid restore with unchanged root on rejection. [VERIFIED: 07-SPEC.md:226-320,344-514]
-
-Headless integration must invoke production entry/composition/commands and observe ordinary movement/work/combat and all peer projections. It must not call private setters to simulate a paid order or substitute a fake inventory. Cover solo, host-local and guest purchase paths; at least a host with three guests must exercise simultaneous food, item, last fireside slot and site-order races plus NPC competition. Include buyer/worker death/disconnect, loaded paid state, delayed duplicate actions, dawn interruptions and no replayed sounds. [VERIFIED: 07-SPEC.md:238,246,272,292-294,306-320]
-
-### Scenario and Run-Group Strategy
-
-Proposed persistent groups below require actual Phase 5 schema/CLI registration. They are not current executable commands. Keep stable source A-IDs; source boundaries stay as specified, including A-06/A-10/A-11, A-12–A-21, A-25/A-26/A-28–A-31 and the Phase 7 portions of A-41/A-42. Full campaign, actual saves/late join and release environments receive no substituted credit. [VERIFIED: 07-SPEC.md:322-335; docs/workflow/local-testing.md:41-73]
-
-| Proposed group | Process/environment | Ordered compatible scenarios and reset |
-| --- | --- | --- |
-| P7-G0 pure/content | No game window | Transaction, time, routes, policy, ownership, structure, snapshot/config and catalog cases; each fresh detached state. |
-| P7-G1 native headless | Owned headless solo then actual host/guests | Production tracer, ordinary input-to-authority, NPC work, item ownership, fights/hauling, races and coherent publications; fresh scenario state/reset, no rendered credit. |
-| P7-G2 reviewed solo | One Windows 1280×720 game process | Camp Stash/tab/bag/input flows, People/limits/waiting, sale quote/clamp/rejection, resource/work/repair/tier/guard feedback; ordinary new-run/menu resets; destructive main loss last. |
-| P7-G3 reviewed LAN | Host plus three guests, Windows 1280×720 | Shared camp actions, player/NPC competition, cap/order races, independent views, death/Respawn and retained cargo/order; reuse compatible process set and ordinary session resets. |
-| P7-G4 terminal lifecycle, only if incompatible | Reuse G3 where possible | Buyer disconnect, worker death, guest/host terminal paths last; create another process set only with recorded incompatibility reason. |
-
-Store source requirement/local AC/edge/D-decision mappings per case, importance/rationale, reproducible seed/setup, exact production actions and waits, expected states, evidence paths/replay, persistent group/order, role membership, cleanup and reset. Treat money/item loss, double authority, resurrection and essential control corruption as Critical by consequence. UI/readability cues get explicit observations and actual image/listening review where applicable. [VERIFIED: docs/workflow/local-testing.md:23-73; 07-SPEC.md:304-320]
-
-### Sampling Rate
-
-- **During each implementation task:** strict build plus the affected pure/headless family and its shared inventory/combat/snapshot/authority regressions; no rendered game window. Actual selector command must be defined from delivered Phase 5 tooling. [VERIFIED: docs/workflow/local-testing.md:5-7; 07-SPEC.md:210-220]
-- **At a dependency wave:** run complete affected non-window groups and update the exact impact/selection map. Every active Critical plus all new/changed/affected cases remains selected; unknown impact must be resolved before narrowing. [VERIFIED: docs/workflow/local-testing.md:23-39]
-- **Phase gate:** whole implementation, independent code review and fixes, declared selected/omitted list and groups, then rendered selection. Batch repairs, renew failed/blocked/newly affected checks and run the entire selected set on the repaired build. An initially clean set needs no duplicate pass. Required scenarios and real per-peer evidence must be green before verify-work. [VERIFIED: docs/workflow/local-testing.md:5-21,63-73]
-
-### Wave 0 Gaps
-
-- [ ] Read the actual completed Phase 6 implementation and tests for authority/control binding, explicit Respawn queue, item accessibility/placement, safe local stash, damage/projectile/corpse, movement/safety, input context and detached snapshots. Record actual symbols/ownership in the plans; re-run their focused contract proofs. The currently inspected movement source cannot satisfy this dependency. [VERIFIED: 07-SPEC.md:210-220; ../06-survivors-inventory-and-combat/06-SPEC.md:33-49]
-- [ ] Read and use delivered Phase 5 catalog/selection/evidence schema and actual selectors. Register Phase 7 families as required when implemented; preserve independent case discovery and pending later owners. Do not invent `--phase 7` on a runner that does not implement it. [VERIFIED: docs/workflow/verification.md:9-23,41-47; docs/workflow/local-testing.md:41-61]
-- [ ] Add feature pure tests in the existing allowed proof project; add real headless scene/driver observations and four-process production cases to existing permitted integration infrastructure. Proposed basenames: CampTransactionTests, CampTimeTests, CampNpcTests, CampStructureTests and CampSnapshotTests; these are not current files. [VERIFIED: tests/phase1/KingdomZombies.Phase1.Tests.csproj:1-7,9-46; 07-SPEC.md:318-320]
-- [ ] Author tracked Phase 7 scenarios, edge/source crosswalk, selected/omitted list and ordered groups. Include every edge row, all local/global requirements and D-01–D-18. Add deterministic seeds, explicit time and actual production reset paths. [VERIFIED: 07-SPEC.md:318-320,344-514]
-- [ ] Prove prelaunch review enforcement and the current repaired-source input identity; block rendered work until the whole phase code is reviewed/fixed. Retain original failures and all required review/evidence links. [VERIFIED: docs/workflow/local-testing.md:5-21,63-73]
-- [ ] Exercise realistic production snapshot sizes and bounded transfer behavior using the delivered Phase 6 transport before broad NPC/state expansion. Add malformed/truncated/oversized/duplicate-identity rejection tests without increasing global bounds blindly. [VERIFIED: src/godot-game/foundation/FoundationProtocol.cs:13-39; 07-SPEC.md:308-316]
-
-## Security Domain
-
-Security enforcement is enabled. This is a native LAN game with host authority and no newly requested account, web server or authentication service. Apply relevant validation/authorization/session-lifetime controls to camp commands and feature snapshots; do not claim full web ASVS compliance or add password/OAuth infrastructure. [VERIFIED: .planning/config.json:51-53; .planning/PROJECT.md:145-149; 07-SPEC.md:202-220]
-
-### Applicable ASVS Categories
-
-The official ASVS 5.0.0 taxonomy uses V2 Validation and Business Logic, V6 Authentication, V7 Session Management, V8 Authorization and V11 Cryptography. Older template headings that call V2 Authentication/V3 Session/V4 Access/V5 Validation/V6 Crypto must not be presented as the 5.0 taxonomy. Applicability below is a phase-specific engineering mapping, not certification. [CITED: https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en]
-
-| ASVS 5 category | Applies here | Standard control / planned evidence |
-| --- | --- | --- |
-| V2 Validation and Business Logic | Yes | Strict shapes/ranges/finite values, checked counts/costs, sequential current-state commit, limits and replay controls. Test malformed/overflow/stale/duplicate commands and unchanged-state rejection. [CITED: https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x11-V2-Validation-and-Business-Logic.md] |
-| V6 Authentication | Connection identity binding only; no new account/password flow | Resolve actor from trusted connection/session/control, never client-claimed owner. Preserve existing admission/provider semantics. [CITED: https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x15-V6-Authentication.md] [VERIFIED: src/godot-game/foundation/FoundationCoordinator.cs:161-200; src/core/FoundationSession.cs:137-145] |
-| V7 Session Management | Lifetime/replay aspects | Reject stale session/binding generations and actions after control loss, disconnect or teardown. Preserve paid jobs independently of payer lifetime. [CITED: https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x16-V7-Session-Management.md] [VERIFIED: src/godot-game/foundation/FoundationCoordinator.cs:161-172; 07-SPEC.md:292-294] |
-| V8 Authorization | Yes | Enforce living controlled purchaser, spectator restrictions, target access/range, local NPC presence, real ownership and allowed action at host commit. Disabled buttons are feedback, not authorization. [CITED: https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x17-V8-Authorization.md] [VERIFIED: 07-SPEC.md:234-238,252-254,306] |
-| V11 Cryptography | Existing platform/content primitives only | Do not create custom cryptography or treat replayable simulation randomness as a credential. Preserve existing platform identities/content verification; no new cryptographic protocol is needed for the requested phase. [CITED: https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x20-V11-Cryptography.md] [VERIFIED: 07-SPEC.md:202-220] |
-| Web frontend, cookies, OAuth/token and browser controls | No new web surface in this phase | Keep these out of implementation scope; no such compliance claim follows from local LAN tests. [VERIFIED: .planning/PROJECT.md:145-149; 07-SPEC.md:195-205] |
-
-### Known Threat Patterns for the Existing Stack
-
-| Pattern | STRIDE | Standard mitigation and verification |
-| --- | --- | --- |
-| Forged purchaser/owner or spectator action | Spoofing / elevation of privilege | Trusted binding-to-current-control mapping; reject wrong actor, old binding, lost access and spectator purchase. |
-| Retry/race creates money/recruits/orders | Tampering | Atomic prepare/commit with durable request/event identity; test both conflict orders and duplicate delivery. |
-| Oversized/deep malformed snapshot, arithmetic overflow or command flood | Denial of service / tampering | Retain bounded parsing/packet acceptance, checked arithmetic and per-update processing bounds; measure valid production-state budget and rate-limit through existing adapter policy as needed. |
-| Client asserts cost, target range or completion | Tampering | Compare clicked terms with host quote and current target; host computes prices/work and physical effects. |
-| Retired callback mutates new camp view/session | Tampering | Existing lifetime/thread fence, closed input context and event-id-bound one-shot effects. |
-
-These are derived threat cases for the mandatory current-state/identity guarantees, grounded in current bounded parsing/binding code and official Godot server-authority guidance. They are not claims of an external attack or a new compliance obligation. [VERIFIED: src/godot-game/foundation/FoundationProtocol.cs:28-51,57-79,149-160; src/godot-game/foundation/FoundationCoordinator.cs:161-200; 07-SPEC.md:234-238,308-316] [CITED: https://docs.godotengine.org/en/stable/tutorials/networking/high_level_multiplayer.html]
+| Old claim (2026-11-18) | Delivered fact | Impact |
+|------------------------|----------------|--------|
+| Movement-only `FoundationSession` (189 lines) | 1 061 lines; `RunPublication` single writer | Extend it; do not "avoid substituting" it (B-01) |
+| Unnamed "delivered root/codec" | `RunPublication`, `RunSnapshotDocument`, `RunSnapshotCodec` v1 strict | S-1 |
+| 32 768-byte frame is the payload risk | Multipart world (2 048 parts, 262 144 rows) and view parts; the binding constraint is the exact-shape allowlist | S-2 |
+| Reuse Phase 6 reachability and threats | Local access only; threats are DEBUG fixtures | F-3, F-4 |
+| Per-phase runner and per-edge cases | Shared runner; edges are Tier-1 methods | Validation Architecture |
+| Host plus three rendered guests | Host plus one guest (D-49) | Validation Architecture |
+| `src/core/`, `tests/phase1/`, `tools/phase7/` | `src/godot-game/core/`, `tests/verification/`, no phase tool folder | All plans |
 
 ## Assumptions Log
 
-No gameplay, enum, package, threshold, retention or compliance claim is deliberately left as training-only `[ASSUMED]`. Proposed module/test names, family selectors and component decomposition are recommendations under the context's discretion, explicitly distinguished from existing implementation. Unknown future APIs and runner commands remain open integration reads rather than invented facts or locked decisions. [VERIFIED: 07-CONTEXT.md:71-74; 07-SPEC.md:210-220]
+| # | Claim | Section | Risk if Wrong |
+|---|-------|---------|---------------|
+| A1 | Keep snapshot `Version = 1` and add a required `Camp` member | S-1.5 | Low; alternative bump needs a Phase 6 test edit |
+| A2 | Separate `FoundationCampProtocol` table file reduces collisions | S-2.4 | Low; otherwise serialize feature plans on `FoundationProtocol.cs` |
+| A3 | Draw 8 px/u map art at scale 2 within 16 px/u gameplay; `rendered.world` re-targets the portal blocker | F-1 | Medium; misaligned art or a failing Phase 2 regression |
+| A4 | Wildlife meat minted at admission into a new non-accessible location | F-5 | Medium; alternative mints at death |
+| A5 | D-14 needs no quote revision token (terms equality + stock check) | F-7 | Low |
+| A6 | NPC "returned to main building" = within the 4 u main-building range | Pattern 1 | Medium; no authored fireside area exists |
+| A7 | Camp fixture modes count for Phase 7 rule acceptance (Phase 6 precedent) | F-4 | Medium; needs plan wording, not creator approval, per C-05 |
+| A8 | Survivor display label "Survivor {ordinal}" | F-9 | Needs creator confirmation (Open Question 1) |
 
-| # | Claim | Section | Risk if wrong |
-| --- | --- | --- | --- |
-| — | No unverified external claim is promoted to a locked decision. | Throughout | Integration gaps below still require source/proof checks before execution. |
+## Open Questions
 
-## Open Questions and Execution Readiness — RESOLVED
+1. **Survivor display names (needs creator).** What we know: production survivors have only IDs; 07-UI-SPEC shows names, ellipsis and ` · {n}` suffixes. Unclear: whether a name pool is wanted (content change + bindings) or an ID-derived label. Recommendation: `Survivor {ordinal}` from the stable ID, no content change.
+2. **Copy through TXT-01 now or Phase 9 (needs creator).** What we know: 07-UI-SPEC (approved) says all strings go through TXT-01; Phase 6 production hard-codes English; the catalog lacks the Phase 7 strings; adding them triggers `text-data.cjs --author` and the asset binding chain (23+ asset rows reselected). Recommendation: one engine-free copy class with the exact UI-SPEC strings now, catalog integration with Phase 9 language UX (AC-46 keeps full language UX in Phase 9).
+3. **Where the six `UIH.UI-FORMS-CONTROLS.*` rows run.** Phase 6 ran its handoff rows in the inspection hub (`phase06-inspection.cjs`, `/root/Inspection`); 07-UI-SPEC asks to observe them "on the production camp surfaces" and A-05 asks for "the current camp forms and controls". Recommendation: a production-rendered driver on the camp window and site panel, with the 04-SCENARIOS stimuli mapped per row; record the deviation from the hub procedure.
+4. **E priority between a site and a Phase 6 nearby target (corpse/pile/NPC).** UA-3 fixes main building over sites only. Recommendation: main building > site in reach > Phase 6 nearby selector; confirm in plan review.
+5. **`phaseEnd: true` on Phase 7 rows.** Every such row runs in every later phase end (Phase 6 set it on 34 rows). Recommendation: set it on the headless rows and a small rendered core, not on every row.
 
-All five questions are **RESOLVED FOR PLANNING** with settled architecture and named execution checks below. Pending predecessor delivery and unperformed measurements remain explicit execution blockers; resolution here grants no implementation or acceptance credit.
+## Environment Availability
 
-1. **Phase 6 production API integration — RESOLVED FOR PLANNING.** Use the delivered Phase6 single writer, current-control identity, real item ownership/placement/transfer, reachability/safety, movement, food/ammunition, damage/projectile/corpse, death/Respawn, input-context and coherent snapshot/codec paths. **Owner: 07-01-T1**, before every gameplay task. Record exact tracked files, signatures, extension ownership and authentic focused proof commands/results in07-CONTRACTS; rebind candidate paths and task ownership before coding. Missing production source, delivery evidence or a required common operation halts dependent execution; movement-only FoundationSession and inspection fixtures cannot satisfy the gate. The integration architecture is settled; Phase6 is not asserted delivered. [VERIFIED: 07-SPEC.md:19-28,210-220; ../06-survivors-inventory-and-combat/06-SPEC.md:33-49]
-2. **Phase 5 commands and evidence schema — RESOLVED FOR PLANNING.** Extend the actually delivered catalog, independent required-case discovery, selection/grouping, current-source review gate and immutable evidence schema through the Phase7 bridge. **Owners: 07-01-T1 delivery/schema audit and 07-01-T2 CLI/negative controls.** Record actual commands/schema and demonstrate both a real nonzero-assertion clean control and rejection of missing/zero/stale/no-peer/no-review results before feature selectors execute. Absent or incompatible predecessor delivery is a blocking dependency, with no invented selector or evidence-reuse claim; Phase3 remains a pattern only. [VERIFIED: docs/workflow/verification.md:9-27; .planning/STATE.md:5-16]
-3. **Camp payload and bounded transfer — RESOLVED FOR PLANNING.** Extend the delivered Phase6 codec/transport and retain its service boundary and bounded detached validation. **Owners: 07-21-T1 real capture/install/host-guest tracer and 07-21-T2 measured budget and rejection matrix.** Record actual encoded/decoded bytes and transfer limits for empty, single and100-survivor production camps with nested/growing stash pages; prove complete possession/order/event identity and next-outcome convergence with no truncation. Malformed, deep, oversized, incomplete, duplicate-identity, stale-generation or forged-sender input must reject without replacing the prior root. If a valid measured state needs bounded transfer changes, scope the exact delivered seam/ownership before edit and prove them; never blindly raise global bounds. A valid state that cannot transfer, missing measurement or failed rejection proof blocks acceptance. No camp payload measurement is claimed here. [VERIFIED: src/godot-game/foundation/FoundationProtocol.cs:13-22; 07-SPEC.md:260,280,308-316]
-4. **Relevant sale quote identity — RESOLVED FOR PLANNING.** Use a host-owned per-food quote revision scoped to committed availability and price terms for the selected food, separate from the global publication/movement revision. Send that revision with the exact quantity and unit price displayed at the Sell click; compute and validate proceeds against those clicked terms at the host. **Owners: 07-18-T1 quote/command/publication path and 07-18-T2 stock/price race proofs.** Per D-11 through D-14, refresh/clamp before click; after a relevant terms change reject the clicked request with no food/money mutation, return current values and reason, and require a new explicit click. An unrelated movement publication does not invalidate the quote. Acceptance includes7-to4 stock changes before versus after click, competing sellers/withdrawals, price changes, duplicate requests and unchanged roots on rejection. This is the settled representation within planning discretion. [VERIFIED: 07-CONTEXT.md:58-62,71-74]
-5. **Final UI/content reconciliation — RESOLVED FOR PLANNING.** Use final packaged Phase4 resources and exact field/text contracts together with the delivered Phase6 Stash workspace, preserving D-01 through D-18 when samples differ. **Owners: 07-05-T1 mandatory final Stash/theme/input read before production window composition; 07-22-T1/T2 typed production consumers; 07-24-T1/T2 mandatory final resource/field/text read and reconciliation before whole-phase review.** Read and verify exact source prefixes, stable references and final Phase6 workspace APIs from07-CONTRACTS before these integrations. Missing final resources/workspace or an unresolved consumer/schema/docs/text mismatch blocks their execution/acceptance. Prove production-reachable bindings, exact Unicode labels, direct sale/no-confirmation behavior, current/full paid-repair health, activity/wait reasons and event-fenced audio; inspection samples remain samples. No open UI/content architecture choice remains. [VERIFIED: 07-CONTEXT.md:115-136; src/godot-game/content/ui/camp-panels.json:2-5,33-43]
+| Dependency | Required By | Available | Version | Fallback |
+|------------|------------|-----------|---------|----------|
+| Node.js | Runner, drivers, binding tools | ✓ | v24.22.1 | — |
+| .NET SDK | Strict build, Tier 1 | ✓ (`/c/Program Files/dotnet/dotnet`; pinned SDK via setup) | not probed (no build per instruction) | Run setup isolation first |
+| Pinned Godot 4.7.2 .NET | Tier 2/3 runs | Shared root (not probed) | — | Setup/bootstrap |
+| GitHub CLI | Draft PR, hosted checks | ✓ (`/c/Program Files/GitHub CLI/gh`) | — | — |
+| Worktree `.local/` | Isolated builds | ✗ (absent in this worktree) | — | `node src/godot-game/tools/workspace-paths.cjs --print-env …` creates it |
+| Free space | Heavy steps | Checkout drive 122.9 GiB ✓; profile drive 13.1 GiB (just above the 10 GiB minimum) | — | Clean before the phase end |
 
-Research is resolved and sufficient for dependency-aware planning. Phase7 implementation remains blocked until actual Phase5/6 predecessor production delivery and contract verification pass07-01; payload and final-content acceptance additionally require the named real checks. None of this document claims Phase4 completion, Phase6 gameplay acceptance, a payload measurement, a fresh strict build, rendered validation or a release-platform result. [VERIFIED: .planning/STATE.md:5-16,26-44; 07-SPEC.md:210-220,318-320]
+**Missing dependencies with no fallback:** none. **With fallback:** `.local/` isolation must be created before the first build.
+
+## Validation Architecture
+
+`workflow.nyquist_validation` is `true` in `.planning/config.json` [VERIFIED]. This section is the source of 07-VALIDATION.md.
+
+### Test Framework
+
+| Property | Value |
+|----------|-------|
+| Framework | xUnit v3 + Shouldly in `src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj`; Node scenario drivers on the Phase 5 shared runner |
+| Config file | `src/godot-game/tools/game-tests/catalog.json` (+ `catalog.cjs` merge rules) |
+| Strict build | `node src/godot-game/tools/game-tests/check.cjs --case basic.strict-build` |
+| Quick run (per task) | `dotnet src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll --filter-class *Phase07<Feature>Tests` (after the strict build) |
+| Tier 1 (all pure) | `node src/godot-game/tools/game-tests/check.cjs --tier 1` |
+| Per plan (touched Tier 2) | `node src/godot-game/tools/game-tests/check.cjs --group <group>` or `--case <id>[,<id>]` |
+| Edge census | `node src/godot-game/tools/game-tests/edge-check.cjs 7` |
+| PR checks | `node src/godot-game/tools/game-tests/check.cjs --pr` (hosted: `Basic game checks` on `windows-2025` and `ubuntu-24.04`) |
+| Phase end | `node src/godot-game/tools/game-tests/check.cjs --phase-end --phase 7 --review .local/temp/phase07-review.json` |
+| Repair | `node src/godot-game/tools/game-tests/check.cjs --failed .local/runs/game-tests/<invocation>/summary.json --review .local/temp/phase07-review.json` plus `--case` for newly affected rows |
+| Driver/catalog self-tests | `node --test src/godot-game/tests/scenarios/phase07-drivers.test.cjs src/godot-game/tools/game-tests/catalog.test.cjs` |
+
+Flags that exist: `--list|--pr|--full|--phase-end|--case|--group|--tier|--failed` with `--review`, `--base`, `--phase` [VERIFIED: tools/game-tests/check.cjs:13-15]. `--headless`, `--rendered`, `--required` and `--selection` do not exist. `--review FILE` requires a clean tree and `revision` equal to the tested `HEAD` (A-07), so the review JSON lives in ignored `.local/temp/`.
+
+### Edge tests
+
+- One Tier-1 method per edge, named to match `'^Phase' + phase + '_(E[0-9]{3,})_[A-Za-z0-9_]+$'` in a class with `[Trait("Tier", "1")]` [VERIFIED: tools/game-tests/edge-check.cjs:34, :56]. `07-SPEC.md ## Edge Coverage` has 168 rows, all `resolved` (E001–E168), so the census passes only when all 168 exist; run it at integration and phase end, not per plan.
+- No edge has a catalog row, case ID, command or evidence file (local-testing.md:52; D-41).
+
+### Phase Requirements → Test Map (edge ownership by recommended plan)
+
+| Spec R | IDs | Edges | Tier-1 owner (recommended plan) | Tier-2/3 witness |
+|--------|-----|-------|---------------------------------|------------------|
+| R01 time/dawn | (delivery) | E001–E004, E165, E166 | Clock plan | phase07.headless clock/dawn row |
+| R02 borders | WORLD-05 | E005–E011 | World plan | headless territory row |
+| R03 payments | ECON-01 | E012–E018 | Economy plan | headless + solo purchase rows |
+| R04 sales | ECON-02 | E019–E025 | Economy plan | solo sale row; LAN race row |
+| R05 gathering | ECON-03 | E026–E032 | Resources plan | headless gathering row |
+| R06 hunting | ECON-04 | E033–E039 | Hunting/hauling plan | headless hunting row |
+| R07 wildlife | ECON-05 | E040–E046 | Resources plan | headless dawn wildlife row |
+| R08 recruits | NPC-01 | E047–E053 | Economy plan | solo recruit row |
+| R09 limits | NPC-02 | E054–E060 | Economy plan | headless limits row |
+| R10 roles/guards | NPC-03 | E061–E067 | NPC roles plan | solo People row |
+| R11 equipment | NPC-04 | E068–E074 | NPC roles plan | headless equipment row |
+| R12 food/ammo | NPC-05 | E075–E081 | NPC roles plan | headless reserves row |
+| R13 civilian safety | NPC-06 | E082–E088 | NPC movement/safety plan | headless danger/night row |
+| R14 workers | NPC-07 | E089–E095 | Structures plan | headless work row |
+| R15 hauling | NPC-08 | E096–E102 | Hunting/hauling plan | headless hauling row |
+| R16 clearing | BUILD-01 | E103–E109 | Structures plan | headless clearing/portal-state row |
+| R17 tiers | BUILD-02 | E110–E116 | Structures plan | solo Main building row |
+| R18 orders/frames | BUILD-03 | E117–E123 | Structures plan | headless frame row |
+| R19 upgrades | BUILD-04 | E124–E127 | Upgrade/repair/rebuild plan | headless upgrade row |
+| R20 repair | BUILD-05 | E128–E131, E167 | Upgrade/repair/rebuild plan | solo site repair row |
+| R21 rebuild | BUILD-06 | E132–E138 | Upgrade/repair/rebuild plan | headless rebuild row |
+| R22 towers | BUILD-07 | E139–E145 | Structural guards plan | headless tower row |
+| R23 main attachments | BUILD-08 | E146–E152 | Structural guards plan | headless main tier-3 row |
+| R24 interfaces | (delivery) | E153–E156, E168 | Camp window plan (engine-free model) | rendered solo/LAN UI rows, six UIH rows |
+| R25 authority/snapshot/config/proof | (delivery) | E157–E164 | Coherence hardening plan | headless four-peer convergence row |
+
+E164 (concurrency) is a Tier-1 test in the hardening plan; its multi-peer form may also appear as a headless four-peer row and a two-player rendered row (A-02, A-08).
+
+### Sampling Rate
+
+- **Per task:** strict build + that task's focused Tier-1 class (or `--tier 1`).
+- **Per plan:** only the Tier-2 groups the plan touched (for example `phase06.headless` when it changes delivered Phase 6 behavior such as the protocol, bounds or E routing; `phase07.headless` once those rows exist) plus `node --test` for any driver/catalog change. No rendered runs, no whole-selection rerun, no rule-suite groups.
+- **Integration (end of implementation):** `--tier 1` and `edge-check.cjs 7`.
+- **Phase gate:** whole-phase review clean, then one `--phase-end --phase 7` run; repairs via `--failed`; a clean initial run is final.
+
+### Scenario groups (recommended)
+
+| Run group | Tier | Roles | Content |
+|-----------|------|-------|---------|
+| `phase07.headless` | 2 | solo (fixture or normal start) | Clock/dawn, territory, economy, NPC jobs, structures, guards — headless production authority with DEBUG camp fixtures |
+| `phase07.headless.lan` | 2 | host + three guests (headless, four peers) | AC-07/AC-47 races and convergence, E164 |
+| `phase07.solo` | 3 | solo, 1280×720 | Camp window tabs, People, Food sales, site panel, world cues, HUD clock, damage/night over panels |
+| `phase07.lan` | 3 | host + one guest (D-49) | Guest purchase/sale, host/guest convergence, spectator denial |
+| `phase07.lan.four-player` | 3, planned owner 11 | host + three guests | `<id>.four-player` variants, no Phase 7 credit |
+| `phase07.forms` (or `phase07.inspection`) | 3 | solo | The six `asset-pipeline.UIH.UI-FORMS-CONTROLS.*` rows (see Open Question 3) |
+
+Each row: `owner: 7`, requirements, `sourceIds` (A-IDs), importance with consequence rationale, tags, tier, run group and order, setup, production actions, expected results, reset, roles, evidence, `freshProcessReason` when needed, `procedure` = `.planning/phases/07-camp-economy-and-development/07-SCENARIOS.md`, `driver` = `src/godot-game/tests/scenarios/phase07-<group>.cjs` (one per run group, `budgetMs(ids)` when it times itself, ≤ 60 min). A new required Critical row must join the fixed smoke set (`'gameplay-checks.rendered.tracer'`, `'lan-checks.rendered.walkers'`, `catalog.cjs:54-57`) within its 2-minute budget or carry `smoke: true`; otherwise use High.
+
+### Impact entries
+
+Add `impact.phase07` covering the Phase 7 paths and `07-SCENARIOS.md`, and tag rows `phase07`. Existing `impact.phase06` already covers `src/godot-game/core/`, `game/foundation/`, `game/content/config/` and `tests/scenarios/` [VERIFIED: catalog.json]. A file in a new folder such as `src/godot-game/game/camp/` throws `SELECTION_UNKNOWN_IMPACT` [VERIFIED: dry `select()` this session].
+
+### Phase 4 handoff rows (owner 7)
+
+| Declared asset ID | Exact shared catalog ID | Original native group/order | Current status |
+|-------------------|-------------------------|-----------------------------|----------------|
+| `UIH.UI-FORMS-CONTROLS.empty` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.empty` | G1-hub / 1061 | planned, owner 7 |
+| `UIH.UI-FORMS-CONTROLS.loading` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.loading` | G1-hub / 1062 | planned, owner 7 |
+| `UIH.UI-FORMS-CONTROLS.error` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.error` | G1-hub / 1063 | planned, owner 7 |
+| `UIH.UI-FORMS-CONTROLS.partial` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.partial` | G1-hub / 1064 | planned, owner 7 |
+| `UIH.UI-FORMS-CONTROLS.overflow` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.overflow` | G1-hub / 1065 | planned, owner 7 |
+| `UIH.UI-FORMS-CONTROLS.long-text` | `asset-pipeline.UIH.UI-FORMS-CONTROLS.long-text` | G1-hub / 1066 | planned, owner 7 |
+
+[VERIFIED: tools/asset-pipeline/handoff.json key "7"; tools/asset-pipeline/required-cases.json; catalog loadCatalog()] Activation needs `assetRows` in `catalog.cjs:251-278` generalized from `const phase06 = originalOwner === 6;` to an owner→group/driver map, with `catalog.test.cjs` assertions; activate only once the forms exist.
+
+### Release-acceptance rows (D-20)
+
+`A-06, A-10, A-11, A-12, A-13, A-15, A-18, A-19, A-20, A-21, A-25, A-29` are `planned`, owner 7, group `release.acceptance` [VERIFIED: loadCatalog()]. They stay planned, appear as Phase 7-owned pending procedures in the omissions, and receive no Phase 7 credit; Phase 10 carries them.
+
+### Known pre-existing failures to pre-declare
+
+If the binding chain touches packaged content, Phase 6 observed these required owner-4 rows failing on the relocated tree: `asset-pipeline.runner.prelaunch-source` (expected-blocked, D-46) and `asset-pipeline.audio.feasibility`, `media.conversion`, `media.scale`, `bodies.b-wide`, `bodies.complete-fit`, `buildings.defense-state`, `export.profile`, `export.layout` [CITED: 06-RENDERED-EVIDENCE.md:407-420]. The phase-end `fails_when` names them as the only tolerated failures and fails on any other failed or blocked row.
+
+### Baseline selection scale
+
+A dry `select({mode:'phase-end', value:7})` evaluated this session with typical Phase 7 changes selected 84 rows (38 phase baseline, 44 affected, 2 Critical smoke), 87 with `docs/code/engine-generated-spans.json` (adds `verification.rules`, `engine`, `register`), and 89 with text/pack changes (23 asset rows). Phase 6 Run 3 took 16 988 s for 164 checks [CITED: 06-RENDERED-EVIDENCE.md:819-822]. Plan the Phase 7 phase end on that scale plus the new Phase 7 rows.
+
+### Wave 0 Gaps
+
+- [ ] Planning baseline: record `check.cjs --pr` on the starting revision (not run in this research, per instruction).
+- [ ] `.local/` isolation in the worktree before the first build.
+- [ ] `tests/verification/Phase07*Tests.cs` classes are created by the plans that implement each behavior (no separate Wave 0 scaffold needed).
+- [ ] `07-SCENARIOS.md`, `phase07-*.cjs` drivers, `phase07-drivers.test.cjs`, catalog rows and `impact.phase07` come from the scenarios plan.
+
+## Security Domain
+
+`security_enforcement: true`, ASVS level 1 [VERIFIED: .planning/config.json]. No authentication, sessions or cryptography are added; the LAN admission model is Phase 3's.
+
+### Applicable ASVS Categories
+
+| ASVS Category | Applies | Standard Control |
+|---------------|---------|-----------------|
+| V2 Authentication | no | Existing LAN admission (Phase 3) unchanged |
+| V3 Session Management | no | Existing binding/lease generations |
+| V4 Access Control | yes | Living lease check in `DispatchRunAction`; range checks (main 4 u, sites 3 u); spectators get `AccessLost`; private `camp` scope only for reachable viewers |
+| V5 Input Validation | yes | Strict JSON (`_strict`, `Disallow`), exact-shape protocol allowlists, integer/finite/overflow checks before mutation (AC-45) |
+| V6 Cryptography | no | — |
+| V11 Business Logic | yes | Receipts against replay/duplicate charge, atomic candidate commit, no-charge rejection, one order per site |
+| V8 Data Protection | yes | No stash or private item data in public world bytes (P02) |
+
+### Known Threat Patterns
+
+| Pattern | STRIDE | Standard Mitigation |
+|---------|--------|---------------------|
+| Replayed/duplicated purchase envelopes | Tampering | Per-binding camp receipt journal; guest sequence fence in `ReceiveRunAction` |
+| Forged guest sale with altered quantity/price | Tampering | Host evaluates submitted terms against current state; reject unchanged |
+| Remote stash inspection via camp scope | Information disclosure | Scope answered only in reach; projection tests on encoded bytes |
+| Oversized world publication stalls guests | Denial of service | Measured size test against `MaximumRows`/`MaximumParts`/32 768 B |
+| Spectator or dead controller purchases | Elevation of privilege | Lease generation check returns `AccessLost` |
+
+## Recommended Decomposition (suggestion for the planner)
+
+**Headline:** 18 plans, seams first, then parallel feature waves that touch disjoint files; one catalog writer; review and phase end last.
+
+| Wave | Plan | Scope | Owns (shared files) | Edges |
+|------|------|-------|---------------------|-------|
+| 1 | 07-01 Camp core seam | `RunCamp` + all section skeletons, `RunPublication` member, camp tick and NPC-intent hooks, camp receipts, snapshot `Camp`, `RunDefinitions` for DT-01 fields + DT-02/07/08/09/10/11, embedding | `FoundationSession.cs`, `RunSnapshotDocument.cs`, `RunSnapshotCodec.cs`, `RunDefinitions.cs`, Core csproj | — |
+| 2 | 07-02 Camp wire seam | Public collections/header, private `camp` scope, camp action kinds, protocol v3, `FoundationCampProtocol`, inbox, readback, DEBUG kinds, pinned-version tests | `RunProjections.cs`, `FoundationProtocol.cs`, `FoundationPublicWorld.cs`, `FoundationViewInbox.cs`, `FoundationCoordinator.RunWire.cs`, `FoundationAutomation.cs` | — |
+| 3 | 07-03 World extent and authored camp | Travel limit, DT-09 seeding, portal blockers as data, camera/ground, pinned tests, `rendered.world` | `RunWorld.cs`, `RunLocomotion.cs` (limit), codec `:173`, `FoundationSession.cs:522`, `FoundationSnapshot.cs`, `FoundationView/Spectator`, `FoundationNativeRegression.cs`, `gameplay-checks/rendered.cjs` | E005–E011 |
+| 3 | 07-04 Clock, dawn events, HUD clock, audio cue player | Clock section, boundary splitting, processed IDs, HUD clock and hint move, AU-20 | `FoundationHud.Live.cs`, `EngineAccessPolicy.cs` | E001–E004, E165, E166 |
+| 4 | 07-05 NPC movement, routes, safety and camp fixtures | Blocker collision, routes, NPC intent table, activity record, danger/night retreat, self-defense, camp fixture modes and structure-attack trigger | `RunLocomotion.cs` (blockers), `RunCombatFixture.cs`, `FoundationAutomation.cs` (modes) | E082–E088 |
+| 4 | 07-06 Economy core | Payment, minting helpers, recruitment, caps/overflow, role-change transaction, food sale | `RunStash.cs`, `RunPopulation.cs` | E012–E025, E047–E060 |
+| 5 | 07-07 Camp window, Stash/People/Food tabs | Workspace slot, E routing, helper extraction, Stash header changes, People and Food sales, Open inventory disable, Phase 6 headless driver update | `FoundationRoot.cs`, `FoundationWorldInput.cs`, `FoundationInventoryWorkspace*.cs`, `FoundationHud.Live.cs`, `EngineAccessPolicy.cs`, test csproj, `phase06-headless.cjs` | E153–E156, E168 |
+| 5 | 07-08 NPC roles, equipment, food and ammunition | Duties, cargo-first, waiting for equipment, 20 s upgrades, reserves, refill/fallback, basic guards | section files; new op beside `RunCombat` | E061–E081 |
+| 5 | 07-09 Plants, gathering and wildlife | Plant stock/refill, gatherer job, wildlife admission/flee/meat/carcass, wildlife arrow contacts | `RunProjectiles.cs` (wildlife), codec (`ValidImpact`, `LocationKind`), `RunInventory*.cs` | E026–E032, E040–E046 |
+| 6 | 07-10 Structures, orders, clearing, construction, workers | Structure state, `Defense` extension, frames damageable, main health, one order slot, worker dispatch, clearing/site unlocks | `RunWorld.cs` (Defense), `RunProjectiles.cs` (filter), codec (Defense data) | E089–E095, E103–E123 |
+| 6 | 07-11 Hunting and hauling | Hunter policy, real arrows, meat pickup, reservations, delivery, carrier death | section files only | E033–E039, E096–E102 |
+| 7 | 07-12 Upgrades, repair, rebuild | Old tier functional, full-health completion, flat-fee full-health repair, last-tier rebuild | structure/order section files | E124–E138, E167 |
+| 8 | 07-13 Structural guards | Arrow source discriminator, tower archers, main attachments, targeting ties | `RunProjectiles.cs`, `RunDamage.cs`, codec | E139–E152 |
+| 8 | 07-14 Site panel, Main building tab, world cues, world presenters | Right-docked site panel, Main building tab, work bars/waiting/interruption cues, structure/plant/wildlife/portal presenters, AU-12/13/14 | `FoundationRoot.cs`, `FoundationWorldInput.cs`, `EngineAccessPolicy.cs`, test csproj | — |
+| 9 | 07-15 Coherence hardening | Whole-camp snapshot round trips, config change (AC-44), Unicode/IDs, four-peer convergence, projection size | tests + section files | E157–E164 |
+| 10 | 07-16 Scenarios, catalog, drivers and bindings | `07-SCENARIOS.md`, catalog rows + `impact.phase07`, drivers + driver tests, owner-7 handoff activation, Phase 6 rendered driver updates, binding chain | `catalog.json`, `catalog.cjs`, `catalog.test.cjs`, `tests/scenarios/*` | — |
+| 11 | 07-17 Whole-phase review and fixes | Independent review (`07-REVIEW.md`), fixes, `--tier 1`, `edge-check.cjs 7`, touched Tier-2 groups | — | census |
+| 12 | 07-18 Phase-end run, repairs, evidence, PR | `--phase-end --phase 7`, repair cycle, `07-RENDERED-EVIDENCE.md`, hosted checks, PR ready, cleanup | — | — |
+
+Wave checks for collisions: 07-03 ∥ 07-04 share no file; 07-05 ∥ 07-06 share none; 07-07 is the only Godot plan in wave 5 and 07-08 ∥ 07-09 touch different Core files (07-09 alone edits `RunProjectiles.cs` and the codec in wave 5); 07-10 ∥ 07-11 (07-11 touches only section files); 07-13 (Core) ∥ 07-14 (Godot). Every rule-suite, binding and catalog cost lands in 07-16–07-18.
 
 ## Sources
 
-### Primary repository sources (opened in this session)
+### Primary (HIGH confidence, read this session)
+- `src/godot-game/core/`: FoundationSession.cs, RunSnapshotDocument.cs, RunSnapshotCodec.cs, RunProjections.cs, RunDefinitions.cs, RunWorld.cs, RunLocomotion.cs, RunPopulation.cs, RunStash.cs, RunProjectiles.cs, RunCombat.cs, RunExternalAccess.cs, RunCombatFixture.cs, ReplayRandom.cs, KingdomZombies.Core.csproj
+- `src/godot-game/game/foundation/`: FoundationProtocol.cs, FoundationPublicWorld.cs, FoundationViewInbox.cs, FoundationCoordinator.cs, FoundationCoordinator.RunWire.cs, FoundationAutomation.cs, FoundationRoot.cs, FoundationInput.cs, FoundationWorldInput.cs, FoundationInventoryWorkspace.Layout.cs, FoundationView.cs, FoundationSpectator.cs, FoundationCopy.cs, FoundationWorld.tscn
+- `src/godot-game/game/content/config/`: time.json, run.json, map-sites.json, structures.json, towers.json, jobs.json, food-wildlife.json; `content/text/en.json`
+- `src/godot-game/tests/verification/`: Phase06SnapshotTests.cs, Phase06PublicationTests.cs, FoundationLanProtocolTests.cs, ArchitectureRuleTests.cs, EngineAccessPolicy.cs, KingdomZombies.Phase1.Tests.csproj; `tests/scenarios/phase06-*.cjs`
+- `src/godot-game/tools/game-tests/`: check.cjs, catalog.cjs (`loadCatalog`/`select` evaluated), catalog.json, edge-check.cjs; `tools/asset-pipeline/handoff.json`, `required-cases.json`, `evidence.cjs`; `tools/gameplay-checks/rendered.cjs`; `tools/README.md`
+- `docs/workflow/`: local-testing.md, shared-game-tests.md, cleanup.md, ai-collaboration.md, code-review.md, engine-defects.md; `docs/code/README.md`, `visibility-exemptions.json`
+- `.planning/`: 07-CONTEXT.md, 07-SPEC.md, 07-REVIEWS.md, 07-UI-SPEC.md, REQUIREMENTS.md, ROADMAP.md, STATE.md, config.json; 06-CONTEXT.md (D-49, D-50), 06-VALIDATION.md, 06-SCENARIOS.md
 
-- [Phase 7 specification](07-SPEC.md), [context](07-CONTEXT.md), [requirements](../../REQUIREMENTS.md), [roadmap](../../ROADMAP.md#phase-7-camp-economy-and-development), [state](../../STATE.md) and [project](../../PROJECT.md): scope, dependencies, all 22 global/25 local requirements, 48 AC and 168 edges. [VERIFIED: cited repository sources]
-- [Phase 6 specification](../06-survivors-inventory-and-combat/06-SPEC.md) and [context](../06-survivors-inventory-and-combat/06-CONTEXT.md): required future production inventory/combat/control/access/snapshot and shared Stash UI contracts. [VERIFIED: cited repository sources]
-- [Game specification](../../../specs/0.1/initial-spec.md), [asset plan](../../../specs/0.1/assets-and-resources.md), [Phase 4 context](../04-asset-production/04-CONTEXT.md), [Phase 5 context](../05-ci-and-repeatable-game-testing/05-CONTEXT.md): rules/baselines, content, visual treatment and verification scope. [VERIFIED: cited repository sources]
-- [Architecture](../../../docs/architecture/README.md), [state/engine decision](../../../docs/architecture/decisions/0003-state-and-engine.md), [code index](../../../docs/code/README.md), [collaboration](../../../docs/workflow/ai-collaboration.md), [local testing](../../../docs/workflow/local-testing.md), [verification](../../../docs/workflow/verification.md), [LAN checks](../../../docs/workflow/lan-foundation-checks.md), [setup](../../../docs/workflow/setup.md): enforced responsibilities and executable/evidence rules. [VERIFIED: cited repository sources]
-- Current Core session/snapshot/store/codec/content code; Godot coordinator/protocol/framing/input/CampLayouts; time/jobs/food/wildlife/map/structure/tower/camp-panel data; shared pins and existing proof project/catalog/runner: precise citations and verbatim discrete values appear above. [VERIFIED: cited source-file ranges]
+### Secondary (MEDIUM)
+- 07-REVIEWS.md auditor line citations not re-opened individually (for example `06-RENDERED-EVIDENCE.md` timing figures, `05-CONTEXT.md` D-35–D-46 line numbers)
 
-### Official external sources (MEDIUM confidence from seam)
-
-- [Godot input flow](https://docs.godotengine.org/en/stable/tutorials/inputs/inputevent.html) and [global Input state](https://docs.godotengine.org/en/stable/classes/class_input.html): GUI consumption versus held polling. [CITED: docs.godotengine.org]
-- [Godot high-level multiplayer](https://docs.godotengine.org/en/stable/tutorials/networking/high_level_multiplayer.html): server-side authority and input validation; used as guidance, not a transport rewrite. [CITED: docs.godotengine.org]
-- [Godot command line](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html): headless execution and project selection. Installed engine version was separately probed. [CITED: docs.godotengine.org]
-- [OWASP ASVS v5.0.0 chapters](https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en): verified taxonomy and relevant validation/authorization/session/crypto categories; phase applicability is explicitly scoped above. [CITED: github.com/OWASP/ASVS]
-
-### Research Method and Confidence
-
-The research-plan seam selected Context7 for three Godot questions and websearch for ASVS. Context7 was absent from tools and ctx7 absent from command lookup, so the official-documentation web fallback was used. `query classify-confidence --provider websearch --verified` returned `"confidence": "MEDIUM"`; that tier was used for the four stored digests. No new package legitimacy inference was made. The graph status returned `"disabled": true`, so no graph relationships were used. Agent-skills self-load returned no configured skills; no new domain skill was needed. [VERIFIED: research-plan/classify-confidence/graphify/agent-skills tool results, 2026-11-18]
-
-The seam cache entries were temporary working outputs and were removed from the shared planning tree after their contents were incorporated here, preserving this task's artifact ownership. No implementation, index, branch or unrelated staged content was changed. [VERIFIED: scoped tool operations, 2026-11-18]
+### Tertiary (LOW)
+- None; no web sources were needed (no external package or API in scope)
 
 ## Metadata
 
-| Area | Confidence | Reason |
-| --- | --- | --- |
-| Standard stack | MEDIUM | Direct pin/installed-version evidence; no upgrade or upstream-current claim. |
-| Architecture | MEDIUM | Existing authority, boundaries and source patterns directly read; exact production extension APIs await prerequisite delivery. |
-| Pitfalls | MEDIUM | Spec/source contradiction checks and official input/authority guidance; no Phase 7 runtime probe yet. |
-| Validation | MEDIUM | Existing executable selectors read/listed; proposed camp selectors remain explicitly Wave 0. |
+**Confidence breakdown:**
+- Delivered seams and testing model: HIGH — every cited value was read this session; selection behavior evaluated with the catalog's own pure functions.
+- Extension design and decomposition: MEDIUM — derived from the delivered code; not compiled (no build per instruction).
+- Pitfalls: HIGH for code-pinned items (bounds, drivers, versions); MEDIUM for timing/cost estimates.
 
-**Research date:** 2026-11-18. **Recheck:** at Phase 5/6 delivery and immediately before Phase 7 execution; external documentation should be refreshed if planning extends beyond 2026-12-18. This interval is a research-maintenance recommendation, not a gameplay or compliance rule.
+**Research date:** 2026-11-30
+**Valid until:** until the next merge to `dev` that touches `core/`, `game/foundation/` or `tools/game-tests/` (re-verify line numbers then)

@@ -5,8 +5,15 @@ namespace KingdomZombies.Core;
 /// <summary>Prepares one carried food consumption and the survivor's matching vitals change.</summary>
 internal static class RunFood
 {
+    /// <summary>
+    /// Prepares one meal from the survivor's carried food. The single <c>Survivor.FoodAvailableAt</c> records when
+    /// the survivor may eat next (B-10): an NPC meal passes the DT-08 NPC cooldown in
+    /// <paramref name="cooldownMilliseconds"/>, a controlled meal passes nothing and keeps the player cooldown, and a
+    /// control change never rewrites the stored value.
+    /// </summary>
     internal static Status Prepare(FoundationSession.RunPublication current, RunPopulation.Survivor survivor,
-            Request request, out RunInventory? inventory, out RunPopulation.Survivor? fed)
+            Request request, out RunInventory? inventory, out RunPopulation.Survivor? fed,
+            decimal? cooldownMilliseconds = null)
     {
         inventory = null;
         fed = null;
@@ -40,7 +47,7 @@ internal static class RunFood
         {
             Health = Math.Min(val1: definitions.MaximumHealth, val2: survivor.Health + nutrition.Health),
             Stamina = Math.Min(val1: definitions.MaximumStamina, val2: survivor.Stamina + nutrition.Stamina),
-            FoodAvailableAt = current.ElapsedMilliseconds + definitions.Vitals.FoodCooldown,
+            FoodAvailableAt = current.ElapsedMilliseconds + (cooldownMilliseconds ?? definitions.Vitals.FoodCooldown),
         };
         return Status.Consumed;
     }

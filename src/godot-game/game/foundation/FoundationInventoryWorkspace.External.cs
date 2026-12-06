@@ -161,8 +161,12 @@ internal sealed partial class FoundationInventoryWorkspace
     private void DrawNearbySelector(Control parent)
     {
         _gateway.RequireThread();
-        LabelAt(parent: parent, text: "Nearby inventories",
-                at: new Model.Rect(x: NearbyLeft + 16, y: 4, width: 235, height: 36), heading: true);
+        if (!CampMode)
+        {
+            LabelAt(parent: parent, text: "Nearby inventories",
+                    at: new Model.Rect(x: NearbyLeft + 16, y: 4, width: 235, height: 36), heading: true);
+        }
+
         if (ShowingTargetList())
         {
             DrawNearbyChoices(parent: parent, targets: Nearby);
@@ -193,7 +197,7 @@ internal sealed partial class FoundationInventoryWorkspace
     {
         _gateway.RequireThread();
         LabelAt(parent: parent, text: "Choose a nearby inventory", at: new Model.Rect(
-                x: NearbyLeft + 16, y: 42, width: 414, height: 38));
+                x: NearbyLeft + 16, y: CampMode ? TargetTop : 42, width: 414, height: 38));
         int pages = NearbyPages;
         int page = NearbyPage;
         VBoxContainer rows = ScrollFlow(parent: parent, name: "NearbyChoices",

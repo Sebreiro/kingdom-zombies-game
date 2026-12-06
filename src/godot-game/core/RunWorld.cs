@@ -10,13 +10,19 @@ namespace KingdomZombies.Core;
 /// <summary>Describes detached ground, camp defenses and interaction geometry in signed world coordinates.</summary>
 internal sealed class RunWorld
 {
-    // One world unit is 1,000 foundation subunits (16 authored logical pixels). The authored ground is elevation zero.
+    // One world unit is 1,000 foundation subunits and draws at 16 runtime logical pixels; authored 8 px/u map art
+    // (DT-09, world/map.json) draws at integer scale 2. The authored ground is elevation zero.
     internal const long SubunitsPerUnit = 1000;
+
+    // The DT-09 map edges (±320 u) times SubunitsPerUnit. Every actor travel bound reads this one limit; session
+    // start checks it against the packaged DT-09 edges, and FoundationSpectator keeps a Godot copy pinned by
+    // Phase07WorldTests.
+    internal const long TravelLimitSubunits = 320_000;
     internal const string StashId = "foundation.stash";
 
     internal RunWorld(Point origin, long groundContactSubunits, Point mainBuilding, Ranges ranges,
             IEnumerable<Defense> defenses, IEnumerable<Blocker> blockers, IEnumerable<Hostile> hostiles,
-            IEnumerable<Anchor> anchors)
+            IEnumerable<Anchor> anchors, IEnumerable<SurvivorBarrier>? survivorBarriers = null)
     {
         Origin = origin;
         GroundContactSubunits = groundContactSubunits;
@@ -26,6 +32,7 @@ internal sealed class RunWorld
         Blockers = [.. blockers];
         Hostiles = [.. hostiles];
         Anchors = [.. anchors];
+        SurvivorBarriers = survivorBarriers is null ? [] : [.. survivorBarriers];
     }
 
     internal Point Origin { get; }
@@ -36,6 +43,7 @@ internal sealed class RunWorld
     internal ImmutableArray<Blocker> Blockers { get; }
     internal ImmutableArray<Hostile> Hostiles { get; }
     internal ImmutableArray<Anchor> Anchors { get; }
+    internal ImmutableArray<SurvivorBarrier> SurvivorBarriers { get; }
     internal (long left, long right) CampBorders => Borders();
 
     internal static Ranges DefaultRanges { get; } = new(refugeUnits: 12, dangerUnits: 12, localUnits: 3,
@@ -66,7 +74,8 @@ internal sealed class RunWorld
         IEnumerable<string> ids = Defenses.Select(selector: defense => defense.Id)
                 .Concat(second: Blockers.Select(selector: blocker => blocker.Id))
                 .Concat(second: Hostiles.Select(selector: hostile => hostile.Id))
-                .Concat(second: Anchors.Select(selector: anchor => anchor.Id));
+                .Concat(second: Anchors.Select(selector: anchor => anchor.Id))
+                .Concat(second: SurvivorBarriers.Select(selector: barrier => barrier.Id));
         var occupied = new HashSet<string>(comparer: StringComparer.Ordinal);
         if (ids.Any(predicate: id => string.IsNullOrWhiteSpace(value: id) || id.Length > 128
                 || !occupied.Add(item: id)))
@@ -137,21 +146,28 @@ internal sealed class RunWorld
     {
         return new RunWorld(origin: Origin, groundContactSubunits: GroundContactSubunits,
                 mainBuilding: MainBuilding, ranges: Settings, defenses: Defenses, blockers: Blockers,
-                hostiles: hostiles, anchors: Anchors);
+                hostiles: hostiles, anchors: Anchors, survivorBarriers: SurvivorBarriers);
     }
 
     internal RunWorld WithDefenses(ImmutableArray<Defense> defenses)
     {
         return new RunWorld(origin: Origin, groundContactSubunits: GroundContactSubunits,
                 mainBuilding: MainBuilding, ranges: Settings, defenses: defenses, blockers: Blockers,
-                hostiles: Hostiles, anchors: Anchors);
+                hostiles: Hostiles, anchors: Anchors, survivorBarriers: SurvivorBarriers);
     }
 
     internal RunWorld WithAnchors(ImmutableArray<Anchor> anchors)
     {
         return new RunWorld(origin: Origin, groundContactSubunits: GroundContactSubunits,
                 mainBuilding: MainBuilding, ranges: Settings, defenses: Defenses, blockers: Blockers,
-                hostiles: Hostiles, anchors: anchors);
+                hostiles: Hostiles, anchors: anchors, survivorBarriers: SurvivorBarriers);
+    }
+
+    internal RunWorld WithSurvivorBarriers(ImmutableArray<SurvivorBarrier> barriers)
+    {
+        return new RunWorld(origin: Origin, groundContactSubunits: GroundContactSubunits,
+                mainBuilding: MainBuilding, ranges: Settings, defenses: Defenses, blockers: Blockers,
+                hostiles: Hostiles, anchors: Anchors, survivorBarriers: barriers);
     }
 
     internal bool OccupiesId(string id)
@@ -159,15 +175,15 @@ internal sealed class RunWorld
         return Anchors.Any(predicate: item => StringComparer.Ordinal.Equals(x: item.Id, y: id))
                 || Defenses.Any(predicate: item => StringComparer.Ordinal.Equals(x: item.Id, y: id))
                 || Blockers.Any(predicate: item => StringComparer.Ordinal.Equals(x: item.Id, y: id))
-                || Hostiles.Any(predicate: item => StringComparer.Ordinal.Equals(x: item.Id, y: id));
+                || Hostiles.Any(predicate: item => StringComparer.Ordinal.Equals(x: item.Id, y: id))
+                || SurvivorBarriers.Any(predicate: item => StringComparer.Ordinal.Equals(x: item.Id, y: id));
     }
 
     private const long CoordinateLimit = 1_000_000_000;
 
     private bool CoordinatesValid()
     {
-        const long ActorTravelLimit = 59000;
-        const long OriginLimit = CoordinateLimit - ActorTravelLimit;
+        const long OriginLimit = CoordinateLimit - TravelLimitSubunits;
         return Origin.X is >= -OriginLimit and <= OriginLimit && ValidPoint(point: Origin)
                 && GroundContactSubunits is >= -CoordinateLimit and <= CoordinateLimit
                 && Origin.Y + GroundContactSubunits is >= -CoordinateLimit and <= CoordinateLimit
@@ -186,14 +202,21 @@ internal sealed class RunWorld
                 && Hostiles.All(predicate: hostile => ValidPoint(point: hostile.Contact))
                 && Anchors.All(predicate: anchor => ValidPoint(point: anchor.Contact)
                         && Enum.IsDefined(value: anchor.Kind))
-                && Blockers.All(predicate: blocker => ValidPoint(point: blocker.Minimum)
-                        && ValidPoint(point: blocker.Maximum) && blocker.Minimum.X <= blocker.Maximum.X
-                        && blocker.Minimum.Y <= blocker.Maximum.Y);
+                && Blockers.All(predicate: blocker => ValidBox(minimum: blocker.Minimum, maximum: blocker.Maximum))
+                && SurvivorBarriers.All(predicate: barrier => ValidBox(minimum: barrier.Minimum,
+                        maximum: barrier.Maximum));
+    }
+
+    private static bool ValidBox(Point minimum, Point maximum)
+    {
+        return ValidPoint(point: minimum) && ValidPoint(point: maximum) && minimum.X <= maximum.X
+                && minimum.Y <= maximum.Y;
     }
 
     private static bool ValidDefense(Defense defense)
     {
-        return ValidPoint(point: defense.Contact) && defense.Health >= 0 && (!defense.Living || defense.Health > 0);
+        return ValidPoint(point: defense.Contact) && defense.Health >= 0 && (!defense.Living || defense.Health > 0)
+                && (defense.Maximum is not { } maximum || maximum > 0 && defense.Health <= maximum);
     }
 
     private (long left, long right) Borders()
@@ -246,9 +269,15 @@ internal sealed class RunWorld
         internal long Y { get; }
     }
 
+    /// <summary>
+    /// The single structural health authority: Health and Maximum live here, while kind, tier, last completed tier
+    /// and the paid order live on the camp structure with the same ID. A frame is Living and not Completed. Rows
+    /// without a camp structure (Phase 6 fixtures and test defenses) carry no Maximum.
+    /// </summary>
     internal readonly record struct Defense
     {
-        internal Defense(string id, Point contact, bool completed, bool living, bool isWall, decimal health = 100)
+        internal Defense(string id, Point contact, bool completed, bool living, bool isWall, decimal health = 100,
+                decimal? maximum = null)
         {
             Id = id;
             Contact = contact;
@@ -256,6 +285,7 @@ internal sealed class RunWorld
             Living = living;
             IsWall = isWall;
             Health = living ? health : 0;
+            Maximum = maximum;
         }
 
         internal string Id { get; }
@@ -264,11 +294,30 @@ internal sealed class RunWorld
         internal bool Living { get; init; }
         internal bool IsWall { get; }
         internal decimal Health { get; init; }
+        internal decimal? Maximum { get; init; }
     }
 
     internal readonly record struct Blocker
     {
         internal Blocker(string id, Point minimum, Point maximum)
+        {
+            Id = id;
+            Minimum = minimum;
+            Maximum = maximum;
+        }
+
+        internal string Id { get; }
+        internal Point Minimum { get; }
+        internal Point Maximum { get; }
+    }
+
+    /// <summary>
+    /// A survivor-only movement barrier of an active portal. Arrows, melee, access and borders ignore it; non-hostile
+    /// survivor collision at its faces belongs to 07-10.
+    /// </summary>
+    internal readonly record struct SurvivorBarrier
+    {
+        internal SurvivorBarrier(string id, Point minimum, Point maximum)
         {
             Id = id;
             Minimum = minimum;
