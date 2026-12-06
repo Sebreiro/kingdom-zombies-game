@@ -2,8 +2,9 @@
 phase: 07-camp-economy-and-development
 plan: "31"
 subsystem: phase-end-verification
-status: in progress
-tags: [environment, python-pin, powershell, asset-pipeline, bindings, phase-end]
+status: complete
+tags: [environment, python-pin, powershell, asset-pipeline, bindings, phase-end, rendered-evidence, creator-judgments]
+requirements: [WORLD-05, ECON-01, ECON-02, ECON-03, ECON-04, ECON-05, NPC-01, NPC-02, NPC-03, NPC-04, NPC-05, NPC-06, NPC-07, NPC-08, BUILD-01, BUILD-02, BUILD-03, BUILD-04, BUILD-05, BUILD-06, BUILD-07, BUILD-08]
 requires: ["07-30"]
 provides: [shared-root CPython 3.12.14 and PowerShell 7.6.9 for the asset pipeline, rederived asset and ac-08 bindings, post-review repin delta record]
 affects: ["07-31"]
@@ -13,6 +14,10 @@ tech-stack:
 key-files:
   created:
     - src/godot-game/tools/asset-pipeline/prerequisites.test.cjs
+    - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+    - src/godot-game/game/inspection/HubResources.cs
+    - src/godot-game/tests/verification/HubResourceRetentionTests.cs
+    - src/godot-game/tests/verification/RegisterSizeLimitTests.cs
   modified:
     - src/godot-game/tools/asset-pipeline/python.json
     - src/godot-game/tools/asset-pipeline/python.cjs
@@ -28,18 +33,43 @@ key-files:
     - src/godot-game/tools/gameplay-checks/required-cases.json
     - src/godot-game/tools/verification/required-cases.json
     - .planning/phases/07-camp-economy-and-development/07-REVIEW.md
+    - src/godot-game/tests/scenarios/phase07-solo.cjs
+    - src/godot-game/tests/scenarios/phase07-lan.cjs
+    - src/godot-game/tests/scenarios/phase07-inspection.cjs
+    - src/godot-game/tests/scenarios/phase07-drivers.test.cjs
+    - src/godot-game/tests/scenarios/phase06-solo.cjs
+    - src/godot-game/tools/asset-pipeline/scenarios.cjs
+    - src/godot-game/game/inspection/InspectionRoot.cs
+    - src/godot-game/tests/verification/RegisterValidator.cs
+    - docs/code/engine-generated-spans.json
 decisions:
   - "Creator-approved repin (2026-12-02): CPython 3.12.14 is python-build-standalone cpython-3.12.14+20260929 install_only and PowerShell is 7.6.9, both in the shared root's .local/tools; the deleted private runtime is no longer a dependency"
   - "python.cjs and python.json join the asset-source impact; the 07-31 phase-end selection grows from 147 to 196 rows (49 tier-2 asset rows, no game window)"
   - "audio-feasibility current replay becomes revision 3 (new interpreter); revision 2 was the deleted runtime"
   - "D-36: F38 is a driver artifact; the night case far-steps only while every ordinary survivor rests, then steps at most 1 000 ms"
   - "The game-tests gameplay-checks child limit is derived from its selected cases' own deadlines (repair6R-IN-02)"
+  - "Run 13 (4bdc0420-5a3a-4576-9b45-c2c2f13ff3af, revision 8910d73) is the final selected-set run: 187 passed, 9 failed (the declared rows with their signatures), 0 blocked of 196; all 32 required owner-7 rows pass"
+  - "Creator judgments (2026-12-06, reply \"All good\"): J1-J5 accepted on Run 13's images (P1-P4, the six UIH checkpoints, the Phase 7 solo and LAN pictures, the changed Phase 6 pictures), with no repair and no deferral"
+  - "By orchestrator direction, Task 4's PR readiness steps (local --pr, hosted checks, ready transition) and task-end cleanup wait for phase verification; draft PR #18 stays in draft"
+metrics:
+  started: 2026-12-02T21:18:13Z
+  completed: 2026-12-06T17:55:21Z
+  duration: about 3 days 21 hours (wall clock, including 13 runs and 30 repair rounds)
+  tasks: 3 of 4 (Task 4 partly: Step 1 judgments recorded; Steps 2-7 deferred)
+  files: 81
+actuals:
+  tokens: 1058718
+  tasks: 3
+  commits: 163
 plan_head_before: b8255b69b24b7474f5d3d20a3a867ccba988e93e
+plan_head_after: b5a6e6aa8e0fcb2dda7ad14c04f3e9ac0449ea78
 ---
 
 # Phase 7 Plan 31: Phase-end verification Summary
 
-07-31 is in progress. This file records the creator-approved environment repin that ran inside Phase 7 before 07-31 resumes. The rest of 07-31 adds its own sections.
+**Phase-end selection of 196 rows run 13 times through 30 repair rounds; Run 13 (`4bdc0420-…`, revision 8910d73) passes apart from the nine declared rows, all 32 required owner-7 rows pass, and the creator accepted every judged image item (J1–J5) on 2026-12-06.**
+
+This file starts with the creator-approved environment repin that ran inside Phase 7 before the phase end, then records each Task 1 and Task 2 step in order, the creator judgments (Task 3) and the plan close.
 
 ## Environment repin (2026-12-02)
 
@@ -924,7 +954,75 @@ Run 13 (`4bdc0420-5a3a-4576-9b45-c2c2f13ff3af`, revision 8910d73, `--phase-end -
 - **Step 9:** 07-RENDERED-EVIDENCE.md now has "Final selected-set result" (Run 13 is the final selected-set run), "Pending judgments" (J1–J5 with image folders and agent notes, nothing judged) and "Owner-7 reconciliation" (47 IDs: 32 required rows pass in Run 13, the 12 release rows go to Phase 10 under D-20 without credit, the 3 four-player variants are planned without credit), plus the AC-48 and B-18 lines. The plan's checks print `FINAL_ACCEPTED 196 owner7=32`, `ALLOWANCES_OK 17` and `RECONCILED 47`; the three binding `--check` modes pass unchanged. Open point for the creator: the catalog gives the four-player variants owner 10, while 07-28 and the plan say owner 11 (D-49); no credit depends on it.
 - **Next:** Task 3, the creator's judgments on Run 13's images (blocking-human checkpoint).
 
+## Task 3 (2026-12-06): creator judgments accepted
+
+The orchestrator presented J1–J5 from Run 13 (game-tests `4bdc0420-5a3a-4576-9b45-c2c2f13ff3af`, revision 8910d73; hub report `af89dfba-17ef-45f7-97f1-d542ccf9ae9f`) in one batch. It pointed the creator to 14 images, each with the agent's observation, and the full capture folders were available:
+
+1. `draw-window-stash-1` (J3): the stash window is translucent.
+2. `draw-people-roles-10` (J3): a floating `Survivor 8` label, a cut top row and a wide pale scrollbar.
+3. `draw-sales-quote-11` (J3): the sales quote.
+4. `draw-sites-panel-14` (J3): the `Orders` heading uses a heavier typeface.
+5. `draw-main-status-20` (J3): the repair button looks enabled at full health.
+6. `draw-night-cue-24` (J3): the night cue reads `o Nightfall`.
+7. `draw-danger-spectator-28` (J3): the spectator labels fill their buttons.
+8. `guest-1/draw-purchase-full-guest-1-1` (J4): the LAN purchase with the Fireside full.
+9. `host/draw-sites-completed-host-5` (J4): the `P1 · You` tag sits behind a tree.
+10. `asset-pipeline.UIH.UI-FORMS-CONTROLS.error-show-error` (J2): the inspection error text is clipped, and the title shows `ù`.
+11. `asset-pipeline.UIH.UI-FORMS-CONTROLS.long-text-reach-last-control` (J2): the long text.
+12. `rendered.hub-smoke-category-0` (J1, P2): the preview's feet are cut off.
+13. `rendered.hub-smoke-death-step` (J1, P4): the death step shows a speck.
+14. `draw-stash-withdrawal-12` (J5): the Phase 6 stash withdrawal.
+
+The creator replied **"All good"** (verbatim, 2026-12-06). The orchestrator recorded this as `accept` for J1 to J5 and every item, with no repairs and no deferrals. 07-RENDERED-EVIDENCE.md now has "Creator judgments", which holds a verdict per item and per shown image (with SHA-256 prefixes), the folders that were available, and the reply verbatim. The record does not claim that the creator opened every capture in those folders. "Pending judgments" is marked resolved, and the 17 owner-7 credit cells that read "judgment pending" now name the accepted item. No listening verdict is claimed (A-15). The plan asks for no decision ID for image judgments, so no D-45 was added to 07-CONTEXT.md.
+
+## Plan close (2026-12-06)
+
+**Results.**
+- Final selected-set run: Run 13, `4bdc0420-5a3a-4576-9b45-c2c2f13ff3af`, revision `8910d73b80838047a917094d0735db4303fabe86`, summary.json SHA-256 `9de11d85c33745474cd83660dc75aa843861347fb1a153ef08186429485d966b`. 196 selected: 187 passed, 9 failed and 0 blocked, and 155 omitted without credit.
+- The nine failures are the declared rows, each with its declared signature: `asset-pipeline.runner.prelaunch-source` (`unrelated-passing-case`); `audio.feasibility` and `media.conversion` (`CAPTURED_ROOT_REQUIRED`); `media.scale`, `bodies.b-wide`, `bodies.complete-fit` and `buildings.defense-state` (`CHILD_FAILED`); `export.profile` (`RESOURCE_MISSING`); and `export.layout` (`EXPORT_SOURCE_CASE`).
+- All 32 required owner-7 rows pass. The 12 release rows go to Phase 10 (D-20), and the 3 four-player variants are planned. None of them gets credit.
+- Every earlier run (Runs 1 to 12), with its invocation, revision and failure history, is in 07-RENDERED-EVIDENCE.md. That file is append-only.
+
+**Window-free checks at b5a6e6a (2026-12-06, before the close commit):**
+- `edge-check.cjs 7`: exit 0, `"expected": 168`, no `EDGE_` message.
+- `check.cjs --list`: exit 0.
+- `current-replay.cjs --check`: `PASS current-replay 57 historical, 30 changed, 41 added; sourceInputsSha256 6216b65b057a…`.
+- `asset-bindings.cjs --check`: `PASS asset-bindings modules=423 valid=180`.
+- `ac08-bindings.cjs --check`: `PASS ac08-bindings b5a6e6aa8e0f rows=714 checked=396 sourceStages=25 callers=6 repositorySha256=a4fde74033cc…`.
+- The plan's Task 2 gates: `FINAL_ACCEPTED 196 owner7=32` and `RECONCILED 47`.
+
+No game window opened, no rendered or full run was started, and no build ran.
+
+### Deviations (plan close)
+
+- **[Orchestrator direction] Task 4 Steps 2 to 7 were not run.** These are How to reproduce, local `--pr`, the hosted Basic game checks, the PR description and `gh pr ready`, the readiness record and task-end cleanup. Phase verification runs first, by a separate verifier. Draft PR #18 (https://github.com/Sebreiro/kingdom-zombies-game/pull/18) stays in draft and is not merged. Run 13's report and images stay on disk for the verifier. Task 4's acceptance criteria (the readiness lines, `isDraft` false, an empty cleanup dry run) are therefore not met in this plan. They pass to the orchestrator and the step after verification.
+- **No decision ID for the judgments.** The plan records the creator's verdicts in "Creator judgments", not as a D-xx, so 07-CONTEXT.md is unchanged.
+- **[Rule 1 - records] Two record corrections found by the plan's Task 1 check.** Re-running the check failed on two earlier records, so both were corrected in 07-RENDERED-EVIDENCE.md, each with a dated correction note:
+  - The Run 12 marker read `failed`, but its report's mode is `case`. The marker now reads `case`.
+  - Run 8's F58 row said seven `UI-COLLECTIONS` rows were blocked; there were eight. The note lists all ten blocked IDs, which all pass in Run 13.
+
+  The check now prints `RUNS_RECORDED 13`. The known-failures check prints `KNOWN 9`, not the plan's 10, because `content.census` was not declared after the creator-approved repin (orchestrator direction, 2026-12-03; see "Pre-run declarations").
+
+### Hand-offs
+
+- **Phase verifier:** read 07-RENDERED-EVIDENCE.md ("Final selected-set result", "Owner-7 reconciliation", "Creator judgments") and the kept Run 13 report `.local/runs/game-tests/4bdc0420-5a3a-4576-9b45-c2c2f13ff3af/` (with hub report `.local/runs/asset-pipeline/af89dfba-17ef-45f7-97f1-d542ccf9ae9f/`).
+- **After verification (orchestrator):** Task 4 Steps 2 to 7. These are How to reproduce, `check.cjs --pr` under the 07-01 baseline rule, both hosted jobs on one SHA, the PR body and the ready transition when every A-14 condition holds (never merge), the readiness lines and task-end cleanup.
+- **Open point carried:** the catalog gives the three `phase07.lan.*.four-player` variants owner 10, while 07-28 and the plan name owner 11 (D-49). No credit depends on it.
+- **Phase 8, 9, 10, 11, 12:** as in the plan's "Hand-offs to later plans and owners". Phase 9 owns the listening verdicts, Phase 10 the twelve release rows, and Phase 11 the four-player LAN, admission and timing, D-46 and the eight recipe rows.
+
+## Continuation
+
+- Worktree: `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`
+- Branch: `feature/07-camp-economy-and-development`
+- PR: https://github.com/Sebreiro/kingdom-zombies-game/pull/18 (draft, base `dev`)
+- Removal comes after phase verification and Task 4's remaining steps. Run it from another checkout whose cleanup tool supports `--remove-orphan` and whose `.gitignore` lists `.local/`. First empty this worktree's `.local/runs` and `.local/temp` (Windows long paths), then run `node src/godot-game/tools/workspace-cleanup.cjs --apply --worktrees-only --remove-worktree <path>`. Never remove the worktree by hand without the creator's approval.
+
+## Task-end cleanup
+
+Not run, by orchestrator direction. The phase verifier reads Run 13's report and images. `.local/runs` and `.local/temp` are kept, and so are all reports from Run 1 on. No process was started in this session.
+
 ## Self-Check: PASSED
 
 - FOUND: c10c601, 6f65d3b, a5915ab, c317a81, d837c60, a286cc3, 6b22e15 (ancestors of HEAD)
 - FOUND: src/godot-game/tools/asset-pipeline/prerequisites.test.cjs
+- FOUND (plan close): 8910d73, 52e346d, b5a6e6a (ancestors of HEAD); `.planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md` with "Creator judgments"; Run 13 `summary.json` (SHA-256 `9de11d85…` matches the record); the 14 shown images exist with the recorded SHA-256 prefixes
