@@ -1976,3 +1976,51 @@ The repair-42 review (`.local/temp/phase07-review/repair-42/R.md`, standard, at 
 **Window-free checks:** none. No C# or test code changed after round 28, so the binding values are those of round 30 and no rebind is needed. No build, no game window.
 
 Next: the fresh full selected-set run (Run 13) at the merge commit, then `edge-check.cjs 7`.
+
+## Run 13: fresh full selected-set run
+
+Run 13 passed apart from the nine declared rows: 187 passed, 9 failed and 0 blocked of 196, and every failure is a declared row with its declared signature. No row failed or was blocked outside the declared table. All eight `phase07.solo`, three `phase07.lan` and six UIH UI-FORMS-CONTROLS rows, the fifteen `phase07.headless` and `phase07.headless.lan` rows, both Critical smoke cases, every `phase06.solo` and `phase06.lan` row, all eighteen `phase06.inspection` rows in one hub launch, `verification.register` (F61) and `asset-pipeline.content.census` (F60) passed.
+
+| Field | Value |
+| --- | --- |
+| Invocation | `4bdc0420-5a3a-4576-9b45-c2c2f13ff3af` |
+| Tested revision | `8910d73b80838047a917094d0735db4303fabe86` (`clean` true, `sourceChanged` false), the commit `docs(07-31): merge the repair-40 to repair-42 reviews; repair rounds 28 to 30 closed`; only `.planning/` differs from the reviewed bb626d4 |
+| Review record | `.local/temp/phase07-review.json` (ignored): `revision` 8910d73…, `status` `clean`, `reviewedSource` `bb626d4b7e2b10f6610102b149cc06a8e7cfb080`, `reviewedRange` c012a6c..bb626d4, repair rounds repair-1 to repair-42 over 58d9439..bb626d4, the kept `repinReview` block; the summary's `review.revision` equals its `revision` |
+| Comparison base | the default phase-end base, as Run 1 (`origin/dev` at c012a6c) |
+| Command | `node src/godot-game/tools/game-tests/check.cjs --phase-end --phase 7 --review .local/temp/phase07-review.json`, through `.local/temp/phase07-end/launch.sh run-13 480 …`, console to `.local/temp/phase07-end/run-13.log` |
+| Environment | As Run 10: Windows 10 Enterprise LTSC 2021 (10.0.19044), Node 24.22.1, Godot 4.7.2 Mono, one 3840×2160 monitor, 1280×720 game windows, no VM |
+| Machine load | No other session's verification run: at launch no `node`, `dotnet`, `testhost` or Godot process was running, and neither this checkout's nor the shared root's `.local/locks/` held a file |
+| Window minimize | The desktop clear passes at 09:58:09Z and 09:58:10Z found no window to minimize (`minimize.log`); only the cloaked `TextInputHost` and the desktop `Progman` were visible (`windows-run-13.txt`); no window was closed; the 480-minute guard took no action |
+| Foreground during rendered work | Only owned Godot windows (`KingdomZombies (DEBUG)`), the runner's owned `Owned LAN focus observation` (10:00:17Z, 10:00:49Z, 10:47:42Z) and `Owned foundation focus check` (10:37:21Z) windows and the desktop `Progman` between groups (`foreground-run-13.log`). One sample at 10:47:41.6Z reports the system `Idle` process (no foreground window) between an owned Godot window (10:47:40.6Z) and the owned LAN focus observation window (10:47:42.1Z); no other process took the foreground |
+| On-screen overlay | MSI Afterburner, `RTSS` and `RTSSHooksLoader64` were running (D-39) |
+| Timing | Started `2026-12-06T09:58:10.985Z`, finished `2026-12-06T15:30:45.572Z` (19 954.587 s) |
+| Runner status | `fail`, exit 1: 187 passed, 9 failed, 0 blocked of 196, with P1–P4 pending review |
+| Selection | 196 required checks, the same 196 IDs as Runs 1, 8 and 10; 155 omitted without credit, as declared. Reason counts: phase baseline 53, due 17, declared input changed 33, Critical smoke 2, affected regressions 91. Against Run 10, four rows moved from "affected by asset-source" to "declared input changed" (`asset-pipeline.animation.melee`, `.replacement`, `.bow`, `.work-special`) and the four `asset-pipeline.world` rows are now "affected by asset-source, asset-world", because repair round 23 changed inspection-hub game code; no row entered or left the selection |
+| summary.json SHA-256 | `9de11d85c33745474cd83660dc75aa843861347fb1a153ef08186429485d966b` |
+| Disk | D: 35 883 MiB free at the start, 7 141 MiB lowest (at the end, 15:28:14Z, with 312 verification build fixtures `.local/temp/build-*` left); C: 10 670 MiB at the start, 10 507 MiB lowest (`disk-run-13.log`, 67 samples). D: fell below its 20 GiB minimum during the run; nothing failed on space |
+
+**Space made before the run (creator decision of 2026-12-06).** The full run needs about 29 GiB at its peak (Run 10 used 28.7 GiB), and D: had 27.45 GiB free after the earlier executor had deleted every uncited report (`.local/temp/phase07-end/r13-*`). The creator then allowed deleting reports that project records cite, one entry at a time with `node src/godot-game/tools/workspace-cleanup.cjs --apply --path <entry>`, only for reports whose results are already in committed records and that no later command in this task reads. The scope was the `.local/runs/` reports (game-tests, asset-pipeline, verification, gameplay-checks, lan-checks) created before Run 1 of this phase end (game-tests `40c5afc3-…`, started `2026-12-02T23:17:49.035Z`), oldest first, stopping at about 35 GiB free. Kept: every report from Run 1 on, every report those runs name, and every report a later command reads (the game-tests `--failed` replays and the phase-end procedure read only game-tests reports from Run 1 on; no `gameplay-checks --complete` chain is pending in this task). The executor:
+
+- listed 1 357 report folders with their start time (`summary.json` `startedAt`, else the folder's creation time; the two agree on the side of the cutoff for every folder) and scanned the JSON, NDJSON, log and text files of every game-tests run from Run 1 on, to depth 3, for report IDs. No pre-Run-1 folder is named by a post-Run-1 run. gameplay-checks and lan-checks have no pre-Run-1 report, so none was a candidate (`.local/temp/phase07-end/r13-cited-inventory.tsv`);
+- dry-ran the cleanup command on the first three entries (each `delete … (named with --path)`), then deleted oldest first, one `--apply --path` invocation per entry, until D: reached 35 GiB (`r13-cited-delete.cjs`, log `r13-cited-delete.log`);
+- deleted 639 report folders, every invocation exit 0: 179 game-tests, 7 asset-pipeline and 453 verification reports, 7.58 GiB measured, created from `2026-12-01T05:47:16Z` to `2026-12-02T09:32:13Z` (earlier plans of this phase, before 07-31's phase end). D: went from 27.45 GiB to 35.04 GiB. The deleted IDs, with time, tool and size, are in `.local/temp/phase07-end/r13-cited-deleted.txt`. The other 157 pre-Run-1 folders (about 32.6 GiB) stay, because the target was reached.
+
+Groups (wall time, launches): `basic` 118.4 s (1); `phase06.solo` 30.3 s (1); `phase06.lan` 29.0 s (2); `phase06.headless` 33.4 s (5); `phase06.packaged` 81.2 s (6); `phase07.headless` 353.4 s (1); `phase07.headless.lan` 88.9 s (2); `phase07.solo` 180.1 s (1); `phase07.lan` 52.3 s (2); `gameplay-checks.headless` 1 130.7 s; `gameplay-checks.rendered` 278.6 s (1); `lan-checks.headless` 523.2 s (17); `lan-checks.rendered` 99.9 s (6); `asset-pipeline.headless` 7 318.5 s (10); `phase06.inspection` 1 664.6 s (1); `phase07.inspection` 392.4 s (1); `asset-pipeline.rendered` 140.8 s (1); `verification.rules` 4 865.2 s, `graph` 1 040.1 s, `engine` 1 055.8 s, `runner` 77.1 s, `pins` 112.6 s, `register` 83.1 s, `docs` 68.7 s, `state` 135.5 s.
+
+**F58 over a full hub session.** The `phase06.inspection` launch ran all 18 rows in 1 664.6 s without `RENDERED_NATIVE_PACKET_TOTAL`, the second full 18-row session under the 256 MiB debugger-traffic cap (after Run 10). No byte count is recorded, so the margin is unknown. Held-out durations: H14 203 437, H16 176 079, H17 144 469, H18 288 218 ms.
+
+**F59.** `phase07.headless.repairs` passed (60 649 ms).
+
+**F60.** `asset-pipeline.content.census` passed (275 940 ms; suite report `.local/runs/asset-pipeline/ae5cec4f-7d39-4cea-a2d2-e88494fadd4e`), and all 19 `census-native-*.stderr.log` files are empty, `en-0` included. This proves nothing about F60, which is intermittent; the census also passed at the unfixed code in Runs 1 and 8 ([engine defects](../../../docs/workflow/engine-defects.md#item-preview-managed-handle-failure)). Correction to the Run 11 record above: Run 11's report also holds 19 `census-native-*.stderr.log` files (cohorts an-0, au-0/1, bl-0/1, ch-0/1, dt-0/1/2, en-0, fx-0, it-0/1, txt-0, ui-0/1/2 and world-views), not 20; all were empty.
+
+**F61.** `verification.register` passed in its group invocation (83.1 s), so `register.binding-precoverage`, `register.binding-index` and `register.binding-order` read the 4 100 222-byte spans registry under the D-44 limit in the full run.
+
+Declared rows: all nine failed with their declared signature (`EXPORT_SOURCE_CASE`, `CAPTURED_ROOT_REQUIRED` twice, `CHILD_FAILED` four times, `RESOURCE_MISSING`, `unrelated-passing-case`). None passed, so no declaration is removed.
+
+Allowances (Run 13 `durationMs`): `phase07.solo` window 7 667, people 15 221, sales 2 980, sites 72 771, repairs 16 017, main 6 939, night 31 352, danger 9 676; `phase07.lan` purchase 8 383, sales 6 336, sites 19 246; UIH UI-FORMS-CONTROLS empty 57 233, loading 51 393, error 54 496, partial 52 407, overflow 67 704, long-text 68 268. Each is within 2 % of its Run 10 and Run 12 values, so no allowance changes; the plan's allowance check is under "Final selected-set result".
+
+`edge-check.cjs 7` after Run 13: exit 0, `"expected": 168`, no `EDGE_` message (`.local/temp/phase07-end/r13-edge.txt`).
+
+**After the run.** Run 13's build copies were deleted one entry at a time with `workspace-cleanup.cjs --apply --path` (364 entries, every invocation exit 0; list `.local/temp/phase07-end/r13-builds-delete.txt`): the 312 verification build fixtures `.local/temp/build-*`, 16 `imported-game` folders, and the `export`, `publish`, `portable`, `source`, `templates`, `proof-build` and `*-package` folders of its asset-pipeline cases. The small per-case `home`, `temp`, `cache`, `packages` and `http-cache` folders (about 0.4 GiB) and every report, summary, log, observation and image stay. D: went back to 26.3 GiB; C: 10.4 GiB.
+
+Run 13 recorded: phase-end invocation 4bdc0420-5a3a-4576-9b45-c2c2f13ff3af, revision 8910d73b80838047a917094d0735db4303fabe86.
