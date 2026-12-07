@@ -61,7 +61,7 @@ Strict build e0c9e39e-ddeb-4087-82f7-45294f29b5fa passed. The DLL run `--filter-
 | J-02 | Failing methods in reserved classes | Task 4 | None at PLAN_START; Gather became the one failing tail class after the AC-44 ceilings (moved). |
 | J-03 | PLANT_STOCK and PLANT_HARVEST under changed configuration | Task 2 | Ceilings adopted (10 000; 600 000 ms). |
 | J-04 | Same-Step dawn order of refill, collection and decisions | Task 1 | E162 lock-step across 900 000 ms holds. |
-| J-05 | Haul `Full` under AC-44; player vs hauler races; round trips; guest People rows | Tasks 2, 3, 1, 3 | Fetch returns at threshold (fixed). Guest People rows equal. Player-vs-hauler pickup race: see 07-29/Phase 10 table. |
+| J-05 | Haul `Full` under AC-44; player vs hauler races; round trips; guest People rows | Tasks 2, 3, 1, 3 | Fetch returns at threshold (fixed). Guest People rows equal. Player-vs-hauler pickup race: see the 07-29 hand-off table and "Phase 11 hand-offs" below (Phase 10 until 07-CONTEXT D-45 of 2026-12-07). |
 | J-06 | Guard slots and attackers in round trips; 26 rows; guest Guards | Tasks 1, 3 | 26 slots in the populated camp; round trip and guest equality hold. |
 | J-07 | JobChanges in round trips; guest People; role-change race | Tasks 1, 3 | Marker present at capture and restores; role race passes (NotEligible). |
 | J-08 | MissingEssentials vs Roles mismatch | 07-29 if shown | No mismatch showed in any run. |
@@ -72,7 +72,7 @@ Strict build e0c9e39e-ddeb-4087-82f7-45294f29b5fa passed. The DLL run `--filter-
 | J-13 | Guest Sites.Waiting; workers mid-walk | Tasks 3, 1 | Census proves a Stage-0 Building worker; guest Sites equal. |
 | J-14 | Stored Maximum and captured terms under AC-44; guest Sites; restore never completes | Tasks 2, 3, 1 | Hold. |
 | J-15 | Activities, intents, reservations coherence; fixture round trip; guest; races | Tasks 1, 3 | Hold (two participants, D-27). |
-| J-16 | Authored-start coherence; guest Sites/Portals; border races | Tasks 2, 3 | E159 pre-Step restore holds; guest world equal. Border-race (wall destruction during a race) is a Phase 10/07-29 row below. |
+| J-16 | Authored-start coherence; guest Sites/Portals; border races | Tasks 2, 3 | E159 pre-Step restore holds; guest world equal. Border-race (wall destruction during a race) is a row in the 07-29 hand-off table and "Phase 11 hand-offs" below (Phase 10 until 07-CONTEXT D-45 of 2026-12-07). |
 | J-17 | Recruit, last-place, payment and sale races; guest counts/stock/money; stash-stock definition | Task 3 | Hold (two participants). |
 | J-18 | StashStock fold; size; writer; guest projection; wire names | Tasks 3, 1 | Fold done (branch: 07-05 had written the private fallback); wire names unchanged. |
 | J-19 | E160 encoding and Unicode labels | Task 2 | Holds after STRUCTURE_SITE. |

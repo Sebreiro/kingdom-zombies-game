@@ -35,7 +35,7 @@ Hand-offs applied (07-29 and 07-30 SUMMARY files):
 | Case | Failure signature | Owner and basis |
 | --- | --- | --- |
 | `asset-pipeline.runner.prelaunch-source` | `unrelated-passing-case` | Expected-blocked under Phase 5 D-46. Its fix-proof control needs CR-01 `ef9e58c`, which exists only on `feature/04-asset-production`. Owner: Phase 11 (TEST-12) |
-| `asset-pipeline.audio.feasibility` | `CAPTURED_ROOT_REQUIRED` | Deferred Phase 4 recipe case (Phase 6 repair round 3 scope decision 2; D-43/D-46 relocated-tree provenance work). Owner: Phase 11. Reconfirmed after the repin (asset-pipeline `23664410-3d2b-466a-b00d-c98d9f7bf331`) |
+| `asset-pipeline.audio.feasibility` | `CAPTURED_ROOT_REQUIRED` | Deferred Phase 4 recipe case (Phase 6 repair round 3 scope decision 2; 05-CONTEXT D-43/D-46 relocated-tree provenance work). Owner: Phase 11. Reconfirmed after the repin (asset-pipeline `23664410-3d2b-466a-b00d-c98d9f7bf331`) |
 | `asset-pipeline.media.conversion` | `CAPTURED_ROOT_REQUIRED` | Deferred Phase 4 recipe case, as above. Owner: Phase 11 |
 | `asset-pipeline.media.scale` | `CHILD_FAILED` | Deferred Phase 4 recipe case, as above. Owner: Phase 11 |
 | `asset-pipeline.bodies.b-wide` | `CHILD_FAILED` | Deferred Phase 4 recipe case, as above. Owner: Phase 11 |

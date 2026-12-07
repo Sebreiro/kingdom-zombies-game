@@ -282,7 +282,7 @@ covered_files:
   - "src/godot-game/tools/verification/bindings.test.cjs"
   - "src/godot-game/tools/verification/check.cjs"
   - "src/godot-game/tools/verification/required-cases.json"
-covered_digest: "v4:sha256:c3f795c2c7a9a6a342501c8111dac8d89e8f2fb8335df171db1be9ad45ca087d"
+covered_digest: "v4:sha256:8d0dcee2dddb7596dbd67eff65c24eeea5553be1c498233312892d7a1fc183cd"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -315,6 +315,8 @@ deferred:
 **Verified:** 2026-12-07T03:32:30Z, on HEAD `c4900c8` (first verification 2026-12-06T18:06:37Z, on HEAD `673c69c`)
 **Status:** passed
 **Re-verification:** Yes. The close-out commits `f3ff723` and `c4900c8` changed seven files that this report covers, so `verification.status` reported `stale`. This round re-checks the goal against those changes and binds the report to `c4900c8`.
+
+*Rebind note (2026-12-07, records round 31 after the repair-43 review):* the round changed only record wording in two covered summaries (07-31-SUMMARY "05-CONTEXT D-46" and 07-32-SUMMARY J-05/J-16 "Phase 11 hand-offs"). `covered_files` is unchanged, and `covered_digest` was regenerated with `gsd-tools query verification.fingerprint` over the same covered set and copied verbatim. The verdict, score and findings below are unchanged and still describe `c4900c8`.
 
 The codebase delivers all five roadmap success criteria and all 22 requirements that REQUIREMENTS.md maps to Phase 7. The first verification checked this in four ways:
 
@@ -405,7 +407,7 @@ I read `.local/runs/game-tests/4bdc0420-5a3a-4576-9b45-c2c2f13ff3af/summary.json
   - `export.profile` (`RESOURCE_MISSING`);
   - `runner.prelaunch-source` (`unrelated-passing-case`).
 
-  They are the same nine IDs that failed in the Phase 6 phase-end run `85473c2c` (06-VERIFICATION.md, Gate 2), and all nine were declared before Run 1 of this phase. They belong to Phase 11 work: the D-43/D-46 relocated-tree provenance and TEST-12.
+  They are the same nine IDs that failed in the Phase 6 phase-end run `85473c2c` (06-VERIFICATION.md, Gate 2), and all nine were declared before Run 1 of this phase. They belong to Phase 11 work: the 05-CONTEXT D-43/D-46 relocated-tree provenance and TEST-12.
 - **Owner 7.** The catalog has 44 owner-7 rows. All 32 required rows passed in Run 13: 15 `phase07.headless*`, 8 `phase07.solo`, 3 `phase07.lan` and 6 `UIH.UI-FORMS-CONTROLS`. The 12 planned release rows were omitted with no credit (D-20). The 3 `phase07.lan.*.four-player` variants are planned rows and were not run. They had owner 10 at Run 13 and have owner 11 since D-45. The re-run acceptance check still prints `FINAL_ACCEPTED 196 owner7=32`.
 - **Critical smoke and inherited rows.** `gameplay-checks.rendered.tracer`, `lan-checks.rendered.walkers`, every Phase 6 rendered and headless regression, all 18 `phase06.inspection` hub rows, `basic.*` and `verification.*` passed.
 - **Tier 1.** `basic.pure` `tests.json` (CTRF) shows 820 tests, all passed, none skipped. This includes 170 `Phase07_E*` methods covering 168 distinct edges.
