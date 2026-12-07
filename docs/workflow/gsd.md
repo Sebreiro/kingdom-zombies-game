@@ -21,6 +21,8 @@ At `$gsd-execute-phase N` start, apply the [phase branch and pull request rules]
 
 At the end of each plan, quick task and phase session, after its records are committed and pushed, apply the [workspace cleanup rules](cleanup.md). When a phase or quick task finishes and its changes are committed and pushed, remove its worktree before reporting completion.
 
+`$gsd-autonomous` (typed `/gsd-autonomous` in Claude Code) runs the remaining phases without the creator. Inside that run the [unattended decisions rule](unattended-decisions.md) applies: the run decides non-critical questions itself, records them in the phase's decisions record, fixes or files game bugs, and stops at [phase end](unattended-decisions.md#phase-end) until the creator merges. The rule applies only inside that run, so commands started by hand keep using interactive question controls, and a critical stop in an autonomous run asks the same way.
+
 The [GSD configuration](../../.planning/config.json) sets `git.branching_strategy` to `phase`, `git.phase_branch_template` to `feature/{phase}-{slug}` and `git.base_branch` to `dev`, with default-branch commits disabled. Agents perform the PR lifecycle actions as part of execution and completion.
 
 [STATE.md](../../.planning/STATE.md) is the current next-action authority. Planning documents alone do not complete an implementation phase.

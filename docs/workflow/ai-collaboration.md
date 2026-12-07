@@ -41,6 +41,7 @@ git worktree add -b feature/<task-id>-<short-description> "$base/$(basename "$ma
 - Offer clear, concise choices when useful, and allow a free-text answer. If the control supports only one selection, allow the creator to name several choices in the free-text answer when the question permits multiple selections.
 - Use ordinary chat questions when interactive controls are unavailable or the creator explicitly requests a text response.
 - Keep GSD's `workflow.text_mode` set to `false` for this preference. A workflow's text-mode default does not override the creator's explicit request for interactive questions.
+- During a `/gsd-autonomous` run, the [unattended decisions rule](unattended-decisions.md) decides which questions reach the creator: the run answers non-critical questions itself and records them, and a critical stop still asks through the interactive controls. Commands the creator starts by hand keep asking as the bullets above describe.
 
 ## Development and Phase-End Testing
 
