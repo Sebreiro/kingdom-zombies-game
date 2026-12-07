@@ -7,8 +7,8 @@ previous_revision: 54f1965b345c7294a1fa82719c0ae8f235fadfa9
 base_revision: c012a6c61a92c899384c9d49ddd3c6c96fdfa445
 reviewed: 2026-12-02T17:59:47Z
 reviewer: gsd-code-reviewer subagents (claude-opus-5-5), fresh per lane and round, spawned by the orchestrator
-rounds: 47
-repair_rounds: 42
+rounds: 49
+repair_rounds: 44
 repair_range: 58d9439863dee3390026f88652034377e588a107..bb626d4b7e2b10f6610102b149cc06a8e7cfb080
 repair_reviewed: 2026-12-06
 files_reviewed: 205
@@ -233,9 +233,9 @@ findings_all_rounds:
 findings_repair_rounds:
   p0: 0
   p1: 1
-  p2: 11
-  p3: 66
-  total: 78
+  p2: 14
+  p3: 70
+  total: 85
   open: 0
 ---
 
@@ -8561,3 +8561,386 @@ _Depth: standard_
 - The merge commit moves the status lines of 07-RENDERED-EVIDENCE and 07-31-SUMMARY past the repair-42 review; records only, after the reviewed revision. 07-CONTEXT.md is unchanged.
 - No new disposition. Every repair-round finding (repair1R-IN-01 to repair41R-IN-01) now reads "Accepted in round"; the two backlog dispositions (repair21R-IN-01, repair22R-IN-01) stay accepted as latent backlog 999.3 items under D-41, and the `SpansSizeLimit` doc comment of repair40R-IN-04 stays with backlog 999.4 under D-44. So the 07-31 repair cycle of repair rounds 28 to 30 closed clean at the reviewed HEAD bb626d4. The full `verification.rules` group and every game-window, headless, LAN and census case have no evidence at this revision; they belong to the fresh full selected-set run (Run 13). F60 is not shown fixed (engine-defects.md).
 - Front matter (07-31 Task 2): `revision` 69f5fe9 → bb626d4 (`previous_revision` 54f1965 kept), `rounds` 44 → 47, `repair_rounds` 39 → 42, `repair_range` 58d9439..bb626d4, `repair_reviewed` 2026-12-06, `files_reviewed` 202 → 205 (3 code paths of the repair-40 lane added: docs/code/rule-matrix.md, src/godot-game/tests/verification/RegisterSizeLimitTests.cs and src/godot-game/tests/verification/RegisterValidator.cs; the two `required-cases.json` files were already listed), `findings_repair_rounds` P1 1, P2 11, P3 66, total 78, open 0 (repair-40: five P3; repair-41: one P3; repair-42: none). The code paths of the repair-40 to repair-42 lanes equal `git diff --name-only 69f5fe9..bb626d4` without `.planning/` (5 paths).
+
+## 07-31 close-out (D-45, D-46) and the repair round 43 request
+
+**Status: recorded at the merge of repair-43 and repair-44 (07-31 Task 4, 2026-12-07).** The repair-42 entry above closed repair rounds 28 to 30 clean at bb626d4, and Run 13 (`4bdc0420-5a3a-4576-9b45-c2c2f13ff3af`, revision 8910d73) is the final selected-set run. After the creator judgments (673c69c), the phase verification (b51ac9b, passed) and the advisory UI review (28581bb), the creator decided D-45 (the Phase 7 four-player tests belong to Phase 11, correcting D-27's Phase 10) and D-46 (the idle-specialist gap goes to ROADMAP backlog 999.5) on 2026-12-07. f3ff723 moved the catalog owner of the three `phase07.lan.*.four-player` rows from 10 to 11 with a rationale that cites D-27 and D-45, updated the `catalog.test.cjs` expectation and the header comments of `phase07-lan.cjs` and `phase07-headless-lan.cjs`; c4900c8 recorded D-45 and D-46 and closed 07-VERIFICATION open items 1 to 3; 50ca1d1 re-verified Phase 7 at c4900c8 (passed). f3ff723 holds the only non-planning changes after Run 13's revision. None of them changes game behaviour, the phase-end selection or a required row (07-VERIFICATION Gate 1). The entries below bring the review of this close-out into the ledger. The front matter binding stays at the clean repair-42 closure (merge record at the end).
+
+### Repair round 43 request
+
+- Previous revision: 28581bbba00a00cb2d9523e207cb5be5d411d314 (the Phase 7 UI review record). Scope: 16 paths, one lane R (.planning/REQUIREMENTS.md, .planning/ROADMAP.md, .planning/STATE.md, .planning/phases/07-camp-economy-and-development/07-29-SUMMARY.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md, .planning/phases/07-camp-economy-and-development/07-32-SUMMARY.md, .planning/phases/07-camp-economy-and-development/07-CONTEXT.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md, .planning/phases/07-camp-economy-and-development/07-VALIDATION.md, .planning/phases/07-camp-economy-and-development/07-VERIFICATION.md, .planning/phases/999.5-idle-specialist-return-home/.gitkeep, src/godot-game/tests/scenarios/phase07-headless-lan.cjs, src/godot-game/tests/scenarios/phase07-lan.cjs, src/godot-game/tools/game-tests/catalog.json, src/godot-game/tools/game-tests/catalog.test.cjs).
+- Changes: f3ff723 (D-45 code side: catalog owner and rationale of the three four-player variants, the catalog test expectation, two driver header comments) and c4900c8 (records: D-45 and D-46, ROADMAP Phase 11 criterion 10 and backlog 999.5 with its folder, REQUIREMENTS NPC-01, NPC-02 and NPC-06, STATE, the summaries, 07-SCENARIOS, 07-RENDERED-EVIDENCE, 07-VALIDATION and the 07-VERIFICATION close-out). The four source files are `outside-validator` rows with `sha256: null`, so no rebind.
+- Checks at c4900c8 (07-VERIFICATION "Re-verification", by the verifier): `edge-check.cjs 7` exit 0, expected 168; `check.cjs --list` exit 0 (351 cases, owner 7 has 32 required and 12 planned rows, the three variants owner 11 and planned); the three `--check` modes PASS with unchanged values; `verification/check.cjs --group docs` PASS 36/36; `FINAL_ACCEPTED 196 owner7=32` and `RECONCILED 47`. Hosted "Basic game checks" run 47742685526 on c4900c8 concluded `success` after the report was written. No build and no game window.
+- Findings under adjudication: none (the request file's `adjudicate` list is empty; repair-42 had closed the previous cycle clean).
+- Request file: .local/temp/phase07-review/repair-43/request.json (ignored), revision c4900c8e06f9a8291beca6ecbc2e236604bb28e5, depth standard.
+
+## 07-31 repair round 43 review
+
+**Status: reviewed (2026-12-07), `issues_found`; all six findings are fixed in the records (25f43c0) and were accepted in repair-44 (below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, reviewed the close-out as `git diff 28581bb c4900c8` over 16 paths at standard depth. It found the catalog change correct and narrow and its test discriminating, and raised three warnings (repair43R-WR-01 to WR-03, P2) and three info items (repair43R-IN-01 to IN-03, P3), disposed below.
+
+### Repair round 43, lane R (16 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-43/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-43
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-07T03:33:50Z
+depth: standard
+revision: c4900c8e06f9a8291beca6ecbc2e236604bb28e5
+base_revision: 28581bbba00a00cb2d9523e207cb5be5d411d314
+files_reviewed: 16
+files_reviewed_list:
+  - .planning/REQUIREMENTS.md
+  - .planning/ROADMAP.md
+  - .planning/STATE.md
+  - .planning/phases/07-camp-economy-and-development/07-29-SUMMARY.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+  - .planning/phases/07-camp-economy-and-development/07-32-SUMMARY.md
+  - .planning/phases/07-camp-economy-and-development/07-CONTEXT.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-VALIDATION.md
+  - .planning/phases/07-camp-economy-and-development/07-VERIFICATION.md
+  - .planning/phases/999.5-idle-specialist-return-home/.gitkeep
+  - src/godot-game/tests/scenarios/phase07-headless-lan.cjs
+  - src/godot-game/tests/scenarios/phase07-lan.cjs
+  - src/godot-game/tools/game-tests/catalog.json
+  - src/godot-game/tools/game-tests/catalog.test.cjs
+findings:
+  critical: 0
+  warning: 3
+  info: 3
+  total: 6
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 43, lane R: review of the close-out (D-45, D-46, open items 1 to 3)
+
+**Scope.** This review covers `git diff 28581bb c4900c8` over the 16 lane-R paths. The range has two commits:
+- f3ff723 (D-45 code side): the catalog owner, the catalog test and the two driver header comments.
+- c4900c8 (records): D-45 and D-46 in 07-CONTEXT, ROADMAP Phase 11 criterion 10 and backlog 999.5, REQUIREMENTS, STATE, the summaries, 07-SCENARIOS, 07-RENDERED-EVIDENCE, 07-VALIDATION and the 07-VERIFICATION close-out.
+
+I also read every other mention of the four-player owner in the Phase 7 folder, STATE.md and ROADMAP.md. I checked the `D-46` references in Phase 7 documents against 05-, 06- and 07-CONTEXT, and `RunCampPolicy.NightfallSlot`, `RunCampSafety.IsCivilian` and `RunCampDuty.Hunt.InRange` for the 999.5 scope. The ac-08 treatment of the four changed source files is in "What holds".
+
+No game window was opened, nothing was built and no tracked file was edited. The tree was clean at c4900c8 when I started. By the end, `07-VERIFICATION.md` had been modified, not by this review (another agent may be rerunning verification). Every 07-VERIFICATION line number cited here refers to the committed c4900c8 text.
+
+## What holds
+
+- **The catalog change is correct and narrow.**
+  - In catalog.json, only `owner` (10 → 11) and `rationale` change, on exactly the three `phase07.lan.*.four-player` rows.
+  - `check.cjs --list` gives 351 cases. Owner 7 has 44 rows (32 required, 12 planned), the same as before. Owner 11 has 40 planned rows (37 + 3), and owner 10 has 5 (the three `release.*` rows, A-38 and A-47). This matches the "Phase 11 37, Phase 10 8" Run 13 figures in 07-RENDERED-EVIDENCE once you move 3 rows across.
+  - The omission text comes from `'Phase ' + item.owner + ' owns the pending procedure'` (`catalog.cjs:614`), so it follows the owner without a separate edit.
+- **The test discriminates.**
+  - At 28581bb the three rows have owner 10, and their rationale matches neither `/D-45/` nor `/Phase 11/` (checked against `git show 28581bb:…/catalog.json`). So `Phase07Catalog_RenderedLan_HostAndOneGuestOnly` at c4900c8 would fail on the old catalog in both the `deepEqual` owner check and the rationale check.
+  - `node --test catalog.test.cjs` passes 34/34 at c4900c8.
+- **No rebinding is needed.** All four changed source files are `outside-validator` rows with `sha256: null` in `tools/verification/required-cases.json`. `ac08-bindings.cjs` excludes that kind from the hashed content (`:111`, `:140`, `:146`). No C# file changed, so `current-replay` is unaffected.
+- **The 07-31 check claims follow from the check text.**
+  - `FINAL_ACCEPTED` counts only `owner === 7` rows.
+  - `RECONCILED` counts `owner === 7 || id.startsWith('phase07.')`, which gives 44 + 3 = 47 whatever the variants' owner is.
+  - `ALLOWANCES_OK` skips ids that end in `.four-player`.
+  - None of the three depends on owner 10 or 11. (I did not run them; see "Evidence limits".)
+- **Phase 11 criterion 10 is accurate.**
+  - It lists everything in 07-32-SUMMARY "Phase 11 hand-offs": B-18 with three guests, the five E164 items and C-10 with four peers.
+  - It lists 07-29-SUMMARY K-21 and K-25: the guest-versus-guest fireside and stale-sale races, the three-way repair race with an out-of-reach requester, the pickup race and the wall destruction.
+  - It lists the bystander-guest halves of E004 and CampWire.
+  - The only 07-29 item it does not name separately is "four owned processes, bindings and controls in one session", which any four-peer form needs anyway. The criterion links both summaries.
+- **Backlog 999.5 follows the 999.1 to 999.4 pattern.** It has the heading, "[Captured for future planning]", a Scope paragraph, "Requirements: TBD", "Plans: 0 plans", the promote line and an empty `.gitkeep` folder.
+  - Its technical claims match the code. `NightfallSlot` (`RunCampPolicy.cs:409-414`) turns any civilian outside the interior at night to `Retreating` toward `Home`. A hunter is a civilian, because `IsCivilian` is false only for roles with `defend` work. `InRange` is measured from the live `CampBorders`, so a border that falls back does shrink the hunting range.
+  - The scope states the recovery only as a suggestion that needs a test.
+- **The REQUIREMENTS counts are right.** The traceability table has 80 Complete and 56 Pending of 136. The checkbox list has 80 `[x]` and 56 `[ ]`.
+  - The NPC-01, NPC-02 and NPC-06 evidence matches 07-VERIFICATION:395, 396 and 400 word for word.
+  - The 07-07 and 07-10 attributions match its open item 3.
+- **D-45 and D-46 do not rewrite D-27 or D-36.** Both originals are byte-identical. Each gets one indented italic sub-bullet, as D-44's note did.
+  - D-45's history is right: 07-REVIEW.md:1307 (lane E question 3) moved the variants to owner 10. 07-28-PLAN (`:30`, `:98`, `:281`) planned owner 11.
+  - D-46 restates 07-VERIFICATION open item 2 faithfully.
+- **Most of the 07-VALIDATION figures are backed by evidence.**
+  - The verification score (5/5, 22/22, 168/168) is the 07-VERIFICATION front matter.
+  - The baseline `d9838c4d` 4/4 is in 07-01-SUMMARY:125.
+  - Run 13's 187/196, owner-7 32/32 and 820 Tier 1 tests are in the evidence record.
+  - The Run 13 report exists. It shows `basic.headless`, `phase06.headless.inventory`, the four `asset-pipeline.text.*`/`content.census` rows and `verification.engine` as `pass`, so the "green" definition holds for the classes and rows the task map names.
+  - Every Phase 7 requirement has a passing required catalog row, including NPC-04, NPC-05 and BUILD-04, whose 07-VERIFICATION rows cite edges only. The "Nyquist" sentence is therefore supported.
+  - `78ddf42` ("plan check passed") and `e2171e9` exist with the messages cited.
+- **The record notes are honest.** 07-RENDERED-EVIDENCE's Run 13 notes keep the historical owner-10 wording and add a dated note. 07-VERIFICATION's close-out says plainly that its fingerprint is stale.
+
+## Warnings
+
+### repair43R-WR-01: 07-SCENARIOS still says "Phase 10 owns them", and the close-out says 07-SCENARIOS now agrees (P2)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-SCENARIOS.md:124`.
+- `.planning/phases/07-camp-economy-and-development/07-VERIFICATION.md:532`.
+
+**Issue.**
+- The edited paragraph now opens "planned owner-11 rows (07-CONTEXT D-27 and D-45: four-player testing is Phase 11)".
+- It still ends with the unedited 07-29 sentence: "Phase 10 owns them (D-27; 07-28 had planned them for owner 11)."
+- The same paragraph therefore names two owners. The closing sentence is the one that states ownership outright, and it is now wrong.
+- The 07-VERIFICATION close-out item 1 then claims: "The 07-29, 07-31 and 07-32 summaries, 07-SCENARIOS and 07-RENDERED-EVIDENCE now agree." For 07-SCENARIOS that is false.
+
+**Fix.** Replace the last sentence of 07-SCENARIOS:124 with "Phase 11 owns them (D-45 of 2026-12-07, correcting D-27's Phase 10; 07-28 planned them for owner 11, and 07-29 round 1 had moved them to owner 10)." The close-out claim then becomes true as written.
+
+### repair43R-WR-02: A bare "D-46" in Phase 7 records now names two decisions, and the edited Phase 11 row says D-46 goes to Phase 11 (P2)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-VALIDATION.md:443`: "… `asset-pipeline.runner.prelaunch-source` and the eight deferred recipe rows (D-46) | Phase 11". Line 440, three rows above, reads "(07-CONTEXT D-46) | ROADMAP backlog 999.5".
+- `.planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md:1011`: "Phase 11 the four-player LAN, admission and timing, D-46 and the eight recipe rows". This is the line right after the edited :1010.
+- The same pre-existing bare form appears at `07-VALIDATION.md:432` ("expected-blocked, D-46"), `07-RENDERED-EVIDENCE.md:37-38` and `07-VERIFICATION.md:347` ("D-43/D-46").
+
+**Issue.**
+- In these places "D-46" means **05-CONTEXT** D-46: the Phase 4 review-bound gates go to Phase 11 under TEST-12. 06-CONTEXT also has its own D-46, the HUD load display.
+- Until c4900c8, 07-CONTEXT had no D-46, so the bare form was ambiguous only across phases.
+- c4900c8 creates 07-CONTEXT D-46, which assigns the D-36 gap to backlog 999.5. In a Phase 7 document, the default reading of a bare D-NN is 07-CONTEXT.
+- So the edited 07-VALIDATION row, and 07-31-SUMMARY:1011, now say that the idle-specialist decision belongs to Phase 11. That contradicts D-46 itself, the line-440 row and ROADMAP 999.5.
+- The diff rewrote the :443 row and added the :440 row without qualifying the old reference.
+- The neighbouring "D-43/D-46" has the same problem. 07-CONTEXT D-43 (inspection-hub memory) is unrelated to 05-CONTEXT D-43 (evidence policy).
+
+**Fix.** Qualify the cross-phase references:
+- "(05-CONTEXT D-46)" at 07-VALIDATION:432 and :443, and at 07-31-SUMMARY:1011;
+- "05-CONTEXT D-43/D-46" at 07-RENDERED-EVIDENCE:38 and 07-VERIFICATION:347;
+- "Phase 5 D-46" is already used at 07-RENDERED-EVIDENCE:37 and can stay.
+
+### repair43R-WR-03: 07-VALIDATION marks the four-peer task rows "green" although their four-peer scope was dropped and handed to Phase 11 (P2)
+
+**File:**
+- `.planning/phases/07-camp-economy-and-development/07-VALIDATION.md:273`: 07-27-T4 "Four-peer headless LAN rows (races, orders, spectator) …" | `green`.
+- `:280`: 07-32-T3 "Guest convergence with three guests (B-18), four-participant races (E164, AC-07), per-frame cost (C-10) …" | `green`.
+- `:25`: "Only the statuses, the `phase07.headless.lan` roles and the sign-off are updated."
+
+**Issue.**
+- These two task titles describe exactly the work that D-27 cut to a host and one guest and that D-45 hands to Phase 11 (ROADMAP criterion 10).
+- In each case, the green row is the only status attached to that title.
+- The "green" definition at :170 ("the plan closed with its focused verification passing … and Run 13 passed the same classes and rows") is literally met. But the classes now prove the two-peer form: `Convergence_OneGuest_MatchesHostProjection` and `Phase07_E164_TwoParticipantRacesCommitOnce` (07-32-SUMMARY deviation 1), and the K-21 two-peer rows.
+- 07-VALIDATION updated the `phase07.headless.lan` run-group row (:390) to say so, but not these task rows. A reader of the task map is told that the three-guest convergence, the four-participant races and the four-peer LAN rows are green in Phase 7.
+- That claims more than the evidence shows, which is what this round asked about.
+
+**Fix.** Set both statuses to `green (two-peer form, D-27; four-peer form handed to Phase 11, D-45)`, or add one sentence after the :170 definition naming 07-27-T4 and 07-32-T3 as green in their D-27 two-peer form only.
+
+## Info
+
+### repair43R-IN-01: 07-VALIDATION's updated status paragraph still says the baseline "has not been run yet" (P3)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-VALIDATION.md:17`, and the "Baseline" bullet at :19.
+
+**Issue.** The paragraph was rewritten to "Status: validated", but it keeps the planning-time clause "it has not been run yet" about the 07-01 Step 0 `--pr` baseline. The new bullet two lines below says that baseline ran (`d9838c4d`, 4/4).
+
+**Fix.** Delete ", it has not been run yet", or change it to "; it ran as `d9838c4d` (4/4)".
+
+### repair43R-IN-02: 07-REVIEW.md's K-25 disposition still names Phase 10 and a heading that no longer exists (P3)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-REVIEW.md:347` (K-25: "Later owner | Phase 10 (07-CONTEXT.md D-27; 07-32-SUMMARY.md "Phase 10 hand-offs")").
+
+**Issue.**
+- c4900c8 renames 07-32-SUMMARY's section to "Phase 11 hand-offs" and moves K-25's two E164 items (the pickup race and the wall destruction) to Phase 11 under D-45. Phase 11 criterion 10 now names both items.
+- The disposition ledger is the record a later owner searches for "later owner" rows. It still sends them to Phase 10 and cites a heading that is gone.
+- 07-REVIEW.md is outside this range, and the close-out does not claim it agrees, so this is a consistency gap, not a false claim.
+- The other unannotated "Phase 10" mentions are historical round-1 records: 07-REVIEW.md:1307/1313, 07-29-SUMMARY.md:138 and 07-VERIFICATION.md:291/428/479/494-495, whose verdict the close-out keeps on purpose. I accept those.
+
+**Fix.** Append to K-25's disposition: "Phase 11 since 07-CONTEXT D-45 (2026-12-07); 07-32-SUMMARY "Phase 11 hand-offs"; ROADMAP Phase 11 criterion 10." Use the dated-note style used elsewhere.
+
+### repair43R-IN-03: STATE.md was refreshed but still gives phase verification as the next action (P3)
+
+**File:** `.planning/STATE.md:7-8` (`current_plan … phase verification next`, `status: ready_for_verification`, `stopped_at … phase verification next`) and `:39` ("next action: phase 7 verification").
+
+**Issue.**
+- 07-VERIFICATION passed at b51ac9b, before this range. This range closes its open items, records D-45 and D-46 in STATE's decisions (:346-347) and rewrites `last_updated` and `state_head`.
+- The position fields were not touched and still point to a step that is done. The real next step, 07-31 Task 4 steps 2 to 7, is named only in 07-VALIDATION and the 07-31 SUMMARY.
+- This is pre-existing since b51ac9b. 07-VERIFICATION says the orchestrator owns the STATE update.
+
+**Fix.** When the orchestrator next writes STATE, set the position to "verification passed (b51ac9b); open items closed (D-45, D-46, NPC records); next: 07-31 Task 4 steps 2–7 (local `--pr`, hosted checks, ready transition, cleanup)".
+
+## Notes that are not findings
+
+- The 07-VERIFICATION deferred entry (:290-291) now has `addressed_in` Phase 11, while its `evidence` still argues from Phase 10 criterion 3. It is marked "At verification … resolved by D-45, see Close-out", so it reads as history.
+- 07-RENDERED-EVIDENCE:94 ("Phase 10 8 (the three Phase 7 four-player variants, owner 11 since D-45, …)") is a Run 13 catalog figure with a dated qualifier. It is correct as labelled.
+- Criterion 10 and 07-32 both say "B-18 … with three guests: two requesting guests, one non-requesting guest and one guest away from the main building". That is four roles for three guests, unless one guest is both non-requesting and away. The wording is inherited from 07-32-SUMMARY and the 07-32-PLAN truth, and it is not new here.
+- STATE.md's decision line for D-45 (:346) lists the variants, B-18, E164 and C-10 but not the bystander halves. It is a one-line summary that points to the full list.
+- The 999.5 title ("… back home") presumes an outcome that its own step (1) leaves for the creator. It is harmless, because the scope says to decide first.
+
+## Checks actually run (at c4900c8, clean tree)
+
+- `git status --short`: empty at the start. At the end it showed ` M 07-VERIFICATION.md`, written by another agent; this review edited no tracked file.
+- `node --test src/godot-game/tools/game-tests/catalog.test.cjs`: 34/34 pass.
+- `node src/godot-game/tools/game-tests/check.cjs --list` (exit 0). From its JSON: 351 cases, owner/status counts, the owners of the three variants, and the required rows per requirement for NPC-04, NPC-05, BUILD-04, ECON-05 and NPC-03.
+- A read of `git show 28581bb:src/godot-game/tools/game-tests/catalog.json` (scratchpad copy) for the old owners and rationales.
+- A read of `.local/runs/game-tests/4bdc0420-…/summary.json` for the row statuses cited by the 07-VALIDATION task map.
+- A count of the traceability rows and checkboxes in REQUIREMENTS.md.
+- `required-cases.json` kinds for the four changed sources, and the `outside-validator` handling in `ac08-bindings.cjs`.
+- No build, no game window, no run, and no tracked-file edit.
+
+## Evidence limits
+
+- I did not run the 07-31 inline checks (`FINAL_ACCEPTED`, `ALLOWANCES_OK`, `RECONCILED`), `ac08-bindings --check` or `edge-check.cjs 7`, because they are outside this round's permitted commands. Their invariance under the owner change is shown by reading the check text, not by running it.
+- 07-VALIDATION's "and again on 2026-12-07" `edge-check.cjs 7` result has no record that I could find. It is plausible, because no C# file changed after the verified revision.
+- I cannot verify the creator's wording of D-45 and D-46 beyond the orchestrator's brief, and they match it.
+- No merge is authorized.
+
+---
+
+_Reviewed: 2026-12-07T03:33:50Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: standard_
+
+### Repair round 43 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 3, info 3, total 6, necessity 0, matching its `repair43R-WR-01` to `repair43R-WR-03` and `repair43R-IN-01` to `repair43R-IN-03` headings. The body above is verbatim.
+- Reviewed revision c4900c8e06f9a8291beca6ecbc2e236604bb28e5, base 28581bbba00a00cb2d9523e207cb5be5d411d314, 16 files.
+- No earlier finding was under adjudication: repair-42 had closed the previous cycle clean.
+- The reviewer's five notes are not findings and need no change: the deferred entry and the "Phase 10 8" catalog figure are dated history, the B-18 role wording is inherited from 07-32, the STATE decision line points to the full list, and 999.5 says to decide first.
+- The reviewer saw `07-VERIFICATION.md` modified in the working tree at the end of its review; that was the concurrent re-verification, committed as 50ca1d1, not an edit by the review.
+- All six findings are fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in records round 31 (25f43c0), records only; no source file changed. The same commit also fixed the re-verifier's 07-SCENARIOS and 07-VALIDATION warnings and rebound the 07-VERIFICATION `covered_digest` with `gsd-tools query verification.fingerprint` (verdict unchanged, `verification.status` passed). A fresh round (repair-44) adjudicated them; the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair43R-WR-01 | P2 | Fixed | .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md | 25f43c0 | none (records only). 07-SCENARIOS :124 ends "Phase 11 owns them (D-45 of 2026-12-07, correcting D-27's Phase 10; 07-28 planned them for owner 11, and 07-29 round 1 had moved them to owner 10)"; :58 and :185 also name Phase 11, so the 07-VERIFICATION close-out claim holds | repair-44 |
+| repair43R-WR-02 | P2 | Fixed | .planning/phases/07-camp-economy-and-development/07-VALIDATION.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-VERIFICATION.md, .planning/STATE.md | 25f43c0 | none (records only). The cross-phase references read "(05-CONTEXT D-46)" at 07-VALIDATION :432 and :443 and 07-31-SUMMARY :1011, and "05-CONTEXT D-43/D-46" at 07-RENDERED-EVIDENCE :38 and 07-VERIFICATION Gate 2; the two Phase 6 lines of STATE are qualified too | repair-44 |
+| repair43R-WR-03 | P2 | Fixed | .planning/phases/07-camp-economy-and-development/07-VALIDATION.md | 25f43c0 | none (records only). 07-27-T4 and 07-32-T3 read green in the two-peer form only (D-27), with the four-peer parts handed to Phase 11 (D-45); the :170 status definition states the same limit | repair-44 |
+| repair43R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-VALIDATION.md | 25f43c0 | none (records only). The status paragraph says the baseline "ran as `d9838c4d` (4/4)" | repair-44 |
+| repair43R-IN-02 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-REVIEW.md | 25f43c0 | none (records only). K-25 keeps its disposition and gains a dated correction to Phase 11 (D-45, 07-32-SUMMARY "Phase 11 hand-offs", ROADMAP Phase 11 criterion 10) | repair-44 |
+| repair43R-IN-03 | P3 | Fixed | .planning/STATE.md | 25f43c0 | none (records only). The STATE position says verification passed at b51ac9b and was re-verified at 50ca1d1, the open items are closed, and 07-31 Task 4 steps 2 to 7 are next | repair-44 |
+
+### Repair round 44 request
+
+- Previous revision: c4900c8e06f9a8291beca6ecbc2e236604bb28e5 (repair-43). Scope: 8 paths, one lane R (.planning/STATE.md, .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md, .planning/phases/07-camp-economy-and-development/07-32-SUMMARY.md, .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md, .planning/phases/07-camp-economy-and-development/07-REVIEW.md, .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md, .planning/phases/07-camp-economy-and-development/07-VALIDATION.md, .planning/phases/07-camp-economy-and-development/07-VERIFICATION.md), with repair-43 R.md and 05-CONTEXT as required reading.
+- Records: 50ca1d1 (the re-verification at c4900c8, passed) and 25f43c0 (records round 31). No source file changed, so no rebind.
+- Checks at 25f43c0: `gsd-tools query verification.status` passed with the regenerated `covered_digest`; `edge-check.cjs 7` exit 0, expected 168 (at 50ca1d1, no source change since). No build and no game window.
+- Findings under adjudication (lane R): repair43R-WR-01, repair43R-WR-02, repair43R-WR-03, repair43R-IN-01, repair43R-IN-02, repair43R-IN-03.
+- Request file: .local/temp/phase07-review/repair-44/request.json (ignored), revision 25f43c0cb1cab4aa332f7909aaf6541d6c7b663b, depth standard.
+
+## 07-31 repair round 44 review
+
+**Status: reviewed (2026-12-07), `issues_found`; the finding is fixed in the records (7265789). No further review round adjudicated that fix (merge record below).** A fresh gsd-code-reviewer subagent (claude-opus-5-5, lane R), spawned by the orchestrator, adjudicated the repair-43 fixes and the re-verification as `git diff c4900c8 25f43c0` over 8 paths at standard depth. It resolved all six repair-43 findings, confirmed the 07-VERIFICATION rebind, and raised one info item (repair44R-IN-01, P3), disposed below.
+
+### Repair round 44, lane R (8 files, reviewer gsd-code-reviewer, model claude-opus-5-5)
+
+Merged verbatim from `.local/temp/phase07-review/repair-44/R.md` (ignored). The reviewer front matter is kept in the fenced block, and the body follows unchanged.
+
+```yaml
+phase: 07-camp-economy-and-development
+round: repair-44
+lane: R
+reviewer: gsd-code-reviewer (AI, lane R)
+reviewed: 2026-12-07T04:05:00Z
+depth: standard
+revision: 25f43c0cb1cab4aa332f7909aaf6541d6c7b663b
+base_revision: c4900c8e06f9a8291beca6ecbc2e236604bb28e5
+files_reviewed: 8
+files_reviewed_list:
+  - .planning/STATE.md
+  - .planning/phases/07-camp-economy-and-development/07-31-SUMMARY.md
+  - .planning/phases/07-camp-economy-and-development/07-32-SUMMARY.md
+  - .planning/phases/07-camp-economy-and-development/07-RENDERED-EVIDENCE.md
+  - .planning/phases/07-camp-economy-and-development/07-REVIEW.md
+  - .planning/phases/07-camp-economy-and-development/07-SCENARIOS.md
+  - .planning/phases/07-camp-economy-and-development/07-VALIDATION.md
+  - .planning/phases/07-camp-economy-and-development/07-VERIFICATION.md
+findings:
+  critical: 0
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
+status: issues_found
+```
+
+# Phase 7 repair round 44, lane R: review of the re-verification and the repair-43 record fixes
+
+**Scope.** This review covers `git diff c4900c8 25f43c0` over the eight lane-R paths. The range has two commits:
+- 50ca1d1: the re-verification of 07-VERIFICATION at `c4900c8`.
+- 25f43c0 (records round 31): record-only fixes for repair43R-WR-01 to -IN-03 and the re-verifier's 07-SCENARIOS and 07-VALIDATION warnings, plus the rebind of 07-VERIFICATION.
+
+No source file is in the range (`git diff --stat c4900c8 25f43c0` lists only the eight planning files). No game window was opened, nothing was built and no tracked file was edited. The tree was clean at the start and at the end.
+
+## Adjudication of the repair43R findings
+
+| ID | Verdict | Evidence at 25f43c0 |
+| --- | --- | --- |
+| repair43R-WR-01 | Fixed | 07-SCENARIOS:124 now ends "Phase 11 owns them (D-45 of 2026-12-07, correcting D-27's Phase 10; 07-28 planned them for owner 11, and 07-29 round 1 had moved them to owner 10)". The re-verifier's other two passages are also fixed: :58 ("Phase 11 hand-offs … correcting D-27's Phase 10; ROADMAP Phase 11 criterion 10") and :185 ("the four-player rendered forms to Phase 11 (07-CONTEXT D-45 …)"). No four-player "Phase 10" ownership claim is left in 07-SCENARIOS; the remaining "Phase 10" at :185 is the D-20 release rows, which is correct. |
+| repair43R-WR-02 | Fixed | All five places are qualified: 07-VALIDATION:432 and :443 "(05-CONTEXT D-46)", 07-31-SUMMARY:1011 "the 05-CONTEXT D-46 gates", 07-RENDERED-EVIDENCE:38 and 07-VERIFICATION Gate 2 (now :410) "05-CONTEXT D-43/D-46". 05-CONTEXT:124 (D-43, Phase 11 restores strict provenance) and :127 (D-46, Phase 4 gates to Phase 11 under TEST-12) support both qualifiers. The remaining bare 07-CONTEXT-sense uses (07-VERIFICATION :463, :497, :506, :591, :623; STATE :9, :39, :347) do mean 07-CONTEXT D-46. The bare cross-phase forms left in 07-31-PLAN, 07-03-PLAN, 07-RESEARCH and 07-REVIEWS predate 07-CONTEXT D-46 and are outside the lane. |
+| repair43R-WR-03 | Fixed | 07-VALIDATION :273 and :280 now read `green (two-peer form, D-27; four-peer form handed to Phase 11, D-45)` and `green (two-peer form, D-27: one guest and two-participant races; three-guest B-18, four-participant E164 and four-peer C-10 handed to Phase 11, D-45)`. The :170 definition adds the same limit in prose. Both match 07-32-SUMMARY "Phase 11 hand-offs" (:222-228) and ROADMAP Phase 11 criterion 10 (:657-663). |
+| repair43R-IN-01 | Fixed | 07-VALIDATION:17 now says "it ran as `d9838c4d` (4/4)", which agrees with the Baseline bullet at :19. |
+| repair43R-IN-02 | Fixed | 07-REVIEW K-25 keeps the original disposition and appends a dated correction: Phase 11 since D-45, 07-32-SUMMARY "Phase 11 hand-offs" (heading at 07-32-SUMMARY:222), ROADMAP Phase 11 criterion 10 (which names the pickup race and the wall destruction). |
+| repair43R-IN-03 | Fixed | STATE `current_plan`, `stopped_at`, "Current Plan" and the Status paragraph now say verification passed at `b51ac9b` and was re-verified at `50ca1d1`, the open items are closed, and the next action is 07-31 Task 4 steps 2 to 7. Both commits exist with those subjects. |
+
+The re-verifier's remaining warnings (07-VERIFICATION anti-patterns and open item 6) are also addressed in the records: 07-SCENARIOS :58/:124/:185, 07-VALIDATION :17 and the two task rows, and the optional 07-32-SUMMARY J-05 (:64) and J-16 (:75), which now point to "the 07-29 hand-off table and 'Phase 11 hand-offs' below". Both sections exist (07-32-SUMMARY:209 and :222).
+
+## Rebind of 07-VERIFICATION
+
+- `gsd-tools query verification.status .planning/phases/07-camp-economy-and-development` returns `"status": "passed"`.
+- I recomputed `gsd-tools query verification.fingerprint` over the 278 `covered_files` paths at 25f43c0. It gives `v4:sha256:8d0dcee2dddb7596dbd67eff65c24eeea5553be1c498233312892d7a1fc183cd`, the value in the front matter.
+- `git diff 50ca1d1 25f43c0 -- 07-VERIFICATION.md` changes exactly three things: the `covered_digest` line, the added rebind note (:319), and the "05-CONTEXT D-43/D-46" qualifier in Gate 2. `status: passed`, the `score` line, `covered_files`, `re_verification` and `deferred` are byte-identical, and so is every verdict, table row and open item. The verdict, score and findings are unchanged, as the note says.
+- The note's claim that only two covered files changed is right. Of the eight files in 25f43c0, only 07-31-SUMMARY and 07-32-SUMMARY are in `covered_files`, which lists PLAN and SUMMARY files and no other planning records.
+
+## What holds in 50ca1d1 (the re-verification)
+
+- "`git diff b51ac9b..c4900c8` touches 17 files. Seven are in `covered_files`" is exact. The ten others listed match `git diff --name-only`.
+- The D-45 and D-46 rows, the new `deferred` entries and the closed open items 1 to 3 agree with ROADMAP Phase 11 criterion 10, backlog 999.5 and REQUIREMENTS. repair-43 checked those.
+- The re-verifier's open item 6 and its anti-pattern warnings correctly described `c4900c8`. They are now fixed in the records, and the rebind note says the report still describes `c4900c8`. That is historical, not a finding.
+- The 07-VALIDATION sign-off now names `c4900c8` and `50ca1d1` for the edge census. I re-ran `node src/godot-game/tools/game-tests/edge-check.cjs 7` at 25f43c0 (no source change since `50ca1d1`). It exits 0 with `"expected": 168`, 168 methods and no `EDGE_`, which agrees with the claim.
+
+## Info
+
+### repair44R-IN-01: 07-VALIDATION says only three parts below the summary were updated, but more were (P3)
+
+**File:** `.planning/phases/07-camp-economy-and-development/07-VALIDATION.md:25`. The line reads: "The sections below keep the planning text of 2026-12-01. Only the statuses, the `phase07.headless.lan` roles and the sign-off are updated."
+
+**Issue.**
+- c4900c8 also rewrote other sections below that line: the Wave 0 paragraph ("It is true since …"), the D-24 run-group paragraph, and the Later Owners table, which gained the 999.5 row and the D-45 Phase 11 wording.
+- 25f43c0 then edited two more places: the status-definition paragraph at :170, with its new two-peer note, and Known Pre-Existing Failures at :432 ("05-CONTEXT D-46").
+- So a reader who trusts :25 would take the Later Owners table and the pre-existing-failures paragraph as 2026-12-01 planning text, when they hold 2026-12-07 decisions.
+- No credit or owner is wrong. Only the description of what was edited is wrong.
+
+**Fix.** Change the sentence to: "Only the statuses and their definition, the Wave 0 note, the run-group roles, the Later Owners table, the 05-CONTEXT D-46 qualifier and the sign-off are updated (2026-12-07)." Or drop the "Only …" sentence.
+
+## Notes that are not findings
+
+- STATE keeps `status: ready_for_verification` and "Phase: 07 … — EXECUTING". In this repository the GSD `status` field changes only at the phase merge; Phases 5 and 6 changed it only in their merge commits. The position text now gives the true next step. `last_updated` (03:24:16Z) and `state_head` (`f3ff723`) were not refreshed by the hand edit. These are tool-owned fields.
+- 07-VERIFICATION's rebind note says "the round changed only record wording in two covered summaries". It does not list the round's edits to non-covered records (07-SCENARIOS, 07-VALIDATION, 07-REVIEW, 07-RENDERED-EVIDENCE, STATE) or to its own Gate 2 qualifier. The "covered" qualifier makes the sentence true, and the Gate 2 edit changes no finding.
+- 07-REVIEW K-25's source column (07-32-SUMMARY :64, :75, :218, :219) uses the line numbers recorded at the time. The hand-off rows are now at :224-228. This is historical text.
+- 07-RENDERED-EVIDENCE:94 and :142 ("Phase 10 8") are Run 13 catalog figures, and repair-43 accepted them as labelled.
+
+## Checks actually run (at 25f43c0)
+
+- `git status --short`: empty at the start and at the end.
+- `git log --oneline c4900c8..25f43c0`, `git diff --stat`, and full diffs of every lane file, split by commit (c4900c8→50ca1d1 and 50ca1d1→25f43c0).
+- `git diff --name-only b51ac9b c4900c8`: 17 files.
+- `node .claude/gsd-core/bin/gsd-tools.cjs query verification.status <phase dir>`: `passed`.
+- `node .claude/gsd-core/bin/gsd-tools.cjs query verification.fingerprint <phase dir> <278 covered files>`: `v4:sha256:8d0dcee2…183cd`, which matches.
+- `node src/godot-game/tools/game-tests/edge-check.cjs 7`: exit 0, expected 168, 168 methods, no `EDGE_`. The output went to the session scratchpad; the tool writes no file.
+- Greps over the lane files for "Phase 10" and every unqualified `D-46`. I read 05-CONTEXT D-43/D-46, 06-CONTEXT D-43/D-46, 07-32-SUMMARY's sections and ROADMAP Phase 11 criterion 10.
+- `git log -G '^status: ' -- .planning/STATE.md` for the status-field convention.
+- No build, no game window, no run, no tracked-file edit.
+
+## Evidence limits
+
+- The hosted CI result on `c4900c8` (run 47742685526, open item 7 in 07-VERIFICATION) was not checked. It, or a hosted run on the final SHA, must be green before the ready transition (07-31 Task 4).
+- I did not re-run `check.cjs --list`, the binding `--check` modes or the 07-31 inline checks. No source or catalog file changed in this range, so their c4900c8 results carry over.
+- No merge is authorized.
+
+---
+
+_Reviewed: 2026-12-07T04:05:00Z_
+_Reviewer: Claude (gsd-code-reviewer)_
+_Depth: standard_
+
+### Repair round 44 merge record and dispositions
+
+- Lane R's file carries reviewer front matter: `status: issues_found`, findings critical 0, warning 0, info 1, total 1, necessity 0, matching its `repair44R-IN-01` heading. The body above is verbatim.
+- Reviewed revision 25f43c0cb1cab4aa332f7909aaf6541d6c7b663b, base c4900c8e06f9a8291beca6ecbc2e236604bb28e5, 8 files, depth standard (records only).
+- Adjudication copied into the repair round 43 table: repair43R-WR-01 to WR-03 and repair43R-IN-01 to IN-03 read "Accepted in round" repair-44.
+- The reviewer's four notes are not findings and need no change: the STATE `status` field changes only at the phase merge, the rebind note's "covered" qualifier makes it true, the K-25 line numbers and the "Phase 10 8" figures are dated history.
+- The reviewer's evidence limit on hosted CI is settled for c4900c8 and 25f43c0: "Basic game checks" runs 47742685526 (c4900c8) and 47744319727 (25f43c0) concluded `success`. The hosted runs on the final tested SHA are in 07-RENDERED-EVIDENCE "Pull request readiness".
+- The finding is fixed by the 07-31 executor (an AI agent, claude-opus-5-5) in 7265789, one sentence of 07-VALIDATION.md, records only. By orchestrator direction no repair-45 round reviewed that fix. Its acceptance is therefore not recorded here, and the executor wrote no acceptance of its own.
+
+| ID | P | Disposition | Files | Commit | Test | Accepted in round |
+| --- | --- | --- | --- | --- | --- | --- |
+| repair44R-IN-01 | P3 | Fixed | .planning/phases/07-camp-economy-and-development/07-VALIDATION.md | 7265789 | none (records only). 07-VALIDATION :25 now says the sections below keep the planning text of 2026-12-01 "with these later updates": the task statuses and their status definition, the `phase07.headless.lan` roles, the Wave 0 paragraph, the D-24 run-group paragraph, the Later Owners table, Known Pre-Existing Failures and the sign-off | none (no later round; orchestrator direction) |
+
+### Merge record of repair-43 and repair-44
+
+- The two reviews cover the whole close-out: `git diff 28581bb 25f43c0`. The only commit after 25f43c0 before this merge is 7265789 (one records sentence, repair44R-IN-01). So no source change after Run 13's revision 8910d73 is unreviewed: the four non-planning files of f3ff723 were reviewed in repair-43, and `git diff --name-only 8910d73 HEAD` without `.planning/` lists exactly those four.
+- Every repair-round finding from repair1R-IN-01 to repair43R-IN-03 reads "Accepted in round"; repair44R-IN-01 is fixed without a later round. The two backlog dispositions (repair21R-IN-01, repair22R-IN-01) stay accepted as latent backlog 999.3 items under D-41, and the `SpansSizeLimit` doc comment of repair40R-IN-04 stays with backlog 999.4 under D-44.
+- Front matter: `rounds` 47 → 49 and `repair_rounds` 42 → 44; `findings_repair_rounds` P1 1, P2 14, P3 70, total 85, open 0 (repair-43: three P2 and three P3; repair-44: one P3). `files_reviewed` stays 205, because the four source paths of repair-43 were already listed. `revision`, `repair_range` and `repair_reviewed` stay at the clean repair-42 closure (bb626d4, 2026-12-06), because repair-44 did not close clean and no later round ran.
+- `.local/temp/phase07-review.json` (ignored) names the final tested revision of 07-31 Task 4 (the SHA on which local `check.cjs --pr` and both hosted jobs ran), with `reviewedSource` 25f43c0 and the repair rounds repair-1 to repair-44; see 07-RENDERED-EVIDENCE "Pull request readiness".
