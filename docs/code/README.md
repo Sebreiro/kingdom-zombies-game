@@ -17,5 +17,6 @@ The [agent guide](../../AGENTS.md) selects focused references. Executable defini
 | Qualitative obligations, separately Pending | [Review checklist](review-checklist.md), [exact human components](review.md) |
 | Why these mechanisms were selected | [Enforcement decision](../architecture/decisions/0001-enforcement.md) |
 | Selecting proofs and interpreting results | [Verification](../workflow/verification.md) |
+| Review of structure, code style and architecture: what is good, what is bad, what to improve (a dated report, not a rule authority) | [Structure review](structure-review.md) |
 
 Local Markdown URLs use exact ordinal Git path segments and exact Unicode identity, relative to the source page or starting at the repository root with `/`. Encode spaces as `%20` and non-ASCII UTF-8 bytes when needed. Headings use lowercase letter/mark/digit slugs, retain `_` and `-`, remove punctuation and replace each whitespace character with `-`. Duplicate implicit slugs are ambiguous: link distinct explicit `<a id="unique-id"></a>` anchors instead; automatic numeric suffixes are not inferred. Explicit IDs are case-sensitive and unique. Full and collapsed reference labels use exact ordinal identity and must have one definition. Code fences are examples. Installed tooling, vendor/generated inputs and provenance archives are outside the authored navigation scope.
