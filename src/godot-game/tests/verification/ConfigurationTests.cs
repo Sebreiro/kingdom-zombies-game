@@ -336,10 +336,6 @@ public sealed class ConfigurationTests
                     destFileName: destination);
         }
 
-        string config = Path.Combine(path1: cleanRoot, path2: "src/godot-game/NuGet.config");
-        File.WriteAllText(path: config, contents: File.ReadAllText(path: config).Replace(
-                oldValue: "value=\"../../.local/nuget/feed\"", newValue: "value=\"" + WorkspacePaths.NuGetFeed + "\"",
-                comparisonType: StringComparison.Ordinal));
         Directory.EnumerateFiles(path: cleanRoot, searchPattern: "project.assets.json",
                 searchOption: SearchOption.AllDirectories).ShouldBeEmpty();
         (int Exit, string Output) restore = Dotnet("restore", Path.Combine(path1: cleanRoot,
@@ -367,9 +363,10 @@ public sealed class ConfigurationTests
         fixture.Restore();
         (int Exit, string Output) build = fixture.Build();
         build.Exit.ShouldBe(expected: 0, customMessage: build.Output);
-        string package = Path.Combine(path1: WorkspacePaths.NuGetFeed, path2: "Godot.SourceGenerators.4.7.2.nupkg");
+        string package = Path.Combine(path1: WorkspacePaths.NuGetPackages,
+                path2: "godot.sourcegenerators/4.7.2/godot.sourcegenerators.4.7.2.nupkg");
         Convert.ToHexStringLower(inArray: SHA256.HashData(source: File.ReadAllBytes(path: package))).ShouldBe(
-                expected: "ce2beb0b75bfb81b94982bdaf7234fc681edd4cf024606c6baf6e40625e0ca4e");
+                expected: "d6f51b66fa17550bcfcbc38aae340e71f1c7298b24236df0935e4edcd67454be");
         string project = Path.Combine(path1: fixture.DirectoryPath, path2: Projects[2]);
         (int Exit, string Output) resolve = Dotnet("msbuild", project, "-nologo",
                 "-target:ResolveReferences", "-getItem:Analyzer");

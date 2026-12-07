@@ -14,12 +14,6 @@ const EXPORT_PATHSPEC=['src/godot-game/game','src/godot-game/core','src/godot-ga
   'src/godot-game/NuGet.config','src/godot-game/KingdomZombies.slnx','src/godot-game/.config','.editorconfig'];
 const MISSING_ITEM='content/packs/items-11-24.json',NEARBY_ITEM='content/packs/items-11-24-copy.json';
 const RENDERED_FIXTURES=Object.freeze({'heldout.H27':NEARBY_ITEM,'heldout.H28':null});
-// The copied workspace feed must point at this checkout's verified feed; a missing source entry fails closed.
-function feedConfig(root){
-  const original=bytes(root,'src/godot-game/NuGet.config').toString('utf8');
-  const rewritten=original.replace('value="../../.local/nuget/feed"','value="'+workspace.locations(root).nuget.feed+'"');
-  need(rewritten!==original,'NUGET_FEED_REWRITE');return rewritten;
-}
 async function digest(file,algorithm='sha256'){
   const value=crypto.createHash(algorithm);for await(const part of fs.createReadStream(file))value.update(part);return value.digest('hex');
 }
@@ -532,8 +526,7 @@ async function buildPackage(context,{gameplay=false}={}){
   fs.writeFileSync(presetFile,preset);
   // Godot's C# exporter requires a solution beside the project. This generated authoring-only wrapper preserves project references.
   write(project,'KingdomZombies.sln',Buffer.from('Microsoft Visual Studio Solution File, Format Version 12.00\nProject("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KingdomZombies", "KingdomZombies.csproj", "{78E97099-6384-493C-9F15-58D8332E0958}"\nEndProject\nGlobal\nEndGlobal\n'));
-  // Source checkout copy uses the authenticated local feed and existing cache; no global installation/configuration.
-  fs.writeFileSync(inside(source,'src/godot-game/NuGet.config'),feedConfig(ROOT));
+  // The source copy keeps the tracked NuGet.config (nuget.org only); publish and the editor use the shared packages folder.
   const output=inside(context.directory,'export');fs.mkdirSync(output);
   // Publish explicitly to expose all self-contained/runtime failures before native export.
   const publish=inside(context.directory,'publish');
@@ -618,7 +611,7 @@ async function exportTracer(context){
   return {scope:'source/headless Windows tracer only',runtime:pin.runtime,framework:pin.framework,files:closure.rows.length,
     genuineTemplate:true,nativeInspection:executed,packagedResources:resources,portableCompletion:true,acceptance:'pending-04-32/04-33'};
 }
-module.exports={EXPORT_PATHSPEC,feedConfig,digest,snapshot,templates,cleanEnvironment,runtimeEnvironment,cleanCommand,inventory,dependencies,pack,packBytes,
+module.exports={EXPORT_PATHSPEC,digest,snapshot,templates,cleanEnvironment,runtimeEnvironment,cleanCommand,inventory,dependencies,pack,packBytes,
   RENDERED_FIXTURES,renderedFixture,verifyRenderedFixture,packaged,probe,packagedProbe,mountPackage,portable,hostTrace,validatePortableReceipt,
   validatePortableEnvironment,cloneOutput,missingCoreClr,
   negatives,exportTracer,buildPackage,buildGameplayProbe,verifyInputs,sourceContract,authoringMember,authoringTrace};

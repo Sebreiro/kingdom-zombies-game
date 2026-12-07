@@ -334,6 +334,9 @@ const MANAGED_NAMES = ['KingdomZombies','KingdomZombies.Core','KingdomZombies.Mu
 const NATIVE_ENGINE_HASH = '45336315eb6f1a52a8923bc4f2ce8079a03dc4939dcb7d531047890f1f7cdfab';
 const SOURCE_LOAD_CONTEXT = 'GodotPlugins.PluginLoadContext';
 const DOTNET='C:/Program Files/dotnet/dotnet.exe';
+// Records prepared before the verified-archive feed was retired copied the four Godot nupkgs into this checkout-relative
+// folder of the source copy and restored from it; newer records restore from the shared packages folder instead.
+const RETIRED_FEED='.local/nuget/feed';
 
 async function prepareSource(root,revision,{restoreProject=false}={}) {
   const source=e.identifySource(root,revision),tool=e.identifyTool(root);
@@ -350,12 +353,6 @@ async function prepareSource(root,revision,{restoreProject=false}={}) {
     const stored=e.writeExclusive(root,copy+ref.path,e.artifact(root,ref).data,ref.bytes);
     e.need(stored.bytes===ref.bytes&&stored.sha256===ref.sha256,'RENDERED_SOURCE_COPY',ref.path);
   }
-  const godotFeed=pin.godotPackages.map(pkg=>{
-    const file=content.feedPath(pkg.id+'.'+pkg.version+'.nupkg');
-    const packageFile=e.read(root,file);
-    e.need(packageFile.sha256===pkg.sha256,'RENDERED_SOURCE_GODOT_FEED',file);
-    return e.writeExclusive(root,copy+file,packageFile.data,packageFile.bytes);
-  });
   const env={...environment(directory),KZ_SHARED_LOCAL:workspace.locations().shared};
   const sdk=await command(context,'rendered-source-sdk',DOTNET,['--version'],{env});
   e.need(sdk.stdout.trim()===pin.sdk,'RENDERED_SOURCE_SDK');
@@ -368,15 +365,14 @@ async function prepareSource(root,revision,{restoreProject=false}={}) {
     if (authoredProject) fs.writeFileSync(projectSettings,authoredProject);
   }
   const isolated=['--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false',
-    '-p:RestorePackagesPath='+content.sharedFile('packages'),
-    '-p:RestoreSources='+path.join(root,copy,content.feedPath()),'-v:minimal'];
+    '-p:RestorePackagesPath='+content.sharedFile('packages'),'-v:minimal'];
   await command(context,'rendered-source-build',DOTNET,['build',path.join(project,'KingdomZombies.csproj'),'-c','Debug',...isolated,
     '-p:SourceRevisionId='+revision,'-p:IncludeSourceRevisionInInformationalVersion=true',
     '-p:CustomAfterMicrosoftCommonTargets='+path.join(root,e.TARGETS)],{env});
   const build={revision,source:source.source,media:source.media,tool:tool.tool,engine,sourceProject:{path:relative,
     import:e.reference(root,ownership+'rendered-source-import.command.json'),
     build:e.reference(root,ownership+'rendered-source-build.command.json'),
-    sdk:e.reference(root,ownership+'rendered-source-sdk.command.json'),godotFeed,
+    sdk:e.reference(root,ownership+'rendered-source-sdk.command.json'),
     imports:delivery.inventory(path.join(project,'.godot','imported')),
     importCompanions:sourceImportCompanions(root,relative,source),
     managed:delivery.inventory(path.join(project,'.godot','mono','temp','bin','Debug'))}};
@@ -452,10 +448,15 @@ function validateSourceProject(root,build,source,{restoreProject=false}={}) {
   const compiled=execution(prepared.build,'rendered-source-build');
   const sdk=execution(prepared.sdk,'rendered-source-sdk');
   const pin=e.document(root,'src/godot-game/tools/verification/toolchain.json');
-  const expectedFeed=pin.godotPackages.map(pkg=>({path:copy+content.feedPath(pkg.id+'.'+pkg.version+'.nupkg'),sha256:pkg.sha256}));
-  e.need(Array.isArray(prepared.godotFeed)&&equal(prepared.godotFeed.map(({path,sha256})=>({path,sha256})),expectedFeed),
-    'RENDERED_SOURCE_GODOT_FEED');
-  for (const ref of prepared.godotFeed) e.artifact(root,ref);
+  // A record with godotFeed predates the retired feed: its four copied nupkgs still authenticate against their own
+  // recorded hashes (toolchain.json now pins the nuget.org bytes), and its build restored from that copied feed.
+  const feedSource='-p:RestoreSources='+path.join(root,copy,RETIRED_FEED);
+  if (prepared.godotFeed !== undefined) {
+    const expectedFeed=pin.godotPackages.map(pkg=>copy+RETIRED_FEED+'/'+pkg.id+'.'+pkg.version+'.nupkg');
+    e.need(Array.isArray(prepared.godotFeed)&&equal(prepared.godotFeed.map(ref=>ref?.path),expectedFeed),
+      'RENDERED_SOURCE_GODOT_FEED');
+    for (const ref of prepared.godotFeed) e.artifact(root,ref);
+  }
   e.need(sdk.stdout.trim()===pin.sdk && equal(sdk.args,['--version']) && [sdk,compiled].every(row =>
     path.resolve(row.executable)===path.resolve(DOTNET)),
     'RENDERED_SOURCE_SDK');
@@ -464,7 +465,8 @@ function validateSourceProject(root,build,source,{restoreProject=false}={}) {
   e.need(compiled.args?.includes(path.join(project,'KingdomZombies.csproj')) &&
     compiled.args.includes('-p:SourceRevisionId='+source.revision) && compiled.args.includes('-p:IncludeSourceRevisionInInformationalVersion=true') &&
     compiled.args.includes('-p:CustomAfterMicrosoftCommonTargets='+path.join(root,e.TARGETS)) &&
-    compiled.args.includes('-p:RestoreSources='+path.join(root,copy,content.feedPath())),
+    (prepared.godotFeed !== undefined ? compiled.args.includes(feedSource) :
+      !compiled.args.some(arg => typeof arg === 'string' && arg.startsWith('-p:RestoreSources='))),
     'RENDERED_SOURCE_COMPILED_REVISION');
   const imports=delivery.inventory(path.join(project,'.godot','imported'));
   e.need(imports.length>0 && equal(imports,prepared.imports),'RENDERED_SOURCE_IMPORT_CLOSURE');

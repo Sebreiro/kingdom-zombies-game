@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { launch } = require('../dotnet.cjs');
 const { run } = require('../lan-checks/processes.cjs');
+const { verifyGodotPackages } = require('../verification/bootstrap.cjs');
 const workspace = require('../workspace-paths.cjs');
 
 const tools = 'src/godot-game/tools';
@@ -46,11 +47,30 @@ async function command(context, folder, name, executable, args, timeout) {
   }
 }
 
+// Godot.NET.Sdk is an MSBuild project SDK, so no lock file pins it. After restore, all four Godot packages in the
+// restore's NUGET_PACKAGES folder must match the toolchain.json SHA-256 and contentHash before anything builds with them.
+function verifyRestoredPackages(context, folder) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(context.root, tools, 'verification/toolchain.json'), 'utf8'));
+  const record = {
+    packagesRoot: context.env.NUGET_PACKAGES, packages: manifest.godotPackages.map(item => item.id + ' ' + item.version),
+  };
+  try {
+    verifyGodotPackages(manifest, context.env.NUGET_PACKAGES);
+    record.status = 'pass';
+  } catch (error) {
+    Object.assign(record, { status: 'fail', diagnostic: error.diagnostic, message: error.message });
+    throw new Error('godot-packages: ' + (error.diagnostic ?? 'PACKAGE_HASH') + ' ' + error.message, { cause: error });
+  } finally {
+    save(path.join(folder, 'godot-packages.json'), record);
+  }
+}
+
 async function prepare(context, folder) {
   await command(context, folder, 'toolchain', process.execPath, [tools + '/verification/bootstrap.cjs', '--prepare'], 240_000);
   await command(context, folder, 'restore', 'dotnet', [
     'restore', 'KingdomZombies.slnx', '--locked-mode', '--disable-parallel', '-p:NuGetAudit=false',
   ], 240_000);
+  verifyRestoredPackages(context, folder);
   await command(context, folder, 'build', 'dotnet', [
     'build', 'KingdomZombies.slnx', '--no-restore', '--no-incremental', '--disable-build-servers', '-p:UseSharedCompilation=false',
     '-nodeReuse:false', '-p:NuGetAudit=false', '-p:SourceRevisionId=' + context.revision, '-v:q',
@@ -166,4 +186,4 @@ async function executeBasic(context, ids) {
   return {results, prepared: !preparationError};
 }
 
-module.exports = { executeBasic, discoveredTests, verifyTestResults, assemblyPath };
+module.exports = { executeBasic, discoveredTests, verifyTestResults, verifyRestoredPackages, assemblyPath };

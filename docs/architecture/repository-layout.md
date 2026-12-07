@@ -22,7 +22,7 @@ Generated, regenerable state lives in one ignored folder at the root of every ch
 | --- | --- | --- |
 | `tools/` | Node, the Godot editor, CPython, PowerShell 7 and the Linux VM | Shared |
 | `downloads/` | Pinned archives and checksums, export templates, Node, CPython and PowerShell archives and VM preparation archives | Shared |
-| `nuget/` | NuGet global packages, HTTP cache and scratch; the verified Godot package feed `nuget/feed/` | Shared; the feed is per checkout |
+| `nuget/` | NuGet packages in `nuget/global-packages/` (the Godot editor's default in the main checkout), the HTTP cache and scratch; the retired `nuget/packages/` and `nuget/feed/` folders of branches on the old locks | Shared; an editor opened in a linked worktree without `--print-env` fills that worktree's own `nuget/global-packages/` |
 | `locks/` | The toolchain and desktop locks; the check lock | Shared; the check lock is per checkout |
 | `runs/<tool>/` | Reports of `verification`, `gameplay-checks`, `lan-checks` and `asset-pipeline` | Per checkout |
 | `temp/` | Temporary files, the CLI home and per-purpose scratch | Per checkout |
@@ -57,8 +57,8 @@ Completed phase summaries, review records, captured donor provenance and immutab
 | `.phase1/tools/linux-vm/` | Shared `.local/tools/linux-vm/`, recreated by the phase that needs a VM |
 | `.phase1/tools/linux-prep/` | Shared `.local/downloads/linux-prep/` |
 | `.phase1/tools/` | Shared `.local/tools/godot/` |
-| `.phase1/feed/` | The checkout's `.local/nuget/feed/` |
-| `.phase1/packages/`, `.phase1/http-cache/` | Shared `.local/nuget/packages/`, `.local/nuget/http/` |
+| `.phase1/feed/` | Retired: the checkout's `.local/nuget/feed/` held the verified-archive Godot packages |
+| `.phase1/packages/`, `.phase1/http-cache/` | Shared `.local/nuget/global-packages/`, `.local/nuget/http/` |
 | `.phase1/cli-home/`, `.phase1/dotnet-home/` | The checkout's `.local/temp/cli-home/` |
 | `.phase1/temp/`, `.phase1/runs/`, `.phase1/check.lock` | The checkout's `.local/temp/`, `.local/runs/verification/`, `.local/locks/check.lock` |
 | Other `.phase1/<name>` | The checkout's `.local/temp/verification/<name>` |

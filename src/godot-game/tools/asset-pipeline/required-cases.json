@@ -53,7 +53,7 @@
         "id": "export.layout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/export-layout.cjs",
-        "moduleSha256": "3744507d8150607435f3f2efeb54775e063e3e75886152cd0921993d706a7886",
+        "moduleSha256": "39850e9a5a8f701d0fb8d3f5ceef6e07e0d3afb5c20daa4d4c7c5527594dd249",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [

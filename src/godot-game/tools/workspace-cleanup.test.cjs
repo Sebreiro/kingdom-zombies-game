@@ -233,6 +233,13 @@ test('an active checker lock or a refused worktree stops all deletion', t => {
 test('Git failures stop with exit code 1', t => {
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-cleanup-test-'));
   t.after(() => fs.rmSync(outside, {recursive: true, force: true}));
+  // Under the runners' isolation environment TEMP lies inside a checkout's .local, so stop Git's repository search
+  // at the temporary folder; otherwise it finds that enclosing checkout and nothing fails.
+  const ceiling = process.env.GIT_CEILING_DIRECTORIES;
+  process.env.GIT_CEILING_DIRECTORIES = path.dirname(outside);
+  t.after(() => {
+    if (ceiling === undefined) delete process.env.GIT_CEILING_DIRECTORIES; else process.env.GIT_CEILING_DIRECTORIES = ceiling;
+  });
   const result = invoke(outside);
   assert.equal(result.code, 1);
   assert.match(result.err, /cleanup stopped/);

@@ -40,7 +40,6 @@ function inside(root,name){
 function workspacePath(absolute){return path.relative(workspace.checkoutRoot(),absolute).split(path.sep).join('/');}
 function runsPath(...parts){return workspacePath(workspace.locations().runs('asset-pipeline',...parts));}
 function tempPath(...parts){return workspacePath(workspace.locations().temp('asset-pipeline',...parts));}
-function feedPath(...parts){return workspacePath(path.join(workspace.locations().nuget.feed,...parts));}
 // Historical record identities resolve through the workspace map, still relative to the checkout.
 function legacyLocal(identity){
   const absolute=workspace.legacyPath(identity);need(absolute,'LEGACY_PATH_UNKNOWN',identity);
@@ -651,5 +650,5 @@ async function worker(args){
   }});
   console.log(JSON.stringify(result));
 }
-module.exports={ROOT,INDEX,runsPath,tempPath,feedPath,legacyLocal,legacyShared,sharedFile,sharedBytes,EXPECTED,PACKAGED_EXPECTED,EXPECTED_BYTES,EXPECTED_SHA256,hash,need,text,relative,inside,bytes,parse,document,expected,packagedExpected,sourceKey,resolveOrigin,validate,merge,destination,write,publish,readPublished,recoverPublication,worker,normalizeCurrent,archive,authenticateArchive,archiveBounds,validateCompletedSources,retainedCommon,retainedRecipe,retainedParts,retainedInterface,retainedFonts,retainedWork};
+module.exports={ROOT,INDEX,runsPath,tempPath,legacyLocal,legacyShared,sharedFile,sharedBytes,EXPECTED,PACKAGED_EXPECTED,EXPECTED_BYTES,EXPECTED_SHA256,hash,need,text,relative,inside,bytes,parse,document,expected,packagedExpected,sourceKey,resolveOrigin,validate,merge,destination,write,publish,readPublished,recoverPublication,worker,normalizeCurrent,archive,authenticateArchive,archiveBounds,validateCompletedSources,retainedCommon,retainedRecipe,retainedParts,retainedInterface,retainedFonts,retainedWork};
 if(require.main===module)worker(process.argv.slice(2)).catch(error=>{console.error(error.stack);process.exitCode=1;});
