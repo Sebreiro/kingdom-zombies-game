@@ -162,12 +162,12 @@ Source: Spec §6; A-28–A-30.
 
 Source: Spec §§6.4, 7.1–7.3; A-06, A-10–A-16, A-26, A-28.
 
-- [ ] **NPC-01**: Players can buy recruits only at the main building, receiving the basic outfit without replenishing money, food, weapons, or starting supplies.
-- [ ] **NPC-02**: Recruitment obeys separate fireside and total-population limits, completed-tier capacity, and non-destructive temporary-control overflow rules.
+- [x] **NPC-01**: Players can buy recruits only at the main building, receiving the basic outfit without replenishing money, food, weapons, or starting supplies.
+- [x] **NPC-02**: Recruitment obeys separate fireside and total-population limits, completed-tier capacity, and non-destructive temporary-control overflow rules.
 - [x] **NPC-03**: Players can assign gatherer, hunter, melee-warrior, and warrior-archer roles to living uncontrolled NPCs returned to the main building, with specified costs, same-role behavior, cargo/obsolete-gear deposit before new duties, and visible missing-equipment waiting.
 - [x] **NPC-04**: NPCs safely acquire and upgrade real equipment from the stash while preserving replaced gear and container contents.
 - [x] **NPC-05**: NPCs restock actual food/ammunition and safely stow or drop unusable gear without creating or deleting items.
-- [ ] **NPC-06**: Every civilian job may work outside camp in reachable, zombie-clear daylight territory; civilians abandon unsafe work and flee with cargo, fight only when escape is blocked, and retreat from exterior work at night.
+- [x] **NPC-06**: Every civilian job may work outside camp in reachable, zombie-clear daylight territory; civilians abandon unsafe work and flee with cargo, fight only when escape is blocked, and retreat from exterior work at night.
 - [x] **NPC-07**: Unassigned workers alone automatically select and perform shared paid construction, repair, and clearing under configured priorities; replacement builders preserve the same payment and completed progress.
 - [x] **NPC-08**: Eligible non-busy ordinary NPCs can reserve, collect, and deliver loot within capacity while retaining their role; carrier death leaves cargo on the carrier's corpse.
 
@@ -449,12 +449,12 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | ECON-03 | Phase 7 | Complete |
 | ECON-04 | Phase 7 | Complete |
 | ECON-05 | Phase 7 | Complete |
-| NPC-01 | Phase 7 | Pending |
-| NPC-02 | Phase 7 | Pending |
+| NPC-01 | Phase 7 | Complete (07-07; 07-VERIFICATION: E047–E053, `phase07.headless.sales`, `phase07.solo.people`, `phase07.lan.purchase`) |
+| NPC-02 | Phase 7 | Complete (07-07; 07-VERIFICATION: E054–E060, `phase07.headless.main-tiers`, `phase07.lan.purchase`) |
 | NPC-03 | Phase 7 | Complete |
 | NPC-04 | Phase 7 | Complete |
 | NPC-05 | Phase 7 | Complete |
-| NPC-06 | Phase 7 | Pending |
+| NPC-06 | Phase 7 | Complete (07-10; 07-VERIFICATION: E082–E088, `phase07.headless.safety`, `phase07.solo.night`, `phase07.solo.danger`) |
 | NPC-07 | Phase 7 | Complete |
 | NPC-08 | Phase 7 | Complete |
 | BUILD-01 | Phase 7 | Complete |
@@ -516,7 +516,7 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 - Unmapped: 0
 - Duplicate primary owners: 0
 - Unknown version 0.1 IDs in roadmap: 0
-- Implementation statuses: 78 Pending; 58 complete (counted from the traceability table)
+- Implementation statuses: 56 Pending; 80 complete (counted from the traceability table on 2026-12-07)
 - Source acceptance scenarios linked: 47 of 47
 - Future platform requirements: 2 (outside the current roadmap)
 
@@ -525,3 +525,4 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 *Last updated: 2026-11-16; Phase 3 remains verified complete, and creator-requested INV-14/Phase 12 filtering deferral is recorded.*
 *Amended 2026-11-23: the creator-approved test-scope amendment adds TEST-12, owned by Phase 11.*
 *Updated 2026-11-30: Phase 6 verification passed; its 29 requirements (CHAR-01–CHAR-06, INV-01–INV-13, COMBAT-01/02/03/05/06/08, RUN-01–RUN-04) are complete. INV-14 filtering stays with Phase 12.*
+*Updated 2026-12-07: the Phase 7 close-out marks NPC-01, NPC-02 and NPC-06 Complete with the 07-VERIFICATION evidence (its open item 3).*

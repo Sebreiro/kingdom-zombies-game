@@ -287,8 +287,8 @@ behavior_unverified: 0
 overrides_applied: 0
 deferred:
   - truth: "Four-player forms of the Phase 7 LAN checks: the three phase07.lan.*.four-player rendered variants, B-18 guest convergence with three guests, E164 four-participant races and the C-10 four-peer per-frame cost"
-    addressed_in: "Phase 10 (07-CONTEXT D-27); the catalog rows carry owner 10"
-    evidence: "D-27 (creator, 2026-12-02) moves Phase 7 four-player testing to Phase 10 with no Phase 7 credit; Phase 10 success criterion 3 requires all required acceptance cases. The Phase 10 roadmap section does not yet name these hand-offs (open item 1)"
+    addressed_in: "Phase 11 (07-CONTEXT D-45 of 2026-12-07, correcting D-27); the catalog rows carry owner 11; ROADMAP Phase 11 success criterion 10"
+    evidence: "D-27 (creator, 2026-12-02) moves Phase 7 four-player testing to Phase 10 with no Phase 7 credit; Phase 10 success criterion 3 requires all required acceptance cases. At verification the Phase 10 roadmap section did not name these hand-offs (open item 1); resolved by D-45, see Close-out"
   - truth: "The twelve release-acceptance rows A-06, A-10, A-11, A-12, A-13, A-15, A-18, A-19, A-20, A-21, A-25, A-29"
     addressed_in: "Phase 10"
     evidence: "07-CONTEXT D-20; ROADMAP Phase 10 success criterion 3 (A-01 to A-47)"
@@ -521,6 +521,21 @@ None. The goal is achieved in the code, in Run 13 at the reviewed revision `8910
 The five open items are records and ownership questions, not gaps in the delivered behaviour. Items 1 and 2 need a creator decision so they are not lost.
 
 Draft PR #18 stays a draft. Nothing was pushed by this verification except this report. The orchestrator owns the ready transition and the ROADMAP, STATE and REQUIREMENTS updates, and the creator owns the merge.
+
+## Close-out of the open items (2026-12-07, after verification)
+
+This section was added by the phase close-out after the creator's decisions. The verdict above is unchanged.
+
+1. **Open item 1: resolved by 07-CONTEXT D-45.** The Phase 7 four-player tests belong to Phase 11.
+   - Commit `f3ff723` changes the catalog owner of the three `phase07.lan.*.four-player` variants from 10 to 11 and cites D-45 in their rationale. It also updates `catalog.test.cjs` and the two driver header comments.
+   - ROADMAP Phase 11 success criterion 10 names every hand-off: the variants, B-18 with three guests, the E164 races with four participants, the bystander-guest halves of E004 and CampWire, and the C-10 four-peer cost.
+   - The 07-29, 07-31 and 07-32 summaries, 07-SCENARIOS and 07-RENDERED-EVIDENCE now agree. ROADMAP line 561, 07-28-PLAN and 07-VALIDATION already named Phase 11.
+   - **No Phase 7 credit changes.** The 07-31 checks still print `FINAL_ACCEPTED 196 owner7=32`, `ALLOWANCES_OK 17` and `RECONCILED 47`. `check.cjs --list` still gives 351 cases, and owner 7 still has 44 rows (32 required, 12 planned).
+2. **Open item 2: resolved by 07-CONTEXT D-46.** The D-36 gap is ROADMAP backlog Phase 999.5, with an empty phase folder. The item first decides the intended behaviour, then adds a test that the night retreat (`RunCampPolicy.NightfallSlot`) ends the stall, and fixes the stall if it does not.
+3. **Open item 3: resolved.** REQUIREMENTS.md marks NPC-01, NPC-02 and NPC-06 Complete, with the evidence cited above.
+4. The 07-VALIDATION.md front matter and task statuses are brought up to date. The UI review's polish items (07-UI-REVIEW.md, 18/24, advisory) are not added to the backlog, because the creator has not decided on them.
+
+**Fingerprint.** `f3ff723` and the summary edits change files listed in `covered_files`. The GSD staleness check (`verification.status`) therefore reports this report as `stale`, and `covered_digest` above still describes the inputs at `673c69c`. The changes are planned-row ownership, test expectations, comments and records only. No game source and no required row changed.
 
 ---
 

@@ -7,10 +7,10 @@ current_phase_name: Camp economy and development
 current_plan: 32 (07-01 to 07-32 complete; phase verification next)
 status: ready_for_verification
 stopped_at: Completed 07-31-PLAN.md (creator judgments accepted; phase verification next)
-last_updated: "2026-12-06T17:57:36.180Z"
+last_updated: "2026-12-07T03:24:16.258Z"
 last_activity: 2026-12-06
 last_activity_desc: Completed 07-31 (phase-end run 13 final; creator judgments accepted)
-state_head: b5a6e6aa8e0fcb2dda7ad14c04f3e9ac0449ea78
+state_head: f3ff7239e6b004bed760049866afbefe5072c15f
 progress:
   total_phases: 12
   completed_phases: 6
@@ -343,6 +343,8 @@ Full project decisions are in [PROJECT.md](PROJECT.md); detailed Phase 1 impleme
 - [Phase 07]: 07-31: Run 13 (4bdc0420-5a3a-4576-9b45-c2c2f13ff3af, revision 8910d73) is the final selected-set run: 187 passed, 9 declared rows failed with their signatures, 0 blocked of 196; all 32 required owner-7 rows pass
 - [Phase 07]: 07-31: the creator accepted J1-J5 on Run 13's images on 2026-12-06 (reply "All good"; 14 images shown with notes, folders available), no repair and no deferral
 - [Phase 07]: 07-31: PR readiness (local --pr, hosted checks, gh pr ready) and task-end cleanup wait for phase verification by orchestrator direction; draft PR #18 stays in draft
+- [Phase 07]: 07 close-out D-45 (creator, 2026-12-07): the Phase 7 four-player tests (phase07.lan.*.four-player variants, B-18 three-guest convergence, E164 four-participant races, C-10 four-peer cost) belong to Phase 11, not Phase 10 as D-27 said; catalog owner 10 -> 11 (f3ff723); ROADMAP Phase 11 criterion 10; no Phase 7 credit changes (FINAL_ACCEPTED 196 owner7=32, RECONCILED 47)
+- [Phase 07]: 07 close-out D-46 (creator, 2026-12-07): the D-36 gap (an idle specialist outside its work range never walks home) is ROADMAP backlog 999.5: decide the behaviour, prove with a test that the NightfallSlot night retreat ends the stall, fix it if not
 
 ### Pending Todos
 

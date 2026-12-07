@@ -30,7 +30,7 @@ decisions:
   - "07-32: on an authored map every structure names main or a DT-09 site ID (STRUCTURE_SITE) and every ordinary survivor holds a configured DT-07 role (PEOPLE_ROLE); plain sessions are exempt"
   - "07-32: activity cargo is captured in ascending item-ID order; it is a set (deposit already orders by ID), so reordered cargo restores to the canonical bytes"
   - "07-32: a Stage-0 hauler already at the current return threshold turns back and delivers (AC-44 lowered threshold)"
-  - "07-32 (D-27): Phase 7 convergence and E164 run with a host and one guest; four-participant variants are Phase 10 hand-offs"
+  - "07-32 (D-27): Phase 7 convergence and E164 run with a host and one guest; four-participant variants are Phase 11 hand-offs (Phase 10 until 07-CONTEXT D-45)"
 metrics:
   duration: "about 1 h 30 min of execution across two sessions (12:25 to 14:05 local)"
   completed: 2026-12-02
@@ -219,7 +219,9 @@ Cleanup: after recording, `workspace-cleanup.cjs --apply --path` deleted the fiv
 | E164 host-side wall destruction during a race exchange | Not exercised; 07-29 decides |
 | Failing methods at plan close | None (`--pr` exit 0) |
 
-## Phase 10 hand-offs (D-27, no Phase 7 credit)
+## Phase 11 hand-offs (D-27, no Phase 7 credit)
+
+The creator moved these hand-offs from Phase 10 to Phase 11 on 2026-12-07 (07-CONTEXT D-45). ROADMAP Phase 11 success criterion 10 names them.
 
 - B-18 with three guests: two requesting guests, one non-requesting guest, one guest away from the main building, all at once.
 - E164 with four participants: three-way last-place recruit, the four-way sale/withdrawal race on the last berry (two sales plus a Phase 6 withdrawal), four-way camp-build and camp-clear, the guest pickup race against an NPC hauler reservation, and the wall destruction during a race exchange.

@@ -1007,7 +1007,7 @@ No game window opened, no rendered or full run was started, and no build ran.
 
 - **Phase verifier:** read 07-RENDERED-EVIDENCE.md ("Final selected-set result", "Owner-7 reconciliation", "Creator judgments") and the kept Run 13 report `.local/runs/game-tests/4bdc0420-5a3a-4576-9b45-c2c2f13ff3af/` (with hub report `.local/runs/asset-pipeline/af89dfba-17ef-45f7-97f1-d542ccf9ae9f/`).
 - **After verification (orchestrator):** Task 4 Steps 2 to 7. These are How to reproduce, `check.cjs --pr` under the 07-01 baseline rule, both hosted jobs on one SHA, the PR body and the ready transition when every A-14 condition holds (never merge), the readiness lines and task-end cleanup.
-- **Open point carried:** the catalog gives the three `phase07.lan.*.four-player` variants owner 10, while 07-28 and the plan name owner 11 (D-49). No credit depends on it.
+- **Open point carried:** the catalog gives the three `phase07.lan.*.four-player` variants owner 10, while 07-28 and the plan name owner 11 (D-49). No credit depends on it. *Resolved 2026-12-07 by 07-CONTEXT D-45:* the catalog now gives them owner 11, and the 07-31 checks print the same `FINAL_ACCEPTED 196 owner7=32`, `ALLOWANCES_OK 17` and `RECONCILED 47`.
 - **Phase 8, 9, 10, 11, 12:** as in the plan's "Hand-offs to later plans and owners". Phase 9 owns the listening verdicts, Phase 10 the twelve release rows, and Phase 11 the four-player LAN, admission and timing, D-46 and the eight recipe rows.
 
 ## Continuation
