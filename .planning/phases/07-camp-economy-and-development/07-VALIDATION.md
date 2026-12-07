@@ -22,7 +22,7 @@ Planning base is `dev` at `c012a6c` plus the Phase 7 planning commits. The basel
 - **Wave 0.** Phase 7 has no separate Wave 0 scaffold (see [Wave 0](#wave-0)), so `wave_0_complete` is true.
 - **Open.** Only 07-31 Task 4 steps 2 to 7 remain open, and they wait for the orchestrator: local `--pr`, hosted checks, the PR body, the ready transition and task-end cleanup.
 
-The sections below keep the planning text of 2026-12-01. Only the statuses, the `phase07.headless.lan` roles and the sign-off are updated.
+The sections below keep the planning text of 2026-12-01, with these later updates: the task statuses and their status definition, the `phase07.headless.lan` roles, the Wave 0 paragraph, the D-24 run-group paragraph, the Later Owners table, Known Pre-Existing Failures and the sign-off.
 
 ## Test Infrastructure and Feedback
 
