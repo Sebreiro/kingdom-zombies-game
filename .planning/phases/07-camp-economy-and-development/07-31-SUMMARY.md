@@ -51,11 +51,12 @@ decisions:
   - "Run 13 (4bdc0420-5a3a-4576-9b45-c2c2f13ff3af, revision 8910d73) is the final selected-set run: 187 passed, 9 failed (the declared rows with their signatures), 0 blocked of 196; all 32 required owner-7 rows pass"
   - "Creator judgments (2026-12-06, reply \"All good\"): J1-J5 accepted on Run 13's images (P1-P4, the six UIH checkpoints, the Phase 7 solo and LAN pictures, the changed Phase 6 pictures), with no repair and no deferral"
   - "By orchestrator direction, Task 4's PR readiness steps (local --pr, hosted checks, ready transition) and task-end cleanup wait for phase verification; draft PR #18 stays in draft"
+  - "Task 4 (2026-12-07, after phase verification passed): local check.cjs --pr pass 4/4 (dd29ee63-c24a-42a1-8bff-d5544d59e50c) and hosted Basic game checks windows-2025 and ubuntu-24.04 success (run 47745492065) on d2f6a23; PR #18 marked ready for review, not merged; the four f3ff723 (D-45) files differ from Run 13's revision besides .planning/, recorded as a deviation"
 metrics:
   started: 2026-12-02T21:18:13Z
   completed: 2026-12-06T17:55:21Z
   duration: about 3 days 21 hours (wall clock, including 13 runs and 30 repair rounds)
-  tasks: 3 of 4 (Task 4 partly: Step 1 judgments recorded; Steps 2-7 deferred)
+  tasks: 4 of 4 (Task 4 Steps 1-6 done; Step 7 task-end cleanup left to the orchestrator)
   files: 81
 actuals:
   tokens: 1058718
@@ -1010,16 +1011,43 @@ No game window opened, no rendered or full run was started, and no build ran.
 - **Open point carried:** the catalog gives the three `phase07.lan.*.four-player` variants owner 10, while 07-28 and the plan name owner 11 (D-49). No credit depends on it. *Resolved 2026-12-07 by 07-CONTEXT D-45:* the catalog now gives them owner 11, and the 07-31 checks print the same `FINAL_ACCEPTED 196 owner7=32`, `ALLOWANCES_OK 17` and `RECONCILED 47`.
 - **Phase 8, 9, 10, 11, 12:** as in the plan's "Hand-offs to later plans and owners". Phase 9 owns the listening verdicts, Phase 10 the twelve release rows, and Phase 11 the four-player LAN (07-CONTEXT D-45), admission and timing, the 05-CONTEXT D-46 gates and the eight recipe rows.
 
+## Task 4 (2026-12-07): pull request readiness
+
+Task 4 Steps 2 to 6 ran after phase verification passed (b51ac9b, re-verified at 50ca1d1 after the D-45 and D-46 close-out). Step 1 (the creator judgments) ran on 2026-12-06. Step 7 (task-end cleanup) is left to the orchestrator.
+
+**Results.**
+- Review ledger: the repair-43 review (close-out f3ff723 and c4900c8; three P2 and three P3 findings, all fixed in 25f43c0 and accepted in repair-44) and the repair-44 review (re-verification and records round 31; one P3, repair44R-IN-01, fixed in 7265789 without a later round) are merged into 07-REVIEW.md. Front matter: 49 rounds, 44 repair rounds, `findings_repair_rounds` total 85, open 0; the `revision` binding stays at the clean repair-42 closure bb626d4.
+- How to reproduce: appended to 07-RENDERED-EVIDENCE.md and copied into the PR description.
+- Tested revision: d2f6a23674c12a62255a3edc13271b5a996c6ade (`docs(07-31): record reproduction steps`).
+- Local `node src/godot-game/tools/game-tests/check.cjs --pr`: invocation `dd29ee63-c24a-42a1-8bff-d5544d59e50c`, clean tree, exit 0, PASS 4/4 (`basic.strict-build`, `basic.repository`, `basic.pure`, `basic.headless`); summary.json SHA-256 `f68ee451eb8922ddd3da28581befe3c203bfaca30f7d78e9d71d3fb7a6ed9d27`.
+- Hosted "Basic game checks" run 47745492065 (attempt 1, no rerun) on d2f6a23: `Basic game checks (windows-2025)` success (job 146386218643) and `Basic game checks (ubuntu-24.04)` success (job 146386218382).
+- PR #18: description replaced with `gh pr edit 18 --body-file .local/temp/phase07-end/pr-body.md`, then `gh pr ready 18` (GitHub `ready_for_review` at 2026-12-07T03:58:50Z). `isDraft` false, `state` OPEN, `mergeable` MERGEABLE. Not merged, and auto-merge not enabled.
+- `.local/temp/phase07-review.json` (ignored) names the final tested revision d2f6a23, `reviewedSource` 25f43c0 and the repair rounds repair-1 to repair-44.
+- Run identities kept from the plan close: Run 13 `4bdc0420-5a3a-4576-9b45-c2c2f13ff3af` at 8910d73, summary.json SHA-256 `9de11d85c33745474cd83660dc75aa843861347fb1a153ef08186429485d966b`.
+
+### Deviations (Task 4)
+
+- **[Readiness condition not met literally] Not only `.planning/` differs between the hosted SHA and Run 13's revision.** f3ff723 (D-45, after Run 13) changed `catalog.json` (owner and rationale of three `planned` rows that no run selects), `catalog.test.cjs` (the matching expectation, which the local and hosted `--pr` ran and passed in `basic.repository`) and the header comments of `phase07-lan.cjs` and `phase07-headless-lan.cjs`. repair-43 reviewed them, and 07-VERIFICATION Gate 1 found no change to game behaviour, selection or a required row. The plan's `READY_RECORDED` check reports `UNTESTED_CHANGE` for these four files. The PR was marked ready on orchestrator direction, with the deviation recorded in 07-RENDERED-EVIDENCE "Pull request readiness". `gh pr ready 18 --undo` reverts it if the creator does not accept it.
+- **[Orchestrator direction] Step 7 (task-end cleanup) not run.** `.local/runs` and `.local/temp` are kept; the orchestrator runs `workspace-cleanup.cjs` and removes the worktree.
+- **[Commit naming]** The plan's Step 3 commit name `docs(07-31): record creator judgments and reproduction steps` became `docs(07-31): record reproduction steps`, because the judgments were already committed in 673c69c.
+
+### Hand-offs (Task 4)
+
+- **Orchestrator:** Step 7 task-end cleanup (stop owned processes, `dotnet build-server shutdown`, `git fetch --prune`, the cleanup dry run and `--apply`, the user `PATH` check), then worktree removal per "Continuation". Decide whether the f3ff723 deviation needs the creator's explicit acceptance.
+- **Phases 8 to 12 and backlog:** unchanged from "Hand-offs" above; the PR description lists them with owners.
+
 ## Continuation
 
 - Worktree: `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`
 - Branch: `feature/07-camp-economy-and-development`
-- PR: https://github.com/Sebreiro/kingdom-zombies-game/pull/18 (draft, base `dev`)
+- PR: https://github.com/Sebreiro/kingdom-zombies-game/pull/18 (ready for review since 2026-12-07, base `dev`, not merged)
 - Removal comes after phase verification and Task 4's remaining steps. Run it from another checkout whose cleanup tool supports `--remove-orphan` and whose `.gitignore` lists `.local/`. First empty this worktree's `.local/runs` and `.local/temp` (Windows long paths), then run `node src/godot-game/tools/workspace-cleanup.cjs --apply --worktrees-only --remove-worktree <path>`. Never remove the worktree by hand without the creator's approval.
 
 ## Task-end cleanup
 
 Not run, by orchestrator direction. The phase verifier reads Run 13's report and images. `.local/runs` and `.local/temp` are kept, and so are all reports from Run 1 on. No process was started in this session.
+
+*Task 4 (2026-12-07):* still not run, by orchestrator direction; the orchestrator runs it after this record is pushed. This session ran only `check.cjs --pr` (finished, no game window) and `gh` commands; it started no game instance or watcher and deleted nothing. The `--pr` report `.local/runs/game-tests/dd29ee63-c24a-42a1-8bff-d5544d59e50c/` and `.local/temp/phase07-end/pr-body.md` are new task outputs.
 
 ## Self-Check: PASSED
 

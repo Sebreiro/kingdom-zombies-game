@@ -282,7 +282,7 @@ covered_files:
   - "src/godot-game/tools/verification/bindings.test.cjs"
   - "src/godot-game/tools/verification/check.cjs"
   - "src/godot-game/tools/verification/required-cases.json"
-covered_digest: "v4:sha256:8d0dcee2dddb7596dbd67eff65c24eeea5553be1c498233312892d7a1fc183cd"
+covered_digest: "v4:sha256:cfdd523d2121c33ff0727fd212884c56ca0a2c81c4e088afacee03836325c930"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -317,6 +317,8 @@ deferred:
 **Re-verification:** Yes. The close-out commits `f3ff723` and `c4900c8` changed seven files that this report covers, so `verification.status` reported `stale`. This round re-checks the goal against those changes and binds the report to `c4900c8`.
 
 *Rebind note (2026-12-07, records round 31 after the repair-43 review):* the round changed only record wording in two covered summaries (07-31-SUMMARY "05-CONTEXT D-46" and 07-32-SUMMARY J-05/J-16 "Phase 11 hand-offs"). `covered_files` is unchanged, and `covered_digest` was regenerated with `gsd-tools query verification.fingerprint` over the same covered set and copied verbatim. The verdict, score and findings below are unchanged and still describe `c4900c8`.
+
+*Rebind note (2026-12-07, 07-31 Task 4 readiness record):* the record changed only one covered file, 07-31-SUMMARY (a new "Task 4 (2026-12-07): pull request readiness" section, the Task 4 decision line, the metrics task count, the PR state in "Continuation" and a Task-end cleanup note). `covered_files` is unchanged, and `covered_digest` was regenerated with `gsd-tools query verification.fingerprint` over the same covered set and copied verbatim. The verdict, score and findings below are unchanged and still describe `c4900c8`.
 
 The codebase delivers all five roadmap success criteria and all 22 requirements that REQUIREMENTS.md maps to Phase 7. The first verification checked this in four ways:
 
