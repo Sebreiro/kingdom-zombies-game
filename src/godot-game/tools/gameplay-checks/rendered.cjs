@@ -6,6 +6,19 @@ const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 function requireTrue(value, message) { if (!value) throw new Error(message); }
+// The active survivor-barrier faces of the nearest DT-09 portal per side, in subunits: the right portal's minimum
+// face and the left portal's maximum face (+99 000 and -99 000 for DT-09).
+function portalFaces() {
+  const map = JSON.parse(fs.readFileSync(path.join(__dirname, '../../game/content/config/map-sites.json'), 'utf8'));
+  const nearest = side => map.portals.filter(portal => portal.side === side)
+    .reduce((best, portal) => (best && Math.abs(best.x) <= Math.abs(portal.x) ? best : portal), null);
+  const left = nearest('left'), right = nearest('right');
+  requireTrue(left && right, 'PORTAL_FACES');
+  const [lx, , lw] = left.blocker.rect, [rx] = right.blocker.rect;
+  return { left: (left.x + lx + lw) * 1000, right: (right.x + rx) * 1000 };
+}
+// Walk deadline: the remaining distance at 3 subunits per millisecond plus a 20 000 ms margin.
+const walkDeadline = (target, from) => Date.now() + Math.abs(target - from) / 3 + 20000;
 function decodePng(file, width = 1280, height = 720) {
   const bytes = fs.readFileSync(file);
   requireTrue(bytes.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])), 'PNG_SIGNATURE');
@@ -250,32 +263,35 @@ async function tracer(context, scenario, session, logStart = session.log.length)
           await observe('building-ready',retreat.actor.ElapsedMilliseconds+Math.max(0,Math.ceil((retreat.actor.PositionSubunits+6000)/3)));
           await send('up','a');
         }
+        // The stop at each portal face comes from 07-10's survivor barrier collision; this case runs only in the
+        // phase-end selection (07-31), after 07-10 lands.
+        const faces = portalFaces();
         await send('down','d');
-        const deadline = Date.now()+65000;
         let state = await observe('world-start'), sample = 0;
+        const deadline = walkDeadline(faces.right, state.actor.PositionSubunits);
         if (state.actor.PositionSubunits < 0) {
           state = await observe('building-overlap',state.actor.ElapsedMilliseconds+Math.ceil(-state.actor.PositionSubunits/3));
           requireTrue(Math.abs(state.actor.PositionSubunits)<3000,'BUILDING_OVERLAP');
         }
-        while (state.actor.PositionSubunits < 59000) {
+        while (state.actor.PositionSubunits < faces.right) {
           requireTrue(Date.now()<deadline,'RIGHT_BOUND_DEADLINE');
-          state = await observe('world-right-' + sample++,Math.min(state.actor.ElapsedMilliseconds+4000,state.actor.ElapsedMilliseconds+Math.ceil((59000-state.actor.PositionSubunits)/3)));
+          state = await observe('world-right-' + sample++,Math.min(state.actor.ElapsedMilliseconds+4000,state.actor.ElapsedMilliseconds+Math.ceil((faces.right-state.actor.PositionSubunits)/3)));
           requireTrue(state.actor.ActorId===initial.actor.ActorId,'TRAVERSE_IDENTITY');
         }
         await send('up','d'); const right = await observe('right-bound');
-        requireTrue(right.actor.PositionSubunits===59000 && right.actor.Facing===1,'RIGHT_CLAMP');
+        requireTrue(right.actor.PositionSubunits===faces.right && right.actor.Facing===1,'RIGHT_CLAMP');
         await send('down','a');
         let left = await observe('inward-right');
-        requireTrue(left.actor.PositionSubunits<59000,'RIGHT_INWARD');
-        const leftDeadline=Date.now()+65000;
-        while(left.actor.PositionSubunits > -59000) {
+        requireTrue(left.actor.PositionSubunits<faces.right,'RIGHT_INWARD');
+        const leftDeadline=walkDeadline(faces.left, left.actor.PositionSubunits);
+        while(left.actor.PositionSubunits > faces.left) {
           requireTrue(Date.now()<leftDeadline,'LEFT_BOUND_DEADLINE');
-          left=await observe('world-left-'+sample++,left.actor.ElapsedMilliseconds+Math.min(4000,Math.ceil((left.actor.PositionSubunits+59000)/3)));
+          left=await observe('world-left-'+sample++,left.actor.ElapsedMilliseconds+Math.min(4000,Math.ceil((left.actor.PositionSubunits-faces.left)/3)));
         }
         await send('up','a'); const bound=await observe('left-bound');
-        requireTrue(bound.actor.PositionSubunits===-59000 && bound.actor.Facing===-1,'LEFT_CLAMP');
+        requireTrue(bound.actor.PositionSubunits===faces.left && bound.actor.Facing===-1,'LEFT_CLAMP');
         await send('down','d'); const inward=await observe('inward-left');
-        requireTrue(inward.actor.PositionSubunits>-59000,'LEFT_INWARD'); await send('up','d');
+        requireTrue(inward.actor.PositionSubunits>faces.left,'LEFT_INWARD'); await send('up','d');
       }
     }
     const beforeRight=observations.at(-1);
@@ -419,5 +435,5 @@ async function runScenarios(context,items,session) {
   }
   return results;
 }
-module.exports = { tracer, rendered, runScenarios, closeSession, ownedInput, decodePng, command, killTree, validateResources,
+module.exports = { tracer, rendered, runScenarios, portalFaces, closeSession, ownedInput, decodePng, command, killTree, validateResources,
   createSession, prepareRenderedProject };

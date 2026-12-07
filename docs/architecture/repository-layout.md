@@ -20,14 +20,14 @@ Generated, regenerable state lives in one ignored folder at the root of every ch
 
 | Subfolder | Content | Scope |
 | --- | --- | --- |
-| `tools/` | Node, the Godot editor and the Linux VM | Shared |
-| `downloads/` | Pinned archives and checksums, export templates, Node archives and VM preparation archives | Shared |
+| `tools/` | Node, the Godot editor, CPython, PowerShell 7 and the Linux VM | Shared |
+| `downloads/` | Pinned archives and checksums, export templates, Node, CPython and PowerShell archives and VM preparation archives | Shared |
 | `nuget/` | NuGet global packages, HTTP cache and scratch; the verified Godot package feed `nuget/feed/` | Shared; the feed is per checkout |
 | `locks/` | The toolchain and desktop locks; the check lock | Shared; the check lock is per checkout |
 | `runs/<tool>/` | Reports of `verification`, `gameplay-checks`, `lan-checks` and `asset-pipeline` | Per checkout |
 | `temp/` | Temporary files, the CLI home and per-purpose scratch | Per checkout |
 
-Shared folders exist once per repository, in the main checkout's `.local/` (the shared root). A linked worktree finds it through `git rev-parse --path-format=absolute --git-common-dir`, whose parent is the main checkout. The environment variable `KZ_SHARED_LOCAL` overrides it with an absolute folder for CI, extra clones, source copies and bare repositories; a folder that is not a Git checkout uses its own `.local/`. Bootstrap, the register package reads of the C# tests and the asset pipeline's toolchain reads accept a location in the shared root only for their named purposes (the Godot tools and downloads, and NuGet packages) and only after resolving links. Every other path stays inside the checkout. Build and import outputs (`bin/`, `obj/`, `.godot/`) and the GSD-owned `.planning/tmp/`, `.planning/state.json` and `.planning/milestone.lock` stay where their tools expect them.
+Shared folders exist once per repository, in the main checkout's `.local/` (the shared root). A linked worktree finds it through `git rev-parse --path-format=absolute --git-common-dir`, whose parent is the main checkout. The environment variable `KZ_SHARED_LOCAL` overrides it with an absolute folder for CI, extra clones, source copies and bare repositories; a folder that is not a Git checkout uses its own `.local/`. Bootstrap, the register package reads of the C# tests and the asset pipeline's toolchain reads accept a location in the shared root only for their named purposes (the Godot tools and downloads, and NuGet packages) and only after resolving links. The asset pipeline also runs the pinned CPython and PowerShell 7 from the shared `tools/` ([setup](../workflow/setup.md#shared-python-and-powershell)). Every other path stays inside the checkout. Build and import outputs (`bin/`, `obj/`, `.godot/`) and the GSD-owned `.planning/tmp/`, `.planning/state.json` and `.planning/milestone.lock` stay where their tools expect them.
 
 This layout moves where outputs are written, not historical execution evidence. Do not commit generated `bin/`, `obj/`, `.godot/`, caches or local reports. See [setup](../workflow/setup.md#workspace-folder), [workspace cleanup](../workflow/cleanup.md) and [verification](../workflow/verification.md).
 

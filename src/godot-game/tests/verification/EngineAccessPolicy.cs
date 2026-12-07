@@ -335,7 +335,9 @@ internal static class EngineAccessPolicy
         "src/godot-game/game/foundation/FoundationActorArt.cs|KingdomZombies.Foundation.FoundationAc"
                 + "torArt|FoundationActorArt(Node2D,MainThreadGateway,FoundationAppearanceAssets,string,bool)",
         "src/godot-game/game/foundation/FoundationActorArt.cs|KingdomZombies.Foundation.FoundationAc"
-                + "torArt|Apply(Subject,long,Vector2,(double x, double y)?)",
+                + "torArt|Apply(Subject,long,Vector2,(double x, double y)?,string?)",
+        "src/godot-game/game/foundation/FoundationActorArt.cs|KingdomZombies.Foundation.FoundationAc"
+                + "torArt|Tool(string?,double,int)",
         "src/godot-game/game/foundation/FoundationAppearance.cs|KingdomZombies.Foundation.Foundation"
                 + "Appearance|Dispose()",
         "src/godot-game/game/foundation/FoundationAppearance.cs|KingdomZombies.Foundation.Foundation"
@@ -355,6 +357,201 @@ internal static class EngineAccessPolicy
                 + "dationAppearanceAssets|Read(string)",
         "src/godot-game/game/foundation/FoundationAppearanceAssets.cs|KingdomZombies.Foundation.Foun"
                 + "dationAppearanceAssets|SpriteTexture(JsonElement,string,string,string,string)",
+        "src/godot-game/game/foundation/FoundationAppearanceAssets.cs|KingdomZombies.Foundation.Foun"
+                + "dationAppearanceAssets|Part(string,string)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Dispose()",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|FoundationCampWorld(Node2D,MainThreadGateway,FoundationAppearanceAssets)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Project(JsonElement,long)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectSite(Site,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectClearing(Site,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|DrawTree(Node2D,Art,Tree,bool,bool,double)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectPlant(JsonElement,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectPortal(JsonElement,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectAnimal(JsonElement,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectCarcass(JsonElement,Art,Scene)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|ProjectGuard(JsonElement,Art,Scene,ImmutableArray<Site>,"
+                + "ImmutableArray<(long Id, decimal X)>,Dictionary<string, decimal>)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|DrawNodes(Node2D,Art,ImmutableArray<string>)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|DrawCommon(Node2D,Sprite)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Group(string,string)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Place(string,Vector2)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Sprite(Node2D,AtlasTexture,Vector2,int)",
+        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
+                + "FoundationCampWorld|Prune()",
+        "src/godot-game/game/foundation/FoundationCampCopy.Load.cs|KingdomZombies.Foundation."
+                + "FoundationCampCopy|Load(MainThreadGateway)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Load(MainThreadGateway)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|ReadDocument(MainThreadGateway,string)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|ReadSample(MainThreadGateway,Sample,Bank)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Observe(FoundationRunReadback?,Node)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Start(Play,Node)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Reset()",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Dispose()",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Reap()",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Stop(long)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|ObserveWork(FoundationRunReadback?,string?,Node)",
+        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
+                + "FoundationCampAudio|Interface(ImmutableArray<string>,Node)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Dispose()",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Observe(FoundationRunReadback?,Node2D?,string?,Art?,double)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Hide()",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Reset()",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Layer()",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Controls(Control,Cue)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Apply(Entry,Cue)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Text(Control,string)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Fill(Control,string,string)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Place(Control,int,int,int)",
+        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
+                + "FoundationCampCues|Remove(string)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Bounds(Control)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Surface(Control,string,Rect,float,Theme?)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Put(Control,Rect)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Flow(float,float,float,Control[])",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Width(Control)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Compact(Button)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Caption(Control,string,int)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Heading(Label)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|BoundedHeading(Control,string,float,float,float)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|ScrollFlow(Control,string,Rect)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|ButtonAt(Control,string,string,Rect,Action)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Hovered(Button)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|LabelAt(Control,string,Rect,bool)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|TextLine(Control,string)",
+        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
+                + "FoundationCampLayout|Retire(Control?)",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|Input(InputEvent)",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|StepEscape()",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|Editing()",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|EnsureLayer()",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|Draw()",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawHeader(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawContent(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ShowNotice(string)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawFoodRows(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|TextAt(Control,string,Rect,bool)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|QuantityCaption(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|QuantityField(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyFoodList(FoodControls,View)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyQuote(FoodControls,View)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyStepper(Button,Stepper,int)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|TypeQuantity(string)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawPeople(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|HeaderCaption(Control,string)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawGroups(Control,ScrollContainer,VBoxContainer)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawDetail(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|JobRowControls(Control,string)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyHeader(PeopleControls,Header)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyRoster(PeopleControls,View)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|SurvivorRowControls(PeopleControls,string)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|RowLabel(Button,int,int,int)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyDetail(DetailControls,View)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ShowJobs(DetailControls,bool)",
+        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|PlaceJob(JobControls,JobLine,float)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|DrawMain(Control)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyMainStatus(MainControls,View?)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|ApplyMainOrders(MainControls,View?)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|MainBar(Control,string,Rect)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|FillBar(ColorRect,double,bool)",
+        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
+                + "FoundationCampWindow|Optional(MainControls,Label?,string,string?,Rect)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Open(Theme?)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Apply(View?,ImmutableArray<(string Id, string Label)>,bool,bool)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Selector(Controls,ImmutableArray<(string Id, string Label)>,bool,string?)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Line(Controls,string,string,int)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Bar(Controls,string,double,bool)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|OrderButton(Controls,Block)",
+        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
+                + "FoundationSitePanel|Arrange(Controls,List<Control>)",
         "src/godot-game/game/foundation/FoundationAutomation.cs|KingdomZombies.Foundation.Foundation"
                 + "Automation|ClickWorld(Control,JsonElement,MainThreadGateway)",
         "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"

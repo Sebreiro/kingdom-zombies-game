@@ -143,12 +143,16 @@ internal sealed partial class FoundationCoordinator
 
         if (envelope.Kind is "action-result")
         {
-            if (CurrentReceipt(frame: game) && envelope.Sequence <= _sequence
-                    && envelope.Sequence >= (RunActionFeedback?.sequence ?? 0))
+            if (CurrentReceipt(frame: game) && envelope.Sequence <= _sequence)
             {
-                RunActionFeedback = (envelope.Sequence, game.Action, game.Status, game.Replayed);
-                RememberHudFeedback(epoch: game.Epoch, kind: game.Action, status: game.Status,
+                RememberCampFeedback(sequence: envelope.Sequence, kind: game.Action, status: game.Status,
                         replayed: game.Replayed);
+                if (envelope.Sequence >= (RunActionFeedback?.sequence ?? 0))
+                {
+                    RunActionFeedback = (envelope.Sequence, game.Action, game.Status, game.Replayed);
+                    RememberHudFeedback(epoch: game.Epoch, kind: game.Action, status: game.Status,
+                            replayed: game.Replayed);
+                }
             }
         }
         else if (!_runInbox.Offer(envelope: envelope, now: Now()))

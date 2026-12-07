@@ -17,15 +17,12 @@ public static class RegisterValidator
     public const string Revision = "6836a9718ff5c939e89abf2b97763760607de192";
     /// <summary>Identifies the SHA-256 digest required for the immutable captured donor archive.</summary>
     public const string ArchiveHash = "19c3766fddf638b02a2b78d969e222448ecd98a22b79f70e8b28effd858dfcca";
-    /// <summary>Reads a repository-relative JSON object with a four-megabyte size limit and strict parsing.</summary>
+    /// <summary>Reads a repository-relative JSON object within its size limit (see <see cref="RequireSize"/>) and
+    /// with strict parsing.</summary>
     public static JsonObject Read(string relative)
     {
         string file = Path.Combine(path1: ProofProtocol.Root, path2: relative);
-        if (new FileInfo(fileName: file).Length > 4_000_000)
-        {
-            throw new InvalidDataException(message: "JSON_SIZE_LIMIT");
-        }
-
+        RequireSize(relative: relative, length: new FileInfo(fileName: file).Length);
         return Parse(bytes: File.ReadAllBytes(path: file));
     }
 
@@ -58,6 +55,30 @@ public static class RegisterValidator
         }
 
         return errors;
+    }
+
+    /// <summary>The general size limit, in bytes, of every JSON file read through <see cref="Read"/>.</summary>
+    internal const long SizeLimit = 4_000_000;
+    /// <summary>The exact repository path of the generated engine spans registry, the only file with a larger
+    /// limit.</summary>
+    internal const string SpansRegistry = "docs/code/engine-generated-spans.json";
+    /// <summary>The size limit, in bytes, of the generated engine spans registry alone (F61, decision D-44 in
+    /// 07-CONTEXT.md). Its <c>currentProducerReplay.sourceSnapshots</c> keep the full text of every changed producer
+    /// source, so the file grows with each game-source rebind: 3 739 859 bytes before Phase 7 repair round 23 and
+    /// 4 100 222 after it. The limit matches the eight-million-character XML limit of
+    /// <see cref="GeneratedSurfaceScanner"/> and leaves about 3.9 MB of headroom; the backlog item that stores hashes
+    /// or compressed text instead of full snapshots removes the growth.</summary>
+    internal const long SpansSizeLimit = 8_000_000;
+    /// <summary>Throws <c>JSON_SIZE_LIMIT</c> when a file of <paramref name="length"/> bytes exceeds its limit:
+    /// <see cref="SpansSizeLimit"/> for the exact path <see cref="SpansRegistry"/>, otherwise
+    /// <see cref="SizeLimit"/>.</summary>
+    internal static void RequireSize(string relative, long length)
+    {
+        long limit = StringComparer.Ordinal.Equals(x: relative, y: SpansRegistry) ? SpansSizeLimit : SizeLimit;
+        if (length > limit)
+        {
+            throw new InvalidDataException(message: "JSON_SIZE_LIMIT");
+        }
     }
 
     private const string DonorDocs = "src/backend/docs/";

@@ -431,8 +431,8 @@ internal sealed class CampLayouts
     {
         _gateway.RequireThread();
         var panel = new PanelContainer { Name = "Map", Position = new Vector2(x: 24, y: 240),
-                Size = new Vector2(x: 1232, y: 456), Theme = ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres") };
+                Size = new Vector2(x: 1232, y: 456), Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                        path: "res://assets/ui/InspectionTheme.tres")) };
         _root.AddChild(node: panel);
         _owned.Add(item: panel);
         panel.SetMeta(name: "resource_id", value: Text(value: state, key: "id"));
@@ -603,7 +603,8 @@ internal sealed class CampLayouts
         _owned.Add(item: layer);
         var scroll = new ScrollContainer { Name = "WarningScroll", Position = new Vector2(x: 24, y: 16),
                 Size = new Vector2(x: 1232, y: 176), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-                Theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres") };
+                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                        path: "res://assets/ui/InspectionTheme.tres")) };
         layer.AddChild(node: scroll);
         var rows = new VBoxContainer { Name = "Messages", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -624,8 +625,8 @@ internal sealed class CampLayouts
     {
         _gateway.RequireThread();
         var controls = new HBoxContainer { Name = "InspectionControls", Position = new Vector2(x: 24, y: 192),
-                Size = new Vector2(x: 1232, y: 48), Theme = ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres") };
+                Size = new Vector2(x: 1232, y: 48), Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                        path: "res://assets/ui/InspectionTheme.tres")) };
         _root.AddChild(node: controls);
         _owned.Add(item: controls);
         var selector = new OptionButton { Name = "State", CustomMinimumSize = new Vector2(x: 360, y: 48) };
@@ -841,8 +842,8 @@ internal sealed class CampLayouts
     {
         _gateway.RequireThread();
         var panel = new PanelContainer { Name = "Camp", Position = new Vector2(x: 24, y: 112),
-                Size = new Vector2(x: 1232, y: 584), Theme = ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres") };
+                Size = new Vector2(x: 1232, y: 584), Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                        path: "res://assets/ui/InspectionTheme.tres")) };
         var scroll = new ScrollContainer { Name = "Scroll",
                 HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         var content = new VBoxContainer { Name = "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -1064,7 +1065,8 @@ internal sealed class CampLayouts
         int[] rectangle = icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
                 .Select(selector: number => number.GetInt32()).ToArray();
         string path = Text(value: icon, key: "texture");
-        var texture = new AtlasTexture { Atlas = ResourceLoader.Load<Texture2D>(path: "res://" + path),
+        var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                path: "res://" + path)),
                 Region = new Rect2(x: rectangle[0], y: rectangle[1], width: rectangle[2], height: rectangle[3]) };
         _textures.Add(item: texture);
         var image = new TextureRect { Name = "Icon", Texture = texture,
@@ -1114,7 +1116,8 @@ internal sealed class CampLayouts
         _gateway.RequireThread();
         var panel = new PanelContainer { Name = "SaleConfirmation", Position = new Vector2(x: 300, y: 180),
                 Size = new Vector2(x: 680, y: 300), ZIndex = 50,
-                Theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres"),
+                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                        path: "res://assets/ui/InspectionTheme.tres")),
                 MouseFilter = Control.MouseFilterEnum.Stop };
         var content = new VBoxContainer { Name = "Confirmation" };
         _root.AddChild(node: panel);

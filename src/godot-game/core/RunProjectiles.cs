@@ -12,24 +12,36 @@ internal static class RunProjectiles
             RunCombat.Aim aim, decimal damage)
     {
         (decimal x, decimal y) origin = RunCombat.Contact(world: current.World, survivor: shooter);
-        decimal dx = (decimal)aim.X - origin.x;
-        decimal dy = (decimal)aim.Y - origin.y;
-        decimal scale = Math.Max(val1: Math.Abs(value: dx), val2: Math.Abs(value: dy));
-        if (scale == 0)
+        RunCombatDefinitions.Projectile rule = current.Definitions.Combat.Arrow;
+        if (Velocity(origin: origin, aim: aim, rule: rule) is not { } velocity)
         {
             return null;
         }
 
-        dx /= scale;
-        dy /= scale;
-        decimal square = dx * dx + dy * dy;
-        decimal distance = (decimal)Math.Sqrt(d: (double)square);
-        distance = (distance + square / distance) / 2;
-        RunCombatDefinitions.Projectile rule = current.Definitions.Combat.Arrow;
         return new Arrow(id: checked(current.Combat.LastArrowId + 1), sourceId: shooter.Id, hostile: shooter.Hostile,
                 damage: damage, launchedAt: current.ElapsedMilliseconds,
-                expiresAt: current.ElapsedMilliseconds + rule.Lifetime, position: origin,
-                velocity: (dx * rule.Speed / distance, dy * rule.Speed / distance), aim: aim);
+                expiresAt: current.ElapsedMilliseconds + rule.Lifetime, position: origin, velocity: velocity, aim: aim);
+    }
+
+    /// <summary>
+    /// Builds an intrinsic structural shot that spends and creates no item: a friendly arrow of kind Structure named
+    /// by the guard slot, released from the origin toward the aim with the common arrow speed and lifetime, or null
+    /// for a zero-length aim. Only the guards slot of the camp tick calls it.
+    /// </summary>
+    internal static Arrow? LaunchFrom(RunCombat.State combat, RunDefinitions definitions, long now, string sourceId,
+            (decimal x, decimal y) origin, RunCombat.Aim aim, decimal damage)
+    {
+        ArgumentNullException.ThrowIfNull(argument: combat);
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        RunCombatDefinitions.Projectile rule = definitions.Combat.Arrow;
+        if (Velocity(origin: origin, aim: aim, rule: rule) is not { } velocity)
+        {
+            return null;
+        }
+
+        return new Arrow(id: checked(combat.LastArrowId + 1), sourceId: sourceId, hostile: false, damage: damage,
+                launchedAt: now, expiresAt: now + rule.Lifetime, position: origin, velocity: velocity, aim: aim,
+                sourceKind: RunDamage.SourceKind.Structure);
     }
 
     internal static Frame Advance(FoundationSession.RunPublication current, long now,
@@ -47,9 +59,12 @@ internal static class RunProjectiles
 
         var spent = new HashSet<long>();
         ImmutableArray<Impact>.Builder impacts = ImmutableArray.CreateBuilder<Impact>();
+        var wildlife = current.Camp.Resources.Animals.ToDictionary(
+                keySelector: animal => animal.Id, elementSelector: animal => animal.Health,
+                comparer: StringComparer.Ordinal);
         foreach (Contact contact in Contacts(current: current, now: now, control: control))
         {
-            if (spent.Contains(item: contact.Arrow.Id) || !CanApply(frame: frame, contact: contact))
+            if (spent.Contains(item: contact.Arrow.Id) || !CanApply(frame: frame, contact: contact, wildlife: wildlife))
             {
                 continue;
             }
@@ -60,7 +75,9 @@ internal static class RunProjectiles
                 cursor = contact.At;
             }
 
-            if (Apply(frame: frame, contact: contact, rules: current.Definitions.Combat) is { } impact)
+            Impact? applied = Apply(frame: frame, contact: contact, rules: current.Definitions.Combat,
+                    wildlife: wildlife);
+            if (applied is { } impact)
             {
                 _ = spent.Add(item: contact.Arrow.Id);
                 impacts.Add(item: impact);
@@ -81,7 +98,35 @@ internal static class RunProjectiles
         return frame;
     }
 
-    private static bool CanApply(Frame frame, Contact contact)
+    /// <summary>
+    /// Gets whether an arrow can contact living wildlife; only non-hostile arrows released by a survivor can, so
+    /// tower and attachment arrows pass animals.
+    /// </summary>
+    internal static bool HitsWildlife(Arrow arrow)
+    {
+        return !arrow.Hostile && arrow.SourceKind == RunDamage.SourceKind.Survivor;
+    }
+
+    private static (decimal x, decimal y)? Velocity((decimal x, decimal y) origin, RunCombat.Aim aim,
+            RunCombatDefinitions.Projectile rule)
+    {
+        decimal dx = (decimal)aim.X - origin.x;
+        decimal dy = (decimal)aim.Y - origin.y;
+        decimal scale = Math.Max(val1: Math.Abs(value: dx), val2: Math.Abs(value: dy));
+        if (scale == 0)
+        {
+            return null;
+        }
+
+        dx /= scale;
+        dy /= scale;
+        decimal square = dx * dx + dy * dy;
+        decimal distance = (decimal)Math.Sqrt(d: (double)square);
+        distance = (distance + square / distance) / 2;
+        return (dx * rule.Speed / distance, dy * rule.Speed / distance);
+    }
+
+    private static bool CanApply(Frame frame, Contact contact, Dictionary<string, decimal> wildlife)
     {
         return contact.Kind switch
         {
@@ -89,6 +134,7 @@ internal static class RunProjectiles
                     && StringComparer.Ordinal.Equals(x: defense.Id, y: contact.TargetId)),
             Kind.Survivor => frame.Population.Survivors.Any(predicate: survivor => survivor.Health > 0
                     && StringComparer.Ordinal.Equals(x: survivor.Id, y: contact.TargetId)),
+            Kind.Wildlife => wildlife.TryGetValue(key: contact.TargetId, value: out decimal health) && health > 0,
             _ => true,
         };
     }
@@ -115,7 +161,8 @@ internal static class RunProjectiles
         var motion = new Dictionary<string, RunLocomotion.Motion[]>(comparer: StringComparer.Ordinal);
         decimal until = Math.Min(val1: now, val2: state.Arrows.Max(selector: active => active.ExpiresAt));
         return state.Arrows.SelectMany(selector: arrow => Trace(arrow: arrow, world: current.World,
-                population: current.Population, previous: current.ElapsedMilliseconds, now: now,
+                population: current.Population, animals: current.Camp.Resources.Animals,
+                previous: current.ElapsedMilliseconds, now: now,
                 survivor: target =>
                 {
                     if (!motion.TryGetValue(key: target.Id, value: out RunLocomotion.Motion[]? slices))
@@ -123,7 +170,7 @@ internal static class RunProjectiles
                         (FoundationHeldIntent? intent, long generation) = control(arg: target);
                         slices = [.. RunLocomotion.Trace(survivor: target, definitions: current.Definitions,
                                 inventory: current.Inventory, intent: intent, generation: generation,
-                                previous: current.ElapsedMilliseconds, until: until)];
+                                previous: current.ElapsedMilliseconds, until: until, world: current.World)];
                         motion.Add(key: target.Id, value: slices);
                     }
 
@@ -137,7 +184,8 @@ internal static class RunProjectiles
     }
 
     private static IEnumerable<Contact> Trace(Arrow arrow, RunWorld world, RunPopulation population,
-            long previous, long now, Func<RunPopulation.Survivor, decimal?> survivor)
+            ImmutableArray<RunCampResources.Animal> animals, long previous, long now,
+            Func<RunPopulation.Survivor, decimal?> survivor)
     {
         decimal from = Math.Max(val1: previous, val2: arrow.LaunchedAt);
         decimal to = Math.Min(val1: now, val2: arrow.ExpiresAt);
@@ -160,7 +208,7 @@ internal static class RunProjectiles
         {
             foreach (RunWorld.Defense defense in world.Defenses)
             {
-                if (defense is { Completed: true, Living: true } && span.Against(
+                if (defense.Living && span.Against(
                         bounds: (defense.Contact.X - 250, defense.Contact.Y, defense.Contact.X + 250,
                                 defense.Contact.Y + 2500), id: defense.Id, kind: Kind.Defense) is { } contact)
                 {
@@ -177,13 +225,36 @@ internal static class RunProjectiles
                 yield return new Contact(arrow: arrow, targetId: target.Id, kind: Kind.Survivor, at: at);
             }
         }
+
+        if (!HitsWildlife(arrow: arrow))
+        {
+            yield break;
+        }
+
+        foreach (RunCampResources.Animal animal in animals)
+        {
+            if (span.Against(bounds: RunCampResources.Box(world: world, animal: animal), id: animal.Id,
+                    kind: Kind.Wildlife) is { } contact)
+            {
+                yield return contact;
+            }
+        }
     }
 
-    private static Impact? Apply(Frame frame, Contact contact, RunCombatDefinitions rules)
+    private static Impact? Apply(Frame frame, Contact contact, RunCombatDefinitions rules,
+            Dictionary<string, decimal> wildlife)
     {
         if (contact.Kind == Kind.Terrain)
         {
             return new Impact(contact: contact, damage: 0);
+        }
+
+        if (contact.Kind == Kind.Wildlife)
+        {
+            decimal remaining = wildlife[contact.TargetId];
+            decimal damage = Math.Min(val1: remaining, val2: contact.Arrow.Damage);
+            wildlife[contact.TargetId] = remaining - damage;
+            return new Impact(contact: contact, damage: damage);
         }
 
         if (contact.Kind == Kind.Defense)
@@ -210,7 +281,8 @@ internal static class RunProjectiles
 
         (RunInventory inventory, RunPopulation.Survivor survivor, RunDamage.Hit? receipt) = RunDamage.Apply(
                 inventory: frame.Inventory, definitions: rules, survivor: target, sourceId: contact.Arrow.SourceId,
-                sourceHostile: contact.Arrow.Hostile, raw: contact.Arrow.Damage, at: contact.At);
+                sourceHostile: contact.Arrow.Hostile, raw: contact.Arrow.Damage, at: contact.At,
+                sourceKind: contact.Arrow.SourceKind);
         if (receipt is null)
         {
             return null;
@@ -221,15 +293,17 @@ internal static class RunProjectiles
         return new Impact(contact: contact, damage: receipt.Damage, hit: receipt);
     }
 
-    internal enum Kind { Terrain, Defense, Survivor }
+    internal enum Kind { Terrain, Defense, Survivor, Wildlife }
 
     internal sealed record Arrow
     {
         internal Arrow(long id, string sourceId, bool hostile, decimal damage, decimal launchedAt,
-                decimal expiresAt, (decimal x, decimal y) position, (decimal x, decimal y) velocity, RunCombat.Aim aim)
+                decimal expiresAt, (decimal x, decimal y) position, (decimal x, decimal y) velocity, RunCombat.Aim aim,
+                RunDamage.SourceKind sourceKind = RunDamage.SourceKind.Survivor)
         {
             Id = id;
             SourceId = sourceId;
+            SourceKind = sourceKind;
             Hostile = hostile;
             Damage = damage;
             LaunchedAt = launchedAt;
@@ -240,7 +314,13 @@ internal static class RunProjectiles
         }
 
         internal long Id { get; }
+
+        /// <summary>Gets a survivor ID, or a guard slot ID when <see cref="SourceKind"/> is Structure.</summary>
         internal string SourceId { get; }
+
+        /// <summary>Gets whether a survivor or an intrinsic structural guard slot released the arrow.</summary>
+        internal RunDamage.SourceKind SourceKind { get; }
+
         internal bool Hostile { get; }
         internal decimal Damage { get; }
         internal decimal LaunchedAt { get; }
@@ -279,12 +359,16 @@ internal static class RunProjectiles
     {
         internal Impact(Contact contact, decimal damage, RunDamage.Hit? hit = null)
                 : this(arrowId: contact.Arrow.Id, targetId: contact.TargetId, kind: contact.Kind, at: contact.At,
-                        damage: damage, hit: hit)
+                        damage: damage, hit: hit, sourceId: contact.Arrow.SourceId,
+                        sourceKind: contact.Arrow.SourceKind)
         {
         }
 
-        internal Impact(long arrowId, string targetId, Kind kind, decimal at, decimal damage, RunDamage.Hit? hit)
+        internal Impact(long arrowId, string targetId, Kind kind, decimal at, decimal damage, RunDamage.Hit? hit,
+                string sourceId, RunDamage.SourceKind sourceKind)
         {
+            SourceId = sourceId;
+            SourceKind = sourceKind;
             ArrowId = arrowId;
             TargetId = targetId;
             Kind = kind;
@@ -294,6 +378,16 @@ internal static class RunProjectiles
         }
 
         internal long ArrowId { get; }
+
+        /// <summary>
+        /// Gets the source of the spent arrow (a survivor ID or a guard slot ID); the arrow leaves combat before the
+        /// camp tick, so the impact itself names its source.
+        /// </summary>
+        internal string SourceId { get; }
+
+        /// <summary>Gets whether <see cref="SourceId"/> names a survivor or a structural guard slot.</summary>
+        internal RunDamage.SourceKind SourceKind { get; }
+
         internal string TargetId { get; }
         internal Kind Kind { get; }
         internal decimal At { get; }

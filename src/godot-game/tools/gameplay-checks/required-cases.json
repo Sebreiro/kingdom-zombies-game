@@ -33,6 +33,7 @@
     },
     {
       "id": "core.permissions",
+      "childTimeoutMs": 75000,
       "group": "core",
       "implementation": "csharp",
       "test": "*FoundationPermissionTests.EventAccess_ProductionCalls_RequireAuthenticPrecedingGuard",
@@ -40,10 +41,10 @@
         "catalog": "src/godot-game/tools/gameplay-checks/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "EXACT_PRODUCTION_EVENT_GUARD",
-        "repositorySha256": "7838cf65359816040ada209fb1dd33e4c84ac5a0de57ac820b4875b086b2a8b8",
-        "childMs": 45000,
+        "repositorySha256": "a4fde74033cc1df4bf2284313d7b4a44fb39df8877a90ef95d561cac7256d27e",
+        "childMs": 75000,
         "setupMs": 60000,
-        "overallMs": 3636000,
+        "overallMs": 5796000,
         "stages": [
           {
             "id": "foundation-native-event",

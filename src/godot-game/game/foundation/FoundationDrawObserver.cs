@@ -181,7 +181,7 @@ internal sealed class FoundationDrawObserver
 
         var remaining = new Stack<Node>();
         foreach (string layer in new[] { "RunHud", "InventoryWorkspace", "SpectatorCard", "DamageTint",
-                "ControlTransferred" })
+                "ControlTransferred", "CampWindow", "SitePanel", "CampCues" })
         {
             if (_root.GetNodeOrNull<Control>(path: layer) is { } present)
             {
@@ -205,6 +205,11 @@ internal sealed class FoundationDrawObserver
         }
     }
 
+    /// <summary>
+    /// Records one control. Beside its rect, <c>drawn</c> is the part that can draw on screen (D-32): a Label with an
+    /// empty style box draws only its visible text lines at its vertical alignment, and every ancestor with
+    /// ClipContents (a ScrollContainer among them) cuts the result to its own rect. It is null when nothing remains.
+    /// </summary>
     private void ObserveControl(string path)
     {
         _gateway.RequireThread();
@@ -224,6 +229,31 @@ internal sealed class FoundationDrawObserver
             Button => measured > room + 0.5f,
             _ => false,
         })) || Obstructed(control: control, rect: rect, enclosure: enclosure);
+        (float Top, float Height) band = (rect.Position.Y, rect.Size.Y);
+        if (control is Label words && words.GetThemeStylebox(name: "normal") is StyleBoxEmpty style)
+        {
+            band = FoundationPresentation.TextBand(top: rect.Position.Y, height: rect.Size.Y,
+                    alignment: words.VerticalAlignment switch
+                    {
+                        VerticalAlignment.Center => FoundationPresentation.TextAlignment.Center,
+                        VerticalAlignment.Bottom => FoundationPresentation.TextAlignment.Bottom,
+                        VerticalAlignment.Fill => FoundationPresentation.TextAlignment.Fill,
+                        _ => FoundationPresentation.TextAlignment.Top,
+                    }, lines: words.GetVisibleLineCount(), lineHeight: words.GetLineHeight(),
+                    lineSpacing: words.GetThemeConstant(name: "line_spacing"),
+                    marginTop: style.GetMargin(margin: Side.Top), marginBottom: style.GetMargin(margin: Side.Bottom));
+        }
+
+        var clips = new List<(float Left, float Top, float Right, float Bottom)>();
+        for (Node? node = control.GetParent(); node is Control parent; node = parent.GetParent())
+        {
+            Rect2 clip = parent.GetGlobalRect();
+            if (parent.ClipContents) { clips.Add(item: (clip.Position.X, clip.Position.Y, clip.End.X, clip.End.Y)); }
+        }
+
+        (float Left, float Top, float Right, float Bottom)? drawn = FoundationPresentation.Clipped(
+                extent: (rect.Position.X, band.Top, rect.End.X, band.Top + band.Height), clips: clips);
+
         _controls.Add(item: new { path, x = rect.GetCenter().X, y = rect.GetCenter().Y,
             session = control.GetMeta(name: "session", @default: "").AsString(),
             width = rect.Size.X, height = rect.Size.Y, visible = control.IsVisibleInTree(),
@@ -231,9 +261,12 @@ internal sealed class FoundationDrawObserver
             popupVisible = control is OptionButton popup ? popup.GetPopup().Visible : false,
             popupFocusedIndex = control is OptionButton highlight ? highlight.GetPopup().GetFocusedItem() : -1,
             focused = control.HasFocus(), disabled = control is BaseButton { Disabled: true },
+            tooltip = control.TooltipText,
             interactive = Interactive(node: control), text, clipped, bounds = enclosure is { } region
                     ? new { left = region.Position.X, top = region.Position.Y, right = region.End.X,
-                        bottom = region.End.Y } : null });
+                        bottom = region.End.Y } : null,
+            drawn = drawn is { } extent ? new { left = extent.Left, top = extent.Top, right = extent.Right,
+                bottom = extent.Bottom } : null });
     }
 
     /// <summary>

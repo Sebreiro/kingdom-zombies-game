@@ -65,6 +65,7 @@ public sealed partial class InspectionRoot : Node2D
     public override void _Ready()
     {
         _gateway.RequireThread();
+        HubResources.Open();
         SetMeta(name: "inspection_runtime", value: GetType().FullName + "|"
                 + GetType().Assembly.ManifestModule.ModuleVersionId.ToString(format: "D") + "|"
                 + typeof(ContentPack).Assembly.ManifestModule.ModuleVersionId.ToString(format: "D") + "|"
@@ -148,6 +149,7 @@ public sealed partial class InspectionRoot : Node2D
         GetNode<Button>(path: "Shell/Toolbar/Cancel").Pressed -= Cancel;
         GetNode<Button>(path: "Shell/Workspace/Preview/Actions/Details").Pressed -= Details;
         GetNode<Button>(path: "Shell/Workspace/Preview/Actions/Copy").Pressed -= Copy;
+        HubResources.Close();
     }
 
     /// <summary>Dismisses the innermost owner while native GUI retains activation and text keys.</summary>

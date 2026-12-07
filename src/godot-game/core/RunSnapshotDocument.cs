@@ -19,8 +19,10 @@ internal sealed class RunSnapshotDocument
     public required AttackReceiptData[] AttackReceipts { get; init; }
     public required RespawnReceiptData[] RespawnReceipts { get; init; }
     public required ItemReceiptData[] ItemReceipts { get; init; }
+    public required RunCamp.Data Camp { get; init; }
+    public required CampReceiptData[] CampReceipts { get; init; }
 
-    internal enum LocationKind { Equipment, CorpseEquipment, Ground, Stash, Container }
+    internal enum LocationKind { Equipment, CorpseEquipment, Ground, Stash, Container, AnimalBody }
 
     internal sealed class ParticipantData
     {
@@ -81,6 +83,7 @@ internal sealed class RunSnapshotDocument
         public required bool Living { get; init; }
         public required bool IsWall { get; init; }
         public required decimal Health { get; init; }
+        public required decimal? Maximum { get; init; }
     }
 
     internal sealed class BlockerData
@@ -219,6 +222,7 @@ internal sealed class RunSnapshotDocument
     internal sealed class HitData
     {
         public required string SourceId { get; init; }
+        public required RunDamage.SourceKind SourceKind { get; init; }
         public required string TargetId { get; init; }
         public required decimal Raw { get; init; }
         public required decimal Damage { get; init; }
@@ -231,6 +235,7 @@ internal sealed class RunSnapshotDocument
     {
         public required long Id { get; init; }
         public required string SourceId { get; init; }
+        public required RunDamage.SourceKind SourceKind { get; init; }
         public required bool Hostile { get; init; }
         public required decimal Damage { get; init; }
         public required decimal LaunchedAt { get; init; }
@@ -249,6 +254,8 @@ internal sealed class RunSnapshotDocument
     internal sealed class ImpactData
     {
         public required long ArrowId { get; init; }
+        public required string SourceId { get; init; }
+        public required RunDamage.SourceKind SourceKind { get; init; }
         public required string TargetId { get; init; }
         public required RunProjectiles.Kind Kind { get; init; }
         public required decimal At { get; init; }
@@ -337,6 +344,15 @@ internal sealed class RunSnapshotDocument
         public required SelectionData? Selection { get; init; }
         public required bool SelectionLost { get; init; }
         public required PageEffectData? StashEffect { get; init; }
+    }
+
+    internal sealed class CampReceiptData
+    {
+        public required string BindingId { get; init; }
+        public required long Generation { get; init; }
+        public required long Sequence { get; init; }
+        public required string Kind { get; init; }
+        public required RunCamp.Status Status { get; init; }
     }
 
     internal sealed class SelectionData
