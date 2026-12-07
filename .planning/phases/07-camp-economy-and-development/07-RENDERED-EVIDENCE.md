@@ -2178,3 +2178,56 @@ Creator's reply, verbatim, relayed by the orchestrator on 2026-12-06:
 The orchestrator recorded the reply as `accept` for J1 to J5 and every item, with no repairs and no deferrals. No item was auto-approved or inferred from an exit code.
 
 **Not done in this session.** Task 4 Steps 2 to 7 (How to reproduce, local `--pr`, the hosted checks, the PR description and ready transition, the readiness record and task-end cleanup) were not run. By orchestrator direction the draft PR #18 stays in draft, Run 13's report and images stay for the phase verifier, and phase verification follows.
+
+## How to reproduce
+
+Run every command from the checkout root (`D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development` for this phase, or any checkout of the branch), with the pinned Node on `PATH`.
+
+**Required setup.**
+
+- Windows (the development OS), no VM. Linux is covered by the hosted job only.
+- Every game window at 1280×720. The LAN groups place two window slots side by side, so the visible work area must be at least 2700×1780 (Run 13 used one 3840×2160 monitor).
+- Minimize every other window before a rendered group and keep the desktop free during the run; a window that covers a game slot blocks the case (Run 1's `gameplay-checks.rendered.tracer`). MSI Afterburner and RTSS may keep running (D-39).
+- Free space before every heavy step (strict build, Tier 2 groups, the phase-end run, each focused run and `--pr`): at least 20 GiB on the checkout drive and 10 GiB on the user profile drive. `node src/godot-game/tools/workspace-cleanup.cjs` (dry run) prints both after its header. The full phase-end run peaks at about 29 GiB.
+
+**Isolation.** Before any direct `dotnet` command, load the isolation variables into the shell:
+
+- `eval "$(node src/godot-game/tools/workspace-paths.cjs --print-env sh)"` (Git Bash or another POSIX shell);
+- `node src/godot-game/tools/workspace-paths.cjs --print-env powershell | Out-String | Invoke-Expression` (PowerShell).
+
+The runners set the same variables for their own children.
+
+**Window-free checks.**
+
+- `node src/godot-game/tools/game-tests/check.cjs --list`: exit 0; prints the catalog (351 cases; owner 7 has 32 required and 12 planned rows).
+- `node src/godot-game/tools/game-tests/check.cjs --case basic.strict-build`: the strict solution build with analyzers.
+- `node src/godot-game/tools/game-tests/check.cjs --tier 1`: every required Tier 1 case: `basic.strict-build`, `basic.repository`, `basic.pure` (820 xUnit tests at Run 13) and the Tier 1 verification, gameplay-checks and lan-checks groups.
+- `node src/godot-game/tools/game-tests/edge-check.cjs 7`: exit 0, prints `"expected": 168` and no `EDGE_` message.
+- The three binding checks, each printing `PASS`:
+  - `node src/godot-game/tools/verification/current-replay.cjs --check` (`57 historical, 30 changed, 41 added`);
+  - `node src/godot-game/tools/verification/asset-bindings.cjs --check` (`modules=423 valid=180`);
+  - `node src/godot-game/tools/verification/ac08-bindings.cjs --check` (`rows=714 checked=396 sourceStages=25 callers=6`).
+- `node src/godot-game/tools/game-tests/check.cjs --pr`: the four basic cases of a pull request (`basic.strict-build`, `basic.repository`, `basic.pure`, `basic.headless`); must exit 0 ("Pull request readiness" below).
+
+**Review record.** Rendered groups run only with a completed code review of the exact tested revision. The record is `.local/temp/phase07-review.json`, ignored by Git and never committed. Its fields:
+
+- `revision`: the full SHA of `HEAD` at launch; the tree must be clean;
+- `reviewer`: who reviewed (here, fresh gsd-code-reviewer subagents spawned by the orchestrator; see 07-REVIEW.md);
+- `status`: `clean`;
+- `reviewedSource`: the last reviewed source revision; only `.planning/` records and tool-written binding outputs may differ between it and `revision`;
+- `reviewedRange`: `<base>..<reviewedSource>` (here from `origin/dev` at c012a6c).
+
+`check.cjs` refuses a rendered selection unless `status` is `clean`, `revision` equals the tested revision and `reviewer` is set.
+
+**Phase-end run.**
+
+- `node src/godot-game/tools/game-tests/check.cjs --phase-end --phase 7 --review .local/temp/phase07-review.json`. It compares the source with `origin/dev`, selects every active Critical case, every new or changed case and their affected regressions (196 cases at Run 13), and writes `.local/runs/game-tests/<invocation>/summary.json`. Exit 1 is expected while a declared row is selected; acceptance is the Task 2 gate, not the exit code.
+- After a repair: `node src/godot-game/tools/game-tests/check.cjs --failed .local/runs/game-tests/<invocation>/summary.json --review .local/temp/phase07-review.json` reruns the failed and blocked cases of that report, and `node src/godot-game/tools/game-tests/check.cjs --case <ids> --review .local/temp/phase07-review.json` runs newly affected cases. Then rerun the whole phase-end selection on the repaired revision.
+
+**Run groups, in Run 13's order.** `basic`; `phase06.solo`; `phase06.lan`; `phase06.headless`; `phase06.packaged`; `phase07.headless`; `phase07.headless.lan`; `phase07.solo`; `phase07.lan`; `gameplay-checks.headless`; `gameplay-checks.rendered`; `lan-checks.headless`; `lan-checks.rendered`; `asset-pipeline.headless`; `phase06.inspection` (all 18 rows in one hub launch); `phase07.inspection`; `asset-pipeline.rendered`; then the `verification` groups `rules`, `graph`, `engine`, `runner`, `pins`, `register`, `docs` and `state`. The runner orders and launches them itself; Run 13 took 19 955 s (about 5.5 hours).
+
+**Expected results.** 196 selected, 187 passed, 9 failed, 0 blocked; 155 omitted without credit. Only the nine declared rows fail, each with its declared signature ("Known pre-existing failures"): `asset-pipeline.runner.prelaunch-source` (`unrelated-passing-case`), `asset-pipeline.audio.feasibility` and `asset-pipeline.media.conversion` (`CAPTURED_ROOT_REQUIRED`), `asset-pipeline.media.scale`, `asset-pipeline.bodies.b-wide`, `asset-pipeline.bodies.complete-fit` and `asset-pipeline.buildings.defense-state` (`CHILD_FAILED`), `asset-pipeline.export.profile` (`RESOURCE_MISSING`) and `asset-pipeline.export.layout` (`EXPORT_SOURCE_CASE`). Any other failure or blocked row is a regression.
+
+**Manual judgment step.** The rendered rows store captures under the run report. Open them at native 1280×720 and judge J1 to J5 ("Pending judgments" under "Final selected-set result"): P1–P4 on the hub smoke, the six UIH UI-FORMS-CONTROLS checkpoints, the `phase07.solo` and `phase07.lan` captures and the changed Phase 6 captures. Only the creator records a verdict; an exit code is not a judgment, and no listening verdict is part of this phase.
+
+**Hosted checks.** The workflow `.github/workflows/basic-checks.yml` ("Basic game checks") runs `node src/godot-game/tools/game-tests/check.cjs --pr` on every pull request to `dev`, in two jobs: `Basic game checks (windows-2025)` and `Basic game checks (ubuntu-24.04)`. Inspect with `gh run list --workflow basic-checks.yml --branch feature/07-camp-economy-and-development --json databaseId,headSha,status,conclusion` and `gh run view <id> --json jobs`. Full hosted rendered, LAN and coverage runs are Phase 11 (TEST-12).
