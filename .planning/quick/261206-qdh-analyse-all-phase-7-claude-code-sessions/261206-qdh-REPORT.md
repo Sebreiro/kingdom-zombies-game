@@ -289,7 +289,7 @@ Fixes ranked by hours saved:
 - The largest cost is reached only in part. The Repair loops stage took 90.8 h (section 3), and the fixes reach 18.3 h of it: Runs 10 and 13 (P-02), the follow-up runs for notes inside the stage (P-04) and five stops (P-01). The upper reading of P-01 adds 11.5 h.
 - The other 72.6 h of the stage have no measured fix. They are the repairs of the test scripts with their review rounds, the other test runs, and the stops that no fix reaches.
 - What the measurement shows: none of the 23 failing cases of Run 1 that the model caused had run before Run 1. 14 of them need a game window, which step 1 of `docs/workflow/local-testing.md` forbids before the phase end; the Phase 7 plans repeat that rule. The other 9 belong to check suites of earlier phases and to the rule suite, which run at the phase end and which no plan started.
-- Before Run 1 the Phase 7 drivers had passed only their own self-tests without a game, in 63 runs. P-05 lets these first runs happen in a short run of their own; it shortens the wait for the first failures and does not remove the repairs.
+- Before Run 1 the Phase 7 drivers had run only in their own self-tests, without a game. P-05 lets these first runs happen in a short run of their own; it shortens the wait for the first failures and does not remove the repairs.
 
 ### 6.3 Redundant steps
 
@@ -388,15 +388,16 @@ A plan must not set a stricter rule for notes than this one.
 - Source: project rule. Steps 1 and 3 to 5 of the phase workflow in this file: no real game window opens before the whole phase is implemented, and the first run with a game window is the entire selected set.
 - Saves in Phase 7: 5.2 h (rows: "First full run, with test cases that had never run before"; overlaps P-02 by 5.2 h)
 - How it is calculated: this is an upper bound and was not tried. With this rule the faults of the 14 game-window cases show in a short run, their repairs come first, and one full run then does the work of Run 1 and Run 8. The bound assumes that the failures which only a full run shows need no extra full run.
-- Overlap: with P-02 also in force, the two fixes together save no more than P-02 alone. The first full run still finds the four game-code failures of Run 1, their repair changes game code, and P-02 then requires the final pass.
+- Overlap: with P-02 also in force, the two fixes together save no more than P-02 alone. A first full run that still finds a game-code failure is followed by a repair of game code, and step 7 then requires the final pass, also under P-02. With the short suites named under `Not reached` run first, the first full run would find at most one of the four game-code failures of Run 1 (F28, which the test record gives the same cause as F23).
 - Gives up: the new game-window cases run twice, once alone and once in the full set. In Run 1 the five run groups of the 14 failing cases took about 14 minutes together, by the model's own test record.
-- Not reached: the 9 failing cases without a game window. By the same record their suites took almost four hours of Run 1, so a run of their own before the full run would save nothing.
+- Not reached: the 9 failing cases without a game window. By the same record, six of them, with three of the four game-code failures, sit in three suites that took about 12 minutes together in Run 1 (`gameplay-checks.headless`, `lan-checks.headless`, `verification.state`); step 1 allows such checks during implementation, and no plan started them. The other three (F28, F29, F30) sit in suites that took 3.6 h.
 
 ```
 Add to the phase workflow in docs/workflow/local-testing.md, after step 3:
 Before the first run of the entire selected set, run only the selected cases that are new or changed in this phase and need a game window, in their run groups, with the review file.
 Fix their failures and rerun them as step 6 says, until they pass or each remaining failure has a recorded cause.
 Then run the entire selected set.
+During implementation, also run the selected check suites of earlier phases that open no game window and take minutes (in Phase 7: gameplay-checks.headless, lan-checks.headless, verification.state). Step 1 already allows them.
 Open no game window before the phase is implemented and reviewed: steps 1 and 2 stay as they are.
 ```
 
