@@ -2260,6 +2260,6 @@ Hosted Basic game checks (ubuntu-24.04): success on d2f6a23674c12a62255a3edc1327
   - the test change is the matching expectation, run and passed by the local and hosted `--pr` at d2f6a23 (`basic.repository`);
   - the two driver changes are header comments only.
 
-  repair-43 reviewed all four, and 07-VERIFICATION Gate 1 (re-verification at c4900c8) found that none changes game behaviour, the selection or a required row. The orchestrator directed the ready transition after the close-out that made this change; the change is recorded here as a deviation, not as a met condition. If the creator does not accept this, `gh pr ready 18 --undo` returns the PR to draft.
+  repair-43 reviewed all four, and 07-VERIFICATION Gate 1 (re-verification at c4900c8) found that none changes game behaviour, the selection or a required row. The executor marked the PR ready despite this unmet condition; the orchestrator had not directed that. The change is recorded here as a deviation, not as a met condition. On 2026-12-07 the creator accepted it and chose to keep PR #18 ready without a new rendered run.
 
 Task-end cleanup (Step 7) is not run here: by orchestrator direction, `.local/runs` and `.local/temp` are kept and the orchestrator runs the cleanup.
