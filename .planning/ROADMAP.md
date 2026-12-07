@@ -779,3 +779,23 @@ Scope: close the specification gap recorded in 07-CONTEXT D-36. An idle speciali
 
 Plans:
 - [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.6: Run the new game-window test cases alone before the first full run (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: proposal P-05 of the Phase 7 session analysis (quick task 261206-qdh, `.planning/quick/261206-qdh-analyse-all-phase-7-claude-code-sessions/261206-qdh-REPORT.md`, section 7, pull request 22). Change the phase workflow of `docs/workflow/local-testing.md`. (1) After step 3, before the first run of the entire selected set, run only the selected cases that are new or changed in the phase and need a game window, in their run groups, with the review file; fix and rerun them as step 6 says until they pass or each remaining failure has a recorded cause; then run the entire selected set. No game window opens before the phase is implemented and reviewed: steps 1 and 2 stay. (2) In step 1, during implementation, also run the selected checks of earlier phases that need no game window and take well under an hour together (in Phase 7: the gameplay-checks and lan-checks cases without a game window, and the group `verification.state`). Evidence: none of the 23 model-caused failing cases of Phase 7 Run 1 had run before Run 1; 14 of them need a game window, and their five run groups took about 14 minutes in Run 1. Upper bound, not tried: 5.2 h saved in Phase 7, overlapping proposal P-02 (no repeat of the final full run after a repair that changes no game code), so with P-02 in force it adds no saving of its own and mainly brings the first failures earlier. Gives up: the new game-window cases run twice. Keep step numbers and cross-references of `local-testing.md` consistent. Captured by the creator on 2026-12-07.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.7: Make the Claude hook commands run, and fail loudly when they cannot (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: in the Phase 7 session the Node-based hook commands of `.claude/settings.local.json` failed with exit 127 at nearly every tool call (73,297 failures, about 1.7 h of machine time), because the hook shell found no Node. So the guards in those hooks did not run during Phase 7, and nothing told the creator. Found by the Phase 7 session analysis (quick task 261206-qdh, report section 6.3, pull request 22). (1) Check whether pull request 20 (quick 261203-j2s, hook commands run on the repository's shared Node through `src/godot-game/tools/node-setup/hook.sh`) fixes this once it is merged; it was not checked against this finding. (2) Prove on this machine that every hook command runs and exits 0 in a normal session, for example by counting hook failures in a fresh session log. (3) Make a hook that cannot start visible to the creator once per session, not silent at every call. (4) Keep `.claude/settings.local.json` free of machine paths in anything committed. Captured by the creator on 2026-12-07.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
