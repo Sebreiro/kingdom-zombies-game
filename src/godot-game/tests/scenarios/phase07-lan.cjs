@@ -2,7 +2,7 @@
 
 // Phase 7 rendered LAN scenarios (07-28): a host and one guest on the development PC, two owned 1280x720 windows on
 // one loopback port (06-CONTEXT D-49). Each case has a planned `.four-player` variant run with a host and three
-// guests, owned by Phase 10 (07-CONTEXT D-27: four-player testing is Phase 10) and never selected in Phase 7. Only
+// guests, owned by Phase 11 (07-CONTEXT D-27, D-45: four-player testing is Phase 11), never selected in Phase 7. Only
 // the focused peer moves (FoundationInput.WorldAllowed). Contested clicks are made in a fixed order (`contested`): both
 // peers read their control enabled from a focused resting draw, the winner clicks and must send, and the loser clicks
 // its stale point only once its own draws show the winner's commit (repair-12 review repair12R-WR-01). Cross-peer

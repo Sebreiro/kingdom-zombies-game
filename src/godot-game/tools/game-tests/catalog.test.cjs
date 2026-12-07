@@ -510,7 +510,7 @@ test('Phase07Catalog_Requirements_CoverAllTwentyTwo', () => {
 test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {
   const catalog = loadCatalog(root);
   for (const row of phase07(catalog)) delete row.phaseEnd;
-  // Every required phase07 row; the planned four-player variants (07-28; Phase 10 under D-27) are never selected.
+  // Every required phase07 row; the planned four-player variants (07-28; Phase 11, D-27 and D-45) are never selected.
   const stored = ids(phase07(catalog).filter(row => row.status === 'required'));
   const planned = ids(phase07(catalog).filter(row => row.status === 'planned'));
   assert(planned.every(id => id.endsWith('.four-player')), planned.join());
@@ -653,10 +653,11 @@ test('Phase07Catalog_RenderedLan_HostAndOneGuestOnly', () => {
   assert.deepEqual(ids(variants), ids(required).map(id => id + '.four-player'));
   for (const row of variants) {
     assert.deepEqual([row.owner, row.status, row.runGroup, row.variantOf, row.tier],
-      [10, 'planned', 'phase07.lan.four-player', row.id.replace(/\.four-player$/, ''), 3], row.id);
+      [11, 'planned', 'phase07.lan.four-player', row.id.replace(/\.four-player$/, ''), 3], row.id);
     assert.deepEqual(row.roles, ['host', 'guest-1', 'guest-2', 'guest-3'], row.id);
     assert.equal(row.phaseEnd, undefined, row.id);
-    assert(/D-27/.test(row.rationale) && /Phase 10/.test(row.rationale) && /D-49/.test(row.rationale), row.id);
+    assert(/D-27/.test(row.rationale) && /D-45/.test(row.rationale) && /Phase 11/.test(row.rationale)
+      && /D-49/.test(row.rationale), row.id);
     assert.throws(() => select(catalog, {mode: 'case', value: row.id}), /SELECTION_PLANNED/);
     assert(!select(catalog, {mode: 'full'}).selected.some(item => item.id === row.id), row.id);
   }

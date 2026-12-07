@@ -3,7 +3,7 @@
 // Phase 7 two-peer headless scenarios (07-27; D-27 since 07-29): one host and one guest with distinct profiles on one
 // owned loopback port, the process set reused between cases. Races, a paid repair under damage and spectator denial
 // run through production authority. After each race or purchase, both peers' public camp collections are compared at
-// one host elapsed time (the E164 two-participant form). Four-player forms are Phase 10's (D-27, no Phase 7 credit).
+// one host elapsed time (the E164 two-participant form). Four-player forms are Phase 11's (D-27, D-45; no Phase 7 credit).
 // Two local processes supply network proof only: no physical mixed-OS LAN, save or late-join claim (AC-47).
 
 const assert = require('node:assert/strict');
