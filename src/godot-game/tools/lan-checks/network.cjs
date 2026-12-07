@@ -139,18 +139,43 @@ async function activate(peer,context,deadline,control){
   await input(peer,context,deadline,{action:'focus',control});await key(peer,context,deadline,4194309,true);await key(peer,context,deadline,4194309,false);
 }
 function actor(row,player){return row?.snapshot?.Participants.find(p=>p.Actor.PlayerId===player)?.Actor;}
-function coherent(peers,context){
+// The newest guest frame whose snapshot the host drew at the same revision, both ready with two native actors, once the
+// guest has walked more than 300 subunits east of `from`, its position when the hold began (Phase 7 spawns can start
+// east of the Phase 6 -8000 lane, so an absolute line would pass before the hold).
+function coherent(peers,context,from=-8000){
   const host=frames(peers[0]),guest=frames(peers[1]);
   const byRevision=new Map(host.filter(row=>row.snapshot).map(row=>[row.snapshot.Revision,row]));
   for(const current of guest.slice().reverse()){
     const match=byRevision.get(current.snapshot?.Revision);
     if(!match||!current.ready||!match.ready||current.nativeActors!==2||match.nativeActors!==2)continue;
     if(JSON.stringify(current.snapshot)!==JSON.stringify(match.snapshot))continue;
-    if(!actor(current,peers[1].profile)||actor(current,peers[1].profile).PositionSubunits<=-7700)continue;
+    if(!actor(current,peers[1].profile)||actor(current,peers[1].profile).PositionSubunits<=from+300)continue;
     for(const row of [current,match])requireTrue(row.nonce===context.nonce&&row.provenance==='read-only-state-observation','FRAME_IDENTITY');
     return {host:match,guest:current};
   }
   return null;
+}
+// The hold's start: the guest's and the host's positions in the guest's ready snapshot, the one observation both
+// peers' later agreement is judged against. Neither spawn is pinned to the Phase 6 -8000 lane (repair1R-IN-02), and a
+// ready snapshot without either actor is a diagnostic, not a TypeError (repair1R-IN-03).
+function holdStart(ready,guestProfile,hostProfile){
+  const guest=actor(ready,guestProfile),host=actor(ready,hostProfile);
+  requireTrue(guest,'GUEST_ACTOR_REQUIRED');requireTrue(host,'HOST_ACTOR_REQUIRED');
+  return {from:guest.PositionSubunits,hostFrom:host.PositionSubunits};
+}
+// D-33: the idle window starts at the host's first full frame after Host ready. That frame's one-time cost (Phase 7's
+// first world projection) is returned as evidence; every later gap must stay within 250 ms over at least 2 s and 60
+// frames. Returns null until the window spans 2 s.
+function idleWindow(rows){
+  const ready=rows.findIndex(row=>row.ready);
+  if(ready<0||ready+1>=rows.length)return null;
+  const window=rows.slice(ready+1),first=window[0],last=window.at(-1);
+  if(last.nowMilliseconds-first.nowMilliseconds<2000)return null;
+  const gaps=window.slice(1).map((row,index)=>row.nowMilliseconds-window[index].nowMilliseconds);
+  requireTrue(window.length>=60&&Math.max(...gaps)<=250,'IDLE_POLL_STALLED_UPDATES');
+  return {frames:window.length,elapsedMilliseconds:last.nowMilliseconds-first.nowMilliseconds,
+    maximumUpdateGapMilliseconds:Math.max(...gaps),readyFrame:rows[ready].frame,firstFrame:first.frame,
+    firstFrameMilliseconds:first.nowMilliseconds-rows[ready].nowMilliseconds};
 }
 async function stop(peer,context,deadline){
   await key(peer,context,deadline,4194305,true);await key(peer,context,deadline,4194305,false);
@@ -187,13 +212,13 @@ async function tracer(context,item){
     requireTrue(install>=0&&ack>install,'BASELINE_ACK_ORDER');
     requireTrue(new Set(ready.snapshot.Participants.map(p=>p.Actor.PlayerId)).size===2&&new Set(ready.snapshot.Participants.map(p=>p.Actor.ActorId)).size===2&&new Set(ready.snapshot.Participants.map(p=>p.BindingId)).size===2,'DISTINCT_BINDINGS');
     requireTrue(host.pid!==guest.pid&&ready.pid===guest.pid,'REAL_PROCESS_IDENTITY');
-    const before=ready.inputEvents;await key(guest,context,deadline,68,true);
-    const agreement=await waitFor(peers,deadline,()=>coherent(peers,context),'guest movement at both peers');
+    const before=ready.inputEvents,{from,hostFrom}=holdStart(ready,guest.profile,host.profile);await key(guest,context,deadline,68,true);
+    const agreement=await waitFor(peers,deadline,()=>coherent(peers,context,from),'guest movement at both peers');
     const holds=frames(guest).filter(row=>row.direction===1&&row.polledRight===true&&row.inputEvents>before);
     requireTrue(holds.length>=3,'SYNTHETIC_HOLD_MUST_SURVIVE_NATIVE_POLL');
     await key(guest,context,deadline,68,false);
     await waitFor(peers,deadline,()=>{const row=frames(guest).at(-1);return row?.direction===0&&row.polledRight===false;},'native release');
-    requireTrue(actor(agreement.host,host.profile).PositionSubunits===-8000,'HOST_UNAUTHORIZED_MOVEMENT');
+    requireTrue(actor(agreement.host,host.profile)?.PositionSubunits===hostFrom,'HOST_UNAUTHORIZED_MOVEMENT');
     result={id:item.id,status:'pass',nonce:context.nonce,input:context.input,tool:context.tool,platform:context.platform,
       port,peers:peers.map(peer=>({role:peer.role,pid:peer.pid,profile:peer.profile})),agreement,
       provenance:'synthetic-native-ParseInputEvent',noRenderedOrPhysicalInputCredit:true};
@@ -402,14 +427,8 @@ async function lifetime(context,item){
     await waitFor(peers,deadline,()=>frames(host).at(-1)?.ready,'host ready');
     let observations;
     if(item.id==='network.idle-poll'){
-      const first=frames(host).at(-1);
-      const last=await waitFor(peers,deadline,()=>{const row=frames(host).at(-1);
-        return row?.nowMilliseconds-first.nowMilliseconds>=2000?row:null;},'two seconds idle ENet');
-      const rows=frames(host).filter(row=>row.frame>=first.frame&&row.frame<=last.frame);
-      const gaps=rows.slice(1).map((row,index)=>row.nowMilliseconds-rows[index].nowMilliseconds);
-      requireTrue(rows.length>=60&&Math.max(...gaps)<=250,'IDLE_POLL_STALLED_UPDATES');
-      observations={frames:rows.length,elapsedMilliseconds:last.nowMilliseconds-first.nowMilliseconds,
-        maximumUpdateGapMilliseconds:Math.max(...gaps),actualProvider:'pinned ENetMultiplayerPeer'};
+      const window=await waitFor(peers,deadline,()=>idleWindow(frames(host)),'two seconds idle ENet');
+      observations={...window,actualProvider:'pinned ENetMultiplayerPeer'};
     }else observations=await lifecycleSubject(context,peers,deadline,port);
     result={id:item.id,status:'pass',nonce:context.nonce,input:context.input,tool:context.tool,platform:context.platform,
       port,observations,peers:peers.map(peer=>({role:peer.role,pid:peer.pid,profile:peer.profile,
@@ -437,5 +456,5 @@ async function observed(context,item){
     launch:ref(path.join(directory,peer.role,'launch.json')),log:ref(path.join(directory,peer.role,'console.log')),
     frames:ref(path.join(directory,peer.role,'frames.ndjson'))}))};
 }
-module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,stop,
+module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,stop,
   matchingRoster,prepareProject};

@@ -51,6 +51,8 @@ internal static class RunInventoryRules
                 RunInventory.GridCell cell => AddGridPlacement(cell: cell, definition: rule,
                         bounds: GridBounds(inventory: inventory, cell: cell, items: items), occupied: occupied),
                 RunInventory.Ground ground => IsPileId(pileId: ground.PileId),
+                RunInventory.AnimalBody body => IsPileId(pileId: body.AnimalId)
+                        && StringComparer.Ordinal.Equals(x: rule.Id, y: definitions.Camp.Wildlife.MeatItemId),
                 _ => false,
             };
             if (!valid)

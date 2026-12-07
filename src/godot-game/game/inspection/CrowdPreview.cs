@@ -736,7 +736,7 @@ internal sealed class CrowdPreview
         if (!_textures.TryGetValue(key: id, value: out AtlasTexture? texture))
         {
             string path = Text(row: _identities.GetProperty(propertyName: "atlas"), name: "path");
-            Texture2D atlas = ResourceLoader.Load<Texture2D>(path: "res://" + path)
+            Texture2D atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: "res://" + path))
                     ?? throw new InvalidDataException(message: "CROWD_ATLAS_NATIVE");
             JsonElement rect = Part(id: id).GetProperty(propertyName: "atlasRect");
             texture = new AtlasTexture { Atlas = atlas, Region = new Rect2(x: rect[0].GetSingle(),

@@ -95,7 +95,8 @@ internal sealed class BuildingPreview
             throw new InvalidOperationException(message: "BUILDING_ALREADY_ATTACHED");
         }
 
-        _atlas = ResourceLoader.Load<Texture2D>(path: "res://assets/buildings/main-tiers.png")
+        _atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                path: "res://assets/buildings/main-tiers.png"))
                 ?? throw new InvalidDataException(message: "BUILDING_ATLAS_MISSING");
         _root.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         var controls = new HBoxContainer { Name = "Controls" };
@@ -958,9 +959,11 @@ internal sealed class BuildingPreview
             throw new InvalidOperationException(message: "BUILDING_ALREADY_ATTACHED");
         }
 
-        _atlas = ResourceLoader.Load<Texture2D>(path: "res://assets/buildings/defenses.png")
+        _atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                path: "res://assets/buildings/defenses.png"))
                 ?? throw new InvalidDataException(message: "DEFENSE_ATLAS_MISSING");
-        _guardAtlas = ResourceLoader.Load<Texture2D>(path: "res://assets/characters/structural-guard.png")
+        _guardAtlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                path: "res://assets/characters/structural-guard.png"))
                 ?? throw new InvalidDataException(message: "DEFENSE_GUARD_ATLAS_MISSING");
         RequireDefense(valid: _atlas.GetWidth() == 1024 && _atlas.GetHeight() == 512
                 && _guardAtlas.GetWidth() == 256 && _guardAtlas.GetHeight() == 64, diagnostic: "IMPORTED_MEDIA_SIZE");

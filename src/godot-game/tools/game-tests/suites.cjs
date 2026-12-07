@@ -16,6 +16,23 @@ const limits = {
   'asset-pipeline': 150 * 60_000,
   verification: 2 * 60 * 60_000
 };
+// The time a gameplay-checks child spends outside its cases' own deadlines (startup, tool identity, reports).
+const gameplayStartMs = 5 * 60_000;
+
+// A child's limit covers the worst case of the deadlines its selected cases already carry, so a slow case fails on
+// its own deadline (for example core.permissions' CALLER_AGGREGATE_DEADLINE, D-35) before the whole child times out.
+// For gameplay-checks that is the sum of every selected case's deadline plus gameplayStartMs, and never below the
+// base limit; every other adapter keeps its base limit.
+function childLimit(adapter, rows) {
+  const base = limits[adapter];
+  if (adapter !== 'gameplay-checks') return base;
+  const gameplay = require('../gameplay-checks/check.cjs');
+  const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '../gameplay-checks/required-cases.json'), 'utf8'));
+  const ids = new Set(rows.flatMap(row => row.legacyIds ?? [row.legacyId]));
+  const worst = catalog.cases.filter(item => ids.has(item.id))
+    .reduce((sum, item) => sum + gameplay.caseDeadlineMs(item), 0);
+  return Math.max(base, worst + gameplayStartMs);
+}
 
 function tasks(selected) {
   const batches = new Map();
@@ -79,7 +96,7 @@ async function legacy(context, adapter, rows) {
   const args = childArgs(adapter, rows);
   if (adapter === 'asset-pipeline' && Number(rows[0].tier) === 3) args.splice(1, 2, '--phase5-hub-smoke');
   const started = fileClock(context.directory);
-  const {record, log} = await command(context, process.execPath, args, limits[adapter]);
+  const {record, log} = await command(context, process.execPath, args, childLimit(adapter, rows));
   if (!record.streamsClosed || record.timedOut || record.spawnError || record.signal) {
     return blocked(rows, new Error(record.timedOut ? 'Child process timed out' : record.spawnError ?? 'Child did not complete'), [log]);
   }
@@ -289,4 +306,4 @@ async function runGroups(context, selected) {
   return {results, groups, preparation, runtimeRefreshes};
 }
 
-module.exports = {runGroups, tasks, measured, lanOutcomes};
+module.exports = {runGroups, tasks, measured, lanOutcomes, childLimit, limits, gameplayStartMs};

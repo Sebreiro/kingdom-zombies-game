@@ -11,7 +11,7 @@ Deliver the complete specified version 0.1: players build, equip, and defend one
 **Scope authority:** [PROJECT.md](PROJECT.md), [REQUIREMENTS.md](REQUIREMENTS.md), the [game specification](../specs/0.1/initial-spec.md), and the [asset/resource plan](../specs/0.1/assets-and-resources.md). [Research](research/SUMMARY.md) informs proofs and implementation choices; it retains initial candidate history; Phase 1 records the now-pinned and proven development baseline.
 **Approval:** Requirements, working-increment direction, and detailed roadmap approved by the creator on 2026-11-13.
 
-**Test-scope amendment, approved 2026-11-23:** Phase 5 is reduced to one shared runner and catalog, three test tiers, basic Windows/Linux PR checks and the existing solo/LAN rendered scenarios on the shared runner. Measured coverage with the eight transferred certification IDs, full hosted Windows/Linux runs, evidence reuse validation, exhaustive runner trials, the other 17 Phase 4 rendered cases and the Phase 1 follow-ups move to Phase 11 under the new TEST-12, with no pass credit and unchanged thresholds. Five rules change in the [local testing strategy](../docs/workflow/local-testing.md) for Phases 6–10: a budgeted Critical smoke set, input-triggered Phase 1 rule-suite groups, edge cases as unit tests carrying their IDs, no whole-selection rerun per plan, and commit-based evidence. TEST-12 raises the scope to 136 requirements; TEST-01–TEST-10 keep their IDs, statements and Phase 5 ownership. Phase 10 release gates count the cases active in Phases 1–10; TEST-11 and TEST-12 cases stay pending until Phase 11, as INV-14 does until Phase 12. The Phase 7 plans predate this amendment and need a revision pass before execution. See the amended [Phase 5 specification](phases/05-ci-and-repeatable-game-testing/05-SPEC.md) and [context](phases/05-ci-and-repeatable-game-testing/05-CONTEXT.md). This paragraph supersedes conflicting Phase 5 ownership wording elsewhere in this roadmap.
+**Test-scope amendment, approved 2026-11-23:** Phase 5 is reduced to one shared runner and catalog, three test tiers, basic Windows/Linux PR checks and the existing solo/LAN rendered scenarios on the shared runner. Measured coverage with the eight transferred certification IDs, full hosted Windows/Linux runs, evidence reuse validation, exhaustive runner trials, the other 17 Phase 4 rendered cases and the Phase 1 follow-ups move to Phase 11 under the new TEST-12, with no pass credit and unchanged thresholds. Five rules change in the [local testing strategy](../docs/workflow/local-testing.md) for Phases 6–10: a budgeted Critical smoke set, input-triggered Phase 1 rule-suite groups, edge cases as unit tests carrying their IDs, no whole-selection rerun per plan, and commit-based evidence. TEST-12 raises the scope to 136 requirements; TEST-01–TEST-10 keep their IDs, statements and Phase 5 ownership. Phase 10 release gates count the cases active in Phases 1–10; TEST-11 and TEST-12 cases stay pending until Phase 11, as INV-14 does until Phase 12. The Phase 7 plans were replanned against this amendment on 2026-12-01 (Phase 7 D-19). See the amended [Phase 5 specification](phases/05-ci-and-repeatable-game-testing/05-SPEC.md) and [context](phases/05-ci-and-repeatable-game-testing/05-CONTEXT.md). This paragraph supersedes conflicting Phase 5 ownership wording elsewhere in this roadmap.
 
 **Current local testing amendment, approved 2026-11-15:** Apply [local testing strategy](../docs/workflow/local-testing.md) in every phase immediately: implement the whole phase, review/fix code, then grouped development-OS-only 1280×720 game runs without a VM. Always select active Critical cases plus new/changed cases and affected regressions. Collect failures, batch repairs, check failures, then rerun the entire selected set on the repaired build. Every phase saves reusable scenarios with importance and ordered run groups. Phase 11 adds nightly full tests under TEST-11; original requirement ownership, hosted compatibility and distinct release evidence remain explicit.
 
@@ -35,7 +35,7 @@ Integer phases execute in order. Decimal phases are reserved for explicitly inse
 - [ ] **Phase 4: Asset production** - The complete required resource pack is reusable, self-contained, and inspectable in fixtures.
 - [x] **Phase 5: CI and repeatable game testing** - Developers and AI agents run stored cases locally and in CI with trustworthy evidence.
 - [x] **Phase 6: Survivors, inventory, and combat** - Players manage real belongings, fight, die, and continue through ordinary-survivor succession. (completed 2026-11-30)
-- [ ] **Phase 7: Camp economy and development** - Players recruit, equip, feed, employ, and expand a functioning camp.
+- [x] **Phase 7: Camp economy and development** - Players recruit, equip, feed, employ, and expand a functioning camp. (completed 2026-12-07)
 - [ ] **Phase 8: Zombie campaign and outcomes** - Players face the full zombie campaign and assault six portals through victory or defeat.
 - [ ] **Phase 9: Persistence and complete player experience** - Players save, resume, reconnect, configure, and use the complete game reliably.
 - [ ] **Phase 10: Release validation and balancing** - Complete campaigns and measured desktop, LAN, performance, endurance, and pacing evidence establish release readiness.
@@ -53,7 +53,7 @@ Every feature includes its stable identities, host-authoritative validation and 
 
 | Boundary | Required timing |
 | --- | --- |
-| Rule and foundation checks | Each phase uses development-OS checks during implementation and complete current phase-scope testing on that OS and a local VM running the other OS at phase end. Phase 1 runs the complete declared selection on Windows and Linux. Under the 2026-11-23 amendment Phase 11 owns measured 90%/80% coverage, advanced platform/report reconciliation and the eight unfinished aggregate/coverage declarations. Phases 2 and 3 retain their launch, input, rendered-scene and connection checks before the comprehensive framework. |
+| Rule and foundation checks | Each phase uses development-OS checks during implementation and complete current phase-scope testing on that OS at phase end, without a VM, under the [local testing strategy](../docs/workflow/local-testing.md). Phase 1 runs the complete declared selection on Windows and Linux. Under the 2026-11-23 amendment Phase 11 owns measured 90%/80% coverage, advanced platform/report reconciliation and the eight unfinished aggregate/coverage declarations. Phases 2 and 3 retain their launch, input, rendered-scene and connection checks before the comprehensive framework. |
 | Resource production versus integration | Phase 4 finishes all 180 resource obligations and content/combination fixtures, including data, text, audio bindings, and presentation metadata. Phases 6–9 connect those outputs to real gameplay, session, and save behavior; Phase 10 proves the integrated workload. |
 | Full catalog versus implemented cases | Phase 5 records A-01–A-47 and additional rule/foundation/content/regression cases, and requires cases for implemented foundations. Future feature cases are explicitly planned with owners, then activated during implementation. Planned cases never count as passed. |
 | Early world services | At the start of Phase 6, authoritative elapsed time, safety/danger, and reachability support recovery and access. At the start of Phase 7, day/night transitions, once-only resource-event identities, authored work areas/portal barriers, and live border/fallback rules support actual camp work. Full campaign scheduling remains Phase 8. |
@@ -191,7 +191,7 @@ Plans:
 
 ### Phase 4: Asset production
 
-Include the rendered case IDs assigned to Phase ### Phase 4: Asset production in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
+Include the rendered case IDs assigned to Phase 4 in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
 
 **Goal:** Developers and players can inspect the complete required game content in a self-contained Godot resource pack, with reusable recovered material prioritized and every output traceable.
 **Mode:** mvp
@@ -499,7 +499,7 @@ Include the rendered case IDs assigned to Phase 6 in the [asset handoff](phases/
 
 ### Phase 7: Camp economy and development
 
-Include the rendered case IDs assigned to Phase ### Phase 7: Camp economy and development in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
+Include the rendered case IDs assigned to Phase 7 in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) (`UIH.UI-FORMS-CONTROLS.empty`, `.loading`, `.error`, `.partial`, `.overflow`, `.long-text`) when selecting and verifying this phase.
 
 **Goal:** Players can sustain and expand a working camp through physical-money transactions, recruitment, NPC jobs, food, hauling, and paid development that respects changing safe territory.
 **Mode:** mvp
@@ -513,78 +513,62 @@ Include the rendered case IDs assigned to Phase ### Phase 7: Camp economy and de
 4. Players purchase tree clearing, three-tier main/wall/tower construction/upgrades, one flat-fee repair to full health, and rebuilding at the last completed tier. Only unassigned workers perform paid work; replacements and interruptions preserve payment/progress, unfinished frames give no completed benefit, and old tiers function during upgrades. Valid building/rebuild/upgrade completion restores full health at the original price/time; an active repair covers further damage without extra charges and closes at full health. Destruction does not refund or revive the structure.
 5. Living completed outer walls define borders and fall back to inner walls/refuge after destruction; civilians flee unsafe work with cargo, fight only when escape is blocked, and stop exterior work at night. Standalone towers field 1/2/3 structural archers and the tier-three main has exactly two one-archer attachments sharing its health, without ordinary survivor population, inventory, or loot.
 
-**Plans:** 24 plans
+**Plans:** 32/32 plans executed in 11 waves ([outline](phases/07-camp-economy-and-development/07-PLAN-OUTLINE.md)); replanned 2026-12-01 (D-19), plan check passed 2026-12-01
 
 Plans:
-**Wave 0 — prerequisite contracts and proof entry**
-- [ ] 07-01-PLAN.md — Verify predecessor contracts and produce Phase7 proof entry
-
-**Wave 1** *(blocked on Wave 0 completion)*
-- [ ] 07-02-PLAN.md — Authoritative time and retained dawn events
+**Wave 1**
+- [x] 07-01-PLAN.md — Camp root seam: one RunCamp aggregate, fixed-order tick, receipt journal and snapshot sections; baseline `--pr` and draft PR
+- [x] 07-02-PLAN.md — Camp configuration seam: typed DT-01/02/07/08/09/10/11 fields in the delivered RunDefinitions loader
+- [x] 07-03-PLAN.md — TXT-01 camp copy through the delivered text chain and the engine-free FoundationCampCopy reader (D-23)
+- [x] 07-04-PLAN.md — Phase 4 UIH form/control handoff rows activated as owner-7 rows in the inspection hub (D-24)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 07-03-PLAN.md — Live territory and civilian retreat
+- [x] 07-05-PLAN.md — Camp wire contract on protocol v3: public camp collections, private reach-gated camp scope, camp action routing
+- [x] 07-06-PLAN.md — Physical carried-money payments, minting helpers and stash food sales with stale-quote rejection
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 07-04-PLAN.md — Physical-payment recruitment and population
-- [ ] 07-15-PLAN.md — Persistent daily wildlife admissions
+- [x] 07-07-PLAN.md — Recruitment, fireside and population limits, and the paid role-change transaction
+- [x] 07-08-PLAN.md — World extent to the DT-09 edges and the authored camp: portals, sites, clearings, live borders
+- [x] 07-09-PLAN.md — Day/night clock, dawn events, HUD clock and committed-event audio cue map
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 07-05-PLAN.md — Four-tab camp window and People workspace
+- [x] 07-10-PLAN.md — NPC movement, routes, portal blocking, activity policy and civilian safety
+- [x] 07-11-PLAN.md — Camp DEBUG fixtures and the structure-attack trigger
+- [x] 07-12-PLAN.md — Persistent daily wildlife with animal-owned meat and its own replay stream
+- [x] 07-13-PLAN.md — Camp window frame, Stash tab and input routing (D-01–D-05, D-21)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 07-06-PLAN.md — Paid roles, cargo return and basic guards
+- [x] 07-14-PLAN.md — Roles, cargo-first job change, waiting for equipment and basic guarding
+- [x] 07-15-PLAN.md — NPC equipment upgrades, food and ammunition upkeep
+- [x] 07-16-PLAN.md — Finite plants and gathering into the stash
+- [x] 07-17-PLAN.md — Structures, tiers, damageable frames and construction orders
+- [x] 07-18-PLAN.md — People and Food sales tabs (D-06–D-14, D-22 display)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 07-07-PLAN.md — Safe physical NPC equipment upgrades
+- [x] 07-19-PLAN.md — Hunting and hauling with reservations and carrier-death cargo
+- [x] 07-20-PLAN.md — Upgrades, flat-fee repair to full health and last-tier rebuild
+- [x] 07-21-PLAN.md — Paid clearing and site unlocks
+- [x] 07-22-PLAN.md — Unassigned worker dispatch by DT-07 priority
+- [x] 07-23-PLAN.md — Structural tower guards and tier-3 main attachments
+- [x] 07-24-PLAN.md — Main building tab and right-docked site panel
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 07-08-PLAN.md — NPC physical food, ammunition and fallback
+- [x] 07-25-PLAN.md — World presenters, work cues and committed-event audio
+- [x] 07-26-PLAN.md — Restore-time tightening and earlier test classes moved to final behavior
+- [x] 07-27-PLAN.md — Phase 7 scenarios, catalog rows and headless drivers (07-SCENARIOS.md)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 07-09-PLAN.md — Paid clearing and autonomous shared workers
-- [ ] 07-14-PLAN.md — Finite plant gathering and stash delivery
-- [ ] 07-16-PLAN.md — Real hunter combat and existing-meat recovery
+- [x] 07-28-PLAN.md — Rendered solo and host-plus-one-guest LAN drivers; four-player variants planned for Phase 11 (07-CONTEXT D-45)
+- [x] 07-32-PLAN.md — Whole-camp coherence, changed configuration, guest convergence and E164 races
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 07-10-PLAN.md — Three-tier construction and damageable frames
-- [ ] 07-17-PLAN.md — Reserved physical hauling and carrier-death cargo
-- [ ] 07-18-PLAN.md — Direct quoted food sales into physical stash money
+- [x] 07-29-PLAN.md — Whole-phase code review, fixes and full edge census
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 07-11-PLAN.md — Functional old tiers and full-health upgrades
-- [ ] 07-12-PLAN.md — One flat-fee paid repair to full health
+- [x] 07-30-PLAN.md — Binding rederivation: current replay, asset bindings, ac-08 bindings
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 07-13-PLAN.md — Last-completed-tier defense rebuilding
-
-**Wave 12** *(blocked on Wave 11 completion)*
-- [ ] 07-19-PLAN.md — Independent structural tower archers
-
-**Wave 13** *(blocked on Wave 12 completion)*
-- [ ] 07-20-PLAN.md — Tier-three main-building structural attachments
-
-**Wave 14** *(blocked on Wave 13 completion)*
-- [ ] 07-21-PLAN.md — Whole-camp snapshot, configuration and authority hardening
-
-**Wave 15** *(blocked on Wave 14 completion)*
-- [ ] 07-22-PLAN.md — Validated camp configuration and production consumers
-
-**Wave 16** *(blocked on Wave 15 completion)*
-- [ ] 07-24-PLAN.md — Packaged fields, text and production contract agreement
-
-**Wave 17** *(blocked on Wave 16 completion)*
-- [ ] 07-23-PLAN.md — Independently review and complete grouped rendered acceptance
-
-**Cross-cutting constraints:** <!-- gsd:generated -->
-- D-09: Fixed People header keeps Buy recruit/carried price/fireside and total counts/blocking reason visible while scrolling.
-- D-12: Recruitment,role,clearing,construction,upgrade,repair,rebuild and sale actions submit directly from explicit priced buttons with current-state/no-charge validation.
-- D-06: People groups the scrollable roster by role with headings/counts and current activity/equipment waiting.
-- D-07: Roster remains visible alongside selected status/roles/prices/gear requirements.
-- D-08: Away/controlled targets retain visible prices/gear but disabled choices with specific live reasons.
-- D-17: Nearby danger/night interruption briefly signals its cause before retreat animation, while People retains current activity/reason.
-- D-15: Nearby paid sites show compact actual work/wait feedback; site panel retains full paid progress/state.
-- D-18: Nearby wait markers remain compact and the site panel displays the specific no-worker/danger/nightfall reason.
+- [x] 07-31-PLAN.md — Phase-end run, repairs, rendered evidence and PR readiness
 
 **UI hint:** yes
 
@@ -592,7 +576,7 @@ Plans:
 
 ### Phase 8: Zombie campaign and outcomes
 
-Include the rendered case IDs assigned to Phase ### Phase 8: Zombie campaign and outcomes in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
+Include the rendered case IDs assigned to Phase 8 in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
 
 **Goal:** Players can defend the developed camp against the complete zombie campaign and assault six permanent portals through correctly resolved victory, continued play, or defeat.
 **Mode:** mvp
@@ -615,7 +599,7 @@ Include the rendered case IDs assigned to Phase ### Phase 8: Zombie campaign and
 
 The Phase 4 [closure exception](phases/04-asset-production/04-CLOSURE-EXCEPTION.md) assigns this phase the 95 named listening verdicts: 88 samples, 5 loops and the live D-31 and D-32 mixes.
 
-Include the rendered case IDs assigned to Phase ### Phase 9: Persistence and complete player experience in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
+Include the rendered case IDs assigned to Phase 9 in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
 
 **Goal:** Players can reliably save, resume, join, reconnect, and use the complete campaign with safe configuration changes, consistent exploration, and finished presentation.
 **Mode:** mvp
@@ -670,6 +654,14 @@ Include the rendered case IDs assigned to Phase ### Phase 9: Persistence and com
 7. The complete declared scope, including rendered input, four-process LAN and coverage, runs successfully on the actual Windows and Linux environments chosen in this phase's planning; configuration alone is not a pass. The Phase 1 follow-ups (complete Linux suite, graph capacity case, fourteen human reviews) are executed or explicitly closed by the creator.
 8. The remaining runner certification passes: evidence reuse validation, permutation, repeat, overlapping-run, interruption and Unicode-identity trials, the staged failure exercise, strict per-file provenance for nightly and release evidence, the renewed Phase 4 review-bound gates on the relocated tree, and the 17 deferred Phase 4 rendered cases with their driver declaration.
 9. The four-player rendered LAN tests moved here by the 2026-11-28 creator decision ([06-CONTEXT D-49](phases/06-survivors-inventory-and-combat/06-CONTEXT.md)) pass, while rendered LAN in Phases 6–10 runs a host and one guest. They are the planned `lan-checks.rendered.admission`, the planned two-player `lan-checks.rendered.timing` (D-49 addendum of 2026-11-29), the `.four-player` variants of `lan-checks.rendered.moving-join`, `walkers` (walking in turns), `timing`, `focus`, `guest-lifecycle`, `host-end`, `host-loss` and `browser` (four discovered hosts), and the `.four-player` variants of `phase06.lan.population`, `conflicts` and `succession`. Both `timing` proofs, two-player and four-player, meet the unchanged 250 ms limit of 03-SPEC AC-07 at every observer and record per-peer delivery diagnostics: the host's queued state depth and encoded state size for each guest, and each peer's ENet round-trip time, packet loss and throttle. The cause of the intermittent burst delivery they must first resolve is unproven (the host's `PublicParts` split path or a stalled reliable ENet channel): one observer held a host snapshot revision and then received the later revisions together, with four players in Run 2b (`2ce08000`, revision gaps up to 533 ms) and the repair round 4 diagnostic run (`ef271886`, a 565 ms bracket), and with a host and one guest in Run 2c (`dfc8ed01`, a 645.3 ms bracket), while the same two-player case passed in diagnostic run `b4063a15`.
+10. The Phase 7 four-player hand-offs pass. Phase 7 tested a host and one guest and took no four-player credit ([07-CONTEXT D-27 and D-45](phases/07-camp-economy-and-development/07-CONTEXT.md)). The hand-offs are:
+   - the planned rendered variants `phase07.lan.purchase.four-player`, `phase07.lan.sales.four-player` and `phase07.lan.sites.four-player`;
+   - B-18 guest convergence with three guests: two requesting guests, one non-requesting guest and one guest away from the main building at once, with all four peers' public camp collections converging;
+   - the E164 races with four participants: the three-way last-place recruit, the four-way sale and withdrawal race on the last berry, four-way camp-build and camp-clear, a three-way repair race with an out-of-reach third requester in the same exchange, guest-versus-guest fireside and stale-sale races, the guest pickup race against an NPC hauler reservation, and a wall destruction during a race exchange;
+   - the bystander-guest halves dropped from E004 and CampWire: a third peer keeps its own scope and window, and receives no camp frame, while another guest holds a scope or dies;
+   - the C-10 per-frame cost with four peers' camp scopes published every frame.
+
+   The lists are in the [07-32 summary](phases/07-camp-economy-and-development/07-32-SUMMARY.md) ("Phase 11 hand-offs") and the [07-29 summary](phases/07-camp-economy-and-development/07-29-SUMMARY.md) (K-21 and K-25).
 
 **Plans:** TBD
 **UI hint:** no
@@ -726,7 +718,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 4. Asset production | 35/37, 2 waived | Complete under closure exception | 2026-11-22 |
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
-| 7. Camp economy and development | 0/TBD | Not started | - |
+| 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
 | 8. Zombie campaign and outcomes | 0/TBD | Not started | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
@@ -752,6 +744,36 @@ Plans:
 
 **Goal:** [Captured for future planning]
 Scope: (a) a script that regenerates `docs/code/engine-generated-spans.json` from current sources, extending what `src/godot-game/tools/verification/current-replay.cjs` does for `currentProducerReplay`. (b) Keep the Godot producer cohort id and its hashes in one pinned place instead of the ~37 copies in `ExemptionValidator.cs`, `ExemptionTests.cs` and `required-cases.json`. Changing the pin must stay a separate, reviewed edit, and tests must never read their expected id from the file they check. Captured by the creator during Phase 6 plan 06-16 on 2026-11-25. Not to be implemented in Phase 6.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.3: Make the shared click geometry scale-aware and shown-bar-aware (controlBounds and its callers) (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: `controlBounds` in `src/godot-game/tools/asset-pipeline/scenarios.cjs` places a node by summing its ancestors' `position` with its own unscaled `size`, because the remote debugger never sends `global_position`. It leaves out every ancestor's scale and rotation, the Settings Canvas zoom included. Build it on the wheel path's transform composition (`layoutChecks`, `layoutFrame`, `layoutRect`), or at least fail closed (`HUB_SMOKE_CONTROL_GEOMETRY`) when an ancestor's scale or rotation is not the identity. Affected callers: `controlClick`/`clickPoint` (every `driver.click` in the Phase 6 and Phase 7 inspection recipes), `revealNested`, `clippingRects`, `ancestorBars`, `revealGeometry` and the wheel pan click. Latent: no current click target lies under a scaled ancestor; the only live effect is that the failure record of a wheel target under the Canvas holds unscaled rects. Evidence: 07-31 Run 6 F57 (report `.local/runs/game-tests/5e2d7510-a61e-4ce6-b6c5-d743b12bfeff/summary.json`). The former reach step clicked the form's `LocalScroll` bar. Without the Canvas zoom (0.8444), `controlBounds` made that bar 704 px tall (bottom 1 118) where the hub draws it 594.5 px tall (bottom 1 007.2), so its bottom seemed to overrun the Settings Viewport's clip (1 014). The reveal then tried to page the Viewport through the Viewport's hidden `_v_scroll`, which lies outside the Viewport's own clip, paged the library to its end looking for it, and failed with `INSPECTION_SCROLL_END` (mechanism traced in `.local/temp/phase07-review/repair-22/R.md`, repair22R-WR-01; the x placement, 1 216–1 248 summed against 1 024–1 051 drawn, does not cause the paging). The repair-21 review (`.local/temp/phase07-review/repair-21/R.md`, repair21R-IN-01) and the headless probe in `.local/temp/phase07-review/repair-21/headless/` measured this; the Settings Viewport shows no scrollbar in that state. Rescoped by the creator on 2026-12-04 (07-CONTEXT D-41): the earlier hub layout scope ("Make the hub's Settings scrollbar reachable with the mouse", captured the same day under D-40) is withdrawn, because its premise was disproven. Widened in 07-31 repair round 12 (`.local/temp/phase07-review/repair-22/R.md`) with two further latent defects of the same shared click geometry. (1) Shown-bar awareness: `revealNested` in `scenarios.cjs` pages an inner container through its `_v_scroll` or `_h_scroll` (its `page` helper) without checking that the bar is `visible`, as `ancestorBars` already does. A target that overruns a container that cannot scroll then pages the outer scrolls to their end and reports a misleading `INSPECTION_SCROLL_END` on an outer bar, as F57 did; it should fail closed instead (for example `INSPECTION_SCROLL_HIDDEN <inner>/<bar>`) (repair22R-WR-01). (2) A sibling copy of the summed geometry: `requireColumn` in `src/godot-game/tests/scenarios/phase06-inspection.cjs` sums `position` along the path with no ancestor scale, through `…/Art` for its `bodies` option, while `CharacterPreview.Project` sets its `Art` scale to the zoom (`CharacterPreview.cs:897`). It should reuse the scale-aware read, or fail closed on a non-identity ancestor scale (repair22R-IN-01). Both are latent: the only step known to page through a hidden bar (F57's) was replaced by D-40's wheel steps, and the only `bodies` caller (`explicit-death`) sums through `ResourcePreview/Art`, measured at scale 1. Not to be implemented in Phase 7.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.4: Store hashes or compressed text instead of full source snapshots in the engine spans registry (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: shrink `docs/code/engine-generated-spans.json` by storing hashes or compressed text instead of the full `currentProducerReplay.sourceSnapshots`. Each snapshot holds the full content of a changed or added producer source, base64-encoded (keys `path`, `sha256` and `contentBase64`; base64 adds about 33 % over the text), so the file grows with every game-source change. In 07-31 repair round 23 the rebind (`current-replay.cjs --write`) grew it from 3 739 859 to 4 100 222 bytes (65 to 71 snapshots, 1 708 050 to 2 067 986 bytes of snapshots), past the 4 000 000-byte read limit of `RegisterValidator.Read`, and `verification.register` failed with `JSON_SIZE_LIMIT` (F61, Run 12 `8bf2d27a-bcd9-4d85-9427-d607cf284102`). 07-31 repair round 28 gave this file alone an 8 000 000-byte limit (`RegisterValidator.RequireSize`, option B). Storing hashes removes the growth that consumes that limit; compressed text only slows it, because every changed source still adds its compressed content. Storing the snapshots as UTF-8 text instead of base64, the smallest change, would recover about 0.5 MB and keep the sources reviewable in a diff, but would not stop the growth either. `current-replay.cjs --check` and the consumers of the snapshots (`EngineGeneratedTests`) must still prove the same replay from the stored form, and a changed producer source must stay reviewable. This item must also remove, or rebase on the new size, the round-28 code it makes obsolete: `RegisterValidator.RequireSize`, `SpansRegistry` and `SpansSizeLimit` (whose doc comment still says the snapshots keep the full text, that the limit matches the `GeneratedSurfaceScanner` XML limit, and that this item removes the growth); the spans cases of `RegisterSizeLimitTests`, where `Read_SpansRegistryAtCurrentSize_Parses` requires the file on disk to be larger than 4 000 000 bytes and to hold `currentProducerReplay.sourceSnapshots`, so it fails once the file shrinks; and the register-validation paragraph of `docs/code/rule-matrix.md`. `src/godot-game/tools/asset-pipeline/evidence.cjs` `document()` also reads this file, with an 8 MiB cap. Review findings added in 07-31 repair round 29 (`.local/temp/phase07-review/repair-40/R.md`, repair40R-IN-03 and repair40R-IN-04). Related: 999.2 (deriving the producer registry). Decided by the creator on 2026-12-05 (07-CONTEXT D-44, option C). Not to be implemented in Phase 7.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.5: Bring an idle specialist outside its work range back home (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: close the specification gap recorded in 07-CONTEXT D-36. An idle specialist that stands outside its work range never walks home, because no rule brings it back. Play can reach this state, not only a test driver: a hunter left outside a smaller hunting range after an outer wall falls (the live border falls back to an inner wall or the refuge) idles where it stands. (1) Decide the intended behaviour with the creator, for example walking back into the work range or home in daylight. (2) Add a Tier 1 test that starts from this exact state and proves that the night retreat (`RunCampPolicy.NightfallSlot`, which turns a civilian outside the interior at night to `Retreating` toward home) ends the stall. (3) If the test shows that it does not, fix the stall. The 07-VERIFICATION code reading suggests that nightfall ends the stall, but no test covers that recovery. Evidence: 07-RENDERED-EVIDENCE "Specification gap (recorded, not changed)" and 07-31 Run 2 F38, where far `fixture-step` steps left the hunter at X −99 000. Decided by the creator on 2026-12-07 (07-CONTEXT D-46). Not to be implemented in Phase 7.
 **Requirements:** TBD
 **Plans:** 0 plans
 

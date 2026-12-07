@@ -564,5 +564,5 @@ No prohibition/test descriptor is fabricated for a zero-item result.
 
 *Phase: 07-camp-economy-and-development*
 *Spec created: 2026-11-18*
-*Planning complete: [24 executable plans and their coverage](07-COVERAGE.md), independently [reviewed](07-PLAN-CHECK.md). Implementation requires actual Phase 5/6 delivery and the [07-01 prerequisite audit](07-01-PLAN.md); no gameplay acceptance is granted by planning.*
+*Replanned 2026-12-01 (D-19): [32 executable plans and their ownership](07-PLAN-OUTLINE.md), built from the [revision audit](07-REVIEWS.md); the independent plan check of the 32 plans is in progress. No gameplay acceptance is granted by planning.*
 

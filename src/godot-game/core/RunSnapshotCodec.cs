@@ -51,14 +51,14 @@ internal static class RunSnapshotCodec
         var root = new FoundationSession.RunPublication(snapshot: snapshot, world: world,
                 elapsedMilliseconds: document.Elapsed, definitions: definitions, population: population,
                 inventory: inventory, combat: Restore(row: document.Combat), loot: Restore(row: document.Loot),
-                succession: Restore(row: document.Succession));
+                succession: Restore(row: document.Succession), camp: RunCamp.Restore(data: document.Camp));
         ValidateRun(root: root, document: document);
         return (document, root);
     }
 
     internal static RunSnapshotDocument Capture(FoundationSession.RunPublication root, IntentData[] intents,
             FoodReceiptData[] foodReceipts, AttackReceiptData[] attackReceipts, RespawnReceiptData[] respawnReceipts,
-            ItemReceiptData[] itemReceipts)
+            ItemReceiptData[] itemReceipts, CampReceiptData[] campReceipts)
     {
         return new RunSnapshotDocument
         {
@@ -78,6 +78,8 @@ internal static class RunSnapshotCodec
             AttackReceipts = attackReceipts,
             RespawnReceipts = respawnReceipts,
             ItemReceipts = itemReceipts,
+            Camp = RunCamp.Capture(camp: root.Camp),
+            CampReceipts = campReceipts,
         };
     }
 
@@ -116,6 +118,7 @@ internal static class RunSnapshotCodec
         ValidateLoot(root: root, survivors: survivors);
         ValidateCombat(root: root, survivors: survivors);
         ValidateSuccession(root: root, document: document);
+        RunCamp.Validate(root: root);
         ValidateReceipts(root: root, document: document, survivors: survivors);
         Require(valid: ReferenceEquals(objA: root.Inventory, objB: RunQuickReferences.Invalidate(
                 inventory: root.Inventory, definitions: root.Definitions)), problem: "QUICK_REFERENCES");
@@ -170,7 +173,8 @@ internal static class RunSnapshotCodec
     {
         long now = root.ElapsedMilliseconds;
         return ValidId(id: survivor.Id) && ValidId(id: survivor.Role)
-                && survivor.PositionSubunitsExact is >= -59000 and <= 59000
+                && survivor.PositionSubunitsExact >= -RunWorld.TravelLimitSubunits
+                && survivor.PositionSubunitsExact <= RunWorld.TravelLimitSubunits
                 && survivor.Facing is -1 or 1 && survivor.Health >= 0
                 && survivor.Health <= root.Definitions.MaximumHealth && survivor.Stamina >= 0
                 && survivor.Stamina <= root.Definitions.MaximumStamina && survivor.HeightSubunits >= 0
@@ -257,6 +261,9 @@ internal static class RunSnapshotCodec
                         kind: RunWorld.Access.Corpse),
                 _ => true,
             }, problem: "LOOT_OWNERSHIP");
+            Require(valid: item.Location is not RunInventory.AnimalBody body
+                    || root.Camp.Resources.Animals.Any(predicate: animal => StringComparer.Ordinal.Equals(
+                            x: animal.Id, y: body.AnimalId)), problem: "ANIMAL_OWNERSHIP");
         }
 
         Require(valid: root.World.Anchors.All(predicate: anchor => anchor.Kind is not
@@ -311,8 +318,8 @@ internal static class RunSnapshotCodec
         foreach (RunProjectiles.Arrow arrow in combat.Arrows)
         {
             Require(valid: arrow.Id > 0 && arrow.Id <= combat.LastArrowId && ids.Add(item: arrow.Id)
-                    && survivors.TryGetValue(key: arrow.SourceId, value: out RunPopulation.Survivor? shooter)
-                    && shooter.Hostile == arrow.Hostile && arrow.Damage is >= 0 and <= 10000
+                    && ValidArrowSource(arrow: arrow, root: root, survivors: survivors)
+                    && arrow.Damage is >= 0 and <= 10000
                     && ValidPast(time: arrow.LaunchedAt, now: root.ElapsedMilliseconds)
                     && arrow.ExpiresAt > root.ElapsedMilliseconds && arrow.ExpiresAt <= arrow.LaunchedAt + 600000
                     && arrow.Aim.Valid && ValidVector(vector: arrow.Position) && ValidVector(vector: arrow.Velocity)
@@ -339,27 +346,74 @@ internal static class RunSnapshotCodec
         Require(valid: fatalities.Count == root.Loot.Deaths.Count, problem: "FATAL_HIT_COUNT");
     }
 
-    private static bool ValidImpact(RunProjectiles.Impact impact, FoundationSession.RunPublication root,
+    /// <summary>
+    /// Checks an arrow's source by kind: a survivor source keeps the delivered same-faction rule, and a structure
+    /// source must be a friendly arrow named by a valid DT-11 tower socket or main attachment slot.
+    /// </summary>
+    private static bool ValidArrowSource(RunProjectiles.Arrow arrow, FoundationSession.RunPublication root,
             Dictionary<string, RunPopulation.Survivor> survivors)
     {
-        return impact.Kind switch
+        return arrow.SourceKind switch
         {
-            RunProjectiles.Kind.Survivor => impact.Hit is { } hit && hit.At == impact.At
-                    && hit.Damage == impact.Damage && StringComparer.Ordinal.Equals(x: hit.TargetId, y: impact.TargetId)
-                    && ValidHit(hit: hit, root: root, survivors: survivors)
-                    && (!hit.Lethal || root.Combat.FatalHits.Contains(item: hit)),
-            RunProjectiles.Kind.Terrain => impact.Hit is null && impact.Damage == 0,
-            RunProjectiles.Kind.Defense => impact.Hit is null && impact.Damage is >= 0 and <= 10000,
+            RunDamage.SourceKind.Survivor => survivors.TryGetValue(key: arrow.SourceId,
+                    value: out RunPopulation.Survivor? shooter) && shooter.Hostile == arrow.Hostile,
+            RunDamage.SourceKind.Structure => !arrow.Hostile
+                    && RunCampGuards.ValidSource(root: root, sourceId: arrow.SourceId),
             _ => false,
         };
     }
 
+    /// <summary>
+    /// Checks an impact by kind: a survivor impact repeats its hit's source, terrain names any valid source, a
+    /// Defense impact needs a hostile survivor source and a Wildlife impact a friendly survivor source.
+    /// </summary>
+    private static bool ValidImpact(RunProjectiles.Impact impact, FoundationSession.RunPublication root,
+            Dictionary<string, RunPopulation.Survivor> survivors)
+    {
+        if (!ValidId(id: impact.SourceId) || !Enum.IsDefined(value: impact.SourceKind))
+        {
+            return false;
+        }
+
+        bool survivor = impact.SourceKind == RunDamage.SourceKind.Survivor;
+        bool hostile = survivors.TryGetValue(key: impact.SourceId, value: out RunPopulation.Survivor? source)
+                && source.Hostile;
+        return impact.Kind switch
+        {
+            RunProjectiles.Kind.Survivor => impact.Hit is { } hit && hit.At == impact.At
+                    && hit.Damage == impact.Damage && StringComparer.Ordinal.Equals(x: hit.TargetId, y: impact.TargetId)
+                    && StringComparer.Ordinal.Equals(x: hit.SourceId, y: impact.SourceId)
+                    && hit.SourceKind == impact.SourceKind && ValidHit(hit: hit, root: root, survivors: survivors)
+                    && (!hit.Lethal || root.Combat.FatalHits.Contains(item: hit)),
+            RunProjectiles.Kind.Terrain => impact.Hit is null && impact.Damage == 0 && (survivor ? source is not null
+                    : RunCampGuards.ValidSource(root: root, sourceId: impact.SourceId)),
+            RunProjectiles.Kind.Defense => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
+                    && hostile,
+            RunProjectiles.Kind.Wildlife => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
+                    && source is { Hostile: false },
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// Checks a hit's source and target by kind (a survivor source of the opposing faction, or a valid guard slot
+    /// that hits only a hostile survivor), then the delivered raw, damage, health and time rules.
+    /// </summary>
     private static bool ValidHit(RunDamage.Hit hit, FoundationSession.RunPublication root,
             Dictionary<string, RunPopulation.Survivor> survivors)
     {
-        return survivors.TryGetValue(key: hit.SourceId, value: out RunPopulation.Survivor? source)
-                && survivors.TryGetValue(key: hit.TargetId, value: out RunPopulation.Survivor? target)
-                && source.Hostile != target.Hostile && hit.Raw is >= 0 and <= 10000
+        bool sourced = hit.SourceKind switch
+        {
+            RunDamage.SourceKind.Survivor => survivors.TryGetValue(key: hit.SourceId,
+                    value: out RunPopulation.Survivor? source)
+                    && survivors.TryGetValue(key: hit.TargetId, value: out RunPopulation.Survivor? target)
+                    && source.Hostile != target.Hostile,
+            RunDamage.SourceKind.Structure => RunCampGuards.ValidSource(root: root, sourceId: hit.SourceId)
+                    && survivors.TryGetValue(key: hit.TargetId, value: out RunPopulation.Survivor? struck)
+                    && struck.Hostile,
+            _ => false,
+        };
+        return sourced && hit.Raw is >= 0 and <= 10000
                 && hit.Damage >= 0 && hit.Damage <= hit.Raw && hit.HealthBefore > 0
                 && hit.HealthBefore <= root.Definitions.MaximumHealth
                 && hit.HealthAfter == Math.Max(val1: 0, val2: hit.HealthBefore - hit.Damage)
@@ -412,6 +466,13 @@ internal static class RunSnapshotCodec
                 problem: "RESPAWN_RECEIPT");
         Require(valid: document.ItemReceipts.All(predicate: row => ValidItemReceipt(root: root, row: row)),
                 problem: "ITEM_RECEIPT");
+        Require(valid: document.CampReceipts.Select(selector: row => row.BindingId)
+                .Distinct(comparer: StringComparer.Ordinal).Count() == document.CampReceipts.Length
+                && document.CampReceipts.All(predicate: row => ValidFence(population: population,
+                        binding: row.BindingId, generation: row.Generation) && row.Sequence > 0
+                        && Enum.IsDefined(value: row.Status)
+                        && RunCamp.ActionKinds.Contains(item: row.Kind, equalityComparer: StringComparer.Ordinal)),
+                problem: "CAMP_RECEIPT");
     }
 
     private static bool ValidItemReceipt(FoundationSession.RunPublication root, ItemReceiptData row)
@@ -606,6 +667,7 @@ internal static class RunSnapshotCodec
             RunInventory.Equipment held => (LocationKind.Equipment, held.SurvivorId, held.Slot),
             RunInventory.CorpseEquipment corpse => (LocationKind.CorpseEquipment, corpse.CorpseId, corpse.Slot),
             RunInventory.Ground pile => (LocationKind.Ground, pile.PileId, null),
+            RunInventory.AnimalBody body => (LocationKind.AnimalBody, body.AnimalId, null),
             RunInventory.StashCell => (LocationKind.Stash, null, null),
             RunInventory.ContainerCell => (LocationKind.Container, null, null),
             _ => throw new InvalidDataException(message: "RUN_SNAPSHOT_LOCATION"),
@@ -650,6 +712,7 @@ internal static class RunSnapshotCodec
                 LocationKind.CorpseEquipment when row.Slot is { } slot =>
                     new RunInventory.CorpseEquipment(corpseId: target, slot: slot),
                 LocationKind.Ground when row.Slot is null => new RunInventory.Ground(pileId: target),
+                LocationKind.AnimalBody when row.Slot is null => new RunInventory.AnimalBody(animalId: target),
                 _ => throw new InvalidDataException(message: "RUN_SNAPSHOT_LOCATION"),
             };
         }
@@ -779,13 +842,14 @@ internal static class RunSnapshotCodec
             Living = row.Living,
             IsWall = row.IsWall,
             Health = row.Health,
+            Maximum = row.Maximum,
         };
     }
 
     private static RunWorld.Defense Restore(DefenseData row)
     {
         return new RunWorld.Defense(id: row.Id, contact: Restore(row: row.Contact), completed: row.Completed,
-                living: row.Living, isWall: row.IsWall, health: row.Health);
+                living: row.Living, isWall: row.IsWall, health: row.Health, maximum: row.Maximum);
     }
 
     private static BlockerData Capture(RunWorld.Blocker row)
@@ -956,6 +1020,7 @@ internal static class RunSnapshotCodec
         return new HitData
         {
             SourceId = row.SourceId,
+            SourceKind = row.SourceKind,
             TargetId = row.TargetId,
             Raw = row.Raw,
             Damage = row.Damage,
@@ -968,7 +1033,8 @@ internal static class RunSnapshotCodec
     private static RunDamage.Hit Restore(HitData row)
     {
         return new RunDamage.Hit(sourceId: row.SourceId, targetId: row.TargetId, raw: row.Raw,
-                damage: row.Damage, healthBefore: row.HealthBefore, healthAfter: row.HealthAfter, at: row.At);
+                damage: row.Damage, healthBefore: row.HealthBefore, healthAfter: row.HealthAfter, at: row.At,
+                sourceKind: row.SourceKind);
     }
 
     private static ArrowData Capture(RunProjectiles.Arrow row)
@@ -977,6 +1043,7 @@ internal static class RunSnapshotCodec
         {
             Id = row.Id,
             SourceId = row.SourceId,
+            SourceKind = row.SourceKind,
             Hostile = row.Hostile,
             Damage = row.Damage,
             LaunchedAt = row.LaunchedAt,
@@ -992,7 +1059,7 @@ internal static class RunSnapshotCodec
         return new RunProjectiles.Arrow(id: row.Id, sourceId: row.SourceId, hostile: row.Hostile,
                 damage: row.Damage, launchedAt: row.LaunchedAt, expiresAt: row.ExpiresAt,
                 position: Restore(row: row.Position), velocity: Restore(row: row.Velocity),
-                aim: Restore(row: row.Aim));
+                aim: Restore(row: row.Aim), sourceKind: row.SourceKind);
     }
 
     private static AimData Capture(RunCombat.Aim row)
@@ -1014,6 +1081,8 @@ internal static class RunSnapshotCodec
         return new ImpactData
         {
             ArrowId = row.ArrowId,
+            SourceId = row.SourceId,
+            SourceKind = row.SourceKind,
             TargetId = row.TargetId,
             Kind = row.Kind,
             At = row.At,
@@ -1025,7 +1094,8 @@ internal static class RunSnapshotCodec
     private static RunProjectiles.Impact Restore(ImpactData row)
     {
         return new RunProjectiles.Impact(arrowId: row.ArrowId, targetId: row.TargetId, kind: row.Kind,
-                at: row.At, damage: row.Damage, hit: row.Hit is { } valueHit ? Restore(row: valueHit) : null);
+                at: row.At, damage: row.Damage, hit: row.Hit is { } valueHit ? Restore(row: valueHit) : null,
+                sourceId: row.SourceId, sourceKind: row.SourceKind);
     }
 
     private static LootTargetData Capture(RunDeathAndLoot.Target row)

@@ -16,6 +16,13 @@ internal sealed partial class FoundationInventoryInteraction
     internal Preview? Drag { get; private set; }
     internal IReadOnlyList<Window> Windows => _windows;
 
+    /// <summary>
+    /// Gets or sets the frame that bag windows clamp to instead of the caller's bounds. The camp Stash tab sets it
+    /// below its header row; closing or resetting the workspace clears it, while remembered positions keep their
+    /// delivered lifetime.
+    /// </summary>
+    internal Rect? Limit { get; set; }
+
     internal static ImmutableArray<string> Slots { get; } =
     [
         "headwear", "face", "torso-clothing", "legs", "body-armor", "gloves", "boots", "backpack", "belt",
@@ -35,6 +42,7 @@ internal sealed partial class FoundationInventoryInteraction
         Drag = null;
         _windows.Clear();
         _projected = null;
+        Limit = null;
     }
 
     /// <summary>
@@ -99,12 +107,13 @@ internal sealed partial class FoundationInventoryInteraction
 
     /// <summary>
     /// Identifies every readback view except status by its scope, token and header text, then its rows: the committed
-    /// row stamps, or the full row text for nearby. A change to the status view alone never makes a projection stale.
+    /// row stamps, or the full row text for nearby. A change to the status view alone never makes a projection stale,
+    /// and neither does a camp scope change alone: camp rows carry no stamp and draw nothing in the workspace.
     /// </summary>
     internal static string Version(FoundationRunReadback? readback)
     {
         return string.Join(separator: "|", values: readback?.Views.OrderBy(keySelector: pair => pair.Key,
-                comparer: StringComparer.Ordinal).Where(predicate: pair => pair.Key is not "status").Select(
+                comparer: StringComparer.Ordinal).Where(predicate: pair => pair.Key is not ("status" or "camp")).Select(
                         selector: pair => pair.Key + pair.Value.Token.ToString(provider: CultureInfo.InvariantCulture)
                                 + pair.Value.Header.GetRawText() + string.Join(separator: ",", values:
                                         pair.Value.Rows.Select(selector: row => pair.Key is "nearby"
@@ -333,12 +342,13 @@ internal sealed partial class FoundationInventoryInteraction
 
         int width = Math.Clamp(value: item.StorageWidth.Value * 32 + 28, min: MinimumBagWidth, max: 390);
         int height = Math.Clamp(value: item.StorageHeight.Value * 32 + 92, min: 184, max: 392);
+        Rect limit = Limit ?? bounds;
         int right = source.X + source.Width + 8;
-        int x = right + width <= bounds.X + bounds.Width ? right : source.X - width - 8;
+        int x = right + width <= limit.X + limit.Width ? right : source.X - width - 8;
         Rect start = _positions.GetValueOrDefault(key: item.Id,
                 defaultValue: new Rect(x: x, y: source.Y, width: width, height: height));
         var window = new Window(item: item, parent: parent, external: external, frame: Clamp(frame: start,
-                bounds: bounds));
+                bounds: limit));
         _windows.RemoveAll(match: candidate => candidate.Item.Id == item.Id);
         _windows.Add(item: window);
         return window;
@@ -352,7 +362,7 @@ internal sealed partial class FoundationInventoryInteraction
             return null;
         }
 
-        Rect frame = Clamp(frame: current.Frame with { X = x, Y = y }, bounds: bounds);
+        Rect frame = Clamp(frame: current.Frame with { X = x, Y = y }, bounds: Limit ?? bounds);
         _positions[id] = frame;
         Window moved = current with { Frame = frame };
         _windows.Remove(item: current);

@@ -94,6 +94,209 @@ internal static class RunStash
                 morePages: cells.Select(selector: cell => cell.id).Distinct().Count() - 1);
     }
 
+    /// <summary>Counts one definition in direct stash cells; container contents are not stash stock.</summary>
+    internal static int StashQuantity(RunInventory inventory, string definitionId)
+    {
+        int total = 0;
+        foreach (RunInventory.Item item in DirectStash(inventory: inventory, definitionId: definitionId))
+        {
+            total = checked(total + item.Quantity);
+        }
+
+        return total;
+    }
+
+    /// <summary>Takes an exact quantity from direct stash stacks in ascending item-ID order.</summary>
+    internal static RunInventory? RemoveFromStash(RunInventory inventory, string definitionId, int quantity)
+    {
+        return quantity < 1 || StashQuantity(inventory: inventory, definitionId: definitionId) < quantity ? null
+                : TakeInIdOrder(inventory: inventory,
+                        sources: DirectStash(inventory: inventory, definitionId: definitionId), quantity: quantity);
+    }
+
+    /// <summary>Takes an exact quantity from stacks in ascending ID order, reducing the last in place.</summary>
+    internal static RunInventory? TakeInIdOrder(RunInventory inventory, IEnumerable<RunInventory.Item> sources,
+            int quantity)
+    {
+        ImmutableArray<RunInventory.Item> items = inventory.Items;
+        int remaining = quantity;
+        foreach (RunInventory.Item source in sources.OrderBy(keySelector: item => item.Id))
+        {
+            if (remaining <= 0)
+            {
+                break;
+            }
+
+            int taken = Math.Min(val1: source.Quantity, val2: remaining);
+            items = taken == source.Quantity ? items.Remove(item: source)
+                    : items.Replace(oldValue: source, newValue: source with { Quantity = source.Quantity - taken });
+            remaining -= taken;
+        }
+
+        return quantity >= 1 && remaining == 0 ? inventory.WithItems(items: items) : null;
+    }
+
+    /// <summary>Creates new stash items, topping up compatible stacks before free cells and new pages.</summary>
+    internal static RunInventory? DepositNew(RunInventory inventory, RunDefinitions definitions, string definitionId,
+            int quantity)
+    {
+        if (quantity < 1 || !definitions.Items.TryGetValue(key: definitionId, value: out RunDefinitions.Item? rule))
+        {
+            return null;
+        }
+
+        IEnumerable<RunInventory.Item> targets = DirectStash(inventory: inventory, definitionId: definitionId)
+                .OrderBy(keySelector: item =>
+                {
+                    var cell = (RunInventory.StashCell)item.Location;
+                    return (cell.Page, cell.Y, cell.X, item.Id);
+                });
+        (RunInventory current, int remainder) = TopUp(inventory: inventory, rule: rule, targets: targets,
+                quantity: quantity);
+        while (remainder > 0)
+        {
+            RunInventory.StashCell? cell = FindStashCell(inventory: current, definition: rule);
+            if (cell is null || current.NextItemId == long.MaxValue)
+            {
+                return null;
+            }
+
+            int amount = Math.Min(val1: remainder, val2: rule.MaxStack);
+            current = Store(inventory: current, items: current.Items.Add(item: Mint(rule: rule,
+                    id: current.NextItemId, quantity: amount, location: cell)), cell: cell,
+                    nextItemId: current.NextItemId + 1);
+            remainder -= amount;
+        }
+
+        return current;
+    }
+
+    /// <summary>
+    /// Creates new items in a living survivor's carried storage, topping up carried stacks first. When
+    /// <paramref name="topUp"/> is given, only the carried stacks it lists are topped up (a gatherer's cargo, never a
+    /// personal reserve stack: 07-29 1B-WR-01, AC-26); the rest is minted into free carried cells.
+    /// </summary>
+    internal static RunInventory? PlaceNewCarried(RunInventory inventory, RunDefinitions definitions,
+            RunPopulation population, string survivorId, string definitionId, int quantity,
+            ImmutableArray<long>? topUp = null)
+    {
+        if (quantity < 1 || !definitions.Items.TryGetValue(key: definitionId, value: out RunDefinitions.Item? rule)
+                || !Living(population: population, survivorId: survivorId))
+        {
+            return null;
+        }
+
+        RunInventory.Item[] carried = [.. inventory.CarriedBy(survivorId: survivorId)
+                .OrderBy(keySelector: item => item.Id)];
+        (RunInventory current, int remainder) = TopUp(inventory: inventory, rule: rule,
+                targets: carried.Where(predicate: item => item.Location is RunInventory.ContainerCell
+                        && (topUp is not { } listed || listed.Contains(item: item.Id))),
+                quantity: quantity);
+        RunInventory.Item[] containers = [.. carried.Where(predicate: item => item.StorageGrid.HasValue)];
+        while (remainder > 0)
+        {
+            RunInventory.ContainerCell? cell = FindCarriedCell(inventory: current, containers: containers,
+                    definition: rule);
+            if (cell is null || current.NextItemId == long.MaxValue)
+            {
+                return null;
+            }
+
+            int amount = Math.Min(val1: remainder, val2: rule.MaxStack);
+            current = current.WithItems(items: current.Items.Add(item: Mint(rule: rule, id: current.NextItemId,
+                    quantity: amount, location: cell)), nextItemId: current.NextItemId + 1);
+            remainder -= amount;
+        }
+
+        return RunInventoryRules.IsValid(inventory: current, definitions: definitions, population: population)
+                ? current : null;
+    }
+
+    /// <summary>Creates one item in an empty slot of a living survivor that accepts it.</summary>
+    internal static RunInventory? EquipNew(RunInventory inventory, RunDefinitions definitions,
+            RunPopulation population, string survivorId, string slot, string definitionId)
+    {
+        var location = new RunInventory.Equipment(survivorId: survivorId, slot: slot);
+        if (!definitions.Items.TryGetValue(key: definitionId, value: out RunDefinitions.Item? rule)
+                || inventory.Equipped(survivorId: survivorId, slot: slot) is not null
+                || !RunInventoryRules.SlotAccepts(location: location, definition: rule, population: population)
+                || inventory.NextItemId == long.MaxValue)
+        {
+            return null;
+        }
+
+        RunInventory equipped = inventory.WithItems(items: inventory.Items.Add(item: Mint(rule: rule,
+                id: inventory.NextItemId, quantity: 1, location: location)), nextItemId: inventory.NextItemId + 1);
+        return RunInventoryRules.IsValid(inventory: equipped, definitions: definitions, population: population)
+                ? equipped : null;
+    }
+
+    private static bool Living(RunPopulation population, string survivorId)
+    {
+        return population.Survivors.Any(predicate: survivor => survivor.Health > 0
+                && StringComparer.Ordinal.Equals(x: survivor.Id, y: survivorId));
+    }
+
+    private static RunInventory.ContainerCell? FindCarriedCell(RunInventory inventory,
+            IEnumerable<RunInventory.Item> containers, RunDefinitions.Item definition)
+    {
+        ILookup<long, RunInventory.ContainerCell> grids = inventory.Items
+                .Select(selector: item => item.Location).OfType<RunInventory.ContainerCell>()
+                .ToLookup(keySelector: cell => cell.ContainerId);
+        foreach (RunInventory.Item container in containers)
+        {
+            if (container.StorageGrid is { } bounds && FindCell(bounds: bounds, occupied: grids[container.Id],
+                    definition: definition, cellAt: (x, y, rotated) => RunItemTransfer.Container(
+                            definition: definition, containerId: container.Id, x: x, y: y, rotated: rotated))
+                    is RunInventory.ContainerCell cell)
+            {
+                return cell;
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<RunInventory.Item> DirectStash(RunInventory inventory, string definitionId)
+    {
+        return inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell
+                && StringComparer.Ordinal.Equals(x: item.DefinitionId, y: definitionId));
+    }
+
+    private static (RunInventory inventory, int remainder) TopUp(RunInventory inventory, RunDefinitions.Item rule,
+            IEnumerable<RunInventory.Item> targets, int quantity)
+    {
+        ImmutableArray<RunInventory.Item> items = inventory.Items;
+        int remainder = quantity;
+        foreach (RunInventory.Item target in targets)
+        {
+            if (remainder <= 0)
+            {
+                break;
+            }
+
+            if (target.StorageGrid.HasValue || target.Condition != rule.MaximumCondition
+                    || !StringComparer.Ordinal.Equals(x: target.DefinitionId, y: rule.Id)
+                    || target.Quantity >= rule.MaxStack)
+            {
+                continue;
+            }
+
+            int added = Math.Min(val1: rule.MaxStack - target.Quantity, val2: remainder);
+            items = items.Replace(oldValue: target, newValue: target with { Quantity = target.Quantity + added });
+            remainder -= added;
+        }
+
+        return (remainder == quantity ? inventory : inventory.WithItems(items: items), remainder);
+    }
+
+    private static RunInventory.Item Mint(RunDefinitions.Item rule, long id, int quantity,
+            RunInventory.Location location)
+    {
+        return new RunInventory.Item(id: id, definitionId: rule.Id, quantity: quantity,
+                condition: rule.MaximumCondition, location: location, storageGrid: rule.Storage);
+    }
+
     private static RunInventory MergeInto(RunInventory inventory, RunDefinitions definitions,
             RunInventory.Item source, IEnumerable<RunInventory.Item> targets)
     {
