@@ -35,7 +35,7 @@ Integer phases execute in order. Decimal phases are reserved for explicitly inse
 - [ ] **Phase 4: Asset production** - The complete required resource pack is reusable, self-contained, and inspectable in fixtures.
 - [x] **Phase 5: CI and repeatable game testing** - Developers and AI agents run stored cases locally and in CI with trustworthy evidence.
 - [x] **Phase 6: Survivors, inventory, and combat** - Players manage real belongings, fight, die, and continue through ordinary-survivor succession. (completed 2026-11-30)
-- [ ] **Phase 7: Camp economy and development** - Players recruit, equip, feed, employ, and expand a functioning camp.
+- [x] **Phase 7: Camp economy and development** - Players recruit, equip, feed, employ, and expand a functioning camp. (completed 2026-12-07)
 - [ ] **Phase 8: Zombie campaign and outcomes** - Players face the full zombie campaign and assault six portals through victory or defeat.
 - [ ] **Phase 9: Persistence and complete player experience** - Players save, resume, reconnect, configure, and use the complete game reliably.
 - [ ] **Phase 10: Release validation and balancing** - Complete campaigns and measured desktop, LAN, performance, endurance, and pacing evidence establish release readiness.
@@ -718,7 +718,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 4. Asset production | 35/37, 2 waived | Complete under closure exception | 2026-11-22 |
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
-| 7. Camp economy and development | 32/32 | In Progress | - |
+| 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
 | 8. Zombie campaign and outcomes | 0/TBD | Not started | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
