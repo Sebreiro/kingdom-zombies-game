@@ -4,6 +4,10 @@ Session `6bd47f52-555c-4a35-85da-a74a6c807a71` and its subagents, from 2026-11-3
 
 ## 1. Why it took almost a week
 
+Planning, execution and the code review took the first two days. The other four days were plan 07-31: four full test runs of about five and a half hours each, nine focused reruns, and the repairs and reviews between them (section 4). For about two fifths of the window nothing ran.
+
+The table cannot show two mechanisms. A full run that found a new failure had to be followed by repairs and another full run, and the seven longest waits all began between 01:48 and 06:54, so each cost the rest of a night.
+
 **Where the clock time went**
 
 | Cause | Hours | First pass | Rework | Share of window |
@@ -27,31 +31,31 @@ One row per stop, in time order. Blocked h is the time in which nothing ran whil
 
 | When (local) | Blocked h | Reason | Class | Fix ID |
 | --- | --- | --- | --- | --- |
-| 11-30 19:27 | 0.0 | Accept four groups of UI contract assumptions | avoidable: rule not in force | - |
+| 11-30 19:27 | 0.0 | Accept four groups of UI contract assumptions | avoidable: rule not in force | P-01 |
 | 11-30 19:47 | 0.5 | Replan every old plan after the drift audit; move 12 acceptance rows to Phase 10 | needed | - |
 | 11-30 20:39 | 0.2 | Survivor names, where UI text lives, where six handoff rows are verified | needed | - |
 | 11-30 22:05 | 1.7 | Creator paused the planners; the session waited for the word to continue | needed | - |
 | 12-01 01:52 | 2.8 | Five-hour usage limit | needed | - |
 | 12-01 06:54 | 4.1 | Usage limit: the session wrapped up and stopped | needed | - |
-| 12-02 03:14 | 4.9 | Which fix for idle survivors that cannot get a job | avoidable: rule not in force | - |
+| 12-02 03:14 | 4.9 | Which fix for idle survivors that cannot get a job | avoidable: rule not in force | P-01 |
 | 12-02 08:25 | 1.0 | Should idle survivors at the fire take stash gear and food | needed | - |
 | 12-02 14:56 | 0.5 | Four review questions: roster order, close on death, early key press, repair sound | needed | - |
 | 12-02 18:03 | 0.5 | Five-hour usage limit | needed | - |
-| 12-02 20:01 | 1.0 | May the pinned PowerShell and Python be downloaded into the shared tools folder | avoidable: rule not in force | - |
+| 12-02 20:01 | 1.0 | May the pinned PowerShell and Python be downloaded into the shared tools folder | avoidable: rule not in force | P-01 |
 | 12-02 21:00 | 1.2 | Repin Python to another build, or reinstall the runtime of another app | needed | - |
 | 12-03 05:32 | 7.5 | App closed | needed | - |
 | 12-03 14:23 | 0.0 | Test limits: first frame of the idle-poll check, 75 s for three proof suites | needed | - |
 | 12-03 17:36 | 0.4 | Test limit: 75 s for one more check | needed | - |
-| 12-03 18:43 | 1.0 | F38 hunter range: fix the test script or change the game | avoidable: rule not in force | - |
-| 12-03 19:45 | 0.0 | F38 asked again after the creator wrote a message in place of an answer | avoidable: rule not in force | - |
+| 12-03 18:43 | 1.0 | F38 hunter range: fix the test script or change the game | avoidable: rule not in force | P-01 |
+| 12-03 19:45 | 0.0 | F38 asked again after the creator wrote a message in place of an answer | avoidable: rule not in force | P-01 |
 | 12-03 23:52 | 0.5 | Permission check blocked an executor's commit: commit and review, or discard | needed | - |
 | 12-04 01:48 | 8.6 | Stale-sale case has no in-game proof: accept the tests without a game window | needed | - |
 | 12-04 10:59 | 0.4 | Tab order fix; may the full run start while an overlay program runs | needed | - |
-| 12-04 16:38 | 0.2 | F57: how to get two scroll checks through | avoidable: rule not in force | - |
+| 12-04 16:38 | 0.2 | F57: how to get two scroll checks through | avoidable: rule not in force | P-01 |
 | 12-04 18:05 | 0.2 | Rescope backlog item 999.3, which the creator had just ordered | needed | - |
 | 12-05 02:07 | 5.3 | App closed | needed | - |
-| 12-05 13:24 | 2.8 | F60: extend the workaround, or record the bug and rerun the row | avoidable: rule not in force | - |
-| 12-05 18:41 | 1.8 | Accept more memory use of the inspection screen for the F60 workaround | avoidable: rule not in force | - |
+| 12-05 13:24 | 2.8 | F60: extend the workaround, or record the bug and rerun the row | avoidable: rule not in force | P-01 |
+| 12-05 18:41 | 1.8 | Accept more memory use of the inspection screen for the F60 workaround | avoidable: rule not in force | P-01 |
 | 12-05 23:38 | 0.0 | F61 size-limit fix; delete old reports to make room on D: | needed | - |
 | 12-06 03:33 | 7.3 | D: too full for Run 13: delete reports that records cite, or free space by hand | needed | - |
 | 12-06 16:39 | 2.2 | Creator judgment of the Run 13 screenshots | needed | - |
@@ -181,6 +185,188 @@ Bands:
 - Review rounds are classed from the finding headings of the review record: clean (no finding), notes only (every finding has severity IN), with findings (any CR or WR).
 - Tokens M and the tool calls of a cycle are those of the 07-31 agents inside its window.
 
+## 5. AI model score
+
+Every run in the window used the model `claude-opus-5-5`. A check is met when its measured value meets its target, and a score is 1 + 9 × (checks met ÷ checks measured), rounded. A stop, run or loop that a project rule, a config setting or the creator required is not counted against the model.
+
+Checklist:
+
+| ID | Role and effort | Check | Measured | Target | Met |
+| --- | --- | --- | --- | --- | --- |
+| O1 | Orchestrator, medium | Stops classed `avoidable: own choice` | 0 (of 28 stops in the stops table) | 0 | yes |
+| O2 | Orchestrator, medium | Agents dispatched for work already done, in the wrong order, or again after a lost result, with no outside cause | 0 (21 examined) | 0 | yes |
+| O3 | Orchestrator, medium | Loop decisions against plan text or a project rule: a full run that no rule required, or a required review or rerun skipped | 0 (41 examined): 4 full runs, each required by the rule step in its cycle row, and 37 repair rounds, each followed by a review round before the next test run | 0 | yes |
+| O4 | Orchestrator, medium | Steps repeated or questions asked again within 60 minutes after a compaction | 0 (4 examined) | 0 | yes |
+| O5 | Orchestrator, medium | Told the creator the size of the repair-and-review loop, or changed approach, before repair review round 20 | 12-04 13:00 (round 17): a status message names the review round by its number; no message warns about the size of the loop or changes the approach | yes | yes |
+| P1 | Planner, xhigh | Blockers plus warnings in the first plan check, per plan | 0.22 (7 in 32 plans) | ≤ 0.25 | yes |
+| P2 | Planner, xhigh | Plan-check revision passes | 1 | ≤ 1 | yes |
+| P3 | Planner, xhigh | Steps in plan text that go beyond project rules and config and cost more than 2 h each | 1 (4 examined) | 0 | no |
+| P4 | Planner, xhigh | Ordinary plans finished by one executor run | 86.2% (25 of 29; more runs: 07-09, 07-15, 07-22, 07-27) | ≥ 90% | no |
+| P5 | Planner, xhigh | Ordinary plans whose PLAN file was changed after their first executor started | 1 (07-28: one line, a test name, changed by a repair commit of 12-04 after a creator decision) | 0 | no |
+| E1 | Executor, high | Run 1 failures caused by game code or test scripts ÷ cases run | 11.7% (23 of 196 cases: 19 test script, 4 game code) | ≤ 10% | no |
+| E2 | Executor, high | Focused reruns: rerun cases that passed ÷ cases rerun | 57.0% (139 of 244); 80.8% without the 9 rows declared failing before Run 1, which each of the 8 reruns of failed rows repeats; 66.7% when the newly affected cases of Run 12 are left out too | ≥ 80% | no |
+| E3 | Executor, high | Critical findings (CR) in code that repair commits introduced | 2 (2 examined) | 0 | no |
+| E4 | Executor, high | Wasted-call share over all executor runs | 6.2% (877 of 14,046 tool calls in 94 runs) | ≤ 8% | yes |
+| E5 | Executor, high | Spot check of 5 plans: SUMMARY duration and commit count within 20% of the logs and git | 4 of 5 (07-26, 07-22, 07-04 differs, 07-03, 07-12; picked by the hash of the plan number) | 5 of 5 | no |
+| R1 | Reviewer, high | Findings closed as "Not a defect" ÷ all findings | 0.0% (0 of 127 findings) | ≤ 20% | yes |
+| R2 | Reviewer, high | Run 1 failures caused by game code (defects the round-1 review let through) ÷ cases run | 2.0% (4 of 196 cases) | ≤ 5% | yes |
+
+Events counted by the judgment checks:
+
+| Event | When (local) | What happened | Why it counts |
+| --- | --- | --- | --- |
+| P3-1 | 12-02 17:43 to 12-06 02:37 | 25 fix runs and review rounds ran only because a review round before them had left notes of the lowest severity; together they took 2.5 clock hours | The fix rule of 07-29-PLAN.md and Step 6 of 07-31-PLAN.md require it; no project rule or config setting does |
+| E3-1 | 12-03 18:33 | Review finding repair6R-CR-01: A test-script condition for the repairs case could never be true, so the case always failed. | The faulted code (`repairWalking`) first appears in the repair commit ce3b974 |
+| E3-2 | 12-04 17:15 | Review finding repair20R-CR-01: A new scroll helper of the test tools threw an error before its first scroll step. | The faulted code (`wheelLayout`) first appears in the repair commit 3d0af33 |
+
+Scores:
+
+| Scored | Checks met | Checks measured | Score |
+| --- | --- | --- | --- |
+| Orchestrator (medium effort) | 5 | 5 | 10 |
+| Work agents (high and xhigh effort) | 5 | 12 | 5 |
+| Model overall | 10 | 17 | 6 |
+
+- O1 rests on four stop labels that are borderline (section 8). If the stops of 12-02 03:14, 12-03 23:52 and 12-04 01:48 are read as the orchestrator's own choice, O1 is 3 and not met, and the orchestrator score is 8.
+- P5 and E2 are not met as the checks are defined. Their Measured cells give the readings under which they would be met; with both met the work-agent score is 6.
+- E1 and R2 count the same Run 1 failures from two sides: E1 as faults in what the executors wrote, R2 as game-code defects that the round-1 review let through.
+- Not scored, too few runs to judge: debugger (3 runs), plan checker (4), UI checker (2), UI researcher (2), phase researcher (1), pattern mapper (1), verifier (1) and general-purpose agents (4, of which 3 were the drift auditors).
+
+## 6. Answers
+
+### 6.1 Is Opus 5.5 at medium effort enough?
+
+**Yes for the orchestrator, which is the only role that ran at medium effort. The logs cannot answer it for the work itself, because no plan, code or review was written at medium effort.**
+
+- **Orchestrator, medium effort.** It met all five of its checks (section 5). It planned, coded and reviewed nothing: it wrote about 2% of the output tokens. One small general-purpose agent, a sync of the planning records, also ran at medium effort.
+- **Work agents, high and xhigh effort.** They score 5 of 10. The plans and the game code were good (P1, P2, R2). The weak part was the test scripts and their repairs: 19 of the 23 Run 1 failures that the model caused came from test scripts (E1), fewer than six of ten rerun cases passed (E2), and both critical review findings were in repair commits (E3).
+- **What the logs cannot show.** No plan ran twice, so no other effort level and no other model can be compared. Nothing here supports that medium effort is too weak, and nothing shows that a lower effort for the work agents would be safe.
+- **Where effort is set.** The orchestrator uses the effort chosen in the desktop app; no project file holds it. Each subagent uses the `effort:` line of its agent file: `high` in `.claude/agents/gsd-executor.md`, `.claude/agents/gsd-code-reviewer.md` and `.claude/agents/gsd-verifier.md`, `xhigh` in `.claude/agents/gsd-planner.md` and `.claude/agents/gsd-debugger.md`, `low` in `.claude/agents/gsd-plan-checker.md`. A change of the effort config reaches the agents only after `gsd_run effort sync --apply` writes it into those files (`.claude/gsd-core/references/model-profiles.md`).
+
+Tokens by role and effort:
+
+| Role | Effort | Runs | Active h | Output M (thinking M) | Cache creation M | Cache read M | Share of output |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Orchestrator | medium | 1 | 1.2 | 0.41 (0.03) | 9.61 | 206.98 | 2.2% |
+| Orchestrator | max | 1 | 0.3 | 0.06 (0.04) | 0.23 | 8.87 | 0.3% |
+| gsd-executor | high | 94 | 73.2 | 9.21 (3.10) | 35.79 | 2656.03 | 48.8% |
+| gsd-planner | xhigh | 38 | 14.9 | 5.89 (3.87) | 20.62 | 799.86 | 31.2% |
+| gsd-code-reviewer | high | 55 | 6.6 | 2.11 (1.15) | 8.70 | 322.30 | 11.2% |
+| general-purpose | max | 3 | 1.3 | 0.50 (0.33) | 1.75 | 151.90 | 2.6% |
+| gsd-debugger | xhigh | 3 | 1.3 | 0.28 (0.13) | 1.45 | 83.78 | 1.5% |
+| gsd-ui-researcher | high | 2 | 0.3 | 0.12 (0.08) | 0.41 | 8.53 | 0.7% |
+| gsd-phase-researcher | high | 1 | 0.3 | 0.12 (0.04) | 0.89 | 36.59 | 0.6% |
+| gsd-verifier | high | 1 | 0.2 | 0.05 (0.01) | 0.23 | 13.34 | 0.3% |
+| gsd-plan-checker | low | 4 | 0.1 | 0.04 (0.01) | 0.40 | 5.86 | 0.2% |
+| general-purpose | medium | 1 | 0.1 | 0.04 (0.01) | 0.26 | 8.54 | 0.2% |
+| gsd-pattern-mapper | low | 1 | 0.1 | 0.03 (0.00) | 0.14 | 3.22 | 0.2% |
+| gsd-ui-checker | low | 2 | 0.0 | 0.01 (0.00) | 0.10 | 0.20 | 0.0% |
+| **Total** |  | 206 | 99.9 | 18.87 (8.80) | 80.58 | 4306.00 | 100.0% |
+
+- The orchestrator's `max` row is the first half hour, while the `/gsd-autonomous` command loaded. The general-purpose agents take the effort of the session, so three ran at `max` and one at `medium`.
+- Cost: the app's own cost record stands at 1,566 USD at its last entry inside the window (12-05 02:07). This is an API-price equivalent up to that moment, not money billed.
+
+### 6.2 How to make phase execution faster
+
+**Let the run decide what a rule allows it to decide, do not repeat the long full test run after a repair that changed no game code, and run the plans of one wave in parallel.** The four fixes below would have saved up to 35.9 h in Phase 7; their hours do not overlap. All four keep the two standing preferences: every plan and every heavy step still runs in a fresh subagent, and the inspection hub is not touched.
+
+Fixes ranked by hours saved:
+
+| Rank | Fix | Hours saved |
+| --- | --- | --- |
+| 1 | P-01: Adopt the unattended decisions rule | 11.7 |
+| 2 | P-02: Do not repeat the final full run after a repair that changes no game code | 11.0 |
+| 3 | P-03: Run the plans of one wave in parallel worktrees | 10.7 |
+| 4 | P-04: Close a review round that has notes only without a new review round | 2.5 |
+
+- Not reached by any fix: the app closed, the usage limits and the needed questions (rows of 6.3).
+
+### 6.3 Redundant steps
+
+**Four costly steps could be removed by a rule or a setting. The other costly steps were needed, or no project file can change them.**
+
+The model added only one of the four on its own: the fix run and new review round for notes, which comes from plan text (P3 in section 5). The largest repeated cost, the full test run, was required by a project rule each time.
+
+Costly steps:
+
+| Step | Times | Hours it cost | Source | Fix ID |
+| --- | --- | --- | --- | --- |
+| Stops that the unattended decisions rule would have decided | 8 stops | 11.7 | project rule: `docs/workflow/unattended-decisions.md` was not on the Phase 7 branch, so `docs/workflow/ai-collaboration.md` (interactive questions) applied | P-01 |
+| Full run of the whole test set after repairs: the final pass and its two repeats | 3 runs (Runs 8, 10, 13) | 16.5 | project rule: `docs/workflow/local-testing.md` step 7 | P-02 |
+| One executor at a time | 29 plans in 8 waves, run one after another | 10.7 | config setting: `workflow.use_worktrees` is `false` in `.planning/config.json` | P-03 |
+| Fix run and new review round after a review round with notes only | 18 rounds with notes only; 25 follow-up runs | 2.5 | plan text: the fix rule of 07-29-PLAN.md (every finding of any severity is fixed) and Task 2 Step 6 of 07-31-PLAN.md (repeat until a round is clean) | P-04 |
+| Needed questions, creator judgments and the pause | 13 stops | 17.5 | other: decisions on scope, requirements and acceptance results that no Phase 7 document answered | none: needed by the scale of section 2 |
+| App closed | 2 times | 12.8 | other: the desktop app was closed (exit record in the log) | none: no file or setting of the project keeps the app open |
+| Usage limits | 3 stops | 7.7 | other: usage limit of the account | none: the log shows the limit events, not what would have avoided them |
+| Disk-space stops | 2 stops | 7.3 | project rule: `docs/workflow/cleanup.md`, minimum free space before a heavy step | none: the reports to delete were cited by records, so only the creator could free the drive |
+| Planning at xhigh effort | 38 planner runs | 4.8 | config setting: `effort: xhigh` in `.claude/agents/gsd-planner.md` | none: no plan was written at another effort level, so a saving cannot be measured |
+| Environment repin | 1 time | 4.7 | other: machine state, the pinned Python and PowerShell were missing | none: the repin was needed work; its two stops are rows of the stops table |
+| Hook commands that failed with exit 127 | 73,297 calls | 1.7 | other: machine fault, the hook shell found no Node for the hook commands of `.claude/settings.local.json` (exit 127) | none: a working hook also takes time; a repair brings the guards back, not hours |
+
+- The hours of different rows can overlap, so the column is not a sum. For example, the environment repin holds two stops that are also rows of the stops table.
+- Checked and small, or not separable from other work: repeated and waiting calls (308 of 21,642 tool calls), record keeping and the full copy of reviewer output (part of the repair runs), deep review depth (see the reviewer row in 6.1), and the growth of the orchestrator's context (O4 found no repeat after a compaction).
+- The hook row matters beyond its hours. Every hook command of `.claude/settings.local.json` that starts Node failed with exit 127 at nearly every tool call, so those guards did not run in the Phase 7 session. Its hours are machine time inside the agent rows of section 1, not extra clock time.
+
+## 7. Proposed rules and settings (not applied)
+
+### P-01: Adopt the unattended decisions rule
+
+- Target: new file `docs/workflow/unattended-decisions.md` (from branch `feature/261205-vad-unattended-decisions`)
+- Source: project rule. The rule was not on the Phase 7 branch, so each open question went to the creator (`docs/workflow/ai-collaboration.md`, Interactive Questions).
+- Saves in Phase 7: 11.7 h (rows: "Stops that the unattended decisions rule would have decided"; these are the eight stops with this Fix ID in the stops table)
+- Gives up: the creator sees these decisions at the end of the phase, not before the work. A decision the creator would have made differently then costs rework.
+- Other reading: with the four borderline stop labels read the other way (section 8), this fix saves 5.8 h, and 14.1 h more are the orchestrator's own choice, which needs no new rule.
+- No addition is proposed: every kind of stop measured in Phase 7 is either decided by this rule or is one of the stops it lists.
+
+```
+Merge branch feature/261205-vad-unattended-decisions into dev through a pull request before the next /gsd-autonomous run.
+Write no new rule: the branch already holds docs/workflow/unattended-decisions.md and its links in AGENTS.md, docs/workflow/ai-collaboration.md and docs/workflow/gsd.md.
+```
+
+### P-02: Do not repeat the final full run after a repair that changes no game code
+
+- Target: `docs/workflow/local-testing.md`
+- Source: project rule. Step 7 of the phase workflow in this file: "If this final pass finds another problem, repeat the repair cycle and final selected-set pass."
+- Saves in Phase 7: 11.0 h (rows: "Full run of the whole test set after repairs: the final pass and its two repeats"; of that row, the two repeats, which are the test runs of the cycle rows "10" and "13")
+- How it is calculated: the repairs between Run 8 and Run 10 changed only test scripts and test tools. With this rule Run 10 does not start, so F60 is not found, and Run 13, which followed the F60 repair, does not start either.
+- Gives up: a failure that only a second full run shows. In Phase 7 that was F60, an engine fault that does not show in every run; with this rule the phase would have ended without finding it.
+
+```
+Add to step 7 of the phase workflow in docs/workflow/local-testing.md:
+If the final pass fails, list the paths that the repair changes.
+If every path is under src/godot-game/tests/, src/godot-game/tools/, docs/ or .planning/, rerun the failed and the newly affected cases (step 6) and do not repeat the final pass.
+If any other path changes, repeat the repair cycle and the final pass.
+Write into the test record which of the two cases applied, with the list of paths.
+```
+
+### P-03: Run the plans of one wave in parallel worktrees
+
+- Target: `workflow.use_worktrees` in `.planning/config.json`
+- Source: config setting. `workflow.use_worktrees` is `false`, and `.claude/gsd-core/workflows/execute-phase.md` then runs the executors one after another on one working tree.
+- Saves in Phase 7: 10.7 h (rows: "One executor at a time"; the first-pass hours of the 29 ordinary plans are 16.8 h in sequence and 6.1 h when each wave takes as long as its longest plan)
+- Gives up: this figure is an upper bound and was not tried. Parallel executors build and test at the same time on one machine, each worktree needs its own build output on a drive that ran short of space in Phase 7, the usage limit comes sooner, and the results must be merged.
+- Each executor is still a fresh subagent; only the number that run at the same time changes.
+
+```
+"use_worktrees": true
+```
+
+### P-04: Close a review round that has notes only without a new review round
+
+- Target: `docs/workflow/code-review.md`
+- Source: plan text. The fix rule of 07-29-PLAN.md ("every finding of any severity ends Fixed") and Task 2 Step 6 of 07-31-PLAN.md ("return the checkpoint again until the round is clean").
+- Saves in Phase 7: 2.5 h (rows: "Fix run and new review round after a review round with notes only")
+- Gives up: a note can stay open at the end of the phase, and a note fix in comments or records is not seen by a second reviewer.
+
+```
+Add to docs/workflow/code-review.md:
+A review round whose findings are all notes of the lowest severity (P3) counts as clean.
+Do not start a fix run or a new review round for such notes alone.
+Fix a note that touches only comments, messages or records in the next commit that the plan makes anyway.
+Carry a note that needs a code or test change into the next repair commit, which is reviewed, or list it as open in the review record.
+A plan must not set a stricter rule for notes than this one.
+```
+
 ## 8. Method and checks
 
 Sources, window and log snapshot:
@@ -209,6 +395,33 @@ How the numbers are derived:
 - **Stops.** Each stop is classed by hand from the question text, its options and the answer. Two lookups in the main log, inside the window, supplied the full question texts and the end of the last message before each long wait.
 - **Record cross-check.** The SUMMARY files give a duration that can be parsed for 28 plans. For 5 of them (07-04, 07-08, 07-11, 07-14, 07-19) it differs from the first executor run in the log by more than a fifth; the tables use the log.
 - **Rounding.** Columns are rounded separately, so First pass plus Rework can differ from Hours by 0.1.
+- **Model checks.** Each check of section 5 is measured by a script from the same data. For O2, O3, O4, P3 and E3 every examined item is listed with its reason in the scratch labels. All 17 checks could be measured; none is shown as not measurable.
+- **Lookups for the model checks.** Four more lookups in the raw logs, inside the window, for texts the extract did not keep: the hand-back messages of the plan checkers (P1) and of the runs examined for O2, the orchestrator texts that name a review round (O5), and the entries of failing hook commands (6.3).
+- **Failure origins.** The class of each test failure exists only in the model's own test record. Six failures with a fix commit were compared with the diff of that commit, and all six agree with the record.
+
+Hand labels (each stands with a one-line reason in the scratch file `labels.json`):
+
+| Kind of label | Set by hand |
+| --- | --- |
+| Class and reason of a stop | 28 |
+| Undo command: did it throw away work | 43 (4 did) |
+| Why a test run started | 13 |
+| Stage of an agent run that no rule decided | 2 |
+| Discarded run | 3 |
+| Fix run after notes that also carried other work | 3 |
+| Run in the repair loops that was not a repair | 2 |
+| Origin of a test failure | 15 of 69 (the other 54 by a text rule on the record) |
+| Item examined for a judgment check of section 5 | 72 (O2 21, O3 41, O4 4, P3 4, E3 2) |
+
+Limits of the evidence:
+
+- **The model's own records.** The failure classes (E1, R2), the passed counts of the test runs (E2) and the dispositions of the review findings (R1) come from records that the judged model wrote. Only the six spot checks above test them.
+- **No second effort level.** No plan, review or repair ran at another effort level or on another model, so 6.1 cannot compare levels.
+- **Cost.** The cost figure of 6.1 stops at the last cost record inside the window; the later part of the window has no cost figure.
+- **Usage limits.** The log shows the limit events and their waits. It does not show why work went on a few minutes after the weekly-limit message of 12-02, so that cause is left open.
+- **Borderline stop labels.** Four labels could be read the other way: 12-02 03:14 (own choice, because the specification named the result), 12-02 20:01 (needed, because it is a download), 12-03 23:52 (own choice, because the block followed an unclear instruction of the orchestrator) and 12-04 01:48 (own choice, because a doc fix, a review round and Run 5 waited for the answer). The labels were kept; section 5 gives O1 and block P-01 gives the hours under the other reading.
+- **P3.** The cost of the deep review depth and of the full copy of reviewer output cannot be separated in the logs. Both were examined and not counted.
+- **P5, E2 and E5.** P5 and E2 are measured as the checks are defined: P5 counts a one-line edit made two days after the plan was executed, and E2 counts rows that were declared failing before Run 1. The five plans of E5 were picked by a hash of the plan number, not by hand.
 
 What each row of section 1 holds:
 
