@@ -388,7 +388,7 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 | 261123-fsu | Resolve PR #6 conflicts: merge dev (Phase 4 and PR #7) into the relocated layout and rebind what the move breaks | 2026-11-23 | e7ec53d | Verified | [261123-fsu-resolve-conflict-https-github-com-sebrei](./quick/261123-fsu-resolve-conflict-https-github-com-sebrei/261123-fsu-SUMMARY.md) |
 | 261123-ltj | Replace the ignored `.phaseN` folders with one `.local/` folder, share Node 24 and NuGet per repository, and fix the PR #11 contradictions | 2026-11-23 | cfbbb5f | Verified | [261123-ltj-replace-phasen-folders-with-one-ignored-](./quick/261123-ltj-replace-phasen-folders-with-one-ignored-/261123-ltj-SUMMARY.md) |
 | 261130-nzg | Clean repository artefacts, worktrees and agent temp data; add a during-implementation disk cleanup rule | 2026-11-30 | f1fc73f | Verified 7/8; truth 7 wording superseded by review fix WR-01 (accepted) | [261130-nzg-clean-repository-artefacts-worktrees-and](./quick/261130-nzg-clean-repository-artefacts-worktrees-and/261130-nzg-SUMMARY.md) |
-| 261205-vad | Add an unattended-decisions rule for /gsd-autonomous (decide and record non-critical questions, fix or file game bugs) | 2026-12-05 | 21d67fa | Verified | [261205-vad-add-an-unattended-decisions-rule-gsd-dec](./quick/261205-vad-add-an-unattended-decisions-rule-gsd-dec/) |
+| 261205-vad | Add an unattended-decisions rule for /gsd-autonomous (decide and record non-critical questions, fix or file game bugs) | 2026-12-05 | 21d67fa | Verified | [261205-vad-add-an-unattended-decisions-rule-gsd-dec](./quick/261205-vad-add-an-unattended-decisions-rule-gsd-dec/261205-vad-SUMMARY.md) |
 
 ## Deferred Items
 
