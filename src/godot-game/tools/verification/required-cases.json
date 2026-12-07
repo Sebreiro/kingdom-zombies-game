@@ -2166,6 +2166,12 @@
             "sha256": null
           },
           {
+            "path": "docs/workflow/unattended-decisions.md",
+            "kind": "outside-validator",
+            "owners": [],
+            "sha256": null
+          },
+          {
             "path": "docs/workflow/verification.md",
             "kind": "outside-validator",
             "owners": [],
@@ -7015,7 +7021,7 @@
             "sha256": null
           }
         ],
-        "sourceSetSha256": "3934a8624870dc045bb78027b98d68e97db2cf2b5475d19fc7ef57bf0e3c3792",
+        "sourceSetSha256": "5f451abd9154314f3b7f67ba68cd89ca36d3522c36746b2daf9ee3a17a08109e",
         "bindings": [
           {
             "path": "docs/code/generated-callsite-adaptations.json",
@@ -10637,7 +10643,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "EXEMPTIONS_EXACT",
-        "repositorySha256": "a4fde74033cc1df4bf2284313d7b4a44fb39df8877a90ef95d561cac7256d27e",
+        "repositorySha256": "37dda3165e101b46ddf29bae13883be0653ed5d99945dae79128f5aac0619733",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 1524000,
@@ -13934,7 +13940,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_CALLSITE_BOUNDARY_REJECTED",
-        "repositorySha256": "a4fde74033cc1df4bf2284313d7b4a44fb39df8877a90ef95d561cac7256d27e",
+        "repositorySha256": "37dda3165e101b46ddf29bae13883be0653ed5d99945dae79128f5aac0619733",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 612000,
@@ -18353,7 +18359,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_COMPANION_COMPILED",
-        "repositorySha256": "a4fde74033cc1df4bf2284313d7b4a44fb39df8877a90ef95d561cac7256d27e",
+        "repositorySha256": "37dda3165e101b46ddf29bae13883be0653ed5d99945dae79128f5aac0619733",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 516000,
@@ -18471,7 +18477,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "GODOT_HANDWRITTEN_SCR0001",
-        "repositorySha256": "a4fde74033cc1df4bf2284313d7b4a44fb39df8877a90ef95d561cac7256d27e",
+        "repositorySha256": "37dda3165e101b46ddf29bae13883be0653ed5d99945dae79128f5aac0619733",
         "childMs": 75000,
         "setupMs": 60000,
         "overallMs": 726000,
@@ -18624,7 +18630,7 @@
         "catalog": "src/godot-game/tools/verification/required-cases.json",
         "method": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction",
         "diagnostic": "UNREGISTERED_REAL_BUILD_SUPPRESSION",
-        "repositorySha256": "a4fde74033cc1df4bf2284313d7b4a44fb39df8877a90ef95d561cac7256d27e",
+        "repositorySha256": "37dda3165e101b46ddf29bae13883be0653ed5d99945dae79128f5aac0619733",
         "childMs": 45000,
         "setupMs": 60000,
         "overallMs": 1524000,
