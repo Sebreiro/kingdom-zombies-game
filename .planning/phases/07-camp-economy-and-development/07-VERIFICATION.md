@@ -1,6 +1,6 @@
 ---
 phase: 07-camp-economy-and-development
-verified: 2026-12-06T18:06:37Z
+verified: 2026-12-07T03:32:30Z
 status: passed
 score: 5/5 roadmap success criteria verified; 22/22 requirements satisfied; 168/168 resolved edges tested and passing
 covered_files:
@@ -282,13 +282,19 @@ covered_files:
   - "src/godot-game/tools/verification/bindings.test.cjs"
   - "src/godot-game/tools/verification/check.cjs"
   - "src/godot-game/tools/verification/required-cases.json"
-covered_digest: "v4:sha256:207351097a50a9bacbb43a6ef196cc50430f744987123c3a4600cba11e9567e4"
+covered_digest: "v4:sha256:c3f795c2c7a9a6a342501c8111dac8d89e8f2fb8335df171db1be9ad45ca087d"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: passed
+  previous_score: "5/5 roadmap success criteria verified; 22/22 requirements satisfied; 168/168 resolved edges tested and passing (2026-12-06T18:06:37Z, HEAD 673c69c)"
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 deferred:
-  - truth: "Four-player forms of the Phase 7 LAN checks: the three phase07.lan.*.four-player rendered variants, B-18 guest convergence with three guests, E164 four-participant races and the C-10 four-peer per-frame cost"
-    addressed_in: "Phase 11 (07-CONTEXT D-45 of 2026-12-07, correcting D-27); the catalog rows carry owner 11; ROADMAP Phase 11 success criterion 10"
-    evidence: "D-27 (creator, 2026-12-02) moves Phase 7 four-player testing to Phase 10 with no Phase 7 credit; Phase 10 success criterion 3 requires all required acceptance cases. At verification the Phase 10 roadmap section did not name these hand-offs (open item 1); resolved by D-45, see Close-out"
+  - truth: "Four-player forms of the Phase 7 LAN checks: the three phase07.lan.*.four-player rendered variants, B-18 guest convergence with three guests, the E164 four-participant races, the bystander-guest halves of E004 and CampWire, and the C-10 four-peer per-frame cost"
+    addressed_in: "Phase 11 (07-CONTEXT D-45 of 2026-12-07, correcting D-27's Phase 10); the catalog rows carry owner 11; ROADMAP Phase 11 success criterion 10"
+    evidence: "ROADMAP Phase 11 criterion 10 names every hand-off; check.cjs --list at c4900c8 gives the three variants owner 11, status planned"
   - truth: "The twelve release-acceptance rows A-06, A-10, A-11, A-12, A-13, A-15, A-18, A-19, A-20, A-21, A-25, A-29"
     addressed_in: "Phase 10"
     evidence: "07-CONTEXT D-20; ROADMAP Phase 10 success criterion 3 (A-01 to A-47)"
@@ -298,27 +304,81 @@ deferred:
   - truth: "Full warrior allocation, rally assaults and recall; full campaign and dawn orchestration across saving and late join"
     addressed_in: "Phases 8 and 9"
     evidence: "ROADMAP Phase 7 delivery boundary"
+  - truth: "The D-36 specification gap: an idle specialist outside its work range never walks home (not a Phase 7 success criterion)"
+    addressed_in: "ROADMAP backlog Phase 999.5 (07-CONTEXT D-46)"
+    evidence: "ROADMAP 999.5 scope: decide the behaviour, prove with a test that the NightfallSlot night retreat ends the stall, fix it if not; folder .planning/phases/999.5-idle-specialist-return-home exists"
 ---
 
 # Phase 7: Camp economy and development. Verification report
 
 **Phase goal:** Players can sustain and expand a working camp through physical-money transactions, recruitment, NPC jobs, food, hauling, and paid development that respects changing safe territory.
-**Verified:** 2026-12-06T18:06:37Z, on HEAD `673c69c`
+**Verified:** 2026-12-07T03:32:30Z, on HEAD `c4900c8` (first verification 2026-12-06T18:06:37Z, on HEAD `673c69c`)
 **Status:** passed
-**Re-verification:** No. This is the first verification of Phase 7.
+**Re-verification:** Yes. The close-out commits `f3ff723` and `c4900c8` changed seven files that this report covers, so `verification.status` reported `stale`. This round re-checks the goal against those changes and binds the report to `c4900c8`.
 
-The codebase delivers all five roadmap success criteria and all 22 requirements that REQUIREMENTS.md maps to Phase 7. I checked this in four ways:
+The codebase delivers all five roadmap success criteria and all 22 requirements that REQUIREMENTS.md maps to Phase 7. The first verification checked this in four ways:
 
 - **Code.** I read the camp code for payments, recruitment, roles, the night retreat, repair eligibility, structures, towers and territory.
 - **Tests.** I ran the window-free checks at HEAD: the edge census, the three binding checks and 605 node tests.
 - **The final run.** I read the Run 13 report and checked its results row by row against the catalog.
 - **Images.** I opened the judged images and checked their hashes.
 
-No gap blocks the goal. Five open items remain that do not block the phase. Two of them need a creator or orchestrator decision; see "Open items carried forward".
+The re-verification below found no change to any game source, any required row or any Phase 7 credit. No gap blocks the goal. Three record items remain as warnings; none needs a creator decision. See "Re-verification (2026-12-07)".
+
+## Re-verification (2026-12-07)
+
+### What changed between `b51ac9b` and `c4900c8`
+
+`git diff b51ac9b..c4900c8` touches 17 files. Seven are in `covered_files`:
+
+| Covered file | Change | Effect on the verdict |
+| --- | --- | --- |
+| `src/godot-game/tools/game-tests/catalog.json` | The three `phase07.lan.*.four-player` rows change `owner` 10 → 11, and their `rationale` cites D-27, D-45 and Phase 11 | None. The rows stay `planned` with no `phaseEnd`. Owners 10 and 11 are both outside owner 7 |
+| `src/godot-game/tools/game-tests/catalog.test.cjs` | `Phase07Catalog_RenderedLan_HostAndOneGuestOnly` expects owner 11 and a rationale that names D-27, D-45, Phase 11 and D-49; one comment | None. The test expectation follows the catalog |
+| `src/godot-game/tests/scenarios/phase07-lan.cjs`, `phase07-headless-lan.cjs` | One header comment each: "Phase 10" becomes "Phase 11 (D-27, D-45)" | None. Comments only |
+| `07-29-SUMMARY.md`, `07-31-SUMMARY.md`, `07-32-SUMMARY.md` | Hand-off headings and notes name Phase 11, and keep "Phase 10 until D-45" | None. Records only |
+
+The other ten files are records outside `covered_files`:
+
+- 07-CONTEXT adds D-45 and D-46.
+- ROADMAP adds Phase 11 success criterion 10 and backlog 999.5.
+- REQUIREMENTS marks NPC-01, NPC-02 and NPC-06 Complete.
+- STATE and 07-VALIDATION are updated.
+- 07-SCENARIOS and 07-RENDERED-EVIDENCE gain notes.
+- 07-UI-REVIEW.md is new (18/24, advisory).
+- An empty `999.5-idle-specialist-return-home/.gitkeep` is added.
+- 07-VERIFICATION gained a close-out section, which this report replaces.
+
+`git diff --name-only 8910d73 c4900c8 -- . ':!.planning'` lists only `catalog.json`, `catalog.test.cjs` and the two driver files. I read all four diffs in full. No C#, content, copy key, scene or runner logic changed after Run 13's revision or after the reviewed source `bb626d4`.
+
+### What I re-checked at `c4900c8` (no game window, no build)
+
+| Check | Command | Result | Status |
+| --- | --- | --- | --- |
+| Edge census | `node src/godot-game/tools/game-tests/edge-check.cjs 7` | exit 0, `"expected": 168`, no `EDGE_` | ✓ PASS |
+| Catalog list | `node src/godot-game/tools/game-tests/check.cjs --list` | exit 0. It lists 351 cases. Owner 7 has 44 rows: 32 required and 12 planned. The three `phase07.lan.*.four-player` rows are owner 11, `planned`. Planned rows by owner: 5:25, 6:4, 7:12, 8:25, 9:44, 10:5, 11:40 | ✓ PASS |
+| Current producer replay | `node src/godot-game/tools/verification/current-replay.cjs --check` | `PASS current-replay 57 historical, 30 changed, 41 added; sourceInputsSha256 6216b65b057a…`, the same as at `673c69c` | ✓ PASS |
+| Asset bindings | `node src/godot-game/tools/verification/asset-bindings.cjs --check` | `PASS asset-bindings modules=423 valid=180`, the same as at `673c69c` | ✓ PASS |
+| ac-08 bindings | `node src/godot-game/tools/verification/ac08-bindings.cjs --check` | `PASS ac08-bindings c4900c8e06f9 rows=714 checked=396 sourceStages=25 callers=6 repositorySha256=a4fde74033cc…`. The repository hash is unchanged from `673c69c` | ✓ PASS |
+| Documentation | `node src/godot-game/tools/verification/check.cjs --group docs` | exit 0, `PASS 36/36 selected obligations` | ✓ PASS |
+| Run 13 acceptance and owner-7 reconciliation | the two read-only `node -e` checks of 07-31-PLAN lines 388 and 392, run against the current catalog | `FINAL_ACCEPTED 196 owner7=32` and `RECONCILED 47`. These match the executor's report | ✓ PASS |
+| Four-player row contract | read-only `loadCatalog` query, equivalent to the changed `catalog.test.cjs` assertions | Each of the three variants has owner 11, `planned`, run group `phase07.lan.four-player`, `variantOf` its base id, tier 3, roles host and guest-1 to guest-3, no `phaseEnd`, and a rationale that matches D-27, D-45, Phase 11 and D-49 | ✓ PASS |
+| REQUIREMENTS counts | count of the traceability table | 80 Complete and 56 Pending. This matches the recounted line | ✓ PASS |
+| Hosted CI | `gh run list` | "Basic game checks" run 47742685526 on `c4900c8` was still `in_progress` when this report was written. The last completed run (`28581bb`) succeeded | ? not yet concluded |
+
+I did not run `node --test` on `catalog.test.cjs`, because it is outside the checks allowed for this round. The static query above reproduces its changed assertions, and hosted CI on `c4900c8` will run it.
+
+### Goal-backward verdict after the changes
+
+Every truth, requirement and credit below still holds unchanged:
+
+- **Credit.** No Phase 7 credit rests on the changed lines. The catalog owner of planned rows does not enter the phase-end selection, Run 13's results, the owner-7 count or any edge method.
+- **Behaviour.** The game code is the code that was reviewed and run in Run 13.
+- **Bindings.** The binding checks show the same inputs as at the first verification.
 
 ## Gate 1: code review
 
-**Result: clean for every source change in the phase.**
+**Result: clean for every game-source change in the phase.**
 
 - The 07-REVIEW.md front matter reads `status: clean`, `revision` `bb626d4`, `base_revision` `c012a6c`, 47 rounds and 42 repair rounds, with 205 files reviewed.
 - The disposition tables give 123 Fixed and 1 Duplicate. The other six are fixed in the records or deferred by a decision:
@@ -329,7 +389,8 @@ No gap blocks the goal. Five open items remain that do not block the phase. Two 
   - repair21R-IN-01 and repair22R-IN-01, `Deferred (backlog 999.3, D-41), latent`.
 - No finding is open.
 - `.local/temp/phase07-review.json` names revision `8910d73` and reviewed source `bb626d4`, with status `clean`.
-- `git diff --name-only bb626d4 8910d73 -- . ':!.planning'` is empty, and so is `8910d73..HEAD`. No source changed after the reviewed source.
+- `git diff --name-only bb626d4 8910d73 -- . ':!.planning'` is empty. No source changed between the reviewed source and Run 13.
+- **After Run 13 (re-verification).** `f3ff723` changes four non-planning files: three planned rows' owner and rationale in `catalog.json`, one test expectation in `catalog.test.cjs`, and two driver header comments. No review round covered them. I read each diff in full. None changes game behaviour, selection or a required row. ℹ️ Info.
 
 ## Gate 2: regression
 
@@ -345,10 +406,10 @@ I read `.local/runs/game-tests/4bdc0420-5a3a-4576-9b45-c2c2f13ff3af/summary.json
   - `runner.prelaunch-source` (`unrelated-passing-case`).
 
   They are the same nine IDs that failed in the Phase 6 phase-end run `85473c2c` (06-VERIFICATION.md, Gate 2), and all nine were declared before Run 1 of this phase. They belong to Phase 11 work: the D-43/D-46 relocated-tree provenance and TEST-12.
-- **Owner 7.** The catalog has 44 owner-7 rows. All 32 required rows passed in Run 13: 15 `phase07.headless*`, 8 `phase07.solo`, 3 `phase07.lan` and 6 `UIH.UI-FORMS-CONTROLS`. The 12 planned release rows were omitted with no credit (D-20). The 3 `phase07.lan.*.four-player` variants are planned rows under owner 10 and were not run.
+- **Owner 7.** The catalog has 44 owner-7 rows. All 32 required rows passed in Run 13: 15 `phase07.headless*`, 8 `phase07.solo`, 3 `phase07.lan` and 6 `UIH.UI-FORMS-CONTROLS`. The 12 planned release rows were omitted with no credit (D-20). The 3 `phase07.lan.*.four-player` variants are planned rows and were not run. They had owner 10 at Run 13 and have owner 11 since D-45. The re-run acceptance check still prints `FINAL_ACCEPTED 196 owner7=32`.
 - **Critical smoke and inherited rows.** `gameplay-checks.rendered.tracer`, `lan-checks.rendered.walkers`, every Phase 6 rendered and headless regression, all 18 `phase06.inspection` hub rows, `basic.*` and `verification.*` passed.
 - **Tier 1.** `basic.pure` `tests.json` (CTRF) shows 820 tests, all passed, none skipped. This includes 170 `Phase07_E*` methods covering 168 distinct edges.
-- **Hosted CI.** "Basic game checks" passed on windows-2025 and ubuntu-24.04 for `8910d73` (run 47594365037) and for HEAD `673c69c` (run 47682520638).
+- **Hosted CI.** "Basic game checks" passed on windows-2025 and ubuntu-24.04 for `8910d73` (run 47594365037), for `673c69c` (run 47682520638) and for `28581bb` (run 47683896790). The run on `c4900c8` (47742685526) had not concluded when this report was written.
 
 **Result: every selected check passed, apart from the nine declared pre-existing rows.**
 
@@ -378,11 +439,11 @@ I read `.local/runs/game-tests/4bdc0420-5a3a-4576-9b45-c2c2f13ff3af/summary.json
 | 4 | Paid tree clearing; three-tier main, wall and tower construction and upgrades; one flat-fee repair to full health; rebuilding at the last completed tier; only unassigned workers do paid work; replacements and interruptions keep payment and progress; unfinished frames give no completed benefit; old tiers work during upgrades; completion restores full health at the original price and time; an active repair covers further damage at no extra charge and closes at full health; destruction does not refund or revive | ✓ VERIFIED | **Code:** `RunCampDuty.Build.cs` (unassigned only: `Role == InitialRole`; DT-07 priority), `RunCampActions.Build.cs` (repair returns `FullHealth` at full health, with no charge), `RunCampSites.cs` (one close at full health). In `structures.json`, `repair.priceFormula` is `max(1,ceil(fraction*current-tier-full-valuation))` with fraction 0.5 and `missingHealthAffectsFee: false`. **Tests:** E089–E095, E103–E138, E167. **Run 13:** `phase07.headless.walls`, `repairs`, `main-tiers`, `clearing`, `lan.orders`; `phase07.solo.sites`, `repairs`, `main`; `phase07.lan.sites` |
 | 5 | Living completed outer walls define borders and fall back to inner walls or the refuge; civilians flee unsafe work with their cargo, fight only when escape is blocked and stop exterior work at night; standalone towers field 1, 2 and 3 structural archers; the tier-3 main building has exactly two one-archer attachments that share its health, with no ordinary population, inventory or loot | ✓ VERIFIED | **Code:** `RunCampTerritory.cs`, `RunCampSafety.cs`, `RunCampPolicy.NightfallSlot` (a civilian outside the interior at night retreats; a warrior outside stops its civilian work), `RunCampGuards.cs`. In `towers.json`, the profiles have archers 1/2/3, range 20/24/28, damage 14/20/26 and an interval of 1.4 s; `mainAttachments` has `completedMainTier` 3 and two attachments with `health: main-instance`. **Tests:** E005–E011, E082–E088, E139–E152. **Run 13:** `phase07.headless.safety`, `walls`, `guards`, `main-tiers`, `lan.spectator`; `phase07.solo.night`, `danger`, `repairs` (tower archer) |
 
-**Score: 5/5 truths verified, 0 present but behaviour-unverified.** Every behaviour-dependent truth (state transitions, ordering, single commits, restore) has passing Tier 1 edge tests in Run 13's `basic.pure`, and a headless or rendered scenario that passed in the same run.
+**Score: 5/5 truths verified, 0 present but behaviour-unverified.** Every behaviour-dependent truth (state transitions, ordering, single commits, restore) has passing Tier 1 edge tests in Run 13's `basic.pure`, and a headless or rendered scenario that passed in the same run. The re-verification changes none of this evidence: no file behind these truths changed after Run 13's revision.
 
 ### Requirements coverage
 
-REQUIREMENTS.md maps exactly 22 IDs to Phase 7. Every one is declared by at least one plan, and none is orphaned.
+REQUIREMENTS.md maps exactly 22 IDs to Phase 7. Every one is declared by at least one plan, and none is orphaned. Since `c4900c8`, all 22 are marked Complete in REQUIREMENTS.md.
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
@@ -392,12 +453,12 @@ REQUIREMENTS.md maps exactly 22 IDs to Phase 7. Every one is declared by at leas
 | ECON-03 | ✓ SATISFIED | E026–E032; `phase07.headless.gathering`, `clock` |
 | ECON-04 | ✓ SATISFIED | E033–E039; `phase07.headless.hunting`; `phase07.solo.night` |
 | ECON-05 | ✓ SATISFIED | E040–E046; `phase07.headless.clock` |
-| NPC-01 | ✓ SATISFIED (record stale) | E047–E053; `phase07.headless.sales`; `phase07.solo.people`; `phase07.lan.purchase`. REQUIREMENTS.md still reads `Pending` (open item 3) |
-| NPC-02 | ✓ SATISFIED (record stale) | E054–E060; `phase07.headless.main-tiers`; `phase07.lan.purchase`. REQUIREMENTS.md still reads `Pending` (open item 3) |
+| NPC-01 | ✓ SATISFIED | E047–E053; `phase07.headless.sales`; `phase07.solo.people`; `phase07.lan.purchase`. REQUIREMENTS.md marks it Complete since `c4900c8` |
+| NPC-02 | ✓ SATISFIED | E054–E060; `phase07.headless.main-tiers`; `phase07.lan.purchase`. REQUIREMENTS.md marks it Complete since `c4900c8` |
 | NPC-03 | ✓ SATISFIED | E061–E067; `phase07.headless.roles` |
 | NPC-04 | ✓ SATISFIED | E068–E074 |
 | NPC-05 | ✓ SATISFIED | E075–E081 |
-| NPC-06 | ✓ SATISFIED (record stale) | E082–E088; `phase07.headless.safety`; `phase07.solo.night`, `danger`. REQUIREMENTS.md still reads `Pending` (open item 3). See open item 2 for the D-36 gap |
+| NPC-06 | ✓ SATISFIED | E082–E088; `phase07.headless.safety`; `phase07.solo.night`, `danger`. REQUIREMENTS.md marks it Complete since `c4900c8`. The D-36 gap (an idle specialist outside its work range) is not part of NPC-06's text. It is backlog 999.5 under D-46 |
 | NPC-07 | ✓ SATISFIED | E089–E095; `phase07.headless.repairs`, `clearing` |
 | NPC-08 | ✓ SATISFIED | E096–E102; `phase07.headless.hauling` |
 | BUILD-01 | ✓ SATISFIED | E103–E109; `phase07.headless.clearing`; `phase07.solo.sites` |
@@ -414,7 +475,7 @@ The UI and coherence edges E153–E164 and E168 (tabs, Unicode labels, world cue
 ### Decision coverage
 
 - **D-01 to D-18.** `check decision-coverage-verify` with `07-CONTEXT.md` reports 18 of 18 trackable decisions honoured.
-- **D-19 to D-44.** These are outside the tool's `<decisions>` block, so I checked them by hand:
+- **D-19 to D-46.** These are outside the tool's `<decisions>` block, so I checked them by hand:
 
 | Decision | Honoured how |
 | --- | --- |
@@ -425,13 +486,13 @@ The UI and coherence edges E153–E164 and E168 (tabs, Unicode labels, world cue
 | D-23 | Camp copy comes from `en.json` through `FoundationCampCopy` |
 | D-24 | The six UIH rows pass in the hub |
 | D-25, D-26 | `RunCampDuty.Build` fireside idle; `RunCampDuty.Upkeep.Waits` |
-| D-27 | LAN rows use `host` and `guest-1`; four-player variants are planned under owner 10; 07-32 records its Phase 10 hand-offs |
+| D-27 | LAN rows use `host` and `guest-1`. The four-player variants and hand-offs are planned outside Phase 7, with Phase 11 as owner since D-45 |
 | D-28 | The roster sorts with `StringComparer.Ordinal` |
 | D-29 | `Closing.Silent` in `FoundationCampInteraction` |
 | D-30 | The opening path in `FoundationCampInteraction` |
 | D-31 | The same completion cue for a finished repair |
 | D-32 to D-35 | Driver and limit changes with their tests; 21 occurrences of `childTimeoutMs` 75 000 |
-| D-36 | Night-driver step bounds, rejected by `NightSteps_FarStepWhileSurvivorWalks_Rejected`; the gap is recorded and unchanged |
+| D-36 | Night-driver step bounds, rejected by `NightSteps_FarStepWhileSurvivorWalks_Rejected`; the gap is recorded and goes to backlog 999.5 (D-46) |
 | D-37 | Headless and Tier 1 evidence only |
 | D-38 | `FoundationHudState` focus rule; driver tests `CAMP_FOCUS` |
 | D-39 | Records |
@@ -439,6 +500,8 @@ The UI and coherence edges E153–E164 and E168 (tabs, Unicode labels, world cue
 | D-41 | ROADMAP 999.3 rescoped |
 | D-42, D-43 | `HubResources.cs` and `InspectionRoot` session |
 | D-44 | `RegisterValidator.SpansSizeLimit` = 8 000 000 for the exact spans path; the file is 4 100 222 bytes; ROADMAP 999.4 |
+| D-45 | The catalog gives the three variants owner 11 (`check.cjs --list` at `c4900c8`). ROADMAP Phase 11 success criterion 10 names the variants, B-18 with three guests, the E164 four-participant races, the bystander-guest halves of E004 and CampWire, and the C-10 four-peer cost. 07-CONTEXT records the correction under D-27 |
+| D-46 | ROADMAP backlog Phase 999.5 states the gap and the three steps. Its folder `.planning/phases/999.5-idle-specialist-return-home/` exists. 07-CONTEXT D-36, 07-RENDERED-EVIDENCE and 07-VALIDATION point to it |
 
 ### F60 and the other evidence claims
 
@@ -451,32 +514,59 @@ The UI and coherence edges E153–E164 and E168 (tabs, Unicode labels, world cue
 - **One wording point.** The commit subject `daa45f6 fix: keep every hub resource wrapper alive (F60, D-42)` uses "fix" for the workaround. No record relies on that subject. This is an info item only.
 - **Judged images.** The hashes of seven of the 14 shown images match the recorded prefixes. These are `draw-window-stash-1`, `draw-main-status-20`, `draw-night-cue-24`, `draw-purchase-full-guest-1-1`, the `error-show-error` UIH image, `hub-smoke-death-step` and `draw-stash-withdrawal-12`.
 - **What the creator saw.** The record does not claim that the creator opened every capture in the folders. It says that the 14 images were shown with the agent's notes, and that the reply was "All good". I opened `draw-main-status-20` and `draw-purchase-full-guest-1-1`. Their draw records show the priced buttons that look enabled (`Repair to full health · 50 money` at full health, and `Buy recruit · 12 money` at a full fireside) as `disabled: true`.
-- **Owner-7 reconciliation.** It lists 47 IDs and matches the catalog: 32 required rows, 12 release rows, and 3 variants whose catalog owner is 10.
+- **Owner-7 reconciliation.** It lists 47 IDs and matches the catalog: 32 required rows, 12 release rows, and the 3 variants. At Run 13 the variants had catalog owner 10, and since D-45 they have owner 11. The reconciliation check still prints `RECONCILED 47` at `c4900c8`.
 
-### Behavioural spot-checks (run by this verifier at HEAD `673c69c`, no game window)
+### 07-VALIDATION.md (re-checked 2026-12-07)
 
-| Behaviour | Command | Result | Status |
+The `c4900c8` update sets `status: validated`, `nyquist_compliant: true` and `wave_0_complete: true`. It marks 117 task rows `green`, 07-31-T3 green as the creator's judgment, and 07-31-T4 `partial`.
+
+**What holds:**
+
+- **Nyquist claim.** Every requirement has Tier 1 edges and a headless or rendered row that passed in Run 13. This report confirms that.
+- **Baseline.** `d9838c4d` is in 07-01-SUMMARY line 125, with `PASS 4/4 objective checks`.
+- **Plan check.** Commits `e2171e9` ("revise plans after the independent plan check") and `78ddf42` ("plan check passed") exist.
+- **Edges.** The edge census prints `"expected": 168` with no `EDGE_` at `c4900c8`.
+- **Open work.** 07-31-T4 is honestly `partial`.
+- **Deferral table.** It adds 999.5 and names Phase 11 for the four-player hand-offs.
+
+**Where it overclaims or contradicts itself (⚠️ Warning, records only, no credit affected):**
+
+1. Line 17 keeps the planning sentence "it has not been run yet" for the baseline. The next bullet says that the baseline was recorded.
+2. Rows 07-27-T4 ("Four-peer headless LAN rows") and 07-32-T3 ("Guest convergence with three guests (B-18), four-participant races (E164, AC-07), per-frame cost (C-10)…") are marked `green` under their 2026-12-01 planning titles.
+   - The delivered forms are two-peer under D-27, and the four-peer and four-participant parts are Phase 11's under D-45.
+   - The document says so elsewhere: in the preamble, in the `phase07.headless.lan` row and in the deferral table. These two rows carry no such note.
+   - Read on their own, the rows suggest four-player credit that Phase 7 does not take.
+
+## Behavioural spot-checks
+
+The first verification ran these checks at HEAD `673c69c`. The re-run at `c4900c8` is in "What I re-checked" above.
+
+| Behaviour | Command | Result at `673c69c` | Status |
 | --- | --- | --- | --- |
 | Edge census | `node src/godot-game/tools/game-tests/edge-check.cjs 7` | exit 0, `"expected": 168`, no `EDGE_`. The test DLL was built at 10:58 local during Run 13, and no source changed since `bb626d4` | ✓ PASS |
 | Catalog list | `node src/godot-game/tools/game-tests/check.cjs --list` | exit 0; 351 cases; owner 7 has 44 rows (32 required, 12 planned) | ✓ PASS |
 | Current producer replay | `node src/godot-game/tools/verification/current-replay.cjs --check` | `PASS current-replay 57 historical, 30 changed, 41 added; sourceInputsSha256 6216b65b057a…` | ✓ PASS |
 | Asset bindings | `node src/godot-game/tools/verification/asset-bindings.cjs --check` | `PASS asset-bindings modules=423 valid=180` | ✓ PASS |
 | ac-08 bindings | `node src/godot-game/tools/verification/ac08-bindings.cjs --check` | `PASS ac08-bindings 673c69cc2ef4 rows=714 checked=396 sourceStages=25 callers=6 repositorySha256=a4fde74033cc…`, the same as at the Run 13 checks | ✓ PASS |
-| Driver, runner, LAN and asset tool tests | `node --test` over `tests/scenarios/*.test.cjs`, `tools/game-tests/*.test.cjs`, `tools/lan-checks/*.test.cjs` and `tools/asset-pipeline/*.test.cjs` | 605 tests, 605 pass, 0 fail, 0 skipped | ✓ PASS |
+| Driver, runner, LAN and asset tool tests | `node --test` over `tests/scenarios/*.test.cjs`, `tools/game-tests/*.test.cjs`, `tools/lan-checks/*.test.cjs` and `tools/asset-pipeline/*.test.cjs` | 605 tests, 605 pass, 0 fail, 0 skipped (not re-run at `c4900c8`) | ✓ PASS |
 | Run 13 report | read `summary.json` and `basic.pure/tests.json` | as in Gate 2 | ✓ PASS |
-| No source after review | `git diff --name-only bb626d4 HEAD -- . ':!.planning'` | empty | ✓ PASS |
-| Hosted CI | `gh run view 47682520638` | windows-2025 and ubuntu-24.04 succeeded on HEAD | ✓ PASS |
+| No source after review | `git diff --name-only bb626d4 HEAD -- . ':!.planning'` | empty at `673c69c`. At `c4900c8` it lists the four non-game files of `f3ff723` (Gate 1) | ✓ PASS |
+| Hosted CI | `gh run view 47682520638` | windows-2025 and ubuntu-24.04 succeeded on `673c69c` | ✓ PASS |
 
-No rendered or full game run was started, and nothing was built or deleted. Disk at the end: D: 27 GiB free, C: 11 GiB free.
+No rendered or full game run was started in either round, and nothing was built or deleted. Disk at the end of the re-verification: D: 27 GiB free, C: 11 GiB free.
 
 ### Anti-patterns
 
 | Scope | Finding | Severity |
 | --- | --- | --- |
 | 214 non-planning files changed since `c012a6c` | No `TBD`, `FIXME`, `XXX`, `TODO` or `HACK`, and no skipped Phase 7 test. `{skip: 'survivor-03'}` in `phase07-drivers.test.cjs` is a fixture option, not a test skip | none |
-| Camp window priced buttons | Disabled buttons are drawn much like enabled ones. The draw records show `disabled: true`, and the creator accepted J3 and J4 with this observation | ℹ️ Info |
-| `07-VALIDATION.md` | Front matter still reads `status: planned`, `nyquist_compliant: false`, and every task row is `pending`. Lines 377, 386 and 434 still give the four-player variants owner 11 | ℹ️ Info (stale planning record) |
-| ROADMAP line 561, 07-28-PLAN, 07-VALIDATION | Say the four-player variants are "planned for Phase 11"; D-27 and the catalog say Phase 10 | ⚠️ Warning (open item 1) |
+| Lines added by `f3ff723` and `c4900c8` | The only markers are `**Requirements:** TBD` and `- [ ] TBD (promote with /gsd-review-backlog when ready)` in the ROADMAP 999.5 backlog entry. These are the standard backlog template, the same as in 999.3 and 999.4, and the backlog item is the follow-up itself | ℹ️ Info |
+| Camp window priced buttons | Disabled buttons are drawn much like enabled ones. The draw records show `disabled: true`, and the creator accepted J3 and J4 with this observation. 07-UI-REVIEW.md (18/24, advisory) lists polish items that the creator has not yet decided | ℹ️ Info |
+| 07-SCENARIOS.md | The close-out says that 07-SCENARIOS agrees with D-45, but three passages still give the four-player forms to Phase 10. Line 58 says "The four-peer forms are Phase 10 hand-offs". Line 124 calls the variants "planned owner-11 rows" and then ends "Phase 10 owns them". Line 185 says "the four-player rendered forms to Phase 10 (D-27)" | ⚠️ Warning (records only) |
+| 07-32-SUMMARY.md | The J-05 and J-16 rows (lines 64 and 75) still point to a "Phase 10" table for the hauler pickup race and the border race. The section they point to is now titled "Phase 11 hand-offs" | ℹ️ Info |
+| 07-VALIDATION.md | Line 17 contradicts itself. The 07-27-T4 and 07-32-T3 rows are `green` under four-peer titles (see "07-VALIDATION.md" above) | ⚠️ Warning (records only) |
+
+The catalog is the authority for owners, and ROADMAP Phase 11 criterion 10 is the authority for the hand-offs. Both are correct, so the stale texts cannot move credit or lose a hand-off.
 
 ## Human verification
 
@@ -488,56 +578,53 @@ No rendered or full game run was started, and nothing was built or deleted. Disk
   - The release rows belong to Phase 10 (D-20).
   - The rendered stale-quote contest is accepted on headless and Tier 1 evidence (D-37).
 
-## Open items carried forward (not blocking)
+## Open items
 
-1. **The owner of the four-player hand-offs is ambiguous. Creator decision requested.**
-   - **The variants.** The catalog gives `phase07.lan.{purchase,sales,sites}.four-player` owner 10 and cites D-27. ROADMAP line 561, 07-28-PLAN and 07-VALIDATION say owner 11 under Phase 6 D-49.
-   - **The other hand-offs.** D-27 also hands Phase 10 the B-18 three-guest convergence, the E164 four-participant races and the C-10 four-peer cost (07-32-SUMMARY, "Phase 10 hand-offs"). Neither the Phase 10 nor the Phase 11 roadmap section names any of these. Phase 11 criterion 9 lists only the Phase 6 and `lan-checks` four-player variants.
-   - **Impact.** No Phase 7 credit depends on this. But the Tier 1 hand-offs exist only in a summary and could be lost.
-   - **Needed.** Confirm Phase 10 or Phase 11. Add the hand-offs to that phase's roadmap criteria, and align the catalog owner or the stale texts.
-2. **D-36 specification gap: an idle specialist outside its work range never walks home. Owner needed.**
-   - **Where it is recorded.** In 07-CONTEXT D-36 and 07-RENDERED-EVIDENCE "Specification gap (recorded, not changed)" only. No backlog item, roadmap phase or later owner carries it.
-   - **What my code read shows.** `RunCampPolicy.NightfallSlot` turns any civilian outside the interior at night to `Retreating` toward home, so in daylight the stall seems to end at nightfall. No test covers that recovery from this exact state, so I record it as an observation, not proof.
-   - **How play could reach it.** The state is not only a driver artifact. A hunter left outside a smaller hunting range after an outer wall falls (the border fallback) would idle there until night.
-   - **Needed.** A creator specification decision, and a backlog item or a Phase 8 owner (Phase 8 owns allocation and recall).
-3. **REQUIREMENTS.md traceability is stale.**
-   - NPC-01, NPC-02 and NPC-06 are still `[ ]` and `Pending`, although 07-07 (`requirements-completed: [NPC-01, NPC-02]`) and 07-10 (`[NPC-06]`) delivered them. The 07-07 and 07-10 close commits did not update REQUIREMENTS.md.
-   - The code and the evidence satisfy all three.
-   - **Needed.** The orchestrator marks them Complete when the phase closes.
-4. **Backlogs 999.3 and 999.4 stay open, and neither is implemented in Phase 7.**
+### Closed since the first verification
+
+1. **Four-player owner: closed by D-45.** The creator decided Phase 11.
+   - The catalog rows (`f3ff723`) and the test expectation agree with ROADMAP Phase 11 criterion 10 and 07-CONTEXT.
+   - Every hand-off that the first report named now has a roadmap criterion: the variants, B-18 with three guests, the E164 four-participant races and the C-10 four-peer cost. The bystander-guest halves of E004 and CampWire are named too.
+   - Residual wording in 07-SCENARIOS and 07-32-SUMMARY is listed under Anti-patterns.
+2. **D-36 gap: closed by D-46.** The gap is ROADMAP backlog 999.5, with a scope, a test-first step and an empty phase folder. It is not a Phase 7 success criterion, so it is listed under `deferred` and is not a gap.
+3. **REQUIREMENTS traceability: closed.**
+   - NPC-01, NPC-02 and NPC-06 are `[x]` and Complete, and cite this report's evidence.
+   - The counts line (80 Complete, 56 Pending) matches the table.
+   - The plans' `requirements-completed` fields agree.
+
+### Still open, owned, not blocking
+
+4. **Backlogs 999.3 and 999.4.** They are unchanged, and neither is implemented in Phase 7.
    - 999.3 (D-41): the shared click geometry ignores ancestor scale and does not check that a scrollbar is shown. This is latent, and no current click target is affected.
-   - 999.4 (D-44): store hashes or compressed text instead of the full spans snapshots. It also removes or rebases `RegisterValidator.RequireSize`, `SpansSizeLimit` and its stale doc comment, and the size test that requires more than 4 000 000 bytes.
-   - Both are in ROADMAP.md with their evidence and have empty phase folders.
+   - 999.4 (D-44): store hashes instead of the full spans snapshots. It also removes or rebases `RegisterValidator.RequireSize`, `SpansSizeLimit` and its stale doc comment, and the size test that requires more than 4 000 000 bytes.
 5. **Smaller carried items.**
    - RP-IN-01 (P3): the PowerShell identity is not recorded in the native-permissions evidence. It is an accepted-risk follow-up with no backlog item.
    - F60 remains an untraced intermittent engine defect (open by design).
    - F58: the hub session's native packet total is still not measured; Run 13 records no byte count.
-   - Task 4 steps 2 to 7 of 07-31 still wait for the orchestrator: local `--pr`, the PR body, the ready transition and task-end cleanup.
+   - 07-31 Task 4 steps 2 to 7 still wait for the orchestrator: local `--pr`, hosted checks on one SHA, the PR body, the ready transition and task-end cleanup.
+6. **New: record wording (warnings above).**
+   - 07-SCENARIOS lines 58, 124 and 185 should name Phase 11.
+   - 07-VALIDATION line 17 should drop "it has not been run yet".
+   - Rows 07-27-T4 and 07-32-T3 should note that they are the two-peer form, and that the four-peer parts are Phase 11's (D-45).
+   - Optionally, the 07-32-SUMMARY J-05 and J-16 rows should name Phase 11.
+   - These are one-line record fixes for the orchestrator. They need no creator decision and change no credit.
+7. **Hosted CI on `c4900c8`.** Run 47742685526 was in progress when this report was written. Its result must be green before the ready transition. It is the first hosted run of the changed `catalog.test.cjs`.
 
 ## Gaps summary
 
-None. The goal is achieved in the code, in Run 13 at the reviewed revision `8910d73`, and in the creator's judgments of its images. The nine failures are inherited owner-4 rows that also failed in Phase 6. Every later-phase item is a decided deferral (D-20, D-27, Phase 8 and 9 boundaries).
+None.
 
-The five open items are records and ownership questions, not gaps in the delivered behaviour. Items 1 and 2 need a creator decision so they are not lost.
+- **The goal.** It is achieved in the code, in Run 13 at the reviewed revision `8910d73`, and in the creator's judgments of its images.
+- **The close-out commits.** They change only planned-row ownership, one test expectation, two comments and records. No game source, required row, selection or Phase 7 credit changed.
+- **Re-run checks.** The edge census, catalog list, three binding checks, documentation group and both 07-31 reconciliation checks pass at `c4900c8` with unchanged results.
+- **The nine failures.** They are inherited owner-4 rows that also failed in Phase 6.
+- **Later-phase items.** Each one is a decided deferral (D-20, D-45, D-46, and the Phase 8 and 9 boundaries).
 
-Draft PR #18 stays a draft. Nothing was pushed by this verification except this report. The orchestrator owns the ready transition and the ROADMAP, STATE and REQUIREMENTS updates, and the creator owns the merge.
+The warnings are record wording in 07-SCENARIOS and 07-VALIDATION. They are not gaps in the delivered behaviour.
 
-## Close-out of the open items (2026-12-07, after verification)
-
-This section was added by the phase close-out after the creator's decisions. The verdict above is unchanged.
-
-1. **Open item 1: resolved by 07-CONTEXT D-45.** The Phase 7 four-player tests belong to Phase 11.
-   - Commit `f3ff723` changes the catalog owner of the three `phase07.lan.*.four-player` variants from 10 to 11 and cites D-45 in their rationale. It also updates `catalog.test.cjs` and the two driver header comments.
-   - ROADMAP Phase 11 success criterion 10 names every hand-off: the variants, B-18 with three guests, the E164 races with four participants, the bystander-guest halves of E004 and CampWire, and the C-10 four-peer cost.
-   - The 07-29, 07-31 and 07-32 summaries, 07-SCENARIOS and 07-RENDERED-EVIDENCE now agree. ROADMAP line 561, 07-28-PLAN and 07-VALIDATION already named Phase 11.
-   - **No Phase 7 credit changes.** The 07-31 checks still print `FINAL_ACCEPTED 196 owner7=32`, `ALLOWANCES_OK 17` and `RECONCILED 47`. `check.cjs --list` still gives 351 cases, and owner 7 still has 44 rows (32 required, 12 planned).
-2. **Open item 2: resolved by 07-CONTEXT D-46.** The D-36 gap is ROADMAP backlog Phase 999.5, with an empty phase folder. The item first decides the intended behaviour, then adds a test that the night retreat (`RunCampPolicy.NightfallSlot`) ends the stall, and fixes the stall if it does not.
-3. **Open item 3: resolved.** REQUIREMENTS.md marks NPC-01, NPC-02 and NPC-06 Complete, with the evidence cited above.
-4. The 07-VALIDATION.md front matter and task statuses are brought up to date. The UI review's polish items (07-UI-REVIEW.md, 18/24, advisory) are not added to the backlog, because the creator has not decided on them.
-
-**Fingerprint.** `f3ff723` and the summary edits change files listed in `covered_files`. The GSD staleness check (`verification.status`) therefore reports this report as `stale`, and `covered_digest` above still describes the inputs at `673c69c`. The changes are planned-row ownership, test expectations, comments and records only. No game source and no required row changed.
+Draft PR #18 stays a draft. This verification pushed nothing except this report. The orchestrator owns the ready transition and the record fixes in item 6, and the creator owns the merge.
 
 ---
 
-_Verified: 2026-12-06T18:06:37Z_
+_Verified: 2026-12-07T03:32:30Z (re-verification; first verification 2026-12-06T18:06:37Z)_
 _Verifier: Claude (gsd-verifier)_
