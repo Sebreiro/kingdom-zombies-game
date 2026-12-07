@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -52,7 +53,10 @@ internal sealed class FoundationDiagnostics
             FoundationServices? services = null, FoundationEquipmentProjection.Frame? appearance = null,
             (decimal x, decimal y)? attackAim = null, bool inventoryOpen = false, int inventorySlots = 0,
             (string kind, int page)? nearby = null, bool inventoryDetails = false, FoundationHudState? hud = null,
-            FoundationSpectator? spectator = null, FoundationInventoryInteraction.ItemPress? itemPress = null)
+            FoundationSpectator? spectator = null, FoundationInventoryInteraction.ItemPress? itemPress = null,
+            FoundationHudState.ClockView? clock = null, IReadOnlyList<string>? cues = null,
+            FoundationCampInteraction.Observation? camp = null, IReadOnlyList<string>? worldCues = null,
+            IReadOnlyList<string>? cueShown = null, IReadOnlyList<string>? campArt = null)
     {
         string? output = FoundationObservationScope.Directory();
         string? nonce = Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
@@ -96,6 +100,12 @@ internal sealed class FoundationDiagnostics
                 Followed = spectator.Followed is { } selected
                         ? new { selected.Binding, selected.Survivor, selected.Slot } : null,
                 spectator.FollowNotice, spectator.Smoothing },
+            campClock = clock is null ? null : new { clock.Day, clock.Night, clock.RemainingMilliseconds,
+                clock.Warning, clock.Text },
+            campCues = cues,
+            campWindow = camp,
+            campWorldCues = worldCues is null ? null : new { Visible = worldCues, Shown = cueShown ?? [] },
+            campArt,
         });
         File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
                 contents: record + Environment.NewLine);

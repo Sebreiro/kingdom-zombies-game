@@ -368,8 +368,8 @@ internal sealed class IdentityKit
         HBoxContainer row = Row(group: "Items", id: id, label: Text(value: definition, name: "name"));
         int[] rect = definition.GetProperty(propertyName: "atlasRect").EnumerateArray()
                 .Select(selector: value => value.GetInt32()).ToArray();
-        var texture = new AtlasTexture { Atlas = ResourceLoader.Load<Texture2D>(path: "res://"
-                + Text(value: definition, name: "texture")), Region = new Rect2(x: rect[0], y: rect[1],
+        var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                path: "res://" + Text(value: definition, name: "texture"))), Region = new Rect2(x: rect[0], y: rect[1],
                         width: rect[2], height: rect[3]), FilterClip = true };
         _textures.Add(item: texture);
         row.AddChild(node: new TextureRect { Name = "Icon", Texture = texture,
@@ -671,7 +671,8 @@ internal sealed class IdentityKit
             var scroll = new ScrollContainer { Name = "LibraryScroll", Size = new Vector2(x: 400, y: 280) };
             Art.AddChild(node: scroll);
             _surface = new Control { Name = "Surface", CustomMinimumSize = new Vector2(x: 1280, y: 720),
-                Theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres") };
+                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                        path: "res://assets/ui/InspectionTheme.tres")) };
             scroll.AddChild(node: _surface);
             if (_id is "UI-01" or "UI-02")
             {
@@ -898,7 +899,7 @@ internal sealed class IdentityKit
                 rows.AddChild(node: new Label { Text = Text(value: desktop, name: "title") });
                 ProjectUiSymbol(parent: rows, key: "title-emblem");
                 rows.AddChild(node: new TextureRect { Name = "CurrentIcon",
-                    Texture = ResourceLoader.Load<Texture2D>(path: "res://" + path),
+                    Texture = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: "res://" + path)),
                     CustomMinimumSize = new Vector2(x: 256, y: 256) });
             }
             else if (_id is "UI-02")
@@ -977,7 +978,8 @@ internal sealed class IdentityKit
             _ = UiBytes(path: path);
             int[] region = _uiDefinition.GetProperty(propertyName: "regions").GetProperty(propertyName: key)
                     .EnumerateArray().Select(selector: value => value.GetInt32()).ToArray();
-            var texture = new AtlasTexture { Atlas = ResourceLoader.Load<Texture2D>(path: "res://" + path),
+            var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                    path: "res://" + path)),
                 Region = new Rect2(x: region[0], y: region[1], width: region[2], height: region[3]),
                 FilterClip = true };
             _uiTextures.Add(item: texture);
@@ -1014,7 +1016,8 @@ internal sealed class IdentityKit
                 {
                     var label = new Label { Text = Text(value: font, name: "role") + " · "
                             + Text(value: type, name: "role") + " · KingdomZombies Élodie 123" };
-                    label.AddThemeFontOverride(name: "font", font: ResourceLoader.Load<Font>(path: "res://" + path));
+                    label.AddThemeFontOverride(name: "font", font: HubResources.Keep(
+                            resource: ResourceLoader.Load<Font>(path: "res://" + path)));
                     label.AddThemeFontSizeOverride(name: "font_size", fontSize: type.GetProperty(
                             propertyName: "size").GetInt32());
                     label.SetMeta(name: "font_source", value: path);

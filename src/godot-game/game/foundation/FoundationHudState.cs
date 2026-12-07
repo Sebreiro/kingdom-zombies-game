@@ -9,6 +9,12 @@ namespace KingdomZombies.Foundation;
 /// <summary>Reads a single current private HUD publication and derives display-only transitions from it.</summary>
 internal sealed class FoundationHudState
 {
+    /// <summary>The last stretch of daylight, in milliseconds, in which the clock warns of nightfall (UA-5).</summary>
+    internal const long NightWarningMilliseconds = 30_000;
+
+    /// <summary>The UI-04 <c>status.warning</c> text glyph drawn beside the clock text, never inside it.</summary>
+    internal const string WarningGlyph = "!";
+
     internal long Generation { get; private init; }
     internal string Survivor { get; private init; } = "";
     internal long Revision { get; private init; }
@@ -91,12 +97,50 @@ internal sealed class FoundationHudState
         };
     }
 
+    /// <summary>
+    /// Reads the public camp clock header and world time into the TXT-01 countdown, or null while no phase is
+    /// scheduled. The countdown rounds up to the whole second, and only daylight warns.
+    /// </summary>
+    internal static ClockView? ReadClock(JsonElement? world, FoundationCampCopy copy)
+    {
+        if (world is not { ValueKind: JsonValueKind.Object } root
+                || !root.TryGetProperty(propertyName: "Clock", value: out JsonElement clock)
+                || clock.ValueKind != JsonValueKind.Object
+                || !clock.TryGetProperty(propertyName: "PhaseEndsAt", value: out JsonElement ends)
+                || ends.ValueKind != JsonValueKind.Number)
+        {
+            return null;
+        }
+
+        int day = clock.GetProperty(propertyName: "Day").GetInt32();
+        bool night = clock.GetProperty(propertyName: "Night").GetBoolean();
+        long elapsed = root.GetProperty(propertyName: "Elapsed").GetInt64();
+        long remaining = Math.Max(val1: 0, val2: ends.GetInt64() - elapsed);
+        bool warning = !night && remaining is > 0 and <= NightWarningMilliseconds;
+        string text = copy.Format(id: night ? "camp.clock.night" : "camp.clock.day",
+                arguments: [FoundationCampCopy.Argument.Integer(name: "day", value: day),
+                    FoundationCampCopy.Argument.Countdown(name: "remaining", milliseconds: remaining)]);
+        return new ClockView(day: day, night: night, remainingMilliseconds: remaining, warning: warning, text: text);
+    }
+
     internal static bool ShowsDamage(FoundationHudState? previous, FoundationHudState next)
     {
         return previous is not null && previous.Generation == next.Generation && next.Revision >= previous.Revision
                 && StringComparer.Ordinal.Equals(x: previous.Survivor, y: next.Survivor)
                 && next.Health > 0 && next.Health < previous.Health && next.FlinchAt.HasValue
                 && next.FlinchAt != previous.FlinchAt;
+    }
+
+    /// <summary>
+    /// Whether the HUD's Open inventory button is a keyboard focus stop. While the camp window or a site panel captures
+    /// input (<paramref name="capture"/> names the disable reason) it is not (07-CONTEXT D-38): Godot's Tab order runs
+    /// through the whole scene tree and a disabled button keeps its focus mode, so Tab past the panel's last control
+    /// would land on the button, whose focus the HUD releases, and keyboard focus would be lost (07-31 Run 5 F55).
+    /// Without a panel, including the Phase 6 own-inventory workspace, it keeps its delivered focus behaviour.
+    /// </summary>
+    internal static bool OpenFocusStop(bool browsing, string? capture)
+    {
+        return !browsing || capture is null;
     }
 
     internal bool QuietEmptyHand(bool left)
@@ -167,6 +211,25 @@ internal sealed class FoundationHudState
     {
         JsonElement result = value.GetProperty(propertyName: field);
         return result.ValueKind == JsonValueKind.Null ? null : result.GetDecimal();
+    }
+
+    /// <summary>The display-only camp clock: day, phase, time left in the phase, warning and text.</summary>
+    internal sealed record ClockView
+    {
+        internal ClockView(int day, bool night, long remainingMilliseconds, bool warning, string text)
+        {
+            Day = day;
+            Night = night;
+            RemainingMilliseconds = remainingMilliseconds;
+            Warning = warning;
+            Text = text;
+        }
+
+        internal int Day { get; }
+        internal bool Night { get; }
+        internal long RemainingMilliseconds { get; }
+        internal bool Warning { get; }
+        internal string Text { get; }
     }
 
     internal sealed record Item

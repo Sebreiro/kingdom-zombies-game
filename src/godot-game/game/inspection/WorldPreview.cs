@@ -219,9 +219,11 @@ internal sealed class WorldPreview
     {
         _gateway.RequireThread();
         Require(valid: !_closed && !_attached, code: "WORLD_ATTACH_STATE");
-        _worldAtlas = ResourceLoader.Load<Texture2D>(path: "res://assets/world/environment.png")
+        _worldAtlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                path: "res://assets/world/environment.png"))
                 ?? throw new InvalidDataException(message: "WORLD_ATLAS_MISSING");
-        _effectAtlas = ResourceLoader.Load<Texture2D>(path: "res://assets/effects/effects.png")
+        _effectAtlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                path: "res://assets/effects/effects.png"))
                 ?? throw new InvalidDataException(message: "EFFECT_ATLAS_MISSING");
         _attached = true;
         Restore(sample: "portal.closed");

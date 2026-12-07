@@ -49,7 +49,8 @@ internal static class FoundationView
                 world.AddChild(node: remote);
             }
 
-            remote.Position = new Vector2(x: participant.Actor.PositionSubunits * 16f / 1000, y: 540);
+            remote.Position = new Vector2(x: participant.Actor.PositionSubunits
+                    * (float)FoundationSpectator.PixelsPerUnit / 1000, y: 540);
             remote.Visible = !own || ownLiving;
             remote.GetNode<Polygon2D>(path: "Facing").Scale = new Vector2(x: participant.Actor.Facing, y: 1);
             var color = own ? new Color(r: 0.941f, g: 0.769f, b: 0.416f)
@@ -75,18 +76,21 @@ internal static class FoundationView
     {
         gateway.RequireThread();
         Node2D player = world.GetNode<Node2D>(path: "Player");
-        float x = actor.PositionSubunits * 16f / 1000;
+        float x = actor.PositionSubunits * (float)FoundationSpectator.PixelsPerUnit / 1000;
         x = float.IsFinite(f: x) ? x : 0;
         player.Position = new Vector2(x: x, y: 540);
         player.GetNode<Polygon2D>(path: "Facing").Scale = new Vector2(x: actor.Facing, y: 1);
-        float target = Math.Clamp(value: x, min: -320, max: 320);
+        float target = Math.Clamp(value: x, min: -(float)FoundationSpectator.CameraLimitPixels,
+                max: (float)FoundationSpectator.CameraLimitPixels);
         double now = Time.GetTicksMsec();
         double previous = world.GetMeta(name: "projection_tick", @default: -1).AsDouble();
         double seconds = Math.Clamp(value: (now - previous) / 1000, min: 0, max: 0.25);
         float camera = previous < 0 ? target : (float)(640 - world.Position.X
                 + (target - (640 - world.Position.X)) * (1 - Math.Exp(d: -seconds / 0.15)));
         camera = float.IsFinite(f: camera) ? camera : target;
-        world.Position = new Vector2(x: 640 - Math.Clamp(value: camera, min: -320, max: 320), y: 0);
+        world.Position = new Vector2(x: 640 - Math.Clamp(value: camera,
+                min: -(float)FoundationSpectator.CameraLimitPixels, max: (float)FoundationSpectator.CameraLimitPixels),
+                y: 0);
         world.SetMeta(name: "projection_tick", value: now);
     }
 }

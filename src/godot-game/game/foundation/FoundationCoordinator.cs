@@ -263,14 +263,19 @@ internal sealed partial class FoundationCoordinator
     }
 #endif
 
-    internal string WorldHint(string instructions)
+    /// <summary>
+    /// Appends the reach and rest lines to the movement instructions. A caller-supplied <paramref name="reach"/> line
+    /// (the TXT-01 main-building hint, UA-6) replaces the stash sentence on host and solo and is the guest's state
+    /// line; without it every delivered output is unchanged.
+    /// </summary>
+    internal string WorldHint(string instructions, string? reach = null)
     {
         if (LocalWorld is not { } state)
         {
-            return instructions;
+            return reach is null ? instructions : instructions + "\n" + reach;
         }
 
-        string stash = state.stashReachable ? "Shared stash in reach." : "Shared stash out of reach.";
+        string stash = reach ?? (state.stashReachable ? "Shared stash in reach." : "Shared stash out of reach.");
         if (!state.safeDistance)
         {
             return instructions + "\n" + stash + " Rest is unsafe with an enemy nearby.";

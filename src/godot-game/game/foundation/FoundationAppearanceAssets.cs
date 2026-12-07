@@ -18,6 +18,12 @@ internal sealed class FoundationAppearanceAssets : IDisposable
         _gateway.RequireThread();
         Crown.Dispose();
         Arrow.Dispose();
+        foreach (AtlasTexture part in _parts.Values)
+        {
+            part.Dispose();
+        }
+
+        _parts.Clear();
         _metadata.Clear();
     }
 
@@ -86,16 +92,84 @@ internal sealed class FoundationAppearanceAssets : IDisposable
         return bytes;
     }
 
+    /// <summary>
+    /// Gets the camp produced-art catalog, parsed once from the packaged documents through <see cref="Read"/>. Plain
+    /// sessions without camp rows never call it.
+    /// </summary>
+    internal FoundationCampCueState.Art CampArt()
+    {
+        _gateway.RequireThread();
+        _campArt ??= FoundationCampCueState.Art.Parse(defenses: Required(path: "content/packs/defenses.json"),
+                mainBuildings: Required(path: "content/packs/main-buildings.json"),
+                world: Required(path: "content/packs/world.json"), map: Required(path: "content/world/map.json"),
+                corpses: Required(path: "content/packs/corpses-wildlife.json"),
+                common: Required(path: "content/packs/common.json"),
+                guards: Required(path: "content/packs/guards.json"),
+                portals: Required(path: "content/packs/effects-portals.json"),
+                assemblies: Required(path: "content/world/portal-assemblies.json"),
+                work: Required(path: "content/animation/work-special.json"),
+                structures: Required(path: "content/config/structures.json"),
+                towers: Required(path: "content/config/towers.json"),
+                inventory: Required(path: "content/config/inventory.json"));
+        return _campArt;
+    }
+
+    /// <summary>
+    /// Gets one cached atlas texture per camp pack key through the delivered atlas rules: the catalog's res:// atlas
+    /// path and a region inside the imported texture.
+    /// </summary>
+    internal AtlasTexture Part(string pack, string key)
+    {
+        _gateway.RequireThread();
+        if (_parts.TryGetValue(key: (pack, key), value: out AtlasTexture? cached))
+        {
+            return cached;
+        }
+
+        FoundationCampCueState.Art art = CampArt();
+        string path = art.Atlas(pack: pack) ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS " + pack);
+        FoundationInventoryInteraction.Rect rect = art.Region(pack: pack, key: key)
+                ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS_REGION " + key);
+        Texture2D texture = ResourceLoader.Load<Texture2D>(path: path)
+                ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS " + path);
+        if (rect.X > texture.GetWidth() - rect.Width || rect.Y > texture.GetHeight() - rect.Height)
+        {
+            throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS_REGION " + key);
+        }
+
+        var part = new AtlasTexture
+        {
+            Atlas = texture,
+            Region = new Rect2(x: rect.X, y: rect.Y, width: rect.Width, height: rect.Height),
+            FilterClip = true,
+        };
+        _parts.Add(key: (pack, key), value: part);
+        return part;
+    }
+
+    /// <summary>Gets one cached common.json sprite texture (wildlife, carcasses and the portal ruin).</summary>
+    internal AtlasTexture Common(string spriteId)
+    {
+        _gateway.RequireThread();
+        return Part(pack: FoundationCampCueState.Art.Common, key: spriteId);
+    }
+
     private static readonly HashSet<string> _expected = new(collection:
             ["content/animation/fits-a.json", "content/animation/fits-b.json", "content/animation/fits-c.json",
                 "content/packs/bodies-a.json", "content/packs/bodies-b.json", "content/packs/bodies-c.json",
                 "content/packs/items-01-10.json", "content/packs/items-11-24.json", "content/packs/common.json",
                 "content/packs/corpses-wildlife.json", "content/animation/locomotion-melee.json",
-                "content/config/items.json", "content/config/combat.json", "content/animation/bow.json"],
+                "content/config/items.json", "content/config/combat.json", "content/animation/bow.json",
+                "content/packs/defenses.json", "content/packs/main-buildings.json", "content/packs/world.json",
+                "content/world/map.json", "content/packs/guards.json", "content/packs/effects-portals.json",
+                "content/world/portal-assemblies.json", "content/animation/work-special.json",
+                "content/config/structures.json", "content/config/towers.json", "content/config/inventory.json"],
             comparer: StringComparer.Ordinal);
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, byte[]> _metadata = new(comparer: StringComparer.Ordinal);
+    private readonly Dictionary<(string Pack, string Key), AtlasTexture> _parts = [];
     private readonly JsonElement _death;
+    private FoundationCampCueState.Art? _campArt;
 
     private byte[] Required(string path)
     {

@@ -68,7 +68,7 @@ function verifyTransitions(peer, nonce, stopped) {
   const [before, after] = transitions;
   assert.equal(before.hint, instructions + '\nShared stash out of reach. Rest is unsafe with an enemy nearby.',
     'RUN_WORLD_UNSAFE_HINT');
-  assert.equal(after.hint, instructions + '\nShared stash in reach. Safe to rest.', 'RUN_WORLD_SAFE_HINT');
+  assert.equal(after.hint, instructions + '\nMain building in reach (E). Safe to rest.', 'RUN_WORLD_SAFE_HINT');
   assert.equal(before.position, -8000, 'RUN_WORLD_SPAWN');
   assert.ok(after.position >= -6500 && after.position > before.position, 'RUN_WORLD_MOVED_INTO_ACCESS');
   assert.ok(after.elapsed > before.elapsed && after.revision > before.revision, 'RUN_WORLD_ELAPSED_ADVANCED');

@@ -38,6 +38,7 @@ internal sealed class FoundationPeerBinding
     internal long? ExternalGrid { get; set; }
     internal int NearbyPage { get; set; } = 1;
     internal (long token, int page) ExternalItemsPage { get; set; }
+    internal long CampEpoch { get; set; }
     internal ImmutableArray<long> OwnWindows { get; set; } = [];
     internal ImmutableArray<long> ExternalWindows { get; set; } = [];
     internal ImmutableDictionary<string, (long generation, long token, long? container, bool ground, string? target)>

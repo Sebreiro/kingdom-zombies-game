@@ -531,15 +531,24 @@ public sealed class RunnerContractTests
                 + "check.cjs'),a=require('node:assert/strict');"
                 + "const m=require('./src/godot-game/tools/verification/required-cases.json'),row=m.cases[0];"
                 + "a.deepEqual(m.cases.filter(r=>Object.hasOwn(r,'childTimeoutMs'))"
-                + ".map(r=>[r.id,r.childTimeoutMs]).sort(),[['R-67.positive',60000],['ac-08.complete',75000],"
-                + "['edge.rule-03.adjacency',90000],['engine.generated-boundary',120000],"
-                + "['rules.generated-callsite-origin',90000],['rules.godot-companion-negative',60000],"
-                + "['rules.suppression-duplicate',90000]]);"
+                + ".map(r=>[r.id,r.childTimeoutMs]).sort(),[['R-58.negative',75000],['R-67.positive',60000],"
+                + "['ac-08.complete',75000],['edge.rule-03.adjacency',90000],['edge.rule-05.ordering',75000],"
+                + "['engine.generated-boundary',120000],['graph.transitive-compiler',75000],"
+                + "['graph.type-async',75000],['graph.type-attribute',75000],['graph.type-base',75000],"
+                + "['graph.type-body',75000],['graph.type-field',75000],['graph.type-generic',75000],"
+                + "['graph.type-interface',75000],['graph.type-iterator',75000],['graph.type-lambda',75000],"
+                + "['graph.type-signature',75000],['rules.generated-callsite-boundary',75000],"
+                + "['rules.generated-callsite-origin',90000],['rules.generated-syntax-boundary',75000],"
+                + "['rules.godot-companion-negative',75000],['rules.suppression-duplicate',90000],"
+                + "['rules.xunit-producer-bypass',75000],['rules.xunit-producer-relocation',75000],"
+                + "['state.uncontrolled',75000]]);"
                 + "for(const [id,argument,outerMs] of [['ac-08.complete','75s',77000],"
                 + "['R-67.positive','60s',62000],['R-67.negative','45s',45000],"
+                + "['R-58.negative','75s',77000],['graph.type-base','75s',77000],"
+                + "['state.uncontrolled','75s',77000],['state.random-scope','45s',45000],"
                 + "['edge.rule-03.adjacency','90s',92000],['engine.generated-boundary','120s',122000],"
                 + "['rules.generated-callsite-origin','90s',92000],['rules.suppression-duplicate','90s',92000],"
-                + "['rules.godot-companion-negative','60s',62000],"
+                + "['rules.godot-companion-negative','75s',77000],"
                 + "['rules.godot-companion-positive','45s',45000]]){"
                 + "a.deepEqual(c.caseTimeout(m.cases.find(r=>r.id===id),m),{argument,outerMs})}"
                 + "a.deepEqual(c.caseTimeout(row,{}),{argument:'45s',outerMs:45000});"
@@ -564,6 +573,59 @@ public sealed class RunnerContractTests
         File.Exists(path: Path.Combine(path1: fixture.Root, path2: "child.pid")).ShouldBeFalse();
         Directory.Exists(path: Path.Combine(path1: fixture.Root, path2: WorkspacePaths.VerificationRuns))
                 .ShouldBeFalse();
+        VerifyStagedChildLimits();
+    }
+
+    /// <summary>
+    /// D-34, D-35: only ac-08.complete, rules.godot-companion-negative and core.permissions run 75 s staged children;
+    /// every other staged child keeps 45 s (90 s for the Windows authentication and fixed-replay stages), and
+    /// callerPlan rejects a caller whose pinned childMs differs from its case's limit even when its overallMs is
+    /// consistent with that wrong childMs, so only the childMs pin can reject it.
+    /// </summary>
+    private static void VerifyStagedChildLimits()
+    {
+        string script = "const c=require('./src/godot-game/tools/verification/check.cjs'),"
+                + "a=require('node:assert/strict'),root=process.cwd();"
+                + "const m=require('./src/godot-game/tools/verification/required-cases.json');"
+                + "const find=id=>m.cases.find(r=>r.id===id);"
+                + "const st=(id,stage,p)=>c.producerStageTimeout(find(id),{id:stage},p);"
+                + "for(const [id,stage,p,ms] of [['ac-08.complete','repository-sources-0','linux-x64',75000],"
+                + "['ac-08.complete','repository-auth','win32-x64',90000],"
+                + "['ac-08.complete','repository-auth','linux-x64',75000],"
+                + "['rules.godot-companion-negative','companion-negative-calls-2','win32-x64',75000],"
+                + "['rules.godot-companion-positive','companion-positive-calls-2','win32-x64',45000],"
+                + "['engine.generated-boundary','boundary-spans','win32-x64',45000],"
+                + "['engine.generated-origin','origin-fixed','win32-x64',90000],"
+                + "['R-50.positive','r50-repository-sources-0','win32-x64',45000],"
+                + "['rules.exemptions','exempt-repository-auth','win32-x64',90000]]){"
+                + "a.equal(st(id,stage,p),ms,id+' '+stage)}"
+                + "const rep=c.callerRepository(root);"
+                + "for(const id of ['R-50.positive','rules.exemptions','rules.godot-companion-positive',"
+                + "'rules.godot-callsite-boundary']){a.equal(c.callerPlan(find(id),root,rep).childMs,45000)}"
+                + "const perm=require('./src/godot-game/tools/gameplay-checks/required-cases.json')"
+                + ".cases.find(r=>r.id==='core.permissions');"
+                + "a.equal(c.callerPlan(perm,root,rep).childMs,75000);"
+                + "a.equal(perm.callerStages.overallMs,180000+perm.callerStages.stages.length*78000);"
+                + "for(const [stage,p,ms] of [['foundation-boundary-reproduction-changed','win32-x64',75000],"
+                + "['foundation-origin-fixed','win32-x64',90000],['foundation-origin-fixed','linux-x64',75000]]){"
+                + "a.equal(c.producerStageTimeout(perm,{id:stage},p),ms,stage+' '+p)}"
+                + "const slow=structuredClone(perm);slow.callerStages.childMs=45000;"
+                + "slow.callerStages.overallMs=180000+slow.callerStages.stages.length*48000;"
+                + "a.throws(()=>c.callerPlan(slow,root,rep),e=>e.diagnostic==='CALLER_PLAN');"
+                + "a.throws(()=>c.callerPlan(find('R-50.positive'),root,{...rep,keys:[]}),"
+                + "e=>e.diagnostic==='CALLER_PLAN');"
+                + "const neg=find('rules.godot-companion-negative');"
+                + "a.equal(c.callerPlan(neg,root).childMs,75000);"
+                + "a.equal(neg.callerStages.overallMs,180000+neg.callerStages.stages.length*78000);"
+                + "for(const [id,ms] of [['rules.godot-companion-negative',45000],"
+                + "['rules.godot-companion-positive',75000]]){"
+                + "const r=structuredClone(find(id));r.callerStages.childMs=ms;"
+                + "r.callerStages.overallMs=180000+r.callerStages.stages.length*(ms+3000);"
+                + "a.throws(()=>c.callerPlan(r,root),e=>e.diagnostic==='CALLER_PLAN')}"
+                + "console.log('STAGED_CHILD_LIMITS_VALIDATED')";
+        (int Exit, string Output) result = ProofProtocol.Node(script: script);
+        result.Exit.ShouldBe(expected: 0, customMessage: result.Output);
+        result.Output.ShouldContain(expected: "STAGED_CHILD_LIMITS_VALIDATED");
     }
 
     private static void VerifyCapacityExecution()

@@ -21,15 +21,20 @@ public sealed partial class FoundationRoot : Control
                 coordinator: () => _coordinator, workspace: () => WorkspaceInput,
                 controlVisible: () => _spectator.State.CanDrive);
         _inventory = new FoundationInventoryWorkspace(root: this, gateway: _gateway, coordinator: () => _coordinator);
-        _hud = new FoundationHud(root: this, gateway: _gateway, open: () =>
+        _campCopy = FoundationCampCopy.Load(gateway: _gateway);
+        _camp = new FoundationCampWindow(root: this, gateway: _gateway, coordinator: () => _coordinator,
+                inventory: _inventory, copy: _campCopy);
+        _campAudio = FoundationCampAudio.Load(gateway: _gateway);
+        _campCues = new FoundationCampCues(root: this, gateway: _gateway, copy: _campCopy);
+        _hud = new FoundationHud(root: this, gateway: _gateway, copy: _campCopy, open: () =>
         {
-            if (_inventory.Handle(command: FoundationInput.WorkspaceCommand.Inventory))
+            if (_camp.Handle(command: FoundationInput.WorkspaceCommand.Inventory))
             {
                 _worldInput.Refresh(popup: false);
                 _worldInput.Move();
             }
         });
-        WorkspaceInput = _inventory;
+        WorkspaceInput = _camp;
     }
 
     /// <summary>Connects guarded callbacks and starts in the ordinary menu.</summary>
@@ -82,7 +87,7 @@ public sealed partial class FoundationRoot : Control
                     echo: received.Echo);
         }
 
-        bool handled = _inventory.Input(input: @event);
+        bool handled = _camp.Input(input: @event);
         if (handled)
         {
             GetViewport().SetInputAsHandled();
@@ -183,7 +188,9 @@ public sealed partial class FoundationRoot : Control
                 inventorySlots: _inventory.VisibleSlotCount,
                 nearby: (_inventory.ExternalKind, _inventory.ExternalPage),
                 inventoryDetails: _inventory.FocusDetailsVisible, hud: _hud.Current, spectator: _spectator.State,
-                itemPress: _inventory.LastPress);
+                itemPress: _inventory.LastPress, clock: _hud.Clock, cues: _campAudio.Played,
+                camp: _camp.Observation, worldCues: _campCues.Visible, cueShown: _campCues.Shown,
+                campArt: _appearance?.CampArt);
         Observe();
     }
 
@@ -191,8 +198,11 @@ public sealed partial class FoundationRoot : Control
     public override void _ExitTree()
     {
         _gateway.RequireThread();
+        _camp.Dispose();
         _inventory.Dispose();
         _hud.Dispose();
+        _campAudio.Dispose();
+        _campCues.Dispose();
         _spectator.Dispose();
         _worldInput.Dispose();
         _appearance?.Dispose();
@@ -223,6 +233,10 @@ public sealed partial class FoundationRoot : Control
     private readonly FoundationInput _input = new();
     private readonly FoundationWorldInput _worldInput;
     private readonly FoundationInventoryWorkspace _inventory;
+    private readonly FoundationCampWindow _camp;
+    private readonly FoundationCampCopy _campCopy;
+    private readonly FoundationCampAudio _campAudio;
+    private readonly FoundationCampCues _campCues;
     private readonly FoundationHud _hud;
     private readonly FoundationSpectatorPanel _spectator;
     private FoundationCoordinator? _coordinator;
@@ -365,6 +379,11 @@ public sealed partial class FoundationRoot : Control
         }
     }
 
+    /// <summary>
+    /// Projects the world, the panels and the HUD. The world cue overlay follows the appearance projection (UIC-11),
+    /// then the committed work sounds and the camp window's interface requests play through the one camp player
+    /// (A-15). Bars and markers need the local living survivor; interruption cues also show to spectators.
+    /// </summary>
     private void ShowWorld()
     {
         _gateway.RequireThread();
@@ -389,6 +408,8 @@ public sealed partial class FoundationRoot : Control
         _spectator.Observe(world: world, readback: readback, coordinator: _coordinator, now: _runtime.NowMilliseconds);
         _inventory.Observe(readback: readback, owner: control?.survivorId, epoch: control?.generation ?? 0,
                 connected: _spectator.State.CanDrive && !_coordinator.WaitingForHost);
+        _camp.Observe(readback: readback, epoch: control?.generation ?? 0,
+                connected: _spectator.State.CanDrive && !_coordinator.WaitingForHost, now: _runtime.NowMilliseconds);
         _inventory.UpdateTargetMarker(world: world);
         (double x, double y)? aim = _worldInput.Point(readback: readback, frame: _appearance?.Frame);
         if (readback is not null && (readback.World.HasValue || _appearance is not null))
@@ -411,11 +432,17 @@ public sealed partial class FoundationRoot : Control
         GetNode<Control>(path: "Browser").Visible = false;
         FoundationHud.Project(root: this, snapshot: snapshot, bindingId: _coordinator.BindingId,
                 hosting: _runtime.Hosting, waitingForHost: _coordinator.WaitingForHost, gateway: _gateway);
-        _hud.Observe(readback: readback, coordinator: _coordinator, browsing: _inventory.CapturesWorld,
-                now: _runtime.NowMilliseconds, visible: _spectator.State.CanDrive);
+        string? local = _spectator.State.CanDrive ? control?.survivorId : null;
+        _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,
+                viewportWidth: GetViewportRect().Size.X);
+        _campAudio.ObserveWork(readback: readback, local: local, parent: this);
+        _campAudio.Interface(keys: _camp.Sounds.Take(), parent: this);
+        _hud.Observe(readback: readback, coordinator: _coordinator, browsing: WorkspaceInput?.CapturesWorld == true,
+                now: _runtime.NowMilliseconds, visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
+        _campAudio.Observe(readback: readback, parent: this);
         Label hint = GetNode<Label>(path: "Hint");
-        hint.Text = _coordinator.WorldHint(instructions: hint.Text);
-        hint.Visible = _spectator.State.CanDrive && !_inventory.CapturesWorld;
+        hint.Text = _coordinator.WorldHint(instructions: hint.Text, reach: _camp.ReachHint);
+        hint.Visible = _spectator.State.CanDrive && WorkspaceInput?.CapturesWorld != true;
         _coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
     }
 
@@ -453,8 +480,12 @@ public sealed partial class FoundationRoot : Control
     private void ReturnToMenu()
     {
         _gateway.RequireThread();
+        _camp.Release();
         _inventory.Release();
         _hud.Hide();
+        _campAudio.Reset();
+        _campCues.Hide();
+        _campCues.Reset();
         _spectator.Reset();
         _worldInput.DetachWorld();
         _appearance?.Dispose();
