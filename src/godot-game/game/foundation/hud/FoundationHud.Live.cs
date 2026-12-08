@@ -3,9 +3,9 @@ using System.Globalization;
 using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
-using HudState = KingdomZombies.Foundation.FoundationHudState;
+using HudState = KingdomZombies.Foundation.Hud.FoundationHudState;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Hud;
 
 internal sealed partial class FoundationHud
 {

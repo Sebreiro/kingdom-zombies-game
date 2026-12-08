@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Hud;
 using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
 
 namespace KingdomZombies.Foundation;

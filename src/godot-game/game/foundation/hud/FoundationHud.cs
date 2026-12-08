@@ -6,7 +6,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Hud;
 
 /// <summary>Projects a nonfocus-stealing ready roster and explicit temporary-session controls.</summary>
 internal sealed partial class FoundationHud : IDisposable

@@ -13,7 +13,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Hud;
 using Shouldly;
 using Xunit;
 

@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
 using KingdomZombies.Core;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;

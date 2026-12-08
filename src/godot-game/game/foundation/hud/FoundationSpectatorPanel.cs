@@ -7,7 +7,7 @@ using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Hud;
 
 /// <summary>Renders deliberate spectator actions without providing gameplay or free-camera input.</summary>
 internal sealed class FoundationSpectatorPanel : IDisposable

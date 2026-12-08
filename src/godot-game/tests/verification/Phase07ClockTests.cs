@@ -12,6 +12,7 @@ using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;

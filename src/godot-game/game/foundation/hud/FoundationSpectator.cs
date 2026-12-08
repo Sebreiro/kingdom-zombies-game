@@ -7,7 +7,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Session;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Hud;
 
 /// <summary>Owns only presentation rights, explicit spectator choices and verified camera transitions.</summary>
 internal sealed class FoundationSpectator

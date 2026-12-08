@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Session;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Hud;
 
 /// <summary>Reads a single current private HUD publication and derives display-only transitions from it.</summary>
 internal sealed class FoundationHudState
