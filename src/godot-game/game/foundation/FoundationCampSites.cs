@@ -8,7 +8,7 @@ using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
 using Interaction = KingdomZombies.Foundation.FoundationCampInteraction;
-using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 
 namespace KingdomZombies.Foundation;
 

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using KingdomZombies.Foundation.Session;
-using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 
 namespace KingdomZombies.Foundation;
 

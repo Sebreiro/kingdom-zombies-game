@@ -10,7 +10,7 @@
     <Compile Include="../../game/foundation/FoundationDisplay.cs" Link="FoundationDisplay.cs" />
     <Compile Include="../../game/foundation/world/FoundationPresentation.cs" Link="FoundationPresentation.cs" />
     <Compile Include="../../game/foundation/world/FoundationActorNode.cs" Link="FoundationActorNode.cs" />
-    <Compile Include="../../game/foundation/FoundationEquipmentProjection.cs" Link="FoundationEquipmentProjection.cs" />
+    <Compile Include="../../game/foundation/inventory/FoundationEquipmentProjection.cs" Link="FoundationEquipmentProjection.cs" />
     <Compile Include="../../game/foundation/automation/FoundationCapturePublication.cs" Link="FoundationCapturePublication.cs" />
     <Compile Include="../../game/foundation/automation/FoundationDrawRequest.cs" Link="FoundationDrawRequest.cs" />
     <Compile Include="../../game/foundation/automation/FoundationObservationScope.cs" Link="FoundationObservationScope.cs" />
@@ -25,7 +25,7 @@
     <Compile Include="../../multiplayer-abstractions/PlayerProfile.cs" Link="PlayerProfile.cs" />
     <Compile Include="../../multiplayer-abstractions/SessionAdvertisement.cs" Link="SessionAdvertisement.cs" />
     <Compile Include="../../game/foundation/FoundationInput.cs" Link="FoundationInput.cs" />
-    <Compile Include="../../game/foundation/FoundationInventoryInteraction.cs" Link="FoundationInventoryInteraction.cs" />
+    <Compile Include="../../game/foundation/inventory/FoundationInventoryInteraction.cs" Link="FoundationInventoryInteraction.cs" />
     <Compile Include="../../game/foundation/FoundationCampInteraction.cs" Link="FoundationCampInteraction.cs" />
     <Compile Include="../../game/foundation/FoundationCampQuote.cs" Link="FoundationCampQuote.cs" />
     <Compile Include="../../game/foundation/FoundationCampRoster.cs" Link="FoundationCampRoster.cs" />

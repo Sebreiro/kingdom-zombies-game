@@ -7,7 +7,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;

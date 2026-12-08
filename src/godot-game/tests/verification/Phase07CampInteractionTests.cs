@@ -12,7 +12,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Command = KingdomZombies.Foundation.FoundationInput.WorkspaceCommand;
-using InventoryModel = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using InventoryModel = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 using Model = KingdomZombies.Foundation.FoundationCampInteraction;
 
 namespace KingdomZombies.Phase1.Tests;

@@ -4,7 +4,7 @@ using System.Globalization;
 using Godot;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>Renders the same cell and item controls in carried, stash and nested windows.</summary>
 internal sealed class FoundationInventoryGrid

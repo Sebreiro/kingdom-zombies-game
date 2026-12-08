@@ -10,7 +10,7 @@ using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
-using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 

@@ -8,7 +8,7 @@ using Godot;
 using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>Loads only the tracked inventory theme, item definitions and authored icon atlases.</summary>
 internal sealed class FoundationInventoryArt : IDisposable

@@ -1,7 +1,7 @@
 using System;
 using Godot;
 using KingdomZombies.Proofs;
-using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Foundation;
 

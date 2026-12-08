@@ -24,7 +24,7 @@ using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 

@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using Godot;
 using Model = KingdomZombies.Foundation.FoundationCampInteraction;
-using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 using Roster = KingdomZombies.Foundation.FoundationCampRoster;
 
 namespace KingdomZombies.Foundation;

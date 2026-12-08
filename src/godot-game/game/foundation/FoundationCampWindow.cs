@@ -5,10 +5,11 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.FoundationCampInteraction;
-using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 
 namespace KingdomZombies.Foundation;
 

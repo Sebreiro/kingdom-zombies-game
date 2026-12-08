@@ -5,9 +5,9 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
-using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Inventory;
 
 internal sealed partial class FoundationInventoryWorkspace
 {

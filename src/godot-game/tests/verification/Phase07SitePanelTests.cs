@@ -11,7 +11,7 @@ using Shouldly;
 using Xunit;
 using Command = KingdomZombies.Foundation.FoundationInput.WorkspaceCommand;
 using Model = KingdomZombies.Foundation.FoundationCampInteraction;
-using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 using Sites = KingdomZombies.Foundation.FoundationCampSites;
 
 namespace KingdomZombies.Phase1.Tests;

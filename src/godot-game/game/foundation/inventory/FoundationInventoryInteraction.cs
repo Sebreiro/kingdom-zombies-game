@@ -8,7 +8,7 @@ using System.Text.Json;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>Owns inventory presentation state and builds requests from committed item references.</summary>
 internal sealed partial class FoundationInventoryInteraction

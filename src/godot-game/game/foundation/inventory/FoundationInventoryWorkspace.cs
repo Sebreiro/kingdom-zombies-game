@@ -9,9 +9,9 @@ using Godot;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
-using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>Connects the normal game's inventory surfaces to current recipient-authorized state.</summary>
 internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWorkspace, IDisposable

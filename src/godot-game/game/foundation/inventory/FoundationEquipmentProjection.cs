@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>Maps the committed public appearance into bounded authored composition values.</summary>
 internal static class FoundationEquipmentProjection
