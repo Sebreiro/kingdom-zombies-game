@@ -121,9 +121,9 @@ internal sealed class SessionLayouts
         }
         Require(condition: ((width == 1280 && height == 720) || (width == 1920 && height == 1080))
                 && percent is 80 or 100 or 150, code: "SETTINGS_ENDPOINT");
-        var viewport = _root.GetNode<ScrollContainer>(path: "Settings/Frame/Viewport");
-        var extent = viewport.GetNode<Control>(path: "Extent");
-        var canvas = extent.GetNode<Control>(path: "Canvas");
+        ScrollContainer viewport = _root.GetNode<ScrollContainer>(path: "Settings/Frame/Viewport");
+        Control extent = viewport.GetNode<Control>(path: "Extent");
+        Control canvas = extent.GetNode<Control>(path: "Canvas");
         float scale = percent / 100f;
         Vector2 available = viewport.Size.X > 0 && viewport.Size.Y > 0 ? viewport.Size
                 : _root.Size - new Vector2(x: 0, y: 112);
@@ -787,9 +787,9 @@ internal sealed class SessionLayouts
     private void WireSelectors(HBoxContainer selectors, JsonElement state)
     {
         _gateway.RequireThread();
-        var canvas = selectors.GetNode<OptionButton>(path: "Canvas");
-        var scale = selectors.GetNode<OptionButton>(path: "Scale");
-        var view = selectors.GetNode<OptionButton>(path: "View");
+        OptionButton canvas = selectors.GetNode<OptionButton>(path: "Canvas");
+        OptionButton scale = selectors.GetNode<OptionButton>(path: "Scale");
+        OptionButton view = selectors.GetNode<OptionButton>(path: "View");
         int requested = state.GetProperty(propertyName: "preferences").GetProperty(propertyName: "scale").GetInt32();
         scale.Select(idx: requested == 80 ? 0 : requested == 100 ? 1 : 2);
         long generation = _generation;
@@ -807,9 +807,9 @@ internal sealed class SessionLayouts
         _ = index;
         if (_accepting && generation == _generation)
         {
-            var canvas = selectors.GetNode<OptionButton>(path: "Canvas");
-            var scale = selectors.GetNode<OptionButton>(path: "Scale");
-            var view = selectors.GetNode<OptionButton>(path: "View");
+            OptionButton canvas = selectors.GetNode<OptionButton>(path: "Canvas");
+            OptionButton scale = selectors.GetNode<OptionButton>(path: "Scale");
+            OptionButton view = selectors.GetNode<OptionButton>(path: "View");
             Endpoint(width: canvas.Selected == 0 ? 1280 : 1920, height: canvas.Selected == 0 ? 720 : 1080,
                     percent: scale.Selected == 0 ? 80 : scale.Selected == 1 ? 100 : 150, fit: view.Selected == 0);
         }

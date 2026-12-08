@@ -194,7 +194,7 @@ internal sealed class FoundationInventoryGrid
     private void DrawHighlights(Control overlay, ImmutableArray<(int x, int y)> cells)
     {
         _gateway.RequireThread();
-        foreach (var (x, y) in cells)
+        foreach ((int x, int y) in cells)
         {
             var frame = new Rect2(x: x * Pitch + 2, y: y * Pitch + 2, width: Pitch - 4, height: Pitch - 4);
             overlay.DrawRect(rect: frame, color: new Color(r: 0.941f, g: 0.769f, b: 0.416f, a: 0.28f));

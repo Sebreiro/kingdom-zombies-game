@@ -40,7 +40,7 @@ internal static class FoundationNativeRegression
         discovery.Rows = [Advertisement(id: "selected", name: "Z camp", occupied: 2),
             Advertisement(id: "inserted", name: "A camp", occupied: 1)];
         menu.Tick(nowMilliseconds: 2);
-        Control selected = (Control)rows.GetChild(idx: 1);
+        var selected = (Control)rows.GetChild(idx: 1);
         ulong instance = selected.GetInstanceId();
         Require(value: rows.GetChildCount() == 2 && selected.HasFocus()
                 && services.Browser.SelectedId is "selected", message: "BROWSER_REORDER_FOCUS");
@@ -142,14 +142,14 @@ internal static class FoundationNativeRegression
             string sample = JsonSerializer.Serialize(value: new { nonce = "regression", profile = identity.Selected,
                 profileError = identity.FailureReason, playerId = (string?)null, bindingId = (string?)null,
                 snapshot = (object?)null, discoveryRows = rows, ready = false, joining = pending });
-            using JsonDocument observation = JsonDocument.Parse(json: observer.InspectControls(sample: sample));
+            using var observation = JsonDocument.Parse(json: observer.InspectControls(sample: sample));
             JsonElement value = observation.RootElement;
             Require(value: value.GetProperty(propertyName: "profile").ValueKind is JsonValueKind.Null
                     && value.GetProperty(propertyName: "input").GetProperty(propertyName: "profileError")
                             .GetString()?.Length > 0, message: "PROFILE_ERROR_OBSERVATION");
-            string[] sessions = value.GetProperty(propertyName: "controls").EnumerateArray().Select(
+            string[] sessions = [.. value.GetProperty(propertyName: "controls").EnumerateArray().Select(
                     selector: control => control.GetProperty(propertyName: "session").GetString() ?? "")
-                    .Where(predicate: session => session.Length > 0).ToArray();
+                    .Where(predicate: session => session.Length > 0)];
             Require(value: expectedSession.Length == 0 ? sessions.Length == 0
                     : sessions.Contains(value: expectedSession, comparer: StringComparer.Ordinal),
                     message: "EXISTING_ROW_IDENTITY");
@@ -170,7 +170,7 @@ internal static class FoundationNativeRegression
     {
         long now = 0;
         var port = new PendingConnection();
-        FoundationCoordinator? current = new FoundationCoordinator(playerId: "cancel-profile", label: "Cancel",
+        var current = new FoundationCoordinator(playerId: "cancel-profile", label: "Cancel",
                 connection: port, nowMilliseconds: () => now);
         current.Join(address: "127.0.0.1", port: 47778);
         current.Update(elapsedMilliseconds: 0);
@@ -281,8 +281,8 @@ internal static class FoundationNativeRegression
 
     private static IEnumerable<(FoundationSnapshot Snapshot, string[] Ids)> OpaqueSnapshots()
     {
-        foreach (string[] ids in new[] { new[] { "a", "a/../../Menu", ".." }, new[] { "a:b", "a/b", "a?b" },
-            new[] { "é", "e\u0301", ":" } })
+        foreach (string[] ids in new[] { new[] { "a", "a/../../Menu", ".." }, ["a:b", "a/b", "a?b"],
+            ["é", "e\u0301", ":"] })
         {
             FoundationParticipantState[] participants = [Participant(id: "local", slot: 1),
                 ..ids.Select(selector: (id, index) => Participant(id: id, slot: index + 2))];
@@ -316,15 +316,30 @@ internal static class FoundationNativeRegression
     {
         public string Generation => "cancel-regression";
         public bool Connected { get; private set; }
-        public string PeerGeneration(int peer) => "cancel-peer";
-        public void Host(int port) => throw new InvalidOperationException(message: "Guest-only regression");
-        public void Join(string address, int port) => Connected = true;
+        public string PeerGeneration(int peer)
+        {
+            return "cancel-peer";
+        }
+
+        public void Host(int port)
+        {
+            throw new InvalidOperationException(message: "Guest-only regression");
+        }
+
+        public void Join(string address, int port)
+        {
+            Connected = true;
+        }
+
         public IReadOnlyList<ConnectionPacket> Poll(int maximumPackets)
         {
             return _received.Count > 0 ? [_received.Dequeue()] : [];
         }
-        public void Send(int peer, ReadOnlyMemory<byte> payload, bool reliable = true) => Sent.Add(
-                item: FoundationProtocol.Decode(bytes: payload));
+        public void Send(int peer, ReadOnlyMemory<byte> payload, bool reliable = true)
+        {
+            Sent.Add(item: FoundationProtocol.Decode(bytes: payload));
+        }
+
         public void Close()
         {
             CloseCount++;

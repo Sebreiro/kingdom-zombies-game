@@ -289,8 +289,8 @@ internal sealed class CampLayouts
 
     private static JsonElement Find(JsonElement rows, string id)
     {
-        JsonElement[] matches = rows.EnumerateArray().Where(predicate: row =>
-                Same(left: Text(value: row, key: "id"), right: id)).ToArray();
+        JsonElement[] matches = [.. rows.EnumerateArray().Where(predicate: row =>
+                Same(left: Text(value: row, key: "id"), right: id))];
         Require(condition: matches.Length == 1, code: "CAMP_REFERENCE " + id);
         return matches[0];
     }
@@ -1062,8 +1062,8 @@ internal sealed class CampLayouts
     {
         _gateway.RequireThread();
         JsonElement icon = Find(rows: _icons, id: id);
-        int[] rectangle = icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                .Select(selector: number => number.GetInt32()).ToArray();
+        int[] rectangle = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
+                .Select(selector: number => number.GetInt32())];
         string path = Text(value: icon, key: "texture");
         var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
                 path: "res://" + path)),
@@ -1083,8 +1083,8 @@ internal sealed class CampLayouts
         foreach (string id in new[] { "IT-08", "IT-09", "IT-10" })
         {
             JsonElement icon = Find(rows: _icons, id: id);
-            int[] rectangle = icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                    .Select(selector: number => number.GetInt32()).ToArray();
+            int[] rectangle = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
+                    .Select(selector: number => number.GetInt32())];
             string path = Text(value: icon, key: "texture");
             Require(condition: path is "assets/equipment/items-01-10.png" or "assets/equipment/items-11-24.png"
                     && rectangle.Length == 4 && rectangle[0] >= 0 && rectangle[1] >= 0

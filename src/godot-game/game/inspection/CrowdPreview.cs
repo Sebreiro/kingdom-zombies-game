@@ -68,7 +68,7 @@ internal sealed class CrowdPreview
         });
         var validator = new Node2D { Name = "Validator" };
         surface.AddChild(node: validator);
-        CorpsePreview validation = CorpsePreview.Open(root: validator, gateway: _gateway, read: _read);
+        var validation = CorpsePreview.Open(root: validator, gateway: _gateway, read: _read);
         validation.Close();
         surface.RemoveChild(node: validator);
         validator.QueueFree();
@@ -768,7 +768,7 @@ internal sealed class CrowdPreview
     {
         _gateway.RequireThread();
         using Image source = sprite.Texture.GetImage();
-        using Image output = Image.CreateEmpty(width: source.GetWidth() + 2, height: source.GetHeight() + 2,
+        using var output = Image.CreateEmpty(width: source.GetWidth() + 2, height: source.GetHeight() + 2,
                 useMipmaps: false, format: Image.Format.Rgba8);
         for (int y = 0; y < source.GetHeight(); y++)
         {

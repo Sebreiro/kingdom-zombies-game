@@ -76,7 +76,7 @@ internal sealed class FoundationAppearanceAssets : IDisposable
             return previous;
         }
 
-        using Godot.FileAccess? file = Godot.FileAccess.Open(path: "res://" + path,
+        using var file = Godot.FileAccess.Open(path: "res://" + path,
                 flags: Godot.FileAccess.ModeFlags.Read);
         ulong length = file?.GetLength() ?? 0;
         if (file is null || length is 0 or > 2097152)

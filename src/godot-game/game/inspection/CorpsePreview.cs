@@ -33,8 +33,8 @@ internal sealed class CorpsePreview
         JsonElement definition = CharacterPreview.ReadDefinition(bytes: read(arg: "content/packs/corpses-wildlife.json")
                 ?? throw new InvalidDataException(message: "CORPSE_DEFINITION_MISSING"),
                 expectedId: "corpses-wildlife");
-        string?[] declared = definition.GetProperty(propertyName: "sourceBindings").EnumerateArray().Select(
-                selector: value => value.GetProperty(propertyName: "file").GetString()).ToArray();
+        string?[] declared = [.. definition.GetProperty(propertyName: "sourceBindings").EnumerateArray().Select(
+                selector: value => value.GetProperty(propertyName: "file").GetString())];
         if (!declared.Order(comparer: StringComparer.Ordinal).SequenceEqual(
                 second: _requiredSources.Order(comparer: StringComparer.Ordinal), comparer: StringComparer.Ordinal))
         {
@@ -382,7 +382,7 @@ internal sealed class CorpsePreview
     private void Outline(Node2D visual)
     {
         _gateway.RequireThread();
-        using Image mask = Image.CreateEmpty(width: 96, height: 80, useMipmaps: false, format: Image.Format.Rgba8);
+        using var mask = Image.CreateEmpty(width: 96, height: 80, useMipmaps: false, format: Image.Format.Rgba8);
         foreach (Sprite2D sprite in visual.FindChildren(pattern: "*", type: "Sprite2D", recursive: true,
                 owned: false).OfType<Sprite2D>())
         {
@@ -401,7 +401,7 @@ internal sealed class CorpsePreview
             }
         }
 
-        using Image outline = Image.CreateEmpty(width: 96, height: 80, useMipmaps: false, format: Image.Format.Rgba8);
+        using var outline = Image.CreateEmpty(width: 96, height: 80, useMipmaps: false, format: Image.Format.Rgba8);
         for (int y = 1; y < 79; y++)
         {
             for (int x = 1; x < 95; x++)
@@ -415,7 +415,7 @@ internal sealed class CorpsePreview
             }
         }
 
-        ImageTexture texture = ImageTexture.CreateFromImage(image: outline);
+        var texture = ImageTexture.CreateFromImage(image: outline);
         _owned.Add(item: texture);
         visual.AddChild(node: new Sprite2D
         {

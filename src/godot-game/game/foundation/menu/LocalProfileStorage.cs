@@ -21,7 +21,7 @@ internal sealed class LocalProfileStorage
     internal FileStream Lock()
     {
         Directory.CreateDirectory(path: _directory);
-        for (DirectoryInfo? item = new DirectoryInfo(path: _directory); item is not null; item = item.Parent)
+        for (var item = new DirectoryInfo(path: _directory); item is not null; item = item.Parent)
         {
             if (item.Attributes.HasFlag(flag: FileAttributes.ReparsePoint))
             {
@@ -54,7 +54,7 @@ internal sealed class LocalProfileStorage
             throw new InvalidDataException(message: "PROFILE_SIZE");
         }
 
-        using JsonDocument document = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: _path),
+        using var document = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: _path),
                 options: new JsonDocumentOptions { MaxDepth = 8 });
         JsonElement root = document.RootElement;
         if (root.GetProperty(propertyName: "schema").GetInt32() != 1)

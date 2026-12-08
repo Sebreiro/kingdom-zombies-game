@@ -182,7 +182,8 @@ internal sealed partial class FoundationCoordinator
 
         if (kind is "respawn")
         {
-            var result = DispatchBoundRunRespawns(requests: [(sender, key.epoch, key.sequence)])[0];
+            (string status, bool replayed) result = DispatchBoundRunRespawns(
+                    requests: [(sender, key.epoch, key.sequence)])[0];
             return (result.status, result.replayed, session.Snapshot.Revision);
         }
 
@@ -200,7 +201,7 @@ internal sealed partial class FoundationCoordinator
         return session.DispatchRunRespawns(session: session.Snapshot.SessionId,
                 requests: [.. requests.Select(selector: row =>
                 {
-                    var identity = RunIdentity(sender: row.sender);
+                    (string session, string binding, string player)? identity = RunIdentity(sender: row.sender);
                     return (identity?.binding ?? "", identity?.player ?? "", row.epoch, row.sequence);
                 })]);
     }
@@ -387,7 +388,7 @@ internal sealed partial class FoundationCoordinator
         }
 
         FoundationSnapshot state = HostPublication();
-        var current = _session.ReadRunPublic();
+        (FoundationSnapshot roster, JsonElement world)? current = _session.ReadRunPublic();
         FoundationRunFrame? model = current is { } publicRun && publicRun.roster.Revision == state.Revision
                 ? new FoundationRunFrame { Body = publicRun.world } : null;
         foreach ((int sender, FoundationPeerBinding peer) in _peers)
@@ -494,8 +495,9 @@ internal sealed partial class FoundationCoordinator
 
     private void ReadLocalWorld(FoundationSession session)
     {
-        var current = session.LocalWorld;
-        var previous = LocalWorld;
+        (long elapsedMilliseconds, bool insideCamp, bool safeDistance, bool stashReachable) current =
+                session.LocalWorld;
+        (long elapsedMilliseconds, bool insideCamp, bool safeDistance, bool stashReachable)? previous = LocalWorld;
         LocalWorld = current;
         if (previous?.insideCamp == current.insideCamp && previous?.safeDistance == current.safeDistance
                 && previous?.stashReachable == current.stashReachable)

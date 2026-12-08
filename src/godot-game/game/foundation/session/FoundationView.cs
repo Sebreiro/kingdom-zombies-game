@@ -56,7 +56,7 @@ internal static class FoundationView
                     * (float)FoundationSpectator.PixelsPerUnit / 1000, y: 540);
             remote.Visible = !own || ownLiving;
             remote.GetNode<Polygon2D>(path: "Facing").Scale = new Vector2(x: participant.Actor.Facing, y: 1);
-            var color = own ? new Color(r: 0.941f, g: 0.769f, b: 0.416f)
+            Color color = own ? new Color(r: 0.941f, g: 0.769f, b: 0.416f)
                     : new Color(r: 0.957f, g: 0.949f, b: 0.91f);
             remote.GetNode<Polygon2D>(path: "Body").Color = color;
             remote.GetNode<Polygon2D>(path: "Facing").Color = color;

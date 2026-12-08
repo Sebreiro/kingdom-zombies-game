@@ -450,7 +450,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         string close = _copy.Text(id: Model.CloseCopy);
         Button closeCamp = _layout.ButtonAt(parent: parent, name: "CloseCamp", text: close,
                 at: new Rect(x: 0, y: Model.HeaderTop, width: 0, height: Model.HeaderSlot), action: CloseFromHeader);
-        var widths = ImmutableArray.CreateBuilder<float>(initialCapacity: tabs.Count);
+        ImmutableArray<float>.Builder widths = ImmutableArray.CreateBuilder<float>(initialCapacity: tabs.Count);
         foreach (Button tab in tabs)
         {
             widths.Add(item: _layout.Width(control: tab));

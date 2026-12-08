@@ -75,7 +75,7 @@ internal sealed class FoundationCampSites
     internal static ImmutableArray<Site> Sites(JsonElement? world)
     {
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
-        var sites = ImmutableArray.CreateBuilder<Site>();
+        ImmutableArray<Site>.Builder sites = ImmutableArray.CreateBuilder<Site>();
         foreach (JsonElement row in Collection(world: world, name: "Sites"))
         {
             Site site = ReadSite(row: row);
@@ -102,7 +102,7 @@ internal sealed class FoundationCampSites
         }
 
         var seen = new HashSet<(string, string)>();
-        var offers = ImmutableArray.CreateBuilder<Offer>();
+        ImmutableArray<Offer>.Builder offers = ImmutableArray.CreateBuilder<Offer>();
         foreach (JsonElement row in view.Rows)
         {
             string kind = Text(row: row, name: "Kind");
@@ -608,7 +608,7 @@ internal sealed class FoundationCampSites
         double total = site.WorkTotal ?? throw Fail(code: RowCode, detail: site.Id);
         Argument[] progress = [Argument.Number(name: "done", value: done), Argument.Number(name: "total",
                 value: total)];
-        Argument tier = Argument.Integer(name: "tier", value: site.OrderTier ?? 0);
+        var tier = Argument.Integer(name: "tier", value: site.OrderTier ?? 0);
         string line = order switch
         {
             "Construction" => copy.Format(id: "camp.work.construction", arguments: progress),
@@ -629,7 +629,7 @@ internal sealed class FoundationCampSites
     {
         Site site = context.Site;
         string? active = ActiveKind(order: site.Order);
-        var blocks = ImmutableArray.CreateBuilder<Block>();
+        ImmutableArray<Block>.Builder blocks = ImmutableArray.CreateBuilder<Block>();
         foreach (string kind in OrderKinds)
         {
             Offer? offer = offers.FirstOrDefault(predicate: item => Same(left: item.Kind, right: kind)
@@ -682,7 +682,7 @@ internal sealed class FoundationCampSites
     {
         FoundationCampCopy copy = context.Copy;
         int tier = context.Site.Tier;
-        Argument cost = Argument.Integer(name: "price", value: price);
+        var cost = Argument.Integer(name: "price", value: price);
         return kind switch
         {
             BuildKind => copy.Format(id: "camp.order.build", arguments: [Argument.Label(name: "structure",

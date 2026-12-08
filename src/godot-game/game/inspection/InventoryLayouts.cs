@@ -55,8 +55,8 @@ internal sealed class InventoryLayouts
     /// <summary>Returns exact target identities in their displayed selection order.</summary>
     internal static string[] TargetIds(JsonElement sample)
     {
-        return sample.GetProperty(propertyName: "targets").EnumerateArray()
-                .Select(selector: row => Text(value: row, key: "id")).ToArray();
+        return [.. sample.GetProperty(propertyName: "targets").EnumerateArray()
+                .Select(selector: row => Text(value: row, key: "id"))];
     }
 
     /// <summary>Resolves a food shortcut to its actual carried instance.</summary>
@@ -260,8 +260,8 @@ internal sealed class InventoryLayouts
 
     private static JsonElement Find(JsonElement rows, string id)
     {
-        JsonElement[] matches = rows.EnumerateArray().Where(predicate: row =>
-                Same(left: Text(value: row, key: "id"), right: id)).ToArray();
+        JsonElement[] matches = [.. rows.EnumerateArray().Where(predicate: row =>
+                Same(left: Text(value: row, key: "id"), right: id))];
         if (matches.Length != 1)
         {
             throw new InvalidDataException(message: "INVENTORY_REFERENCE " + id);
@@ -338,8 +338,8 @@ internal sealed class InventoryLayouts
     {
         JsonElement atlas = pack.GetProperty(propertyName: "atlas");
         string path = first ? "assets/equipment/items-01-10.png" : "assets/equipment/items-11-24.png";
-        int[] rect = icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                .Select(selector: value => value.GetInt32()).ToArray();
+        int[] rect = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
+                .Select(selector: value => value.GetInt32())];
         if (!Same(left: Text(value: atlas, key: "path"), right: path) || rect.Length != 4
                 || rect[0] < 0 || rect[1] < 0 || rect[2] < 1 || rect[3] < 1
                 || (long)rect[0] + rect[2] > atlas.GetProperty(propertyName: "width").GetInt32()
@@ -579,11 +579,11 @@ internal sealed class InventoryLayouts
             }
         }
 
-        string[] held = state.GetProperty(propertyName: "slots").EnumerateArray().Where(predicate: slot =>
+        string[] held = [.. state.GetProperty(propertyName: "slots").EnumerateArray().Where(predicate: slot =>
                 Text(value: slot, key: "id") is "left-hand" or "right-hand")
                 .Select(selector: slot => slot.GetProperty(propertyName: "item").ToString())
                 .Where(predicate: id => id.Length > 0).Select(selector: id => Text(value: Find(rows: items, id: id),
-                        key: "definition")).ToArray();
+                        key: "definition"))];
         if (held.Contains(value: "IT-07", comparer: StringComparer.Ordinal)
                 && held.Any(predicate: id => id is not ("IT-07" or "IT-02")))
         {
@@ -830,8 +830,8 @@ internal sealed class InventoryLayouts
     {
         _gateway.RequireThread();
         JsonElement icon = Find(rows: _icons, id: Text(value: item, key: "definition"));
-        int[] rect = icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                .Select(selector: value => value.GetInt32()).ToArray();
+        int[] rect = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
+                .Select(selector: value => value.GetInt32())];
         var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
                 path: "res://" + Text(value: icon, key: "texture"))), Region = new Rect2(x: rect[0], y: rect[1],
                         width: rect[2], height: rect[3]), FilterClip = true };

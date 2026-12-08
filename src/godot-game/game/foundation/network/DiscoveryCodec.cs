@@ -28,7 +28,7 @@ internal static class DiscoveryCodec
 
         try
         {
-            using JsonDocument document = JsonDocument.Parse(utf8Json: bytes,
+            using var document = JsonDocument.Parse(utf8Json: bytes,
                     options: new JsonDocumentOptions { MaxDepth = 4 });
             JsonElement root = document.RootElement;
             string id = Text(root: root, property: "id", maximum: 128);

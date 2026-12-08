@@ -636,7 +636,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
     private ImmutableArray<long> Ancestors(Model.Window window)
     {
-        var path = ImmutableArray.CreateBuilder<long>();
+        ImmutableArray<long>.Builder path = ImmutableArray.CreateBuilder<long>();
         Model.Window? current = window;
         while (current is not null && path.Count < 4)
         {

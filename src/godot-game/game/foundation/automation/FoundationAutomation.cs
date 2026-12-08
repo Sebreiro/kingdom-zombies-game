@@ -86,7 +86,7 @@ internal static class FoundationAutomation
             return;
         }
 
-        using JsonDocument document = JsonDocument.Parse(json: json);
+        using var document = JsonDocument.Parse(json: json);
         JsonElement request = document.RootElement;
         if (!StringComparer.Ordinal.Equals(x: request.GetProperty(propertyName: "nonce").GetString(), y: nonce))
         {
@@ -136,7 +136,7 @@ internal static class FoundationAutomation
         }
         else if (action is "key")
         {
-            Key code = (Key)request.GetProperty(propertyName: "key").GetInt64();
+            var code = (Key)request.GetProperty(propertyName: "key").GetInt64();
             using var key = new InputEventKey { PhysicalKeycode = code, Keycode = code,
                 Pressed = request.GetProperty(propertyName: "pressed").GetBoolean() };
             Input.ParseInputEvent(@event: key);

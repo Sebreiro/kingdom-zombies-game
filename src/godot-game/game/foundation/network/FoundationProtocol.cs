@@ -72,7 +72,7 @@ internal static class FoundationProtocol
             throw new InvalidDataException(message: "WIRE_SIZE");
         }
 
-        using JsonDocument document = JsonDocument.Parse(utf8Json: bytes, options:
+        using var document = JsonDocument.Parse(utf8Json: bytes, options:
                 new JsonDocumentOptions { MaxDepth = 16 });
         JsonElement root = document.RootElement;
         Compatible(value: root, version: "ProtocolVersion", expected: Version);

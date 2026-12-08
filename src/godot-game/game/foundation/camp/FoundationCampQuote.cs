@@ -79,7 +79,7 @@ internal sealed class FoundationCampQuote
                 code: "CAMP_QUOTE_SCOPE");
         Dictionary<string, int> stock = Stocks(foods: Member(value: header, name: "Foods", code: "CAMP_QUOTE_SCOPE"));
         Dictionary<string, (int price, string status)> rows = SellRows(rows: view.Rows);
-        var lines = ImmutableArray.CreateBuilder<Line>(initialCapacity: Foods.Length);
+        ImmutableArray<Line>.Builder lines = ImmutableArray.CreateBuilder<Line>(initialCapacity: Foods.Length);
         foreach ((string food, string _) in Foods)
         {
             if (!stock.TryGetValue(key: food, value: out int count)

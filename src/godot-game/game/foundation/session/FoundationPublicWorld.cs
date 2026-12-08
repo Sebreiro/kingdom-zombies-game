@@ -20,8 +20,12 @@ internal sealed class FoundationPublicWorld
     {
         JsonElement header = Header(world: world);
         var frame = new FoundationRunFrame { Body = header };
-        FoundationEnvelope Envelope(FoundationRunFrame part) => new(kind: "world-part", sessionId: roster.SessionId,
-                revision: roster.Revision, snapshot: roster, attemptId: attempt, game: part);
+        FoundationEnvelope Envelope(FoundationRunFrame part)
+        {
+            return new(kind: "world-part", sessionId: roster.SessionId,
+                    revision: roster.Revision, snapshot: roster, attemptId: attempt, game: part);
+        }
+
         ImmutableArray<JsonElement> rows = [.. _collections.SelectMany(selector: name => world
                 .GetProperty(propertyName: name).EnumerateArray().Select(selector: row =>
                         JsonSerializer.SerializeToElement(value: new { Collection = name, Row = row })))];

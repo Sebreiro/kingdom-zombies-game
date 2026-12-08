@@ -558,10 +558,10 @@ internal sealed class WorldPreview
         }
         _worldView = Open(root: content, gateway: _gateway, read: _read);
         _worldView.Attach();
-        _inspectorStates = _activeId is "world.effects" ? _worldView._effects.GetProperty(propertyName: "effects")
-                .EnumerateArray().Select(selector: row => "effect:" + Text(row: row, name: "id")).ToArray()
-                : _worldView._definition.GetProperty(propertyName: "samples").EnumerateArray()
-                        .Select(selector: row => Text(row: row, name: "id")).ToArray();
+        _inspectorStates = _activeId is "world.effects" ? [.. _worldView._effects.GetProperty(propertyName: "effects")
+                .EnumerateArray().Select(selector: row => "effect:" + Text(row: row, name: "id"))]
+                : [.. _worldView._definition.GetProperty(propertyName: "samples").EnumerateArray()
+                        .Select(selector: row => Text(row: row, name: "id"))];
         PopulateInspectorStates();
         RestoreInspectorChoices();
     }
@@ -595,8 +595,8 @@ internal sealed class WorldPreview
             }
         }
 
-        _inspectorStates = _activeId is "BL-12" ? states.OrderByDescending(keySelector: state => state.Contains(
-                value: "Defeated remains", comparisonType: StringComparison.Ordinal)).ToArray() : states.ToArray();
+        _inspectorStates = _activeId is "BL-12" ? [.. states.OrderByDescending(keySelector: state => state.Contains(
+                value: "Defeated remains", comparisonType: StringComparison.Ordinal))] : [.. states];
         PopulateInspectorStates();
     }
 
@@ -685,17 +685,17 @@ internal sealed class WorldPreview
         _inspectorStates = _activeId switch
         {
             "BL-15" => ["rally.refuge", "rally.expanded", "rally.wall-lost"],
-            "BL-16" => _worldView._definition.GetProperty(propertyName: "samples").EnumerateArray()
+            "BL-16" => [.. _worldView._definition.GetProperty(propertyName: "samples").EnumerateArray()
                     .Select(selector: row => Text(row: row, name: "id")).Where(predicate: id => id.StartsWith(
-                            value: "portal.", comparisonType: StringComparison.Ordinal)).ToArray(),
+                            value: "portal.", comparisonType: StringComparison.Ordinal))],
             "FX-11" => [.. _worldView._effects.GetProperty(propertyName: "effects").EnumerateArray()
                     .Where(predicate: row => Same(left: Text(row: row, name: "obligation"), right: _activeId))
                     .Select(selector: row => "effect:" + Text(row: row, name: "id")),
                 .. _worldView._effects.GetProperty(propertyName: "materialProfiles").EnumerateArray()
                         .Select(selector: row => "material:" + Text(row: row, name: "id"))],
-            _ => _worldView._effects.GetProperty(propertyName: "effects").EnumerateArray()
+            _ => [.. _worldView._effects.GetProperty(propertyName: "effects").EnumerateArray()
                     .Where(predicate: row => Same(left: Text(row: row, name: "obligation"), right: _activeId))
-                    .Select(selector: row => "effect:" + Text(row: row, name: "id")).ToArray(),
+                    .Select(selector: row => "effect:" + Text(row: row, name: "id"))],
         };
         Require(valid: _inspectorStates.Length > 0, code: "WORLD_LIBRARY_EMPTY " + _activeId);
         PopulateInspectorStates();
@@ -709,8 +709,8 @@ internal sealed class WorldPreview
         {
             return;
         }
-        string[] rallies = _worldView._map.GetProperty(propertyName: "rallies").EnumerateArray()
-                .Select(selector: row => Text(row: row, name: "id")).ToArray();
+        string[] rallies = [.. _worldView._map.GetProperty(propertyName: "rallies").EnumerateArray()
+                .Select(selector: row => Text(row: row, name: "id"))];
         foreach (CanvasItem node in _root.GetNode(path: InspectorBody + "Art/Content").FindChildren(
                 pattern: "*", type: "CanvasItem", recursive: true, owned: false).OfType<CanvasItem>())
         {
@@ -814,8 +814,8 @@ internal sealed class WorldPreview
         OptionButton tier = content.GetNode<OptionButton>(path: "Controls/Tier");
         tier.Select(idx: main ? number - 1 : number - 4);
         tier.EmitSignal(signal: OptionButton.SignalName.ItemSelected, (long)tier.Selected);
-        _inspectorStates = assemblies.GetProperty(propertyName: "samples").EnumerateArray()
-                .Select(selector: row => Text(row: row, name: "label")).ToArray();
+        _inspectorStates = [.. assemblies.GetProperty(propertyName: "samples").EnumerateArray()
+                .Select(selector: row => Text(row: row, name: "label"))];
         PopulateInspectorStates();
     }
 
@@ -1081,7 +1081,7 @@ internal sealed class WorldPreview
     private void ValidateBindings(Func<string, byte[]?> read)
     {
         JsonElement rows = _definition.GetProperty(propertyName: "sourceBindings");
-        string[] actual = rows.EnumerateArray().Select(selector: row => Text(row: row, name: "file")).ToArray();
+        string[] actual = [.. rows.EnumerateArray().Select(selector: row => Text(row: row, name: "file"))];
         Require(valid: rows.GetArrayLength() == 9 && actual.Order(comparer: StringComparer.Ordinal).SequenceEqual(
                 second: _bindingFiles.Order(comparer: StringComparer.Ordinal), comparer: StringComparer.Ordinal),
                 code: "WORLD_BINDING_SET");
@@ -1806,9 +1806,9 @@ internal sealed class WorldPreview
         int index = 0;
         foreach (JsonElement layer in clip.GetProperty(propertyName: "layers").EnumerateArray())
         {
-            JsonElement[] keys = layer.GetProperty(propertyName: "keys").EnumerateArray().Where(
+            JsonElement[] keys = [.. layer.GetProperty(propertyName: "keys").EnumerateArray().Where(
                     predicate: key => key.TryGetProperty(propertyName: "sprite", value: out JsonElement sprite)
-                            && sprite.ValueKind == JsonValueKind.String).ToArray();
+                            && sprite.ValueKind == JsonValueKind.String)];
             if (keys.Length == 0)
             {
                 continue;

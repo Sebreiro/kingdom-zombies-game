@@ -72,7 +72,7 @@ internal sealed class FoundationDiagnostics
         string? local = coordinator?.LocalRunControl?.survivorId;
         FoundationEquipmentProjection.Subject? subject = appearance?.Actors.FirstOrDefault(predicate: actor =>
                 StringComparer.Ordinal.Equals(x: actor.Id, y: local));
-        var authority = coordinator?.RunActionFeedback;
+        (long sequence, string kind, string status, bool replayed)? authority = coordinator?.RunActionFeedback;
         string record = JsonSerializer.Serialize(value: new
         {
             nonce, pid = Environment.ProcessId, provenance = "read-only-state-observation", nowMilliseconds,

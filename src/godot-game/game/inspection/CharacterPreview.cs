@@ -496,7 +496,7 @@ internal sealed class CharacterPreview
                     slot: entry.Name, itemId: item, facing: facing, diagnostics: diagnostics);
         }
 
-        return diagnostics.ToArray();
+        return [.. diagnostics];
     }
 
     private void ObligationChoice(string name, string value)
@@ -745,10 +745,10 @@ internal sealed class CharacterPreview
 
         string[] expected = profile is "a" ? ["CH-01", "CH-02", "CH-03"]
                 : profile is "b" ? ["CH-04", "CH-05", "CH-08"] : ["CH-06", "CH-07"];
-        string[] actual = bodies.GetProperty(propertyName: "bodies").EnumerateArray()
-                .Select(selector: value => Text(value: value, name: "id")).ToArray();
-        string[] fitted = fits.GetProperty(propertyName: "bodies").EnumerateArray()
-                .Select(selector: value => Text(value: value, name: "id")).ToArray();
+        string[] actual = [.. bodies.GetProperty(propertyName: "bodies").EnumerateArray()
+                .Select(selector: value => Text(value: value, name: "id"))];
+        string[] fitted = [.. fits.GetProperty(propertyName: "bodies").EnumerateArray()
+                .Select(selector: value => Text(value: value, name: "id"))];
         if (!actual.SequenceEqual(second: expected, comparer: StringComparer.Ordinal)
                 || !fitted.SequenceEqual(second: expected, comparer: StringComparer.Ordinal))
         {
@@ -789,8 +789,8 @@ internal sealed class CharacterPreview
     private int BodyChoice(Node slots)
     {
         _gateway.RequireThread();
-        string[] bodies = _fits.GetProperty(propertyName: "bodies").EnumerateArray()
-                .Select(selector: value => Text(value: value, name: "id")).ToArray();
+        string[] bodies = [.. _fits.GetProperty(propertyName: "bodies").EnumerateArray()
+                .Select(selector: value => Text(value: value, name: "id"))];
         int selected = Array.FindIndex(array: bodies, match: value => StringComparer.Ordinal.Equals(
                 x: value, y: _body));
         if (selected < 0 || bodies.Distinct(comparer: StringComparer.Ordinal).Count() != bodies.Length)
@@ -1512,7 +1512,7 @@ internal sealed class CharacterPreview
             Vector2 offset)
     {
         _gateway.RequireThread();
-        ImageTexture texture = ImageTexture.CreateFromImage(image: image);
+        var texture = ImageTexture.CreateFromImage(image: image);
         _ownedTextures.Add(item: texture);
         var sprite = new Sprite2D { Name = name, Texture = texture, Centered = false, Offset = offset,
             Position = new Vector2(x: facing == 1 ? at.X : 48 - at.X, y: at.Y),
@@ -1811,7 +1811,7 @@ internal sealed class CharacterPreview
                     width: rect[2].GetInt32(), height: rect[3].GetInt32()), color: Colors.Transparent);
         }
 
-        ImageTexture fitted = ImageTexture.CreateFromImage(image: normal);
+        var fitted = ImageTexture.CreateFromImage(image: normal);
         _ownedTextures.Add(item: fitted);
         torso.Texture = fitted;
         JsonElement body = _fits.GetProperty(propertyName: "bodies").EnumerateArray().First(predicate: value =>
@@ -1830,7 +1830,7 @@ internal sealed class CharacterPreview
                     width: rect[2].GetInt32(), height: rect[3].GetInt32()));
             strip.Resize(width: Math.Max(val1: 1, val2: (int)MathF.Round(x: (grip - shoulder).Length())), height: 3,
                     interpolation: Image.Interpolation.Nearest);
-            ImageTexture texture = ImageTexture.CreateFromImage(image: strip);
+            var texture = ImageTexture.CreateFromImage(image: strip);
             _ownedTextures.Add(item: texture);
             var arm = new Sprite2D { Name = "BowArm_" + hand, Texture = texture, Centered = false,
                 Offset = new Vector2(x: 0, y: -1), Position = new Vector2(x: facing == 1 ? shoulder.X
@@ -1987,7 +1987,7 @@ internal sealed class CharacterPreview
         bool hand = slot is "left" or "right";
         Vector2 pivot = hand ? Point(value: layer.GetProperty(propertyName: "pivot"))
                 : new Vector2(x: size.X / 2, y: slot is "headwear" or "face" ? size.Y / 2 : 0);
-        ImageTexture fitted = ImageTexture.CreateFromImage(image: image);
+        var fitted = ImageTexture.CreateFromImage(image: image);
         _ownedTextures.Add(item: fitted);
         var sprite = new Sprite2D
         {

@@ -75,7 +75,8 @@ internal sealed partial class FoundationCampWindow
         content.AddChild(node: roster);
         roster.AddChild(node: rows);
         Font? bold = _art?.Theme.GetFont(name: "font", themeType: "Heading");
-        var headings = ImmutableDictionary.CreateBuilder<string, Label>(keyComparer: StringComparer.Ordinal);
+        ImmutableDictionary<string, Label>.Builder headings = ImmutableDictionary.CreateBuilder<string, Label>(
+                keyComparer: StringComparer.Ordinal);
         foreach (string key in Roster.Roles.Select(selector: role => role.Id).Append(element: Roster.ControlledGroup))
         {
             var heading = new Label

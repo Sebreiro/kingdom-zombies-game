@@ -92,7 +92,7 @@ internal sealed class FoundationCampRoster
         }
 
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
-        var people = ImmutableArray.CreateBuilder<Person>();
+        ImmutableArray<Person>.Builder people = ImmutableArray.CreateBuilder<Person>();
         foreach (JsonElement row in rows.EnumerateArray())
         {
             Person person = Read(row: row);
@@ -238,7 +238,7 @@ internal sealed class FoundationCampRoster
         GoneLabel = null;
         _watermark = null;
         _seen.Clear();
-        _labels = ImmutableDictionary<string, string>.Empty;
+        _labels = [];
     }
 
     /// <summary>
@@ -333,7 +333,7 @@ internal sealed class FoundationCampRoster
 
     private static readonly ImmutableArray<string> _foods = ["IT-08", "IT-09", "IT-10"];
     private readonly Dictionary<string, long> _seen = new(comparer: StringComparer.Ordinal);
-    private ImmutableDictionary<string, string> _labels = ImmutableDictionary<string, string>.Empty;
+    private ImmutableDictionary<string, string> _labels = [];
     private long? _watermark;
 
     private static InvalidDataException Fail(string code, string detail)
@@ -668,7 +668,7 @@ internal sealed class FoundationCampRoster
     private ImmutableArray<Group> Groups(Context context, ImmutableArray<Person> people, long now)
     {
         FoundationCampCopy copy = context.Copy;
-        var groups = ImmutableArray.CreateBuilder<Group>(initialCapacity: Roles.Length + 1);
+        ImmutableArray<Group>.Builder groups = ImmutableArray.CreateBuilder<Group>(initialCapacity: Roles.Length + 1);
         foreach ((string key, string heading) in Roles.Select(selector: role => (role.Id, role.Group))
                 .Append(element: (ControlledGroup, "camp.people.group.controlled")))
         {

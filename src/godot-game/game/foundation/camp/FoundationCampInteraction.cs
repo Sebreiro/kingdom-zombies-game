@@ -166,7 +166,7 @@ internal sealed class FoundationCampInteraction
 
         float closeLeft = frameWidth - Gap - closeWidth;
         float stripLeft = closeLeft - Gap - tabWidths.Sum() - (Tabs.Length - 1) * Gap;
-        var lefts = ImmutableArray.CreateBuilder<float>(initialCapacity: tabWidths.Length);
+        ImmutableArray<float>.Builder lefts = ImmutableArray.CreateBuilder<float>(initialCapacity: tabWidths.Length);
         float left = stripLeft;
         foreach (float width in tabWidths)
         {

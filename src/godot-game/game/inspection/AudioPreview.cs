@@ -154,7 +154,8 @@ internal sealed class AudioPreview : IDisposable
         ArgumentOutOfRangeException.ThrowIfNegative(value: delta);
         _time += double.IsFinite(d: delta) ? delta : 0;
         var completed = new List<long>();
-        foreach ((long id, var player) in _players)
+        foreach ((long id, (AudioStreamPlayer Player, AudioStreamWav Stream, string Route, string Sample, int Priority,
+                bool State) player) in _players)
         {
             if (!player.Player.Playing)
             {
@@ -448,7 +449,7 @@ internal sealed class AudioPreview : IDisposable
     {
         Require(valid: bytes is { Length: > 0 and <= 1_048_576 }, file: file, field: "bytes", value: "read",
                 reason: "missing or oversized document");
-        using JsonDocument document = JsonDocument.Parse(utf8Json: bytes ?? [], options: new JsonDocumentOptions
+        using var document = JsonDocument.Parse(utf8Json: bytes ?? [], options: new JsonDocumentOptions
         {
             MaxDepth = 32,
         });
@@ -729,8 +730,9 @@ internal sealed class AudioPreview : IDisposable
 
         var overlap = new List<object>();
         object? cue = null;
-        foreach ((long id, var active) in _players.OrderBy(keySelector: pair => pair.Value.Route,
-                comparer: StringComparer.Ordinal))
+        foreach ((long id, (AudioStreamPlayer Player, AudioStreamWav Stream, string Route, string Sample, int Priority,
+                bool State) active) in _players.OrderBy(keySelector: pair => pair.Value.Route,
+                        comparer: StringComparer.Ordinal))
         {
             bool playing = active.Player.Playing;
             if (id != _serial && (!active.State || !playing))

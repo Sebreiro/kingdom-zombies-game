@@ -631,7 +631,8 @@ internal sealed partial class FoundationCoordinator
         }
 
         long serial = checked(++peer.RunViewSerial);
-        foreach (var (scope, generation, token, header, rows) in capture.views)
+        foreach ((string? scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows)
+                in capture.views)
         {
             var frame = new FoundationRunFrame
             {
@@ -644,7 +645,6 @@ internal sealed partial class FoundationCoordinator
             SendRunView(sender: sender, peer: peer, revision: capture.revision, correlation: correlation,
                     frame: frame, rows: rows);
         }
-
         peer.LastRunStatus = now;
     }
 
@@ -663,9 +663,11 @@ internal sealed partial class FoundationCoordinator
         if (!peer.ItemScopes.IsEmpty)
         {
             long serial = checked(++peer.RunViewSerial);
-            foreach ((string scope, var previous) in peer.ItemScopes)
+            foreach ((string scope, (long generation, long token, long? container, bool ground, string? target)
+                    previous) in peer.ItemScopes)
             {
-                if (!current.TryGetValue(key: scope, value: out var authorized) || authorized != previous)
+                if (!current.TryGetValue(key: scope, value: out (long generation, long token, long? container,
+                        bool ground, string? target) authorized) || authorized != previous)
                 {
                     RevokeRunView(sender: sender, peer: peer, revision: capture.revision, serial: serial,
                             correlation: correlation, scope: scope);

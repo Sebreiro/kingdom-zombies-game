@@ -52,7 +52,7 @@ internal static class FoundationObservationScope
 
     private static void CheckLinks(string output, string root)
     {
-        for (DirectoryInfo? current = new DirectoryInfo(path: output); current is not null; current = current.Parent)
+        for (var current = new DirectoryInfo(path: output); current is not null; current = current.Parent)
         {
             if (current.Attributes.HasFlag(flag: FileAttributes.ReparsePoint))
             {

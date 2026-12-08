@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -295,10 +296,10 @@ public sealed partial class FoundationRoot : Control
             bool observeWorld = !host && FoundationCoordinator.UseObservedWorld(generation: _generation)
                     && DisplayServer.GetName() is "headless";
             var resources = new Dictionary<string, byte[]?>(comparer: StringComparer.Ordinal);
-            var (paths, limit) = FoundationSession.RequiredRunResources;
+            (ImmutableArray<string> paths, int limit) = FoundationSession.RequiredRunResources;
             foreach (string path in paths)
             {
-                using Godot.FileAccess? file = Godot.FileAccess.Open(path: "res://" + path,
+                using var file = Godot.FileAccess.Open(path: "res://" + path,
                         flags: Godot.FileAccess.ModeFlags.Read);
                 ulong length = file?.GetLength() ?? 0;
                 if (file is null || length is 0 || length > (ulong)limit)

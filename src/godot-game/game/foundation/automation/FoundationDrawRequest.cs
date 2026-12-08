@@ -16,7 +16,7 @@ internal static class FoundationDrawRequest
     private static string? ReadAndConsume(string file, string nonce)
     {
         if (!File.Exists(path: file)) { return null; }
-        using JsonDocument request = JsonDocument.Parse(json: File.ReadAllText(path: file));
+        using var request = JsonDocument.Parse(json: File.ReadAllText(path: file));
         string? actual = request.RootElement.GetProperty(propertyName: "nonce").GetString();
         string checkpoint = request.RootElement.GetProperty(propertyName: "checkpoint").GetString() ?? "";
         if (!StringComparer.Ordinal.Equals(x: actual, y: nonce)

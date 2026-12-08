@@ -10,7 +10,7 @@ internal sealed partial class FoundationCampCopy
     internal static FoundationCampCopy Load(MainThreadGateway gateway)
     {
         gateway.RequireThread();
-        using Godot.FileAccess? file = Godot.FileAccess.Open(path: "res://" + CatalogPath,
+        using var file = Godot.FileAccess.Open(path: "res://" + CatalogPath,
                 flags: Godot.FileAccess.ModeFlags.Read);
         ulong length = file?.GetLength() ?? 0;
         if (file is null || length is 0 or > MaximumBytes)

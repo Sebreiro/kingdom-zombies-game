@@ -214,7 +214,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
     private static byte[] ReadDocument(MainThreadGateway gateway, string path)
     {
         gateway.RequireThread();
-        using Godot.FileAccess? file = Godot.FileAccess.Open(path: "res://" + path,
+        using var file = Godot.FileAccess.Open(path: "res://" + path,
                 flags: Godot.FileAccess.ModeFlags.Read);
         ulong length = file?.GetLength() ?? 0;
         if (file is null || length is 0 or > MaximumDocumentBytes)
@@ -234,7 +234,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
     private static AudioStreamWav ReadSample(MainThreadGateway gateway, Sample sample, Bank bank)
     {
         gateway.RequireThread();
-        using Godot.FileAccess? file = Godot.FileAccess.Open(path: "res://" + sample.BankPath,
+        using var file = Godot.FileAccess.Open(path: "res://" + sample.BankPath,
                 flags: Godot.FileAccess.ModeFlags.Read);
         if (file is null)
         {

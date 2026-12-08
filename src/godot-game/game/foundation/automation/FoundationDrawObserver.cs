@@ -39,7 +39,7 @@ internal sealed class FoundationDrawObserver
 
     internal string InspectControls(string sample)
     {
-        using JsonDocument document = JsonDocument.Parse(json: sample);
+        using var document = JsonDocument.Parse(json: sample);
         _sample = document.RootElement;
         ObserveControls();
         return Serialize(width: 1280, height: 720, focused: false, cameraX: 0);
@@ -70,7 +70,7 @@ internal sealed class FoundationDrawObserver
         _gateway.RequireThread();
         _drawMicroseconds = Time.GetTicksUsec();
         _frame++;
-        using JsonDocument document = JsonDocument.Parse(json: Sample);
+        using var document = JsonDocument.Parse(json: Sample);
         _sample = document.RootElement;
         _world = _root.GetNodeOrNull<Node2D>(path: "World");
         _crosshair = _root.GetNodeOrNull<Node2D>(path: "WorldInput/Aim")?.IsVisibleInTree() == true;

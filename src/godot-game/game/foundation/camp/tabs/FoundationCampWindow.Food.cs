@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using Godot;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
@@ -75,7 +74,8 @@ internal sealed partial class FoundationCampWindow
     {
         _gateway.RequireThread();
         var group = new ButtonGroup();
-        var rows = ImmutableDictionary.CreateBuilder<string, FoodRow>(keyComparer: StringComparer.Ordinal);
+        ImmutableDictionary<string, FoodRow>.Builder rows = ImmutableDictionary.CreateBuilder<string, FoodRow>(
+                keyComparer: StringComparer.Ordinal);
         for (int index = 0; index < Quote.Foods.Length; index++)
         {
             (string id, string icon) = Quote.Foods[index];

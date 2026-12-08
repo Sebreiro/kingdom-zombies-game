@@ -265,9 +265,9 @@ internal sealed class IdentityKit
     {
         string kind = Text(value: input, name: "kind");
         string key = Text(value: input, name: "key");
-        string[] modifiers = input.GetProperty(propertyName: "modifiers").EnumerateArray()
+        string[] modifiers = [.. input.GetProperty(propertyName: "modifiers").EnumerateArray()
                 .Select(selector: value => value.GetString()
-                        ?? throw new InvalidDataException(message: "IDENTITY_BINDING_EVENT")).ToArray();
+                        ?? throw new InvalidDataException(message: "IDENTITY_BINDING_EVENT"))];
         string[] order = ["Ctrl", "Alt", "Shift", "Meta"];
         if (kind is not ("key" or "mouse") || modifiers.Length > 4
                 || modifiers.Distinct(comparer: StringComparer.Ordinal).Count() != modifiers.Length
@@ -311,15 +311,15 @@ internal sealed class IdentityKit
     {
         _gateway.RequireThread();
         string id = Text(value: binding, name: "id");
-        string[] events = binding.GetProperty(propertyName: "events").EnumerateArray()
-                .Select(selector: input => EventText(input: input)).ToArray();
-        string[] conflicts = all.EnumerateArray().Where(predicate: other =>
+        string[] events = [.. binding.GetProperty(propertyName: "events").EnumerateArray()
+                .Select(selector: input => EventText(input: input))];
+        string[] conflicts = [.. all.EnumerateArray().Where(predicate: other =>
                 !Same(left: Text(value: other, name: "id"), right: id)
                         && Same(left: Text(value: other, name: "context"), right: Text(value: binding, name: "context"))
                         && other.GetProperty(propertyName: "events").EnumerateArray().Any(predicate: input =>
                                 events.Contains(value: EventText(input: input), comparer: StringComparer.Ordinal)))
                 .Select(selector: other => Text(value: other, name: "id"))
-                .Order(comparer: StringComparer.Ordinal).ToArray();
+                .Order(comparer: StringComparer.Ordinal)];
         HBoxContainer row = Row(group: "Bindings", id: id, label: Text(value: binding, name: "label"));
         row.AddChild(node: new Button { Name = "Keycap", Text = events.Length == 0 ? "Unbound"
                 : string.Join(separator: " / ", value: events), MouseFilter = Control.MouseFilterEnum.Ignore });
@@ -366,8 +366,8 @@ internal sealed class IdentityKit
         string id = Text(value: condition, name: "id");
         JsonElement definition = Find(values: _identity.GetProperty(propertyName: "items"), id: id);
         HBoxContainer row = Row(group: "Items", id: id, label: Text(value: definition, name: "name"));
-        int[] rect = definition.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                .Select(selector: value => value.GetInt32()).ToArray();
+        int[] rect = [.. definition.GetProperty(propertyName: "atlasRect").EnumerateArray()
+                .Select(selector: value => value.GetInt32())];
         var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
                 path: "res://" + Text(value: definition, name: "texture"))), Region = new Rect2(x: rect[0], y: rect[1],
                         width: rect[2], height: rect[3]), FilterClip = true };
@@ -721,8 +721,8 @@ internal sealed class IdentityKit
         private void BuildUiLayout()
         {
             _gateway.RequireThread();
-            byte[][] inputs = _uiDefinition.GetProperty(propertyName: "bindings").EnumerateArray()
-                    .Select(selector: binding => UiBinding(binding: binding)).ToArray();
+            byte[][] inputs = [.. _uiDefinition.GetProperty(propertyName: "bindings").EnumerateArray()
+                    .Select(selector: binding => UiBinding(binding: binding))];
             byte[] pack = UiBytes(path: _uiSource);
             if (_uiSource.EndsWith(value: "/ui-inventory.json", comparisonType: StringComparison.Ordinal)
                     || _uiSource.EndsWith(value: "/ui-legacy-stash.json", comparisonType: StringComparison.Ordinal))
@@ -976,8 +976,8 @@ internal sealed class IdentityKit
             _uiTextures.Clear();
             string path = Text(value: _uiDefinition.GetProperty(propertyName: "atlas"), name: "path");
             _ = UiBytes(path: path);
-            int[] region = _uiDefinition.GetProperty(propertyName: "regions").GetProperty(propertyName: key)
-                    .EnumerateArray().Select(selector: value => value.GetInt32()).ToArray();
+            int[] region = [.. _uiDefinition.GetProperty(propertyName: "regions").GetProperty(propertyName: key)
+                    .EnumerateArray().Select(selector: value => value.GetInt32())];
             var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
                     path: "res://" + path)),
                 Region = new Rect2(x: region[0], y: region[1], width: region[2], height: region[3]),
@@ -1084,7 +1084,7 @@ internal sealed class IdentityKit
                 JsonElement wildlife = Read(path: "content/packs/player-identities.json")
                         .GetProperty(propertyName: "wildlife");
                 foreach (string body in _id is "AN-17" ? new[] { "rabbit", "deer" }
-                        : new[] { _id is "CH-11" ? "deer" : "rabbit" })
+                        : [_id is "CH-11" ? "deer" : "rabbit"])
                 {
                     foreach (JsonProperty action in wildlife.GetProperty(propertyName: body).EnumerateObject())
                     {
