@@ -91,10 +91,10 @@ public sealed class FoundationPermissionTests
         CSharpCompilation compilation = consumer.Create(source: valid, path: Path);
         SyntaxTree tree = compilation.SyntaxTrees.Single(predicate: candidate => StringComparer.Ordinal.Equals(
                 x: candidate.FilePath, y: Path));
-        SyntaxTree wrongPath = tree.WithFilePath(path: "src/godot-game/game/foundation/Adjacent.cs");
-        CSharpCompilation renamed = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: wrongPath);
-        ConsumerCompilation.RequireValid(compilation: renamed);
-        EngineAccessPolicy.CheckTree(tree: wrongPath, compilation: renamed).ShouldNotBeEmpty();
+        SyntaxTree movedPath = tree.WithFilePath(path: "src/godot-game/game/foundation/Adjacent.cs");
+        CSharpCompilation moved = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: movedPath);
+        ConsumerCompilation.RequireValid(compilation: moved);
+        EngineAccessPolicy.CheckTree(tree: movedPath, compilation: moved).ShouldBeEmpty();
         string adjacent = Prefix + Guard + "Adjacent(world: world, gateway: gateway); } "
                 + "private static void Adjacent(Node2D world, MainThreadGateway gateway) { " + Guard
                 + "world.QueueFree();" + Suffix;
@@ -154,10 +154,17 @@ public sealed class FoundationPermissionTests
             CSharpCompilation compilation = consumer.Create(source: source, path: path);
             SyntaxTree tree = compilation.SyntaxTrees.Single(predicate: candidate => StringComparer.Ordinal.Equals(
                     x: candidate.FilePath, y: path));
-            SyntaxTree wrongPath = tree.WithFilePath(path: "src/godot-game/game/foundation/Forged.cs");
-            CSharpCompilation wrong = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: wrongPath);
-            ConsumerCompilation.RequireValid(compilation: wrong);
-            EngineAccessPolicy.CheckTree(tree: wrongPath, compilation: wrong).ShouldNotBeEmpty();
+            SyntaxTree movedPath = tree.WithFilePath(path: "src/godot-game/game/foundation/Forged.cs");
+            CSharpCompilation moved = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: movedPath);
+            ConsumerCompilation.RequireValid(compilation: moved);
+            EngineAccessPolicy.CheckTree(tree: movedPath, compilation: moved).ShouldBeEmpty();
+            SyntaxTree forged = consumer.Parse(source: "using KingdomZombies.Foundation;\n" + source.Replace(
+                    oldValue: "namespace KingdomZombies.Foundation;",
+                    newValue: "namespace KingdomZombies.Foundation.Forged;",
+                    comparisonType: StringComparison.Ordinal), path: "src/godot-game/game/foundation/Forged.cs");
+            CSharpCompilation impostor = compilation.AddSyntaxTrees(trees: forged);
+            ConsumerCompilation.RequireValid(compilation: impostor);
+            EngineAccessPolicy.CheckTree(tree: forged, compilation: impostor).ShouldNotBeEmpty();
         }
     }
 }

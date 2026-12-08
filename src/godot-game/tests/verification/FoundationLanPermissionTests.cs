@@ -127,7 +127,16 @@ public sealed class FoundationLanPermissionTests
             "FoundationView.Project"];
         string[] expected = [..inherited.Concat(second: _native.SelectMany(selector: tuple => tuple.Methods.Select(
                 selector: method => tuple.Type + "." + method))).Order(comparer: StringComparer.Ordinal)];
-        EngineAccessPolicy.ProductionTuples.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: expected);
+        EngineAccessPolicy.ProductionTuples.Select(selector: TypeAndName).Order(comparer: StringComparer.Ordinal)
+                .ShouldBe(expected: expected);
+        EngineAccessPolicy.ProductionTuples.Count.ShouldBe(expected: expected.Length);
+    }
+
+    private static string TypeAndName(string key)
+    {
+        int bar = key.IndexOf(value: '|', comparisonType: StringComparison.Ordinal);
+        int type = key.LastIndexOf(value: '.', startIndex: bar) + 1;
+        return key[type..bar] + "." + key[(bar + 1)..key.IndexOf(value: '(', comparisonType: StringComparison.Ordinal)];
     }
 
     private static void CheckTuple(ConsumerCompilation consumer, string source, string path,
@@ -157,7 +166,8 @@ public sealed class FoundationLanPermissionTests
                     consumer: consumer).ShouldNotBeEmpty(customMessage: path + ":" + method.Identifier.ValueText);
         }
 
-        CheckMethodAndPath(consumer: consumer, source: positive, path: path, methodName: method.Identifier.ValueText);
+        CheckMethodAndIdentity(consumer: consumer, source: positive, path: path,
+                methodName: method.Identifier.ValueText);
         CheckNamespaceAndAsync(consumer: consumer, source: positive, path: path, method: method, guard: guard);
     }
 
@@ -169,16 +179,17 @@ public sealed class FoundationLanPermissionTests
                 comparisonType: StringComparison.Ordinal);
     }
 
-    private static void CheckMethodAndPath(ConsumerCompilation consumer, string source, string path, string methodName)
+    private static void CheckMethodAndIdentity(ConsumerCompilation consumer, string source, string path,
+            string methodName)
     {
         CSharpCompilation compilation = consumer.Create(source: source, path: path);
         ConsumerCompilation.RequireValid(compilation: compilation);
         SyntaxTree tree = compilation.SyntaxTrees.Single(predicate: candidate => StringComparer.Ordinal.Equals(
                 x: candidate.FilePath, y: path));
-        SyntaxTree wrongPath = tree.WithFilePath(path: "src/godot-game/game/foundation/AdjacentLan.cs");
-        CSharpCompilation wrong = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: wrongPath);
-        ConsumerCompilation.RequireValid(compilation: wrong);
-        EngineAccessPolicy.CheckTree(tree: wrongPath, compilation: wrong).ShouldNotBeEmpty();
+        SyntaxTree movedPath = tree.WithFilePath(path: "src/godot-game/game/foundation/AdjacentLan.cs");
+        CSharpCompilation moved = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: movedPath);
+        ConsumerCompilation.RequireValid(compilation: moved);
+        EngineAccessPolicy.CheckTree(tree: movedPath, compilation: moved).ShouldBeEmpty();
         MethodDeclarationSyntax method = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()
                 .Single(predicate: candidate => StringComparer.Ordinal.Equals(x: candidate.Identifier.ValueText,
                         y: methodName));
