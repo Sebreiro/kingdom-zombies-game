@@ -1916,6 +1916,13 @@
       "reason": "ac-08 repositoryStages in tools/verification/required-cases.json list every tracked repository source by path; check.cjs repositoryPlan hashes each listed path, so a runtime C# file moved to a feature folder (plan 03 spike: core/FoundationMovementCommand.cs to core/session/) fails with ENOENT before any hash comparison. Plan 03 must not edit required-cases.json; ac08-bindings.cjs --write re-derives the stage source lists in plan 29.",
       "plan": "03",
       "addedAt": "2026-12-08T11:36:14.934Z"
+    },
+    {
+      "name": "KingdomZombies\\.Phase1\\.Tests\\.(EngineGeneratedTests\\.Check_EmittedEngineSpans_RequiresAuthenticatedOrigin|GeneratedCallSiteAdapterTests\\.Check_GeneratedCallSites_HavePinnedOrigin)",
+      "pattern": "^Shouldly\\.ShouldAssertException : Hash\\(bytes: File\\.ReadAllBytes\\(path: Local\\(path: AssetPipelinePaths\\.Current\\( \\| path: Text\\(row: input, name: \"path\"\\)\\)\\)\\)\\) \\| should be \\| \"<HEX>\" \\| but was \\| \"<HEX>\" \\| ",
+      "reason": "The phase1-baseline-mtp producer in docs/code/generated-callsite-adaptations.json pins the SHA-256 of src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj (and sourceInputsSha256); plan 05 moved 47 linked Compile Include paths, so VerifyProducer fails this input hash before the historical replays. A temporary local re-pin of only those two hashes makes both tests pass (plan-05 focus-20261208T193218Z). Plan 29 re-pins it by hand (RESEARCH F7 step 2).",
+      "plan": "05",
+      "addedAt": "2026-12-08T21:25:16.074Z"
     }
   ],
   "gates": [
@@ -1953,6 +1960,14 @@
         "KingdomZombies.Phase1.Tests.RunnerContractTests.Run_ConcurrentFullInvocation_ReportsAlreadyRunning"
       ],
       "rechecked": "2026-12-08T16:15:19.470Z"
+    },
+    {
+      "plan": "05",
+      "label": "plan-05",
+      "revision": "f2e21cb036c8baa105e25521bc96999df9b5448f",
+      "verdict": "GATE PASS",
+      "interference": [],
+      "rechecked": "2026-12-08T21:26:53.773Z"
     }
   ]
 }

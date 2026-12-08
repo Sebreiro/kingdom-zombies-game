@@ -25,7 +25,8 @@
 //     holes counted, member access `x.Name` ignored) and the file's namespace is not the target or nested in it;
 //     `using <OldNamespace>;` removed where the file no longer names any type still declared in that namespace;
 //     using blocks re-sorted in SCR0010 order when a rewrite put them out of order.
-// Excluded outputs (never read for rewrites): docs/code/engine-generated-spans.json, docs/code/provenance/**, every
+// Excluded outputs (never read for rewrites): docs/code/engine-generated-spans.json,
+// docs/code/generated-callsite-adaptations.json (historical producer paths), docs/code/provenance/**, every
 // required-cases.json under src/godot-game/tools, tools/code-rules/EngineGeneratedSyntax.cs, and the folders .git,
 // .planning, .godot, bin, obj, .local, node_modules, .claude, .codex. Content data (game/content) is never rewritten:
 // a hit there stops the run, because serialized data must not carry a CLR type name.
@@ -36,8 +37,11 @@ const root = path.resolve(__dirname, '../../..');
 const SCAN_EXTENSIONS = new Set(['.cs', '.cjs', '.json', '.md', '.csproj', '.props', '.targets']);
 const SKIP_DIRECTORIES = new Set(['.git', '.planning', '.godot', 'bin', 'obj', '.local', 'node_modules', '.claude',
   '.codex', '.vs', '.idea', 'TestResults']);
+// generated-callsite-adaptations.json holds historical producer inventories: its `producerSources` and
+// `sourceInputs` name the frozen historical paths (with their hashes and base64 content), which a move must not edit.
 const EXCLUDED_OUTPUTS = [
   /^docs\/code\/engine-generated-spans\.json$/,
+  /^docs\/code\/generated-callsite-adaptations\.json$/,
   /^docs\/code\/provenance\//,
   /^src\/godot-game\/tools\/(?:.+\/)?required-cases\.json$/,
   /^src\/godot-game\/tools\/code-rules\/EngineGeneratedSyntax\.cs$/,
@@ -499,8 +503,12 @@ function walk(directory, files = []) {
   return files;
 }
 
+function isExcludedOutput(file) {
+  return EXCLUDED_OUTPUTS.some(pattern => pattern.test(file));
+}
+
 function scanFiles() {
-  return walk(root).filter(file => !EXCLUDED_OUTPUTS.some(pattern => pattern.test(file))).sort();
+  return walk(root).filter(file => !isExcludedOutput(file)).sort();
 }
 
 function isCSharpScope(file) {
@@ -936,6 +944,10 @@ function selfCheck() {
   [pathRule(`${core}/RunCamp.cs`, `${core}/camp/RunCamp.cs`)]).text;
   check('paths', paths, '\'src/godot-game/core/camp/RunCamp.cs\' core/camp/RunCamp.cs ../core/camp/RunCamp.cs '
     + 'core/RunCampActions.cs xcore/RunCamp.cs core/RunCamp.cs.uid core/camp/RunCamp.cs');
+  check('excluded outputs', ['docs/code/engine-generated-spans.json', 'docs/code/generated-callsite-adaptations.json',
+    'docs/code/provenance/a.json', 'src/godot-game/tools/verification/required-cases.json',
+    'docs/code/visibility-exemptions.json', 'src/godot-game/tests/verification/FoundationLinkedSources.cs']
+    .map(isExcludedOutput), [true, true, true, true, false, false]);
   check('game path tail', pathTails('src/godot-game/game/foundation/X.cs', 'src/godot-game/game/foundation/hud/X.cs'),
     {from: 'foundation/X.cs', to: 'foundation/hud/X.cs'});
 

@@ -18,3 +18,28 @@
   plan 02 must then rewrite it as path independence plus identity, like the engine-access negatives.
   **Resolved in plan 02** (`7d1236ad`): the unchanged source is now accepted at a moved path, and a clone of each
   public file in the adjacent namespace `<Root>.AdjacentLan` is rejected with the exact R-34 message.
+
+## From plan 05
+
+- **Asset-pipeline input lists scan `foundation/` one level deep (latent).** Since plan 05 only `FoundationRoot.cs`,
+  `FoundationInput.cs`, `FoundationCopy.cs`, `FoundationDisplay.cs` and the two scenes sit directly in
+  `src/godot-game/game/foundation/`; the other 72 files are in feature folders below it. Two asset-pipeline input lists
+  still read only the top level, so they now hash 6 foundation files instead of 78:
+  - `src/godot-game/tools/asset-pipeline/cases/text-data.cjs` `foundationInputs()` (`fs.readdirSync` of
+    `BASE + 'foundation'`, `.cs/.tscn/.tres`), used by `nativeInputs()`;
+  - `src/godot-game/tools/asset-pipeline/check.cjs` `fingerprint()` (the `src/godot-game/foundation` entry of its
+    directory loop; the `inspection` entry has the same shape and becomes top-only once stage G adds inspection
+    subfolders; the `.godot/mono/temp/bin/Debug` entry must stay one level deep).
+  `cases/audio.cjs` `audioPreviewFiles()` already walks recursively. The `fs.cpSync` copies of the whole `foundation`
+  folder (hub, world, bodies-a, text-data, check.cjs) copy subfolders. Neither list is in `check.cjs --pr`, the
+  verification test project or the CONTEXT proof set; making them recursive changes the modules' `moduleSha256` in the
+  asset `required-cases.json`, so do it before or within the plan 29 binding chain (`asset-bindings.cjs --write`).
+  The gameplay-check equivalent (`tools/gameplay-checks/rendered.cjs` `validateResources`) was made recursive in plan
+  05 because `FoundationRunnerTests` exercises it.
+- **MTP producer pin `phase1-baseline-mtp` is stale from plan 05 on.** `docs/code/generated-callsite-adaptations.json`
+  pins the SHA-256 of `src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj` (and its
+  `sourceInputsSha256`); every plan that edits the linked `Compile Include` list changes it. `VerifyProducer` then
+  fails before the historical replays in `EngineGeneratedTests.Check_EmittedEngineSpans_RequiresAuthenticatedOrigin`
+  (and before `CURRENT_PRODUCER_INPUTS` in `FoundationPermissionTests.EventAccess_...`). Plan 29 re-pins it by hand
+  (RESEARCH F7 step 2). Until then a focus run can reach the replays with a temporary, uncommitted re-pin of the two
+  hashes (see the plan-05 SUMMARY).
