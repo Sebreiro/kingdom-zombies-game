@@ -517,14 +517,15 @@ test('SettledView_OutsidePanel_Rejected', async t => {
       source.indexOf('private Rect2? Enclosure(')));
     const pattern = (...parts) => new RegExp(parts.join(String.raw`\s+`));
     assert.match(source, /\|\| Obstructed\(control: control, rect: rect, enclosure: enclosure\);/);
-    assert.match(source, pattern(String.raw`bounds = enclosure is \{ \} region`,
-      String.raw`\? new \{ left = region\.Position\.X, top = region\.Position\.Y, right = region\.End\.X,`,
-      String.raw`bottom = region\.End\.Y \} : null,`));
+    assert.match(source, pattern(String.raw`bounds = Edges\(edges: enclosure is \{ \} box`,
+      String.raw`\? \(box\.Position\.X, box\.Position\.Y, box\.End\.X, box\.End\.Y\) : null\),`));
+    assert.match(source, pattern(String.raw`private static object\? Edges\(\(float Left, float Top, float Right, float Bottom\)\? edges\)`,
+      String.raw`\{`, String.raw`return edges is \{ \} extent`,
+      String.raw`\? new \{ left = extent\.Left, top = extent\.Top, right = extent\.Right, bottom = extent\.Bottom \} : null;`));
     // D-32: the drawn extent (text band, then every clipping ancestor) is recorded beside the full rect. The band and
     // clip arithmetic is FoundationPresentation.TextBand and Clipped, executed by Phase07WorldCueTests
     // (repair1R-IN-01); these pins hold the observer to calling them with the label's own values.
-    assert.match(source, pattern(String.raw`drawn = drawn is \{ \} extent \? new \{ left = extent\.Left, top = extent\.Top,`,
-      String.raw`right = extent\.Right,`, String.raw`bottom = extent\.Bottom \} : null \}\);`));
+    assert.match(source, pattern(String.raw`drawn = Edges\(edges: drawn\)`, String.raw`\}\);`));
     assert.match(source, pattern(String.raw`if \(control is Label words && words\.GetThemeStylebox\(name: "normal"\) is StyleBoxEmpty style\)`,
       String.raw`\{`, String.raw`band = FoundationPresentation\.TextBand\(top: rect\.Position\.Y, height: rect\.Size\.Y,`,
       String.raw`alignment: words\.VerticalAlignment switch`, String.raw`\{`,

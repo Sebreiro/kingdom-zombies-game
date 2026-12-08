@@ -88,24 +88,15 @@ internal sealed class FoundationDiagnostics
             events = coordinator?.Events, error = coordinator?.Error ?? feedback, snapshot = coordinator?.Snapshot,
             profile = services?.Identity.Selected, profileError = services?.Identity.FailureReason,
             discoveryRows = services?.Browser.Rows, discoveryError = services?.Discovery.FailureReason,
-            runPose = subject is null || appearance is null ? null : new { subject.Movement, subject.StrikeAt,
-                Height = subject.At.y - appearance.Ground, appearance.Revision },
-            runAction = authority.HasValue ? new { authority.Value.sequence, authority.Value.kind,
-                authority.Value.status, authority.Value.replayed } : null,
+            runPose = RunPose(subject: subject, appearance: appearance),
+            runAction = RunAction(authority: authority),
             aim = attackAim.HasValue ? new { attackAim.Value.x, attackAim.Value.y } : null,
             inventoryOpen, inventorySlots, inventoryDetails,
             phase06 = ReadPhase06(coordinator: coordinator, itemPress: itemPress),
-            nearby = nearby.HasValue ? new { nearby.Value.kind, nearby.Value.page }
-                    : null,
+            nearby = nearby.HasValue ? new { nearby.Value.kind, nearby.Value.page } : null,
             hud = hud is null ? null : new { hud.Health, hud.Stamina, hud.Load, hud.Ammo, slots = hud.Food.Length },
-            spectator = spectator is null ? null : new { spectator.Visible, spectator.CanRespawn, spectator.Status,
-                spectator.Camera, spectator.TransferNotice, survivor = local,
-                generation = coordinator?.LocalRunControl?.generation, spectator.DeathEpoch,
-                Followed = spectator.Followed is { } selected
-                        ? new { selected.Binding, selected.Survivor, selected.Slot } : null,
-                spectator.FollowNotice, spectator.Smoothing },
-            campClock = clock is null ? null : new { clock.Day, clock.Night, clock.RemainingMilliseconds,
-                clock.Warning, clock.Text },
+            spectator = SpectatorView(spectator: spectator, local: local, coordinator: coordinator),
+            campClock = CampClock(clock: clock),
             campCues = cues,
             campWindow = camp,
             campWorldCues = worldCues is null ? null : new { Visible = worldCues, Shown = cueShown ?? [] },
@@ -161,6 +152,61 @@ internal sealed class FoundationDiagnostics
 #else
         return null;
 #endif
+    }
+
+    private static object? RunPose(FoundationEquipmentProjection.Subject? subject,
+            FoundationEquipmentProjection.Frame? appearance)
+    {
+        return subject is null || appearance is null ? null : new
+        {
+            subject.Movement,
+            subject.StrikeAt,
+            Height = subject.At.y - appearance.Ground,
+            appearance.Revision
+        };
+    }
+
+    private static object? RunAction((long sequence, string kind, string status, bool replayed)? authority)
+    {
+        return authority.HasValue ? new
+        {
+            authority.Value.sequence,
+            authority.Value.kind,
+            authority.Value.status,
+            authority.Value.replayed
+        } : null;
+    }
+
+    private static object? SpectatorView(FoundationSpectator? spectator, string? local,
+            FoundationCoordinator? coordinator)
+    {
+        return spectator is null ? null : new
+        {
+            spectator.Visible,
+            spectator.CanRespawn,
+            spectator.Status,
+            spectator.Camera,
+            spectator.TransferNotice,
+            survivor = local,
+            generation = coordinator?.LocalRunControl?.generation,
+            spectator.DeathEpoch,
+            Followed = spectator.Followed is { } selected
+                    ? new { selected.Binding, selected.Survivor, selected.Slot } : null,
+            spectator.FollowNotice,
+            spectator.Smoothing
+        };
+    }
+
+    private static object? CampClock(FoundationHudState.ClockView? clock)
+    {
+        return clock is null ? null : new
+        {
+            clock.Day,
+            clock.Night,
+            clock.RemainingMilliseconds,
+            clock.Warning,
+            clock.Text
+        };
     }
 
     private static void RecordLoadedAssemblies()

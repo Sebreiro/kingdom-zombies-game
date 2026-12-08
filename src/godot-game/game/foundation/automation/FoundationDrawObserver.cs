@@ -263,11 +263,9 @@ internal sealed class FoundationDrawObserver
             popupFocusedIndex = control is OptionButton highlight ? highlight.GetPopup().GetFocusedItem() : -1,
             focused = control.HasFocus(), disabled = control is BaseButton { Disabled: true },
             tooltip = control.TooltipText,
-            interactive = Interactive(node: control), text, clipped, bounds = enclosure is { } region
-                    ? new { left = region.Position.X, top = region.Position.Y, right = region.End.X,
-                        bottom = region.End.Y } : null,
-            drawn = drawn is { } extent ? new { left = extent.Left, top = extent.Top, right = extent.Right,
-                bottom = extent.Bottom } : null });
+            interactive = Interactive(node: control), text, clipped,
+            bounds = Edges(edges: enclosure is { } box ? (box.Position.X, box.Position.Y, box.End.X, box.End.Y) : null),
+            drawn = Edges(edges: drawn) });
     }
 
     /// <summary>
@@ -337,6 +335,12 @@ internal sealed class FoundationDrawObserver
     private static bool Interactive(Node node)
     {
         return node is BaseButton or LineEdit;
+    }
+
+    private static object? Edges((float Left, float Top, float Right, float Bottom)? edges)
+    {
+        return edges is { } extent
+                ? new { left = extent.Left, top = extent.Top, right = extent.Right, bottom = extent.Bottom } : null;
     }
 
     private string? Request()
