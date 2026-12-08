@@ -142,7 +142,7 @@ internal sealed class FoundationCampRoster
     internal static ImmutableArray<string> Labels(FoundationCampCopy copy,
             ImmutableArray<(string Id, string Name)> people)
     {
-        var labels = new string[people.Length];
+        string[] labels = new string[people.Length];
         foreach (IGrouping<string, int> same in Enumerable.Range(start: 0, count: people.Length).GroupBy(
                 keySelector: index => people[index].Name, comparer: StringComparer.Ordinal))
         {
