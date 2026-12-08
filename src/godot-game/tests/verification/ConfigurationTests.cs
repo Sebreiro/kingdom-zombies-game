@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 using KingdomZombies.Phase1.Tests.Verification;
 using Microsoft.CodeAnalysis;
 using Shouldly;
@@ -425,6 +426,35 @@ public sealed class ConfigurationTests
                 location: "Main.cs RS0030 adjacent / CS0111 impostor");
     }
 
+    /// <summary>
+    /// Every literal Compile Include, Remove or Update value of the game and verification projects names an existing
+    /// file, so a moved file cannot silently drop out of a release exclusion or a linked engine-free source list.
+    /// </summary>
+    [Fact, Trait("Tier", "1")]
+    public void Check_GameCompileItems_NameExistingFiles()
+    {
+        string[] projects = ["src/godot-game/game/KingdomZombies.csproj",
+            "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"];
+        foreach (string project in projects)
+        {
+            string text = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: project));
+            MissingCompileItems(project: project, text: text, root: ProofProtocol.Root).ShouldBeEmpty();
+        }
+
+        string game = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: projects[0]));
+        game.ShouldContain(expected: "<Compile Remove=");
+        string stale = game.Replace(oldValue: "foundation/FoundationNativeRegression.cs",
+                newValue: "foundation/moved/FoundationNativeRegression.cs", comparisonType: StringComparison.Ordinal);
+        MissingCompileItems(project: projects[0], text: stale, root: ProofProtocol.Root).ShouldBe(expected:
+                [projects[0] + ": Compile Remove foundation/moved/FoundationNativeRegression.cs"]);
+        string verification = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: projects[1]));
+        string added = verification.Replace(oldValue: "<ProjectReference ", newValue: "<Compile Include=\"../../core/"
+                + "Gone.cs;../../core/*.cs;$(MSBuildThisFileDirectory)x.cs\" />\n    <Compile Update=\"Absent.cs\" />\n"
+                + "    <ProjectReference ", comparisonType: StringComparison.Ordinal);
+        MissingCompileItems(project: projects[1], text: added, root: ProofProtocol.Root).ShouldBe(expected:
+                [projects[1] + ": Compile Include ../../core/Gone.cs", projects[1] + ": Compile Update Absent.cs"]);
+    }
+
     internal static readonly string[] Projects = ["src/godot-game/core/KingdomZombies.Core.csproj",
         "src/godot-game/multiplayer-abstractions/KingdomZombies.Multiplayer.Abstractions.csproj",
         "src/godot-game/game/KingdomZombies.csproj",
@@ -660,5 +690,31 @@ public sealed class ConfigurationTests
                 throw new InvalidOperationException(message: "POLICY_DRIFT: " + key);
             }
         }
+    }
+
+    private static string[] MissingCompileItems(string project, string text, string root)
+    {
+        string folder = Path.GetDirectoryName(path: Path.Combine(path1: root, path2: project))
+                ?? throw new InvalidDataException(message: project);
+        var missing = new List<string>();
+        foreach (XAttribute attribute in XDocument.Parse(text: text).Descendants()
+                .Where(predicate: element => element.Name.LocalName is "Compile")
+                .SelectMany(selector: element => element.Attributes())
+                .Where(predicate: attribute => attribute.Name.LocalName is "Include" or "Remove" or "Update"))
+        {
+            missing.AddRange(collection: attribute.Value.Split(separator: ';',
+                    options: StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(predicate: value => Literal(value: value)
+                            && !File.Exists(path: Path.Combine(path1: folder, path2: value)))
+                    .Select(selector: value => project + ": Compile " + attribute.Name.LocalName + " " + value));
+        }
+
+        return [.. missing];
+    }
+
+    private static bool Literal(string value)
+    {
+        return !value.Contains(value: '*', comparisonType: StringComparison.Ordinal)
+                && !value.Contains(value: "$(", comparisonType: StringComparison.Ordinal);
     }
 }
