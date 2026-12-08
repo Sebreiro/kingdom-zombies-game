@@ -1909,6 +1909,13 @@
       "reason": "ac-08 repositoryStages in tools/verification/required-cases.json pin the SHA-256 of every tracked repository source, test sources included; editing a verification test file changes its hash. Re-derived by ac08-bindings.cjs --write in plan 29.",
       "plan": "01",
       "addedAt": "2026-12-08T06:30:43.986Z"
+    },
+    {
+      "name": "KingdomZombies\\.Phase1\\.Tests\\.RunnerContractTests\\.Reconcile_WrongAndEmptySelections_Rejected",
+      "pattern": "Error: ENOENT: no such file or directory, open '<ROOT>/src/godot-game/(core|game|multiplayer-abstractions)/[A-Za-z0-9_./<>-]+\\.cs' \\| at Object\\.openSync \\(node:fs:<N>:<N>\\) \\| at Object\\.readFileSync \\(node:fs:<N>:<N>\\) \\| at fileHash \\(<ROOT>/src/godot-game/tools/verification/check\\.cjs:<N>:<N>\\) \\| at repositoryPlan \\(<ROOT>/src/godot-game/tools/verification/check\\.cjs:<N>:<N>\\)",
+      "reason": "ac-08 repositoryStages in tools/verification/required-cases.json list every tracked repository source by path; check.cjs repositoryPlan hashes each listed path, so a runtime C# file moved to a feature folder (plan 03 spike: core/FoundationMovementCommand.cs to core/session/) fails with ENOENT before any hash comparison. Plan 03 must not edit required-cases.json; ac08-bindings.cjs --write re-derives the stage source lists in plan 29.",
+      "plan": "03",
+      "addedAt": "2026-12-08T11:36:14.934Z"
     }
   ],
   "gates": [
@@ -1927,6 +1934,14 @@
       "verdict": "GATE PASS",
       "interference": [],
       "rechecked": "2026-12-08T09:08:05.361Z"
+    },
+    {
+      "plan": "03",
+      "label": "plan-03",
+      "revision": "3bfccb4c6e8edd4b331e63d6b30589c27122cf77",
+      "verdict": "GATE PASS",
+      "interference": [],
+      "rechecked": "2026-12-08T11:36:17.176Z"
     }
   ]
 }
