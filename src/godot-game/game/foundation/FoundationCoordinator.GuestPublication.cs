@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Snapshot;
 
 namespace KingdomZombies.Foundation;
 

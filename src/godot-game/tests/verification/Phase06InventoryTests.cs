@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using KingdomZombies.Core;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
 using Shouldly;
 using Xunit;
 

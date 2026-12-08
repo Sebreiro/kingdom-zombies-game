@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;

@@ -1,6 +1,6 @@
 using KingdomZombies.Core.Population;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Snapshot;
 
 /// <summary>Defines the detached, versioned run data independently from roster and recipient views.</summary>
 internal sealed class RunSnapshotDocument

@@ -82,7 +82,7 @@ public sealed class FoundationLanPermissionTests
     ];
     private static readonly (string Type, int Project, string Space)[] _public =
     [
-        ("FoundationSnapshot", 0, "KingdomZombies.Core"),
+        ("FoundationSnapshot", 0, "KingdomZombies.Core.Snapshot"),
         ("FoundationParticipantState", 0, "KingdomZombies.Core.Session"),
         ("IConnectionService", 1, "KingdomZombies.Multiplayer.Abstractions"),
         ("ConnectionPacket", 1, "KingdomZombies.Multiplayer.Abstractions"),

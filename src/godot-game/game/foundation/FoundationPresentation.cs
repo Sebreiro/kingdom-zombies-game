@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using KingdomZombies.Core;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
 
 namespace KingdomZombies.Foundation;
 

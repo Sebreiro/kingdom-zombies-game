@@ -4,8 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using Godot;
-using KingdomZombies.Core;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;

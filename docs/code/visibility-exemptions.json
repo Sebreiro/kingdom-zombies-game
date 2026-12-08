@@ -47,7 +47,7 @@
       "reason": "The observed Godot scene script and its generated partial expose this exact engine-facing type. This grants no other script or generated source permission."
     },
     {
-      "type": "KingdomZombies.Core.FoundationSnapshot",
+      "type": "KingdomZombies.Core.Snapshot.FoundationSnapshot",
       "reason": "Explicit immutable roster or independent framework-value connection contract consumed by production composition."
     },
     {

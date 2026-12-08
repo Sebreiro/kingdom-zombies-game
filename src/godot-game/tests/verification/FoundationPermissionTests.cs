@@ -45,7 +45,7 @@ public sealed class FoundationPermissionTests
     private static void CheckEvent(ConsumerCompilation consumer)
     {
         string path = RuntimeSources.File(project: "game", fileName: "FoundationView.cs");
-        const string Prefix = "using Godot; using KingdomZombies.Core; using KingdomZombies.Core.Session; "
+        const string Prefix = "using Godot; using KingdomZombies.Core.Session; using KingdomZombies.Core.Snapshot; "
                 + "using KingdomZombies.Proofs; "
                 + "namespace KingdomZombies.Foundation; internal static class FoundationView { "
                 + "internal static void Project(Node2D world, FoundationActorState actor, "
@@ -65,7 +65,7 @@ public sealed class FoundationPermissionTests
     private static void CheckNativeNeighbors(ConsumerCompilation consumer)
     {
         string path = RuntimeSources.File(project: "game", fileName: "FoundationView.cs");
-        const string Prefix = "using Godot; using KingdomZombies.Core; using KingdomZombies.Core.Session; "
+        const string Prefix = "using Godot; using KingdomZombies.Core.Session; using KingdomZombies.Core.Snapshot; "
                 + "using KingdomZombies.Proofs; "
                 + "namespace KingdomZombies.Foundation; internal static class FoundationView { "
                 + "internal static void Project(Node2D world, FoundationActorState actor, "

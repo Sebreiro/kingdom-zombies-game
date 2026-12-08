@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation;
 using KingdomZombies.Multiplayer.Abstractions;
 using Shouldly;

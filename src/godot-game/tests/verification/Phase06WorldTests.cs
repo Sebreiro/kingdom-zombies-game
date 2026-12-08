@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using KingdomZombies.Core;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
 using Shouldly;
 using Xunit;
 

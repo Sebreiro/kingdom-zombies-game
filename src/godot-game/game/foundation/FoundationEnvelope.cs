@@ -1,4 +1,4 @@
-using KingdomZombies.Core;
+using KingdomZombies.Core.Snapshot;
 
 namespace KingdomZombies.Foundation;
 

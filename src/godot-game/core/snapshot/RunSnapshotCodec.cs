@@ -8,9 +8,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
-using static KingdomZombies.Core.RunSnapshotDocument;
+using static KingdomZombies.Core.Snapshot.RunSnapshotDocument;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Snapshot;
 
 /// <summary>Converts authoritative run state to and from detached, versioned data.</summary>
 internal static class RunSnapshotCodec

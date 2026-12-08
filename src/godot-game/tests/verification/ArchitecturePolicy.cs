@@ -30,7 +30,7 @@ internal static class ArchitecturePolicy
             "KingdomZombies.Core.Session.FoundationActorState",
             "KingdomZombies.Core.Session.FoundationSession",
             "KingdomZombies.Foundation.FoundationRoot",
-            "KingdomZombies.Core.FoundationSnapshot",
+            "KingdomZombies.Core.Snapshot.FoundationSnapshot",
             "KingdomZombies.Core.Session.FoundationParticipantState",
             "KingdomZombies.Multiplayer.Abstractions.IConnectionService",
             "KingdomZombies.Multiplayer.Abstractions.ConnectionPacket",

@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Snapshot;
 
 namespace KingdomZombies.Foundation;
 

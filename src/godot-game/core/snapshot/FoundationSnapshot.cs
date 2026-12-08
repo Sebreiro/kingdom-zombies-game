@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using KingdomZombies.Core.Session;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Snapshot;
 
 /// <summary>Publishes one coherent identified foundation roster at a monotonic revision.</summary>
 public sealed class FoundationSnapshot

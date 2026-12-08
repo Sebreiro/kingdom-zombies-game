@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 

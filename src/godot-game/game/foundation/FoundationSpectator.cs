@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
-using KingdomZombies.Core;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
 
 namespace KingdomZombies.Foundation;
 
