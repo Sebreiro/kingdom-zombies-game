@@ -10,7 +10,7 @@ using Shouldly;
 using Xunit;
 using Align = KingdomZombies.Foundation.FoundationPresentation.TextAlignment;
 using Art = KingdomZombies.Foundation.FoundationCampCueState.Art;
-using Audio = KingdomZombies.Foundation.FoundationCampAudio;
+using CampAudio = KingdomZombies.Foundation.FoundationCampAudio;
 using Cue = KingdomZombies.Foundation.FoundationCampCueState.Cue;
 using CueKind = KingdomZombies.Foundation.FoundationCampCueState.CueKind;
 using State = KingdomZombies.Foundation.FoundationCampCueState;
@@ -245,7 +245,7 @@ public sealed class Phase07WorldCueTests
         FoundationCampCopy copy = Phase07CampTabTests.English();
         Art art = Packaged();
         FoundationSession session = Interrupted();
-        var ledger = new Audio.Ledger(routes: Routes());
+        var ledger = new CampAudio.Ledger(routes: Routes());
         var state = new State();
         JsonElement first = Phase07ClockTests.World(session: session);
         Live(state: state, copy: copy, art: art, world: first).ShouldHaveSingleItem().Subject.ShouldBe(
@@ -270,10 +270,12 @@ public sealed class Phase07WorldCueTests
         Live(state: late, copy: copy, art: art, world: Phase07ClockTests.World(session: session)).ShouldBeEmpty();
         late.Shown.ShouldBeEmpty();
         Live(state: late, copy: copy, art: art, world: first).ShouldBeEmpty();
-        new Audio.Ledger(routes: Routes()).Take(world: Phase07ClockTests.World(session: session), sessionId: "combat")
+        new CampAudio.Ledger(routes: Routes())
+                .Take(world: Phase07ClockTests.World(session: session), sessionId: "combat")
                 .ShouldBeEmpty(customMessage: "exactly 2000 ms: the ledger shares the cue window (K-22, 1D2-IN-03)");
         session.Step(elapsedMilliseconds: 1);
-        new Audio.Ledger(routes: Routes()).Take(world: Phase07ClockTests.World(session: session), sessionId: "combat")
+        new CampAudio.Ledger(routes: Routes())
+                .Take(world: Phase07ClockTests.World(session: session), sessionId: "combat")
                 .ShouldBeEmpty();
         Live(state: state, copy: copy, art: art, world: first, sessionId: "other").ShouldHaveSingleItem();
         state.Shown.Count.ShouldBe(expected: 1);
@@ -571,7 +573,7 @@ public sealed class Phase07WorldCueTests
         ];
         foreach ((string kind, string subject, string[] keys) in cases)
         {
-            var ledger = new Audio.Ledger(routes: Routes());
+            var ledger = new CampAudio.Ledger(routes: Routes());
             JsonElement world = World(sites: sites, actorX: null, events: [Event(id: 3, kind: kind, at: 5000,
                     subject: subject)]);
             ledger.Take(world: world, sessionId: "run").Select(selector: play => play.CueKey).ShouldBe(
@@ -579,12 +581,12 @@ public sealed class Phase07WorldCueTests
             ledger.Take(world: world, sessionId: "run").ShouldBeEmpty();
         }
 
-        Audio.EventCue(eventKind: "OrderCompleted").ShouldBeNull();
-        Audio.EventCue(eventKind: "OrderAccepted").ShouldBe(expected: "order-begin");
-        Audio.BoundKeys.ShouldBe(expected: ["day", "night", "payment", "sale-proceeds", "recruit", "job",
+        CampAudio.EventCue(eventKind: "OrderCompleted").ShouldBeNull();
+        CampAudio.EventCue(eventKind: "OrderAccepted").ShouldBe(expected: "order-begin");
+        CampAudio.BoundKeys.ShouldBe(expected: ["day", "night", "payment", "sale-proceeds", "recruit", "job",
             "order-begin"]);
-        Audio.TriggerKeys.ShouldAllBe(elementPredicate: key => Audio.CueOf(key: key).Key == key);
-        (Audio.Material(tier: 1), Audio.Material(tier: 2), Audio.Material(tier: 3)).ShouldBe(
+        CampAudio.TriggerKeys.ShouldAllBe(elementPredicate: key => CampAudio.CueOf(key: key).Key == key);
+        (CampAudio.Material(tier: 1), CampAudio.Material(tier: 2), CampAudio.Material(tier: 3)).ShouldBe(
                 expected: ("wood", "wood", "metal"));
     }
 
@@ -596,9 +598,9 @@ public sealed class Phase07WorldCueTests
     [Fact]
     public void CueAudio_WorkProgress_PlaysOnIncreaseOnly()
     {
-        var progress = new Audio.Progress(routes: Routes());
+        var progress = new CampAudio.Progress(routes: Routes());
         Progress(progress: progress, site: Building(done: 3.9)).ShouldBeEmpty();
-        Audio.Play play = Progress(progress: progress, site: Building(done: 4.0)).ShouldHaveSingleItem();
+        CampAudio.Play play = Progress(progress: progress, site: Building(done: 4.0)).ShouldHaveSingleItem();
         (play.CueKey, play.Kind, play.EventId, play.SampleId).ShouldBe(
                 expected: ("work-wood", "Work", 0L, "work.build-repair.wood-build-repair#4"));
         Progress(progress: progress, site: Building(done: 4.5)).ShouldBeEmpty();
@@ -618,7 +620,7 @@ public sealed class Phase07WorldCueTests
         Progress(progress: progress, site: Repairing(health: 1120)).ShouldHaveSingleItem().CueKey.ShouldBe(
                 expected: "work-wood");
         Progress(progress: progress, site: Repairing(health: 1000)).ShouldBeEmpty();
-        var far = new Audio.Progress(routes: Routes());
+        var far = new CampAudio.Progress(routes: Routes());
         Progress(progress: far, site: Building(done: 3.9), actorX: 0).ShouldBeEmpty();
         Progress(progress: far, site: Building(done: 4.0), actorX: 0).ShouldBeEmpty();
         Progress(progress: far, site: Building(done: 5.0), actorX: -25_000, session: "other").ShouldBeEmpty();
@@ -631,7 +633,7 @@ public sealed class Phase07WorldCueTests
     [Fact]
     public void CueAudio_Requests_CollapseAndSupersede()
     {
-        var requests = new Audio.Requests();
+        var requests = new CampAudio.Requests();
         foreach (string key in new[] { "ui-hover", "ui-hover", "rejected", "ui-confirm", "ui-hover", "rejected" })
         {
             requests.Add(key: key);
@@ -648,8 +650,8 @@ public sealed class Phase07WorldCueTests
         requests.Take().ShouldBe(expected: ["ui-hover"]);
         for (int index = 0; index < 40; index++)
         {
-            requests.Add(key: Audio.RequestKeys[index % 4]);
-            requests.Count.ShouldBeLessThanOrEqualTo(expected: Audio.Requests.Limit);
+            requests.Add(key: CampAudio.RequestKeys[index % 4]);
+            requests.Count.ShouldBeLessThanOrEqualTo(expected: CampAudio.Requests.Limit);
         }
 
         Should.Throw<ArgumentOutOfRangeException>(actual: () => requests.Add(key: "day"));
@@ -662,22 +664,23 @@ public sealed class Phase07WorldCueTests
     [Fact]
     public void CueAudio_Variants_AvoidImmediateRepeat()
     {
-        ImmutableDictionary<string, Audio.Route> routes = Routes();
-        Audio.Route wood = routes[Audio.CueOf(key: "work-wood").RouteId];
+        ImmutableDictionary<string, CampAudio.Route> routes = Routes();
+        CampAudio.Route wood = routes[CampAudio.CueOf(key: "work-wood").RouteId];
         wood.Variants.Length.ShouldBe(expected: 2);
-        Audio.Variant(route: wood, previous: null, draw: 0).ShouldBe(expected: wood.Variants[0]);
-        Audio.Variant(route: wood, previous: wood.Variants[0], draw: 0).ShouldBe(expected: wood.Variants[1]);
-        Audio.Variant(route: wood, previous: null, draw: 3).ShouldBe(expected: wood.Variants[1]);
-        Audio.Variant(route: wood, previous: wood.Variants[1], draw: 3).ShouldBe(expected: wood.Variants[0]);
-        Audio.Variant(route: wood, previous: null, draw: -1).ShouldBe(expected: wood.Variants[1]);
+        CampAudio.Variant(route: wood, previous: null, draw: 0).ShouldBe(expected: wood.Variants[0]);
+        CampAudio.Variant(route: wood, previous: wood.Variants[0], draw: 0).ShouldBe(expected: wood.Variants[1]);
+        CampAudio.Variant(route: wood, previous: null, draw: 3).ShouldBe(expected: wood.Variants[1]);
+        CampAudio.Variant(route: wood, previous: wood.Variants[1], draw: 3).ShouldBe(expected: wood.Variants[0]);
+        CampAudio.Variant(route: wood, previous: null, draw: -1).ShouldBe(expected: wood.Variants[1]);
         foreach (string key in new[] { "tree-chop", "tree-fall", "ui-hover" })
         {
-            routes[Audio.CueOf(key: key).RouteId].Variants.Length.ShouldBe(expected: 2);
+            routes[CampAudio.CueOf(key: key).RouteId].Variants.Length.ShouldBe(expected: 2);
         }
 
-        Audio.Route confirm = routes[Audio.CueOf(key: "ui-confirm").RouteId];
+        CampAudio.Route confirm = routes[CampAudio.CueOf(key: "ui-confirm").RouteId];
         confirm.Variants.Length.ShouldBe(expected: 1);
-        Audio.Variant(route: confirm, previous: confirm.Variants[0], draw: 5).ShouldBe(expected: confirm.Variants[0]);
+        CampAudio.Variant(route: confirm, previous: confirm.Variants[0], draw: 5)
+                .ShouldBe(expected: confirm.Variants[0]);
     }
 
     /// <summary>
@@ -687,13 +690,13 @@ public sealed class Phase07WorldCueTests
     [Fact]
     public void CueAudio_PresentationDraw_SpreadsWithoutRandom()
     {
-        Audio.Draw(seed: 7, serial: 3).ShouldBe(expected: Audio.Draw(seed: 7, serial: 3));
-        Audio.Draw(seed: 7, serial: 3).ShouldNotBe(expected: Audio.Draw(seed: 7, serial: 4));
-        Audio.Draw(seed: 7, serial: 3).ShouldNotBe(expected: Audio.Draw(seed: 8, serial: 3));
+        CampAudio.Draw(seed: 7, serial: 3).ShouldBe(expected: CampAudio.Draw(seed: 7, serial: 3));
+        CampAudio.Draw(seed: 7, serial: 3).ShouldNotBe(expected: CampAudio.Draw(seed: 7, serial: 4));
+        CampAudio.Draw(seed: 7, serial: 3).ShouldNotBe(expected: CampAudio.Draw(seed: 8, serial: 3));
         int[] odd = [0, 0];
         for (long serial = 0; serial < 2000; serial++)
         {
-            int draw = Audio.Draw(seed: int.MaxValue, serial: serial);
+            int draw = CampAudio.Draw(seed: int.MaxValue, serial: serial);
             draw.ShouldBeGreaterThanOrEqualTo(expected: 0);
             odd[draw % 2]++;
         }
@@ -971,9 +974,9 @@ public sealed class Phase07WorldCueTests
         return root[name].ShouldNotBeNull()[index].ShouldNotBeNull();
     }
 
-    private static ImmutableDictionary<string, Audio.Route> Routes()
+    private static ImmutableDictionary<string, CampAudio.Route> Routes()
     {
-        return Audio.ParseCatalog(catalog: Content(path: "audio/events.json")).Routes;
+        return CampAudio.ParseCatalog(catalog: Content(path: "audio/events.json")).Routes;
     }
 
     private static string Source(string name)
@@ -1036,7 +1039,10 @@ public sealed class Phase07WorldCueTests
         return session;
     }
 
-    private static ImmutableArray<Audio.Play> Progress(Audio.Progress progress, object site, decimal actorX = -25_000,
+    private static ImmutableArray<CampAudio.Play> Progress(
+            CampAudio.Progress progress,
+            object site,
+            decimal actorX = -25_000,
             string session = "run")
     {
         return progress.Take(world: World(sites: [site], actorX: actorX), sessionId: session, local: Owner,

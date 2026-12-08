@@ -11,7 +11,7 @@ using KingdomZombies.Core.World;
 using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;
-using Inventory = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using InventoryModel = KingdomZombies.Foundation.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -60,9 +60,9 @@ public sealed class Phase06UiStateTests
         RunInventory.Item held = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         Phase06MeleeTests.Enemy(session: session, id: "panel-attacker", x: -7350);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "left-hand", owner: "panel-attacker");
-        Inventory.Item item = Inventory.ReadItem(row: Scope(session: session, scope: "own").Rows.Single(
+        InventoryModel.Item item = InventoryModel.ReadItem(row: Scope(session: session, scope: "own").Rows.Single(
                 predicate: row => row.GetProperty(propertyName: "Id").GetInt64() == held.Id));
-        var workspace = new Inventory();
+        var workspace = new InventoryModel();
         workspace.Show(external: false);
         workspace.Begin(item: item, external: false, token: 0, split: false).ShouldBeTrue();
         FoundationHudState before = Live(session: session);

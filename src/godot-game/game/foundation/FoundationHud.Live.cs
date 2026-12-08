@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using Godot;
 using KingdomZombies.Proofs;
-using Hud = KingdomZombies.Foundation.FoundationHudState;
+using HudState = KingdomZombies.Foundation.FoundationHudState;
 
 namespace KingdomZombies.Foundation;
 
@@ -25,10 +25,10 @@ internal sealed partial class FoundationHud
         _open = open;
     }
 
-    internal Hud? Current { get; private set; }
+    internal HudState? Current { get; private set; }
 
     /// <summary>The camp clock the HUD shows, or null while it is hidden or no phase is scheduled.</summary>
-    internal Hud.ClockView? Clock { get; private set; }
+    internal HudState.ClockView? Clock { get; private set; }
 
     /// <summary>
     /// Projects the committed HUD state. While a panel captures input, <paramref name="capture"/> names why Open
@@ -45,8 +45,8 @@ internal sealed partial class FoundationHud
             return;
         }
 
-        Hud? next = readback?.Views.TryGetValue(key: "status", value: out FoundationRunView? scope) == true
-                ? Hud.Read(view: scope, survivor: control.survivorId, generation: control.generation) : null;
+        HudState? next = readback?.Views.TryGetValue(key: "status", value: out FoundationRunView? scope) == true
+                ? HudState.Read(view: scope, survivor: control.survivorId, generation: control.generation) : null;
         if (next is null)
         {
             if (Current?.Generation != control.generation)
@@ -58,13 +58,13 @@ internal sealed partial class FoundationHud
         }
 
         Build();
-        if (Hud.ShowsDamage(previous: Current, next: next))
+        if (HudState.ShowsDamage(previous: Current, next: next))
         {
             _pulseUntil = now + 250;
         }
 
         Current = next;
-        Clock = Hud.ReadClock(world: readback?.World, copy: _copy);
+        Clock = HudState.ReadClock(world: readback?.World, copy: _copy);
         UpdateVitals(state: next, note: ActiveNotice(receipt: coordinator.VitalsHudFeedback, state: next, now: now),
                 pulse: Math.Clamp(value: (float)(_pulseUntil - now) / 250, min: 0, max: 1));
         UpdateActions(state: next, note: ActiveNotice(receipt: coordinator.ActionHudFeedback, state: next, now: now),
@@ -164,7 +164,7 @@ internal sealed partial class FoundationHud
         _clockWarning = Text(parent: _clockBackplate, name: "ClockWarning",
                 at: new Rect2(x: 4, y: 0, width: 16, height: 24));
         _clockWarning.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
-        _clockWarning.Text = Hud.WarningGlyph;
+        _clockWarning.Text = HudState.WarningGlyph;
         _clock = Text(parent: _clockBackplate, name: "Clock", at: new Rect2(x: 24, y: 0, width: 262, height: 24));
         _clock.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
         _clockBackplate.Visible = false;
@@ -183,7 +183,7 @@ internal sealed partial class FoundationHud
         _ammo = AddTile(parent: row, label: "Ready arrows", x: 252, width: 108);
         for (int index = 0; index < _food.Length; index++)
         {
-            _food[index] = AddTile(parent: row, label: "Slot " + Hud.Number(value: index + 1),
+            _food[index] = AddTile(parent: row, label: "Slot " + HudState.Number(value: index + 1),
                     x: 368 + index * 72, width: 68);
         }
 
@@ -216,7 +216,7 @@ internal sealed partial class FoundationHud
                 color: new Color(r: 1, g: 0.56f, b: 0.51f, a: 0.18f));
     }
 
-    private void UpdateVitals(Hud state, string? note, float pulse)
+    private void UpdateVitals(HudState state, string? note, float pulse)
     {
         _gateway.RequireThread();
         if (_panel is null)
@@ -230,8 +230,8 @@ internal sealed partial class FoundationHud
         SetText(label: _rest, value: state.Rest);
         SetText(label: _money, value: "Money " + state.Money.ToString(provider: CultureInfo.InvariantCulture));
         SetText(label: _load, value: "Load " + state.WeightText + " kg · " + state.Load);
-        SetText(label: _speed, value: "Move speed " + Hud.Number(value: state.Speed * 100)
-                + "% · Stamina cost " + Hud.Number(value: state.Cost * 100) + "%");
+        SetText(label: _speed, value: "Move speed " + HudState.Number(value: state.Speed * 100)
+                + "% · Stamina cost " + HudState.Number(value: state.Cost * 100) + "%");
         string movement = note ?? SprintNotice(state: state);
         SetText(label: _movementNotice, value: movement);
         Emphasize(label: _load, active: movement.StartsWith(value: "Too much", comparisonType:
@@ -254,7 +254,7 @@ internal sealed partial class FoundationHud
         }
     }
 
-    private void UpdateActions(Hud state, string? note, bool browsing)
+    private void UpdateActions(HudState state, string? note, bool browsing)
     {
         _gateway.RequireThread();
         DrawTile(tile: _left, item: state.Left, shade: state.LeftAttack ? state.AttackShade : 0,
@@ -264,7 +264,7 @@ internal sealed partial class FoundationHud
         UpdateAmmo(count: state.Ammo);
         for (int index = 0; index < _food.Length; index++)
         {
-            Hud.Item? item = state.Food[index];
+            HudState.Item? item = state.Food[index];
             DrawTile(tile: _food[index], item: item, shade: item is null ? 0 : state.FoodShade);
         }
 
@@ -281,7 +281,7 @@ internal sealed partial class FoundationHud
             }
 
             _openButton.Disabled = browsing;
-            _openButton.FocusMode = Hud.OpenFocusStop(browsing: browsing, capture: _capture) ? _openFocus
+            _openButton.FocusMode = HudState.OpenFocusStop(browsing: browsing, capture: _capture) ? _openFocus
                     : Control.FocusModeEnum.None;
             string? reason = browsing ? _capture : null;
             _openButton.TooltipText = reason ?? "Open inventory (I)";
@@ -289,7 +289,7 @@ internal sealed partial class FoundationHud
         }
     }
 
-    private string SprintNotice(Hud state)
+    private string SprintNotice(HudState state)
     {
         if (!StringComparer.Ordinal.Equals(x: _previousSprint, y: state.SprintBlock))
         {
@@ -297,10 +297,12 @@ internal sealed partial class FoundationHud
             _sprintUntil = state.RunTime + 2000;
         }
 
-        return state.RunTime < _sprintUntil ? Hud.BlockedNotice(kind: "sprint", status: state.SprintBlock) ?? "" : "";
+        return state.RunTime < _sprintUntil
+                ? HudState.BlockedNotice(kind: "sprint", status: state.SprintBlock) ?? "" : "";
     }
 
-    private static string? ActiveNotice((long epoch, long at, string kind, string text)? receipt, Hud state, long now)
+    private static string? ActiveNotice((long epoch, long at, string kind, string text)? receipt, HudState state,
+            long now)
     {
         return receipt is { } current && current.epoch == state.Generation && now - current.at < 2000
                 ? current.text : null;
@@ -342,7 +344,7 @@ internal sealed partial class FoundationHud
                 width: width);
     }
 
-    private void DrawTile(Tile? tile, Hud.Item? item, decimal shade, bool quietEmpty = false)
+    private void DrawTile(Tile? tile, HudState.Item? item, decimal shade, bool quietEmpty = false)
     {
         _gateway.RequireThread();
         if (tile is null)
@@ -357,11 +359,11 @@ internal sealed partial class FoundationHud
         tile.Value.TextOverrunBehavior = item is null ? TextServer.OverrunBehavior.NoTrimming
                 : TextServer.OverrunBehavior.TrimEllipsis;
         tile.Value.Text = item is null ? quietEmpty ? "" : "empty"
-                : item.Condition == 0 ? "× Broken" : Hud.Number(value: item.Quantity);
+                : item.Condition == 0 ? "× Broken" : HudState.Number(value: item.Quantity);
         string wear = item is { Condition: { } condition, Maximum: { } maximum }
-                ? "\nCondition " + Hud.Number(value: condition) + " / " + Hud.Number(value: maximum) : "";
+                ? "\nCondition " + HudState.Number(value: condition) + " / " + HudState.Number(value: maximum) : "";
         tile.Box.TooltipText = item is null ? quietEmpty ? "" : tile.Title + " empty"
-                : name + " · " + Hud.Number(value: item.Quantity) + wear;
+                : name + " · " + HudState.Number(value: item.Quantity) + wear;
         tile.Condition.Visible = item?.Maximum is > 0;
         if (item?.Maximum is > 0 && item.Condition is { } health)
         {
@@ -397,7 +399,7 @@ internal sealed partial class FoundationHud
         }
 
         meter.Fill.Size = new Vector2(x: meter.Width * (float)(value / maximum), y: meter.Fill.Size.Y);
-        meter.Label.Text = name + " " + Hud.Number(value: value) + " / " + Hud.Number(value: maximum);
+        meter.Label.Text = name + " " + HudState.Number(value: value) + " / " + HudState.Number(value: maximum);
     }
 
     private void Emphasize(Label? label, bool active)
