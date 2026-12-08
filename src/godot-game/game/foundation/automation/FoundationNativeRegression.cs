@@ -55,7 +55,7 @@ internal static class FoundationNativeRegression
         root.GetNode<Control>(path: "Browser").Visible = true;
         discovery.Rows = [Advertisement(id: "pending-discovery", name: "New host", occupied: 1)];
         menu.Tick(nowMilliseconds: 4);
-        Observe(root: root, gateway: gateway, rows: [..discovery.Rows], expectedSession: "selected");
+        Observe(root: root, gateway: gateway, rows: [.. discovery.Rows], expectedSession: "selected");
         foreach ((bool Visible, string? Feedback) step in FeedbackSteps(menu: menu,
                 coordinator: () => coordinator, replace: value => coordinator = value))
         {
@@ -139,9 +139,18 @@ internal static class FoundationNativeRegression
         Require(value: !identity.Load() && identity.Selected is null, message: "PROFILE_FAILURE_REQUIRED");
         foreach (bool pending in new[] { false, true })
         {
-            string sample = JsonSerializer.Serialize(value: new { nonce = "regression", profile = identity.Selected,
-                profileError = identity.FailureReason, playerId = (string?)null, bindingId = (string?)null,
-                snapshot = (object?)null, discoveryRows = rows, ready = false, joining = pending });
+            string sample = JsonSerializer.Serialize(value: new
+            {
+                nonce = "regression",
+                profile = identity.Selected,
+                profileError = identity.FailureReason,
+                playerId = (string?)null,
+                bindingId = (string?)null,
+                snapshot = (object?)null,
+                discoveryRows = rows,
+                ready = false,
+                joining = pending
+            });
             using var observation = JsonDocument.Parse(json: observer.InspectControls(sample: sample));
             JsonElement value = observation.RootElement;
             Require(value: value.GetProperty(propertyName: "profile").ValueKind is JsonValueKind.Null
@@ -237,7 +246,8 @@ internal static class FoundationNativeRegression
                     revision: session.Snapshot.Revision, snapshot: session.Snapshot, attemptId: attempt));
             guest.Update(elapsedMilliseconds: 0);
             Require(value: guest.Ready, message: "FEEDBACK_READINESS_REQUIRED");
-        });
+        }
+        );
     }
 
     private static IEnumerable<(bool Visible, string? Feedback)> FeedbackSteps(FoundationMenu menu,

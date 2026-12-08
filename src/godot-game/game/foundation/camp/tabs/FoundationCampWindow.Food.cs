@@ -81,7 +81,10 @@ internal sealed partial class FoundationCampWindow
             (string id, string icon) = Quote.Foods[index];
             var row = new Button
             {
-                Name = "Food_" + id, ToggleMode = true, ButtonGroup = group, ThemeTypeVariation = "SelectedButton",
+                Name = "Food_" + id,
+                ToggleMode = true,
+                ButtonGroup = group,
+                ThemeTypeVariation = "SelectedButton",
                 ClipContents = true,
             };
             _layout.Put(control: row, frame: new Rect(x: FoodLeft, y: FoodRowTop + index * FoodRowPitch,
@@ -91,9 +94,11 @@ internal sealed partial class FoundationCampWindow
             _layout.Hovered(button: row);
             var image = new TextureRect
             {
-                Name = "Icon", MouseFilter = Control.MouseFilterEnum.Ignore,
+                Name = "Icon",
+                MouseFilter = Control.MouseFilterEnum.Ignore,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, Size = new Vector2(x: 32, y: 32),
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                Size = new Vector2(x: 32, y: 32),
                 Texture = _art?.Icon(definition: id, icon: icon),
             };
             row.AddChild(node: image);
@@ -131,7 +136,9 @@ internal sealed partial class FoundationCampWindow
         _gateway.RequireThread();
         var field = new LineEdit
         {
-            Name = "QuantityField", SelectAllOnFocus = true, MaxLength = Quote.MaximumDigits,
+            Name = "QuantityField",
+            SelectAllOnFocus = true,
+            MaxLength = Quote.MaximumDigits,
             Size = new Vector2(x: 96, y: RowHeight),
         };
         field.AddThemeConstantOverride(name: "minimum_character_width", constant: 2);

@@ -469,8 +469,12 @@ internal sealed class DataTextPreview : IDisposable
     private void Build()
     {
         _gateway.RequireThread();
-        _body = new VBoxContainer { Name = "Body", Position = new Vector2(x: 8, y: 8),
-            Size = new Vector2(x: 820, y: 430) };
+        _body = new VBoxContainer
+        {
+            Name = "Body",
+            Position = new Vector2(x: 8, y: 8),
+            Size = new Vector2(x: 820, y: 430)
+        };
         _root.AddChild(node: _body);
         _identity = new Label { Name = "Identity", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _body.AddChild(node: _identity);
@@ -491,9 +495,15 @@ internal sealed class DataTextPreview : IDisposable
                             Text(value: row, key: "id"))], selected: 0, changed: Sample);
         }
 
-        _detail = new TextEdit { Name = "Detail", Editable = false,
-            WrapMode = TextEdit.LineWrappingMode.Boundary, CustomMinimumSize = new Vector2(x: 780, y: 280),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _detail = new TextEdit
+        {
+            Name = "Detail",
+            Editable = false,
+            WrapMode = TextEdit.LineWrappingMode.Boundary,
+            CustomMinimumSize = new Vector2(x: 780, y: 280),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
         _body.AddChild(node: _detail);
     }
 
@@ -501,8 +511,12 @@ internal sealed class DataTextPreview : IDisposable
             OptionButton.ItemSelectedEventHandler changed)
     {
         _gateway.RequireThread();
-        var control = new OptionButton { Name = name, CustomMinimumSize = new Vector2(x: 180, y: 48),
-            ClipText = true };
+        var control = new OptionButton
+        {
+            Name = name,
+            CustomMinimumSize = new Vector2(x: 180, y: 48),
+            ClipText = true
+        };
         foreach (string item in items)
         {
             control.AddItem(label: item);
@@ -637,8 +651,11 @@ internal sealed class DataTextPreview : IDisposable
             (string file, JsonElement data) = _libraries[(int)_fieldIndex];
             _root.SetMeta(name: "data_library", value: JsonSerializer.Serialize(value: new
             {
-                id = _id, source = file, sources = _libraries.Select(selector: row => row.File).ToArray(),
-                sourceId = Text(value: data, key: "id"), readOnly = true,
+                id = _id,
+                source = file,
+                sources = _libraries.Select(selector: row => row.File).ToArray(),
+                sourceId = Text(value: data, key: "id"),
+                readOnly = true,
             }));
         }
     }
@@ -788,13 +805,22 @@ internal sealed class DataTextPreview : IDisposable
             bool rotated = item.GetProperty(propertyName: "rotated").GetBoolean();
             int width = footprint[rotated ? 1 : 0].GetInt32();
             int height = footprint[rotated ? 0 : 1].GetInt32();
-            var control = new Panel { Name = Text(value: item, key: "id"),
-                Position = new Vector2(x: x * 24, y: y * 24), Size = new Vector2(x: width * 24, y: height * 24),
-                MouseFilter = Control.MouseFilterEnum.Ignore };
-            var label = new Label { Text = Text(value: item, key: "definition") + " ×"
-                    + item.GetProperty(propertyName: "quantity").GetInt32().ToString(
-                            provider: CultureInfo.InvariantCulture), Size = control.Size, ClipText = true,
-                MouseFilter = Control.MouseFilterEnum.Ignore };
+            var control = new Panel
+            {
+                Name = Text(value: item, key: "id"),
+                Position = new Vector2(x: x * 24, y: y * 24),
+                Size = new Vector2(x: width * 24, y: height * 24),
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            var label = new Label
+            {
+                Text = Text(value: item, key: "definition") + " ×"
+                        + item.GetProperty(propertyName: "quantity").GetInt32().ToString(
+                                provider: CultureInfo.InvariantCulture),
+                Size = control.Size,
+                ClipText = true,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
             control.AddChild(node: label);
             grid.AddChild(node: control);
         }

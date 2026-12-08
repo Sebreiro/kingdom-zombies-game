@@ -167,7 +167,10 @@ internal sealed class FoundationInventoryGrid
         {
             BgColor = new Color(r: 0.094f, g: 0.145f, b: 0.169f),
             BorderColor = new Color(r: 0.957f, g: 0.949f, b: 0.91f),
-            BorderWidthTop = 1, BorderWidthBottom = 1, BorderWidthLeft = 1, BorderWidthRight = 1,
+            BorderWidthTop = 1,
+            BorderWidthBottom = 1,
+            BorderWidthLeft = 1,
+            BorderWidthRight = 1,
         });
         var label = new Label
         {

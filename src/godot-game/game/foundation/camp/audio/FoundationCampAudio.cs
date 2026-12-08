@@ -283,7 +283,8 @@ internal sealed partial class FoundationCampAudio
         {
             return JsonDocument.Parse(utf8Json: bytes.ToArray(), options: new JsonDocumentOptions
             {
-                MaxDepth = 16, AllowDuplicateProperties = false,
+                MaxDepth = 16,
+                AllowDuplicateProperties = false,
             });
         }
         catch (JsonException error)

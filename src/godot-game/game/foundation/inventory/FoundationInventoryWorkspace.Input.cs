@@ -195,8 +195,12 @@ internal sealed partial class FoundationInventoryWorkspace
         (Model.Placement placement, Vector2 origin) = PlacementAt(point: point);
         if (_preview is null)
         {
-            _preview = new ColorRect { Name = "PlacementPreview", ZIndex = 12,
-                MouseFilter = Control.MouseFilterEnum.Ignore };
+            _preview = new ColorRect
+            {
+                Name = "PlacementPreview",
+                ZIndex = 12,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
             _layer.AddChild(node: _preview);
             _preview.Draw += DrawPreviewOutline;
             _previewGlyph = TextLine(parent: _preview, text: "");

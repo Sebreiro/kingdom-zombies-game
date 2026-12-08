@@ -428,8 +428,13 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         if (item is null)
         {
             var region = new Rect2(x: 4, y: frame.Height - SlotIconRegion, width: frame.Width - 8, height: 24);
-            button.AddChild(node: new TextureRect { Name = "Icon", Position = region.Position, Size = region.Size,
-                MouseFilter = Control.MouseFilterEnum.Ignore });
+            button.AddChild(node: new TextureRect
+            {
+                Name = "Icon",
+                Position = region.Position,
+                Size = region.Size,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            });
             var marker = new Label
             {
                 Name = "Empty",

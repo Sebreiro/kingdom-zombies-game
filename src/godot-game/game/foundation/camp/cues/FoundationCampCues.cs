@@ -154,7 +154,8 @@ internal sealed class FoundationCampCues : IDisposable
         Remove(key: cue.Key);
         var panel = new ColorRect
         {
-            Name = NodeName(key: cue.Key), Color = Color.FromHtml(rgba: FoundationCampCueState.Backplate),
+            Name = NodeName(key: cue.Key),
+            Color = Color.FromHtml(rgba: FoundationCampCueState.Backplate),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         layer.AddChild(node: panel);
@@ -204,8 +205,11 @@ internal sealed class FoundationCampCues : IDisposable
         _gateway.RequireThread();
         var label = new Label
         {
-            Name = name, MouseFilter = Control.MouseFilterEnum.Ignore, ClipText = false,
-            AutowrapMode = TextServer.AutowrapMode.Off, HorizontalAlignment = HorizontalAlignment.Center,
+            Name = name,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ClipText = false,
+            AutowrapMode = TextServer.AutowrapMode.Off,
+            HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
         label.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
@@ -218,7 +222,9 @@ internal sealed class FoundationCampCues : IDisposable
         _gateway.RequireThread();
         var rect = new ColorRect
         {
-            Name = name, Color = Color.FromHtml(rgba: color), MouseFilter = Control.MouseFilterEnum.Ignore,
+            Name = name,
+            Color = Color.FromHtml(rgba: color),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         parent.AddChild(node: rect);
         return rect;

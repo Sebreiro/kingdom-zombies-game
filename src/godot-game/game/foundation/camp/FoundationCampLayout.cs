@@ -109,8 +109,13 @@ internal sealed class FoundationCampLayout
     internal Label Caption(Control parent, string text, int height)
     {
         _gateway.RequireThread();
-        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.Off,
-            VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        var label = new Label
+        {
+            Text = text,
+            AutowrapMode = TextServer.AutowrapMode.Off,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         parent.AddChild(node: label);
         label.Size = new Vector2(x: 0, y: height);
         return label;
@@ -207,8 +212,12 @@ internal sealed class FoundationCampLayout
     internal Label TextLine(Control parent, string text)
     {
         _gateway.RequireThread();
-        var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            MouseFilter = Control.MouseFilterEnum.Ignore };
+        var label = new Label
+        {
+            Text = text,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         parent.AddChild(node: label);
         return label;
     }

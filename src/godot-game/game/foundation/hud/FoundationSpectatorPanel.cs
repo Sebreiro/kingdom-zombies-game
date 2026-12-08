@@ -81,8 +81,14 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             return;
         }
 
-        _card = new Panel { Name = "SpectatorCard", ZIndex = 24, FocusMode = Control.FocusModeEnum.All,
-            MouseFilter = Control.MouseFilterEnum.Stop, Visible = false };
+        _card = new Panel
+        {
+            Name = "SpectatorCard",
+            ZIndex = 24,
+            FocusMode = Control.FocusModeEnum.All,
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            Visible = false
+        };
         _card.AddThemeStyleboxOverride(name: "panel", stylebox: Backplate());
         Place(control: _card, at: new Rect2(x: 24, y: _root.GetViewportRect().Size.Y - 328,
                 width: 400, height: 304));
@@ -99,8 +105,13 @@ internal sealed class FoundationSpectatorPanel : IDisposable
                 action: () => Cycle(previous: false), at: new Rect2(x: 204, y: 108, width: 180, height: 36));
         _following = Text(parent: _card, name: "FollowStatus",
                 at: new Rect2(x: 14, y: 147, width: 370, height: 58));
-        _choices = new VBoxContainer { Name = "Teammates", Position = new Vector2(x: 14, y: 205),
-            Size = new Vector2(x: 370, y: 92), MouseFilter = Control.MouseFilterEnum.Pass };
+        _choices = new VBoxContainer
+        {
+            Name = "Teammates",
+            Position = new Vector2(x: 14, y: 205),
+            Size = new Vector2(x: 370, y: 92),
+            MouseFilter = Control.MouseFilterEnum.Pass
+        };
         _card.AddChild(node: _choices);
         _transfer = Text(parent: _root, name: "ControlTransferred",
                 at: new Rect2(x: 424, y: 112, width: 432, height: 42));
@@ -210,10 +221,15 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             _displayed = State.Teammates;
             foreach (FoundationSpectator.Teammate player in _displayed)
             {
-                var row = new Button { Name = "Teammate_" + player.Slot.ToString(
-                        provider: CultureInfo.InvariantCulture), Text = NameOf(player: player),
-                    TooltipText = NameOf(player: player), CustomMinimumSize = new Vector2(x: 0, y: _choiceHeight),
-                    TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+                var row = new Button
+                {
+                    Name = "Teammate_" + player.Slot.ToString(
+                            provider: CultureInfo.InvariantCulture),
+                    Text = NameOf(player: player),
+                    TooltipText = NameOf(player: player),
+                    CustomMinimumSize = new Vector2(x: 0, y: _choiceHeight),
+                    TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+                };
                 row.Pressed += () => Follow(player: player);
                 _choices.AddChild(node: row);
             }
@@ -265,8 +281,13 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private Label Text(Control parent, string name, Rect2 at)
     {
         _gateway.RequireThread();
-        var label = new Label { Name = name, MouseFilter = Control.MouseFilterEnum.Ignore,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart, VerticalAlignment = VerticalAlignment.Center };
+        var label = new Label
+        {
+            Name = name,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            VerticalAlignment = VerticalAlignment.Center
+        };
         Place(control: label, at: at);
         parent.AddChild(node: label);
         return label;
@@ -279,7 +300,10 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         {
             BgColor = new Color(r: 0.094f, g: 0.145f, b: 0.169f),
             BorderColor = new Color(r: 0.49f, g: 0.37f, b: 0.25f),
-            BorderWidthLeft = 4, BorderWidthTop = 4, BorderWidthRight = 4, BorderWidthBottom = 4,
+            BorderWidthLeft = 4,
+            BorderWidthTop = 4,
+            BorderWidthRight = 4,
+            BorderWidthBottom = 4,
         };
     }
 

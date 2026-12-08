@@ -81,8 +81,10 @@ internal sealed partial class FoundationCampWindow
         {
             var heading = new Label
             {
-                Name = "Group_" + key, CustomMinimumSize = new Vector2(x: 0, y: 40),
-                VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore,
+                Name = "Group_" + key,
+                CustomMinimumSize = new Vector2(x: 0, y: 40),
+                VerticalAlignment = VerticalAlignment.Center,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
             };
             heading.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
             if (bold is not null)
@@ -107,8 +109,12 @@ internal sealed partial class FoundationCampWindow
         _layout.Put(control: scroll, frame: new Rect(x: DetailLeft, y: ReasonTop, width: DetailWidth,
                 height: ContentBottom - ReasonTop));
         content.AddChild(node: scroll);
-        var body = new Control { Name = "DetailBody", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Pass };
+        var body = new Control
+        {
+            Name = "DetailBody",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Pass
+        };
         scroll.AddChild(node: body);
         var jobs = new List<JobControls>(capacity: Roster.Roles.Length);
         var detail = new DetailControls
@@ -252,17 +258,25 @@ internal sealed partial class FoundationCampWindow
         _gateway.RequireThread();
         var button = new Button
         {
-            Name = "Survivor_" + id, ToggleMode = true, ButtonGroup = people.Group,
-            ThemeTypeVariation = "SelectedButton", CustomMinimumSize = new Vector2(x: 0, y: 64),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true,
+            Name = "Survivor_" + id,
+            ToggleMode = true,
+            ButtonGroup = people.Group,
+            ThemeTypeVariation = "SelectedButton",
+            CustomMinimumSize = new Vector2(x: 0, y: 64),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            ClipContents = true,
         };
         people.Rows.AddChild(node: button);
         button.Pressed += () => SelectSurvivor(id: id);
         _layout.Hovered(button: button);
         Label name = RowLabel(button: button, top: 4, height: 30, size: 20);
         Label activity = RowLabel(button: button, top: 34, height: 26, size: 16);
-        var border = new StyleBoxFlat { DrawCenter = false, BorderColor = new Color(r: 0.941f, g: 0.769f,
-                b: 0.416f) };
+        var border = new StyleBoxFlat
+        {
+            DrawCenter = false,
+            BorderColor = new Color(r: 0.941f, g: 0.769f,
+                    b: 0.416f)
+        };
         border.SetBorderWidthAll(width: 4);
         var highlight = new Panel { Name = "Highlight", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         highlight.AddThemeStyleboxOverride(name: "panel", stylebox: border);
@@ -276,8 +290,10 @@ internal sealed partial class FoundationCampWindow
         _gateway.RequireThread();
         var label = new Label
         {
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, ClipText = true,
-            MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            ClipText = true,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            VerticalAlignment = VerticalAlignment.Center,
         };
         label.AddThemeFontSizeOverride(name: "font_size", fontSize: size);
         button.AddChild(node: label);

@@ -137,8 +137,12 @@ internal static class FoundationAutomation
         else if (action is "key")
         {
             var code = (Key)request.GetProperty(propertyName: "key").GetInt64();
-            using var key = new InputEventKey { PhysicalKeycode = code, Keycode = code,
-                Pressed = request.GetProperty(propertyName: "pressed").GetBoolean() };
+            using var key = new InputEventKey
+            {
+                PhysicalKeycode = code,
+                Keycode = code,
+                Pressed = request.GetProperty(propertyName: "pressed").GetBoolean()
+            };
             Input.ParseInputEvent(@event: key);
         }
         else if (action is "click-world")
@@ -171,10 +175,7 @@ internal static class FoundationAutomation
             return submitted;
         }
 #endif
-        else
-        {
-            throw new InvalidOperationException(message: "DRIVER_ACTION");
-        }
+        else { throw new InvalidOperationException(message: "DRIVER_ACTION"); }
 
         return 0;
     }
@@ -208,8 +209,13 @@ internal static class FoundationAutomation
         using var movement = new InputEventMouseMotion { Position = point, GlobalPosition = point };
         Viewport viewport = root.GetViewport();
         viewport.PushInput(@event: movement, inLocalCoords: true);
-        using var click = new InputEventMouseButton { Position = point, GlobalPosition = point,
-            ButtonIndex = MouseButton.Left, Pressed = pressed };
+        using var click = new InputEventMouseButton
+        {
+            Position = point,
+            GlobalPosition = point,
+            ButtonIndex = MouseButton.Left,
+            Pressed = pressed
+        };
         viewport.PushInput(@event: click, inLocalCoords: true);
     }
 }

@@ -63,8 +63,10 @@ internal sealed class CrowdPreview
         _root.AddChild(node: surface);
         surface.AddChild(node: new Polygon2D
         {
-            Name = "Background", Polygon = [Vector2.Zero, new Vector2(x: 1280, y: 0),
-                new Vector2(x: 1280, y: 1280), new Vector2(x: 0, y: 1280)], ZIndex = -10
+            Name = "Background",
+            Polygon = [Vector2.Zero, new Vector2(x: 1280, y: 0),
+                new Vector2(x: 1280, y: 1280), new Vector2(x: 0, y: 1280)],
+            ZIndex = -10
         });
         var validator = new Node2D { Name = "Validator" };
         surface.AddChild(node: validator);
@@ -206,26 +208,31 @@ internal sealed class CrowdPreview
         JsonElement offset = definition.GetProperty(propertyName: "registration").GetProperty(
                 propertyName: "offsetTopLeftExact");
         var at = new Vector2(x: offset[0].GetSingle() * facing, y: offset[1].GetSingle());
-        if (action is "hit")
-        {
-            at.X -= facing;
-        }
+        if (action is "hit") { at.X -= facing; }
 
         var sprite = new Sprite2D
         {
-            Name = "Animal", Centered = false, Texture = Texture(id: part), Position = at,
-            Scale = new Vector2(x: facing, y: 1), TextureFilter = CanvasItem.TextureFilterEnum.Nearest
+            Name = "Animal",
+            Centered = false,
+            Texture = Texture(id: part),
+            Position = at,
+            Scale = new Vector2(x: facing, y: 1),
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest
         };
         sprite.SetMeta(name: "source", value: part);
         owner.AddChild(node: sprite);
         owner.SetMeta(name: "wildlife", value: JsonSerializer.Serialize(value: new
         {
-            body, action, elapsedSeconds, facing, part, selected, gameplayEvents = 0, stunSeconds = 0,
+            body,
+            action,
+            elapsedSeconds,
+            facing,
+            part,
+            selected,
+            gameplayEvents = 0,
+            stunSeconds = 0,
         }));
-        if (selected)
-        {
-            WildlifeOutline(owner: owner, sprite: sprite);
-        }
+        if (selected) { WildlifeOutline(owner: owner, sprite: sprite); }
     }
 
     internal void Close()
@@ -711,12 +718,20 @@ internal sealed class CrowdPreview
         }
         foreach (string form in new[] { "World", "Teammate", "Minimap" })
         {
-            var marker = new Node2D { Name = form, Position = new Vector2(x: 0, y: form is "World" ? 0
-                    : form is "Teammate" ? -18 : -36) };
+            var marker = new Node2D
+            {
+                Name = form,
+                Position = new Vector2(x: 0, y: form is "World" ? 0
+                        : form is "Teammate" ? -18 : -36)
+            };
             owner.AddChild(node: marker);
             marker.AddChild(node: new Polygon2D { Name = "Shape", Polygon = points, Color = color });
-            var label = new Label { Name = "Name", Position = new Vector2(x: 6, y: -9),
-                Text = Text(row: identity, name: "number") + " · " + Text(row: identity, name: "name") };
+            var label = new Label
+            {
+                Name = "Name",
+                Position = new Vector2(x: 6, y: -9),
+                Text = Text(row: identity, name: "number") + " · " + Text(row: identity, name: "name")
+            };
             label.AddThemeFontSizeOverride(name: "font_size", fontSize: 12);
             marker.AddChild(node: label);
         }
@@ -739,9 +754,13 @@ internal sealed class CrowdPreview
             Texture2D atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: "res://" + path))
                     ?? throw new InvalidDataException(message: "CROWD_ATLAS_NATIVE");
             JsonElement rect = Part(id: id).GetProperty(propertyName: "atlasRect");
-            texture = new AtlasTexture { Atlas = atlas, Region = new Rect2(x: rect[0].GetSingle(),
-                    y: rect[1].GetSingle(), width: rect[2].GetSingle(), height: rect[3].GetSingle()),
-                FilterClip = true };
+            texture = new AtlasTexture
+            {
+                Atlas = atlas,
+                Region = new Rect2(x: rect[0].GetSingle(),
+                        y: rect[1].GetSingle(), width: rect[2].GetSingle(), height: rect[3].GetSingle()),
+                FilterClip = true
+            };
             _textures.Add(key: id, value: texture);
         }
 
@@ -797,10 +816,19 @@ internal sealed class CrowdPreview
 
         owner.AddChild(node: new Sprite2D
         {
-            Name = "SelectedOutline", Centered = false, Texture = ImageTexture.CreateFromImage(image: output),
-            Position = sprite.Position - new Vector2(x: sprite.Scale.X, y: 1), Scale = sprite.Scale, ZIndex = 1
+            Name = "SelectedOutline",
+            Centered = false,
+            Texture = ImageTexture.CreateFromImage(image: output),
+            Position = sprite.Position - new Vector2(x: sprite.Scale.X, y: 1),
+            Scale = sprite.Scale,
+            ZIndex = 1
         });
-        owner.AddChild(node: new Polygon2D { Name = "SelectedMarker", Polygon = [new Vector2(x: -2, y: -4),
-            new Vector2(x: 2, y: -4), new Vector2(x: 0, y: -1)], Color = new Color(code: "f2e4c9") });
+        owner.AddChild(node: new Polygon2D
+        {
+            Name = "SelectedMarker",
+            Polygon = [new Vector2(x: -2, y: -4),
+                new Vector2(x: 2, y: -4), new Vector2(x: 0, y: -1)],
+            Color = new Color(code: "f2e4c9")
+        });
     }
 }

@@ -335,8 +335,15 @@ internal sealed partial class FoundationInventoryWorkspace
                 at: new Model.Rect(x: Left, y: PagerTop, width: 0, height: 0),
                 action: () => Browse(text: Count(value: page - 1), view: view));
         previous.Disabled = page <= 1 || _externalPending;
-        var input = new LineEdit { Name = "StashPage", Text = Count(value: page), PlaceholderText = "Page number",
-            TooltipText = "Page number", Editable = !_externalPending, SelectAllOnFocus = true };
+        var input = new LineEdit
+        {
+            Name = "StashPage",
+            Text = Count(value: page),
+            PlaceholderText = "Page number",
+            TooltipText = "Page number",
+            Editable = !_externalPending,
+            SelectAllOnFocus = true
+        };
         input.AddThemeConstantOverride(name: "minimum_character_width", constant: 2);
         parent.AddChild(node: input);
         input.TextSubmitted += text => Browse(text: text, view: view);

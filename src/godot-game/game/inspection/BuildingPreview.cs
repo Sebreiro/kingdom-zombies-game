@@ -71,7 +71,8 @@ internal sealed class BuildingPreview
     internal static int FunctionalCapacity(int completedTier, int requestedTier, double progress)
     {
         return FunctionalTier(completedTier: completedTier, requestedTier: requestedTier, progress: progress)
-                switch { 1 => 8, 2 => 12, _ => 16 };
+                switch
+        { 1 => 8, 2 => 12, _ => 16 };
     }
 
     internal static int FunctionalGuards(int completedTier, int requestedTier, double progress)
@@ -115,8 +116,13 @@ internal sealed class BuildingPreview
         _root.GetNode<OptionButton>(path: "Controls/Sample").ItemSelected += SampleSelected;
         _root.GetNode<OptionButton>(path: "Controls/Zoom").ItemSelected += ZoomSelected;
         _root.GetNode<OptionButton>(path: "Controls/Light").ItemSelected += LightSelected;
-        var status = new Label { Name = "Status", Position = new Vector2(x: 0, y: 52),
-                Size = new Vector2(x: 740, y: 64), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        var status = new Label
+        {
+            Name = "Status",
+            Position = new Vector2(x: 0, y: 52),
+            Size = new Vector2(x: 740, y: 64),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
         _root.AddChild(node: status);
         AddSurface();
         _attached = true;
@@ -381,8 +387,14 @@ internal sealed class BuildingPreview
     private void AddSurface()
     {
         _gateway.RequireThread();
-        var scroll = new ScrollContainer { Name = "ArtScroll", Position = new Vector2(x: 0, y: 124),
-                Size = new Vector2(x: 740, y: 300), ClipContents = true, FollowFocus = true };
+        var scroll = new ScrollContainer
+        {
+            Name = "ArtScroll",
+            Position = new Vector2(x: 0, y: 124),
+            Size = new Vector2(x: 740, y: 300),
+            ClipContents = true,
+            FollowFocus = true
+        };
         _root.AddChild(node: scroll);
         var content = new Control { Name = "Content", CustomMinimumSize = new Vector2(x: 280, y: 160) };
         scroll.AddChild(node: content);
@@ -493,17 +505,26 @@ internal sealed class BuildingPreview
                 position: new Vector2(x: 130, y: 68));
         parent.GetNode(path: "Stash").SetMeta(name: "stash_identity", value: Text(value: stash, name: "id"));
         parent.GetNode(path: "Stash").SetMeta(name: "concurrent_viewers", value: opened ? 2 : 0);
-        var marker = new Label { Name = "StashMarker", Text = Text(value: stash, name: "marker"),
-                Position = new Vector2(x: 124, y: 88), Modulate = sample.GetProperty(propertyName: "stashSelected")
-                        .GetBoolean() ? new Color(r: 1, g: 0.8f, b: 0.3f) : Colors.White };
+        var marker = new Label
+        {
+            Name = "StashMarker",
+            Text = Text(value: stash, name: "marker"),
+            Position = new Vector2(x: 124, y: 88),
+            Modulate = sample.GetProperty(propertyName: "stashSelected")
+                    .GetBoolean() ? new Color(r: 1, g: 0.8f, b: 0.3f) : Colors.White
+        };
         parent.AddChild(node: marker);
         var seats = new Node2D { Name = "Seats" };
         parent.AddChild(node: seats);
         foreach (JsonElement seat in _access.GetProperty(propertyName: "layouts")[tier - 1]
                 .GetProperty(propertyName: "seats").EnumerateArray())
         {
-            var socket = new Marker2D { Name = Text(value: seat, name: "id"), Position = Position(value: seat)
-                    + new Vector2(x: 80, y: 0) };
+            var socket = new Marker2D
+            {
+                Name = Text(value: seat, name: "id"),
+                Position = Position(value: seat)
+                        + new Vector2(x: 80, y: 0)
+            };
             seats.AddChild(node: socket);
             socket.SetMeta(name: "occupied", value: false);
             AddSeatMark(parent: socket);
@@ -535,9 +556,13 @@ internal sealed class BuildingPreview
     private void AddSeatMark(Node parent)
     {
         _gateway.RequireThread();
-        var mark = new Line2D { Name = "EmptyPlace", Width = 1,
-                Points = [new Vector2(x: -2, y: 0), new Vector2(x: 2, y: 0)],
-                DefaultColor = new Color(r: 0.65f, g: 0.5f, b: 0.3f) };
+        var mark = new Line2D
+        {
+            Name = "EmptyPlace",
+            Width = 1,
+            Points = [new Vector2(x: -2, y: 0), new Vector2(x: 2, y: 0)],
+            DefaultColor = new Color(r: 0.65f, g: 0.5f, b: 0.3f)
+        };
         parent.AddChild(node: mark);
     }
 
@@ -612,8 +637,13 @@ internal sealed class BuildingPreview
     private void AddSprite(Node parent, string name, string key, Vector2 position)
     {
         _gateway.RequireThread();
-        var sprite = new Sprite2D { Name = name, Centered = false, Position = position,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+        var sprite = new Sprite2D
+        {
+            Name = name,
+            Centered = false,
+            Position = position,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest
+        };
         SetTexture(sprite: sprite, key: key);
         parent.AddChild(node: sprite);
     }
@@ -638,8 +668,13 @@ internal sealed class BuildingPreview
                 throw new InvalidDataException(message: "BUILDING_ATLAS_BOUNDS");
             }
 
-            sprite.Texture = new AtlasTexture { Atlas = _atlas, Region = new Rect2(x: x, y: y,
-                    width: width, height: height), FilterClip = true };
+            sprite.Texture = new AtlasTexture
+            {
+                Atlas = _atlas,
+                Region = new Rect2(x: x, y: y,
+                        width: width, height: height),
+                FilterClip = true
+            };
             sprite.SetMeta(name: "part_key", value: key);
             return;
         }
@@ -985,8 +1020,13 @@ internal sealed class BuildingPreview
         _root.GetNode<OptionButton>(path: "Controls/Sample").ItemSelected += SampleSelected;
         _root.GetNode<OptionButton>(path: "Controls/Zoom").ItemSelected += ZoomSelected;
         _root.GetNode<OptionButton>(path: "Controls/Light").ItemSelected += LightSelected;
-        _root.AddChild(node: new Label { Name = "Status", Position = new Vector2(x: 0, y: 52),
-                Size = new Vector2(x: 740, y: 64), AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        _root.AddChild(node: new Label
+        {
+            Name = "Status",
+            Position = new Vector2(x: 0, y: 52),
+            Size = new Vector2(x: 740, y: 64),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        });
         AddSurface();
         _attached = true;
         SelectSample(index: 8);
@@ -1095,16 +1135,30 @@ internal sealed class BuildingPreview
         JsonElement rect = definition.GetProperty(propertyName: "collision").GetProperty(propertyName: "rect");
         float width = rect[2].GetSingle();
         float height = rect[3].GetSingle();
-        var body = new StaticBody2D { Name = "FactionBlocker", CollisionLayer = functional && !_defenseTower
-                ? 2u : 0u, CollisionMask = 0 };
+        var body = new StaticBody2D
+        {
+            Name = "FactionBlocker",
+            CollisionLayer = functional && !_defenseTower
+                    ? 2u : 0u,
+            CollisionMask = 0
+        };
         parent.AddChild(node: body);
-        var collision = new CollisionShape2D { Name = "Collision", Shape = new RectangleShape2D
-                { Size = new Vector2(x: width, y: height) }, Position = new Vector2(x: rect[0].GetSingle()
-                        + width / 2, y: rect[1].GetSingle() + height / 2) };
+        var collision = new CollisionShape2D
+        {
+            Name = "Collision",
+            Shape = new RectangleShape2D
+            { Size = new Vector2(x: width, y: height) },
+            Position = new Vector2(x: rect[0].GetSingle()
+                    + width / 2, y: rect[1].GetSingle() + height / 2)
+        };
         body.AddChild(node: collision);
         JsonElement work = definition.GetProperty(propertyName: "workAnchor");
-        parent.AddChild(node: new Marker2D { Name = "WorkAnchor", Position = new Vector2(x: work[0].GetSingle(),
-                y: work[1].GetSingle()) });
+        parent.AddChild(node: new Marker2D
+        {
+            Name = "WorkAnchor",
+            Position = new Vector2(x: work[0].GetSingle(),
+                    y: work[1].GetSingle())
+        });
     }
 
     private void AddDefenseGuards(Node2D parent, JsonElement definition)
@@ -1235,8 +1289,12 @@ internal sealed class BuildingPreview
     private void AddDefenseSprite(Node parent, string name, string key, bool guard)
     {
         _gateway.RequireThread();
-        var sprite = new Sprite2D { Name = name, Centered = false,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+        var sprite = new Sprite2D
+        {
+            Name = name,
+            Centered = false,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest
+        };
         SetDefenseTexture(sprite: sprite, key: key, guard: guard);
         parent.AddChild(node: sprite);
     }
@@ -1245,9 +1303,13 @@ internal sealed class BuildingPreview
     {
         _gateway.RequireThread();
         JsonElement rect = DefensePart(pack: guard ? _access : _art, key: key).GetProperty(propertyName: "atlasRect");
-        sprite.Texture = new AtlasTexture { Atlas = guard ? _guardAtlas : _atlas, Region = new Rect2(
-                x: rect[0].GetInt32(), y: rect[1].GetInt32(), width: rect[2].GetInt32(), height: rect[3].GetInt32()),
-                FilterClip = true };
+        sprite.Texture = new AtlasTexture
+        {
+            Atlas = guard ? _guardAtlas : _atlas,
+            Region = new Rect2(x: rect[0].GetInt32(), y: rect[1].GetInt32(), width: rect[2].GetInt32(),
+                    height: rect[3].GetInt32()),
+            FilterClip = true
+        };
         sprite.SetMeta(name: "part_key", value: key);
     }
 

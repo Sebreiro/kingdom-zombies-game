@@ -437,8 +437,13 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             string text = _copy.Text(id: Model.TabCopy(tab: tab));
             var button = new Button
             {
-                Name = "CampTab_" + tab.ToString(), Text = text, TooltipText = text, ToggleMode = true,
-                ButtonGroup = group, ThemeTypeVariation = "SelectedButton", ButtonPressed = tab == _model.Active,
+                Name = "CampTab_" + tab.ToString(),
+                Text = text,
+                TooltipText = text,
+                ToggleMode = true,
+                ButtonGroup = group,
+                ThemeTypeVariation = "SelectedButton",
+                ButtonPressed = tab == _model.Active,
             };
             parent.AddChild(node: button);
             button.Pressed += () => SelectTab(tab: tab);

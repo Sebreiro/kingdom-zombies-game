@@ -60,7 +60,7 @@ internal sealed class LocalProfileService : IIdentityService
                 var created = new PlayerProfile(playerId: Guid.NewGuid().ToString(format: "N"),
                         displayName: "Player " + ordinal.ToString(provider: CultureInfo.InvariantCulture),
                         ordinal: ordinal);
-                profiles = [..profiles, created];
+                profiles = [.. profiles, created];
                 selected = created.PlayerId;
             }
 

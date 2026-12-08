@@ -233,8 +233,11 @@ internal sealed class FoundationActorArt : IDisposable
             (int x, int y) pivot = CampArt().Pivot(component: key);
             _tool = new Sprite2D
             {
-                Name = "WorkTool", Texture = _assets.Part(pack: FoundationCampCueState.Art.Work, key: key),
-                Centered = false, Offset = new Vector2(x: -pivot.x, y: -pivot.y), ZIndex = 35,
+                Name = "WorkTool",
+                Texture = _assets.Part(pack: FoundationCampCueState.Art.Work, key: key),
+                Centered = false,
+                Offset = new Vector2(x: -pivot.x, y: -pivot.y),
+                ZIndex = 35,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             };
             _root.AddChild(node: _tool);

@@ -259,7 +259,10 @@ internal sealed partial class FoundationCampAudio : IDisposable
         VerifyPcm(pcm: pcm, sample: sample);
         return new AudioStreamWav
         {
-            Data = pcm, Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = 44100, Stereo = true,
+            Data = pcm,
+            Format = AudioStreamWav.FormatEnum.Format16Bits,
+            MixRate = 44100,
+            Stereo = true,
             LoopMode = AudioStreamWav.LoopModeEnum.Disabled,
         };
     }
@@ -288,8 +291,10 @@ internal sealed partial class FoundationCampAudio : IDisposable
         _serial++;
         var player = new AudioStreamPlayer
         {
-            Name = "Cue" + _serial.ToString(provider: CultureInfo.InvariantCulture), Stream = _streams[play.SampleId],
-            VolumeDb = (float)VolumeDb(route: route, mix: _catalog.Mix), MaxPolyphony = 1,
+            Name = "Cue" + _serial.ToString(provider: CultureInfo.InvariantCulture),
+            Stream = _streams[play.SampleId],
+            VolumeDb = (float)VolumeDb(route: route, mix: _catalog.Mix),
+            MaxPolyphony = 1,
         };
         _container.AddChild(node: player);
         _active.Add(item: new Active(serial: _serial, routeId: route.Id, priority: route.Priority, player: player));

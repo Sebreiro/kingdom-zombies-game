@@ -303,8 +303,13 @@ internal sealed class IdentityKit
     private void AddLabel(Node parent, string name, string text)
     {
         _gateway.RequireThread();
-        parent.AddChild(node: new Label { Name = name, Text = text,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        parent.AddChild(node: new Label
+        {
+            Name = name,
+            Text = text,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        });
     }
 
     private void ProjectBinding(JsonElement binding, JsonElement all)
@@ -321,8 +326,13 @@ internal sealed class IdentityKit
                 .Select(selector: other => Text(value: other, name: "id"))
                 .Order(comparer: StringComparer.Ordinal)];
         HBoxContainer row = Row(group: "Bindings", id: id, label: Text(value: binding, name: "label"));
-        row.AddChild(node: new Button { Name = "Keycap", Text = events.Length == 0 ? "Unbound"
-                : string.Join(separator: " / ", value: events), MouseFilter = Control.MouseFilterEnum.Ignore });
+        row.AddChild(node: new Button
+        {
+            Name = "Keycap",
+            Text = events.Length == 0 ? "Unbound"
+                    : string.Join(separator: " / ", value: events),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        });
         AddLabel(parent: row, name: "State", text: conflicts.Length > 0 ? "Conflict · "
                 + string.Join(separator: ", ", value: conflicts) : events.Length == 0 ? "Unbound"
                         : binding.GetProperty(propertyName: "remapped").GetBoolean() ? "Remapped" : "Current");
@@ -355,8 +365,13 @@ internal sealed class IdentityKit
                 new(x: 28, y: 20), new(x: 20, y: 20), new(x: 20, y: 28), new(x: 12, y: 28),
                 new(x: 12, y: 20), new(x: 4, y: 20), new(x: 4, y: 12), new(x: 12, y: 12)]
         };
-        marker.AddChild(node: new Polygon2D { Name = "Shape", Polygon = points,
-                Color = Color.FromHtml(rgba: Text(value: player, name: "color")), Antialiased = false });
+        marker.AddChild(node: new Polygon2D
+        {
+            Name = "Shape",
+            Polygon = points,
+            Color = Color.FromHtml(rgba: Text(value: player, name: "color")),
+            Antialiased = false
+        });
         AddLabel(parent: row, name: "State", text: Text(value: player, name: "state"));
     }
 
@@ -368,14 +383,24 @@ internal sealed class IdentityKit
         HBoxContainer row = Row(group: "Items", id: id, label: Text(value: definition, name: "name"));
         int[] rect = [.. definition.GetProperty(propertyName: "atlasRect").EnumerateArray()
                 .Select(selector: value => value.GetInt32())];
-        var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
-                path: "res://" + Text(value: definition, name: "texture"))), Region = new Rect2(x: rect[0], y: rect[1],
-                        width: rect[2], height: rect[3]), FilterClip = true };
+        var texture = new AtlasTexture
+        {
+            Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                    path: "res://" + Text(value: definition, name: "texture"))),
+            Region = new Rect2(x: rect[0], y: rect[1],
+                    width: rect[2], height: rect[3]),
+            FilterClip = true
+        };
         _textures.Add(item: texture);
-        row.AddChild(node: new TextureRect { Name = "Icon", Texture = texture,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest, CustomMinimumSize = new Vector2(x: 32, y: 32),
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered });
+        row.AddChild(node: new TextureRect
+        {
+            Name = "Icon",
+            Texture = texture,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            CustomMinimumSize = new Vector2(x: 32, y: 32),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+        });
         JsonElement maximum = definition.GetProperty(propertyName: "maximum");
         JsonElement current = condition.GetProperty(propertyName: "current");
         string text = maximum.ValueKind == JsonValueKind.Null ? "" : current.GetInt32()
@@ -596,39 +621,45 @@ internal sealed class IdentityKit
             RequireActive();
             _art = new Node2D { Name = "Art", Position = new Vector2(x: ArtLeft, y: 150) };
             _root.AddChild(node: _art);
-            var controls = new VBoxContainer { Name = "Controls", Position = new Vector2(x: Gutter, y: Gutter),
-                CustomMinimumSize = new Vector2(x: ColumnWidth, y: 0) };
+            var controls = new VBoxContainer
+            {
+                Name = "Controls",
+                Position = new Vector2(x: Gutter, y: Gutter),
+                CustomMinimumSize = new Vector2(x: ColumnWidth, y: 0)
+            };
             _root.AddChild(node: controls);
-            var identity = new Label { Name = "Identity", Text = _id + " · Source-bound existing presentation",
-                AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            var identity = new Label
+            {
+                Name = "Identity",
+                Text = _id + " · Source-bound existing presentation",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
+            };
             controls.AddChild(node: identity);
-            _choices = new OptionButton { Name = "State", ClipText = true,
+            _choices = new OptionButton
+            {
+                Name = "State",
+                ClipText = true,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-                CustomMinimumSize = new Vector2(x: ColumnWidth, y: 48) };
+                CustomMinimumSize = new Vector2(x: ColumnWidth, y: 48)
+            };
             controls.AddChild(node: _choices);
-            _time = new HSlider { Name = "Time", MinValue = 0, MaxValue = 60, Step = 0.125,
-                CustomMinimumSize = new Vector2(x: ColumnWidth, y: 32) };
+            _time = new HSlider
+            {
+                Name = "Time",
+                MinValue = 0,
+                MaxValue = 60,
+                Step = 0.125,
+                CustomMinimumSize = new Vector2(x: ColumnWidth, y: 32)
+            };
             controls.AddChild(node: _time);
             _play = new CheckButton { Name = "Play", Text = "Play explicit preview" };
             controls.AddChild(node: _play);
             _step = new Button { Name = "Step", Text = "Step 0.125s" };
             controls.AddChild(node: _step);
-            if (UiHandles(id: _id))
-            {
-                BuildUi();
-            }
-            else if (_id.StartsWith(value: "EN-", comparisonType: StringComparison.Ordinal))
-            {
-                BuildWorld();
-            }
-            else if (_id is "CH-10" or "CH-11" or "CH-12" or "AN-17")
-            {
-                BuildCrowd();
-            }
-            else
-            {
-                BuildCorpse();
-            }
+            if (UiHandles(id: _id)) { BuildUi(); }
+            else if (_id.StartsWith(value: "EN-", comparisonType: StringComparison.Ordinal)) { BuildWorld(); }
+            else if (_id is "CH-10" or "CH-11" or "CH-12" or "AN-17") { BuildCrowd(); }
+            else { BuildCorpse(); }
 
             if (_states.Count == 0)
             {
@@ -670,9 +701,13 @@ internal sealed class IdentityKit
             Art.Position = new Vector2(x: ArtLeft, y: Gutter);
             var scroll = new ScrollContainer { Name = "LibraryScroll", Size = new Vector2(x: 400, y: 280) };
             Art.AddChild(node: scroll);
-            _surface = new Control { Name = "Surface", CustomMinimumSize = new Vector2(x: 1280, y: 720),
+            _surface = new Control
+            {
+                Name = "Surface",
+                CustomMinimumSize = new Vector2(x: 1280, y: 720),
                 Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres")) };
+                        path: "res://assets/ui/InspectionTheme.tres"))
+            };
             scroll.AddChild(node: _surface);
             if (_id is "UI-01" or "UI-02")
             {
@@ -815,20 +850,28 @@ internal sealed class IdentityKit
             {
                 bindings = _uiDefinition.GetProperty(propertyName: "bindings"),
                 statuses = _uiDefinition.GetProperty(propertyName: "statuses").EnumerateArray().Select(
-                        selector: row => new { id = Text(value: row, name: "id"),
-                            value = Text(value: row, name: "label") }),
+                        selector: row => new
+                        {
+                            id = Text(value: row, name: "id"),
+                            value = Text(value: row, name: "label")
+                        }),
                 players = _uiDefinition.GetProperty(propertyName: "players").EnumerateArray().Select(
                         selector: row => new
                         {
-                            id = Text(value: row, name: "id"), number = Text(value: row, name: "number"),
-                            name = Text(value: row, name: "name"), shape = Text(value: row, name: "shape"),
+                            id = Text(value: row, name: "id"),
+                            number = Text(value: row, name: "number"),
+                            name = Text(value: row, name: "name"),
+                            shape = Text(value: row, name: "shape"),
                             color = Text(value: row, name: "color"),
                             state = _id is "UI-07" && _state is not "Authored snapshot"
                                     ? _state : Text(value: row, name: "state"),
                         }),
                 conditions = _uiDefinition.GetProperty(propertyName: "items").EnumerateArray().Select(
-                        selector: row => new { id = Text(value: row, name: "id"),
-                            current = row.GetProperty(propertyName: "maximum") }),
+                        selector: row => new
+                        {
+                            id = Text(value: row, name: "id"),
+                            current = row.GetProperty(propertyName: "maximum")
+                        }),
             });
         }
 
@@ -872,7 +915,10 @@ internal sealed class IdentityKit
             }
             Surface.SetMeta(name: "ui_library", value: JsonSerializer.Serialize(value: new
             {
-                id = _id, state = _state, source = _uiSource, epoch = _epoch,
+                id = _id,
+                state = _state,
+                source = _uiSource,
+                epoch = _epoch,
                 controller = _inventory is not null ? "InventoryLayouts" : _camp is not null ? "CampLayouts"
                         : _session is not null ? "SessionLayouts"
                                 : _gallery is not null ? "IdentityKit" : "Native gallery",
@@ -898,9 +944,12 @@ internal sealed class IdentityKit
                 _ = UiBytes(path: path);
                 rows.AddChild(node: new Label { Text = Text(value: desktop, name: "title") });
                 ProjectUiSymbol(parent: rows, key: "title-emblem");
-                rows.AddChild(node: new TextureRect { Name = "CurrentIcon",
+                rows.AddChild(node: new TextureRect
+                {
+                    Name = "CurrentIcon",
                     Texture = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: "res://" + path)),
-                    CustomMinimumSize = new Vector2(x: 256, y: 256) });
+                    CustomMinimumSize = new Vector2(x: 256, y: 256)
+                });
             }
             else if (_id is "UI-02")
             {
@@ -929,8 +978,13 @@ internal sealed class IdentityKit
             _gateway.RequireThread();
             return name switch
             {
-                "Button" => new Button { Text = name + " · " + _state, ToggleMode = true,
-                    ButtonPressed = _state is "pressed", Disabled = _state is "disabled" },
+                "Button" => new Button
+                {
+                    Text = name + " · " + _state,
+                    ToggleMode = true,
+                    ButtonPressed = _state is "pressed",
+                    Disabled = _state is "disabled"
+                },
                 "PanelContainer" or "TooltipPanel" or "ToastPanel" => new PanelContainer
                 {
                     ThemeTypeVariation = name,
@@ -939,16 +993,37 @@ internal sealed class IdentityKit
                 "ItemList" => UiItems(),
                 "HScrollBar" => new HScrollBar { MinValue = 0, MaxValue = 100, Page = 20, Value = 25 },
                 "VScrollBar" => new VScrollBar { MinValue = 0, MaxValue = 100, Page = 20, Value = 25 },
-                "LineEdit" => new LineEdit { Text = _state is "empty" ? "" : "KingdomZombies · " + _state,
-                    PlaceholderText = "Empty input", Editable = _state is not "disabled" },
-                "TextEdit" => new TextEdit { Text = "KingdomZombies · " + _state,
-                    Editable = _state is not "disabled" },
-                "HSlider" => new HSlider { MinValue = 0, MaxValue = 100, Value = 50,
-                    Editable = _state is not "disabled" },
-                "VSlider" => new VSlider { MinValue = 0, MaxValue = 100, Value = 50,
-                    Editable = _state is not "disabled" },
-                "CheckBox" => new CheckBox { Text = name + " · " + _state,
-                    ButtonPressed = _state is "selected", Disabled = _state is "disabled" },
+                "LineEdit" => new LineEdit
+                {
+                    Text = _state is "empty" ? "" : "KingdomZombies · " + _state,
+                    PlaceholderText = "Empty input",
+                    Editable = _state is not "disabled"
+                },
+                "TextEdit" => new TextEdit
+                {
+                    Text = "KingdomZombies · " + _state,
+                    Editable = _state is not "disabled"
+                },
+                "HSlider" => new HSlider
+                {
+                    MinValue = 0,
+                    MaxValue = 100,
+                    Value = 50,
+                    Editable = _state is not "disabled"
+                },
+                "VSlider" => new VSlider
+                {
+                    MinValue = 0,
+                    MaxValue = 100,
+                    Value = 50,
+                    Editable = _state is not "disabled"
+                },
+                "CheckBox" => new CheckBox
+                {
+                    Text = name + " · " + _state,
+                    ButtonPressed = _state is "selected",
+                    Disabled = _state is "disabled"
+                },
                 "PopupPanel" => new PopupPanel(),
                 _ => throw new InvalidDataException(message: "RESOURCE_UI_CONTROL " + name),
             };
@@ -978,13 +1053,20 @@ internal sealed class IdentityKit
             _ = UiBytes(path: path);
             int[] region = [.. _uiDefinition.GetProperty(propertyName: "regions").GetProperty(propertyName: key)
                     .EnumerateArray().Select(selector: value => value.GetInt32())];
-            var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
-                    path: "res://" + path)),
+            var texture = new AtlasTexture
+            {
+                Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                        path: "res://" + path)),
                 Region = new Rect2(x: region[0], y: region[1], width: region[2], height: region[3]),
-                FilterClip = true };
+                FilterClip = true
+            };
             _uiTextures.Add(item: texture);
-            var symbol = new TextureRect { Name = "SourceSymbol", Texture = texture,
-                CustomMinimumSize = new Vector2(x: region[2], y: region[3]) };
+            var symbol = new TextureRect
+            {
+                Name = "SourceSymbol",
+                Texture = texture,
+                CustomMinimumSize = new Vector2(x: region[2], y: region[3])
+            };
             symbol.SetMeta(name: "ui_symbol", value: key);
             parent.AddChild(node: symbol);
         }
@@ -1014,8 +1096,11 @@ internal sealed class IdentityKit
                 }
                 foreach (JsonElement type in _uiDefinition.GetProperty(propertyName: "typography").EnumerateArray())
                 {
-                    var label = new Label { Text = Text(value: font, name: "role") + " · "
-                            + Text(value: type, name: "role") + " · KingdomZombies Élodie 123" };
+                    var label = new Label
+                    {
+                        Text = Text(value: font, name: "role") + " · "
+                                + Text(value: type, name: "role") + " · KingdomZombies Élodie 123"
+                    };
                     label.AddThemeFontOverride(name: "font", font: HubResources.Keep(
                             resource: ResourceLoader.Load<Font>(path: "res://" + path)));
                     label.AddThemeFontSizeOverride(name: "font_size", fontSize: type.GetProperty(
@@ -1026,8 +1111,11 @@ internal sealed class IdentityKit
             }
             foreach (JsonProperty color in _uiDefinition.GetProperty(propertyName: "palette").EnumerateObject())
             {
-                parent.AddChild(node: new Label { Text = color.Name + " " + color.Value.GetString(),
-                    Modulate = Color.FromHtml(rgba: color.Value.GetString() ?? "") });
+                parent.AddChild(node: new Label
+                {
+                    Text = color.Name + " " + color.Value.GetString(),
+                    Modulate = Color.FromHtml(rgba: color.Value.GetString() ?? "")
+                });
             }
         }
 

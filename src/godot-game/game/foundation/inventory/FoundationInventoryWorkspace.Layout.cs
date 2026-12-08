@@ -95,8 +95,12 @@ internal sealed partial class FoundationInventoryWorkspace
     private Button Option(VBoxContainer parent, string text, Action action)
     {
         _gateway.RequireThread();
-        var button = new Button { Text = text, TooltipText = text,
-            CustomMinimumSize = new Vector2(x: 0, y: 36) };
+        var button = new Button
+        {
+            Text = text,
+            TooltipText = text,
+            CustomMinimumSize = new Vector2(x: 0, y: 36)
+        };
         parent.AddChild(node: button);
         button.Pressed += action;
         return button;
@@ -114,8 +118,12 @@ internal sealed partial class FoundationInventoryWorkspace
         _popup = Surface(parent: parent, name: "ItemMenu", frame: new Model.Rect(x: left, y: top,
                 width: 272, height: 280), opacity: 1);
         _popup.ZIndex = 20;
-        var rows = new VBoxContainer { Name = "Options", Position = new Vector2(x: 12, y: 10),
-            Size = new Vector2(x: 248, y: 260) };
+        var rows = new VBoxContainer
+        {
+            Name = "Options",
+            Position = new Vector2(x: 12, y: 10),
+            Size = new Vector2(x: 248, y: 260)
+        };
         _popup.AddChild(node: rows);
         TextLine(parent: rows, text: title);
         return rows;

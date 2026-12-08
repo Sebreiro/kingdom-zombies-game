@@ -357,7 +357,7 @@ internal sealed class FoundationCampWorld : IDisposable
         string name = NodeName(prefix: "Guard", id: post.Slot);
         int scale = FoundationSpectator.AuthoredArtScale;
         if (Group(name: name, key: frame.Body + "|" + facing.ToString(provider: CultureInfo.InvariantCulture)) is
-                { } group)
+            { } group)
         {
             foreach (string part in new[] { frame.Body, frame.Arms })
             {

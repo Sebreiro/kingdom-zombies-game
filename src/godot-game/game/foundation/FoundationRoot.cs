@@ -57,7 +57,8 @@ public sealed partial class FoundationRoot : Control
         Label title = GetNode<Label>(path: "Menu/Title");
         var headingFont = new FontVariation
         {
-            BaseFont = title.GetThemeFont(name: "font"), VariationEmbolden = 0.8f,
+            BaseFont = title.GetThemeFont(name: "font"),
+            VariationEmbolden = 0.8f,
         };
         title.AddThemeFontOverride(name: "font", font: headingFont);
         GetNode<Button>(path: "Menu/Start").Pressed += Start;
@@ -601,9 +602,11 @@ public sealed partial class FoundationRoot : Control
                 JsonSerializer.Serialize(value: new
                 {
                     nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE2_NONCE"),
-                    checkpoint, actors = GetTree().GetNodesInGroup(group: "foundation-actor").Count,
+                    checkpoint,
+                    actors = GetTree().GetNodesInGroup(group: "foundation-actor").Count,
                     actor = _coordinator?.LocalActor,
-                    inputEvents = _inputEvents, direction = _input.Direction,
+                    inputEvents = _inputEvents,
+                    direction = _input.Direction,
                     startFocused = GetNode<Button>(path: "Menu/Start").HasFocus(),
                     quitFocused = GetNode<Button>(path: "Menu/Quit").HasFocus(),
                     focusedControl = GetViewport().GuiGetFocusOwner()?.Name.ToString(),
@@ -614,7 +617,9 @@ public sealed partial class FoundationRoot : Control
                     errorVisible = GetNode<Control>(path: "Menu/Error").Visible,
                     menuVisible = GetNode<Control>(path: "Menu").Visible,
                     cameraX = _coordinator?.LocalActor is null ? 0 : 640 - GetNode<Node2D>(path: "World").Position.X,
-                    focused = GetWindow().HasFocus(), width = image.GetWidth(), height = image.GetHeight(),
+                    focused = GetWindow().HasFocus(),
+                    width = image.GetWidth(),
+                    height = image.GetHeight(),
                 }));
         File.Move(sourceFileName: observation + ".tmp", destFileName: observation);
         _capture = null;

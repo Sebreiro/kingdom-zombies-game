@@ -419,13 +419,19 @@ internal sealed class CorpsePreview
         _owned.Add(item: texture);
         visual.AddChild(node: new Sprite2D
         {
-            Name = "SelectedOutline", Centered = false, Texture = texture, Position = new Vector2(x: -24, y: -8),
+            Name = "SelectedOutline",
+            Centered = false,
+            Texture = texture,
+            Position = new Vector2(x: -24, y: -8),
             ZIndex = 60
         });
         visual.AddChild(node: new Polygon2D
         {
-            Name = "SelectedMarker", Polygon = [new Vector2(x: 22, y: -5), new Vector2(x: 26, y: -5),
-                new Vector2(x: 24, y: -2)], Color = new Color(code: "f2e4c9"), ZIndex = 61
+            Name = "SelectedMarker",
+            Polygon = [new Vector2(x: 22, y: -5), new Vector2(x: 26, y: -5),
+                new Vector2(x: 24, y: -2)],
+            Color = new Color(code: "f2e4c9"),
+            ZIndex = 61
         });
     }
 }

@@ -111,9 +111,15 @@ internal sealed class FoundationDrawObserver
                 && selection.GetNodeOrNull<Line2D>(path: "NearbyOutline") is { } outline)
         {
             Vector2 screen = outline.GetGlobalTransformWithCanvas().Origin;
-            _appearance.Add(item: new { id = selection.GetMeta(name: "subject").AsString(), kind = "NearbySelection",
-                screenX = screen.X, screenY = screen.Y, visible = selection.IsVisibleInTree(),
-                outlined = outline.IsVisibleInTree() && outline.Closed && outline.Points.Length >= 3 });
+            _appearance.Add(item: new
+            {
+                id = selection.GetMeta(name: "subject").AsString(),
+                kind = "NearbySelection",
+                screenX = screen.X,
+                screenY = screen.Y,
+                visible = selection.IsVisibleInTree(),
+                outlined = outline.IsVisibleInTree() && outline.Closed && outline.Points.Length >= 3
+            });
         }
 
         foreach (string kind in new[] { "Actors", "Corpses", "Arrows" })
@@ -125,10 +131,18 @@ internal sealed class FoundationDrawObserver
                 if (native.GetNodeOrNull<Node2D>(path: name) is { } found)
                 {
                     Vector2 screen = found.GetGlobalTransformWithCanvas().Origin;
-                    _appearance.Add(item: new { id, kind, screenX = screen.X, screenY = screen.Y,
-                        visible = found.IsVisibleInTree(), crown = found.GetNodeOrNull<Sprite2D>(path: "Crown")
-                                ?.IsVisibleInTree() == true, bowStage = found.GetMeta(
-                                        name: "bow_stage", @default: "inactive").AsString() });
+                    _appearance.Add(item: new
+                    {
+                        id,
+                        kind,
+                        screenX = screen.X,
+                        screenY = screen.Y,
+                        visible = found.IsVisibleInTree(),
+                        crown = found.GetNodeOrNull<Sprite2D>(path: "Crown")
+                                ?.IsVisibleInTree() == true,
+                        bowStage = found.GetMeta(
+                                name: "bow_stage", @default: "inactive").AsString()
+                    });
                 }
             }
         }
@@ -144,11 +158,20 @@ internal sealed class FoundationDrawObserver
         Node2D world = _world ?? throw new InvalidDataException(message: "DRAW_WORLD");
         Node2D node = world.GetNode<Node2D>(path: local ? "Player" : FoundationActorNode.Name(actorId: actorId));
         Vector2 screen = node.GetGlobalTransformWithCanvas().Origin;
-        _actors.Add(item: new { actorId, playerId = actor.GetProperty(propertyName: "PlayerId").GetString(),
-            bindingId = participant.GetProperty(propertyName: "BindingId").GetString(), local,
-            x = node.Position.X, y = node.Position.Y, screenX = screen.X, screenY = screen.Y,
-            facing = node.GetNode<Node2D>(path: "Facing").Scale.X, visible = node.IsVisibleInTree(),
-            insideCamera = screen.X >= 16 && screen.X <= 1264 && screen.Y >= 112 && screen.Y <= 704 });
+        _actors.Add(item: new
+        {
+            actorId,
+            playerId = actor.GetProperty(propertyName: "PlayerId").GetString(),
+            bindingId = participant.GetProperty(propertyName: "BindingId").GetString(),
+            local,
+            x = node.Position.X,
+            y = node.Position.Y,
+            screenX = screen.X,
+            screenY = screen.Y,
+            facing = node.GetNode<Node2D>(path: "Facing").Scale.X,
+            visible = node.IsVisibleInTree(),
+            insideCamera = screen.X >= 16 && screen.X <= 1264 && screen.Y >= 112 && screen.Y <= 704
+        });
     }
 
     private bool IsLocal(JsonElement participant)
@@ -244,28 +267,35 @@ internal sealed class FoundationDrawObserver
                     lineSpacing: words.GetThemeConstant(name: "line_spacing"),
                     marginTop: style.GetMargin(margin: Side.Top), marginBottom: style.GetMargin(margin: Side.Bottom));
         }
-
         var clips = new List<(float Left, float Top, float Right, float Bottom)>();
         for (Node? node = control.GetParent(); node is Control parent; node = parent.GetParent())
         {
             Rect2 clip = parent.GetGlobalRect();
             if (parent.ClipContents) { clips.Add(item: (clip.Position.X, clip.Position.Y, clip.End.X, clip.End.Y)); }
         }
-
         (float Left, float Top, float Right, float Bottom)? drawn = FoundationPresentation.Clipped(
                 extent: (rect.Position.X, band.Top, rect.End.X, band.Top + band.Height), clips: clips);
-
-        _controls.Add(item: new { path, x = rect.GetCenter().X, y = rect.GetCenter().Y,
+        _controls.Add(item: new
+        {
+            path,
+            x = rect.GetCenter().X,
+            y = rect.GetCenter().Y,
             session = control.GetMeta(name: "session", @default: "").AsString(),
-            width = rect.Size.X, height = rect.Size.Y, visible = control.IsVisibleInTree(),
+            width = rect.Size.X,
+            height = rect.Size.Y,
+            visible = control.IsVisibleInTree(),
             selectedIndex = control is OptionButton selector ? selector.Selected : -1,
             popupVisible = control is OptionButton popup ? popup.GetPopup().Visible : false,
             popupFocusedIndex = control is OptionButton highlight ? highlight.GetPopup().GetFocusedItem() : -1,
-            focused = control.HasFocus(), disabled = control is BaseButton { Disabled: true },
+            focused = control.HasFocus(),
+            disabled = control is BaseButton { Disabled: true },
             tooltip = control.TooltipText,
-            interactive = Interactive(node: control), text, clipped,
+            interactive = Interactive(node: control),
+            text,
+            clipped,
             bounds = Edges(edges: enclosure is { } box ? (box.Position.X, box.Position.Y, box.End.X, box.End.Y) : null),
-            drawn = Edges(edges: drawn) });
+            drawn = Edges(edges: drawn)
+        });
     }
 
     /// <summary>
@@ -368,13 +398,18 @@ internal sealed class FoundationDrawObserver
         string record = Serialize(width: width, height: height, focused: _root.GetWindow().HasFocus(),
                 cameraX: _world is null ? 0 : 640 - _world.Position.X);
         File.AppendAllText(path: Path.Combine(path1: Directory, path2: "draws.ndjson"), contents: record + "\n");
-        if (_checkpoint is not null) { FoundationCapturePublication.Publish(file: Path.Combine(path1: Directory,
-                path2: _checkpoint + ".json"), record: record); }
+        if (_checkpoint is not null)
+        {
+            FoundationCapturePublication.Publish(file: Path.Combine(path1: Directory,
+                    path2: _checkpoint + ".json"), record: record);
+        }
     }
 
     private string Serialize(int width, int height, bool focused, float cameraX)
     {
-        return JsonSerializer.Serialize(value: new { nonce = _sample.GetProperty(propertyName: "nonce"),
+        return JsonSerializer.Serialize(value: new
+        {
+            nonce = _sample.GetProperty(propertyName: "nonce"),
             pid = System.Environment.ProcessId,
             role = System.Environment.GetEnvironmentVariable(variable: "PHASE3_ROLE"),
             profile = _sample.GetProperty(propertyName: "profile").ValueKind is JsonValueKind.Null ? (string?)null
@@ -382,8 +417,19 @@ internal sealed class FoundationDrawObserver
             playerId = _sample.GetProperty(propertyName: "playerId"),
             bindingId = _sample.GetProperty(propertyName: "bindingId"),
             snapshot = _sample.GetProperty(propertyName: "snapshot"),
-            input = _sample, drawn = _frame > 0, drawFrame = _frame, drawMicroseconds = _drawMicroseconds,
-            checkpoint = _checkpoint, width, height, actors = _actors, controls = _controls,
-            focused, cameraX, appearance = _appearance, crosshair = _crosshair });
+            input = _sample,
+            drawn = _frame > 0,
+            drawFrame = _frame,
+            drawMicroseconds = _drawMicroseconds,
+            checkpoint = _checkpoint,
+            width,
+            height,
+            actors = _actors,
+            controls = _controls,
+            focused,
+            cameraX,
+            appearance = _appearance,
+            crosshair = _crosshair
+        });
     }
 }

@@ -1176,7 +1176,8 @@ internal sealed class FoundationCampCueState
             {
                 using var document = JsonDocument.Parse(utf8Json: bytes.ToArray(), options: new JsonDocumentOptions
                 {
-                    AllowDuplicateProperties = false, MaxDepth = 64,
+                    AllowDuplicateProperties = false,
+                    MaxDepth = 64,
                 });
                 read(root: document.RootElement);
             }

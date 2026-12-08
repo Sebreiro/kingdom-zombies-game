@@ -45,9 +45,14 @@ internal sealed class FoundationDiagnostics
         string? directory = FoundationObservationScope.Directory();
         if (directory is null) { return; }
         string file = Path.Combine(path1: directory, path2: "quit.ack.json");
-        string record = JsonSerializer.Serialize(value: new { action = "ordinary-Quit", pid = Environment.ProcessId,
+        string record = JsonSerializer.Serialize(value: new
+        {
+            action = "ordinary-Quit",
+            pid = Environment.ProcessId,
             nonce = Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE"),
-            role = Environment.GetEnvironmentVariable(variable: "PHASE3_ROLE"), frame = _frame });
+            role = Environment.GetEnvironmentVariable(variable: "PHASE3_ROLE"),
+            frame = _frame
+        });
         File.WriteAllText(path: file + ".tmp", contents: record);
         File.Move(sourceFileName: file + ".tmp", destFileName: file);
     }
@@ -75,23 +80,40 @@ internal sealed class FoundationDiagnostics
         (long sequence, string kind, string status, bool replayed)? authority = coordinator?.RunActionFeedback;
         string record = JsonSerializer.Serialize(value: new
         {
-            nonce, pid = Environment.ProcessId, provenance = "read-only-state-observation", nowMilliseconds,
+            nonce,
+            pid = Environment.ProcessId,
+            provenance = "read-only-state-observation",
+            nowMilliseconds,
             runtimeVersion = Environment.Version.ToString(),
             inputDriver = Environment.GetEnvironmentVariable(variable: "PHASE3_INPUT_DRIVER"),
-            frame = ++_frame, inputEvents, direction, nativeActors, polledRight, lastInput = _lastInput,
-            focusLosses = _focusLosses, observationKind = "process-state-not-rendered",
+            frame = ++_frame,
+            inputEvents,
+            direction,
+            nativeActors,
+            polledRight,
+            lastInput = _lastInput,
+            focusLosses = _focusLosses,
+            observationKind = "process-state-not-rendered",
             ready = coordinator?.Ready ?? false,
-            playerId = coordinator?.PlayerId, bindingId = coordinator?.BindingId,
-            installedRevision = coordinator?.InstalledRevision, acceptedIntents = coordinator?.AcceptedIntents,
+            playerId = coordinator?.PlayerId,
+            bindingId = coordinator?.BindingId,
+            installedRevision = coordinator?.InstalledRevision,
+            acceptedIntents = coordinator?.AcceptedIntents,
             lastAcceptedIntent = coordinator?.LastAcceptedIntent,
             lastAcceptedRevision = coordinator?.LastAcceptedRevision,
-            events = coordinator?.Events, error = coordinator?.Error ?? feedback, snapshot = coordinator?.Snapshot,
-            profile = services?.Identity.Selected, profileError = services?.Identity.FailureReason,
-            discoveryRows = services?.Browser.Rows, discoveryError = services?.Discovery.FailureReason,
+            events = coordinator?.Events,
+            error = coordinator?.Error ?? feedback,
+            snapshot = coordinator?.Snapshot,
+            profile = services?.Identity.Selected,
+            profileError = services?.Identity.FailureReason,
+            discoveryRows = services?.Browser.Rows,
+            discoveryError = services?.Discovery.FailureReason,
             runPose = RunPose(subject: subject, appearance: appearance),
             runAction = RunAction(authority: authority),
             aim = attackAim.HasValue ? new { attackAim.Value.x, attackAim.Value.y } : null,
-            inventoryOpen, inventorySlots, inventoryDetails,
+            inventoryOpen,
+            inventorySlots,
+            inventoryDetails,
             phase06 = ReadPhase06(coordinator: coordinator, itemPress: itemPress),
             nearby = nearby.HasValue ? new { nearby.Value.kind, nearby.Value.page } : null,
             hud = hud is null ? null : new { hud.Health, hud.Stamina, hud.Load, hud.Ammo, slots = hud.Food.Length },
@@ -134,7 +156,11 @@ internal sealed class FoundationDiagnostics
             FoundationInventoryInteraction.ItemPressBranch.NotStash => "not-stash",
             _ => throw new InvalidOperationException(message: "ITEM_PRESS_BRANCH"),
         };
-        return new { coordinator.FixtureName, current.Roster.Revision, current.World,
+        return new
+        {
+            coordinator.FixtureName,
+            current.Roster.Revision,
+            current.World,
             Views = current.Views.ToDictionary(keySelector: entry => entry.Key, elementSelector: entry => new
             {
                 entry.Value.Revision,
@@ -143,12 +169,27 @@ internal sealed class FoundationDiagnostics
                 entry.Value.Header,
                 entry.Value.Rows,
             }, comparer: StringComparer.Ordinal),
-            control = coordinator.LocalRunControl?.survivorId, epoch = coordinator.LocalRunControl?.generation,
+            control = coordinator.LocalRunControl?.survivorId,
+            epoch = coordinator.LocalRunControl?.generation,
             deathEpoch = coordinator.LocalRunControl?.deathGeneration,
-            ItemPress = itemPress is null ? null : new { itemPress.Sequence, itemPress.Item, itemPress.External,
-                Button = itemPress.Right ? "right" : "left", itemPress.CtrlFlag, itemPress.CtrlHeld,
-                itemPress.ShiftFlag, itemPress.ShiftHeld, itemPress.DrawnToken, itemPress.ExternalToken,
-                itemPress.Pending, itemPress.ExternalPending, itemPress.ExternalKind, Branch = branch } };
+            ItemPress = itemPress is null ? null : new
+            {
+                itemPress.Sequence,
+                itemPress.Item,
+                itemPress.External,
+                Button = itemPress.Right ? "right" : "left",
+                itemPress.CtrlFlag,
+                itemPress.CtrlHeld,
+                itemPress.ShiftFlag,
+                itemPress.ShiftHeld,
+                itemPress.DrawnToken,
+                itemPress.ExternalToken,
+                itemPress.Pending,
+                itemPress.ExternalPending,
+                itemPress.ExternalKind,
+                Branch = branch
+            }
+        };
 #else
         return null;
 #endif
@@ -240,8 +281,11 @@ internal sealed class FoundationDiagnostics
         {
             writer.WriteLine(value: JsonSerializer.Serialize(value: new
             {
-                launch, pid = Environment.ProcessId, executable = Environment.ProcessPath,
-                name = assembly.GetName().Name, file = assembly.Location,
+                launch,
+                pid = Environment.ProcessId,
+                executable = Environment.ProcessPath,
+                name = assembly.GetName().Name,
+                file = assembly.Location,
                 loadContext = AssemblyLoadContext.GetLoadContext(assembly: assembly)?.GetType().FullName,
                 mvid = assembly.ManifestModule.ModuleVersionId.ToString(format: "D"),
                 version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,

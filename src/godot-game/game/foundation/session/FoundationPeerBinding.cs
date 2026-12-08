@@ -43,6 +43,7 @@ internal sealed class FoundationPeerBinding
     internal ImmutableArray<long> OwnWindows { get; set; } = [];
     internal ImmutableArray<long> ExternalWindows { get; set; } = [];
     internal ImmutableDictionary<string, (long generation, long token, long? container, bool ground, string? target)>
-            ItemScopes { get; set; } = [];
+            ItemScopes
+    { get; set; } = [];
     internal ImmutableQueue<byte[]> PublicParts { get; set; } = [];
 }

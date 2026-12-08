@@ -319,16 +319,25 @@ internal sealed class FoundationCampRoster
     private static readonly ImmutableDictionary<string, string> _activities = new Dictionary<string, string>(
             comparer: StringComparer.Ordinal)
     {
-        ["Idle"] = "camp.activity.idle", ["Returning"] = "camp.activity.returning",
-        ["Depositing"] = "camp.activity.depositing", ["WaitingForEquipment"] = "camp.activity.waiting-equipment",
+        ["Idle"] = "camp.activity.idle",
+        ["Returning"] = "camp.activity.returning",
+        ["Depositing"] = "camp.activity.depositing",
+        ["WaitingForEquipment"] = "camp.activity.waiting-equipment",
         ["CollectingEquipment"] = "camp.activity.collecting-equipment",
-        ["RestockingFood"] = "camp.activity.restocking-food", ["RestockingArrows"] = "camp.activity.restocking-arrows",
-        ["Eating"] = "camp.activity.eating", ["Gathering"] = "camp.activity.gathering",
-        ["Hunting"] = "camp.activity.hunting", ["Delivering"] = "camp.activity.delivering",
-        ["Hauling"] = "camp.activity.hauling", ["Building"] = "camp.activity.building",
-        ["Repairing"] = "camp.activity.repairing", ["Clearing"] = "camp.activity.clearing",
-        ["Guarding"] = "camp.activity.guarding", ["Fleeing"] = "camp.activity.fleeing",
-        ["Defending"] = "camp.activity.defending", ["Retreating"] = "camp.activity.retreating",
+        ["RestockingFood"] = "camp.activity.restocking-food",
+        ["RestockingArrows"] = "camp.activity.restocking-arrows",
+        ["Eating"] = "camp.activity.eating",
+        ["Gathering"] = "camp.activity.gathering",
+        ["Hunting"] = "camp.activity.hunting",
+        ["Delivering"] = "camp.activity.delivering",
+        ["Hauling"] = "camp.activity.hauling",
+        ["Building"] = "camp.activity.building",
+        ["Repairing"] = "camp.activity.repairing",
+        ["Clearing"] = "camp.activity.clearing",
+        ["Guarding"] = "camp.activity.guarding",
+        ["Fleeing"] = "camp.activity.fleeing",
+        ["Defending"] = "camp.activity.defending",
+        ["Retreating"] = "camp.activity.retreating",
     }.ToImmutableDictionary(keyComparer: StringComparer.Ordinal);
 
     private static readonly ImmutableArray<string> _foods = ["IT-08", "IT-09", "IT-10"];
@@ -700,10 +709,13 @@ internal sealed class FoundationCampRoster
         (int price, string status)?[] rows = [.. Roles.Select(selector: role => context.Scope.Roles.TryGetValue(
                 key: (person.Id, role.Id), value: out (int price, string status) row) ? row : ((int, string)?)null)];
         string? shared = Roles.Select(selector: (role, index) => (role, row: rows[index])).Where(predicate: entry =>
-                !Same(left: entry.role.Id, right: person.Role) && entry.row is { status: "NotAtMainBuilding"
-                        or "Controlled" or "SurvivorGone" }).Select(selector: entry => JobStatus(context: context,
-                                person: person, label: label, status: entry.row?.status ?? "",
-                                price: 0)).FirstOrDefault();
+                !Same(left: entry.role.Id, right: person.Role) && entry.row is
+                {
+                    status: "NotAtMainBuilding"
+                            or "Controlled" or "SurvivorGone"
+                }).Select(selector: entry => JobStatus(context: context,
+                        person: person, label: label, status: entry.row?.status ?? "",
+                        price: 0)).FirstOrDefault();
         Role current = Roles.First(predicate: role => Same(left: role.Id, right: person.Role));
         string? waiting = Same(left: person.Activity, right: "WaitingForEquipment") && current.Item is { } item
                 ? copy.Format(id: "camp.people.waiting-detail", arguments: [Argument.Label(name: "requirement",

@@ -12,9 +12,14 @@ internal static class DiscoveryCodec
     {
         return JsonSerializer.SerializeToUtf8Bytes(value: new
         {
-            schema = 1, id = advertisement.SessionId, name = advertisement.SessionName,
-            host = advertisement.HostLabel, port = advertisement.Port, occupied = advertisement.Occupied,
-            availability = advertisement.Availability, protocol = advertisement.Protocol,
+            schema = 1,
+            id = advertisement.SessionId,
+            name = advertisement.SessionName,
+            host = advertisement.HostLabel,
+            port = advertisement.Port,
+            occupied = advertisement.Occupied,
+            availability = advertisement.Availability,
+            protocol = advertisement.Protocol,
             content = advertisement.Content,
         }, options: _options);
     }

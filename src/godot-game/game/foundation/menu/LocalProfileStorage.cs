@@ -87,9 +87,13 @@ internal sealed class LocalProfileStorage
         {
             byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(value: new
             {
-                schema = 1, selected, profiles = profiles.Select(selector: p => new
+                schema = 1,
+                selected,
+                profiles = profiles.Select(selector: p => new
                 {
-                    id = p.PlayerId, name = p.DisplayName, ordinal = p.Ordinal,
+                    id = p.PlayerId,
+                    name = p.DisplayName,
+                    ordinal = p.Ordinal,
                 }),
             });
             if (bytes.Length > 1048576)

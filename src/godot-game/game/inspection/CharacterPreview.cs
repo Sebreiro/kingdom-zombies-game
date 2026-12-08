@@ -141,7 +141,13 @@ internal sealed class CharacterPreview
                 facing: facing, equipment: equipment);
         _root.SetMeta(name: "composition", value: JsonSerializer.Serialize(value: new
         {
-            body, pose, facing, equipment = equipment.Clone(), diagnostics, loops = 0, controls = 0,
+            body,
+            pose,
+            facing,
+            equipment = equipment.Clone(),
+            diagnostics,
+            loops = 0,
+            controls = 0,
         }));
     }
 
@@ -585,8 +591,14 @@ internal sealed class CharacterPreview
         AddSelector(parent: slots, id: "Aim", label: "Bow elevation", values: ["-90", "-60", "-30", "0", "30",
             "60", "90"]);
         _controls["Aim"].Select(idx: 3);
-        var aimControl = new HSlider { Name = "ContinuousAim", MinValue = -90, MaxValue = 90, Step = 0.1,
-            CustomMinimumSize = new Vector2(x: 220, y: 48) };
+        var aimControl = new HSlider
+        {
+            Name = "ContinuousAim",
+            MinValue = -90,
+            MaxValue = 90,
+            Step = 0.1,
+            CustomMinimumSize = new Vector2(x: 220, y: 48)
+        };
         aimControl.ValueChanged += AimChanged;
         slots.AddChild(node: aimControl);
         AddSelector(parent: slots, id: "Ammunition", label: "Actual opposite stack", values: ["0", "1", "12"]);
@@ -1266,16 +1278,18 @@ internal sealed class CharacterPreview
             ProjectSpit(art: art, body: body, facing: facing);
         }
 
-        if (id is "Burst")
-        {
-            ProjectBurst(art: art, facing: facing);
-        }
+        if (id is "Burst") { ProjectBurst(art: art, facing: facing); }
 
         if (id is "Eat" && Selected(id: "WorkEvents") is "Trigger events" && _workElapsed < 0.2
                 && Selected(id: "WorkTransfer") is "Carried")
         {
-            art.AddChild(node: new Label { Name = "FoodFeedback", Text = "Food used", Position = new Vector2(
-                    x: 8, y: -8), Scale = new Vector2(x: 0.25f, y: 0.25f) });
+            art.AddChild(node: new Label
+            {
+                Name = "FoodFeedback",
+                Text = "Food used",
+                Position = new Vector2(x: 8, y: -8),
+                Scale = new Vector2(x: 0.25f, y: 0.25f)
+            });
         }
 
         _root.SetMeta(name: "work", value: JsonSerializer.Serialize(value: new
@@ -1357,9 +1371,16 @@ internal sealed class CharacterPreview
         Vector2 at = transfer is "Plant" ? new Vector2(x: 38, y: 29)
                 : Point(value: pose.GetProperty(propertyName: "anchors").GetProperty(propertyName: "rightHand"))
                         + SegmentOffset(lower: false);
-        var payload = new Sprite2D { Name = "WorkPayload", Texture = Texture(pack: pack, part: part,
-                atlas: "assets/equipment/items-01-10.png"), Position = new Vector2(x: facing == 1 ? at.X : 48 - at.X,
-                        y: at.Y), Scale = new Vector2(x: facing, y: 1), ZIndex = 34 };
+        var payload = new Sprite2D
+        {
+            Name = "WorkPayload",
+            Texture = Texture(pack: pack, part: part,
+                    atlas: "assets/equipment/items-01-10.png"),
+            Position = new Vector2(x: facing == 1 ? at.X : 48 - at.X,
+                    y: at.Y),
+            Scale = new Vector2(x: facing, y: 1),
+            ZIndex = 34
+        };
         payload.SetMeta(name: "item", value: "IT-08");
         payload.SetMeta(name: "sample_transfer", value: transfer);
         art.AddChild(node: payload);
@@ -1514,10 +1535,17 @@ internal sealed class CharacterPreview
         _gateway.RequireThread();
         var texture = ImageTexture.CreateFromImage(image: image);
         _ownedTextures.Add(item: texture);
-        var sprite = new Sprite2D { Name = name, Texture = texture, Centered = false, Offset = offset,
+        var sprite = new Sprite2D
+        {
+            Name = name,
+            Texture = texture,
+            Centered = false,
+            Offset = offset,
             Position = new Vector2(x: facing == 1 ? at.X : 48 - at.X, y: at.Y),
-            Scale = new Vector2(x: facing, y: 1), Rotation = facing * angle,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+            Scale = new Vector2(x: facing, y: 1),
+            Rotation = facing * angle,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest
+        };
         art.AddChild(node: sprite);
         return sprite;
     }
@@ -1724,10 +1752,14 @@ internal sealed class CharacterPreview
                 min: 0, max: 36) + SegmentOffset(lower: false);
         var sprite = new Sprite2D
         {
-            Name = "SpentArrow", Texture = Texture(pack: _packs[0], part: definition,
-                    atlas: Text(value: item, name: "atlas")), Position = new Vector2(
-                            x: facing == 1 ? at.X : 48 - at.X, y: at.Y), Rotation = facing * angle,
-            Scale = new Vector2(x: facing, y: 1), ZIndex = 31,
+            Name = "SpentArrow",
+            Texture = Texture(pack: _packs[0], part: definition,
+                    atlas: Text(value: item, name: "atlas")),
+            Position = new Vector2(
+                    x: facing == 1 ? at.X : 48 - at.X, y: at.Y),
+            Rotation = facing * angle,
+            Scale = new Vector2(x: facing, y: 1),
+            ZIndex = 31,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest
         };
         sprite.SetMeta(name: "recoverable", value: false);
@@ -1832,12 +1864,20 @@ internal sealed class CharacterPreview
                     interpolation: Image.Interpolation.Nearest);
             var texture = ImageTexture.CreateFromImage(image: strip);
             _ownedTextures.Add(item: texture);
-            var arm = new Sprite2D { Name = "BowArm_" + hand, Texture = texture, Centered = false,
-                Offset = new Vector2(x: 0, y: -1), Position = new Vector2(x: facing == 1 ? shoulder.X
+            var arm = new Sprite2D
+            {
+                Name = "BowArm_" + hand,
+                Texture = texture,
+                Centered = false,
+                Offset = new Vector2(x: 0, y: -1),
+                Position = new Vector2(x: facing == 1 ? shoulder.X
                         : 48 - shoulder.X, y: shoulder.Y) + SegmentOffset(lower: false)
-                                * new Vector2(x: facing, y: 1), Scale = new Vector2(x: facing, y: 1),
-                Rotation = facing * (grip - shoulder).Angle(), ZIndex = hand is "left" ? 9 : 11,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+                                * new Vector2(x: facing, y: 1),
+                Scale = new Vector2(x: facing, y: 1),
+                Rotation = facing * (grip - shoulder).Angle(),
+                ZIndex = hand is "left" ? 9 : 11,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest
+            };
             arm.SetMeta(name: "logical_hand", value: hand);
             art.AddChild(node: arm);
         }

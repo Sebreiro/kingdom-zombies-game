@@ -403,8 +403,14 @@ internal sealed class AudioPreview : IDisposable
                 && SourceText(owner: recipes, field: "decoderSha256", id: id)
                         is "df674987d2c9e0d45b8da0e5b55a9342ac4b8dbcc45221763d2754907e5df88b",
                 file: SourceFile, field: "recipes", value: id, reason: "generated retained recipe identity mismatch");
-        return JsonSerializer.Serialize(value: new { kind = "generated", sourceId = "generated-food-crunch",
-            authority = gap, recipes, derivedListening = sample.GetProperty(propertyName: "listening") });
+        return JsonSerializer.Serialize(value: new
+        {
+            kind = "generated",
+            sourceId = "generated-food-crunch",
+            authority = gap,
+            recipes,
+            derivedListening = sample.GetProperty(propertyName: "listening")
+        });
     }
 
     private static string SharedSource(JsonElement pack, JsonElement sample, JsonElement actions, string id)
@@ -422,9 +428,15 @@ internal sealed class AudioPreview : IDisposable
                 && Number(value: current, key: "frames") >= 13230, file: SourceFile,
                 field: "sharedSources.wavSha256", value: id, reason: "shared current sample WAV hash mismatch");
         ValidateOriginal(source: SourceNode(owner: current, field: "source", id: id), id: id);
-        return JsonSerializer.Serialize(value: new { kind = "shared", sourceId = "action.2790.full", shared,
-            currentSourceSample = current, approvalScope = "Source only; derived trim remains Not auditioned",
-            derivedListening = sample.GetProperty(propertyName: "listening") });
+        return JsonSerializer.Serialize(value: new
+        {
+            kind = "shared",
+            sourceId = "action.2790.full",
+            shared,
+            currentSourceSample = current,
+            approvalScope = "Source only; derived trim remains Not auditioned",
+            derivedListening = sample.GetProperty(propertyName: "listening")
+        });
     }
 
     private static int Number(JsonElement value, string key)
@@ -591,8 +603,12 @@ internal sealed class AudioPreview : IDisposable
     private void Build()
     {
         _gateway.RequireThread();
-        var scroll = new ScrollContainer { Name = "Audio", CustomMinimumSize = new Vector2(x: 650, y: 500),
-            FollowFocus = true };
+        var scroll = new ScrollContainer
+        {
+            Name = "Audio",
+            CustomMinimumSize = new Vector2(x: 650, y: 500),
+            FollowFocus = true
+        };
         _root.AddChild(node: scroll);
         _panel = new VBoxContainer { Name = "Content", CustomMinimumSize = new Vector2(x: 620, y: 900) };
         scroll.AddChild(node: _panel);
@@ -625,8 +641,13 @@ internal sealed class AudioPreview : IDisposable
         Button(text: "Stop all", action: StopAll);
         _status = new Label { Name = "Status" };
         _panel.AddChild(node: _status);
-        _details = new TextEdit { Name = "Details", Editable = false, WrapMode = TextEdit.LineWrappingMode.Boundary,
-            CustomMinimumSize = new Vector2(x: 600, y: 320) };
+        _details = new TextEdit
+        {
+            Name = "Details",
+            Editable = false,
+            WrapMode = TextEdit.LineWrappingMode.Boundary,
+            CustomMinimumSize = new Vector2(x: 600, y: 320)
+        };
         _panel.AddChild(node: _details);
         Volume(name: "Master", value: _master);
         Volume(name: "Effects", value: _effects);
@@ -638,8 +659,12 @@ internal sealed class AudioPreview : IDisposable
     private void Button(string text, Action action)
     {
         _gateway.RequireThread();
-        var button = new Button { Name = text.Replace(oldValue: " ", newValue: ""), Text = text,
-            Disabled = text is "Play" && !_visible.Any(predicate: id => _routes.ContainsKey(key: id)) };
+        var button = new Button
+        {
+            Name = text.Replace(oldValue: " ", newValue: ""),
+            Text = text,
+            Disabled = text is "Play" && !_visible.Any(predicate: id => _routes.ContainsKey(key: id))
+        };
         _panel?.AddChild(node: button);
         button.Pressed += action;
     }
@@ -661,8 +686,15 @@ internal sealed class AudioPreview : IDisposable
         {
             var label = new Label { Text = name };
             _panel?.AddChild(node: label);
-            var input = new SpinBox { Name = name, MinValue = 1, MaxValue = name is "gameplayConcurrentLimit"
-                    ? 128 : 24, Step = 1, Value = name is "gameplayConcurrentLimit" ? 24 : 4 };
+            var input = new SpinBox
+            {
+                Name = name,
+                MinValue = 1,
+                MaxValue = name is "gameplayConcurrentLimit"
+                        ? 128 : 24,
+                Step = 1,
+                Value = name is "gameplayConcurrentLimit" ? 24 : 4
+            };
             _panel?.AddChild(node: input);
             input.ValueChanged += _ => ReconcileLimits();
         }
@@ -866,12 +898,24 @@ internal sealed class AudioPreview : IDisposable
         _gateway.RequireThread();
         (JsonElement sample, JsonElement bank, _) = _samples[sampleId];
         byte[] pcm = ExtractPcm(bytes: _banks[Text(value: bank, key: "path")], bank: bank, sample: sample);
-        var stream = new AudioStreamWav { Data = pcm, Format = AudioStreamWav.FormatEnum.Format16Bits,
-            MixRate = 44100, Stereo = true, LoopMode = loop ? AudioStreamWav.LoopModeEnum.Forward
-                    : AudioStreamWav.LoopModeEnum.Disabled, LoopBegin = 0,
-            LoopEnd = Number(value: sample, key: "frames") };
-        var player = new AudioStreamPlayer { Name = "Player" + (++_serial).ToString(
-                provider: CultureInfo.InvariantCulture), Stream = stream, MaxPolyphony = 1 };
+        var stream = new AudioStreamWav
+        {
+            Data = pcm,
+            Format = AudioStreamWav.FormatEnum.Format16Bits,
+            MixRate = 44100,
+            Stereo = true,
+            LoopMode = loop ? AudioStreamWav.LoopModeEnum.Forward
+                    : AudioStreamWav.LoopModeEnum.Disabled,
+            LoopBegin = 0,
+            LoopEnd = Number(value: sample, key: "frames")
+        };
+        var player = new AudioStreamPlayer
+        {
+            Name = "Player" + (++_serial).ToString(
+                    provider: CultureInfo.InvariantCulture),
+            Stream = stream,
+            MaxPolyphony = 1
+        };
         player.SetMeta(name: "route", value: routeId);
         player.SetMeta(name: "sample", value: sampleId);
         player.SetMeta(name: "epoch", value: _epoch);

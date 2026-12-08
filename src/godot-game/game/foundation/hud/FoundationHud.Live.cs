@@ -130,8 +130,13 @@ internal sealed partial class FoundationHud
         }
 
         _art = new FoundationInventoryArt(gateway: _gateway);
-        _panel = new Control { Name = "RunHud", Theme = _art.Theme, MouseFilter = Control.MouseFilterEnum.Ignore,
-            ZIndex = 15 };
+        _panel = new Control
+        {
+            Name = "RunHud",
+            Theme = _art.Theme,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ZIndex = 15
+        };
         _root.AddChild(node: _panel);
         _panel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         BuildVitals(parent: _panel);
@@ -141,8 +146,11 @@ internal sealed partial class FoundationHud
         hint.Theme = _art.Theme;
         hint.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxFlat
         {
-            BgColor = new Color(r: 0.094f, g: 0.145f, b: 0.169f), ContentMarginLeft = 4, ContentMarginRight = 4,
-            ContentMarginTop = 3, ContentMarginBottom = 3
+            BgColor = new Color(r: 0.094f, g: 0.145f, b: 0.169f),
+            ContentMarginLeft = 4,
+            ContentMarginRight = 4,
+            ContentMarginTop = 3,
+            ContentMarginBottom = 3
         });
         Place(control: hint, at: new Rect2(x: 636, y: 36, width: 290, height: 97));
         Control roster = _root.GetNode<Control>(path: "Roster");
@@ -190,8 +198,12 @@ internal sealed partial class FoundationHud
                     x: 368 + index * 72, width: 68);
         }
 
-        _openButton = new Button { Name = "OpenInventory", Text = "Open inventory",
-            TooltipText = "Open inventory (I)" };
+        _openButton = new Button
+        {
+            Name = "OpenInventory",
+            Text = "Open inventory",
+            TooltipText = "Open inventory (I)"
+        };
         Place(control: _openButton, at: new Rect2(x: 660, y: 0, width: 170, height: 48));
         _openFocus = _openButton.FocusMode;
         row.AddChild(node: _openButton);
@@ -203,8 +215,13 @@ internal sealed partial class FoundationHud
     private void BuildDamage()
     {
         _gateway.RequireThread();
-        _damage = new Control { Name = "DamageTint", ZIndex = 58, MouseFilter = Control.MouseFilterEnum.Ignore,
-            Visible = false };
+        _damage = new Control
+        {
+            Name = "DamageTint",
+            ZIndex = 58,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Visible = false
+        };
         _root.AddChild(node: _damage);
         _damage.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         var tint = new Color(r: 0.76f, g: 0.13f, b: 0.11f, a: 0.31f);
@@ -330,9 +347,15 @@ internal sealed partial class FoundationHud
         ColorRect box = Fill(parent: parent, name: label.Replace(oldValue: " ", newValue: "", comparisonType:
                 StringComparison.Ordinal), at: new Rect2(x: x, y: 0, width: width, height: 48),
                 color: new Color(r: 0.094f, g: 0.145f, b: 0.169f));
-        var icon = new TextureRect { Name = "Icon", MouseFilter = Control.MouseFilterEnum.Ignore,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect,
-            Position = new Vector2(x: 5, y: 21), Size = new Vector2(x: 27, y: 24) };
+        var icon = new TextureRect
+        {
+            Name = "Icon",
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspect,
+            Position = new Vector2(x: 5, y: 21),
+            Size = new Vector2(x: 27, y: 24)
+        };
         box.AddChild(node: icon);
         ColorRect condition = Fill(parent: box, name: "Condition", at: new Rect2(x: 34, y: 43,
                 width: width - 39, height: 3), color: new Color(r: 0.569f, g: 0.733f, b: 0.643f));
@@ -417,8 +440,12 @@ internal sealed partial class FoundationHud
     private Label Text(Control parent, string name, Rect2 at)
     {
         _gateway.RequireThread();
-        var label = new Label { Name = name, MouseFilter = Control.MouseFilterEnum.Ignore,
-            VerticalAlignment = VerticalAlignment.Center };
+        var label = new Label
+        {
+            Name = name,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            VerticalAlignment = VerticalAlignment.Center
+        };
         parent.AddChild(node: label);
         Place(control: label, at: at);
         return label;
