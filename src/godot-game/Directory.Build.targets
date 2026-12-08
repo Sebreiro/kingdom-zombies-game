@@ -7,6 +7,10 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <ItemGroup>
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="ProjectDir" />
+  </ItemGroup>
   <ItemGroup Condition="'$(IsTestProject)' == 'true'">
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)build/BannedSymbols.Tests.txt" />
   </ItemGroup>

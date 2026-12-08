@@ -46,10 +46,10 @@ public sealed class EngineGeneratedTests
         fixture.Restore();
         string subject = Path.Combine(path1: fixture.DirectoryPath, path2: "src/godot-game/game/Subject.cs");
         string companion = Path.Combine(path1: fixture.DirectoryPath,
-                path2: "src/godot-game/game/proofs/companion/LifecycleFixture.cs");
+                path2: "src/godot-game/game/proofs/LifecycleFixture.Companion.cs");
         Directory.CreateDirectory(path: Path.GetDirectoryName(path: companion)
                 ?? throw new InvalidOperationException(message: "COMPANION_DIRECTORY"));
-        const string Source = "namespace KingdomZombies.Proofs;\ninternal partial class LifecycleFixture\n{\n"
+        const string Source = "namespace KingdomZombies.Proofs;\n\ninternal partial class LifecycleFixture\n{\n"
                 + "    private static LifetimeToken Bad()\n    {\n"
                 + "        return new LifetimeToken { Value = System.Math.Abs(value: -1) };\n    }\n}\n";
         fixture.Write(source: Source);
@@ -59,10 +59,10 @@ public sealed class EngineGeneratedTests
         File.WriteAllText(path: companion, contents: Source.Replace(oldValue: "value: -1", newValue: "-1",
                 comparisonType: StringComparison.Ordinal));
         (int Exit, string Output) bad = fixture.Build();
-        BuildFixture.HasDiagnostic(result: bad, id: "SCR0001", line: 6, column: 60, file: "LifecycleFixture.cs")
-                .ShouldBeTrue(customMessage: bad.Output);
+        BuildFixture.HasDiagnostic(result: bad, id: "SCR0001", line: 7, column: 60,
+                file: "LifecycleFixture.Companion.cs").ShouldBeTrue(customMessage: bad.Output);
         ProofProtocol.Record(id: "engine.handwritten-partial", diagnostic: "SCR0001",
-                location: companion + "(6,60)");
+                location: companion + "(7,60)");
     }
 
     /// <summary>A fake generated marker cannot suppress the intended diagnostic in an actual strict consumer.</summary>

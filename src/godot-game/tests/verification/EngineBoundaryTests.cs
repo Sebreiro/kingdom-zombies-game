@@ -19,7 +19,7 @@ public sealed class EngineBoundaryTests
         fixture.Restore();
         (int Exit, string Output) clean = fixture.Build();
         clean.Exit.ShouldBe(expected: 0, customMessage: clean.Output);
-        const string Source = "namespace KingdomZombies.Proofs;\n\n"
+        const string Source = "namespace KingdomZombies;\n\n"
                 + "internal static class Subject\n{\n    internal static void Run(Godot.Node node)\n    {\n"
                 + "        node.QueueFree();\n    }\n}\n";
         fixture.Write(source: Source);
