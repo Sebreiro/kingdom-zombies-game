@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json.Nodes;
 using KingdomZombies.Phase1.Tests.Models;
+using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
 using Xunit;
 
@@ -36,6 +38,38 @@ public sealed class ArchitectureRuleTests
                 path: "src/godot-game/tests/verification/Models/BoundaryOptions.cs", options:
                         consumer.Options).ShouldNotBeEmpty();
         ProofProtocol.Record(id: "R-34.negative", diagnostic: "R-34");
+    }
+
+    /// <summary>
+    /// The registry names exactly the 19 public types as rows {type, reason} under schema version 2: a registered type
+    /// is accepted in any file, an unregistered one is rejected, and a path key, a missing reason, a duplicate, an
+    /// extra or missing type, or schema version 1 rejects the whole registry.
+    /// </summary>
+    [Fact, Trait("Tier", "1")]
+    public void Visibility_RegistryShape_KeysByFullTypeNameOnly()
+    {
+        const string Registered = "namespace KingdomZombies.Core; public sealed class ProofValue { }";
+        const string Extra = "namespace KingdomZombies.Core; public sealed class ExtraValue { }";
+        const string Invalid = "R-34: invalid or expanded exact visibility registry";
+        string moved = "src/godot-game/core/moved/" + Guid.NewGuid().ToString(format: "N") + ".cs";
+        RegistryVariant(change: _ => { }, source: Registered, path: moved).ShouldBeEmpty();
+        RegistryVariant(change: _ => { }, source: Extra, path: moved).ShouldBe(
+                expected: ["R-34: undeclared public type KingdomZombies.Core.ExtraValue in " + moved]);
+        RegistryVariant(change: registry => Row(registry: registry, index: 0)["path"] = moved, source: Registered,
+                path: moved).ShouldBe(expected: [Invalid]);
+        RegistryVariant(change: registry => Row(registry: registry, index: 0).Remove(propertyName: "reason"),
+                source: Registered, path: moved).ShouldBe(expected: [Invalid]);
+        RegistryVariant(change: registry => Row(registry: registry, index: 1)["type"] = "KingdomZombies.Core."
+                + "AppearanceState", source: Registered, path: moved).ShouldBe(expected: [Invalid]);
+        RegistryVariant(change: registry => Rows(registry: registry).Add(item: new JsonObject
+        {
+            ["type"] = "KingdomZombies.Core.ExtraValue",
+            ["reason"] = "An extra exact-looking permission must not expand the registry.",
+        }), source: Extra, path: moved).ShouldBe(expected: [Invalid]);
+        RegistryVariant(change: registry => Rows(registry: registry).RemoveAt(index: 18), source: Registered,
+                path: moved).ShouldBe(expected: [Invalid]);
+        RegistryVariant(change: registry => registry["schemaVersion"] = 1, source: Registered, path: moved)
+                .ShouldBe(expected: [Invalid]);
     }
 
     /// <summary>The real production scan rejects an undeclared public type outside the former four-file list.</summary>
@@ -348,6 +382,37 @@ public sealed class ArchitectureRuleTests
             "R-74" or "R-75" or "R-77" => ArchitecturePolicy.Enum(source: source, selector: selector, rule: rule),
             _ => ArchitecturePolicy.Model(source: source, selector: selector, rule: rule)
         };
+    }
+
+    private static IReadOnlyList<string> RegistryVariant(Action<JsonObject> change, string source, string path)
+    {
+        string root = WorkspacePaths.Temp(purpose: "visibility-shape-" + Guid.NewGuid().ToString(format: "N"));
+        try
+        {
+            string directory = Path.Combine(path1: root, path2: "docs/code");
+            _ = Directory.CreateDirectory(path: directory);
+            JsonObject registry = JsonNode.Parse(json: File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                    path2: "docs/code/visibility-exemptions.json")))?.AsObject() ?? throw new InvalidDataException();
+            change(obj: registry);
+            File.WriteAllText(path: Path.Combine(path1: directory, path2: "visibility-exemptions.json"),
+                    contents: registry.ToJsonString());
+            return ArchitecturePolicy.Visibility(root: root, source: source, path: path,
+                    options: new CSharpParseOptions(languageVersion: LanguageVersion.CSharp14));
+        }
+        finally
+        {
+            Directory.Delete(path: root, recursive: true);
+        }
+    }
+
+    private static JsonArray Rows(JsonObject registry)
+    {
+        return registry["permissions"]?.AsArray() ?? throw new InvalidDataException();
+    }
+
+    private static JsonObject Row(JsonObject registry, int index)
+    {
+        return Rows(registry: registry)[index]?.AsObject() ?? throw new InvalidDataException();
     }
 }
 

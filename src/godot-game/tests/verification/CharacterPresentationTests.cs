@@ -199,10 +199,11 @@ public sealed class CharacterPresentationTests
         subject.Snapshot.GetRawText().ShouldBe(expected: before);
     }
 
-    /// <summary>The exact compiler-valid public identity never authorizes adjacent types.</summary>
+    /// <summary>The exact compiler-valid public identity is accepted in any file and never authorizes adjacent types or
+    /// the same name in another namespace.</summary>
     [Theory]
     [InlineData("CharacterPresentation.cs", "CharacterPresentation", true)]
-    [InlineData("Neighbor.cs", "CharacterPresentation", false)]
+    [InlineData("Neighbor.cs", "CharacterPresentation", true)]
     [InlineData("CharacterPresentation.cs", "CharacterPresentationNeighbor", false)]
     public void PublicBoundary_ExpectedDeclaration_PreservesExactIdentity(string file, string type, bool allowed)
     {
@@ -221,6 +222,9 @@ public sealed class CharacterPresentationTests
                 .ShouldBeEmpty();
         ArchitecturePolicy.Visibility(root: Root(), source: source, path: path, options: options).Count
                 .ShouldBe(expected: allowed ? 0 : 1);
+        ArchitecturePolicy.Visibility(root: Root(), source: source.Replace(oldValue: "namespace KingdomZombies.Core;",
+                newValue: "namespace KingdomZombies.Core.Neighbor;", comparisonType: StringComparison.Ordinal),
+                path: path, options: options).Count.ShouldBe(expected: 1);
         typeof(CharacterPresentation).IsPublic.ShouldBeTrue();
         typeof(CharacterPresentation).IsSealed.ShouldBeTrue();
     }
@@ -236,7 +240,6 @@ public sealed class CharacterPresentationTests
                 path2: "docs/code/visibility-exemptions.json"))) ?? throw new InvalidDataException();
         (registry["permissions"] ?? throw new InvalidDataException()).AsArray().Add(item: new JsonObject
         {
-            ["path"] = "src/godot-game/core/Neighbor.cs",
             ["type"] = "KingdomZombies.Core.Neighbor",
             ["reason"] = "Not authorized"
         });

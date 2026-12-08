@@ -124,6 +124,14 @@ public sealed class FoundationPermissionTests
                 + "\npublic sealed class AdjacentFoundation { }\n", path: path, options: consumer.Options)
                 .ShouldContain(expected: "R-34: undeclared public type KingdomZombies.Core.AdjacentFoundation in "
                         + path, comparer: StringComparer.Ordinal);
+        const string Moved = "src/godot-game/core/session/MovedFoundation.cs";
+        ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source, path: Moved, options: consumer.Options)
+                .ShouldBeEmpty();
+        string clone = source.Replace(oldValue: "namespace KingdomZombies.Core;",
+                newValue: "namespace KingdomZombies.Core.Adjacent;", comparisonType: StringComparison.Ordinal);
+        ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: clone, path: Moved, options: consumer.Options)
+                .ShouldContain(expected: "R-34: undeclared public type KingdomZombies.Core.Adjacent."
+                        + "FoundationSession in " + Moved, comparer: StringComparer.Ordinal);
     }
 
     private static void CheckEveryProductionMethod(ConsumerCompilation consumer)

@@ -155,7 +155,8 @@ public sealed class AppearanceStateTests
                         comparisonType: StringComparison.Ordinal))));
     }
 
-    /// <summary>Only the exact new identity is public; compiler-valid neighboring declarations remain denied.</summary>
+    /// <summary>Only the exact new identity is public, wherever its file lies; compiler-valid neighboring declarations,
+    /// a wrong-case name among them, remain denied.</summary>
     [Fact]
     public void Visibility_CompilerValidControls_EnforcesExactIdentity()
     {
@@ -176,6 +177,10 @@ public sealed class AppearanceStateTests
             ArchitecturePolicy.Visibility(root: temporary, source: Identity,
                     path: path, options: options).ShouldBeEmpty();
             ArchitecturePolicy.Visibility(root: temporary, source: Identity,
+                    path: wrongCase, options: options).ShouldBeEmpty();
+            const string WrongCase = "namespace KingdomZombies.Core; public sealed class appearanceState { }";
+            Compile(source: WrongCase);
+            ArchitecturePolicy.Visibility(root: temporary, source: WrongCase,
                     path: wrongCase, options: options).Count.ShouldBe(expected: 1);
             const string Adjacent = Identity + " public sealed class Adjacent { }";
             Compile(source: Adjacent);
@@ -186,7 +191,6 @@ public sealed class AppearanceStateTests
             rows.Count.ShouldBe(expected: 19);
             rows.Add(item: new JsonObject
             {
-                ["path"] = path,
                 ["type"] = "KingdomZombies.Core.Adjacent",
                 ["reason"] = "unapproved adjacent identity"
             });

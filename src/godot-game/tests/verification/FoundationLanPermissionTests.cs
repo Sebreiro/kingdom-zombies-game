@@ -218,9 +218,16 @@ public sealed class FoundationLanPermissionTests
             ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: adjacent, path: path,
                     options: consumer.Options)
                     .Single().ShouldContain(expected: "R-34: undeclared public type");
-            string wrongPath = "src/" + (project == 0 ? "core" : "multiplayer-abstractions") + "/AdjacentLan.cs";
-            ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source, path: wrongPath,
-                    options: consumer.Options).ShouldNotBeEmpty();
+            string movedPath = path[..(path.LastIndexOf(value: '/') + 1)] + "lan/AdjacentLan.cs";
+            ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source, path: movedPath,
+                    options: consumer.Options).ShouldBeEmpty();
+            string space = project == 0 ? "KingdomZombies.Core" : "KingdomZombies.Multiplayer.Abstractions";
+            string clone = source.Replace(oldValue: "namespace " + space + ";",
+                    newValue: "namespace " + space + ".AdjacentLan;", comparisonType: StringComparison.Ordinal);
+            StringComparer.Ordinal.Equals(x: clone, y: source).ShouldBeFalse();
+            ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: clone, path: movedPath,
+                    options: consumer.Options).ShouldContain(expected: "R-34: undeclared public type " + space
+                            + ".AdjacentLan." + type + " in " + movedPath, comparer: StringComparer.Ordinal);
         }
     }
 

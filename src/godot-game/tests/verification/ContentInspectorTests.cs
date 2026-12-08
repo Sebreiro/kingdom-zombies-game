@@ -137,7 +137,8 @@ public sealed class ContentInspectorTests
         EngineAccessPolicy.Check(source: overload, path: path, consumer: consumer).ShouldNotBeEmpty();
     }
 
-    /// <summary>Only the actual cross-assembly immutable contract and engine scene script are public.</summary>
+    /// <summary>Only the actual cross-assembly immutable contract and engine scene script are public, by full type name
+    /// wherever their file lies; an adjacent type or a same-named clone in another namespace is rejected.</summary>
     [Fact]
     public void Authorize_PublicContracts_RejectsAdjacentTypesAndPaths()
     {
@@ -159,7 +160,7 @@ public sealed class ContentInspectorTests
                     options: consumer.Options).Single().ShouldContain(expected: "R-34: undeclared public type");
             ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source,
                     path: path.Replace(oldValue: type + ".cs", newValue: "AdjacentInspection.cs",
-                            comparisonType: StringComparison.Ordinal), options: consumer.Options).ShouldNotBeEmpty();
+                            comparisonType: StringComparison.Ordinal), options: consumer.Options).ShouldBeEmpty();
             CheckVisibilityRegistry(consumer: consumer, source: source, path: path, type: type);
         }
     }
@@ -898,7 +899,6 @@ public sealed class ContentInspectorTests
                 ? "KingdomZombies.Inspection" : "KingdomZombies.Core";
         registry["permissions"]?.AsArray().Add(item: new JsonObject
         {
-            ["path"] = path,
             ["type"] = space + "." + type + "Adjacent",
             ["reason"] = "A forged extra exact-looking permission must not expand the independent authority.",
         });
