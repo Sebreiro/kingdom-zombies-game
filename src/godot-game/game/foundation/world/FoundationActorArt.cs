@@ -8,7 +8,7 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.World;
 
 /// <summary>Owns one persistent survivor or corpse's authored native composition.</summary>
 internal sealed class FoundationActorArt : IDisposable

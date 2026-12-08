@@ -8,7 +8,7 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.World;
 
 /// <summary>Resolves the tracked Phase 4 metadata and exact imported gameplay atlas references.</summary>
 internal sealed class FoundationAppearanceAssets : IDisposable

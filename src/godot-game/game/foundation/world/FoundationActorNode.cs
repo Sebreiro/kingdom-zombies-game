@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.World;
 
 /// <summary>Encodes exact ordinal UTF-16 identities injectively before any native name or path operation.</summary>
 internal static class FoundationActorNode

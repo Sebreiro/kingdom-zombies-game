@@ -9,8 +9,8 @@ internal static class FoundationLinkedSources
     internal static IReadOnlyList<string> Paths { get; } = Array.AsReadOnly<string>(array:
     [
         "src/godot-game/game/foundation/FoundationDisplay.cs",
-        "src/godot-game/game/foundation/FoundationPresentation.cs",
-        "src/godot-game/game/foundation/FoundationActorNode.cs",
+        "src/godot-game/game/foundation/world/FoundationPresentation.cs",
+        "src/godot-game/game/foundation/world/FoundationActorNode.cs",
         "src/godot-game/game/foundation/FoundationEquipmentProjection.cs",
         "src/godot-game/game/foundation/FoundationCapturePublication.cs",
         "src/godot-game/game/foundation/FoundationDrawRequest.cs",

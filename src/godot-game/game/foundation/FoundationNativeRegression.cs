@@ -8,6 +8,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.World;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 

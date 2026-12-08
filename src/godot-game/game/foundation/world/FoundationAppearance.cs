@@ -8,7 +8,7 @@ using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.World;
 
 /// <summary>Owns native nodes for the latest complete public appearance frame.</summary>
 internal sealed class FoundationAppearance : IDisposable

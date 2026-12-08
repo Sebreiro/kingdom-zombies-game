@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Session;

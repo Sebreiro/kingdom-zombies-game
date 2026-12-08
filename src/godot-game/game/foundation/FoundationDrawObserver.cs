@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;

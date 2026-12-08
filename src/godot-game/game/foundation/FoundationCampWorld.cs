@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 using Art = KingdomZombies.Foundation.FoundationCampCueState.Art;
 using Site = KingdomZombies.Foundation.FoundationCampCueState.Site;

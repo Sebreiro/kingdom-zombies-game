@@ -5,7 +5,7 @@ using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.World;
 
 /// <summary>Routes native gameplay input after the focused controls and current workspace take their turn.</summary>
 internal sealed class FoundationWorldInput : IDisposable

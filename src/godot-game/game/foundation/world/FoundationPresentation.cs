@@ -4,7 +4,7 @@ using System.Linq;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.World;
 
 /// <summary>Selects presentation from accepted actor identity without introducing movement authority.</summary>
 internal static class FoundationPresentation
