@@ -832,14 +832,43 @@ public sealed class EngineGeneratedTests
         string source = File.ReadAllText(path: project);
         string includes = string.Join(separator: "", values: expected.Select(selector: path =>
                 "<Compile Include=\"" + path["src/godot-game/game/".Length..] + "\"/>"));
+        string restored = current ? "" : RestoreHistoricalSettings(root: fixture.DirectoryPath);
         File.WriteAllText(path: project, contents: source.Replace(oldValue: "</Project>",
                 newValue: "<ItemGroup><Compile Remove=\"**/*.cs\"/>" + includes
-                        + "<Compile Include=\"GeneratedCallSiteAdapters.cs;GeneratedReportAdapter.cs\"/>"
-                        + "</ItemGroup></Project>",
+                        + "<Compile Include=\"GeneratedCallSiteAdapters.cs;GeneratedReportAdapter.cs" + restored
+                        + "\"/></ItemGroup></Project>",
                 comparisonType: StringComparison.Ordinal));
         ProducerProgress(status: "restore", detail: Text(row: inventory, name: "id"));
         fixture.Restore();
         return fixture;
+    }
+
+    /// <summary>
+    /// Restores, for a historical cohort only, the settings its frozen game sources were produced under: the
+    /// 13a969f0 game <c>.editorconfig</c>, so root rules added later never reach them, and a generated
+    /// <c>ReplayNamespaces.cs</c> that imports every core and multiplayer-abstractions sub-namespace of the fixture,
+    /// so their <c>using KingdomZombies.Core;</c> still finds types that moved into a feature folder. Returns the extra
+    /// compile include, or an empty text when no sub-namespace exists.
+    /// </summary>
+    private static string RestoreHistoricalSettings(string root)
+    {
+        File.WriteAllBytes(path: Path.Combine(path1: root, path2: "src/godot-game/game/.editorconfig"),
+                bytes: ReplayFixtureSettings.HistoricalGameEditorConfig);
+        string[] folders = ["src/godot-game/core", "src/godot-game/multiplayer-abstractions"];
+        string? usings = ReplayFixtureSettings.GlobalUsings(sources: folders.SelectMany(selector: folder =>
+                Directory.EnumerateFiles(path: Path.Combine(path1: root, path2: folder), searchPattern: "*.cs",
+                        searchOption: SearchOption.AllDirectories)).Where(predicate: path => !Path.GetRelativePath(
+                                relativeTo: root, path: path).Split(separator: ['/', '\\']).Any(predicate: part =>
+                                        part is "bin" or "obj")).Order(comparer: StringComparer.Ordinal)
+                .Select(selector: path => File.ReadAllText(path: path)));
+        if (usings is null)
+        {
+            return "";
+        }
+
+        File.WriteAllText(path: Path.Combine(path1: root, path2: "src/godot-game/game/ReplayNamespaces.cs"),
+                contents: usings, encoding: new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        return ";ReplayNamespaces.cs";
     }
 
     private static string FinishReplay(JsonElement inventory, string key, BuildFixture fixture)
