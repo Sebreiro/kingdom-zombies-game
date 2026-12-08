@@ -8,17 +8,17 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace KingdomZombies.Phase1.Tests;
-/// <summary>Resolves engine symbols while restricting adapters to exact files, types and guarded methods.</summary>
+/// <summary>Resolves engine symbols while restricting adapters to exact types and guarded members.</summary>
+/// <remarks>A permission key is <c>FullTypeName|Name(ParameterTypes)</c>, independent of the declaring file.</remarks>
 internal static class EngineAccessPolicy
 {
-    /// <summary>Exposes a detached exact tuple inventory for independent permission controls.</summary>
-    internal static IReadOnlyList<string> ProductionTuples => _production.SelectMany(selector: pair => pair.Value
-            .Select(selector: method => pair.Key + "." + method)).ToArray();
+    /// <summary>Exposes the detached exact production member keys for independent permission controls.</summary>
+    internal static IReadOnlyList<string> ProductionTuples => [.. _productionKeys.Order(
+            comparer: StringComparer.Ordinal)];
 
-    /// <summary>Exposes exact existing inspection signatures independently of the Foundation inventory.</summary>
-    internal static IReadOnlyList<string> InspectionTuples => _inspection.SelectMany(selector: pair => pair.Value
-            .Select(selector: member => "src/godot-game/game/inspection/" + pair.Key + ".cs|KingdomZombies.Inspection|"
-                    + pair.Key + "|" + member)).ToArray();
+    /// <summary>Exposes exact existing inspection member keys independently of the Foundation inventory.</summary>
+    internal static IReadOnlyList<string> InspectionTuples => [.. _inspectionKeys.Order(
+            comparer: StringComparer.Ordinal)];
 
     /// <summary>Rejects direct engine operations outside declared guarded adapter methods.</summary>
     internal static IReadOnlyList<string> Check(string source, string path, ConsumerCompilation? consumer = null)
@@ -57,7 +57,7 @@ internal static class EngineAccessPolicy
                 continue;
             }
 
-            if (operation is IMethodReferenceOperation || !Allowed(node: operation.Syntax, path: path, model: model))
+            if (operation is IMethodReferenceOperation || !Allowed(node: operation.Syntax, model: model))
             {
                 FileLinePositionSpan location = operation.Syntax.GetLocation().GetLineSpan();
                 errors.Add(item: "ENGINE_ACCESS " + path + "(" + (location.StartLinePosition.Line + 1)
@@ -87,1042 +87,688 @@ internal static class EngineAccessPolicy
         return errors;
     }
 
-    private static readonly Dictionary<string, string[]> _production = new(comparer: StringComparer.Ordinal)
+    /// <summary>Returns every permission key that names no method or constructor declared in the compilation.</summary>
+    internal static IReadOnlyList<string> UnresolvedEntries(CSharpCompilation compilation)
     {
-        ["FoundationRoot"] = ["FoundationRoot", "_Ready", "_Input", "_Process", "_ExitTree", "Start", "ReturnToMenu",
-            "Quit", "LoseFocus", "Observe", "Capture", "Enter", "Browse", "JoinAddress", "ShowWorld",
-            "PollKeys", "ActivateFocused"],
-        ["FoundationView"] = ["Project", "ProjectRoster"],
-        ["FoundationHud"] = ["Project"],
-        ["EnetConnectionService"] = ["Host", "Join", "Poll", "Send", "Close", "Check"],
-        ["FoundationAutomation"] = ["Deliver"],
-        ["FoundationNativeRegression"] = ["Browser", "Projection"],
-        ["FoundationDrawObserver"] = ["Start", "Stop", "Draw", "ObserveActor", "ObserveControl", "ObserveControls",
-            "Capture", "Write"],
-        ["FoundationMenu"] = ["Attach", "Detach", "CommitName", "Browse", "Tick", "Attempt", "Recover", "Activate",
-            "PopupOpen", "Escape", "Profiles", "Feedback", "Refresh", "Back", "Lock", "Rows", "AddRow", "Detail",
-            "RowLabel", "HideDetail"],
-    };
+        var declared = new HashSet<string>(comparer: StringComparer.Ordinal);
+        var pending = new Stack<INamespaceOrTypeSymbol>();
+        pending.Push(item: compilation.Assembly.GlobalNamespace);
+        while (pending.Count > 0)
+        {
+            INamespaceOrTypeSymbol container = pending.Pop();
+            foreach (INamespaceOrTypeSymbol member in container.GetMembers().OfType<INamespaceOrTypeSymbol>())
+            {
+                pending.Push(item: member);
+            }
 
-    private static readonly Dictionary<string, string[]> _adapters = new(comparer: StringComparer.Ordinal)
-    {
-        ["Phase1"] = ["Phase1", "_Ready", "_ExitTree", "WriteEvidence"],
-        ["LifecycleFixture"] = ["LifecycleFixture", "_EnterTree", "_Ready", "_Process", "_ExitTree", "Use",
-            "ApplyMode", "CheckedExports"],
-        ["ProofResource"] = ["ProofResource", "Read"],
-        ["ProofSequence"] = ["Reject", "Tick", "Load", "Finish", "Cleanup", "Publish"]
-    };
+            if (container is not INamedTypeSymbol type)
+            {
+                continue;
+            }
 
-    private static readonly Dictionary<string, string[]> _inspection = new(comparer: StringComparer.Ordinal)
-    {
-        ["InspectionRoot"] = ["InspectionRoot()", "_Ready()", "_Process(double)", "_ExitTree()", "Recheck()",
-            "Cancel()", "Read(string)", "ChangeCategory(long)", "ChangeStatus(long)", "Filter(string)",
-            "Select(long)", "Details()", "Copy()", "Project()", "Rows()", "Selection()", "_Input(InputEvent)",
-            "AcceptPreview(int,Node)"],
-        ["InspectionInput"] = ["Dismiss(InputEvent)", "ReconcileFocus()"],
-        ["InspectionShell"] = ["Attach()", "Layout()", "Tick(double)", "Install(Node)", "Retire()", "Detach()",
-            "AddButton(Node,string,string,Action)", "Play()", "Speed(long)", "Step()", "Reset()", "ShowTransport()"],
-    };
+            foreach (IMethodSymbol method in type.GetMembers().OfType<IMethodSymbol>())
+            {
+                declared.UnionWith(other: method.DeclaringSyntaxReferences.Select(selector: reference =>
+                        reference.GetSyntax()).OfType<BaseMethodDeclarationSyntax>().Select(selector: syntax =>
+                                Key(method: syntax, host: method)));
+            }
+        }
 
-    private static readonly HashSet<string> _presenters = new(comparer: StringComparer.Ordinal)
-    {
-        "src/godot-game/game/foundation/FoundationDrawObserver.cs|KingdomZombies.Foundation."
-                + "FoundationDrawObserver|ObserveAppearance()",
-        "src/godot-game/game/foundation/FoundationDrawObserver.cs|KingdomZombies.Foundation."
-                + "FoundationDrawObserver|Obstructed(Control,Rect2,Rect2?)",
-        "src/godot-game/game/foundation/FoundationDrawObserver.cs|KingdomZombies.Foundation."
-                + "FoundationDrawObserver|Enclosure(Control)",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|Dispose()",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|Observe(Node2D,FoundationRunReadback?,FoundationCoordinator,long)",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|Remember(Node2D)",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|Build()",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|Draw()",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|DrawChoices()",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|AddButton(Control,string,string,Action,Rect2)",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|Text(Control,string,Rect2)",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|Backplate()",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|Place(Control,Rect2)",
-        "src/godot-game/game/foundation/FoundationSpectatorPanel.cs|KingdomZombies.Foundation."
-                + "FoundationSpectatorPanel|Arrange(Panel,Label,Label,Button,Button,Label,VBoxContainer)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "Dispose()",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "Hide()",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "Build()",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "BuildVitals(Control)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "BuildActions(Control)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "BuildDamage()",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "UpdateVitals(FoundationHudState,string?,float)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "UpdateActions(FoundationHudState,string?,bool)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "AddMeter(Control,string,Rect2,Color)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "AddTile(Control,string,int,int)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "DrawTile(Tile?,Item?,decimal,bool)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "UpdateAmmo(int?)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "UpdateMeter(Meter?,string,decimal,decimal)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "Emphasize(Label?,bool)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "Text(Control,string,Rect2)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "SetText(Label?,string)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "Fill(Control,string,Rect2,Color)",
-        "src/godot-game/game/foundation/FoundationHud.Live.cs|KingdomZombies.Foundation.FoundationHud|"
-                + "Place(Control,Rect2)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Fou"
-                + "ndation.FoundationInventoryWorkspace|ShowNotice(string)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Fou"
-                + "ndation.FoundationInventoryWorkspace|UpdateNotice()",
-        "src/godot-game/game/foundation/FoundationInventoryArt.cs|KingdomZombies.Foundation.Foundati"
-                + "onInventoryArt|Dispose()",
-        "src/godot-game/game/foundation/FoundationInventoryArt.cs|KingdomZombies.Foundation.Foundati"
-                + "onInventoryArt|FoundationInventoryArt(MainThreadGateway)",
-        "src/godot-game/game/foundation/FoundationInventoryArt.cs|KingdomZombies.Foundation.Foundati"
-                + "onInventoryArt|Atlas(string,string,string)",
-        "src/godot-game/game/foundation/FoundationInventoryArt.cs|KingdomZombies.Foundation.Foundati"
-                + "onInventoryArt|Read(string)",
-        "src/godot-game/game/foundation/FoundationInventoryGrid.cs|KingdomZombies.Foundation.Foundat"
-                + "ionInventoryGrid|Add(Control,Grid,ImmutableArray<(int x, int y)>,Action<Button, Item, InputEvent>)",
-        "src/godot-game/game/foundation/FoundationInventoryGrid.cs|KingdomZombies.Foundation.Foundat"
-                + "ionInventoryGrid|AddHighlights(Control,ImmutableArray<(int x, int y)>)",
-        "src/godot-game/game/foundation/FoundationInventoryGrid.cs|KingdomZombies.Foundation.Foundat"
-                + "ionInventoryGrid|DrawHighlights(Control,ImmutableArray<(int x, int y)>)",
-        "src/godot-game/game/foundation/FoundationInventoryGrid.cs|KingdomZombies.Foundation.Foundat"
-                + "ionInventoryGrid|Decorate(Button,Item,bool)",
-        "src/godot-game/game/foundation/FoundationInventoryGrid.cs|KingdomZombies.Foundation.Foundat"
-                + "ionInventoryGrid|ShowFocusDetails(Button,string)",
-        "src/godot-game/game/foundation/FoundationInventoryGrid.cs|KingdomZombies.Foundation.Foundat"
-                + "ionInventoryGrid|HideFocusDetails()",
-        "src/godot-game/game/foundation/FoundationInventoryGrid.cs|KingdomZombies.Foundation.Foundat"
-                + "ionInventoryGrid|DrawCells(Control,int,int)",
-        "src/godot-game/game/foundation/FoundationInventoryGrid.cs|KingdomZombies.Foundation.Foundat"
-                + "ionInventoryGrid|AddCount(Button,int)",
-        "src/godot-game/game/foundation/FoundationInventoryGrid.cs|KingdomZombies.Foundation.Foundat"
-                + "ionInventoryGrid|AddCondition(Button,decimal,decimal)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.cs|KingdomZombies.Foundation.Fo"
-                + "undationInventoryWorkspace|EnsureLayer()",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.cs|KingdomZombies.Foundation.Fo"
-                + "undationInventoryWorkspace|Draw()",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.cs|KingdomZombies.Foundation.Fo"
-                + "undationInventoryWorkspace|RestoreFocus(string?,Button)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.cs|KingdomZombies.Foundation.Fo"
-                + "undationInventoryWorkspace|DrawEquipment()",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.cs|KingdomZombies.Foundation.Fo"
-                + "undationInventoryWorkspace|DrawSlot(Control,string,Item?,string,string,long,Rect,ScrollContainer?)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.cs|KingdomZombies.Foundation.Fo"
-                + "undationInventoryWorkspace|DrawQuick()",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.cs|KingdomZombies.Foundation.Fo"
-                + "undationInventoryWorkspace|AddBoard(VBoxContainer,Grid,bool,ImmutableArray<(int x, int y)>)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.cs|KingdomZombies.Foundation.Fo"
-                + "undationInventoryWorkspace|DrawBag(Window)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|Input(InputEvent)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|ItemInput(Button,Item,bool,long,InputEvent)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|PointerMove(Vector2)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|PlacementAt(Vector2)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|Hits(TargetRegion,Vector2)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|PaintPreview(Vector2)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|DrawPreviewOutline()",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|PaintSlots(Item?)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|ItemMenu(Button,Item,bool)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|SplitMenu(Item)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|Half(int)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|ConfirmSplitField(int)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|UpdateSplit(string,int)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|ConfirmSplit(string,int)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|OpenBag(Button,Item,bool)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|Grip(Window,InputEvent)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|MoveBag(long,Vector2)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|RemovePopup()",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs|KingdomZombies.Foundat"
-                + "ion.FoundationInventoryWorkspace|Feedback(string)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|Bounds()",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|Surface(Control,string,Rect,float)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|Put(Control,Rect)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|ScrollFlow(Control,string,Rect)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|ButtonAt(Control,string,string,Rect,Action)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|LabelAt(Control,string,Rect,bool)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|TextLine(Control,string)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|Option(VBoxContainer,string,Action)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|Popup(string,Rect2)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|FocusFirst(VBoxContainer)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|Retire(Control?)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|From(Rect2)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|Flow(float,float,float,Control[])",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|Compact(Button)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs|KingdomZombies.Founda"
-                + "tion.FoundationInventoryWorkspace|Caption(Control,string,int)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|UpdateTargetMarker(Node2D)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|DrawExternal()",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|DrawNearbySelector(Control)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|DrawNearbyChoices(Control,"
-                + "ImmutableArray<(string kind, string id)>)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|DrawListPages(Control,int,int,bool,Action<int>)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|BrowseEntry(LineEdit,FoundationRunView)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|DrawPager(Control,FoundationRunView)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|DrawNearbyGear("
-                + "VBoxContainer,FoundationRunView,ImmutableArray<Item>)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|DrawGroundItem(VBoxContainer,Item,long)",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|InspectExternal()",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|RemoveTargetMarker()",
-        "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs|KingdomZombies."
-                + "Foundation.FoundationInventoryWorkspace|NearbyFeedback(string)",
-        "src/godot-game/game/foundation/FoundationActorArt.cs|KingdomZombies.Foundation.FoundationAc"
-                + "torArt|Dispose()",
-        "src/godot-game/game/foundation/FoundationActorArt.cs|KingdomZombies.Foundation.FoundationAc"
-                + "torArt|FoundationActorArt(Node2D,MainThreadGateway,FoundationAppearanceAssets,string,bool)",
-        "src/godot-game/game/foundation/FoundationActorArt.cs|KingdomZombies.Foundation.FoundationAc"
-                + "torArt|Apply(Subject,long,Vector2,(double x, double y)?,string?)",
-        "src/godot-game/game/foundation/FoundationActorArt.cs|KingdomZombies.Foundation.FoundationAc"
-                + "torArt|Tool(string?,double,int)",
-        "src/godot-game/game/foundation/FoundationAppearance.cs|KingdomZombies.Foundation.Foundation"
-                + "Appearance|Dispose()",
-        "src/godot-game/game/foundation/FoundationAppearance.cs|KingdomZombies.Foundation.Foundation"
-                + "Appearance|FoundationAppearance(Node2D,MainThreadGateway)",
-        "src/godot-game/game/foundation/FoundationAppearance.cs|KingdomZombies.Foundation.Foundation"
-                + "Appearance|ProjectActors(Dictionary<string, FoundationActorArt>,IEnumerable<Subject>,Frame,"
-                + "string?,(double x, double y)?,int)",
-        "src/godot-game/game/foundation/FoundationAppearance.cs|KingdomZombies.Foundation.Foundation"
-                + "Appearance|Project(FoundationRunReadback,string?,(double x, double y)?)",
-        "src/godot-game/game/foundation/FoundationAppearance.cs|KingdomZombies.Foundation.Foundation"
-                + "Appearance|ProjectArrows(Frame)",
-        "src/godot-game/game/foundation/FoundationAppearance.cs|KingdomZombies.Foundation.Foundation"
-                + "Appearance|Point(Frame,(double x, double y))",
-        "src/godot-game/game/foundation/FoundationAppearanceAssets.cs|KingdomZombies.Foundation.Foun"
-                + "dationAppearanceAssets|Dispose()",
-        "src/godot-game/game/foundation/FoundationAppearanceAssets.cs|KingdomZombies.Foundation.Foun"
-                + "dationAppearanceAssets|Read(string)",
-        "src/godot-game/game/foundation/FoundationAppearanceAssets.cs|KingdomZombies.Foundation.Foun"
-                + "dationAppearanceAssets|SpriteTexture(JsonElement,string,string,string,string)",
-        "src/godot-game/game/foundation/FoundationAppearanceAssets.cs|KingdomZombies.Foundation.Foun"
-                + "dationAppearanceAssets|Part(string,string)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|Dispose()",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|FoundationCampWorld(Node2D,MainThreadGateway,FoundationAppearanceAssets)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|Project(JsonElement,long)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|ProjectSite(Site,Art,Scene)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|ProjectClearing(Site,Art,Scene)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|DrawTree(Node2D,Art,Tree,bool,bool,double)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|ProjectPlant(JsonElement,Art,Scene)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|ProjectPortal(JsonElement,Art,Scene)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|ProjectAnimal(JsonElement,Art,Scene)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|ProjectCarcass(JsonElement,Art,Scene)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|ProjectGuard(JsonElement,Art,Scene,ImmutableArray<Site>,"
-                + "ImmutableArray<(long Id, decimal X)>,Dictionary<string, decimal>)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|DrawNodes(Node2D,Art,ImmutableArray<string>)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|DrawCommon(Node2D,Sprite)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|Group(string,string)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|Place(string,Vector2)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|Sprite(Node2D,AtlasTexture,Vector2,int)",
-        "src/godot-game/game/foundation/FoundationCampWorld.cs|KingdomZombies.Foundation."
-                + "FoundationCampWorld|Prune()",
-        "src/godot-game/game/foundation/FoundationCampCopy.Load.cs|KingdomZombies.Foundation."
-                + "FoundationCampCopy|Load(MainThreadGateway)",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|Load(MainThreadGateway)",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|ReadDocument(MainThreadGateway,string)",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|ReadSample(MainThreadGateway,Sample,Bank)",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|Observe(FoundationRunReadback?,Node)",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|Start(Play,Node)",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|Reset()",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|Dispose()",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|Reap()",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|Stop(long)",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|ObserveWork(FoundationRunReadback?,string?,Node)",
-        "src/godot-game/game/foundation/FoundationCampAudio.Player.cs|KingdomZombies.Foundation."
-                + "FoundationCampAudio|Interface(ImmutableArray<string>,Node)",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Dispose()",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Observe(FoundationRunReadback?,Node2D?,string?,Art?,double)",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Hide()",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Reset()",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Layer()",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Controls(Control,Cue)",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Apply(Entry,Cue)",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Text(Control,string)",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Fill(Control,string,string)",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Place(Control,int,int,int)",
-        "src/godot-game/game/foundation/FoundationCampCues.cs|KingdomZombies.Foundation."
-                + "FoundationCampCues|Remove(string)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|Bounds(Control)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|Surface(Control,string,Rect,float,Theme?)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|Put(Control,Rect)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|Flow(float,float,float,Control[])",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|Width(Control)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|Compact(Button)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|Caption(Control,string,int)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|Heading(Label)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|BoundedHeading(Control,string,float,float,float)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|ScrollFlow(Control,string,Rect)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|ButtonAt(Control,string,string,Rect,Action)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|Hovered(Button)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|LabelAt(Control,string,Rect,bool)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|TextLine(Control,string)",
-        "src/godot-game/game/foundation/FoundationCampLayout.cs|KingdomZombies.Foundation."
-                + "FoundationCampLayout|Retire(Control?)",
-        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|Input(InputEvent)",
-        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|StepEscape()",
-        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|Editing()",
-        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|EnsureLayer()",
-        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|Draw()",
-        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|DrawHeader(Control)",
-        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|DrawContent(Control)",
-        "src/godot-game/game/foundation/FoundationCampWindow.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|ShowNotice(string)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|DrawFoodRows(Control)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|TextAt(Control,string,Rect,bool)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|QuantityCaption(Control)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|QuantityField(Control)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|ApplyFoodList(FoodControls,View)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|ApplyQuote(FoodControls,View)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|ApplyStepper(Button,Stepper,int)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Food.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|TypeQuantity(string)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|DrawPeople(Control)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|HeaderCaption(Control,string)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|DrawGroups(Control,ScrollContainer,VBoxContainer)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|DrawDetail(Control)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|JobRowControls(Control,string)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|ApplyHeader(PeopleControls,Header)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|ApplyRoster(PeopleControls,View)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|SurvivorRowControls(PeopleControls,string)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|RowLabel(Button,int,int,int)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|ApplyDetail(DetailControls,View)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|ShowJobs(DetailControls,bool)",
-        "src/godot-game/game/foundation/FoundationCampWindow.People.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|PlaceJob(JobControls,JobLine,float)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|DrawMain(Control)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|ApplyMainStatus(MainControls,View?)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|ApplyMainOrders(MainControls,View?)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|MainBar(Control,string,Rect)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|FillBar(ColorRect,double,bool)",
-        "src/godot-game/game/foundation/FoundationCampWindow.Main.cs|KingdomZombies.Foundation."
-                + "FoundationCampWindow|Optional(MainControls,Label?,string,string?,Rect)",
-        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
-                + "FoundationSitePanel|Open(Theme?)",
-        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
-                + "FoundationSitePanel|Apply(View?,ImmutableArray<(string Id, string Label)>,bool,bool)",
-        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
-                + "FoundationSitePanel|Selector(Controls,ImmutableArray<(string Id, string Label)>,bool,string?)",
-        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
-                + "FoundationSitePanel|Line(Controls,string,string,int)",
-        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
-                + "FoundationSitePanel|Bar(Controls,string,double,bool)",
-        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
-                + "FoundationSitePanel|OrderButton(Controls,Block)",
-        "src/godot-game/game/foundation/FoundationSitePanel.cs|KingdomZombies.Foundation."
-                + "FoundationSitePanel|Arrange(Controls,List<Control>)",
-        "src/godot-game/game/foundation/FoundationAutomation.cs|KingdomZombies.Foundation.Foundation"
-                + "Automation|ClickWorld(Control,JsonElement,MainThreadGateway)",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|AttachWorld(Node2D)",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|DetachWorld()",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|GainFocus()",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|Refresh(bool)",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|Move()",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|HandleKey(InputEventKey)",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|Point(FoundationRunReadback?,Frame?)",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|HandleWorkspace(InputEventKey)",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|Click(InputEvent)",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|Aim(Vector2?)",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|SetAimVisible(bool)",
-        "src/godot-game/game/foundation/FoundationWorldInput.cs|KingdomZombies.Foundation.Foundation"
-                + "WorldInput|Stroke(Vector2,Vector2)",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|A"
-                + "dmit(string,JsonElement)",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|A"
-                + "pplyVolume(AudioStreamPlayer,JsonElement)",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|B"
-                + "uild()",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|B"
-                + "utton(string,Action)",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|C"
-                + "lose()",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|C"
-                + "urrentMuted()",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|L"
-                + "imits()",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|O"
-                + "pen(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|P"
-                + "lay()",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|R"
-                + "econcileLimits()",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|R"
-                + "efresh()",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|R"
-                + "emove(long)",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|S"
-                + "tart(string,string,JsonElement,bool,bool)",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|T"
-                + "ick(double)",
-        "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|V"
-                + "olume(string,double)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AddAccess(Node2D,int,JsonElement)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AddDefenseGeometry(Node2D,JsonElement,bool)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AddDefenseGuards(Node2D,JsonElement)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AddDefenseSprite(Node,string,string,bool)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AddGuards(Node2D,JsonElement)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AddSeatMark(Node)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AddSelector(Node,string,IEnumerable<string>)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AddSprite(Node,string,string,Vector2)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AddSurface()",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AimGuard(int,float,float,bool)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|Animate()",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AnimateDefense()",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|Attach()",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|AttachDefense()",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|Detach()",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|LightSelected(long)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|Position(JsonElement)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|Project()",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|ProjectDefense()",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|ProjectDefenseMetadata(int,bool,bool,bool)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|ProjectGuardPose(Node2D,int,float,int)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|ResetDefense()",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|Restore(int,int,double,bool)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|RestoreDefense(int,int,double,bool)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|SelectDefenseSample(int)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|SelectSample(int)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|SetDefenseTexture(Sprite2D,string,bool)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|SetTexture(Sprite2D,string)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|ShowDefenseStatus(int,JsonElement,JsonElement)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|ShowStatus(int,JsonElement,JsonElement)",
-        "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                + "view|ZoomSelected(long)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Add"
-                + "Action(Node,string,string,string,bool)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Add"
-                + "Icon(Node,string)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Add"
-                + "Label(Node,string,string,string)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Att"
-                + "ach(JsonElement)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Cle"
-                + "ar()",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Cyc"
-                + "le(JsonElement,int,long)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                + "Controls(JsonElement)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                + "Markers(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                + "Point(Control,JsonElement,string)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                + "Selected(long,long)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                + "Terrain(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                + "View(JsonElement)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Mod"
-                + "al(int,int)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Not"
-                + "ifications(JsonElement)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Peo"
-                + "ple(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Pro"
-                + "ject(byte[],long)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Ral"
-                + "ly(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Sal"
-                + "e(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Sit"
-                + "e(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Spe"
-                + "ctator(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|AddBody(Node2D,JsonElement,int,JsonElement)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|AddBowArms(Node2D,JsonElement,int)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|AddFittedSprite(Node2D,JsonElement,JsonElement,string,int,Vector2,Vector2,f"
-                + "loat,JsonElement,JsonElement,string)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|AddGuard(Node2D,int)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|AddSelector(Node,string,string,IEnumerable<string>)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|AddSpentArrow(Node2D,JsonElement,int)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|AnimationControls(Node)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|Attach()",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|BowPose(JsonElement)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|CancelWork()",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|CloseComposition()",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|Contact(Node2D,JsonElement,int)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|Detach()",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|DrawComposition(JsonElement,JsonElement,JsonElement,int,JsonElement)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|FitGeometry(JsonElement,JsonElement,JsonElement,string,string,JsonElement,V"
-                + "ector2)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|Frame()",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|GuardArms(Node2D,Image,JsonElement,Vector2,int)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|GuardArrow(Node2D,Vector2,int,float)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|GuardLayer(Node2D,string,Image,Vector2,int,float,Vector2)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|GuardLower(Node2D,JsonElement,int,int)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|ObligationChoice(string,string)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|OpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,strin"
-                + "g)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|OpenComposition(Node2D,MainThreadGateway,Func<string, byte[]?>,string,bool)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|Play()",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|Point(JsonElement)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|Project()",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|ProjectBurst(Node2D,int)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|ProjectGear(Node2D,JsonElement,JsonElement,JsonElement,int,string)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|ProjectSpit(Node2D,JsonElement,int)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|ProjectWork(Node2D,JsonElement,JsonElement,int)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|ReconcileHands()",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|Reset()",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|RestoreComposition(string,string,int,JsonElement,string?,JsonElement,IReadOnlySet<str"
-                + "ing>?)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|RetireArt()",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|SegmentOffset(bool)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|SelectObligation(string)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|Selected(string)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|Texture(JsonElement,JsonElement,string)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|TryOpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,st"
-                + "ring,Node2D)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|UpdateAim(bool)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|WorkPayload(Node2D,JsonElement,int)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|WorkPose(JsonElement,JsonElement,JsonElement)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|WorkSprite(Node2D,string,string,Vector2,int,float)",
-        "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                + "review|WorkTool(Node2D,JsonElement,int)",
-        "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                + "|Close()",
-        "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                + "|CommonSprite(Node2D,string,string,Vector2)",
-        "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                + "|Outline(Node2D)",
-        "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                + "|Pile(Node2D,JsonElement,bool)",
-        "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                + "|Project()",
-        "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                + "|Retire()",
-        "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                + "|Sprite(Node2D,JsonElement,JsonElement,string,Vector2)",
-        "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                + "|Wildlife(Node2D,string,JsonElement)",
-        "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|A"
-                + "ttach()",
-        "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|C"
-                + "lose()",
-        "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|I"
-                + "dentity(string)",
-        "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|P"
-                + "ublish()",
-        "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|R"
-                + "etireWildlife(Node2D)",
-        "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|S"
-                + "etNight(bool)",
-        "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|T"
-                + "exture(string)",
-        "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|W"
-                + "ildlife(string,string,double,int,bool)",
-        "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|W"
-                + "ildlifeOutline(Node2D,Sprite2D)",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|Build()",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|Close()",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|Geometry(JsonElement)",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|Grid(Node,JsonElement,string)",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|Project()",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|ProjectLibrary()",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|Restore()",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|RestoreBuilding(JsonElement)",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|RestoreOwners(JsonElement)",
-        "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                + "view|Selector(Node,string,string[],int,ItemSelectedEventHandler)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|AddState(string)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|Build()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|BuildCorpse()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|BuildCrowd()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|BuildIdentityGallery()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|BuildUi()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|Changed(long)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|Close()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|FilterCrowd()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|FilterWorld()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|ProjectTypography(Node)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|ProjectUiSymbol(Node,string)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|ProjectZones()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|RequireActive()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|SelectCorpse()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|SelectCrowd()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|SelectState()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|SelectUi()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|SelectUiGallery()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|Step()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|Tick(double)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|UiItems()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|UiTabs()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                + "ourceView|UiWidget(string)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Add"
-                + "Label(Node,string,string)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Cle"
-                + "ar()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Pro"
-                + "jectBinding(JsonElement,JsonElement)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Pro"
-                + "jectCondition(JsonElement)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Pro"
-                + "jectPlayer(JsonElement)",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Req"
-                + "uireActive()",
-        "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Row"
-                + "(string,string,string)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|AddCells(Control,int,int)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|AddIcon(Node,JsonElement,bool)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|AddLabel(Node,string,string)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|AddPlaced(Control,JsonElement)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|Attach(JsonElement)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|Clear()",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|Project(byte[],long)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|ProjectActions(JsonElement,Node)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|ProjectGrids(JsonElement,Node)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|ProjectHistoric(Node,JsonElement,string,bool)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|ProjectHistoricItem(Control,JsonElement,bool)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|ProjectInventory(JsonElement)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|ProjectLegacy(JsonElement)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|ProjectSlots(JsonElement,Node)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|ProjectStash(JsonElement,Node)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|ProjectTargetRegion(Control,JsonElement,string)",
-        "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                + "ayouts|ProjectTargets(JsonElement,Node)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Action(Node,string,string,bool)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|ApplySelectors(HBoxContainer,long,long)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Attach(JsonElement)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Bindings(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Browser(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Clear()",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Diagnostics(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Endpoint(int,int,int,bool)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Exit(JsonElement,VBoxContainer,bool)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|FinishConfirmation(long,bool)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Join(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Label(Node,string,string)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Lobby(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Main(VBoxContainer)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Manual(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|ProjectSettings(JsonElement)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|RequestConfirmation(long)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|RequireActive(long)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Saves(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Selector(Node,string,string[])",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|SettingsFields(JsonElement,VBoxContainer)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|Setup(JsonElement,VBoxContainer,bool)",
-        "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                + "ts|WireSelectors(HBoxContainer,JsonElement)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|A"
-                + "ddCollision(string,float,float,float,float,uint)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|A"
-                + "ddInspectorChoice(Node,string,IEnumerable<string>)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|A"
-                + "pplyInspectorLight()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|A"
-                + "ttach()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|A"
-                + "ttachInspector()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|C"
-                + "loseInspector()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|F"
-                + "ilterLibraryWorld(string)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|I"
-                + "nspectorArt()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|L"
-                + "ightInspector(long)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "opulateInspectorStates()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "roject()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectAnimation(JsonElement,Sprite2D,double,string)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectClearingMarkers()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectEffect(EffectState)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectGeometry(string)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectInspector()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectInspectorBuilding()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectInspectorItem()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectInterior(string,float,bool)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectLibrarySites(Node2D)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectLoops(JsonElement)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectMap(JsonElement)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectMapState(Sprite2D,string,JsonElement,JsonElement,double)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectMinimap(JsonElement)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectParticles(EffectState,JsonElement,double)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectPortalClip(JsonElement,string,float)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectPortals(string)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectRuin(JsonElement,float)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                + "rojectWarning(EffectState,JsonElement)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                + "eadColor(JsonElement)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                + "equireActive()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                + "esetInspectorItem()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                + "estoreInspectorChoices()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                + "etire()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                + "etireInspector()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|S"
-                + "electLibraryBuilding(string)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|S"
-                + "howInspector()",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|S"
-                + "prite(string,bool,string)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|S"
-                + "tateInspector(long)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|T"
-                + "exture(string,bool)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|T"
-                + "ransformInspector(float,float)",
-        "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|T"
-                + "ransformInspectorArt()",
-    };
+        return [.. _guarded.Concat(second: _firstGuarded).Where(predicate: key => !declared.Contains(item: key))
+                .Order(comparer: StringComparer.Ordinal)];
+    }
 
-    private static bool Allowed(SyntaxNode node, string path, SemanticModel model)
+    /// <summary>Former Foundation production members; the guard precedes the call.</summary>
+    private static readonly string[] _productionKeys =
+    [
+        "KingdomZombies.Foundation.FoundationRoot|FoundationRoot()",
+        "KingdomZombies.Foundation.FoundationRoot|_Ready()",
+        "KingdomZombies.Foundation.FoundationRoot|_Input(InputEvent)",
+        "KingdomZombies.Foundation.FoundationRoot|_Process(double)",
+        "KingdomZombies.Foundation.FoundationRoot|_ExitTree()",
+        "KingdomZombies.Foundation.FoundationRoot|Start()",
+        "KingdomZombies.Foundation.FoundationRoot|ReturnToMenu()",
+        "KingdomZombies.Foundation.FoundationRoot|Quit()",
+        "KingdomZombies.Foundation.FoundationRoot|LoseFocus()",
+        "KingdomZombies.Foundation.FoundationRoot|Observe()",
+        "KingdomZombies.Foundation.FoundationRoot|Capture()",
+        "KingdomZombies.Foundation.FoundationRoot|Enter(bool)",
+        "KingdomZombies.Foundation.FoundationRoot|Browse()",
+        "KingdomZombies.Foundation.FoundationRoot|JoinAddress()",
+        "KingdomZombies.Foundation.FoundationRoot|ShowWorld()",
+        "KingdomZombies.Foundation.FoundationRoot|PollKeys()",
+        "KingdomZombies.Foundation.FoundationRoot|ActivateFocused()",
+        "KingdomZombies.Foundation.FoundationView|Project(Node2D,FoundationActorState,MainThreadGateway)",
+        "KingdomZombies.Foundation.FoundationView|"
+                + "ProjectRoster(Node2D,FoundationSnapshot,string,MainThreadGateway,double?,bool)",
+        "KingdomZombies.Foundation.FoundationHud|"
+                + "Project(Control,FoundationSnapshot,string,bool,bool,MainThreadGateway)",
+        "KingdomZombies.Foundation.EnetConnectionService|Host(int)",
+        "KingdomZombies.Foundation.EnetConnectionService|Join(string,int)",
+        "KingdomZombies.Foundation.EnetConnectionService|Poll(int)",
+        "KingdomZombies.Foundation.EnetConnectionService|Send(int,ReadOnlyMemory<byte>,bool)",
+        "KingdomZombies.Foundation.EnetConnectionService|Close()",
+        "KingdomZombies.Foundation.EnetConnectionService|Check(Error)",
+        "KingdomZombies.Foundation.FoundationAutomation|"
+                + "Deliver(Control,JsonElement,MainThreadGateway,FoundationCoordinator?)",
+        "KingdomZombies.Foundation.FoundationNativeRegression|Browser(Control,MainThreadGateway)",
+        "KingdomZombies.Foundation.FoundationNativeRegression|Projection(Control,MainThreadGateway)",
+        "KingdomZombies.Foundation.FoundationDrawObserver|Start()",
+        "KingdomZombies.Foundation.FoundationDrawObserver|Stop()",
+        "KingdomZombies.Foundation.FoundationDrawObserver|Draw()",
+        "KingdomZombies.Foundation.FoundationDrawObserver|ObserveActor(JsonElement)",
+        "KingdomZombies.Foundation.FoundationDrawObserver|ObserveControl(string)",
+        "KingdomZombies.Foundation.FoundationDrawObserver|ObserveControls()",
+        "KingdomZombies.Foundation.FoundationDrawObserver|Capture()",
+        "KingdomZombies.Foundation.FoundationDrawObserver|Write(int,int)",
+        "KingdomZombies.Foundation.FoundationMenu|Attach()",
+        "KingdomZombies.Foundation.FoundationMenu|Detach()",
+        "KingdomZombies.Foundation.FoundationMenu|CommitName()",
+        "KingdomZombies.Foundation.FoundationMenu|Browse()",
+        "KingdomZombies.Foundation.FoundationMenu|Tick(long)",
+        "KingdomZombies.Foundation.FoundationMenu|Attempt(string)",
+        "KingdomZombies.Foundation.FoundationMenu|Recover(string)",
+        "KingdomZombies.Foundation.FoundationMenu|Activate(Button)",
+        "KingdomZombies.Foundation.FoundationMenu|PopupOpen()",
+        "KingdomZombies.Foundation.FoundationMenu|Escape()",
+        "KingdomZombies.Foundation.FoundationMenu|Profiles()",
+        "KingdomZombies.Foundation.FoundationMenu|Feedback(string)",
+        "KingdomZombies.Foundation.FoundationMenu|Refresh()",
+        "KingdomZombies.Foundation.FoundationMenu|Back()",
+        "KingdomZombies.Foundation.FoundationMenu|Lock(bool)",
+        "KingdomZombies.Foundation.FoundationMenu|Rows()",
+        "KingdomZombies.Foundation.FoundationMenu|AddRow(SessionAdvertisement)",
+        "KingdomZombies.Foundation.FoundationMenu|Detail(SessionAdvertisement)",
+        "KingdomZombies.Foundation.FoundationMenu|RowLabel(Button,string,int,int,bool)",
+        "KingdomZombies.Foundation.FoundationMenu|HideDetail()",
+    ];
+
+    /// <summary>Former proof adapter members; the guard precedes the call.</summary>
+    private static readonly string[] _adapterKeys =
+    [
+        "KingdomZombies.Proofs.Phase1|Phase1()",
+        "KingdomZombies.Proofs.Phase1|_Ready()",
+        "KingdomZombies.Proofs.Phase1|_ExitTree()",
+        "KingdomZombies.Proofs.Phase1|WriteEvidence(string)",
+        "KingdomZombies.Proofs.LifecycleFixture|LifecycleFixture()",
+        "KingdomZombies.Proofs.LifecycleFixture|_EnterTree()",
+        "KingdomZombies.Proofs.LifecycleFixture|_Ready()",
+        "KingdomZombies.Proofs.LifecycleFixture|_Process(double)",
+        "KingdomZombies.Proofs.LifecycleFixture|_ExitTree()",
+        "KingdomZombies.Proofs.LifecycleFixture|Use()",
+        "KingdomZombies.Proofs.LifecycleFixture|ApplyMode(string)",
+        "KingdomZombies.Proofs.LifecycleFixture|CheckedExports()",
+        "KingdomZombies.Proofs.ProofResource|ProofResource()",
+        "KingdomZombies.Proofs.ProofResource|Read()",
+        "KingdomZombies.Proofs.ProofSequence|Reject(Node,string,int)",
+        "KingdomZombies.Proofs.ProofSequence|Tick(Node,string)",
+        "KingdomZombies.Proofs.ProofSequence|Load(Node)",
+        "KingdomZombies.Proofs.ProofSequence|Finish(Node,string)",
+        "KingdomZombies.Proofs.ProofSequence|Cleanup(Node)",
+        "KingdomZombies.Proofs.ProofSequence|Publish(string,string,int)",
+    ];
+
+    /// <summary>Former inspection members; the guard is the first statement.</summary>
+    private static readonly string[] _inspectionKeys =
+    [
+        "KingdomZombies.Inspection.InspectionRoot|InspectionRoot()",
+        "KingdomZombies.Inspection.InspectionRoot|_Ready()",
+        "KingdomZombies.Inspection.InspectionRoot|_Process(double)",
+        "KingdomZombies.Inspection.InspectionRoot|_ExitTree()",
+        "KingdomZombies.Inspection.InspectionRoot|Recheck()",
+        "KingdomZombies.Inspection.InspectionRoot|Cancel()",
+        "KingdomZombies.Inspection.InspectionRoot|Read(string)",
+        "KingdomZombies.Inspection.InspectionRoot|ChangeCategory(long)",
+        "KingdomZombies.Inspection.InspectionRoot|ChangeStatus(long)",
+        "KingdomZombies.Inspection.InspectionRoot|Filter(string)",
+        "KingdomZombies.Inspection.InspectionRoot|Select(long)",
+        "KingdomZombies.Inspection.InspectionRoot|Details()",
+        "KingdomZombies.Inspection.InspectionRoot|Copy()",
+        "KingdomZombies.Inspection.InspectionRoot|Project()",
+        "KingdomZombies.Inspection.InspectionRoot|Rows()",
+        "KingdomZombies.Inspection.InspectionRoot|Selection()",
+        "KingdomZombies.Inspection.InspectionRoot|_Input(InputEvent)",
+        "KingdomZombies.Inspection.InspectionRoot|AcceptPreview(int,Node)",
+        "KingdomZombies.Inspection.InspectionInput|Dismiss(InputEvent)",
+        "KingdomZombies.Inspection.InspectionInput|ReconcileFocus()",
+        "KingdomZombies.Inspection.InspectionShell|Attach()",
+        "KingdomZombies.Inspection.InspectionShell|Layout()",
+        "KingdomZombies.Inspection.InspectionShell|Tick(double)",
+        "KingdomZombies.Inspection.InspectionShell|Install(Node)",
+        "KingdomZombies.Inspection.InspectionShell|Retire()",
+        "KingdomZombies.Inspection.InspectionShell|Detach()",
+        "KingdomZombies.Inspection.InspectionShell|AddButton(Node,string,string,Action)",
+        "KingdomZombies.Inspection.InspectionShell|Play()",
+        "KingdomZombies.Inspection.InspectionShell|Speed(long)",
+        "KingdomZombies.Inspection.InspectionShell|Step()",
+        "KingdomZombies.Inspection.InspectionShell|Reset()",
+        "KingdomZombies.Inspection.InspectionShell|ShowTransport()",
+    ];
+
+    /// <summary>Presenter members; the guard is the first statement.</summary>
+    private static readonly string[] _presenterKeys =
+    [
+        "KingdomZombies.Foundation.FoundationDrawObserver|ObserveAppearance()",
+        "KingdomZombies.Foundation.FoundationDrawObserver|Obstructed(Control,Rect2,Rect2?)",
+        "KingdomZombies.Foundation.FoundationDrawObserver|Enclosure(Control)",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|Dispose()",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|"
+                + "Observe(Node2D,FoundationRunReadback?,FoundationCoordinator,long)",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|Remember(Node2D)",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|Build()",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|Draw()",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|DrawChoices()",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|AddButton(Control,string,string,Action,Rect2)",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|Text(Control,string,Rect2)",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|Backplate()",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|Place(Control,Rect2)",
+        "KingdomZombies.Foundation.FoundationSpectatorPanel|"
+                + "Arrange(Panel,Label,Label,Button,Button,Label,VBoxContainer)",
+        "KingdomZombies.Foundation.FoundationHud|Dispose()",
+        "KingdomZombies.Foundation.FoundationHud|Hide()",
+        "KingdomZombies.Foundation.FoundationHud|Build()",
+        "KingdomZombies.Foundation.FoundationHud|BuildVitals(Control)",
+        "KingdomZombies.Foundation.FoundationHud|BuildActions(Control)",
+        "KingdomZombies.Foundation.FoundationHud|BuildDamage()",
+        "KingdomZombies.Foundation.FoundationHud|UpdateVitals(FoundationHudState,string?,float)",
+        "KingdomZombies.Foundation.FoundationHud|UpdateActions(FoundationHudState,string?,bool)",
+        "KingdomZombies.Foundation.FoundationHud|AddMeter(Control,string,Rect2,Color)",
+        "KingdomZombies.Foundation.FoundationHud|AddTile(Control,string,int,int)",
+        "KingdomZombies.Foundation.FoundationHud|DrawTile(Tile?,Item?,decimal,bool)",
+        "KingdomZombies.Foundation.FoundationHud|UpdateAmmo(int?)",
+        "KingdomZombies.Foundation.FoundationHud|UpdateMeter(Meter?,string,decimal,decimal)",
+        "KingdomZombies.Foundation.FoundationHud|Emphasize(Label?,bool)",
+        "KingdomZombies.Foundation.FoundationHud|Text(Control,string,Rect2)",
+        "KingdomZombies.Foundation.FoundationHud|SetText(Label?,string)",
+        "KingdomZombies.Foundation.FoundationHud|Fill(Control,string,Rect2,Color)",
+        "KingdomZombies.Foundation.FoundationHud|Place(Control,Rect2)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|ShowNotice(string)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|UpdateNotice()",
+        "KingdomZombies.Foundation.FoundationInventoryArt|Dispose()",
+        "KingdomZombies.Foundation.FoundationInventoryArt|FoundationInventoryArt(MainThreadGateway)",
+        "KingdomZombies.Foundation.FoundationInventoryArt|Atlas(string,string,string)",
+        "KingdomZombies.Foundation.FoundationInventoryArt|Read(string)",
+        "KingdomZombies.Foundation.FoundationInventoryGrid|"
+                + "Add(Control,Grid,ImmutableArray<(int x, int y)>,Action<Button, Item, InputEvent>)",
+        "KingdomZombies.Foundation.FoundationInventoryGrid|AddHighlights(Control,ImmutableArray<(int x, int y)>)",
+        "KingdomZombies.Foundation.FoundationInventoryGrid|DrawHighlights(Control,ImmutableArray<(int x, int y)>)",
+        "KingdomZombies.Foundation.FoundationInventoryGrid|Decorate(Button,Item,bool)",
+        "KingdomZombies.Foundation.FoundationInventoryGrid|ShowFocusDetails(Button,string)",
+        "KingdomZombies.Foundation.FoundationInventoryGrid|HideFocusDetails()",
+        "KingdomZombies.Foundation.FoundationInventoryGrid|DrawCells(Control,int,int)",
+        "KingdomZombies.Foundation.FoundationInventoryGrid|AddCount(Button,int)",
+        "KingdomZombies.Foundation.FoundationInventoryGrid|AddCondition(Button,decimal,decimal)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|EnsureLayer()",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Draw()",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|RestoreFocus(string?,Button)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|DrawEquipment()",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|"
+                + "DrawSlot(Control,string,Item?,string,string,long,Rect,ScrollContainer?)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|DrawQuick()",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|"
+                + "AddBoard(VBoxContainer,Grid,bool,ImmutableArray<(int x, int y)>)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|DrawBag(Window)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Input(InputEvent)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|ItemInput(Button,Item,bool,long,InputEvent)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|PointerMove(Vector2)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|PlacementAt(Vector2)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Hits(TargetRegion,Vector2)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|PaintPreview(Vector2)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|DrawPreviewOutline()",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|PaintSlots(Item?)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|ItemMenu(Button,Item,bool)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|SplitMenu(Item)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Half(int)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|ConfirmSplitField(int)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|UpdateSplit(string,int)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|ConfirmSplit(string,int)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|OpenBag(Button,Item,bool)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Grip(Window,InputEvent)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|MoveBag(long,Vector2)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|RemovePopup()",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Feedback(string)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Bounds()",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Surface(Control,string,Rect,float)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Put(Control,Rect)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|ScrollFlow(Control,string,Rect)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|ButtonAt(Control,string,string,Rect,Action)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|LabelAt(Control,string,Rect,bool)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|TextLine(Control,string)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Option(VBoxContainer,string,Action)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Popup(string,Rect2)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|FocusFirst(VBoxContainer)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Retire(Control?)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|From(Rect2)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Flow(float,float,float,Control[])",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Compact(Button)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|Caption(Control,string,int)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|UpdateTargetMarker(Node2D)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|DrawExternal()",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|DrawNearbySelector(Control)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|"
+                + "DrawNearbyChoices(Control,ImmutableArray<(string kind, string id)>)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|DrawListPages(Control,int,int,bool,Action<int>)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|BrowseEntry(LineEdit,FoundationRunView)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|DrawPager(Control,FoundationRunView)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|"
+                + "DrawNearbyGear(VBoxContainer,FoundationRunView,ImmutableArray<Item>)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|DrawGroundItem(VBoxContainer,Item,long)",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|InspectExternal()",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|RemoveTargetMarker()",
+        "KingdomZombies.Foundation.FoundationInventoryWorkspace|NearbyFeedback(string)",
+        "KingdomZombies.Foundation.FoundationActorArt|Dispose()",
+        "KingdomZombies.Foundation.FoundationActorArt|"
+                + "FoundationActorArt(Node2D,MainThreadGateway,FoundationAppearanceAssets,string,bool)",
+        "KingdomZombies.Foundation.FoundationActorArt|Apply(Subject,long,Vector2,(double x, double y)?,string?)",
+        "KingdomZombies.Foundation.FoundationActorArt|Tool(string?,double,int)",
+        "KingdomZombies.Foundation.FoundationAppearance|Dispose()",
+        "KingdomZombies.Foundation.FoundationAppearance|FoundationAppearance(Node2D,MainThreadGateway)",
+        "KingdomZombies.Foundation.FoundationAppearance|"
+                + "ProjectActors(Dictionary<string, FoundationActorArt>,IEnumerable<Subject>,Frame,string?,(double x,"
+                + " double y)?,int)",
+        "KingdomZombies.Foundation.FoundationAppearance|Project(FoundationRunReadback,string?,(double x, double y)?)",
+        "KingdomZombies.Foundation.FoundationAppearance|ProjectArrows(Frame)",
+        "KingdomZombies.Foundation.FoundationAppearance|Point(Frame,(double x, double y))",
+        "KingdomZombies.Foundation.FoundationAppearanceAssets|Dispose()",
+        "KingdomZombies.Foundation.FoundationAppearanceAssets|Read(string)",
+        "KingdomZombies.Foundation.FoundationAppearanceAssets|SpriteTexture(JsonElement,string,string,string,string)",
+        "KingdomZombies.Foundation.FoundationAppearanceAssets|Part(string,string)",
+        "KingdomZombies.Foundation.FoundationCampWorld|Dispose()",
+        "KingdomZombies.Foundation.FoundationCampWorld|"
+                + "FoundationCampWorld(Node2D,MainThreadGateway,FoundationAppearanceAssets)",
+        "KingdomZombies.Foundation.FoundationCampWorld|Project(JsonElement,long)",
+        "KingdomZombies.Foundation.FoundationCampWorld|ProjectSite(Site,Art,Scene)",
+        "KingdomZombies.Foundation.FoundationCampWorld|ProjectClearing(Site,Art,Scene)",
+        "KingdomZombies.Foundation.FoundationCampWorld|DrawTree(Node2D,Art,Tree,bool,bool,double)",
+        "KingdomZombies.Foundation.FoundationCampWorld|ProjectPlant(JsonElement,Art,Scene)",
+        "KingdomZombies.Foundation.FoundationCampWorld|ProjectPortal(JsonElement,Art,Scene)",
+        "KingdomZombies.Foundation.FoundationCampWorld|ProjectAnimal(JsonElement,Art,Scene)",
+        "KingdomZombies.Foundation.FoundationCampWorld|ProjectCarcass(JsonElement,Art,Scene)",
+        "KingdomZombies.Foundation.FoundationCampWorld|"
+                + "ProjectGuard(JsonElement,Art,Scene,ImmutableArray<Site>,ImmutableArray<(long Id, decimal X)>,"
+                + "Dictionary<string, decimal>)",
+        "KingdomZombies.Foundation.FoundationCampWorld|DrawNodes(Node2D,Art,ImmutableArray<string>)",
+        "KingdomZombies.Foundation.FoundationCampWorld|DrawCommon(Node2D,Sprite)",
+        "KingdomZombies.Foundation.FoundationCampWorld|Group(string,string)",
+        "KingdomZombies.Foundation.FoundationCampWorld|Place(string,Vector2)",
+        "KingdomZombies.Foundation.FoundationCampWorld|Sprite(Node2D,AtlasTexture,Vector2,int)",
+        "KingdomZombies.Foundation.FoundationCampWorld|Prune()",
+        "KingdomZombies.Foundation.FoundationCampCopy|Load(MainThreadGateway)",
+        "KingdomZombies.Foundation.FoundationCampAudio|Load(MainThreadGateway)",
+        "KingdomZombies.Foundation.FoundationCampAudio|ReadDocument(MainThreadGateway,string)",
+        "KingdomZombies.Foundation.FoundationCampAudio|ReadSample(MainThreadGateway,Sample,Bank)",
+        "KingdomZombies.Foundation.FoundationCampAudio|Observe(FoundationRunReadback?,Node)",
+        "KingdomZombies.Foundation.FoundationCampAudio|Start(Play,Node)",
+        "KingdomZombies.Foundation.FoundationCampAudio|Reset()",
+        "KingdomZombies.Foundation.FoundationCampAudio|Dispose()",
+        "KingdomZombies.Foundation.FoundationCampAudio|Reap()",
+        "KingdomZombies.Foundation.FoundationCampAudio|Stop(long)",
+        "KingdomZombies.Foundation.FoundationCampAudio|ObserveWork(FoundationRunReadback?,string?,Node)",
+        "KingdomZombies.Foundation.FoundationCampAudio|Interface(ImmutableArray<string>,Node)",
+        "KingdomZombies.Foundation.FoundationCampCues|Dispose()",
+        "KingdomZombies.Foundation.FoundationCampCues|Observe(FoundationRunReadback?,Node2D?,string?,Art?,double)",
+        "KingdomZombies.Foundation.FoundationCampCues|Hide()",
+        "KingdomZombies.Foundation.FoundationCampCues|Reset()",
+        "KingdomZombies.Foundation.FoundationCampCues|Layer()",
+        "KingdomZombies.Foundation.FoundationCampCues|Controls(Control,Cue)",
+        "KingdomZombies.Foundation.FoundationCampCues|Apply(Entry,Cue)",
+        "KingdomZombies.Foundation.FoundationCampCues|Text(Control,string)",
+        "KingdomZombies.Foundation.FoundationCampCues|Fill(Control,string,string)",
+        "KingdomZombies.Foundation.FoundationCampCues|Place(Control,int,int,int)",
+        "KingdomZombies.Foundation.FoundationCampCues|Remove(string)",
+        "KingdomZombies.Foundation.FoundationCampLayout|Bounds(Control)",
+        "KingdomZombies.Foundation.FoundationCampLayout|Surface(Control,string,Rect,float,Theme?)",
+        "KingdomZombies.Foundation.FoundationCampLayout|Put(Control,Rect)",
+        "KingdomZombies.Foundation.FoundationCampLayout|Flow(float,float,float,Control[])",
+        "KingdomZombies.Foundation.FoundationCampLayout|Width(Control)",
+        "KingdomZombies.Foundation.FoundationCampLayout|Compact(Button)",
+        "KingdomZombies.Foundation.FoundationCampLayout|Caption(Control,string,int)",
+        "KingdomZombies.Foundation.FoundationCampLayout|Heading(Label)",
+        "KingdomZombies.Foundation.FoundationCampLayout|BoundedHeading(Control,string,float,float,float)",
+        "KingdomZombies.Foundation.FoundationCampLayout|ScrollFlow(Control,string,Rect)",
+        "KingdomZombies.Foundation.FoundationCampLayout|ButtonAt(Control,string,string,Rect,Action)",
+        "KingdomZombies.Foundation.FoundationCampLayout|Hovered(Button)",
+        "KingdomZombies.Foundation.FoundationCampLayout|LabelAt(Control,string,Rect,bool)",
+        "KingdomZombies.Foundation.FoundationCampLayout|TextLine(Control,string)",
+        "KingdomZombies.Foundation.FoundationCampLayout|Retire(Control?)",
+        "KingdomZombies.Foundation.FoundationCampWindow|Input(InputEvent)",
+        "KingdomZombies.Foundation.FoundationCampWindow|StepEscape()",
+        "KingdomZombies.Foundation.FoundationCampWindow|Editing()",
+        "KingdomZombies.Foundation.FoundationCampWindow|EnsureLayer()",
+        "KingdomZombies.Foundation.FoundationCampWindow|Draw()",
+        "KingdomZombies.Foundation.FoundationCampWindow|DrawHeader(Control)",
+        "KingdomZombies.Foundation.FoundationCampWindow|DrawContent(Control)",
+        "KingdomZombies.Foundation.FoundationCampWindow|ShowNotice(string)",
+        "KingdomZombies.Foundation.FoundationCampWindow|DrawFoodRows(Control)",
+        "KingdomZombies.Foundation.FoundationCampWindow|TextAt(Control,string,Rect,bool)",
+        "KingdomZombies.Foundation.FoundationCampWindow|QuantityCaption(Control)",
+        "KingdomZombies.Foundation.FoundationCampWindow|QuantityField(Control)",
+        "KingdomZombies.Foundation.FoundationCampWindow|ApplyFoodList(FoodControls,View)",
+        "KingdomZombies.Foundation.FoundationCampWindow|ApplyQuote(FoodControls,View)",
+        "KingdomZombies.Foundation.FoundationCampWindow|ApplyStepper(Button,Stepper,int)",
+        "KingdomZombies.Foundation.FoundationCampWindow|TypeQuantity(string)",
+        "KingdomZombies.Foundation.FoundationCampWindow|DrawPeople(Control)",
+        "KingdomZombies.Foundation.FoundationCampWindow|HeaderCaption(Control,string)",
+        "KingdomZombies.Foundation.FoundationCampWindow|DrawGroups(Control,ScrollContainer,VBoxContainer)",
+        "KingdomZombies.Foundation.FoundationCampWindow|DrawDetail(Control)",
+        "KingdomZombies.Foundation.FoundationCampWindow|JobRowControls(Control,string)",
+        "KingdomZombies.Foundation.FoundationCampWindow|ApplyHeader(PeopleControls,Header)",
+        "KingdomZombies.Foundation.FoundationCampWindow|ApplyRoster(PeopleControls,View)",
+        "KingdomZombies.Foundation.FoundationCampWindow|SurvivorRowControls(PeopleControls,string)",
+        "KingdomZombies.Foundation.FoundationCampWindow|RowLabel(Button,int,int,int)",
+        "KingdomZombies.Foundation.FoundationCampWindow|ApplyDetail(DetailControls,View)",
+        "KingdomZombies.Foundation.FoundationCampWindow|ShowJobs(DetailControls,bool)",
+        "KingdomZombies.Foundation.FoundationCampWindow|PlaceJob(JobControls,JobLine,float)",
+        "KingdomZombies.Foundation.FoundationCampWindow|DrawMain(Control)",
+        "KingdomZombies.Foundation.FoundationCampWindow|ApplyMainStatus(MainControls,View?)",
+        "KingdomZombies.Foundation.FoundationCampWindow|ApplyMainOrders(MainControls,View?)",
+        "KingdomZombies.Foundation.FoundationCampWindow|MainBar(Control,string,Rect)",
+        "KingdomZombies.Foundation.FoundationCampWindow|FillBar(ColorRect,double,bool)",
+        "KingdomZombies.Foundation.FoundationCampWindow|Optional(MainControls,Label?,string,string?,Rect)",
+        "KingdomZombies.Foundation.FoundationSitePanel|Open(Theme?)",
+        "KingdomZombies.Foundation.FoundationSitePanel|"
+                + "Apply(View?,ImmutableArray<(string Id, string Label)>,bool,bool)",
+        "KingdomZombies.Foundation.FoundationSitePanel|"
+                + "Selector(Controls,ImmutableArray<(string Id, string Label)>,bool,string?)",
+        "KingdomZombies.Foundation.FoundationSitePanel|Line(Controls,string,string,int)",
+        "KingdomZombies.Foundation.FoundationSitePanel|Bar(Controls,string,double,bool)",
+        "KingdomZombies.Foundation.FoundationSitePanel|OrderButton(Controls,Block)",
+        "KingdomZombies.Foundation.FoundationSitePanel|Arrange(Controls,List<Control>)",
+        "KingdomZombies.Foundation.FoundationAutomation|ClickWorld(Control,JsonElement,MainThreadGateway)",
+        "KingdomZombies.Foundation.FoundationWorldInput|AttachWorld(Node2D)",
+        "KingdomZombies.Foundation.FoundationWorldInput|DetachWorld()",
+        "KingdomZombies.Foundation.FoundationWorldInput|GainFocus()",
+        "KingdomZombies.Foundation.FoundationWorldInput|Refresh(bool)",
+        "KingdomZombies.Foundation.FoundationWorldInput|Move()",
+        "KingdomZombies.Foundation.FoundationWorldInput|HandleKey(InputEventKey)",
+        "KingdomZombies.Foundation.FoundationWorldInput|Point(FoundationRunReadback?,Frame?)",
+        "KingdomZombies.Foundation.FoundationWorldInput|HandleWorkspace(InputEventKey)",
+        "KingdomZombies.Foundation.FoundationWorldInput|Click(InputEvent)",
+        "KingdomZombies.Foundation.FoundationWorldInput|Aim(Vector2?)",
+        "KingdomZombies.Foundation.FoundationWorldInput|SetAimVisible(bool)",
+        "KingdomZombies.Foundation.FoundationWorldInput|Stroke(Vector2,Vector2)",
+        "KingdomZombies.Inspection.AudioPreview|Admit(string,JsonElement)",
+        "KingdomZombies.Inspection.AudioPreview|ApplyVolume(AudioStreamPlayer,JsonElement)",
+        "KingdomZombies.Inspection.AudioPreview|Build()",
+        "KingdomZombies.Inspection.AudioPreview|Button(string,Action)",
+        "KingdomZombies.Inspection.AudioPreview|Close()",
+        "KingdomZombies.Inspection.AudioPreview|CurrentMuted()",
+        "KingdomZombies.Inspection.AudioPreview|Limits()",
+        "KingdomZombies.Inspection.AudioPreview|Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)",
+        "KingdomZombies.Inspection.AudioPreview|Play()",
+        "KingdomZombies.Inspection.AudioPreview|ReconcileLimits()",
+        "KingdomZombies.Inspection.AudioPreview|Refresh()",
+        "KingdomZombies.Inspection.AudioPreview|Remove(long)",
+        "KingdomZombies.Inspection.AudioPreview|Start(string,string,JsonElement,bool,bool)",
+        "KingdomZombies.Inspection.AudioPreview|Tick(double)",
+        "KingdomZombies.Inspection.AudioPreview|Volume(string,double)",
+        "KingdomZombies.Inspection.BuildingPreview|AddAccess(Node2D,int,JsonElement)",
+        "KingdomZombies.Inspection.BuildingPreview|AddDefenseGeometry(Node2D,JsonElement,bool)",
+        "KingdomZombies.Inspection.BuildingPreview|AddDefenseGuards(Node2D,JsonElement)",
+        "KingdomZombies.Inspection.BuildingPreview|AddDefenseSprite(Node,string,string,bool)",
+        "KingdomZombies.Inspection.BuildingPreview|AddGuards(Node2D,JsonElement)",
+        "KingdomZombies.Inspection.BuildingPreview|AddSeatMark(Node)",
+        "KingdomZombies.Inspection.BuildingPreview|AddSelector(Node,string,IEnumerable<string>)",
+        "KingdomZombies.Inspection.BuildingPreview|AddSprite(Node,string,string,Vector2)",
+        "KingdomZombies.Inspection.BuildingPreview|AddSurface()",
+        "KingdomZombies.Inspection.BuildingPreview|AimGuard(int,float,float,bool)",
+        "KingdomZombies.Inspection.BuildingPreview|Animate()",
+        "KingdomZombies.Inspection.BuildingPreview|AnimateDefense()",
+        "KingdomZombies.Inspection.BuildingPreview|Attach()",
+        "KingdomZombies.Inspection.BuildingPreview|AttachDefense()",
+        "KingdomZombies.Inspection.BuildingPreview|Detach()",
+        "KingdomZombies.Inspection.BuildingPreview|LightSelected(long)",
+        "KingdomZombies.Inspection.BuildingPreview|Position(JsonElement)",
+        "KingdomZombies.Inspection.BuildingPreview|Project()",
+        "KingdomZombies.Inspection.BuildingPreview|ProjectDefense()",
+        "KingdomZombies.Inspection.BuildingPreview|ProjectDefenseMetadata(int,bool,bool,bool)",
+        "KingdomZombies.Inspection.BuildingPreview|ProjectGuardPose(Node2D,int,float,int)",
+        "KingdomZombies.Inspection.BuildingPreview|ResetDefense()",
+        "KingdomZombies.Inspection.BuildingPreview|Restore(int,int,double,bool)",
+        "KingdomZombies.Inspection.BuildingPreview|RestoreDefense(int,int,double,bool)",
+        "KingdomZombies.Inspection.BuildingPreview|SelectDefenseSample(int)",
+        "KingdomZombies.Inspection.BuildingPreview|SelectSample(int)",
+        "KingdomZombies.Inspection.BuildingPreview|SetDefenseTexture(Sprite2D,string,bool)",
+        "KingdomZombies.Inspection.BuildingPreview|SetTexture(Sprite2D,string)",
+        "KingdomZombies.Inspection.BuildingPreview|ShowDefenseStatus(int,JsonElement,JsonElement)",
+        "KingdomZombies.Inspection.BuildingPreview|ShowStatus(int,JsonElement,JsonElement)",
+        "KingdomZombies.Inspection.BuildingPreview|ZoomSelected(long)",
+        "KingdomZombies.Inspection.CampLayouts|AddAction(Node,string,string,string,bool)",
+        "KingdomZombies.Inspection.CampLayouts|AddIcon(Node,string)",
+        "KingdomZombies.Inspection.CampLayouts|AddLabel(Node,string,string,string)",
+        "KingdomZombies.Inspection.CampLayouts|Attach(JsonElement)",
+        "KingdomZombies.Inspection.CampLayouts|Clear()",
+        "KingdomZombies.Inspection.CampLayouts|Cycle(JsonElement,int,long)",
+        "KingdomZombies.Inspection.CampLayouts|MapControls(JsonElement)",
+        "KingdomZombies.Inspection.CampLayouts|MapMarkers(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.CampLayouts|MapPoint(Control,JsonElement,string)",
+        "KingdomZombies.Inspection.CampLayouts|MapSelected(long,long)",
+        "KingdomZombies.Inspection.CampLayouts|MapTerrain(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.CampLayouts|MapView(JsonElement)",
+        "KingdomZombies.Inspection.CampLayouts|Modal(int,int)",
+        "KingdomZombies.Inspection.CampLayouts|Notifications(JsonElement)",
+        "KingdomZombies.Inspection.CampLayouts|People(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.CampLayouts|Project(byte[],long)",
+        "KingdomZombies.Inspection.CampLayouts|Rally(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.CampLayouts|Sale(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.CampLayouts|Site(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.CampLayouts|Spectator(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.CharacterPreview|AddBody(Node2D,JsonElement,int,JsonElement)",
+        "KingdomZombies.Inspection.CharacterPreview|AddBowArms(Node2D,JsonElement,int)",
+        "KingdomZombies.Inspection.CharacterPreview|"
+                + "AddFittedSprite(Node2D,JsonElement,JsonElement,string,int,Vector2,Vector2,float,JsonElement,"
+                + "JsonElement,string)",
+        "KingdomZombies.Inspection.CharacterPreview|AddGuard(Node2D,int)",
+        "KingdomZombies.Inspection.CharacterPreview|AddSelector(Node,string,string,IEnumerable<string>)",
+        "KingdomZombies.Inspection.CharacterPreview|AddSpentArrow(Node2D,JsonElement,int)",
+        "KingdomZombies.Inspection.CharacterPreview|AnimationControls(Node)",
+        "KingdomZombies.Inspection.CharacterPreview|Attach()",
+        "KingdomZombies.Inspection.CharacterPreview|BowPose(JsonElement)",
+        "KingdomZombies.Inspection.CharacterPreview|CancelWork()",
+        "KingdomZombies.Inspection.CharacterPreview|CloseComposition()",
+        "KingdomZombies.Inspection.CharacterPreview|Contact(Node2D,JsonElement,int)",
+        "KingdomZombies.Inspection.CharacterPreview|Detach()",
+        "KingdomZombies.Inspection.CharacterPreview|"
+                + "DrawComposition(JsonElement,JsonElement,JsonElement,int,JsonElement)",
+        "KingdomZombies.Inspection.CharacterPreview|"
+                + "FitGeometry(JsonElement,JsonElement,JsonElement,string,string,JsonElement,Vector2)",
+        "KingdomZombies.Inspection.CharacterPreview|Frame()",
+        "KingdomZombies.Inspection.CharacterPreview|GuardArms(Node2D,Image,JsonElement,Vector2,int)",
+        "KingdomZombies.Inspection.CharacterPreview|GuardArrow(Node2D,Vector2,int,float)",
+        "KingdomZombies.Inspection.CharacterPreview|GuardLayer(Node2D,string,Image,Vector2,int,float,Vector2)",
+        "KingdomZombies.Inspection.CharacterPreview|GuardLower(Node2D,JsonElement,int,int)",
+        "KingdomZombies.Inspection.CharacterPreview|ObligationChoice(string,string)",
+        "KingdomZombies.Inspection.CharacterPreview|"
+                + "OpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)",
+        "KingdomZombies.Inspection.CharacterPreview|"
+                + "OpenComposition(Node2D,MainThreadGateway,Func<string, byte[]?>,string,bool)",
+        "KingdomZombies.Inspection.CharacterPreview|Play()",
+        "KingdomZombies.Inspection.CharacterPreview|Point(JsonElement)",
+        "KingdomZombies.Inspection.CharacterPreview|Project()",
+        "KingdomZombies.Inspection.CharacterPreview|ProjectBurst(Node2D,int)",
+        "KingdomZombies.Inspection.CharacterPreview|ProjectGear(Node2D,JsonElement,JsonElement,JsonElement,int,string)",
+        "KingdomZombies.Inspection.CharacterPreview|ProjectSpit(Node2D,JsonElement,int)",
+        "KingdomZombies.Inspection.CharacterPreview|ProjectWork(Node2D,JsonElement,JsonElement,int)",
+        "KingdomZombies.Inspection.CharacterPreview|ReconcileHands()",
+        "KingdomZombies.Inspection.CharacterPreview|Reset()",
+        "KingdomZombies.Inspection.CharacterPreview|"
+                + "RestoreComposition(string,string,int,JsonElement,string?,JsonElement,IReadOnlySet<string>?)",
+        "KingdomZombies.Inspection.CharacterPreview|RetireArt()",
+        "KingdomZombies.Inspection.CharacterPreview|SegmentOffset(bool)",
+        "KingdomZombies.Inspection.CharacterPreview|SelectObligation(string)",
+        "KingdomZombies.Inspection.CharacterPreview|Selected(string)",
+        "KingdomZombies.Inspection.CharacterPreview|Texture(JsonElement,JsonElement,string)",
+        "KingdomZombies.Inspection.CharacterPreview|"
+                + "TryOpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)",
+        "KingdomZombies.Inspection.CharacterPreview|UpdateAim(bool)",
+        "KingdomZombies.Inspection.CharacterPreview|WorkPayload(Node2D,JsonElement,int)",
+        "KingdomZombies.Inspection.CharacterPreview|WorkPose(JsonElement,JsonElement,JsonElement)",
+        "KingdomZombies.Inspection.CharacterPreview|WorkSprite(Node2D,string,string,Vector2,int,float)",
+        "KingdomZombies.Inspection.CharacterPreview|WorkTool(Node2D,JsonElement,int)",
+        "KingdomZombies.Inspection.CorpsePreview|Close()",
+        "KingdomZombies.Inspection.CorpsePreview|CommonSprite(Node2D,string,string,Vector2)",
+        "KingdomZombies.Inspection.CorpsePreview|Outline(Node2D)",
+        "KingdomZombies.Inspection.CorpsePreview|Pile(Node2D,JsonElement,bool)",
+        "KingdomZombies.Inspection.CorpsePreview|Project()",
+        "KingdomZombies.Inspection.CorpsePreview|Retire()",
+        "KingdomZombies.Inspection.CorpsePreview|Sprite(Node2D,JsonElement,JsonElement,string,Vector2)",
+        "KingdomZombies.Inspection.CorpsePreview|Wildlife(Node2D,string,JsonElement)",
+        "KingdomZombies.Inspection.CrowdPreview|Attach()",
+        "KingdomZombies.Inspection.CrowdPreview|Close()",
+        "KingdomZombies.Inspection.CrowdPreview|Identity(string)",
+        "KingdomZombies.Inspection.CrowdPreview|Publish()",
+        "KingdomZombies.Inspection.CrowdPreview|RetireWildlife(Node2D)",
+        "KingdomZombies.Inspection.CrowdPreview|SetNight(bool)",
+        "KingdomZombies.Inspection.CrowdPreview|Texture(string)",
+        "KingdomZombies.Inspection.CrowdPreview|Wildlife(string,string,double,int,bool)",
+        "KingdomZombies.Inspection.CrowdPreview|WildlifeOutline(Node2D,Sprite2D)",
+        "KingdomZombies.Inspection.DataTextPreview|Build()",
+        "KingdomZombies.Inspection.DataTextPreview|Close()",
+        "KingdomZombies.Inspection.DataTextPreview|Geometry(JsonElement)",
+        "KingdomZombies.Inspection.DataTextPreview|Grid(Node,JsonElement,string)",
+        "KingdomZombies.Inspection.DataTextPreview|"
+                + "Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)",
+        "KingdomZombies.Inspection.DataTextPreview|Project()",
+        "KingdomZombies.Inspection.DataTextPreview|ProjectLibrary()",
+        "KingdomZombies.Inspection.DataTextPreview|Restore()",
+        "KingdomZombies.Inspection.DataTextPreview|RestoreBuilding(JsonElement)",
+        "KingdomZombies.Inspection.DataTextPreview|RestoreOwners(JsonElement)",
+        "KingdomZombies.Inspection.DataTextPreview|Selector(Node,string,string[],int,ItemSelectedEventHandler)",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|AddState(string)",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|Build()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|BuildCorpse()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|BuildCrowd()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|BuildIdentityGallery()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|BuildUi()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|Changed(long)",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|Close()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|FilterCrowd()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|FilterWorld()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|"
+                + "Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|ProjectTypography(Node)",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|ProjectUiSymbol(Node,string)",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|ProjectZones()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|RequireActive()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|SelectCorpse()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|SelectCrowd()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|SelectState()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|SelectUi()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|SelectUiGallery()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|Step()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|Tick(double)",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|UiItems()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|UiTabs()",
+        "KingdomZombies.Inspection.IdentityKit.ResourceView|UiWidget(string)",
+        "KingdomZombies.Inspection.IdentityKit|AddLabel(Node,string,string)",
+        "KingdomZombies.Inspection.IdentityKit|Clear()",
+        "KingdomZombies.Inspection.IdentityKit|ProjectBinding(JsonElement,JsonElement)",
+        "KingdomZombies.Inspection.IdentityKit|ProjectCondition(JsonElement)",
+        "KingdomZombies.Inspection.IdentityKit|ProjectPlayer(JsonElement)",
+        "KingdomZombies.Inspection.IdentityKit|RequireActive()",
+        "KingdomZombies.Inspection.IdentityKit|Row(string,string,string)",
+        "KingdomZombies.Inspection.InventoryLayouts|AddCells(Control,int,int)",
+        "KingdomZombies.Inspection.InventoryLayouts|AddIcon(Node,JsonElement,bool)",
+        "KingdomZombies.Inspection.InventoryLayouts|AddLabel(Node,string,string)",
+        "KingdomZombies.Inspection.InventoryLayouts|AddPlaced(Control,JsonElement)",
+        "KingdomZombies.Inspection.InventoryLayouts|Attach(JsonElement)",
+        "KingdomZombies.Inspection.InventoryLayouts|Clear()",
+        "KingdomZombies.Inspection.InventoryLayouts|Project(byte[],long)",
+        "KingdomZombies.Inspection.InventoryLayouts|ProjectActions(JsonElement,Node)",
+        "KingdomZombies.Inspection.InventoryLayouts|ProjectGrids(JsonElement,Node)",
+        "KingdomZombies.Inspection.InventoryLayouts|ProjectHistoric(Node,JsonElement,string,bool)",
+        "KingdomZombies.Inspection.InventoryLayouts|ProjectHistoricItem(Control,JsonElement,bool)",
+        "KingdomZombies.Inspection.InventoryLayouts|ProjectInventory(JsonElement)",
+        "KingdomZombies.Inspection.InventoryLayouts|ProjectLegacy(JsonElement)",
+        "KingdomZombies.Inspection.InventoryLayouts|ProjectSlots(JsonElement,Node)",
+        "KingdomZombies.Inspection.InventoryLayouts|ProjectStash(JsonElement,Node)",
+        "KingdomZombies.Inspection.InventoryLayouts|ProjectTargetRegion(Control,JsonElement,string)",
+        "KingdomZombies.Inspection.InventoryLayouts|ProjectTargets(JsonElement,Node)",
+        "KingdomZombies.Inspection.SessionLayouts|Action(Node,string,string,bool)",
+        "KingdomZombies.Inspection.SessionLayouts|ApplySelectors(HBoxContainer,long,long)",
+        "KingdomZombies.Inspection.SessionLayouts|Attach(JsonElement)",
+        "KingdomZombies.Inspection.SessionLayouts|Bindings(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.SessionLayouts|Browser(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.SessionLayouts|Clear()",
+        "KingdomZombies.Inspection.SessionLayouts|Diagnostics(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.SessionLayouts|Endpoint(int,int,int,bool)",
+        "KingdomZombies.Inspection.SessionLayouts|Exit(JsonElement,VBoxContainer,bool)",
+        "KingdomZombies.Inspection.SessionLayouts|FinishConfirmation(long,bool)",
+        "KingdomZombies.Inspection.SessionLayouts|Join(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.SessionLayouts|Label(Node,string,string)",
+        "KingdomZombies.Inspection.SessionLayouts|Lobby(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.SessionLayouts|Main(VBoxContainer)",
+        "KingdomZombies.Inspection.SessionLayouts|Manual(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.SessionLayouts|ProjectSettings(JsonElement)",
+        "KingdomZombies.Inspection.SessionLayouts|RequestConfirmation(long)",
+        "KingdomZombies.Inspection.SessionLayouts|RequireActive(long)",
+        "KingdomZombies.Inspection.SessionLayouts|Saves(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.SessionLayouts|Selector(Node,string,string[])",
+        "KingdomZombies.Inspection.SessionLayouts|SettingsFields(JsonElement,VBoxContainer)",
+        "KingdomZombies.Inspection.SessionLayouts|Setup(JsonElement,VBoxContainer,bool)",
+        "KingdomZombies.Inspection.SessionLayouts|WireSelectors(HBoxContainer,JsonElement)",
+        "KingdomZombies.Inspection.WorldPreview|AddCollision(string,float,float,float,float,uint)",
+        "KingdomZombies.Inspection.WorldPreview|AddInspectorChoice(Node,string,IEnumerable<string>)",
+        "KingdomZombies.Inspection.WorldPreview|ApplyInspectorLight()",
+        "KingdomZombies.Inspection.WorldPreview|Attach()",
+        "KingdomZombies.Inspection.WorldPreview|AttachInspector()",
+        "KingdomZombies.Inspection.WorldPreview|CloseInspector()",
+        "KingdomZombies.Inspection.WorldPreview|FilterLibraryWorld(string)",
+        "KingdomZombies.Inspection.WorldPreview|InspectorArt()",
+        "KingdomZombies.Inspection.WorldPreview|LightInspector(long)",
+        "KingdomZombies.Inspection.WorldPreview|PopulateInspectorStates()",
+        "KingdomZombies.Inspection.WorldPreview|Project()",
+        "KingdomZombies.Inspection.WorldPreview|ProjectAnimation(JsonElement,Sprite2D,double,string)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectClearingMarkers()",
+        "KingdomZombies.Inspection.WorldPreview|ProjectEffect(EffectState)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectGeometry(string)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectInspector()",
+        "KingdomZombies.Inspection.WorldPreview|ProjectInspectorBuilding()",
+        "KingdomZombies.Inspection.WorldPreview|ProjectInspectorItem()",
+        "KingdomZombies.Inspection.WorldPreview|ProjectInterior(string,float,bool)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectLibrarySites(Node2D)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectLoops(JsonElement)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectMap(JsonElement)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectMapState(Sprite2D,string,JsonElement,JsonElement,double)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectMinimap(JsonElement)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectParticles(EffectState,JsonElement,double)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectPortalClip(JsonElement,string,float)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectPortals(string)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectRuin(JsonElement,float)",
+        "KingdomZombies.Inspection.WorldPreview|ProjectWarning(EffectState,JsonElement)",
+        "KingdomZombies.Inspection.WorldPreview|ReadColor(JsonElement)",
+        "KingdomZombies.Inspection.WorldPreview|RequireActive()",
+        "KingdomZombies.Inspection.WorldPreview|ResetInspectorItem()",
+        "KingdomZombies.Inspection.WorldPreview|RestoreInspectorChoices()",
+        "KingdomZombies.Inspection.WorldPreview|Retire()",
+        "KingdomZombies.Inspection.WorldPreview|RetireInspector()",
+        "KingdomZombies.Inspection.WorldPreview|SelectLibraryBuilding(string)",
+        "KingdomZombies.Inspection.WorldPreview|ShowInspector()",
+        "KingdomZombies.Inspection.WorldPreview|Sprite(string,bool,string)",
+        "KingdomZombies.Inspection.WorldPreview|StateInspector(long)",
+        "KingdomZombies.Inspection.WorldPreview|Texture(string,bool)",
+        "KingdomZombies.Inspection.WorldPreview|TransformInspector(float,float)",
+        "KingdomZombies.Inspection.WorldPreview|TransformInspectorArt()",
+    ];
+
+    private static readonly HashSet<string> _guarded = new(collection: _productionKeys.Concat(second: _adapterKeys),
+            comparer: StringComparer.Ordinal);
+
+    private static readonly HashSet<string> _firstGuarded = new(collection: _inspectionKeys.Concat(
+            second: _presenterKeys), comparer: StringComparer.Ordinal);
+
+    private static bool Allowed(SyntaxNode node, SemanticModel model)
     {
-        string type = node.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText ?? "";
         BaseMethodDeclarationSyntax? method = node.Ancestors().OfType<BaseMethodDeclarationSyntax>().FirstOrDefault();
-        string name = method is MethodDeclarationSyntax ordinary ? ordinary.Identifier.ValueText
-                : method is ConstructorDeclarationSyntax constructor ? constructor.Identifier.ValueText : "";
-        bool production = StringComparer.Ordinal.Equals(x: path, y: "src/godot-game/game/foundation/" + type + ".cs")
-                && StringComparer.Ordinal.Equals(x: node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>()
-                        .FirstOrDefault()?.Name.ToString(), y: "KingdomZombies.Foundation")
-                && node.Ancestors().OfType<TypeDeclarationSyntax>().Count() == 1
-                && _production.TryGetValue(key: type, value: out string[]? productionMethods)
-                && productionMethods.Contains(value: name, comparer: StringComparer.Ordinal);
-        bool inspection = StringComparer.Ordinal.Equals(x: path, y: "src/godot-game/game/inspection/" + type + ".cs")
-                && _inspection.TryGetValue(key: type, value: out string[]? inspectionMethods)
-                && StringComparer.Ordinal.Equals(x: node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>()
-                        .FirstOrDefault()?.Name.ToString(), y: "KingdomZombies.Inspection")
-                && node.Ancestors().OfType<TypeDeclarationSyntax>().Count() == 1
-                && method is not null && model.GetDeclaredSymbol(declaration: method) is IMethodSymbol item
-                && inspectionMethods.Contains(value: name + "(" + string.Join(separator: ",", values: item.Parameters
-                        .Select(selector: parameter => parameter.Type.ToDisplayString(
-                                format: SymbolDisplayFormat.MinimallyQualifiedFormat))) + ")",
-                        comparer: StringComparer.Ordinal) || Presenter(method: method, path: path, model: model);
-        bool adapter = inspection || production || StringComparer.Ordinal.Equals(x: path,
-                y: "src/godot-game/game/proofs/" + type + ".cs")
-                && StringComparer.Ordinal.Equals(x: node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>()
-                        .FirstOrDefault()?.Name.ToString(), y: "KingdomZombies.Proofs")
-                && node.Ancestors().OfType<TypeDeclarationSyntax>().Count() == 1
-                && _adapters.TryGetValue(key: type, value: out string[]? methods)
-                && methods.Contains(value: name, comparer: StringComparer.Ordinal);
-        return adapter && !node.Ancestors().OfType<AnonymousFunctionExpressionSyntax>().Any()
+        string? key = method is not null && model.GetDeclaredSymbol(declaration: method) is IMethodSymbol host
+                ? Key(method: method, host: host) : null;
+        bool first = key is not null && _firstGuarded.Contains(item: key);
+        bool listed = first || key is not null && _guarded.Contains(item: key);
+        return listed && !node.Ancestors().OfType<AnonymousFunctionExpressionSyntax>().Any()
                 && !node.Ancestors().OfType<LocalFunctionStatementSyntax>().Any()
                 && !(method?.Modifiers.Any(kind: SyntaxKind.AsyncKeyword) ?? false)
                 && (method?.Body?.Statements.OfType<ExpressionStatementSyntax>().Any(predicate: statement =>
-                        (!inspection || statement.SpanStart == method?.Body?.Statements.FirstOrDefault()?.SpanStart)
+                        (!first || statement.SpanStart == method?.Body?.Statements.FirstOrDefault()?.SpanStart)
                                 && statement.SpanStart < node.SpanStart
                                 && statement.Expression is InvocationExpressionSyntax guard
                                 && model.GetSymbolInfo(node: guard).Symbol is IMethodSymbol symbol
@@ -1132,19 +778,13 @@ internal static class EngineAccessPolicy
                                 && CapturedGuard(guard: guard, method: method, model: model)) ?? false);
     }
 
-    private static bool Presenter(BaseMethodDeclarationSyntax? method, string path, SemanticModel model)
+    private static string Key(BaseMethodDeclarationSyntax method, IMethodSymbol host)
     {
-        if (method is null || model.GetDeclaredSymbol(declaration: method) is not IMethodSymbol host)
-        {
-            return false;
-        }
-
         string name = method is MethodDeclarationSyntax ordinary ? ordinary.Identifier.ValueText
                 : method is ConstructorDeclarationSyntax constructor ? constructor.Identifier.ValueText : "";
-        string signature = name + "(" + string.Join(separator: ",", values: host.Parameters.Select(
-                selector: parameter => parameter.Type.ToDisplayString(
+        return host.ContainingType.ToDisplayString() + "|" + name + "(" + string.Join(separator: ",",
+                values: host.Parameters.Select(selector: parameter => parameter.Type.ToDisplayString(
                         format: SymbolDisplayFormat.MinimallyQualifiedFormat))) + ")";
-        return _presenters.Contains(item: path + "|" + host.ContainingType.ToDisplayString() + "|" + signature);
     }
 
     private static bool CapturedGuard(InvocationExpressionSyntax guard, BaseMethodDeclarationSyntax? method,
