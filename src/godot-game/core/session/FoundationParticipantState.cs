@@ -1,6 +1,6 @@
 using KingdomZombies.Core.Population;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Session;
 
 /// <summary>Publishes one immutable participant, readiness and assigned actor.</summary>
 public sealed record FoundationParticipantState

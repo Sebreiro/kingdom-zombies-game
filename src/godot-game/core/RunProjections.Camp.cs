@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
 
 namespace KingdomZombies.Core;
 

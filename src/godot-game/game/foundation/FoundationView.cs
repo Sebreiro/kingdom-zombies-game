@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using Godot;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;

@@ -27,11 +27,11 @@
       "reason": "The game adapter submits immutable identified movement requests across the Core assembly boundary."
     },
     {
-      "type": "KingdomZombies.Core.FoundationActorState",
+      "type": "KingdomZombies.Core.Session.FoundationActorState",
       "reason": "The game view reads the immutable identified actor publication across the Core assembly boundary."
     },
     {
-      "type": "KingdomZombies.Core.FoundationSession",
+      "type": "KingdomZombies.Core.Session.FoundationSession",
       "reason": "The game composition owns this pure authoritative local session across the Core assembly boundary."
     },
     {
@@ -51,7 +51,7 @@
       "reason": "Explicit immutable roster or independent framework-value connection contract consumed by production composition."
     },
     {
-      "type": "KingdomZombies.Core.FoundationParticipantState",
+      "type": "KingdomZombies.Core.Session.FoundationParticipantState",
       "reason": "Explicit immutable roster or independent framework-value connection contract consumed by production composition."
     },
     {

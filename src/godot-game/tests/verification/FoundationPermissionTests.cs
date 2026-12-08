@@ -45,7 +45,8 @@ public sealed class FoundationPermissionTests
     private static void CheckEvent(ConsumerCompilation consumer)
     {
         string path = RuntimeSources.File(project: "game", fileName: "FoundationView.cs");
-        const string Prefix = "using Godot; using KingdomZombies.Core; using KingdomZombies.Proofs; "
+        const string Prefix = "using Godot; using KingdomZombies.Core; using KingdomZombies.Core.Session; "
+                + "using KingdomZombies.Proofs; "
                 + "namespace KingdomZombies.Foundation; internal static class FoundationView { "
                 + "internal static void Project(Node2D world, FoundationActorState actor, "
                 + "MainThreadGateway gateway) { ";
@@ -64,7 +65,8 @@ public sealed class FoundationPermissionTests
     private static void CheckNativeNeighbors(ConsumerCompilation consumer)
     {
         string path = RuntimeSources.File(project: "game", fileName: "FoundationView.cs");
-        const string Prefix = "using Godot; using KingdomZombies.Core; using KingdomZombies.Proofs; "
+        const string Prefix = "using Godot; using KingdomZombies.Core; using KingdomZombies.Core.Session; "
+                + "using KingdomZombies.Proofs; "
                 + "namespace KingdomZombies.Foundation; internal static class FoundationView { "
                 + "internal static void Project(Node2D world, FoundationActorState actor, "
                 + "MainThreadGateway gateway) { ";
@@ -122,15 +124,15 @@ public sealed class FoundationPermissionTests
                 .ShouldBeEmpty();
         ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source
                 + "\npublic sealed class AdjacentFoundation { }\n", path: path, options: consumer.Options)
-                .ShouldContain(expected: "R-34: undeclared public type KingdomZombies.Core.AdjacentFoundation in "
-                        + path, comparer: StringComparer.Ordinal);
+                .ShouldContain(expected: "R-34: undeclared public type KingdomZombies.Core.Session."
+                        + "AdjacentFoundation in " + path, comparer: StringComparer.Ordinal);
         const string Moved = "src/godot-game/core/session/MovedFoundation.cs";
         ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source, path: Moved, options: consumer.Options)
                 .ShouldBeEmpty();
-        string clone = source.Replace(oldValue: "namespace KingdomZombies.Core;",
-                newValue: "namespace KingdomZombies.Core.Adjacent;", comparisonType: StringComparison.Ordinal);
+        string clone = source.Replace(oldValue: "namespace KingdomZombies.Core.Session;",
+                newValue: "namespace KingdomZombies.Core.Session.Adjacent;", comparisonType: StringComparison.Ordinal);
         ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: clone, path: Moved, options: consumer.Options)
-                .ShouldContain(expected: "R-34: undeclared public type KingdomZombies.Core.Adjacent."
+                .ShouldContain(expected: "R-34: undeclared public type KingdomZombies.Core.Session.Adjacent."
                         + "FoundationSession in " + Moved, comparer: StringComparer.Ordinal);
     }
 

@@ -80,16 +80,16 @@ public sealed class FoundationLanPermissionTests
             "RowLabel", "HideDetail"]),
         ("FoundationHud", ["Project"]),
     ];
-    private static readonly (string Type, int Project)[] _public =
+    private static readonly (string Type, int Project, string Space)[] _public =
     [
-        ("FoundationSnapshot", 0),
-        ("FoundationParticipantState", 0),
-        ("IConnectionService", 1),
-        ("ConnectionPacket", 1),
-        ("IDiscoveryService", 1),
-        ("IIdentityService", 1),
-        ("SessionAdvertisement", 1),
-        ("PlayerProfile", 1),
+        ("FoundationSnapshot", 0, "KingdomZombies.Core"),
+        ("FoundationParticipantState", 0, "KingdomZombies.Core.Session"),
+        ("IConnectionService", 1, "KingdomZombies.Multiplayer.Abstractions"),
+        ("ConnectionPacket", 1, "KingdomZombies.Multiplayer.Abstractions"),
+        ("IDiscoveryService", 1, "KingdomZombies.Multiplayer.Abstractions"),
+        ("IIdentityService", 1, "KingdomZombies.Multiplayer.Abstractions"),
+        ("SessionAdvertisement", 1, "KingdomZombies.Multiplayer.Abstractions"),
+        ("PlayerProfile", 1, "KingdomZombies.Multiplayer.Abstractions"),
     ];
 
     private static void CheckNativeTuples(ConsumerCompilation consumer)
@@ -202,7 +202,7 @@ public sealed class FoundationLanPermissionTests
 
     private static void CheckPublicTypes()
     {
-        foreach ((string type, int project) in _public)
+        foreach ((string type, int project, string space) in _public)
         {
             string path = RuntimeSources.File(project: project == 0 ? "core" : "multiplayer-abstractions",
                     fileName: type + ".cs");
@@ -221,7 +221,6 @@ public sealed class FoundationLanPermissionTests
             string movedPath = path[..(path.LastIndexOf(value: '/') + 1)] + "lan/AdjacentLan.cs";
             ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source, path: movedPath,
                     options: consumer.Options).ShouldBeEmpty();
-            string space = project == 0 ? "KingdomZombies.Core" : "KingdomZombies.Multiplayer.Abstractions";
             string clone = source.Replace(oldValue: "namespace " + space + ";",
                     newValue: "namespace " + space + ".AdjacentLan;", comparisonType: StringComparison.Ordinal);
             StringComparer.Ordinal.Equals(x: clone, y: source).ShouldBeFalse();

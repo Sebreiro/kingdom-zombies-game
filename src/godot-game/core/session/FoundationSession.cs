@@ -6,10 +6,9 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using KingdomZombies.Core.Population;
-using KingdomZombies.Core.Session;
 using static KingdomZombies.Core.RunSnapshotDocument;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Session;
 
 /// <summary>Owns identified participants and is the single writer of the run and its camp.</summary>
 /// <remarks>Camp features extend this writer through the step tick, publish reconcile and fenced commands.</remarks>

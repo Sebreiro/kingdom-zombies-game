@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using KingdomZombies.Core;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Session;
 
 namespace KingdomZombies.Foundation;
 

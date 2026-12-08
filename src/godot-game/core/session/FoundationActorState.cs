@@ -1,4 +1,4 @@
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Session;
 
 /// <summary>Publishes the immutable, versioned actor state in fixed-point world coordinates.</summary>
 public sealed record FoundationActorState

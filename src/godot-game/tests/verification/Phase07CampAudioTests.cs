@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
 using Audio = KingdomZombies.Foundation.FoundationCampAudio;

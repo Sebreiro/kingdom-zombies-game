@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
 
 namespace KingdomZombies.Core;
 

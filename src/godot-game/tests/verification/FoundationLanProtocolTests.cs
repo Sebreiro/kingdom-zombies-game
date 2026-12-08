@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;

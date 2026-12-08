@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Session;
 using Shouldly;
 
 namespace KingdomZombies.Phase1.Tests;
