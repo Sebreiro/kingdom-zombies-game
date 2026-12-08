@@ -16,3 +16,5 @@
   `src/core/AdjacentLan.cs` / `src/multiplayer-abstractions/AdjacentLan.cs` assertion checks the R-34 visibility
   registry, which is still keyed by path in plan 01. It stays as is until plan 02 keys the registry by full type name;
   plan 02 must then rewrite it as path independence plus identity, like the engine-access negatives.
+  **Resolved in plan 02** (`7d1236ad`): the unchanged source is now accepted at a moved path, and a clone of each
+  public file in the adjacent namespace `<Root>.AdjacentLan` is rejected with the exact R-34 message.
