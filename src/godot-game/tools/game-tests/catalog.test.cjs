@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const {test} = require('node:test');
 const {changedVerificationGroups, loadCatalog, select, validateCatalog, verificationRows} = require('./catalog.cjs');
@@ -679,4 +680,26 @@ test('Phase07Catalog_RenderedSelection_OwnerAndImpact', () => {
   assert(affected.every(row => row.reason.startsWith('affected by phase07')), affected.map(row => row.reason).join());
   // OQ5: without a phaseEnd baseline, a later phase end that touches no Phase 7 input runs none of them.
   assert.deepEqual(pick(8, []), []);
+});
+
+// Catalog inputs and impact paths name real checkout paths: a file input must exist as a file and a folder prefix
+// (ending in /) as a folder, so a runtime file move that leaves a stale input fails here instead of silently
+// narrowing change-impact selection.
+const missingInputs = catalog => {
+  const named = new Set([...catalog.cases.flatMap(row => row.inputs ?? []), ...Object.values(catalog.impact).flat()]);
+  return [...named].filter(entry => {
+    const stat = fs.statSync(path.join(root, entry), {throwIfNoEntry: false});
+    return entry.endsWith('/') ? !stat?.isDirectory() : !/\.[A-Za-z0-9]+$/.test(entry) || !stat?.isFile();
+  });
+};
+
+test('CatalogInputs_NamedPaths_ExistInTheCheckout', () => {
+  const catalog = loadCatalog(root);
+  assert(catalog.cases.some(row => row.inputs?.includes('src/godot-game/game/inspection/InspectionRoot.cs')));
+  assert.deepEqual(missingInputs(catalog), []);
+  const stale = structuredClone(catalog);
+  stale.cases.find(row => row.inputs?.length).inputs.push('src/godot-game/core/MovedAway.cs');
+  stale.impact.pure.push('src/godot-game/core/moved/', 'src/godot-game/game/inspection/InspectionRoot.cs/');
+  assert.deepEqual(missingInputs(stale), ['src/godot-game/core/MovedAway.cs', 'src/godot-game/core/moved/',
+    'src/godot-game/game/inspection/InspectionRoot.cs/']);
 });
