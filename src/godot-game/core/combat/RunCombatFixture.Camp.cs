@@ -3,6 +3,8 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;

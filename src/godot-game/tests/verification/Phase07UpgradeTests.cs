@@ -1,6 +1,9 @@
 using System.Linq;
 using System.Threading.Tasks;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Actions;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;

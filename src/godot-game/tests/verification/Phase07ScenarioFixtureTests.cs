@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using System.Text.Json;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;

@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 using Shouldly;

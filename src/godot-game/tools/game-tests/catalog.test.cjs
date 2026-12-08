@@ -526,12 +526,12 @@ test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {
   assert(chosen.every(row => row.reason === 'affected by phase07'), chosen.map(row => row.reason).join());
   assert(!procedure.some(row => hub.includes(row.id)));
   assert(procedure.filter(row => row.id.startsWith('phase06.')).every(row => row.reason === 'phase baseline'));
-  const core = pick(['src/godot-game/core/RunCamp.cs']);
+  const core = pick(['src/godot-game/core/camp/RunCamp.cs']);
   assert(stored.every(id => core.some(row => row.id === id)));
   assert(!core.some(row => hub.includes(row.id)));
   // 07-29 1E-IN-03: each Phase 7 path selects every required Phase 7 row except the inspection hub rows, and the
   // text-data case module selects none of them (it is not a Phase 7 input).
-  for (const file of ['core/RunCampDuty.Build.cs', 'game/foundation/FoundationCampWindow.cs',
+  for (const file of ['core/camp/duty/RunCampDuty.Build.cs', 'game/foundation/FoundationCampWindow.cs',
     'tests/verification/Phase07CampSeamTests.cs', 'tests/scenarios/phase07-headless-lan.cjs', 'game/content/text/en.json']) {
     const chosen = ids(pick(['src/godot-game/' + file]).filter(row => row.tags.includes('phase07')));
     assert.deepEqual(chosen, stored, file);
