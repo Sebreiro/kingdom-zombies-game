@@ -8,7 +8,7 @@ using System.Text.Json;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
 /// Holds the engine-free camp wire tables and validators: the public clock header, the seven public camp

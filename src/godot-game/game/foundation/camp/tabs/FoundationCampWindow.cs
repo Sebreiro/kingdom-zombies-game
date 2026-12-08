@@ -5,13 +5,14 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
 /// Presents the camp window in the single <see cref="FoundationInput.IWorkspace"/> slot and wraps the delivered

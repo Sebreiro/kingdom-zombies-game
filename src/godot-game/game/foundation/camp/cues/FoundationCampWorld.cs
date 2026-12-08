@@ -9,10 +9,10 @@ using Godot;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
-using Art = KingdomZombies.Foundation.FoundationCampCueState.Art;
-using Site = KingdomZombies.Foundation.FoundationCampCueState.Site;
+using Art = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Art;
+using Site = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Site;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp.Cues;
 
 /// <summary>
 /// Draws the produced camp world art under the actors (B-11, C-06): structure tiers, frames, scaffolds, ruins and

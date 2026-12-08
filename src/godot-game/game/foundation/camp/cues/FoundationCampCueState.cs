@@ -8,7 +8,7 @@ using System.Text.Json;
 using KingdomZombies.Foundation.Hud;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp.Cues;
 
 /// <summary>
 /// Owns the engine-free view rules of the camp world presenters (B-12, D-15 to D-18, UA-7): the produced-art choice

@@ -10,7 +10,7 @@ using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
-using CampAudio = KingdomZombies.Foundation.FoundationCampAudio;
+using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
 
 namespace KingdomZombies.Phase1.Tests;
 

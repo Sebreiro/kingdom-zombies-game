@@ -1,9 +1,10 @@
 using System;
 using Godot;
+using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
 /// Holds the one shared implementation of the workspace layout helpers: the delivered frame, wood surface, real-size

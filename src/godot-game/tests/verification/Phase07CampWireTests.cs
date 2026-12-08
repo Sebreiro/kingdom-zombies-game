@@ -20,7 +20,7 @@ using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using Shouldly;

@@ -7,13 +7,14 @@ using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Command = KingdomZombies.Foundation.FoundationInput.WorkspaceCommand;
 using InventoryModel = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 

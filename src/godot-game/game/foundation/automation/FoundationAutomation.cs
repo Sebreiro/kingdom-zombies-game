@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 

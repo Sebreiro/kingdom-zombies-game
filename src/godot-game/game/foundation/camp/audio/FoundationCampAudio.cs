@@ -7,8 +7,9 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using KingdomZombies.Foundation.Camp.Cues;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp.Audio;
 
 /// <summary>
 /// Holds the camp AU cue table and the committed one-shot rules (AC-41, A-15): strict catalog and pack parsing,

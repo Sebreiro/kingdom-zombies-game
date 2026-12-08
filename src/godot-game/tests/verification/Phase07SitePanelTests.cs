@@ -5,14 +5,15 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Command = KingdomZombies.Foundation.FoundationInput.WorkspaceCommand;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
-using Sites = KingdomZombies.Foundation.FoundationCampSites;
+using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 
 namespace KingdomZombies.Phase1.Tests;
 

@@ -6,11 +6,11 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
-using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
-using Interaction = KingdomZombies.Foundation.FoundationCampInteraction;
+using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
+using Interaction = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
 /// Owns the view rules of the camp window's structure-order tab (Main building) and of the site panel (B-12): the

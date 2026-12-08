@@ -8,7 +8,7 @@ using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp.Audio;
 
 /// <summary>
 /// Loads the bound camp cues once at composition through guarded reads and plays the ledger's one-shots on the main

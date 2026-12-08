@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Foundation.Inventory;

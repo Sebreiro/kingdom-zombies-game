@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;

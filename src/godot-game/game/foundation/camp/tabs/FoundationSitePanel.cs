@@ -5,9 +5,9 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Proofs;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
-using Sites = KingdomZombies.Foundation.FoundationCampSites;
+using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
 /// Presents the right-docked site panel (UA-4): one wood Surface at (808, 112, 448, 528) at 0.88 over a transparent

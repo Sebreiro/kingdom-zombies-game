@@ -531,7 +531,7 @@ test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {
   assert(!core.some(row => hub.includes(row.id)));
   // 07-29 1E-IN-03: each Phase 7 path selects every required Phase 7 row except the inspection hub rows, and the
   // text-data case module selects none of them (it is not a Phase 7 input).
-  for (const file of ['core/camp/duty/RunCampDuty.Build.cs', 'game/foundation/FoundationCampWindow.cs',
+  for (const file of ['core/camp/duty/RunCampDuty.Build.cs', 'game/foundation/camp/tabs/FoundationCampWindow.cs',
     'tests/verification/Phase07CampSeamTests.cs', 'tests/scenarios/phase07-headless-lan.cjs', 'game/content/text/en.json']) {
     const chosen = ids(pick(['src/godot-game/' + file]).filter(row => row.tags.includes('phase07')));
     assert.deepEqual(chosen, stored, file);
@@ -675,7 +675,7 @@ test('Phase07Catalog_RenderedSelection_OwnerAndImpact', () => {
   const due = pick(7, []);
   assert.deepEqual(ids(due), required);
   assert(due.every(row => row.reason === 'due in this phase'), due.map(row => row.reason).join());
-  const affected = pick(8, ['src/godot-game/game/foundation/FoundationCampWindow.cs']);
+  const affected = pick(8, ['src/godot-game/game/foundation/camp/tabs/FoundationCampWindow.cs']);
   assert.deepEqual(ids(affected), required);
   assert(affected.every(row => row.reason.startsWith('affected by phase07')), affected.map(row => row.reason).join());
   // OQ5: without a phaseEnd baseline, a later phase end that touches no Phase 7 input runs none of them.

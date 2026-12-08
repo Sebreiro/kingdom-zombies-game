@@ -7,14 +7,14 @@ using System.Text.Json;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
-using Quote = KingdomZombies.Foundation.FoundationCampQuote;
-using Roster = KingdomZombies.Foundation.FoundationCampRoster;
+using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
+using Quote = KingdomZombies.Foundation.Camp.FoundationCampQuote;
+using Roster = KingdomZombies.Foundation.Camp.FoundationCampRoster;
 
 namespace KingdomZombies.Phase1.Tests;
 

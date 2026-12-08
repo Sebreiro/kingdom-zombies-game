@@ -582,7 +582,7 @@ test('CampHeader_RightAligned_UsesFlowWidth', () => {
     assert.doesNotMatch(source, /- \w+\.GetCombinedMinimumSize\(\)\.X/, name + ': no right edge from the minimum alone');
   }
   assert.match(window, /_layout\.Width\(/, 'the camp header measures with the shared Width');
-  assert.match(window, /using Model = KingdomZombies\.Foundation\.FoundationCampInteraction;/);
+  assert.match(window, /using Model = KingdomZombies\.Foundation\.Camp\.FoundationCampInteraction;/);
   assert.match(window, /\b(?:FoundationCampInteraction|Model)\.Layout\(/,
     'the camp header places through the engine-free FoundationCampInteraction.Layout');
   assert.match(workspace, /private void Flow\(float left, float top, float height, Control\[\] controls\)\s*\{\s*_gateway\.RequireThread\(\);\s*_layout\.Flow\(/,

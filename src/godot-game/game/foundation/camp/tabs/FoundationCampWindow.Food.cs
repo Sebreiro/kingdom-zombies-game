@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using Godot;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
-using Quote = KingdomZombies.Foundation.FoundationCampQuote;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
+using Quote = KingdomZombies.Foundation.Camp.FoundationCampQuote;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
 /// Presents the Food sales tab (D-10 to D-14) in the content frame: the fixed food list on the left and the live quote

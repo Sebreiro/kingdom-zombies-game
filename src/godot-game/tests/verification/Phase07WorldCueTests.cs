@@ -5,17 +5,17 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Session;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
 using Align = KingdomZombies.Foundation.World.FoundationPresentation.TextAlignment;
-using Art = KingdomZombies.Foundation.FoundationCampCueState.Art;
-using CampAudio = KingdomZombies.Foundation.FoundationCampAudio;
-using Cue = KingdomZombies.Foundation.FoundationCampCueState.Cue;
-using CueKind = KingdomZombies.Foundation.FoundationCampCueState.CueKind;
-using State = KingdomZombies.Foundation.FoundationCampCueState;
+using Art = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Art;
+using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
+using Cue = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Cue;
+using CueKind = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.CueKind;
+using State = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState;
 
 namespace KingdomZombies.Phase1.Tests;
 

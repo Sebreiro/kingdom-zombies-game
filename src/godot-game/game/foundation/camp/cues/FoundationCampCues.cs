@@ -6,10 +6,10 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
-using Cue = KingdomZombies.Foundation.FoundationCampCueState.Cue;
-using CueKind = KingdomZombies.Foundation.FoundationCampCueState.CueKind;
+using Cue = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Cue;
+using CueKind = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.CueKind;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp.Cues;
 
 /// <summary>
 /// Draws the world cues on a screen-space overlay (UIC-11): work bars, waiting markers and interruption cues from the

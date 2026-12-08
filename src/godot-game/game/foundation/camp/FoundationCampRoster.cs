@@ -6,10 +6,10 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
-using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
-using Interaction = KingdomZombies.Foundation.FoundationCampInteraction;
+using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
+using Interaction = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
 /// Owns the People tab state and rules (B-12) and the D-09 recruit header (B-15): the People and event readers, the

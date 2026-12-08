@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
-using Sites = KingdomZombies.Foundation.FoundationCampSites;
+using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
 /// Presents the Main building tab (D-12, D-15, D-16) in the content frame: the Status column (tier, health bar,

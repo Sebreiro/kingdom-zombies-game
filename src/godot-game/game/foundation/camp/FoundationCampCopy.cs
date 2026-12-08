@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>Serves the TXT-01 camp copy (D-23): strict catalog parsing and typed, single-pass formatting.</summary>
 internal sealed partial class FoundationCampCopy

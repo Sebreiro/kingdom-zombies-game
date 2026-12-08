@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
-using Roster = KingdomZombies.Foundation.FoundationCampRoster;
+using Roster = KingdomZombies.Foundation.Camp.FoundationCampRoster;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
 /// Presents the People tab (D-06 to D-09) in the content frame: the fixed recruit header with the counts and carried

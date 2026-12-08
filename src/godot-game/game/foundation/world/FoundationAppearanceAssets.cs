@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;

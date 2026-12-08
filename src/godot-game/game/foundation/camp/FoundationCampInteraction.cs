@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 using KingdomZombies.Foundation.Session;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
 /// Owns every piece of camp window view state: the main-building signal, the camp scope request lifetime, command

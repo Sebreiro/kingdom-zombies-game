@@ -2,7 +2,7 @@ using System.IO;
 using Godot;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>Reads the packaged TXT-01 catalog on the main thread and parses it into the camp copy.</summary>
 internal sealed partial class FoundationCampCopy
