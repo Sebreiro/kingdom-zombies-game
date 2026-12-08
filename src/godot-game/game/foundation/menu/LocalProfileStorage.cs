@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>Restricts all profile paths to owned fixed names and atomically replaces complete books.</summary>
 internal sealed class LocalProfileStorage

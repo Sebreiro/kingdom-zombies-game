@@ -14,11 +14,11 @@
     <Compile Include="../../game/foundation/FoundationCapturePublication.cs" Link="FoundationCapturePublication.cs" />
     <Compile Include="../../game/foundation/FoundationDrawRequest.cs" Link="FoundationDrawRequest.cs" />
     <Compile Include="../../game/foundation/FoundationObservationScope.cs" Link="FoundationObservationScope.cs" />
-    <Compile Include="../../game/foundation/LocalProfileService.cs" Link="LocalProfileService.cs" />
-    <Compile Include="../../game/foundation/LocalProfileStorage.cs" Link="LocalProfileStorage.cs" />
+    <Compile Include="../../game/foundation/menu/LocalProfileService.cs" Link="LocalProfileService.cs" />
+    <Compile Include="../../game/foundation/menu/LocalProfileStorage.cs" Link="LocalProfileStorage.cs" />
     <Compile Include="../../game/foundation/network/LanDiscoveryService.cs" Link="LanDiscoveryService.cs" />
     <Compile Include="../../game/foundation/network/DiscoveryCodec.cs" Link="DiscoveryCodec.cs" />
-    <Compile Include="../../game/foundation/FoundationBrowser.cs" Link="FoundationBrowser.cs" />
+    <Compile Include="../../game/foundation/menu/FoundationBrowser.cs" Link="FoundationBrowser.cs" />
     <Compile Include="../../game/foundation/session/FoundationServices.cs" Link="FoundationServices.cs" />
     <Compile Include="../../multiplayer-abstractions/IIdentityService.cs" Link="IIdentityService.cs" />
     <Compile Include="../../multiplayer-abstractions/IDiscoveryService.cs" Link="IDiscoveryService.cs" />

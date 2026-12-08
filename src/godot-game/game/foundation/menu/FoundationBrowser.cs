@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>Keeps selection attached to exact sessions across reorder, expiry and provider replacement.</summary>
 internal sealed class FoundationBrowser

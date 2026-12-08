@@ -9,7 +9,7 @@ using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>Owns native profile and browser controls around independent production services.</summary>
 internal sealed class FoundationMenu

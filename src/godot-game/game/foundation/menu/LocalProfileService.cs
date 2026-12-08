@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>Publishes local identities only after exclusive atomic storage succeeds.</summary>
 internal sealed class LocalProfileService : IIdentityService

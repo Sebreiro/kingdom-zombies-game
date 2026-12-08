@@ -1,6 +1,6 @@
 using System;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>Gives ordinary processes distinct temporary identities until the profile provider is composed.</summary>
 internal static class FoundationEphemeralProfile

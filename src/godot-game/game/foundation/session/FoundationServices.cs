@@ -1,4 +1,5 @@
 using System;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Multiplayer.Abstractions;
 
 namespace KingdomZombies.Foundation.Session;
