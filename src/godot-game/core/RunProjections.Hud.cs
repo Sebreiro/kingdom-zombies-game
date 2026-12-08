@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;

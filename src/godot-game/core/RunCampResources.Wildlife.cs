@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.World;

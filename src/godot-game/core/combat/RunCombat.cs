@@ -6,7 +6,7 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Combat;
 
 /// <summary>Prepares one attack from current posture, held equipment and opposing targets.</summary>
 internal static class RunCombat

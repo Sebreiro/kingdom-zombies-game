@@ -11,7 +11,7 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Combat;
 
 /// <summary>
 /// Builds independent stationary combat runs: the Phase 6 observation modes in this file and the Phase 7 camp family

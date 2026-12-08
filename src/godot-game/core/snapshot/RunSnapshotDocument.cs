@@ -1,3 +1,4 @@
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.World;
 

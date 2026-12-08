@@ -6,7 +6,7 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Combat;
 
 /// <summary>Transfers each victim's actual roots once and removes only continuously empty loot.</summary>
 internal static class RunDeathAndLoot

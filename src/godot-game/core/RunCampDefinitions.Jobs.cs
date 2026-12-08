@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using static KingdomZombies.Core.Content.RunDefinitions;
 

@@ -6,7 +6,7 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Combat;
 
 /// <summary>
 /// Survivor-based shared combat supply operations beside <see cref="RunCombat"/> (B-19): the automatic empty arrow

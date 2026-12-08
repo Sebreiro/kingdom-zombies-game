@@ -8,7 +8,7 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Combat;
 
 /// <summary>
 /// The Phase 7 camp fixture family: the authored production camp with two stationary hostile stand-ins. camp places

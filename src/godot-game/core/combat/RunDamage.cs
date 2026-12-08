@@ -1,7 +1,7 @@
 using System;
 using KingdomZombies.Core.Population;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Combat;
 
 /// <summary>Applies one opposing hit using equipment condition before that hit.</summary>
 internal static class RunDamage

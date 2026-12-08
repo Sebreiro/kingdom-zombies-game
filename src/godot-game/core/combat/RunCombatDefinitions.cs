@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Combat;
 
 /// <summary>Contains the validated rules for attacks, arrows and wearable protection.</summary>
 internal sealed class RunCombatDefinitions

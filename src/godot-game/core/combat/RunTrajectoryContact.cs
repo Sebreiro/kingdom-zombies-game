@@ -1,7 +1,7 @@
 using System;
 using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Combat;
 
 /// <summary>Clips an arrow against linear horizontal motion and exact parabolic jump height.</summary>
 internal static class RunTrajectoryContact

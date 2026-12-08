@@ -44,7 +44,7 @@ test('Phase 6 headless rows select six active ordered cases with exact roles', (
   assert(selected.every(row => row.owner === 6 && row.tier === 2 && row.status === 'required'));
   assert(selected.slice(0, 5).every(row => row.roles.length === 1 && row.roles[0] === 'solo'));
   assert.deepEqual(selected.at(-1).roles, ['host', 'guest-1', 'guest-2', 'guest-3']);
-  assert(select(catalog, {mode: 'phase-end', value: 6, changes: ['src/godot-game/core/RunCombat.cs']})
+  assert(select(catalog, {mode: 'phase-end', value: 6, changes: ['src/godot-game/core/combat/RunCombat.cs']})
     .selected.some(row => row.id === group + '.combat'));
 });
 
@@ -312,7 +312,7 @@ test('HandoffActivation_PhaseEnd_SelectsOwner7RowsAndLaterPhasesOnlyWhenAffected
     assert(rows.every(row => row.reason.startsWith('affected by') && (!named || row.reason.includes(named))),
       file + ' ' + reasons(rows).join());
   }
-  assert.deepEqual(forms(8, ['src/godot-game/core/RunCombat.cs']), []);
+  assert.deepEqual(forms(8, ['src/godot-game/core/combat/RunCombat.cs']), []);
   assert.deepEqual(ids(select(catalog, {mode: 'case', value: 'asset-pipeline.UIH.UI-FORMS-CONTROLS.error'}).selected),
     ['asset-pipeline.UIH.UI-FORMS-CONTROLS.error']);
 });
