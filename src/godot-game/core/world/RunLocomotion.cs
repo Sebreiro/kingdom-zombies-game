@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.World;
 
 /// <summary>Integrates held movement and one-time jump spending for an actual survivor.</summary>
 internal static class RunLocomotion

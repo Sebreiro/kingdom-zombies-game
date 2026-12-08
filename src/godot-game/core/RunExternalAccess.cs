@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core;
 

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core;
 

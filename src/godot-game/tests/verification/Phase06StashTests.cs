@@ -2,9 +2,11 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 

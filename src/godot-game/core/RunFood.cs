@@ -1,4 +1,5 @@
 using System;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 

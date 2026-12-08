@@ -6,8 +6,10 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using static KingdomZombies.Core.Snapshot.RunSnapshotDocument;
 
 namespace KingdomZombies.Core.Snapshot;

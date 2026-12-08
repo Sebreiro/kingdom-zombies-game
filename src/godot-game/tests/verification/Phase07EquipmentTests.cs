@@ -3,7 +3,9 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 

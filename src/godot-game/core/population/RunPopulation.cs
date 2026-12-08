@@ -2,6 +2,8 @@ using System;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Population;
 

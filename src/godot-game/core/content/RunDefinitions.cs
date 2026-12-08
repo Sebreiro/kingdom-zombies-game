@@ -7,8 +7,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Content;
 
 /// <summary>Reads detached authored settings used to create a new production run.</summary>
 internal sealed class RunDefinitions

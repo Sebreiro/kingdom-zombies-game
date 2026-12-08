@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using KingdomZombies.Core;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;

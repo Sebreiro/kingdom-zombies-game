@@ -1,4 +1,5 @@
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Snapshot;
 

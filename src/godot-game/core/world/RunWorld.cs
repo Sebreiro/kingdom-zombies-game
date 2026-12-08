@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.World;
 
 /// <summary>Describes detached ground, camp defenses and interaction geometry in signed world coordinates.</summary>
 internal sealed class RunWorld

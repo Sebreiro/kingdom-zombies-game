@@ -2,7 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
-using static KingdomZombies.Core.RunDefinitions;
+using static KingdomZombies.Core.Content.RunDefinitions;
 
 namespace KingdomZombies.Core;
 

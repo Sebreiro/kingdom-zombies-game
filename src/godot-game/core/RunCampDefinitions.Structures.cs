@@ -6,7 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using static KingdomZombies.Core.RunDefinitions;
+using KingdomZombies.Core.Content;
+using static KingdomZombies.Core.Content.RunDefinitions;
 
 namespace KingdomZombies.Core;
 

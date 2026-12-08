@@ -1,8 +1,8 @@
 using System;
-using Blocker = KingdomZombies.Core.RunWorld.Blocker;
-using Point = KingdomZombies.Core.RunWorld.Point;
+using Blocker = KingdomZombies.Core.World.RunWorld.Blocker;
+using Point = KingdomZombies.Core.World.RunWorld.Point;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.World;
 
 /// <summary>Checks exact range and closed terrain intersections for validated world subunits.</summary>
 internal static class RunWorldGeometry
