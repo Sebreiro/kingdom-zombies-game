@@ -15,7 +15,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Projections;
 
 /// <summary>Builds detached public and private values at the current host authority boundary.</summary>
 internal static partial class RunProjections

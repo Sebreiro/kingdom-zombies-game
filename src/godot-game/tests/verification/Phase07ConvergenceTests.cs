@@ -10,6 +10,7 @@ using KingdomZombies.Core;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation;

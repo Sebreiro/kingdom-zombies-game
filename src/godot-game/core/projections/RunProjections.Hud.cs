@@ -7,7 +7,7 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Projections;
 
 internal static partial class RunProjections
 {

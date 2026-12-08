@@ -9,6 +9,7 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 using static KingdomZombies.Core.Snapshot.RunSnapshotDocument;

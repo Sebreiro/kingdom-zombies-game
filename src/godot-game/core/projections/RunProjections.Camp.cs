@@ -7,7 +7,7 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Projections;
 
 /// <summary>
 /// Builds the detached camp clock, the seven public camp collections, the survivor ordinal and the private camp
