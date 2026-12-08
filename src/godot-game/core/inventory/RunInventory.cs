@@ -5,7 +5,7 @@ using System.Linq;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Inventory;
 
 /// <summary>Owns each item instance and its one location within the run.</summary>
 internal sealed class RunInventory

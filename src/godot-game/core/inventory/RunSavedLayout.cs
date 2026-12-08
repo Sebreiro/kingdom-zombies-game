@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using KingdomZombies.Core.Content;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Inventory;
 
 /// <summary>Preserves the rules that described each item when its saved layout was created.</summary>
 internal sealed class RunSavedLayout

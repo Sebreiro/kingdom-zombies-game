@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Core;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;

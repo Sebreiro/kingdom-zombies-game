@@ -4,7 +4,7 @@ using System.Linq;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Inventory;
 
 /// <summary>Validates a complete ownership and placement candidate against the current run.</summary>
 internal static class RunInventoryRules

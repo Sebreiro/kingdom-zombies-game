@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using KingdomZombies.Core.Content;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Inventory;
 
 /// <summary>Assigns and invalidates exact references to a survivor's carried food.</summary>
 internal static class RunQuickReferences

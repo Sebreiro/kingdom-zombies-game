@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
 using Microsoft.CodeAnalysis.CSharp;

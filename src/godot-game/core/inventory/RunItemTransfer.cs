@@ -5,7 +5,7 @@ using System.Linq;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Inventory;
 
 /// <summary>Proposes one detached item edit from exact current source and destination state.</summary>
 internal static class RunItemTransfer

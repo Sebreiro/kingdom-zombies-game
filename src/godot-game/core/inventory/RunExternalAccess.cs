@@ -8,7 +8,7 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Inventory;
 
 /// <summary>Resolves local inventory permission from the current authority publication.</summary>
 internal static class RunExternalAccess

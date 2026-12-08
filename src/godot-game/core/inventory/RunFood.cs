@@ -3,7 +3,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Inventory;
 
 /// <summary>Prepares one carried food consumption and the survivor's matching vitals change.</summary>
 internal static class RunFood

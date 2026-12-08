@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;

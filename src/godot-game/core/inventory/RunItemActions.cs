@@ -9,7 +9,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Inventory;
 
 /// <summary>Resolves one inventory request and its scoped correction on the host's authority lock.</summary>
 internal sealed class RunItemActions

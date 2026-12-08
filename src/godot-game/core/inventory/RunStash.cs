@@ -5,7 +5,7 @@ using System.Linq;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Inventory;
 
 /// <summary>Places exact item identities in real stash pages or existing carried storage.</summary>
 internal static class RunStash

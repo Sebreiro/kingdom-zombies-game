@@ -1,8 +1,8 @@
 using System.Linq;
 using System.Threading.Tasks;
-using KingdomZombies.Core;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using Shouldly;
