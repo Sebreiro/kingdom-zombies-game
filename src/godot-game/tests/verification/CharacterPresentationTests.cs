@@ -201,11 +201,13 @@ public sealed class CharacterPresentationTests
 
     /// <summary>The exact compiler-valid public identity never authorizes adjacent types.</summary>
     [Theory]
-    [InlineData("src/godot-game/core/CharacterPresentation.cs", "CharacterPresentation", true)]
-    [InlineData("src/godot-game/core/Neighbor.cs", "CharacterPresentation", false)]
-    [InlineData("src/godot-game/core/CharacterPresentation.cs", "CharacterPresentationNeighbor", false)]
-    public void PublicBoundary_ExpectedDeclaration_PreservesExactIdentity(string path, string type, bool allowed)
+    [InlineData("CharacterPresentation.cs", "CharacterPresentation", true)]
+    [InlineData("Neighbor.cs", "CharacterPresentation", false)]
+    [InlineData("CharacterPresentation.cs", "CharacterPresentationNeighbor", false)]
+    public void PublicBoundary_ExpectedDeclaration_PreservesExactIdentity(string file, string type, bool allowed)
     {
+        string declaring = RuntimeSources.File(project: "core", fileName: "CharacterPresentation.cs");
+        string path = declaring[..(declaring.LastIndexOf(value: '/') + 1)] + file;
         string source = "namespace KingdomZombies.Core; public sealed class " + type + " {}";
         var options = new CSharpParseOptions(languageVersion: LanguageVersion.CSharp14);
         SyntaxTree tree = CSharpSyntaxTree.ParseText(text: source, options: options,

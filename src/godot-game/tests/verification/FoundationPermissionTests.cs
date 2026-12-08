@@ -44,7 +44,7 @@ public sealed class FoundationPermissionTests
 
     private static void CheckEvent(ConsumerCompilation consumer)
     {
-        const string Path = "src/godot-game/game/foundation/FoundationView.cs";
+        string path = RuntimeSources.File(project: "game", fileName: "FoundationView.cs");
         const string Prefix = "using Godot; using KingdomZombies.Core; using KingdomZombies.Proofs; "
                 + "namespace KingdomZombies.Foundation; internal static class FoundationView { "
                 + "internal static void Project(Node2D world, FoundationActorState actor, "
@@ -54,16 +54,16 @@ public sealed class FoundationPermissionTests
                 + "string bindingId, MainThreadGateway gateway, double? camera = null, bool ownLiving = true) { } "
                 + " private static void Changed() { } }";
         const string Body = "world.VisibilityChanged += Changed;";
-        EngineAccessPolicy.Check(source: Prefix + "gateway.RequireThread(); " + Body + Suffix, path: Path,
+        EngineAccessPolicy.Check(source: Prefix + "gateway.RequireThread(); " + Body + Suffix, path: path,
                 consumer: consumer).ShouldBeEmpty();
-        EngineAccessPolicy.Check(source: Prefix + Body + Suffix, path: Path, consumer: consumer)
+        EngineAccessPolicy.Check(source: Prefix + Body + Suffix, path: path, consumer: consumer)
                 .Any(predicate: error => error.Contains(value: "Godot.CanvasItem.VisibilityChanged",
                         comparisonType: StringComparison.Ordinal)).ShouldBeTrue();
     }
 
     private static void CheckNativeNeighbors(ConsumerCompilation consumer)
     {
-        const string Path = "src/godot-game/game/foundation/FoundationView.cs";
+        string path = RuntimeSources.File(project: "game", fileName: "FoundationView.cs");
         const string Prefix = "using Godot; using KingdomZombies.Core; using KingdomZombies.Proofs; "
                 + "namespace KingdomZombies.Foundation; internal static class FoundationView { "
                 + "internal static void Project(Node2D world, FoundationActorState actor, "
@@ -80,17 +80,17 @@ public sealed class FoundationPermissionTests
             Guard + "void Later() { world.QueueFree(); } Later();" })
         {
             string source = Prefix + body + Suffix;
-            EngineAccessPolicy.Check(source: source, path: Path, consumer: consumer).Any(
-                    predicate: error => error.StartsWith(value: "ENGINE_ACCESS " + Path + "(1,",
+            EngineAccessPolicy.Check(source: source, path: path, consumer: consumer).Any(
+                    predicate: error => error.StartsWith(value: "ENGINE_ACCESS " + path + "(1,",
                             comparisonType: StringComparison.Ordinal)
                             && error.Contains(value: "Godot.Node.QueueFree()",
                                     comparisonType: StringComparison.Ordinal)).ShouldBeTrue();
         }
 
         string valid = Prefix + Guard + "world.QueueFree();" + Suffix;
-        CSharpCompilation compilation = consumer.Create(source: valid, path: Path);
+        CSharpCompilation compilation = consumer.Create(source: valid, path: path);
         SyntaxTree tree = compilation.SyntaxTrees.Single(predicate: candidate => StringComparer.Ordinal.Equals(
-                x: candidate.FilePath, y: Path));
+                x: candidate.FilePath, y: path));
         SyntaxTree movedPath = tree.WithFilePath(path: "src/godot-game/game/foundation/Adjacent.cs");
         CSharpCompilation moved = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: movedPath);
         ConsumerCompilation.RequireValid(compilation: moved);
@@ -98,38 +98,38 @@ public sealed class FoundationPermissionTests
         string adjacent = Prefix + Guard + "Adjacent(world: world, gateway: gateway); } "
                 + "private static void Adjacent(Node2D world, MainThreadGateway gateway) { " + Guard
                 + "world.QueueFree();" + Suffix;
-        EngineAccessPolicy.Check(source: adjacent, path: Path, consumer: consumer).ShouldNotBeEmpty();
+        EngineAccessPolicy.Check(source: adjacent, path: path, consumer: consumer).ShouldNotBeEmpty();
         string async = valid.Replace(oldValue: "static void Project", newValue: "static async void Project",
                 comparisonType: StringComparison.Ordinal).Replace(oldValue: Guard, newValue: Guard
                         + "await System.Threading.Tasks.Task.Delay(millisecondsDelay: 1).ConfigureAwait(false); ",
                         comparisonType: StringComparison.Ordinal);
-        EngineAccessPolicy.Check(source: async, path: Path, consumer: consumer).ShouldNotBeEmpty();
+        EngineAccessPolicy.Check(source: async, path: path, consumer: consumer).ShouldNotBeEmpty();
         const string Impostor = "internal static class Adjacent { internal static void Project(Godot.Node2D world, "
                 + "KingdomZombies.Proofs.MainThreadGateway gateway) { gateway.RequireThread(); world.QueueFree(); } }";
-        EngineAccessPolicy.Check(source: valid + Impostor, path: Path, consumer: consumer).ShouldNotBeEmpty();
+        EngineAccessPolicy.Check(source: valid + Impostor, path: path, consumer: consumer).ShouldNotBeEmpty();
         string wrongNamespace = valid.Replace(oldValue: "namespace KingdomZombies.Foundation;",
                 newValue: "namespace KingdomZombies.Foundation {", comparisonType: StringComparison.Ordinal)
                 + " } namespace Forged { " + Impostor + " }";
-        EngineAccessPolicy.Check(source: wrongNamespace, path: Path, consumer: consumer).ShouldNotBeEmpty();
+        EngineAccessPolicy.Check(source: wrongNamespace, path: path, consumer: consumer).ShouldNotBeEmpty();
     }
 
     private static void CheckVisibility(ConsumerCompilation consumer)
     {
         ArchitecturePolicy.VisibilityRepository(root: ProofProtocol.Root).ShouldBeEmpty();
-        const string Path = "src/godot-game/core/FoundationSession.cs";
-        string source = File.ReadAllText(path: System.IO.Path.Combine(path1: ProofProtocol.Root, path2: Path));
-        ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source, path: Path, options: consumer.Options)
+        string path = RuntimeSources.File(project: "core", fileName: "FoundationSession.cs");
+        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: path));
+        ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source, path: path, options: consumer.Options)
                 .ShouldBeEmpty();
         ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source
-                + "\npublic sealed class AdjacentFoundation { }\n", path: Path, options: consumer.Options)
+                + "\npublic sealed class AdjacentFoundation { }\n", path: path, options: consumer.Options)
                 .ShouldContain(expected: "R-34: undeclared public type KingdomZombies.Core.AdjacentFoundation in "
-                        + Path, comparer: StringComparer.Ordinal);
+                        + path, comparer: StringComparer.Ordinal);
     }
 
     private static void CheckEveryProductionMethod(ConsumerCompilation consumer)
     {
         foreach (string path in new[] { "src/godot-game/game/foundation/FoundationRoot.cs",
-            "src/godot-game/game/foundation/FoundationView.cs" })
+            RuntimeSources.File(project: "game", fileName: "FoundationView.cs") })
         {
             string source = File.ReadAllText(path: System.IO.Path.Combine(path1: ProofProtocol.Root, path2: path));
             SyntaxTree original = consumer.Parse(source: source, path: path);

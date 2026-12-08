@@ -978,8 +978,8 @@ public sealed class Phase07WorldCueTests
 
     private static string Source(string name)
     {
-        return File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/foundation",
-                path3: name));
+        return File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: RuntimeSources.File(project: "game", fileName: name)));
     }
 
     private static int Occurrences(string text, string value)

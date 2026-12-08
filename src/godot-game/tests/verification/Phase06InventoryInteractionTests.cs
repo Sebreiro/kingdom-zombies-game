@@ -247,9 +247,9 @@ public sealed class Phase06InventoryInteractionTests
     [Fact]
     public void ProjectionWiring_WorkspaceSource_RecordsEachDrawAndReprojectsStaleReadback()
     {
-        MethodDeclarationSyntax[] methods = [.. Directory.GetFiles(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/foundation"), searchPattern: "FoundationInventoryWorkspace*.cs")
-                .SelectMany(selector: file => CSharpSyntaxTree.ParseText(text: File.ReadAllText(path: file),
+        MethodDeclarationSyntax[] methods = [.. RuntimeSources.Declaring(project: "game",
+                typeName: "FoundationInventoryWorkspace").SelectMany(selector: file => CSharpSyntaxTree.ParseText(
+                        text: File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: file)),
                         cancellationToken: TestContext.Current.CancellationToken).GetRoot(
                                 cancellationToken: TestContext.Current.CancellationToken).DescendantNodes()
                         .OfType<MethodDeclarationSyntax>())];
@@ -379,8 +379,8 @@ public sealed class Phase06InventoryInteractionTests
 
     private static MethodDeclarationSyntax InputMethod(string name)
     {
-        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs"));
+        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: RuntimeSources.File(
+                project: "game", fileName: "FoundationInventoryWorkspace.Input.cs")));
         return CSharpSyntaxTree.ParseText(text: source, cancellationToken: TestContext.Current.CancellationToken)
                 .GetRoot(cancellationToken: TestContext.Current.CancellationToken).DescendantNodes()
                 .OfType<MethodDeclarationSyntax>().Single(predicate: method => StringComparer.Ordinal.Equals(

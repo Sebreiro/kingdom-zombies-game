@@ -56,9 +56,9 @@ public sealed class HubResourceRetentionTests
     [Fact]
     public void Load_EveryHubLoadSite_IsRetainedForTheSession()
     {
-        InvocationExpressionSyntax[] loads = [.. Directory.GetFiles(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/inspection"), searchPattern: "*.cs").SelectMany(selector: file =>
-                        Parse(path: file).DescendantNodes().OfType<InvocationExpressionSyntax>()).Where(
+        InvocationExpressionSyntax[] loads = [.. RuntimeSources.Files(project: "game", folder: "inspection")
+                .SelectMany(selector: file => Parse(path: Path.Combine(path1: ProofProtocol.Root, path2: file))
+                        .DescendantNodes().OfType<InvocationExpressionSyntax>()).Where(
                                 predicate: call => call.Expression.ToString().StartsWith(value: "ResourceLoader.Load",
                                         comparisonType: StringComparison.Ordinal)
                                         || call.Expression.ToString().StartsWith(value: "GD.Load",

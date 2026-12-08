@@ -48,7 +48,7 @@ public sealed class FoundationLanPermissionTests
             string capture)
     {
         var consumer = ConsumerCompilation.Read(root: ProofProtocol.Root, project: ProjectEvaluator.Expected[2]);
-        string path = "src/godot-game/game/foundation/" + file + ".cs";
+        string path = RuntimeSources.File(project: "game", fileName: file + ".cs");
         string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: path));
         SyntaxTree tree = consumer.Parse(source: source, path: path);
         MethodDeclarationSyntax method = tree.GetRoot(cancellationToken: TestContext.Current.CancellationToken)
@@ -80,16 +80,16 @@ public sealed class FoundationLanPermissionTests
             "RowLabel", "HideDetail"]),
         ("FoundationHud", ["Project"]),
     ];
-    private static readonly (string Path, string Type, int Project)[] _public =
+    private static readonly (string Type, int Project)[] _public =
     [
-        ("src/godot-game/core/FoundationSnapshot.cs", "FoundationSnapshot", 0),
-        ("src/godot-game/core/FoundationParticipantState.cs", "FoundationParticipantState", 0),
-        ("src/godot-game/multiplayer-abstractions/IConnectionService.cs", "IConnectionService", 1),
-        ("src/godot-game/multiplayer-abstractions/ConnectionPacket.cs", "ConnectionPacket", 1),
-        ("src/godot-game/multiplayer-abstractions/IDiscoveryService.cs", "IDiscoveryService", 1),
-        ("src/godot-game/multiplayer-abstractions/IIdentityService.cs", "IIdentityService", 1),
-        ("src/godot-game/multiplayer-abstractions/SessionAdvertisement.cs", "SessionAdvertisement", 1),
-        ("src/godot-game/multiplayer-abstractions/PlayerProfile.cs", "PlayerProfile", 1),
+        ("FoundationSnapshot", 0),
+        ("FoundationParticipantState", 0),
+        ("IConnectionService", 1),
+        ("ConnectionPacket", 1),
+        ("IDiscoveryService", 1),
+        ("IIdentityService", 1),
+        ("SessionAdvertisement", 1),
+        ("PlayerProfile", 1),
     ];
 
     private static void CheckNativeTuples(ConsumerCompilation consumer)
@@ -98,7 +98,7 @@ public sealed class FoundationLanPermissionTests
         int checkedMethods = 0;
         foreach ((string type, string[] methods) in _native)
         {
-            string path = "src/godot-game/game/foundation/" + type + ".cs";
+            string path = RuntimeSources.File(project: "game", fileName: type + ".cs");
             string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: path));
             SyntaxTree tree = consumer.Parse(source: source, path: path);
             foreach (string name in methods)
@@ -202,8 +202,10 @@ public sealed class FoundationLanPermissionTests
 
     private static void CheckPublicTypes()
     {
-        foreach ((string path, string type, int project) in _public)
+        foreach ((string type, int project) in _public)
         {
+            string path = RuntimeSources.File(project: project == 0 ? "core" : "multiplayer-abstractions",
+                    fileName: type + ".cs");
             var consumer = ConsumerCompilation.Read(root: ProofProtocol.Root,
                     project: ProjectEvaluator.Expected[project]);
             string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: path));
