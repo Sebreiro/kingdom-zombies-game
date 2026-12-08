@@ -256,14 +256,18 @@ public sealed class FoundationLanPermissionTests
     /// <summary>Moves one authored partial to an adjacent namespace; callers move every partial of the type.</summary>
     private static SyntaxTree Adjacent(ConsumerCompilation consumer, string source, string path)
     {
-        const string Actual = "namespace KingdomZombies.Foundation;";
-        if (!source.Contains(value: Actual, comparisonType: StringComparison.Ordinal))
+        string space = consumer.Parse(source: source, path: path).GetRoot().DescendantNodes()
+                .OfType<FileScopedNamespaceDeclarationSyntax>().SingleOrDefault()?.Name.ToString() ?? "";
+        string actual = "namespace " + space + ";";
+        if (!(StringComparer.Ordinal.Equals(x: space, y: "KingdomZombies.Foundation")
+                || space.StartsWith(value: "KingdomZombies.Foundation.", comparisonType: StringComparison.Ordinal))
+                || !source.Contains(value: actual, comparisonType: StringComparison.Ordinal))
         {
             throw new InvalidDataException(message: "ADJACENT_NAMESPACE " + path);
         }
 
-        return consumer.Parse(source: "using KingdomZombies.Foundation;\n" + source.Replace(oldValue: Actual,
-                newValue: "namespace KingdomZombies.Foundation.Adjacent;", comparisonType: StringComparison.Ordinal),
+        return consumer.Parse(source: "using " + space + ";\n" + source.Replace(oldValue: actual,
+                newValue: "namespace " + space + ".Adjacent;", comparisonType: StringComparison.Ordinal),
                 path: path);
     }
 }

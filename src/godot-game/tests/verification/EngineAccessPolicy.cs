@@ -143,12 +143,12 @@ internal static class EngineAccessPolicy
                 + "ProjectRoster(Node2D,FoundationSnapshot,string,MainThreadGateway,double?,bool)",
         "KingdomZombies.Foundation.FoundationHud|"
                 + "Project(Control,FoundationSnapshot,string,bool,bool,MainThreadGateway)",
-        "KingdomZombies.Foundation.EnetConnectionService|Host(int)",
-        "KingdomZombies.Foundation.EnetConnectionService|Join(string,int)",
-        "KingdomZombies.Foundation.EnetConnectionService|Poll(int)",
-        "KingdomZombies.Foundation.EnetConnectionService|Send(int,ReadOnlyMemory<byte>,bool)",
-        "KingdomZombies.Foundation.EnetConnectionService|Close()",
-        "KingdomZombies.Foundation.EnetConnectionService|Check(Error)",
+        "KingdomZombies.Foundation.Network.EnetConnectionService|Host(int)",
+        "KingdomZombies.Foundation.Network.EnetConnectionService|Join(string,int)",
+        "KingdomZombies.Foundation.Network.EnetConnectionService|Poll(int)",
+        "KingdomZombies.Foundation.Network.EnetConnectionService|Send(int,ReadOnlyMemory<byte>,bool)",
+        "KingdomZombies.Foundation.Network.EnetConnectionService|Close()",
+        "KingdomZombies.Foundation.Network.EnetConnectionService|Check(Error)",
         "KingdomZombies.Foundation.FoundationAutomation|"
                 + "Deliver(Control,JsonElement,MainThreadGateway,FoundationCoordinator?)",
         "KingdomZombies.Foundation.FoundationNativeRegression|Browser(Control,MainThreadGateway)",

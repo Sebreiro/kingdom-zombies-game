@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Network;
 
 /// <summary>Parses the explicit manual IP-address and optional port grammar.</summary>
 internal static class FoundationEndpoint

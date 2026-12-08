@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using KingdomZombies.Foundation.Network;
 
 namespace KingdomZombies.Foundation;
 

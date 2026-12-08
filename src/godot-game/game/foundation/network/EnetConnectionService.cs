@@ -6,7 +6,7 @@ using Godot;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Network;
 
 /// <summary>Owns one manually polled ENet peer with independent control and replaceable-state delivery.</summary>
 internal sealed class EnetConnectionService : IConnectionService, IDisposable

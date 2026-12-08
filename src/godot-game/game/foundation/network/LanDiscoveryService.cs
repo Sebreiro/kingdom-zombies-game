@@ -7,7 +7,7 @@ using System.Net.Sockets;
 using System.Text;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Network;
 
 /// <summary>Owns bounded reusable multicast sockets with sender-derived session endpoints.</summary>
 internal sealed class LanDiscoveryService : IDiscoveryService

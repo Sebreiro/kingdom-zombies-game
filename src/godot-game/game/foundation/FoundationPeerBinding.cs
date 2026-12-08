@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using KingdomZombies.Foundation.Network;
 
 namespace KingdomZombies.Foundation;
 

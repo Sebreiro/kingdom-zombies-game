@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Network;
 
 namespace KingdomZombies.Foundation;
 

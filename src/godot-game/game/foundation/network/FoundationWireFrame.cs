@@ -4,7 +4,7 @@ using System.Buffers.Binary;
 using System.IO;
 using System.IO.Compression;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Network;
 
 /// <summary>Frames bounded native packets and restores their exact application bytes before dispatch.</summary>
 internal static class FoundationWireFrame

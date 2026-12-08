@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Network;
 
 /// <summary>Maps bounded JSON to explicit detached constructors before any authority mutation.</summary>
 internal static class FoundationProtocol

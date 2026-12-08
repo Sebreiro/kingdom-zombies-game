@@ -21,6 +21,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
 using ViewScope = (string scope, long generation, long token, System.Text.Json.JsonElement header,

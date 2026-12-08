@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Network;
 using KingdomZombies.Multiplayer.Abstractions;
 using Shouldly;
 using Xunit;

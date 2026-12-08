@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Network;
 using KingdomZombies.Multiplayer.Abstractions;
 using Shouldly;
 

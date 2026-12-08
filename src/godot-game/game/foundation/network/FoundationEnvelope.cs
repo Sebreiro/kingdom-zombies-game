@@ -1,6 +1,6 @@
 using KingdomZombies.Core.Snapshot;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Network;
 
 /// <summary>Holds a completely parsed, detached protocol message before dispatch.</summary>
 internal sealed class FoundationEnvelope

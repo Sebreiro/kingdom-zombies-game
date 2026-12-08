@@ -4,6 +4,7 @@ using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
 

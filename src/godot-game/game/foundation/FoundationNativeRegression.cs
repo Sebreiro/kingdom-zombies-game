@@ -6,6 +6,7 @@ using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Network;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 

@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Network;
 using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Foundation;

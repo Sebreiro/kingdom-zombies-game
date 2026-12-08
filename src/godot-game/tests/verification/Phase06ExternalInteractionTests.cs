@@ -7,7 +7,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
 using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;

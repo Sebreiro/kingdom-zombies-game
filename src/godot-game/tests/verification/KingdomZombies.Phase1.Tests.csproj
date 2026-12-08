@@ -16,8 +16,8 @@
     <Compile Include="../../game/foundation/FoundationObservationScope.cs" Link="FoundationObservationScope.cs" />
     <Compile Include="../../game/foundation/LocalProfileService.cs" Link="LocalProfileService.cs" />
     <Compile Include="../../game/foundation/LocalProfileStorage.cs" Link="LocalProfileStorage.cs" />
-    <Compile Include="../../game/foundation/LanDiscoveryService.cs" Link="LanDiscoveryService.cs" />
-    <Compile Include="../../game/foundation/DiscoveryCodec.cs" Link="DiscoveryCodec.cs" />
+    <Compile Include="../../game/foundation/network/LanDiscoveryService.cs" Link="LanDiscoveryService.cs" />
+    <Compile Include="../../game/foundation/network/DiscoveryCodec.cs" Link="DiscoveryCodec.cs" />
     <Compile Include="../../game/foundation/FoundationBrowser.cs" Link="FoundationBrowser.cs" />
     <Compile Include="../../game/foundation/FoundationServices.cs" Link="FoundationServices.cs" />
     <Compile Include="../../multiplayer-abstractions/IIdentityService.cs" Link="IIdentityService.cs" />
@@ -48,13 +48,13 @@
              Link="FoundationCoordinator.Lifetime.cs" />
     <Compile Include="../../game/foundation/FoundationCoordinator.GuestPublication.cs"
              Link="FoundationCoordinator.GuestPublication.cs" />
-    <Compile Include="../../game/foundation/FoundationProtocol.cs" Link="FoundationProtocol.cs" />
+    <Compile Include="../../game/foundation/network/FoundationProtocol.cs" Link="FoundationProtocol.cs" />
     <Compile Include="../../game/foundation/FoundationCampProtocol.cs" Link="FoundationCampProtocol.cs" />
-    <Compile Include="../../game/foundation/FoundationWireFrame.cs" Link="FoundationWireFrame.cs" />
-    <Compile Include="../../game/foundation/FoundationEnvelope.cs" Link="FoundationEnvelope.cs" />
+    <Compile Include="../../game/foundation/network/FoundationWireFrame.cs" Link="FoundationWireFrame.cs" />
+    <Compile Include="../../game/foundation/network/FoundationEnvelope.cs" Link="FoundationEnvelope.cs" />
     <Compile Include="../../game/foundation/FoundationPeerBinding.cs" Link="FoundationPeerBinding.cs" />
     <Compile Include="../../game/foundation/FoundationAdmissionHistory.cs" Link="FoundationAdmissionHistory.cs" />
-    <Compile Include="../../game/foundation/FoundationEndpoint.cs" Link="FoundationEndpoint.cs" />
+    <Compile Include="../../game/foundation/network/FoundationEndpoint.cs" Link="FoundationEndpoint.cs" />
     <Compile Include="../../multiplayer-abstractions/IConnectionService.cs" Link="IConnectionService.cs" />
     <Compile Include="../../multiplayer-abstractions/ConnectionPacket.cs" Link="ConnectionPacket.cs" />
     <ProjectReference Include="../../core/KingdomZombies.Core.csproj" />
