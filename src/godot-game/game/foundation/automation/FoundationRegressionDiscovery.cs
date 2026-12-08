@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Automation;
 
 /// <summary>Supplies controlled discovery changes to the nonce-scoped native regression subject.</summary>
 internal sealed class FoundationRegressionDiscovery : IDiscoveryService

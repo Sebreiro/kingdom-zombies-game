@@ -6,7 +6,7 @@ using Godot;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Automation;
 
 /// <summary>Observes completed native draws without changing controls, sessions or authoritative state.</summary>
 internal sealed class FoundationDrawObserver

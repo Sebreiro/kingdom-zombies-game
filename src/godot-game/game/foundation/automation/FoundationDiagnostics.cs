@@ -11,7 +11,7 @@ using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Automation;
 
 /// <summary>Writes read-only state observations without submitting input or mutating authority.</summary>
 internal sealed class FoundationDiagnostics

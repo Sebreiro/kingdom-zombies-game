@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Automation;
 
 /// <summary>Restricts diagnostic files to the invocation's existing nonce-owned directory.</summary>
 internal static class FoundationObservationScope

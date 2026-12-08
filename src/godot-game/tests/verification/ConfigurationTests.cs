@@ -443,7 +443,7 @@ public sealed class ConfigurationTests
 
         string game = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: projects[0]));
         game.ShouldContain(expected: "<Compile Remove=");
-        string stale = game.Replace(oldValue: "foundation/FoundationNativeRegression.cs",
+        string stale = game.Replace(oldValue: "foundation/automation/FoundationNativeRegression.cs",
                 newValue: "foundation/moved/FoundationNativeRegression.cs", comparisonType: StringComparison.Ordinal);
         MissingCompileItems(project: projects[0], text: stale, root: ProofProtocol.Root).ShouldBe(expected:
                 [projects[0] + ": Compile Remove foundation/moved/FoundationNativeRegression.cs"]);

@@ -6,6 +6,7 @@ using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;

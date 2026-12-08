@@ -11,9 +11,9 @@
     <Compile Include="../../game/foundation/world/FoundationPresentation.cs" Link="FoundationPresentation.cs" />
     <Compile Include="../../game/foundation/world/FoundationActorNode.cs" Link="FoundationActorNode.cs" />
     <Compile Include="../../game/foundation/FoundationEquipmentProjection.cs" Link="FoundationEquipmentProjection.cs" />
-    <Compile Include="../../game/foundation/FoundationCapturePublication.cs" Link="FoundationCapturePublication.cs" />
-    <Compile Include="../../game/foundation/FoundationDrawRequest.cs" Link="FoundationDrawRequest.cs" />
-    <Compile Include="../../game/foundation/FoundationObservationScope.cs" Link="FoundationObservationScope.cs" />
+    <Compile Include="../../game/foundation/automation/FoundationCapturePublication.cs" Link="FoundationCapturePublication.cs" />
+    <Compile Include="../../game/foundation/automation/FoundationDrawRequest.cs" Link="FoundationDrawRequest.cs" />
+    <Compile Include="../../game/foundation/automation/FoundationObservationScope.cs" Link="FoundationObservationScope.cs" />
     <Compile Include="../../game/foundation/menu/LocalProfileService.cs" Link="LocalProfileService.cs" />
     <Compile Include="../../game/foundation/menu/LocalProfileStorage.cs" Link="LocalProfileStorage.cs" />
     <Compile Include="../../game/foundation/network/LanDiscoveryService.cs" Link="LanDiscoveryService.cs" />

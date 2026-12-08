@@ -7,7 +7,7 @@ using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Automation;
 
 /// <summary>Injects nonce-scoped synthetic native events, independently from read-only observations.</summary>
 internal static class FoundationAutomation

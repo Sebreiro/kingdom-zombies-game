@@ -14,7 +14,7 @@ using KingdomZombies.Foundation.World;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Automation;
 
 /// <summary>Exercises production native handlers headlessly; supplies no rendered or physical-input credit.</summary>
 internal static class FoundationNativeRegression

@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Automation;
 
 /// <summary>Publishes complete checkpoint metadata with one same-directory atomic acknowledgment.</summary>
 internal static class FoundationCapturePublication
