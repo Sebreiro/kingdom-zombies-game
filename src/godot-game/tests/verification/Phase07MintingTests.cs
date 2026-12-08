@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Population;
 using Shouldly;
 using Xunit;
 

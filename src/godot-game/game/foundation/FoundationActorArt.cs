@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using Godot;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 

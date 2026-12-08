@@ -2,7 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Population;
 
 /// <summary>Orders explicit post-death requests and leases untouched existing survivors.</summary>
 internal static class RunSuccession

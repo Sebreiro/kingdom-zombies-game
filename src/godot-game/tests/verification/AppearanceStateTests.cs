@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Population;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
@@ -160,7 +160,7 @@ public sealed class AppearanceStateTests
     [Fact]
     public void Visibility_CompilerValidControls_EnforcesExactIdentity()
     {
-        const string Identity = "namespace KingdomZombies.Core; public sealed class AppearanceState { }";
+        const string Identity = "namespace KingdomZombies.Core.Population; public sealed class AppearanceState { }";
         string path = RuntimeSources.File(project: "core", fileName: "AppearanceState.cs");
         string wrongCase = path[..^"AppearanceState.cs".Length] + "appearanceState.cs";
         string registry = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
@@ -178,7 +178,8 @@ public sealed class AppearanceStateTests
                     path: path, options: options).ShouldBeEmpty();
             ArchitecturePolicy.Visibility(root: temporary, source: Identity,
                     path: wrongCase, options: options).ShouldBeEmpty();
-            const string WrongCase = "namespace KingdomZombies.Core; public sealed class appearanceState { }";
+            const string WrongCase = "namespace KingdomZombies.Core.Population;"
+                    + " public sealed class appearanceState { }";
             Compile(source: WrongCase);
             ArchitecturePolicy.Visibility(root: temporary, source: WrongCase,
                     path: wrongCase, options: options).Count.ShouldBe(expected: 1);
@@ -191,7 +192,7 @@ public sealed class AppearanceStateTests
             rows.Count.ShouldBe(expected: 19);
             rows.Add(item: new JsonObject
             {
-                ["type"] = "KingdomZombies.Core.Adjacent",
+                ["type"] = "KingdomZombies.Core.Population.Adjacent",
                 ["reason"] = "unapproved adjacent identity"
             });
             File.WriteAllText(path: file, contents: expanded.ToJsonString());

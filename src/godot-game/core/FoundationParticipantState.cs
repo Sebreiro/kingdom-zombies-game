@@ -1,3 +1,5 @@
+using KingdomZombies.Core.Population;
+
 namespace KingdomZombies.Core;
 
 /// <summary>Publishes one immutable participant, readiness and assigned actor.</summary>

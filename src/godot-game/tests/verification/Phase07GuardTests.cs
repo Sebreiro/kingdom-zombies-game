@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;

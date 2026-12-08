@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Population;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
@@ -209,7 +209,7 @@ public sealed class CharacterPresentationTests
     {
         string declaring = RuntimeSources.File(project: "core", fileName: "CharacterPresentation.cs");
         string path = declaring[..(declaring.LastIndexOf(value: '/') + 1)] + file;
-        string source = "namespace KingdomZombies.Core; public sealed class " + type + " {}";
+        string source = "namespace KingdomZombies.Core.Population; public sealed class " + type + " {}";
         var options = new CSharpParseOptions(languageVersion: LanguageVersion.CSharp14);
         SyntaxTree tree = CSharpSyntaxTree.ParseText(text: source, options: options,
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -222,7 +222,8 @@ public sealed class CharacterPresentationTests
                 .ShouldBeEmpty();
         ArchitecturePolicy.Visibility(root: Root(), source: source, path: path, options: options).Count
                 .ShouldBe(expected: allowed ? 0 : 1);
-        ArchitecturePolicy.Visibility(root: Root(), source: source.Replace(oldValue: "namespace KingdomZombies.Core;",
+        ArchitecturePolicy.Visibility(root: Root(), source: source.Replace(
+                oldValue: "namespace KingdomZombies.Core.Population;",
                 newValue: "namespace KingdomZombies.Core.Neighbor;", comparisonType: StringComparison.Ordinal),
                 path: path, options: options).Count.ShouldBe(expected: 1);
         typeof(CharacterPresentation).IsPublic.ShouldBeTrue();

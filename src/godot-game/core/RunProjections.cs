@@ -7,6 +7,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using KingdomZombies.Core.Population;
 
 namespace KingdomZombies.Core;
 

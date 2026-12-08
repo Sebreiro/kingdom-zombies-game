@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Population;
 
 /// <summary>Composes detached authored presentation tracks using only caller-supplied elapsed seconds.</summary>
 public sealed class CharacterPresentation

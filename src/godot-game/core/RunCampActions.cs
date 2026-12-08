@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using KingdomZombies.Core.Population;
 
 namespace KingdomZombies.Core;
 

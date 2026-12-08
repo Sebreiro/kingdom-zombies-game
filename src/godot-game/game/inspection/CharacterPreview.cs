@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Godot;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection;

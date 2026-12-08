@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Population;
 using Shouldly;
 using Xunit;
 

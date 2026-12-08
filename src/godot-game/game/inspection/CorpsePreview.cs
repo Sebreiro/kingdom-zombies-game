@@ -5,7 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Godot;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection;

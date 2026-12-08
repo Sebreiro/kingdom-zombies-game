@@ -1,3 +1,5 @@
+using KingdomZombies.Core.Population;
+
 namespace KingdomZombies.Core;
 
 /// <summary>Defines the detached, versioned run data independently from roster and recipient views.</summary>

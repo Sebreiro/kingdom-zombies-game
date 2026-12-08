@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Population;
 
 /// <summary>Separates persistent current appearance from explicitly triggered transient effects.</summary>
 public sealed class AppearanceState

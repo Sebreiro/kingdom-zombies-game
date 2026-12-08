@@ -1,4 +1,5 @@
 using System;
+using KingdomZombies.Core.Population;
 
 namespace KingdomZombies.Core;
 

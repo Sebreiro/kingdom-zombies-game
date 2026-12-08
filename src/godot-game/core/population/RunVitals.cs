@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Population;
 
 /// <summary>Applies bounded resources at exact points and intervals on the shared clock.</summary>
 internal static class RunVitals

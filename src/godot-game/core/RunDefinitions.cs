@@ -6,6 +6,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using KingdomZombies.Core.Population;
 
 namespace KingdomZombies.Core;
 

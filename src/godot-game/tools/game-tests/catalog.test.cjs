@@ -241,7 +241,7 @@ test('changed native character sources select only their real active appearance 
   const catalog = loadCatalog(root);
   const from = file => select(catalog, {mode: 'phase-end', value: 6, changes: [file]}).selected
     .filter(row => row.reason === 'declared input changed' && row.adapter === 'asset-pipeline');
-  const animation = from('src/godot-game/core/CharacterPresentation.cs');
+  const animation = from('src/godot-game/core/population/CharacterPresentation.cs');
   assert.deepEqual(ids(animation).sort(), ['animation.bow', 'animation.melee', 'animation.replacement',
     'animation.work-special', 'appearance.corpses', 'appearance.crowds'].map(id => 'asset-pipeline.' + id).sort());
   assert(animation.every(row => row.owner === 4 && row.status === 'required' && !row.needsGameWindow));

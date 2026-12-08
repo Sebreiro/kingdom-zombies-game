@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Population;
 
 /// <summary>Stores the ordinary recruits independently of transport participation.</summary>
 internal sealed class RunPopulation

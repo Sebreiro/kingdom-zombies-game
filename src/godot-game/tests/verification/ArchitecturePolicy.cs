@@ -20,18 +20,25 @@ internal static class ArchitecturePolicy
         JsonObject registry = JsonNode.Parse(json: File.ReadAllText(path: Path.Combine(path1: root,
                 path2: "docs/code/visibility-exemptions.json")))?.AsObject()
                 ?? throw new InvalidDataException(message: "VISIBILITY_REGISTRY: missing object");
-        string[] expected = ["KingdomZombies.Core.AppearanceState", "KingdomZombies.Core.CharacterPresentation",
-            "KingdomZombies.Core.ProofValue", "KingdomZombies.Multiplayer.Abstractions.IProofService",
-            "KingdomZombies.Proofs.Phase1", "KingdomZombies.Core.Session.FoundationMovementCommand",
-            "KingdomZombies.Core.FoundationActorState", "KingdomZombies.Core.FoundationSession",
-            "KingdomZombies.Foundation.FoundationRoot", "KingdomZombies.Core.FoundationSnapshot",
+        string[] expected = [
+            "KingdomZombies.Core.Population.AppearanceState",
+            "KingdomZombies.Core.Population.CharacterPresentation",
+            "KingdomZombies.Core.ProofValue",
+            "KingdomZombies.Multiplayer.Abstractions.IProofService",
+            "KingdomZombies.Proofs.Phase1",
+            "KingdomZombies.Core.Session.FoundationMovementCommand",
+            "KingdomZombies.Core.FoundationActorState",
+            "KingdomZombies.Core.FoundationSession",
+            "KingdomZombies.Foundation.FoundationRoot",
+            "KingdomZombies.Core.FoundationSnapshot",
             "KingdomZombies.Core.FoundationParticipantState",
             "KingdomZombies.Multiplayer.Abstractions.IConnectionService",
             "KingdomZombies.Multiplayer.Abstractions.ConnectionPacket",
             "KingdomZombies.Multiplayer.Abstractions.IDiscoveryService",
             "KingdomZombies.Multiplayer.Abstractions.IIdentityService",
             "KingdomZombies.Multiplayer.Abstractions.SessionAdvertisement",
-            "KingdomZombies.Multiplayer.Abstractions.PlayerProfile", "KingdomZombies.Core.ContentPack",
+            "KingdomZombies.Multiplayer.Abstractions.PlayerProfile",
+            "KingdomZombies.Core.ContentPack",
             "KingdomZombies.Inspection.InspectionRoot"];
         JsonArray rows = registry["permissions"]?.AsArray()
                 ?? throw new InvalidDataException(message: "VISIBILITY_REGISTRY: missing permissions");

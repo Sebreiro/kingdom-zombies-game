@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Population;
 
 namespace KingdomZombies.Core;
 
