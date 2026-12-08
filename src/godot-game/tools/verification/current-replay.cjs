@@ -2,9 +2,12 @@
 // Derives docs/code/engine-generated-spans.json currentProducerReplay from the current game sources.
 //   node src/godot-game/tools/verification/current-replay.cjs [--check] | --write
 // The replay keeps its cohort's historical inputs first, by exact recorded path and order, with the current bytes'
-// SHA-256. Game C# sources the cohort does not list follow in ordinal order of their recorded (logical) path. Every
-// changed historical input and every added input is carried as a snapshot. EngineGeneratedTests.VerifyCurrentReplay
-// enforces the same shape; this tool never edits the cohort, its rows or its observations.
+// SHA-256. A historical input whose file no longer exists (moved or deleted) is left out of that prefix and listed
+// instead in removedInputs, by recorded (logical) path in ordinal order; the key is present only when the list is not
+// empty, so a tree without removals derives the same object as before. Game C# sources the cohort does not list follow
+// in ordinal order of their recorded (logical) path. Every changed remaining historical input and every added input is
+// carried as a snapshot. EngineGeneratedTests.VerifyCurrentReplay enforces the same shape; this tool never edits the
+// cohort, its rows or its observations.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -46,31 +49,37 @@ function requireCommitted(root, files) {
   if (dirty.length) throw new ReplayError('commit these sources first: ' + dirty.slice(0, 8).join(' | '));
 }
 
+function ordinal(left, right) {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function derive(root, registry) {
   const replay = registry.currentProducerReplay;
   if (!replay) throw new ReplayError('no currentProducerReplay in ' + REGISTRY);
   const cohorts = registry.producerInventories.filter(row => row.id === replay.cohort);
   if (cohorts.length !== 1) throw new ReplayError('cohort ' + replay.cohort + ' must exist exactly once');
   const historical = cohorts[0].sourceInputs;
+  const exists = recorded => fs.existsSync(path.join(root, layout.physical(recorded)));
+  const removed = [...new Set(historical.map(row => row.path).filter(recorded => !exists(recorded)))].sort(ordinal);
+  const remaining = historical.filter(row => !removed.includes(row.path));
   const bytes = new Map();
   const read = recorded => {
-    const file = layout.physical(recorded);
-    if (!fs.existsSync(path.join(root, file))) throw new ReplayError('historical input missing: ' + recorded);
-    bytes.set(recorded, fs.readFileSync(path.join(root, file)));
+    bytes.set(recorded, fs.readFileSync(path.join(root, layout.physical(recorded))));
     return {path: recorded, sha256: sha256(bytes.get(recorded))};
   };
-  const originals = historical.map(row => read(row.path));
+  const originals = remaining.map(row => read(row.path));
   const known = new Set(historical.map(row => layout.physical(row.path)));
   const sources = currentSources(root);
-  requireCommitted(root, [...historical.map(row => layout.physical(row.path)), ...sources]);
-  const added = sources.filter(file => !known.has(file)).map(file => layout.logical(file))
-    .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0)).map(read);
+  requireCommitted(root, [...remaining.map(row => layout.physical(row.path)), ...sources]);
+  const added = sources.filter(file => !known.has(file)).map(file => layout.logical(file)).sort(ordinal).map(read);
   const inputs = [...originals, ...added];
-  const snapshots = [...originals.filter((row, index) => row.sha256 !== historical[index].sha256), ...added]
+  const snapshots = [...originals.filter((row, index) => row.sha256 !== remaining[index].sha256), ...added]
     .map(row => ({path: row.path, sha256: row.sha256, contentBase64: bytes.get(row.path).toString('base64')}));
-  return {...replay, sourceInputs: inputs, sourceInputsSha256: sha256(JSON.stringify(inputs)),
-    sourceSnapshots: snapshots, summary: {historical: historical.length, changed: snapshots.length - added.length,
-      added: added.map(row => row.path)}};
+  const {removedInputs: _stored, sourceSnapshots: _snapshots, ...head} = replay;
+  return {...head, sourceInputs: inputs, sourceInputsSha256: sha256(JSON.stringify(inputs)),
+    ...(removed.length ? {removedInputs: removed} : {}), sourceSnapshots: snapshots,
+    summary: {historical: historical.length, changed: snapshots.length - added.length,
+      added: added.map(row => row.path), removed}};
 }
 
 function run(argv, root = ROOT) {
@@ -83,12 +92,14 @@ function run(argv, root = ROOT) {
   if (JSON.stringify(registry, null, 2) + '\n' !== text) throw new ReplayError(REGISTRY + ' is not canonical JSON');
   const {summary, ...derived} = derive(root, registry);
   const counts = summary.historical + ' historical, ' + summary.changed + ' changed, ' + summary.added.length
-    + ' added; sourceInputsSha256 ' + derived.sourceInputsSha256;
+    + ' added' + (summary.removed.length ? ', ' + summary.removed.length + ' removed' : '')
+    + '; sourceInputsSha256 ' + derived.sourceInputsSha256;
   if (JSON.stringify(derived) === JSON.stringify(registry.currentProducerReplay)) return 'PASS current-replay ' + counts;
   if (mode === 'check') throw new ReplayError('currentProducerReplay differs from current sources (' + counts + ')');
   registry.currentProducerReplay = derived;
   fs.writeFileSync(file, JSON.stringify(registry, null, 2) + '\n');
-  return 'WROTE current-replay ' + counts + '\nadded: ' + summary.added.join(', ');
+  return 'WROTE current-replay ' + counts + '\nadded: ' + summary.added.join(', ')
+    + (summary.removed.length ? '\nremoved: ' + summary.removed.join(', ') : '');
 }
 
 if (require.main === module) {

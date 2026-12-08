@@ -252,24 +252,39 @@ public sealed class EngineGeneratedTests
     }
 
     /// <summary>
-    /// Requires a current replay to list every historical input first, by exact path and order, followed only by
-    /// strictly ordinal-ascending added paths. Returns the inputs whose bytes the replay must carry: changed
+    /// Requires a current replay to list every historical input that was not removed first, by exact path and
+    /// order, followed only by strictly ordinal-ascending added paths. Removed inputs must be historical paths in
+    /// strictly ordinal-ascending order. Returns the inputs whose bytes the replay must carry: changed remaining
     /// historical inputs in order, then every added input.
     /// </summary>
     internal static string[] ReplaySnapshotPaths(IReadOnlyList<(string Path, string Sha256)> recorded,
-            IReadOnlyList<(string Path, string Sha256)> historical)
+            IReadOnlyList<(string Path, string Sha256)> historical, IReadOnlyList<string>? removed = null)
     {
-        (recorded.Count >= historical.Count && recorded.Take(count: historical.Count).Select(selector: row =>
-                row.Path).SequenceEqual(second: historical.Select(selector: row => row.Path),
-                        comparer: StringComparer.Ordinal)).ShouldBeTrue(customMessage: "REPLAY_HISTORICAL_INPUTS");
-        string[] added = [.. recorded.Skip(count: historical.Count).Select(selector: row => row.Path)];
+        IReadOnlyList<string> gone = removed ?? [];
         var original = new HashSet<string>(collection: historical.Select(selector: row => row.Path),
                 comparer: StringComparer.Ordinal);
-        (added.All(predicate: path => !original.Contains(item: path)) && added.Zip(second: added.Skip(count: 1))
-                .All(predicate: pair => StringComparer.Ordinal.Compare(x: pair.First, y: pair.Second) < 0))
+        (gone.All(predicate: original.Contains) && Ascending(paths: gone)).ShouldBeTrue(
+                customMessage: "REPLAY_REMOVED_INPUTS");
+        (string Path, string Sha256)[] remaining = [.. historical.Where(predicate: row => !gone.Contains(
+                value: row.Path, comparer: StringComparer.Ordinal))];
+        (recorded.Count >= remaining.Length && recorded.Take(count: remaining.Length).Select(selector: row =>
+                row.Path).SequenceEqual(second: remaining.Select(selector: row => row.Path),
+                        comparer: StringComparer.Ordinal)).ShouldBeTrue(customMessage: "REPLAY_HISTORICAL_INPUTS");
+        string[] added = [.. recorded.Skip(count: remaining.Length).Select(selector: row => row.Path)];
+        (added.All(predicate: path => !original.Contains(item: path)) && Ascending(paths: added))
                 .ShouldBeTrue(customMessage: "REPLAY_ADDED_INPUTS");
-        return [.. recorded.Zip(second: historical).Where(predicate: pair => !StringComparer.Ordinal.Equals(
+        return [.. recorded.Zip(second: remaining).Where(predicate: pair => !StringComparer.Ordinal.Equals(
                 x: pair.First.Sha256, y: pair.Second.Sha256)).Select(selector: pair => pair.First.Path), .. added];
+    }
+
+    /// <summary>
+    /// Requires every removed historical input of a current replay to be physically absent under the root, so a
+    /// recorded removal can never drop an input that still exists.
+    /// </summary>
+    internal static void RequireRemovedAbsent(IEnumerable<string> removed, string root)
+    {
+        removed.All(predicate: path => !File.Exists(path: SafePath(root: root, path: AssetPipelinePaths.Current(
+                path: path)))).ShouldBeTrue(customMessage: "REPLAY_REMOVED_INPUTS");
     }
 
     /// <summary>
@@ -1372,8 +1387,11 @@ public sealed class EngineGeneratedTests
         JsonElement inputs = replay.GetProperty(propertyName: "sourceInputs");
         CanonicalHash(value: inputs).ShouldBe(expected: Text(row: replay, name: "sourceInputsSha256"));
         JsonElement[] recorded = [.. inputs.EnumerateArray()];
+        string[] removed = ReplayRemoved(replay: replay);
+        RequireRemovedAbsent(removed: removed, root: ProofProtocol.Root);
         string[] snapshots = ReplaySnapshotPaths(recorded: ReplayInputs(rows: recorded),
-                historical: ReplayInputs(rows: [.. cohort.GetProperty(propertyName: "sourceInputs").EnumerateArray()]));
+                historical: ReplayInputs(rows: [.. cohort.GetProperty(propertyName: "sourceInputs").EnumerateArray()]),
+                removed: removed);
         replay.GetProperty(propertyName: "sourceSnapshots").EnumerateArray().Select(selector: row =>
                 Text(row: row, name: "path")).ShouldBe(expected: snapshots, comparer: StringComparer.Ordinal);
         foreach (JsonElement input in recorded)
@@ -1387,6 +1405,25 @@ public sealed class EngineGeneratedTests
     private static (string Path, string Sha256)[] ReplayInputs(JsonElement[] rows)
     {
         return [.. rows.Select(selector: row => (Text(row: row, name: "path"), Text(row: row, name: "sha256")))];
+    }
+
+    private static string[] ReplayRemoved(JsonElement replay)
+    {
+        if (!replay.TryGetProperty(propertyName: "removedInputs", value: out JsonElement removed))
+        {
+            return [];
+        }
+
+        (removed.ValueKind == JsonValueKind.Array && removed.GetArrayLength() > 0).ShouldBeTrue(
+                customMessage: "REPLAY_REMOVED_INPUTS");
+        return [.. removed.EnumerateArray().Select(selector: row => row.GetString()
+                ?? throw new InvalidDataException(message: "REPLAY_REMOVED_INPUTS"))];
+    }
+
+    private static bool Ascending(IReadOnlyList<string> paths)
+    {
+        return paths.Zip(second: paths.Skip(count: 1)).All(predicate: pair => StringComparer.Ordinal.Compare(
+                x: pair.First, y: pair.Second) < 0);
     }
 
     private static bool MatchesInputs(JsonElement inputs, string[] actual)
