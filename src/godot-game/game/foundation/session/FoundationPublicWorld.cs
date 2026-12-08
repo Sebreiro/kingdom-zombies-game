@@ -7,7 +7,7 @@ using System.Text.Json;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Assembles complete public worlds independently of the recipient's private control and items.</summary>
 internal sealed class FoundationPublicWorld

@@ -47,7 +47,7 @@ public sealed class FoundationPermissionTests
         string path = RuntimeSources.File(project: "game", fileName: "FoundationView.cs");
         const string Prefix = "using Godot; using KingdomZombies.Core.Session; using KingdomZombies.Core.Snapshot; "
                 + "using KingdomZombies.Proofs; "
-                + "namespace KingdomZombies.Foundation; internal static class FoundationView { "
+                + "namespace KingdomZombies.Foundation.Session; internal static class FoundationView { "
                 + "internal static void Project(Node2D world, FoundationActorState actor, "
                 + "MainThreadGateway gateway) { ";
         const string Suffix = " }"
@@ -67,7 +67,7 @@ public sealed class FoundationPermissionTests
         string path = RuntimeSources.File(project: "game", fileName: "FoundationView.cs");
         const string Prefix = "using Godot; using KingdomZombies.Core.Session; using KingdomZombies.Core.Snapshot; "
                 + "using KingdomZombies.Proofs; "
-                + "namespace KingdomZombies.Foundation; internal static class FoundationView { "
+                + "namespace KingdomZombies.Foundation.Session; internal static class FoundationView { "
                 + "internal static void Project(Node2D world, FoundationActorState actor, "
                 + "MainThreadGateway gateway) { ";
         const string Guard = "gateway.RequireThread(); ";
@@ -109,8 +109,9 @@ public sealed class FoundationPermissionTests
         const string Impostor = "internal static class Adjacent { internal static void Project(Godot.Node2D world, "
                 + "KingdomZombies.Proofs.MainThreadGateway gateway) { gateway.RequireThread(); world.QueueFree(); } }";
         EngineAccessPolicy.Check(source: valid + Impostor, path: path, consumer: consumer).ShouldNotBeEmpty();
-        string wrongNamespace = valid.Replace(oldValue: "namespace KingdomZombies.Foundation;",
-                newValue: "namespace KingdomZombies.Foundation {", comparisonType: StringComparison.Ordinal)
+        string wrongNamespace = valid.Replace(oldValue: "namespace KingdomZombies.Foundation.Session;",
+                newValue: "namespace KingdomZombies.Foundation.Session {",
+                comparisonType: StringComparison.Ordinal)
                 + " } namespace Forged { " + Impostor + " }";
         EngineAccessPolicy.Check(source: wrongNamespace, path: path, consumer: consumer).ShouldNotBeEmpty();
     }
@@ -168,10 +169,15 @@ public sealed class FoundationPermissionTests
             CSharpCompilation moved = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: movedPath);
             ConsumerCompilation.RequireValid(compilation: moved);
             EngineAccessPolicy.CheckTree(tree: movedPath, compilation: moved).ShouldBeEmpty();
-            SyntaxTree forged = consumer.Parse(source: "using KingdomZombies.Foundation;\n" + source.Replace(
-                    oldValue: "namespace KingdomZombies.Foundation;",
-                    newValue: "namespace KingdomZombies.Foundation.Forged;",
-                    comparisonType: StringComparison.Ordinal), path: "src/godot-game/game/foundation/Forged.cs");
+            string space = original.GetRoot().DescendantNodes().OfType<FileScopedNamespaceDeclarationSyntax>()
+                    .Single().Name.ToString();
+            space.StartsWith(value: "KingdomZombies.Foundation", comparisonType: StringComparison.Ordinal)
+                    .ShouldBeTrue(customMessage: path);
+            string forgedSource = source.Replace(oldValue: "namespace " + space + ";",
+                    newValue: "namespace " + space + ".Forged;", comparisonType: StringComparison.Ordinal);
+            StringComparer.Ordinal.Equals(x: forgedSource, y: source).ShouldBeFalse(customMessage: path);
+            SyntaxTree forged = consumer.Parse(source: "using " + space + ";\n" + forgedSource,
+                    path: "src/godot-game/game/foundation/Forged.cs");
             CSharpCompilation impostor = compilation.AddSyntaxTrees(trees: forged);
             ConsumerCompilation.RequireValid(compilation: impostor);
             EngineAccessPolicy.CheckTree(tree: forged, compilation: impostor).ShouldNotBeEmpty();

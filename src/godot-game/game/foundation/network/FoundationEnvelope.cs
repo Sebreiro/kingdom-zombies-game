@@ -1,4 +1,5 @@
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Network;
 

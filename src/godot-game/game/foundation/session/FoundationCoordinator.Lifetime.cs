@@ -6,7 +6,7 @@ using System.Text.Json;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 internal sealed partial class FoundationCoordinator
 {

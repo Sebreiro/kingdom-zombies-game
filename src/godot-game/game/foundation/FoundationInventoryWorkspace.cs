@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
 

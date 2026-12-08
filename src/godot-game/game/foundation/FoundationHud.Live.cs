@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Godot;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using HudState = KingdomZombies.Foundation.FoundationHudState;
 

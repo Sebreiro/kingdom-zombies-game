@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Session;
 using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
 using Interaction = KingdomZombies.Foundation.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;

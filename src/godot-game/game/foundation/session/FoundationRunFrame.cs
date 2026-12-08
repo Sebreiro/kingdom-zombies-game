@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Contains only gameplay fields with explicitly bounded revision, scope and part identities.</summary>
 internal sealed record FoundationRunFrame

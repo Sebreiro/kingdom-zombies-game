@@ -8,6 +8,7 @@ using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;

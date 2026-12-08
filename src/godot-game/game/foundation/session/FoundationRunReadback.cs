@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using KingdomZombies.Core.Snapshot;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Gives the native consumer one detached roster, render projection and permitted view read.</summary>
 internal sealed class FoundationRunReadback

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Holds framework-only runtime feedback and the engine's sampled monotonic clock.</summary>
 internal sealed class FoundationRuntimeState

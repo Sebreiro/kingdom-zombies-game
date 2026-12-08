@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using KingdomZombies.Foundation.Network;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Bounds replay outcomes to one finite transport connection without evicting stale-attempt fences.</summary>
 internal sealed class FoundationAdmissionHistory

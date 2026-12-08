@@ -1,7 +1,7 @@
 using System;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Composes three independent service ports into the existing production coordinator.</summary>
 internal sealed class FoundationServices

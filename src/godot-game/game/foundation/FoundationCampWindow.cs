@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;

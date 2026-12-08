@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Foundation;

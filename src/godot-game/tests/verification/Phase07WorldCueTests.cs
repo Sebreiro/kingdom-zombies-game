@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Align = KingdomZombies.Foundation.FoundationPresentation.TextAlignment;

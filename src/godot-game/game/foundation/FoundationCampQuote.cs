@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using KingdomZombies.Foundation.Session;
 using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
 using Interaction = KingdomZombies.Foundation.FoundationCampInteraction;
 

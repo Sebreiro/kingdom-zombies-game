@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Cue = KingdomZombies.Foundation.FoundationCampCueState.Cue;
 using CueKind = KingdomZombies.Foundation.FoundationCampCueState.CueKind;

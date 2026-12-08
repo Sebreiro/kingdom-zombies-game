@@ -6,7 +6,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Proofs;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Projects authoritative fixed-point state onto the authored primitive scene.</summary>
 internal static class FoundationView

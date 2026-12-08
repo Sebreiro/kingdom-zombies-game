@@ -138,8 +138,8 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.FoundationRoot|ShowWorld()",
         "KingdomZombies.Foundation.FoundationRoot|PollKeys()",
         "KingdomZombies.Foundation.FoundationRoot|ActivateFocused()",
-        "KingdomZombies.Foundation.FoundationView|Project(Node2D,FoundationActorState,MainThreadGateway)",
-        "KingdomZombies.Foundation.FoundationView|"
+        "KingdomZombies.Foundation.Session.FoundationView|Project(Node2D,FoundationActorState,MainThreadGateway)",
+        "KingdomZombies.Foundation.Session.FoundationView|"
                 + "ProjectRoster(Node2D,FoundationSnapshot,string,MainThreadGateway,double?,bool)",
         "KingdomZombies.Foundation.FoundationHud|"
                 + "Project(Control,FoundationSnapshot,string,bool,bool,MainThreadGateway)",

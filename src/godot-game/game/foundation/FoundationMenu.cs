@@ -5,6 +5,7 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 

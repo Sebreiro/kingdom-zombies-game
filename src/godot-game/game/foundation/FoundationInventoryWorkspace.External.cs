@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Session;
 using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Foundation;

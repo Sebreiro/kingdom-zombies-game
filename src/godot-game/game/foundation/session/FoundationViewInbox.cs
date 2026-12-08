@@ -6,7 +6,7 @@ using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Network;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Stages bounded recipient parts until one complete authorized window can replace the current view.</summary>
 internal sealed class FoundationViewInbox

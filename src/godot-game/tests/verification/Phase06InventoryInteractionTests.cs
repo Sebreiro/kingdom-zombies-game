@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Text.Json;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Session;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Shouldly;

@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using KingdomZombies.Foundation.Network;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Maps a provider-authenticated transient sender to a pending authority reservation.</summary>
 internal sealed class FoundationPeerBinding

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;

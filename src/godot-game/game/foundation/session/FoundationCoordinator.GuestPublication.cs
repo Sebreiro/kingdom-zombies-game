@@ -5,7 +5,7 @@ using System.Text.Json;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 internal sealed partial class FoundationCoordinator
 {

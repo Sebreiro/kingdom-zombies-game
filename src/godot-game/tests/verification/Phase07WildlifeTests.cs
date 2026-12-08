@@ -21,6 +21,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;

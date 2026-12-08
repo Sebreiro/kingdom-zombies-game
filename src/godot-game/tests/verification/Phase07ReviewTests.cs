@@ -13,6 +13,7 @@ using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using CampAudio = KingdomZombies.Foundation.FoundationCampAudio;

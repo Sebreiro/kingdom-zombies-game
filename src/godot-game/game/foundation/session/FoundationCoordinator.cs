@@ -9,7 +9,7 @@ using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Foundation;
+namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Composes replaceable transport, detached protocol and pure host authority.</summary>
 internal sealed partial class FoundationCoordinator

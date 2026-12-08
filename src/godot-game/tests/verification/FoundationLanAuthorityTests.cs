@@ -4,8 +4,8 @@ using System.Linq;
 using System.Text;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
-using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
