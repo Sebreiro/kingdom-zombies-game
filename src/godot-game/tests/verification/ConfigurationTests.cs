@@ -455,6 +455,39 @@ public sealed class ConfigurationTests
                 [projects[1] + ": Compile Include ../../core/Gone.cs", projects[1] + ": Compile Update Absent.cs"]);
     }
 
+    /// <summary>
+    /// The root <c>.editorconfig</c> holds the runtime section that makes IDE0130 and the PascalCase namespace rule
+    /// errors for core, game and multiplayer-abstractions only, the analyzers can see each project's root namespace
+    /// and folder, and the game <c>.editorconfig</c> is the charset line alone so the root rules reach the game.
+    /// </summary>
+    [Fact, Trait("Tier", "1")]
+    public void Check_RuntimeEditorConfig_EnforcesNamespaceRules()
+    {
+        string[] lines = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: ".editorconfig"))
+                .ReplaceLineEndings(replacementText: "\n").Split(separator: '\n');
+        const string Header = "[src/godot-game/{core,game,multiplayer-abstractions}/**.cs]";
+        lines.Count(predicate: line => StringComparer.Ordinal.Equals(x: line, y: Header)).ShouldBe(expected: 1);
+        string[] section = [.. lines.SkipWhile(predicate: line => !StringComparer.Ordinal.Equals(x: line, y: Header))
+                .Skip(count: 1).TakeWhile(predicate: line => !line.StartsWith(value: '['))];
+        section.ShouldBe(expected: ["dotnet_style_namespace_match_folder = true",
+            "dotnet_diagnostic.IDE0130.severity = error",
+            "dotnet_naming_rule.runtime_namespaces_are_pascal_case.symbols = runtime_namespace_symbols",
+            "dotnet_naming_rule.runtime_namespaces_are_pascal_case.style = runtime_namespace_pascal_case_style",
+            "dotnet_naming_rule.runtime_namespaces_are_pascal_case.severity = error",
+            "dotnet_naming_symbols.runtime_namespace_symbols.applicable_kinds = namespace",
+            "dotnet_naming_style.runtime_namespace_pascal_case_style.capitalization = pascal_case", ""]);
+        lines.Count(predicate: line => line.Contains(value: "IDE0130", comparisonType: StringComparison.Ordinal)
+                || line.Contains(value: "namespace_match_folder", comparisonType: StringComparison.Ordinal))
+                .ShouldBe(expected: 2);
+        var targets = XElement.Load(uri: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/Directory.Build.targets"));
+        targets.Descendants(name: "CompilerVisibleProperty").Where(predicate: item => item.Parent?.Attribute(
+                name: "Condition") is null).Select(selector: item => (string?)item.Attribute(name: "Include"))
+                .ShouldBe(expected: ["RootNamespace", "ProjectDir"]);
+        File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/.editorconfig"))
+                .ShouldBe(expected: "[*]\ncharset = utf-8\n");
+    }
+
     internal static readonly string[] Projects = ["src/godot-game/core/KingdomZombies.Core.csproj",
         "src/godot-game/multiplayer-abstractions/KingdomZombies.Multiplayer.Abstractions.csproj",
         "src/godot-game/game/KingdomZombies.csproj",
