@@ -206,7 +206,7 @@ internal sealed class CharacterPreview
         foreach (JsonElement slot in _fits.GetProperty(propertyName: "slots").EnumerateArray())
         {
             AddSelector(parent: slots, id: Text(value: slot, name: "id"), label: Text(value: slot, name: "label"),
-                    values: Empty.Concat(second: slot.GetProperty(propertyName: "items")
+                    values: _empty.Concat(second: slot.GetProperty(propertyName: "items")
                             .EnumerateArray().Select(selector: item => item.GetString()
                                     ?? throw new InvalidDataException(message: "CHARACTER_ITEM_ID"))));
         }
@@ -422,7 +422,7 @@ internal sealed class CharacterPreview
     }
 
     private readonly Node2D _root;
-    private static readonly string[] Empty = ["Empty"];
+    private static readonly string[] _empty = ["Empty"];
     private readonly MainThreadGateway _gateway;
     private readonly JsonElement _fits;
     private readonly JsonElement _bodies;
@@ -1071,7 +1071,7 @@ internal sealed class CharacterPreview
             return;
         }
 
-        AddSelector(parent: slots, id: "WorkAction", label: "Work / specialist pose", values: Empty.Concat(
+        AddSelector(parent: slots, id: "WorkAction", label: "Work / specialist pose", values: _empty.Concat(
                 second: _work.GetProperty(propertyName: "actions").EnumerateArray().Select(
                         selector: clip => Text(value: clip, name: "id"))));
         AddSelector(parent: slots, id: "WorkEvents", label: "Preview event behavior",

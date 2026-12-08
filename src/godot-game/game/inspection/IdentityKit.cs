@@ -76,7 +76,7 @@ internal sealed class IdentityKit
         Clear();
     }
 
-    private static readonly string[] PlayerCues = ["number", "shape", "color"];
+    private static readonly string[] _playerCues = ["number", "shape", "color"];
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly JsonElement _identity;
@@ -250,7 +250,7 @@ internal sealed class IdentityKit
             JsonElement identity = Find(values: _identity.GetProperty(propertyName: "players"),
                     id: Text(value: player, name: "id"));
             Text(value: player, name: "name");
-            if (PlayerCues.Any(predicate: key =>
+            if (_playerCues.Any(predicate: key =>
                     !Same(left: Text(value: identity, name: key), right: Text(value: player, name: key)))
                     || !_identity.GetProperty(propertyName: "playerStates").EnumerateArray().Any(
                             predicate: value => Same(left: value.GetString() ?? "",
