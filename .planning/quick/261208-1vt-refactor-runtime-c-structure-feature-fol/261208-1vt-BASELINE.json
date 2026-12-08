@@ -1942,6 +1942,17 @@
       "verdict": "GATE PASS",
       "interference": [],
       "rechecked": "2026-12-08T11:36:17.176Z"
+    },
+    {
+      "plan": "04",
+      "label": "plan-04",
+      "revision": "f1a5e24c4f609ebe7bac14303f5bfbb24a52c0bc",
+      "verdict": "GATE PASS",
+      "interference": [
+        "KingdomZombies.Phase1.Tests.RunnerContractTests.Reconcile_ConcurrentRequiredChecks_RejectsMixedEvidence",
+        "KingdomZombies.Phase1.Tests.RunnerContractTests.Run_ConcurrentFullInvocation_ReportsAlreadyRunning"
+      ],
+      "rechecked": "2026-12-08T16:15:19.470Z"
     }
   ]
 }

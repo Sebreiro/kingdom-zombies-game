@@ -1,0 +1,285 @@
+{
+  "project": "core",
+  "root": "src/godot-game/core",
+  "rootNamespace": "KingdomZombies.Core",
+  "groups": {
+    "population": [
+      {
+        "from": "src/godot-game/core/AppearanceState.cs",
+        "to": "src/godot-game/core/population/AppearanceState.cs"
+      },
+      {
+        "from": "src/godot-game/core/CharacterPresentation.cs",
+        "to": "src/godot-game/core/population/CharacterPresentation.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunPopulation.cs",
+        "to": "src/godot-game/core/population/RunPopulation.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunSuccession.cs",
+        "to": "src/godot-game/core/population/RunSuccession.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunVitals.cs",
+        "to": "src/godot-game/core/population/RunVitals.cs"
+      }
+    ],
+    "session": [
+      {
+        "from": "src/godot-game/core/FoundationActorState.cs",
+        "to": "src/godot-game/core/session/FoundationActorState.cs"
+      },
+      {
+        "from": "src/godot-game/core/FoundationParticipantState.cs",
+        "to": "src/godot-game/core/session/FoundationParticipantState.cs"
+      },
+      {
+        "from": "src/godot-game/core/FoundationSession.cs",
+        "to": "src/godot-game/core/session/FoundationSession.cs"
+      }
+    ],
+    "snapshot": [
+      {
+        "from": "src/godot-game/core/FoundationSnapshot.cs",
+        "to": "src/godot-game/core/snapshot/FoundationSnapshot.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunSnapshotCodec.cs",
+        "to": "src/godot-game/core/snapshot/RunSnapshotCodec.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunSnapshotDocument.cs",
+        "to": "src/godot-game/core/snapshot/RunSnapshotDocument.cs"
+      }
+    ],
+    "world": [
+      {
+        "from": "src/godot-game/core/RunLocomotion.cs",
+        "to": "src/godot-game/core/world/RunLocomotion.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunWorld.cs",
+        "to": "src/godot-game/core/world/RunWorld.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunWorldGeometry.cs",
+        "to": "src/godot-game/core/world/RunWorldGeometry.cs"
+      }
+    ],
+    "content": [
+      {
+        "from": "src/godot-game/core/RunDefinitions.cs",
+        "to": "src/godot-game/core/content/RunDefinitions.cs"
+      }
+    ],
+    "combat": [
+      {
+        "from": "src/godot-game/core/RunCombat.cs",
+        "to": "src/godot-game/core/combat/RunCombat.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCombatDefinitions.cs",
+        "to": "src/godot-game/core/combat/RunCombatDefinitions.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCombatFixture.Camp.cs",
+        "to": "src/godot-game/core/combat/RunCombatFixture.Camp.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCombatFixture.cs",
+        "to": "src/godot-game/core/combat/RunCombatFixture.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCombatRefill.cs",
+        "to": "src/godot-game/core/combat/RunCombatRefill.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunDamage.cs",
+        "to": "src/godot-game/core/combat/RunDamage.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunDeathAndLoot.cs",
+        "to": "src/godot-game/core/combat/RunDeathAndLoot.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunProjectiles.cs",
+        "to": "src/godot-game/core/combat/RunProjectiles.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunTrajectoryContact.cs",
+        "to": "src/godot-game/core/combat/RunTrajectoryContact.cs"
+      }
+    ],
+    "inventory": [
+      {
+        "from": "src/godot-game/core/RunExternalAccess.cs",
+        "to": "src/godot-game/core/inventory/RunExternalAccess.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunFood.cs",
+        "to": "src/godot-game/core/inventory/RunFood.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunInventory.cs",
+        "to": "src/godot-game/core/inventory/RunInventory.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunInventoryRules.cs",
+        "to": "src/godot-game/core/inventory/RunInventoryRules.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunItemActions.cs",
+        "to": "src/godot-game/core/inventory/RunItemActions.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunItemTransfer.cs",
+        "to": "src/godot-game/core/inventory/RunItemTransfer.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunQuickReferences.cs",
+        "to": "src/godot-game/core/inventory/RunQuickReferences.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunSavedLayout.cs",
+        "to": "src/godot-game/core/inventory/RunSavedLayout.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunStash.cs",
+        "to": "src/godot-game/core/inventory/RunStash.cs"
+      }
+    ],
+    "projections": [
+      {
+        "from": "src/godot-game/core/RunProjections.Camp.cs",
+        "to": "src/godot-game/core/projections/RunProjections.Camp.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunProjections.Hud.cs",
+        "to": "src/godot-game/core/projections/RunProjections.Hud.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunProjections.cs",
+        "to": "src/godot-game/core/projections/RunProjections.cs"
+      }
+    ],
+    "camp": [
+      {
+        "from": "src/godot-game/core/RunCamp.cs",
+        "to": "src/godot-game/core/camp/RunCamp.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampEquipment.cs",
+        "to": "src/godot-game/core/camp/RunCampEquipment.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampLoot.cs",
+        "to": "src/godot-game/core/camp/RunCampLoot.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampPayment.cs",
+        "to": "src/godot-game/core/camp/RunCampPayment.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampPolicy.cs",
+        "to": "src/godot-game/core/camp/RunCampPolicy.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampSafety.cs",
+        "to": "src/godot-game/core/camp/RunCampSafety.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampSupplies.cs",
+        "to": "src/godot-game/core/camp/RunCampSupplies.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampActions.Build.cs",
+        "to": "src/godot-game/core/camp/actions/RunCampActions.Build.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampActions.Clear.cs",
+        "to": "src/godot-game/core/camp/actions/RunCampActions.Clear.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampActions.Economy.cs",
+        "to": "src/godot-game/core/camp/actions/RunCampActions.Economy.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampActions.cs",
+        "to": "src/godot-game/core/camp/actions/RunCampActions.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampClock.cs",
+        "to": "src/godot-game/core/camp/clock/RunCampClock.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampDefinitions.Jobs.cs",
+        "to": "src/godot-game/core/camp/definitions/RunCampDefinitions.Jobs.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampDefinitions.Structures.cs",
+        "to": "src/godot-game/core/camp/definitions/RunCampDefinitions.Structures.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampDefinitions.World.cs",
+        "to": "src/godot-game/core/camp/definitions/RunCampDefinitions.World.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampDefinitions.cs",
+        "to": "src/godot-game/core/camp/definitions/RunCampDefinitions.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampDuty.Build.cs",
+        "to": "src/godot-game/core/camp/duty/RunCampDuty.Build.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampDuty.Gather.cs",
+        "to": "src/godot-game/core/camp/duty/RunCampDuty.Gather.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampDuty.Haul.cs",
+        "to": "src/godot-game/core/camp/duty/RunCampDuty.Haul.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampDuty.Hunt.cs",
+        "to": "src/godot-game/core/camp/duty/RunCampDuty.Hunt.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampDuty.Roles.cs",
+        "to": "src/godot-game/core/camp/duty/RunCampDuty.Roles.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampDuty.Upkeep.cs",
+        "to": "src/godot-game/core/camp/duty/RunCampDuty.Upkeep.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampGuards.cs",
+        "to": "src/godot-game/core/camp/guards/RunCampGuards.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampPeople.cs",
+        "to": "src/godot-game/core/camp/people/RunCampPeople.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampResources.Plants.cs",
+        "to": "src/godot-game/core/camp/resources/RunCampResources.Plants.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampResources.Wildlife.cs",
+        "to": "src/godot-game/core/camp/resources/RunCampResources.Wildlife.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampResources.cs",
+        "to": "src/godot-game/core/camp/resources/RunCampResources.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampSites.cs",
+        "to": "src/godot-game/core/camp/sites/RunCampSites.cs"
+      },
+      {
+        "from": "src/godot-game/core/RunCampTerritory.cs",
+        "to": "src/godot-game/core/camp/territory/RunCampTerritory.cs"
+      }
+    ]
+  }
+}
