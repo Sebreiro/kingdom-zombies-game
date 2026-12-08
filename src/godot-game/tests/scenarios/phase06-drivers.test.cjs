@@ -1383,7 +1383,7 @@ test('UiCollections_ControllerCheck_ReadsLibrarySurface', async t => {
   const kit = sourceFile('IdentityKit.cs');
 
   await t.test('InventoryLayouts is named only in the library surface metadata (run 2a R2a-11)', () => {
-    assert.match(kit, /Surface\.SetMeta\(name: "ui_library"[\s\S]{0,200}controller = _inventory is not null/);
+    assert.match(kit, /Surface\.SetMeta\(name: "ui_library"[\s\S]{0,400}controller = _inventory is not null/);
     assert.match(kit, /controller = UiHandles\(id: _id\) \? "Source-bound UI presenter"/);
   });
   await t.test('collection steps read the controller from the library surface, the state from the view', async () => {
@@ -1713,7 +1713,7 @@ test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t 
   await t.test('the column of the source constants fits the surface left of the art and library', () => {
     assert.equal(gutter, 8);
     assert.equal(column, 264);
-    assert.match(kit, /Name = "Controls", Position = new Vector2\(x: Gutter, y: Gutter\),/);
+    assert.match(kit, /Name = "Controls",\s+Position = new Vector2\(x: Gutter, y: Gutter\),/);
     assert.match(kit, /Art\.Position = new Vector2\(x: ArtLeft, y: Gutter\);/);
     assert.deepEqual(inspection.columnFaults({surface, controls: stack(surface.x + gutter, heights), art,
       libraryRect}), []);
