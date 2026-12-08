@@ -22,7 +22,7 @@ internal static class ArchitecturePolicy
                 ?? throw new InvalidDataException(message: "VISIBILITY_REGISTRY: missing object");
         string[] expected = ["KingdomZombies.Core.AppearanceState", "KingdomZombies.Core.CharacterPresentation",
             "KingdomZombies.Core.ProofValue", "KingdomZombies.Multiplayer.Abstractions.IProofService",
-            "KingdomZombies.Proofs.Phase1", "KingdomZombies.Core.FoundationMovementCommand",
+            "KingdomZombies.Proofs.Phase1", "KingdomZombies.Core.Session.FoundationMovementCommand",
             "KingdomZombies.Core.FoundationActorState", "KingdomZombies.Core.FoundationSession",
             "KingdomZombies.Foundation.FoundationRoot", "KingdomZombies.Core.FoundationSnapshot",
             "KingdomZombies.Core.FoundationParticipantState",

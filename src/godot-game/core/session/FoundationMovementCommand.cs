@@ -1,4 +1,4 @@
-namespace KingdomZombies.Core;
+namespace KingdomZombies.Core.Session;
 
 /// <summary>Addresses one immutable movement request to its owning local actor.</summary>
 public sealed record FoundationMovementCommand

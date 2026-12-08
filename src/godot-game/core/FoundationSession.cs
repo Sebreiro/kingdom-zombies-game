@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
+using KingdomZombies.Core.Session;
 using static KingdomZombies.Core.RunSnapshotDocument;
 
 namespace KingdomZombies.Core;
