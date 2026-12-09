@@ -37,6 +37,13 @@
     <Compile Include="../../game/foundation/camp/cues/CampCueReadback.cs" Link="CampCueReadback.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampCueStyle.cs" Link="CampCueStyle.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampArtCatalog.cs" Link="CampArtCatalog.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtReader.cs" Link="CampArtReader.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtModel.cs" Link="CampArtModel.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtJson.cs" Link="CampArtJson.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtMemory.cs" Link="CampArtMemory.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampMapClearing.cs" Link="CampMapClearing.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampWildlifeClip.cs" Link="CampWildlifeClip.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampWorkClip.cs" Link="CampWorkClip.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampArtPart.cs" Link="CampArtPart.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampArtSprite.cs" Link="CampArtSprite.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampMapNode.cs" Link="CampMapNode.cs" />

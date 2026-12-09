@@ -101,7 +101,7 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     internal CampArtCatalog CampArt()
     {
         _gateway.RequireThread();
-        _campArt ??= CampArtCatalog.Parse(defenses: Required(path: "content/packs/defenses.json"),
+        _campArt ??= CampArtReader.Parse(defenses: Required(path: "content/packs/defenses.json"),
                 mainBuildings: Required(path: "content/packs/main-buildings.json"),
                 world: Required(path: "content/packs/world.json"), map: Required(path: "content/world/map.json"),
                 corpses: Required(path: "content/packs/corpses-wildlife.json"),

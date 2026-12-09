@@ -773,7 +773,7 @@ public sealed class Phase07WorldCueTests
     /// <summary>Parses the packaged camp art documents that FoundationAppearanceAssets.CampArt reads.</summary>
     internal static Art Packaged()
     {
-        return Art.Parse(defenses: Content(path: "packs/defenses.json"),
+        return CampArtReader.Parse(defenses: Content(path: "packs/defenses.json"),
                 mainBuildings: Content(path: "packs/main-buildings.json"), world: Content(path: "packs/world.json"),
                 map: Content(path: "world/map.json"), corpses: Content(path: "packs/corpses-wildlife.json"),
                 common: Content(path: "packs/common.json"), guards: Content(path: "packs/guards.json"),
@@ -968,7 +968,7 @@ public sealed class Phase07WorldCueTests
         JsonNode root = JsonNode.Parse(utf8Json: Content(path: "packs/defenses.json")).ShouldNotBeNull();
         edit(obj: root);
         byte[] bytes = System.Text.Encoding.UTF8.GetBytes(s: root.ToJsonString());
-        Should.Throw<InvalidDataException>(actual: () => Art.Parse(defenses: bytes)).Message.ShouldStartWith(
+        Should.Throw<InvalidDataException>(actual: () => CampArtReader.Parse(defenses: bytes)).Message.ShouldStartWith(
                 expected: "CAMP_CUE_ART ");
     }
 
