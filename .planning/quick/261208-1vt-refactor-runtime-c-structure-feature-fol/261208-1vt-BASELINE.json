@@ -1968,6 +1968,23 @@
       "verdict": "GATE PASS",
       "interference": [],
       "rechecked": "2026-12-08T21:26:53.773Z"
+    },
+    {
+      "plan": "06",
+      "label": "plan-06",
+      "revision": "8cd3888236cb598b58b706742031bd629f5127f8",
+      "verdict": "GATE FAIL NEW_FAILURE",
+      "interference": [
+        "KingdomZombies.Phase1.Tests.FoundationLanRunnerTests.Evidence_MalformedSubjects_AreRejected"
+      ]
+    },
+    {
+      "plan": "06",
+      "label": "plan-06-2",
+      "revision": "0777ed8e869f3a54c84ef8037675aa7d13162fba",
+      "verdict": "GATE PASS",
+      "interference": [],
+      "rechecked": "2026-12-09T02:52:44.788Z"
     }
   ]
 }
