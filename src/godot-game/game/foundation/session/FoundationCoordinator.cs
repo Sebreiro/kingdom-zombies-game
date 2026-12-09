@@ -12,7 +12,7 @@ using KingdomZombies.Multiplayer.Abstractions;
 namespace KingdomZombies.Foundation.Session;
 
 /// <summary>Composes replaceable transport, detached protocol and pure host authority.</summary>
-internal sealed partial class FoundationCoordinator
+internal sealed class FoundationCoordinator
 {
     internal FoundationCoordinator(string playerId, string label, IConnectionService? connection = null,
             Func<long>? nowMilliseconds = null)
@@ -27,11 +27,13 @@ internal sealed partial class FoundationCoordinator
         _access = new FoundationRunAccess(owner: this);
         _publisher = new FoundationRunPublisher(owner: this);
         _admission = new FoundationHostAdmission(owner: this);
+        _replica = new FoundationGuestReplica(owner: this);
+        _connectionLifetime = new FoundationConnectionLifetime(owner: this);
     }
 
     internal string PlayerId { get; }
-    internal string BindingId { get; private set; } = "local";
-    internal FoundationSnapshot? Snapshot => _session is null ? _remote : Publisher.HostPublication();
+    internal string BindingId { get; set; } = "local";
+    internal FoundationSnapshot? Snapshot => _session is null ? Replica.Remote : Publisher.HostPublication();
     internal bool Ready => _active && Snapshot?.Participants.Any(predicate: p => p.Ready
             && StringComparer.Ordinal.Equals(x: p.BindingId, y: BindingId)
             && StringComparer.Ordinal.Equals(x: p.Actor.PlayerId, y: PlayerId)) == true;
@@ -41,19 +43,19 @@ internal sealed partial class FoundationCoordinator
     internal (long elapsedMilliseconds, bool insideCamp, bool safeDistance, bool stashReachable)? LocalWorld
     { get; private set; }
     internal bool WaitingForHost => Ready && !IsHost && Link.Connection?.Connected != true;
-    internal string Error { get; private set; } = "";
-    internal long InstalledRevision { get; private set; } = -1;
+    internal string Error { get; set; } = "";
+    internal long InstalledRevision { get; set; } = -1;
     internal long AcceptedIntents => Router.AcceptedIntents;
     internal FoundationMovementCommand? LastAcceptedIntent => Router.LastAcceptedIntent;
     internal long LastAcceptedRevision => Router.LastAcceptedRevision;
     internal long RejectedPackets => Link.RejectedPackets;
     internal int AdmissionHistoryCount => Admission.Admissions.Count;
     internal IReadOnlyList<string> Events => Link.Events;
-    internal bool Closed => _closed;
-    internal bool Finished => _used && !_active;
+    internal bool Closed => Lifetime.Closed;
+    internal bool Finished => Lifetime.Used && !_active;
     internal string? FixtureName { get; private set; }
     internal (string survivorId, long generation, long deathGeneration)? LocalRunControl =>
-            _session is not null ? Access.ReadBoundRunControl(sender: 0) : _runInbox.Control;
+            _session is not null ? Access.ReadBoundRunControl(sender: 0) : Replica.RunInbox.Control;
     internal (long sequence, string kind, string status, bool replayed)? RunActionFeedback =>
             Requests.RunActionFeedback;
     internal (long sequence, string kind, string status, bool replayed)? CampActionFeedback =>
@@ -66,16 +68,18 @@ internal sealed partial class FoundationCoordinator
     internal FoundationRunAccess Access => _access;
     internal FoundationRunPublisher Publisher => _publisher;
     internal FoundationHostAdmission Admission => _admission;
-    internal FoundationSession? Session => _session;
-    internal bool Active => _active;
+    internal FoundationGuestReplica Replica => _replica;
+    internal FoundationConnectionLifetime Lifetime => _connectionLifetime;
+    internal FoundationSession? Session { get => _session; set => _session = value; }
+    internal bool Active { get => _active; set => _active = value; }
     internal bool PendingPublication { get => _pendingPublication; set => _pendingPublication = value; }
 
     internal void Start(bool host, int port = 24680, bool observeWorld = false,
             Func<string, int, byte[]?>? read = null, string? fixture = null)
     {
         RequireFresh();
-        _used = true;
-        _startedAt = Link.Now();
+        Lifetime.Used = true;
+        Lifetime.StartedAt = Link.Now();
         string sessionId = Guid.NewGuid().ToString(format: "N");
         string actorId = Guid.NewGuid().ToString(format: "N");
         FoundationSession session = CreateSession(sessionId: sessionId, actorId: actorId,
@@ -95,10 +99,10 @@ internal sealed partial class FoundationCoordinator
     internal void Join(string address, int port, string expectedSessionId = "")
     {
         RequireFresh();
-        _expectedSession = expectedSessionId;
-        _used = true;
-        _startedAt = Link.Now();
-        _lastResponse = _startedAt;
+        Replica.ExpectedSession = expectedSessionId;
+        Lifetime.Used = true;
+        Lifetime.StartedAt = Link.Now();
+        Lifetime.LastResponse = Lifetime.StartedAt;
         (Link.Connection ?? throw new InvalidOperationException(message: "CONNECTION_UNAVAILABLE"))
                 .Join(address: address, port: port);
         BindingId = "";
@@ -111,12 +115,12 @@ internal sealed partial class FoundationCoordinator
         ArgumentOutOfRangeException.ThrowIfNegative(value: elapsedMilliseconds);
         if (!_active)
         {
-            DrainEnd();
+            Lifetime.DrainEnd();
             return;
         }
 
         Receive();
-        Expire();
+        Lifetime.Expire();
         if (!_active)
         {
             return;
@@ -124,7 +128,7 @@ internal sealed partial class FoundationCoordinator
         if (_session is null && !_helloSent && Link.Connection?.Connected == true)
         {
             Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "hello", playerId: PlayerId, label: Link.Label,
-                    attemptId: Link.Attempt, sessionId: _expectedSession));
+                    attemptId: Link.Attempt, sessionId: Replica.ExpectedSession));
             _helloSent = true;
         }
 
@@ -145,14 +149,19 @@ internal sealed partial class FoundationCoordinator
 
         if (Link.Connection?.Connected == true && _livenessElapsed >= 500)
         {
-            SendLiveness();
+            Replica.SendLiveness();
             _livenessElapsed %= 500;
         }
     }
 
     internal void Close()
     {
-        BeginClose(drain: false);
+        Lifetime.BeginClose(drain: false);
+    }
+
+    internal void RequestClose()
+    {
+        Lifetime.BeginClose(drain: true);
     }
 
     internal static bool UseObservedWorld(long generation)
@@ -205,7 +214,7 @@ internal sealed partial class FoundationCoordinator
     {
         if (_session is null)
         {
-            return _guestRunReadback;
+            return Replica.GuestRunReadback;
         }
 
         FoundationSnapshot? roster = Snapshot;
@@ -233,26 +242,22 @@ internal sealed partial class FoundationCoordinator
     private readonly FoundationRunAccess _access;
     private readonly FoundationRunPublisher _publisher;
     private readonly FoundationHostAdmission _admission;
+    private readonly FoundationGuestReplica _replica;
+    private readonly FoundationConnectionLifetime _connectionLifetime;
     private FoundationSession? _session;
-    private FoundationSnapshot? _remote;
     private bool _active;
     private bool _helloSent;
-    private string _expectedSession = "";
     private long _publicationElapsed;
     private bool _pendingPublication;
     private long _livenessElapsed;
-    private long _heartbeatSequence;
     private string? _worldTransition;
-    private readonly FoundationViewInbox _runInbox = new();
-    private JsonElement? _remoteWorld;
-    private volatile FoundationRunReadback? _guestRunReadback;
 
     private void Receive()
     {
-        long lifetime = _lifetime;
+        long lifetime = Lifetime.Epoch;
         foreach (ConnectionPacket packet in Link.Connection?.Poll(maximumPackets: 64) ?? [])
         {
-            if (!_active || lifetime != _lifetime
+            if (!_active || lifetime != Lifetime.Epoch
                     || !StringComparer.Ordinal.Equals(x: packet.Generation, y: Link.Generation)
                     || packet.PeerGeneration.Length == 0 || !StringComparer.Ordinal.Equals(x: packet.PeerGeneration,
                             y: Link.Connection?.PeerGeneration(peer: packet.Sender)))
@@ -267,9 +272,9 @@ internal sealed partial class FoundationCoordinator
                 {
                     Admission.ReceiveHost(sender: packet.Sender, envelope: envelope);
                 }
-                else if (packet.Sender == 1 && IsKnownHostGeneration(generation: packet.PeerGeneration))
+                else if (packet.Sender == 1 && Replica.IsKnownHostGeneration(generation: packet.PeerGeneration))
                 {
-                    ReceiveGuest(envelope: envelope);
+                    Replica.ReceiveGuest(envelope: envelope);
                 }
             }
             catch (Exception error) when (error is JsonException or InvalidDataException or ArgumentException
@@ -282,27 +287,15 @@ internal sealed partial class FoundationCoordinator
                 {
                     Admission.Reject(sender: packet.Sender, reason: "Incompatible protocol or content.");
                 }
-                else if (!IsHost && _remote is null && error is InvalidDataException
+                else if (!IsHost && Replica.Remote is null && error is InvalidDataException
                         && error.Message is "WIRE_INCOMPATIBLE")
                 {
-                    Fail(reason: "Incompatible protocol or content. Choose another session.");
+                    Lifetime.Fail(reason: "Incompatible protocol or content. Choose another session.");
                 }
             }
         }
 
         Router.FinishRespawnPoll();
-    }
-
-    private void SendLiveness()
-    {
-        if (!IsHost && _remote is not null)
-        {
-            FoundationParticipantState local = _remote.Participants.First(predicate: p =>
-                    StringComparer.Ordinal.Equals(x: p.BindingId, y: BindingId));
-            Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "ping", sessionId: _remote.SessionId,
-                    bindingId: BindingId, playerId: PlayerId, actorId: local.Actor.ActorId, attemptId: Link.Attempt,
-                    sequence: checked(++_heartbeatSequence)));
-        }
     }
 
     private FoundationSession CreateSession(string sessionId, string actorId, bool observeWorld,
@@ -347,7 +340,7 @@ internal sealed partial class FoundationCoordinator
 
     private void RequireFresh()
     {
-        if (_used)
+        if (Lifetime.Used)
         {
             throw new InvalidOperationException(message: "COORDINATOR_ALREADY_USED");
         }

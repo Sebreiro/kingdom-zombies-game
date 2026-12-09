@@ -2,18 +2,30 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
 
 namespace KingdomZombies.Foundation.Session;
 
-internal sealed partial class FoundationCoordinator
+/// <summary>The guest's copy of the host session: baseline, state, world parts, run views and liveness.</summary>
+internal sealed class FoundationGuestReplica
 {
-    private string _localActor = "";
-    private string _hostPeerGeneration = "";
-    private readonly FoundationPublicWorld _publicWorld = new();
+    internal FoundationGuestReplica(FoundationCoordinator owner)
+    {
+        _owner = owner;
+    }
 
-    private void ReceiveGuest(FoundationEnvelope envelope)
+    internal FoundationSnapshot? Remote { get => _remote; set => _remote = value; }
+    internal string ExpectedSession { get => _expectedSession; set => _expectedSession = value; }
+    internal FoundationViewInbox RunInbox => _runInbox;
+    internal JsonElement? RemoteWorld { get => _remoteWorld; set => _remoteWorld = value; }
+    internal FoundationRunReadback? GuestRunReadback { get => _guestRunReadback; set => _guestRunReadback = value; }
+    internal FoundationPublicWorld PublicWorld => _publicWorld;
+    internal string LocalActorId { get => _localActor; set => _localActor = value; }
+    internal string HostPeerGeneration { get => _hostPeerGeneration; set => _hostPeerGeneration = value; }
+
+    internal void ReceiveGuest(FoundationEnvelope envelope)
     {
         if (envelope.AttemptId.Length > 0 && !StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt))
         {
@@ -25,7 +37,7 @@ internal sealed partial class FoundationCoordinator
         {
             if (_remote is null)
             {
-                Fail(reason: envelope.Label);
+                Lifetime.Fail(reason: envelope.Label);
             }
 
             return;
@@ -76,10 +88,43 @@ internal sealed partial class FoundationCoordinator
         }
     }
 
-    private bool IsKnownHostGeneration(string generation)
+    internal bool IsKnownHostGeneration(string generation)
     {
         return _remote is null || StringComparer.Ordinal.Equals(x: _hostPeerGeneration, y: generation);
     }
+
+    internal void SendLiveness()
+    {
+        if (!IsHost && _remote is not null)
+        {
+            FoundationParticipantState local = _remote.Participants.First(predicate: p =>
+                    StringComparer.Ordinal.Equals(x: p.BindingId, y: BindingId));
+            Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "ping", sessionId: _remote.SessionId,
+                    bindingId: BindingId, playerId: PlayerId, actorId: local.Actor.ActorId, attemptId: Link.Attempt,
+                    sequence: checked(++_heartbeatSequence)));
+        }
+    }
+
+    private readonly FoundationCoordinator _owner;
+    private string _localActor = "";
+    private string _hostPeerGeneration = "";
+    private readonly FoundationPublicWorld _publicWorld = new();
+    private FoundationSnapshot? _remote;
+    private string _expectedSession = "";
+    private long _heartbeatSequence;
+    private readonly FoundationViewInbox _runInbox = new();
+    private JsonElement? _remoteWorld;
+    private volatile FoundationRunReadback? _guestRunReadback;
+    private bool Ready => _owner.Ready;
+    private bool IsHost => _owner.IsHost;
+    private string PlayerId => _owner.PlayerId;
+    private string BindingId { get => _owner.BindingId; set => _owner.BindingId = value; }
+    private long InstalledRevision { get => _owner.InstalledRevision; set => _owner.InstalledRevision = value; }
+    private (string survivorId, long generation, long deathGeneration)? LocalRunControl =>
+            _owner.LocalRunControl;
+    private FoundationPeerLink Link => _owner.Link;
+    private FoundationRunRequests Requests => _owner.Requests;
+    private FoundationConnectionLifetime Lifetime => _owner.Lifetime;
 
     private bool CurrentRoster(FoundationSnapshot candidate)
     {
@@ -95,7 +140,7 @@ internal sealed partial class FoundationCoordinator
             return;
         }
 
-        _lastResponse = Link.Now();
+        Lifetime.LastResponse = Link.Now();
         if (_publicWorld.Offer(envelope: envelope) is { } complete)
         {
             InstallState(candidate: complete.roster, world: complete.world);
@@ -117,7 +162,7 @@ internal sealed partial class FoundationCoordinator
             _runInbox.ObservePublic(world: publicState, revision: candidate.Revision, binding: BindingId);
         }
 
-        _lastResponse = Link.Now();
+        Lifetime.LastResponse = Link.Now();
         RefreshGuestReadback();
     }
 
@@ -130,7 +175,7 @@ internal sealed partial class FoundationCoordinator
 
         Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "end-ack", sessionId: envelope.SessionId,
                 bindingId: BindingId, playerId: PlayerId, actorId: _localActor, attemptId: Link.Attempt));
-        Fail(reason: "The host ended the session. Host or join another session.");
+        Lifetime.Fail(reason: "The host ended the session. Host or join another session.");
     }
 
     private void ReceiveGuestRun(FoundationEnvelope envelope)
@@ -200,7 +245,8 @@ internal sealed partial class FoundationCoordinator
         if (_expectedSession.Length > 0 && !StringComparer.Ordinal.Equals(x: _expectedSession,
                 y: candidate.SessionId))
         {
-            Fail(reason: "The selected session is no longer available. Refresh the list or enter a host address.");
+            Lifetime.Fail(
+                    reason: "The selected session is no longer available. Refresh the list or enter a host address.");
             return;
         }
 
@@ -217,7 +263,7 @@ internal sealed partial class FoundationCoordinator
         _localActor = envelope.ActorId;
         _hostPeerGeneration = Link.Connection?.PeerGeneration(peer: 1) ?? "";
         InstalledRevision = candidate.Revision;
-        _lastResponse = Link.Now();
+        Lifetime.LastResponse = Link.Now();
         Link.RecordEvent(value: "baseline-installed:" + BindingId);
         Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "ack", sessionId: candidate.SessionId,
                 playerId: PlayerId, actorId: envelope.ActorId, bindingId: BindingId, revision: candidate.Revision,

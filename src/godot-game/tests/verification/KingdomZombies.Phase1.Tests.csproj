@@ -49,10 +49,8 @@
     <Compile Include="../../game/foundation/session/FoundationRunView.cs" Link="FoundationRunView.cs" />
     <Compile Include="../../game/foundation/session/FoundationRunReadback.cs" Link="FoundationRunReadback.cs" />
     <Compile Include="../../game/foundation/session/FoundationHostAdmission.cs" Link="FoundationHostAdmission.cs" />
-    <Compile Include="../../game/foundation/session/FoundationCoordinator.Lifetime.cs"
-             Link="FoundationCoordinator.Lifetime.cs" />
-    <Compile Include="../../game/foundation/session/FoundationCoordinator.GuestPublication.cs"
-             Link="FoundationCoordinator.GuestPublication.cs" />
+    <Compile Include="../../game/foundation/session/FoundationConnectionLifetime.cs" Link="FoundationConnectionLifetime.cs" />
+    <Compile Include="../../game/foundation/session/FoundationGuestReplica.cs" Link="FoundationGuestReplica.cs" />
     <Compile Include="../../game/foundation/network/FoundationProtocol.cs" Link="FoundationProtocol.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampProtocol.cs" Link="FoundationCampProtocol.cs" />
     <Compile Include="../../game/foundation/network/FoundationWireFrame.cs" Link="FoundationWireFrame.cs" />

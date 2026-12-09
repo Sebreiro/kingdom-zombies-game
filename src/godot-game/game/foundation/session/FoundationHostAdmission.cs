@@ -31,7 +31,7 @@ internal sealed class FoundationHostAdmission
                 && StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: pending.Baseline.AttemptId)
                 && StringComparer.Ordinal.Equals(x: envelope.PlayerId, y: pending.PlayerId))
         {
-            _owner.RemovePeer(sender: sender, peer: pending, reason: "cancelled");
+            Lifetime.RemovePeer(sender: sender, peer: pending, reason: "cancelled");
             return;
         }
 
@@ -63,7 +63,7 @@ internal sealed class FoundationHostAdmission
         }
         else if (envelope.Kind is "bye")
         {
-            _owner.RemovePeer(sender: sender, peer: peer, reason: "left");
+            Lifetime.RemovePeer(sender: sender, peer: peer, reason: "left");
         }
         else if (envelope.Kind is "ping" && peer.Ready && envelope.Sequence > peer.HeartbeatSequence)
         {
@@ -101,6 +101,7 @@ internal sealed class FoundationHostAdmission
     private FoundationPeerLink Link => _owner.Link;
     private FoundationRunRouter Router => _owner.Router;
     private FoundationRunPublisher Publisher => _owner.Publisher;
+    private FoundationConnectionLifetime Lifetime => _owner.Lifetime;
 
     private void RetireReplacedConnection(int sender)
     {
@@ -108,7 +109,7 @@ internal sealed class FoundationHostAdmission
                 && !StringComparer.Ordinal.Equals(x: obsolete.ConnectionGeneration,
                         y: Link.Connection?.PeerGeneration(peer: sender)))
         {
-            _owner.RemovePeer(sender: sender, peer: obsolete, reason: "connection-replaced");
+            Lifetime.RemovePeer(sender: sender, peer: obsolete, reason: "connection-replaced");
         }
     }
 
