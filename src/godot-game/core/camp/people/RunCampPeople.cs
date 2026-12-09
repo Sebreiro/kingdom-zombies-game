@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.Actions;
-using KingdomZombies.Core.Camp.Resources;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -114,50 +112,6 @@ internal static class RunCampPeople
                 jobChanges: data.JobChanges is null ? default : [.. data.JobChanges]);
     }
 
-    internal static void Validate(FoundationSession.RunPublication root, CampPeopleState state)
-    {
-        var survivors = root.Population.Survivors.Select(selector: survivor => survivor.Id)
-                .ToHashSet(comparer: StringComparer.Ordinal);
-        var hostile = root.Population.Survivors.Where(predicate: survivor => survivor.Hostile)
-                .Select(selector: survivor => survivor.Id).ToHashSet(comparer: StringComparer.Ordinal);
-        RunCamp.Require(valid: !state.Activities.Any(predicate: row => hostile.Contains(item: row.SurvivorId))
-                && !state.Intents.Any(predicate: row => hostile.Contains(item: row.SurvivorId))
-                && !state.Reservations.Any(predicate: row => hostile.Contains(item: row.SurvivorId))
-                && (state.JobChanges.IsDefault || !state.JobChanges.Any(predicate: hostile.Contains)),
-                problem: "PEOPLE_HOSTILE");
-        ValidateJobChanges(root: root, state: state);
-        RunCamp.Require(valid: !CampWildlifeResources.AuthoredMap(camp: root.Camp) || root.Population.Survivors.All(
-                predicate: survivor => survivor.Hostile || root.Definitions.Camp.Jobs.TryGetRole(id: survivor.Role,
-                        role: out _)), problem: "PEOPLE_ROLE");
-        RunCamp.Require(valid: root.Population.Ordinary().All(predicate: survivor => RunPopulation.Ordinal(
-                id: survivor.Id) is { } ordinal && ordinal < state.NextRecruitOrdinal)
-                && survivors.All(predicate: id => RunPopulation.Ordinal(id: id) is not { } ordinal
-                        || ordinal < state.NextRecruitOrdinal), problem: "RECRUIT_ORDINAL");
-        var active = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (CampActivity activity in state.Activities)
-        {
-            RunCamp.Require(valid: survivors.Contains(item: activity.SurvivorId)
-                    && active.Add(item: activity.SurvivorId) && Enum.IsDefined(value: activity.Kind)
-                    && activity.Stage >= 0
-                    && (activity.TargetId is null || RunCamp.ValidId(id: activity.TargetId))
-                    && (activity.Reason is not { } reason || Enum.IsDefined(value: reason))
-                    && (activity.DecidedAt is not { } decided || decided >= 0 && decided <= root.ElapsedMilliseconds)
-                    && activity.Cargo.Distinct().Count() == activity.Cargo.Length
-                    && activity.Cargo.All(predicate: id => root.Inventory.Find(itemId: id) is not null),
-                    problem: "ACTIVITY");
-        }
-
-        var moving = new HashSet<string>(comparer: StringComparer.Ordinal);
-        RunCamp.Require(valid: state.Intents.All(predicate: intent => survivors.Contains(item: intent.SurvivorId)
-                && moving.Add(item: intent.SurvivorId) && intent.Direction is >= -1 and <= 1), problem: "INTENT");
-        bool reserved = state.Reservations.GroupBy(keySelector: row => row.ItemId).All(predicate: group =>
-                root.Inventory.Find(itemId: group.Key) is { } item
-                        && group.Sum(selector: row => (long)row.Quantity) <= item.Quantity);
-        RunCamp.Require(valid: reserved && state.Reservations.All(predicate: row =>
-                survivors.Contains(item: row.SurvivorId) && row.Quantity >= 1), problem: "RESERVATION");
-        ValidateLoot(inventory: root.Inventory, state: state);
-    }
-
     internal static ImmutableArray<CampPeopleRow> Rows(FoundationSession.RunPublication root)
     {
         return [.. root.Population.Ordinary()
@@ -235,64 +189,10 @@ internal static class RunCampPeople
                 state.JobChanges.Where(predicate: id => !StringComparer.Ordinal.Equals(x: id, y: survivorId))]);
     }
 
-    /// <summary>
-    /// Rejects a restored marker list that is missing, unsorted, duplicated, or names an invalid, unknown or dead
-    /// survivor (<c>PEOPLE_JOB_CHANGE</c>); a Hostile entry has already failed <c>PEOPLE_HOSTILE</c>.
-    /// </summary>
-    private static void ValidateJobChanges(FoundationSession.RunPublication root, CampPeopleState state)
+    /// <summary>Is true for a Hunting or Hauling record, the only holders of corpse and pile reservations.</summary>
+    internal static bool Loots(CampActivity? activity)
     {
-        RunCamp.Require(valid: !state.JobChanges.IsDefault, problem: "PEOPLE_JOB_CHANGE");
-        string? previous = null;
-        foreach (string id in state.JobChanges)
-        {
-            RunCamp.Require(valid: RunCamp.ValidId(id: id)
-                    && root.Population.Survivors.Any(predicate: survivor => survivor.Health > 0
-                            && StringComparer.Ordinal.Equals(x: survivor.Id, y: id))
-                    && (previous is null || StringComparer.Ordinal.Compare(x: previous, y: id) < 0),
-                    problem: "PEOPLE_JOB_CHANGE");
-            previous = id;
-        }
-    }
-
-    /// <summary>
-    /// Gets the highest stage the host writes for an activity kind (07-29 1B-IN-02): a hunt's three stages, the
-    /// walk-then-act stage of hauling, gathering, the D-26 meal trip, equipment collection and the three work kinds,
-    /// and stage 0 for every other kind.
-    /// </summary>
-    private static int MaximumStage(CampActivityKind kind)
-    {
-        return kind switch
-        {
-            CampActivityKind.Hunting => 2,
-            CampActivityKind.Hauling or CampActivityKind.Gathering or CampActivityKind.RestockingFood
-                    or CampActivityKind.CollectingEquipment or CampActivityKind.Building or CampActivityKind.Repairing
-                    or CampActivityKind.Clearing => 1,
-            _ => 0,
-        };
-    }
-
-    /// <summary>
-    /// Rejects restored hunting and hauling state (AC-43): Hunting stages outside 0 to 2 or Hauling stages outside 0 to
-    /// 1 (<c>PEOPLE_HAUL_STAGE</c>), any other kind's stage above the stages the host writes for it
-    /// (<c>PEOPLE_STAGE</c>, <see cref="MaximumStage"/>), a reservation of meat inside a living animal
-    /// (<c>PEOPLE_RESERVED_REMAINS</c>), of an item already listed in a cargo (<c>PEOPLE_RESERVED_CARGO</c>), or of a
-    /// corpse or pile item held by a survivor that is neither Hunting nor Hauling (<c>PEOPLE_RESERVATION_OWNER</c>).
-    /// </summary>
-    private static void ValidateLoot(RunInventory inventory, CampPeopleState state)
-    {
-        RunCamp.Require(valid: state.Activities.All(predicate: row => row.Kind is not (CampActivityKind.Hunting
-                or CampActivityKind.Hauling) || row.Stage <= MaximumStage(kind: row.Kind)),
-                problem: "PEOPLE_HAUL_STAGE");
-        RunCamp.Require(valid: state.Activities.All(predicate: row => row.Stage <= MaximumStage(kind: row.Kind)),
-                problem: "PEOPLE_STAGE");
-        RunCamp.Require(valid: !state.Reservations.Any(predicate: row => RunCampLoot.Root(inventory: inventory,
-                itemId: row.ItemId) is RunInventory.AnimalBody), problem: "PEOPLE_RESERVED_REMAINS");
-        HashSet<long> cargo = [.. state.Activities.SelectMany(selector: row => row.Cargo)];
-        RunCamp.Require(valid: !state.Reservations.Any(predicate: row => cargo.Contains(item: row.ItemId)),
-                problem: "PEOPLE_RESERVED_CARGO");
-        RunCamp.Require(valid: state.Reservations.All(predicate: row => !RunCampLoot.InAnySource(inventory: inventory,
-                itemId: row.ItemId) || Loots(activity: state.ActivityOf(survivorId: row.SurvivorId))),
-                problem: "PEOPLE_RESERVATION_OWNER");
+        return activity?.Kind is CampActivityKind.Hunting or CampActivityKind.Hauling;
     }
 
     /// <summary>
@@ -304,12 +204,6 @@ internal static class RunCampPeople
         return RunCampLoot.InAnySource(inventory: inventory, itemId: row.ItemId) && !Loots(
                 activity: activities.FirstOrDefault(predicate: activity => StringComparer.Ordinal.Equals(
                         x: activity.SurvivorId, y: row.SurvivorId)));
-    }
-
-    /// <summary>Is true for a Hunting or Hauling record, the only holders of corpse and pile reservations.</summary>
-    private static bool Loots(CampActivity? activity)
-    {
-        return activity?.Kind is CampActivityKind.Hunting or CampActivityKind.Hauling;
     }
 
     private static CampActivity Pruned(CampActivity activity, RunInventory inventory, bool strict)

@@ -131,7 +131,7 @@ internal sealed class RunCamp
         RunCampClock.Validate(root: root, state: camp.Clock);
         RunCampTerritory.Validate(root: root, state: camp.Territory);
         RunCampSites.Validate(root: root, state: camp.Sites);
-        RunCampPeople.Validate(root: root, state: camp.People);
+        CampPeopleValidation.Validate(root: root, state: camp.People);
         RunCampResources.Validate(root: root, state: camp.Resources);
         RunCampGuards.Validate(root: root, state: camp.Guards);
     }
