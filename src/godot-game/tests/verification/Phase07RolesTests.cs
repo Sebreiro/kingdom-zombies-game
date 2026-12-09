@@ -1026,14 +1026,14 @@ public sealed class Phase07RolesTests
     /// <summary>Lists one role's essential groups as plain arrays.</summary>
     internal static string[][] Essentials(RunDefinitions definitions, string role)
     {
-        return [.. RoleDuty.Essentials(definitions: definitions, role: role)
+        return [.. RoleEssentials.Essentials(definitions: definitions, role: role)
                 .Select(selector: group => group.ToArray())];
     }
 
     /// <summary>Lists the survivor's missing essential groups in the current publication.</summary>
     internal static string[][] Missing(FoundationSession session, RunPopulation.Survivor survivor)
     {
-        return [.. RoleDuty.Missing(inventory: session.Inventory, definitions: session.Definitions,
+        return [.. RoleEssentials.Missing(inventory: session.Inventory, definitions: session.Definitions,
                 survivor: survivor).Select(selector: group => group.ToArray())];
     }
 

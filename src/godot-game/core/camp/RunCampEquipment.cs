@@ -77,22 +77,22 @@ internal static class RunCampEquipment
 
     /// <summary>
     /// Lists the role's essential groups the survivor lacks through the single essentials derivation
-    /// <see cref="RoleDuty.Missing"/> (07-14, D-07): Upkeep's Equipment hook and Roles' Waiting decision read
+    /// <see cref="RoleEssentials.Missing"/> (07-14, D-07): Upkeep's Equipment hook and Roles' Waiting decision read
     /// the same groups.
     /// </summary>
     internal static ImmutableArray<ImmutableArray<string>> MissingEssentials(RunInventory inventory,
             RunDefinitions definitions, RunPopulation.Survivor survivor)
     {
-        return RoleDuty.Missing(inventory: inventory, definitions: definitions, survivor: survivor);
+        return RoleEssentials.Missing(inventory: inventory, definitions: definitions, survivor: survivor);
     }
 
     /// <summary>
     /// Is true when every missing group has a usable item in a direct stash cell, through the single stash-supply
-    /// check <see cref="RoleDuty.Supplies"/>.
+    /// check <see cref="RoleEssentials.Supplies"/>.
     /// </summary>
     internal static bool StashSupplies(RunInventory inventory, ImmutableArray<ImmutableArray<string>> missing)
     {
-        return RoleDuty.Supplies(inventory: inventory, missing: missing);
+        return RoleEssentials.Supplies(inventory: inventory, missing: missing);
     }
 
     /// <summary>Lists, in ascending ID, the broken items (Condition 0) in the survivor's carried storage.</summary>

@@ -51,12 +51,12 @@ internal static class RoleDuty
             return null;
         }
 
-        ImmutableArray<ImmutableArray<string>> missing = Missing(inventory: bundle.Inventory,
+        ImmutableArray<ImmutableArray<string>> missing = RoleEssentials.Missing(inventory: bundle.Inventory,
                 definitions: definitions, survivor: survivor);
         bool civilian = RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role);
         if (!missing.IsEmpty)
         {
-            if (!Supplies(inventory: bundle.Inventory, missing: missing))
+            if (!RoleEssentials.Supplies(inventory: bundle.Inventory, missing: missing))
             {
                 return Waiting(bundle: bundle, survivor: survivor, activity: activity);
             }
@@ -116,68 +116,6 @@ internal static class RoleDuty
         }
 
         return held.Length == 0 ? definitions.Combat.Fists.Reach : held.Max(selector: attack => attack.Reach);
-    }
-
-    /// <summary>
-    /// Derives the role's essential groups from its DT-07 required items in authored order: every required
-    /// melee weapon (a combat weapon with a reach) joins one melee group, every required bow (a combat weapon
-    /// without a reach) one ranged group, and every other item forms its own group; an unknown role has none.
-    /// </summary>
-    internal static ImmutableArray<ImmutableArray<string>> Essentials(RunDefinitions definitions, string role)
-    {
-        if (!definitions.Camp.Jobs.TryGetRole(id: role, role: out RunCampDefinitions.Role? found))
-        {
-            return [];
-        }
-
-        var groups = new List<List<string>>();
-        List<string>? melee = null;
-        List<string>? ranged = null;
-        foreach (string id in found.RequiredItems)
-        {
-            if (!definitions.Combat.Weapons.TryGetValue(key: id, value: out RunCombatDefinitions.Attack? attack))
-            {
-                groups.Add(item: [id]);
-                continue;
-            }
-
-            List<string> group = attack.Reach is null ? ranged ??= Open(groups: groups) : melee ??= Open(
-                    groups: groups);
-            group.Add(item: id);
-        }
-
-        return [.. groups.Select(selector: group => group.ToImmutableArray())];
-    }
-
-    /// <summary>
-    /// Lists the survivor's essential groups for which it carries no usable item (quantity at least 1 and a
-    /// null or positive condition), wherever the item sits on it; moving one into a hand is 07-15's decision.
-    /// </summary>
-    internal static ImmutableArray<ImmutableArray<string>> Missing(RunInventory inventory,
-            RunDefinitions definitions, RunPopulation.Survivor survivor)
-    {
-        ImmutableArray<ImmutableArray<string>> essentials = Essentials(definitions: definitions,
-                role: survivor.Role);
-        if (essentials.IsEmpty)
-        {
-            return [];
-        }
-
-        ImmutableArray<RunInventory.Item> carried = inventory.CarriedBy(survivorId: survivor.Id);
-        return [.. essentials.Where(predicate: group => !carried.Any(predicate: item =>
-                RunCombatRefill.Usable(item: item)
-                        && group.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal)))];
-    }
-
-    /// <summary>
-    /// Is true when every missing group has a usable item in a direct stash cell (07-05's stash-stock rule), so
-    /// 07-15's Equipment hook can acquire it; Roles then yields the decision.
-    /// </summary>
-    internal static bool Supplies(RunInventory inventory, ImmutableArray<ImmutableArray<string>> missing)
-    {
-        return missing.All(predicate: group => inventory.Items.Any(predicate: item =>
-                item.Location is RunInventory.StashCell && RunCombatRefill.Usable(item: item)
-                        && group.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal)));
     }
 
     /// <summary>
@@ -333,13 +271,6 @@ internal static class RoleDuty
         return new RunCampPolicy.Outcome(candidate: bundle, activity: new RunCampPeople.Activity(
                 survivorId: activity.SurvivorId, kind: kind, targetId: null, stage: 0, reason: null,
                 cargo: activity.Cargo, decidedAt: activity.DecidedAt), targetX: null, reachSubunits: 0);
-    }
-
-    private static List<string> Open(List<List<string>> groups)
-    {
-        var group = new List<string>();
-        groups.Add(item: group);
-        return group;
     }
 
     private static RunCamp.Bundle Settle(RunCamp.Bundle bundle, RunDefinitions definitions,

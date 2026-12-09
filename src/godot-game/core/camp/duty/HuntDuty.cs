@@ -148,6 +148,31 @@ internal static class HuntDuty
                 - RunCampSafety.ContactX(world: world, survivor: survivor)) <= StanceReachSubunits;
     }
 
+    private static bool Bow(RunInventory.Item? item)
+    {
+        return item is not null && RunCombatRefill.IsBow(item: item) && RunCombatRefill.Usable(item: item);
+    }
+
+    /// <summary>Is true when x lies at or within the hunting distance beyond the live borders.</summary>
+    private static bool InRange(RunWorld world, RunDefinitions definitions, decimal x)
+    {
+        (long left, long right) = world.CampBorders;
+        long beyond = definitions.Camp.Wildlife.HunterBeyondBorderSubunits;
+        return x >= left - beyond && x <= right + beyond;
+    }
+
+    private static RunWorld.Anchor? Pile(RunWorld world, string id)
+    {
+        return world.Anchors.Where(predicate: anchor => anchor.Kind == RunWorld.Access.Pile
+                && StringComparer.Ordinal.Equals(x: anchor.Id, y: id)).Cast<RunWorld.Anchor?>()
+                .FirstOrDefault();
+    }
+
+    private static long Reach(int units)
+    {
+        return (units - 1) * RunWorld.SubunitsPerUnit;
+    }
+
     /// <summary>One hunter's decision over the step candidate.</summary>
     private sealed class Trip
     {
@@ -215,7 +240,7 @@ internal static class HuntDuty
             }
 
             UsePeople(people: people);
-            if (Pile(id: pile) is not { } anchor || mine.IsEmpty)
+            if (Pile(world: _bundle.World, id: pile) is not { } anchor || mine.IsEmpty)
             {
                 return Next(activity: activity, continuing: true);
             }
@@ -297,7 +322,8 @@ internal static class HuntDuty
         /// </summary>
         private RunCampPolicy.Outcome? Claim(RunCampPeople.Activity activity, string pileId)
         {
-            if (Pile(id: pileId) is not { } anchor || !InRange(x: anchor.Contact.X)
+            if (Pile(world: _bundle.World, id: pileId) is not { } anchor
+                    || !InRange(world: _bundle.World, definitions: _definitions, x: anchor.Contact.X)
                     || !Allowed(targetX: anchor.Contact.X))
             {
                 return null;
@@ -344,7 +370,7 @@ internal static class HuntDuty
         private bool Huntable(RunCampResources.Animal animal)
         {
             RunWorld world = _bundle.World;
-            return InRange(x: animal.X)
+            return InRange(world: world, definitions: _definitions, x: animal.X)
                     && Allowed(targetX: StanceX(world: world, definitions: _definitions, animal: animal))
                     && Allowed(targetX: animal.X)
                     && !_bundle.Camp.People.Activities.Any(predicate: row => Targets(row: row, animal: animal));
@@ -370,29 +396,9 @@ internal static class HuntDuty
                     cargo: cargo) > 0;
         }
 
-        private static bool Bow(RunInventory.Item? item)
-        {
-            return item is not null && RunCombatRefill.IsBow(item: item) && RunCombatRefill.Usable(item: item);
-        }
-
-        /// <summary>Is true when x lies at or within the hunting distance beyond the live borders.</summary>
-        private bool InRange(decimal x)
-        {
-            (long left, long right) = _bundle.World.CampBorders;
-            long beyond = _definitions.Camp.Wildlife.HunterBeyondBorderSubunits;
-            return x >= left - beyond && x <= right + beyond;
-        }
-
         private bool Allowed(decimal targetX)
         {
             return RunCampSafety.Permit(camp: _bundle.Camp, world: _bundle.World, fromX: _x, toX: targetX) is null;
-        }
-
-        private RunWorld.Anchor? Pile(string id)
-        {
-            return _bundle.World.Anchors.Where(predicate: anchor => anchor.Kind == RunWorld.Access.Pile
-                    && StringComparer.Ordinal.Equals(x: anchor.Id, y: id)).Cast<RunWorld.Anchor?>()
-                    .FirstOrDefault();
         }
 
         private long StashX()
@@ -445,11 +451,6 @@ internal static class HuntDuty
         {
             return new RunCampPeople.Activity(survivorId: _survivor.Id, kind: kind, targetId: targetId,
                     stage: stage, reason: null, cargo: cargo, decidedAt: activity.DecidedAt);
-        }
-
-        private static long Reach(int units)
-        {
-            return (units - 1) * RunWorld.SubunitsPerUnit;
         }
     }
 }
