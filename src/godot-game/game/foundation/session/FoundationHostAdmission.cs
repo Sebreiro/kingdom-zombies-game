@@ -1,16 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
 
 namespace KingdomZombies.Foundation.Session;
 
-internal sealed partial class FoundationCoordinator
+/// <summary>The host's admission of guests: hello handling, baseline offers, refusals and attempt history.</summary>
+internal sealed class FoundationHostAdmission
 {
-    private readonly Dictionary<int, FoundationAdmissionHistory> _admissions = [];
+    internal FoundationHostAdmission(FoundationCoordinator owner)
+    {
+        _owner = owner;
+    }
 
-    private void ReceiveHost(int sender, FoundationEnvelope envelope)
+    internal Dictionary<int, FoundationAdmissionHistory> Admissions => _admissions;
+
+    internal void ReceiveHost(int sender, FoundationEnvelope envelope)
     {
         RetireReplacedConnection(sender: sender);
         if (envelope.Kind is "hello")
@@ -24,12 +31,12 @@ internal sealed partial class FoundationCoordinator
                 && StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: pending.Baseline.AttemptId)
                 && StringComparer.Ordinal.Equals(x: envelope.PlayerId, y: pending.PlayerId))
         {
-            RemovePeer(sender: sender, peer: pending, reason: "cancelled");
+            _owner.RemovePeer(sender: sender, peer: pending, reason: "cancelled");
             return;
         }
 
         if (!Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? peer)
-                || !StringComparer.Ordinal.Equals(x: envelope.SessionId, y: _session?.Snapshot.SessionId)
+                || !StringComparer.Ordinal.Equals(x: envelope.SessionId, y: Session?.Snapshot.SessionId)
                 || !FoundationPeerLink.Bound(envelope: envelope, peer: peer))
         {
             Link.RejectedPackets++;
@@ -43,7 +50,7 @@ internal sealed partial class FoundationCoordinator
             {
                 peer.Ready = true;
                 peer.LastResponse = Link.Now();
-                _session?.MarkReady(bindingId: peer.BindingId);
+                Session?.MarkReady(bindingId: peer.BindingId);
                 Link.RecordEvent(value: "ready:" + peer.BindingId);
                 Publisher.PublishPeerRunViews(sender: sender, peer: peer, force: true);
             }
@@ -56,7 +63,7 @@ internal sealed partial class FoundationCoordinator
         }
         else if (envelope.Kind is "bye")
         {
-            RemovePeer(sender: sender, peer: peer, reason: "left");
+            _owner.RemovePeer(sender: sender, peer: peer, reason: "left");
         }
         else if (envelope.Kind is "ping" && peer.Ready && envelope.Sequence > peer.HeartbeatSequence)
         {
@@ -65,19 +72,49 @@ internal sealed partial class FoundationCoordinator
         }
     }
 
+    internal void Reject(int sender, string reason)
+    {
+        Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "reject", label: reason));
+        Link.RecordEvent(value: "admission-rejected:" + reason);
+    }
+
+    internal void ExpireAdmissions(long now)
+    {
+        foreach ((int sender, FoundationAdmissionHistory history) in _admissions.ToArray())
+        {
+            if (history.Generation.Length == 0 || !StringComparer.Ordinal.Equals(x: history.Generation,
+                    y: Link.Connection?.PeerGeneration(peer: sender)))
+            {
+                _admissions.Remove(key: sender);
+            }
+            else if (now - history.StartedAt >= 30000)
+            {
+                history.Outcomes.Clear();
+                history.Expired = true;
+            }
+        }
+    }
+
+    private readonly FoundationCoordinator _owner;
+    private readonly Dictionary<int, FoundationAdmissionHistory> _admissions = [];
+    private FoundationSession? Session => _owner.Session;
+    private FoundationPeerLink Link => _owner.Link;
+    private FoundationRunRouter Router => _owner.Router;
+    private FoundationRunPublisher Publisher => _owner.Publisher;
+
     private void RetireReplacedConnection(int sender)
     {
         if (Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? obsolete)
                 && !StringComparer.Ordinal.Equals(x: obsolete.ConnectionGeneration,
                         y: Link.Connection?.PeerGeneration(peer: sender)))
         {
-            RemovePeer(sender: sender, peer: obsolete, reason: "connection-replaced");
+            _owner.RemovePeer(sender: sender, peer: obsolete, reason: "connection-replaced");
         }
     }
 
     private void Admit(int sender, FoundationEnvelope envelope)
     {
-        if (sender <= 1 || _session is null)
+        if (sender <= 1 || Session is null)
         {
             return;
         }
@@ -112,14 +149,14 @@ internal sealed partial class FoundationCoordinator
         }
 
         if (envelope.SessionId.Length > 0 && !StringComparer.Ordinal.Equals(x: envelope.SessionId,
-                y: _session.Snapshot.SessionId))
+                y: Session.Snapshot.SessionId))
         {
             Refuse(sender: sender, hello: envelope, reason: "The selected session is no longer available. "
                     + "Refresh the list or enter a host address.");
             return;
         }
 
-        if (_session.Snapshot.Participants.Any(predicate: p => StringComparer.Ordinal.Equals(
+        if (Session.Snapshot.Participants.Any(predicate: p => StringComparer.Ordinal.Equals(
                 x: p.Actor.PlayerId, y: envelope.PlayerId)))
         {
             Refuse(sender: sender, hello: envelope, reason: "Duplicate profile is already connected.");
@@ -133,7 +170,7 @@ internal sealed partial class FoundationCoordinator
     {
         string binding = Guid.NewGuid().ToString(format: "N");
         string actor = Guid.NewGuid().ToString(format: "N");
-        if (_session?.AddParticipant(bindingId: binding, playerId: envelope.PlayerId, actorId: actor,
+        if (Session?.AddParticipant(bindingId: binding, playerId: envelope.PlayerId, actorId: actor,
                 label: envelope.Label) != true)
         {
             Refuse(sender: sender, hello: envelope,
@@ -151,12 +188,6 @@ internal sealed partial class FoundationCoordinator
         AdmissionHistory(sender: sender).Outcomes.Add(key: envelope.AttemptId, value: baseline);
         Link.Send(peer: sender, envelope: baseline);
         Link.RecordEvent(value: "baseline-offered:" + binding);
-    }
-
-    private void Reject(int sender, string reason)
-    {
-        Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "reject", label: reason));
-        Link.RecordEvent(value: "admission-rejected:" + reason);
     }
 
     private void Refuse(int sender, FoundationEnvelope hello, string reason)
@@ -185,22 +216,5 @@ internal sealed partial class FoundationCoordinator
         }
 
         return history;
-    }
-
-    private void ExpireAdmissions(long now)
-    {
-        foreach ((int sender, FoundationAdmissionHistory history) in _admissions.ToArray())
-        {
-            if (history.Generation.Length == 0 || !StringComparer.Ordinal.Equals(x: history.Generation,
-                    y: Link.Connection?.PeerGeneration(peer: sender)))
-            {
-                _admissions.Remove(key: sender);
-            }
-            else if (now - history.StartedAt >= 30000)
-            {
-                history.Outcomes.Clear();
-                history.Expired = true;
-            }
-        }
     }
 }

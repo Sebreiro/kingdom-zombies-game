@@ -15,6 +15,29 @@ internal sealed partial class FoundationCoordinator
         BeginClose(drain: true);
     }
 
+    internal void RemovePeer(int sender, FoundationPeerBinding peer, string reason)
+    {
+        if (!Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? current)
+                || !ReferenceEquals(objA: current, objB: peer))
+        {
+            return;
+        }
+
+        Link.Peers.Remove(key: sender);
+        if (Admission.Admissions.TryGetValue(key: sender, value: out FoundationAdmissionHistory? history)
+                && !history.Expired && StringComparer.Ordinal.Equals(x: history.Generation,
+                        y: peer.ConnectionGeneration)
+                && StringComparer.Ordinal.Equals(x: history.Generation,
+                        y: Link.Connection?.PeerGeneration(peer: sender)))
+        {
+            history.Outcomes[key: peer.Baseline.AttemptId] = new FoundationEnvelope(kind: "reject",
+                    label: "This admission attempt is closed. Join again.", attemptId: peer.Baseline.AttemptId);
+        }
+        _session?.RemoveParticipant(bindingId: peer.BindingId);
+        Link.RecordEvent(value: "departed:" + peer.BindingId + ":" + reason);
+        Publisher.BroadcastState();
+    }
+
     private const long JoinTimeoutMilliseconds = 30000;
     private const long ResponseTimeoutMilliseconds = 10000;
     private bool _used;
@@ -29,7 +52,7 @@ internal sealed partial class FoundationCoordinator
     private void Expire()
     {
         long now = Link.Now();
-        ExpireAdmissions(now: now);
+        Admission.ExpireAdmissions(now: now);
         _runInbox.Expire(now: now);
         if (!IsHost && Link.Connection?.Connected != true)
         {
@@ -65,29 +88,6 @@ internal sealed partial class FoundationCoordinator
             Fail(reason: Ready ? "Connection lost: the host stopped responding. Host or join another session."
                     : "Join timed out after 30 seconds. Check the address and try again.");
         }
-    }
-
-    private void RemovePeer(int sender, FoundationPeerBinding peer, string reason)
-    {
-        if (!Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? current)
-                || !ReferenceEquals(objA: current, objB: peer))
-        {
-            return;
-        }
-
-        Link.Peers.Remove(key: sender);
-        if (_admissions.TryGetValue(key: sender, value: out FoundationAdmissionHistory? history)
-                && !history.Expired && StringComparer.Ordinal.Equals(x: history.Generation,
-                        y: peer.ConnectionGeneration)
-                && StringComparer.Ordinal.Equals(x: history.Generation,
-                        y: Link.Connection?.PeerGeneration(peer: sender)))
-        {
-            history.Outcomes[key: peer.Baseline.AttemptId] = new FoundationEnvelope(kind: "reject",
-                    label: "This admission attempt is closed. Join again.", attemptId: peer.Baseline.AttemptId);
-        }
-        _session?.RemoveParticipant(bindingId: peer.BindingId);
-        Link.RecordEvent(value: "departed:" + peer.BindingId + ":" + reason);
-        Publisher.BroadcastState();
     }
 
     private void Fail(string reason)
@@ -209,7 +209,7 @@ internal sealed partial class FoundationCoordinator
         _draining = false;
         _drainingGuest = false;
         Link.Peers.Clear();
-        _admissions.Clear();
+        Admission.Admissions.Clear();
         Link.Connection?.Close();
         Link.RecordEvent(value: "closed");
     }

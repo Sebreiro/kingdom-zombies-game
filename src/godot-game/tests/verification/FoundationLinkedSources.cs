@@ -49,7 +49,7 @@ internal static class FoundationLinkedSources
         "src/godot-game/game/foundation/session/FoundationRunFrame.cs",
         "src/godot-game/game/foundation/session/FoundationRunView.cs",
         "src/godot-game/game/foundation/session/FoundationRunReadback.cs",
-        "src/godot-game/game/foundation/session/FoundationCoordinator.Admission.cs",
+        "src/godot-game/game/foundation/session/FoundationHostAdmission.cs",
         "src/godot-game/game/foundation/session/FoundationCoordinator.Lifetime.cs",
         "src/godot-game/game/foundation/session/FoundationCoordinator.GuestPublication.cs",
         "src/godot-game/game/foundation/network/FoundationProtocol.cs",

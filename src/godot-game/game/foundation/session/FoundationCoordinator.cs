@@ -26,6 +26,7 @@ internal sealed partial class FoundationCoordinator
         _router = new FoundationRunRouter(owner: this);
         _access = new FoundationRunAccess(owner: this);
         _publisher = new FoundationRunPublisher(owner: this);
+        _admission = new FoundationHostAdmission(owner: this);
     }
 
     internal string PlayerId { get; }
@@ -46,7 +47,7 @@ internal sealed partial class FoundationCoordinator
     internal FoundationMovementCommand? LastAcceptedIntent => Router.LastAcceptedIntent;
     internal long LastAcceptedRevision => Router.LastAcceptedRevision;
     internal long RejectedPackets => Link.RejectedPackets;
-    internal int AdmissionHistoryCount => _admissions.Count;
+    internal int AdmissionHistoryCount => Admission.Admissions.Count;
     internal IReadOnlyList<string> Events => Link.Events;
     internal bool Closed => _closed;
     internal bool Finished => _used && !_active;
@@ -64,6 +65,7 @@ internal sealed partial class FoundationCoordinator
     internal FoundationRunRouter Router => _router;
     internal FoundationRunAccess Access => _access;
     internal FoundationRunPublisher Publisher => _publisher;
+    internal FoundationHostAdmission Admission => _admission;
     internal FoundationSession? Session => _session;
     internal bool Active => _active;
     internal bool PendingPublication { get => _pendingPublication; set => _pendingPublication = value; }
@@ -230,6 +232,7 @@ internal sealed partial class FoundationCoordinator
     private readonly FoundationRunRouter _router;
     private readonly FoundationRunAccess _access;
     private readonly FoundationRunPublisher _publisher;
+    private readonly FoundationHostAdmission _admission;
     private FoundationSession? _session;
     private FoundationSnapshot? _remote;
     private bool _active;
@@ -262,7 +265,7 @@ internal sealed partial class FoundationCoordinator
                 FoundationEnvelope envelope = FoundationProtocol.Decode(bytes: packet.Payload);
                 if (_session is not null)
                 {
-                    ReceiveHost(sender: packet.Sender, envelope: envelope);
+                    Admission.ReceiveHost(sender: packet.Sender, envelope: envelope);
                 }
                 else if (packet.Sender == 1 && IsKnownHostGeneration(generation: packet.PeerGeneration))
                 {
@@ -277,7 +280,7 @@ internal sealed partial class FoundationCoordinator
                 Link.RecordEvent(value: "packet-rejected:" + reason);
                 if (IsHost && error is InvalidDataException && error.Message is "WIRE_INCOMPATIBLE")
                 {
-                    Reject(sender: packet.Sender, reason: "Incompatible protocol or content.");
+                    Admission.Reject(sender: packet.Sender, reason: "Incompatible protocol or content.");
                 }
                 else if (!IsHost && _remote is null && error is InvalidDataException
                         && error.Message is "WIRE_INCOMPATIBLE")
