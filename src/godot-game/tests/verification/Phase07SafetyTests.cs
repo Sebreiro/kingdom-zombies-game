@@ -407,7 +407,7 @@ public sealed class Phase07SafetyTests
         FoundationSession session = Seated();
         session.Step(elapsedMilliseconds: 1000);
         FoundationSession.RunPublication root = Root(session: session);
-        RunCamp.Bundle acted = RunCampPolicy.Act(root: root, interval: new RunCamp.Interval(
+        RunCamp.Bundle acted = CampActionPhase.Act(root: root, interval: new RunCamp.Interval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions));
         acted.Camp.ShouldBeSameAs(expected: root.Camp);
         acted.Population.ShouldBeSameAs(expected: root.Population);

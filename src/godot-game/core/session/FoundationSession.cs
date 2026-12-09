@@ -1025,7 +1025,7 @@ public sealed class FoundationSession
         var root = new RunPublication(snapshot: snapshot, world: tick.World, elapsedMilliseconds: interval.Now,
                 definitions: current.Definitions, population: tick.Population, inventory: tick.Inventory,
                 combat: tick.Combat, loot: loot, succession: current.Succession, camp: tick.Camp);
-        RunCamp.Bundle acted = RunCampPolicy.Act(root: root, interval: interval);
+        RunCamp.Bundle acted = CampActionPhase.Act(root: root, interval: interval);
         int known = tick.Combat.FatalHits.Length;
         if (acted.Combat.FatalHits.Length <= known)
         {
