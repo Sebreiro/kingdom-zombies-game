@@ -24,20 +24,20 @@ internal static class HaulDuty
     /// Decides the survivor's hauling; null keeps its current activity, and a zero-length Step decides nothing, so
     /// it reserves, releases and moves nothing.
     /// </summary>
-    internal static RunCampPolicy.Outcome? Decide(RunCampPolicy.Context context, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunPopulation.Survivor survivor,
+            CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
-        if (activity.Kind is not (RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Hauling
-                or RunCampPeople.ActivityKind.Guarding) || context.Interval.Now <= context.Interval.Previous)
+        if (activity.Kind is not (CampActivityKind.Idle or CampActivityKind.Hauling
+                or CampActivityKind.Guarding) || context.Interval.Now <= context.Interval.Previous)
         {
             return null;
         }
 
         var trip = new Trip(context: context, survivor: survivor);
-        return activity.Kind != RunCampPeople.ActivityKind.Hauling ? trip.Start(activity: activity)
+        return activity.Kind != CampActivityKind.Hauling ? trip.Start(activity: activity)
                 : activity.Stage == 1 ? trip.Return(activity: activity) : trip.Fetch(activity: activity);
     }
 
@@ -54,7 +54,7 @@ internal static class HaulDuty
     /// <summary>One hauler's decision over the step candidate.</summary>
     private sealed class Trip
     {
-        internal Trip(RunCampPolicy.Context context, RunPopulation.Survivor survivor)
+        internal Trip(CampPolicyContext context, RunPopulation.Survivor survivor)
         {
             _context = context;
             _survivor = survivor;
@@ -67,7 +67,7 @@ internal static class HaulDuty
         /// Starts a trip from an Idle or at-post record in daylight: held cargo goes to the stash first, a full
         /// load starts nothing, otherwise the best source with a non-empty fit plan is reserved and approached.
         /// </summary>
-        internal RunCampPolicy.Outcome? Start(RunCampPeople.Activity activity)
+        internal CampPolicyOutcome? Start(CampActivity activity)
         {
             if (_context.Night)
             {
@@ -92,7 +92,7 @@ internal static class HaulDuty
                         cargo: RunCampSupplies.Cargo(activity: activity));
                 if (!kept.IsEmpty)
                 {
-                    RunCampPeople.State people = _bundle.Camp.People;
+                    CampPeopleState people = _bundle.Camp.People;
                     foreach (RunInventory.Item item in kept)
                     {
                         people = people.Reserve(itemId: item.Id, survivorId: _survivor.Id,
@@ -114,18 +114,18 @@ internal static class HaulDuty
         /// AC-44), the trip ends and any cargo heads to the stash; within reach the reserved items are picked in
         /// (rank, ID) order up to the load threshold, the rest released, and the cargo heads to the stash.
         /// </summary>
-        internal RunCampPolicy.Outcome Fetch(RunCampPeople.Activity activity)
+        internal CampPolicyOutcome Fetch(CampActivity activity)
         {
             string source = activity.TargetId ?? string.Empty;
             RunInventory inventory = _bundle.Inventory;
-            RunCampPeople.State people = _bundle.Camp.People;
+            CampPeopleState people = _bundle.Camp.People;
             ImmutableArray<RunInventory.Item> mine = [.. people.ReservedBy(survivorId: _survivor.Id)
                     .Where(predicate: row => RunCampLoot.InSource(inventory: inventory, itemId: row.ItemId,
                             sourceId: source))
                     .Select(selector: row => inventory.Find(itemId: row.ItemId)).OfType<RunInventory.Item>()
                     .OrderBy(keySelector: item => RunCampLoot.Rank(definitions: _definitions, item: item))
                     .ThenBy(keySelector: item => item.Id)];
-            foreach (RunCampPeople.Reservation row in people.ReservedBy(survivorId: _survivor.Id)
+            foreach (CampReservation row in people.ReservedBy(survivorId: _survivor.Id)
                     .Where(predicate: row => !mine.Any(predicate: item => item.Id == row.ItemId)))
             {
                 people = people.Unreserve(survivorId: _survivor.Id, itemId: row.ItemId);
@@ -155,7 +155,7 @@ internal static class HaulDuty
         /// Continues Stage 1: empty cargo ends the trip, within stash reach the cargo is deposited (anything the
         /// stash refuses stays carried and listed), otherwise the survivor walks on while the stash is permitted.
         /// </summary>
-        internal RunCampPolicy.Outcome Return(RunCampPeople.Activity activity)
+        internal CampPolicyOutcome Return(CampActivity activity)
         {
             if (activity.Cargo.IsEmpty)
             {
@@ -164,7 +164,7 @@ internal static class HaulDuty
 
             if (RunCampSupplies.AtStash(world: _bundle.World, survivor: _survivor))
             {
-                (RunCamp.Bundle deposited, RunCampPeople.Activity left) = RunCampPolicy.Deposit(
+                (RunCamp.Bundle deposited, CampActivity left) = RunCampPolicy.Deposit(
                         candidate: _bundle, definitions: _definitions, activity: activity);
                 _bundle = deposited;
                 return Idle(activity: left);
@@ -173,7 +173,7 @@ internal static class HaulDuty
             return Allowed(targetX: StashX()) ? Returning(activity: activity) : Idle(activity: activity);
         }
 
-        private readonly RunCampPolicy.Context _context;
+        private readonly CampPolicyContext _context;
         private readonly RunPopulation.Survivor _survivor;
         private readonly RunDefinitions _definitions;
         private readonly decimal _x;
@@ -186,7 +186,7 @@ internal static class HaulDuty
         private (RunWorld.Anchor anchor, ImmutableArray<RunInventory.Item> available)[] Choices()
         {
             RunInventory inventory = _bundle.Inventory;
-            RunCampPeople.State people = _bundle.Camp.People;
+            CampPeopleState people = _bundle.Camp.People;
             return [.. RunCampLoot.Sources(world: _bundle.World)
                     .Where(predicate: anchor => Allowed(targetX: anchor.Contact.X))
                     .Select(selector: anchor => (anchor, available: RunCampLoot.Available(inventory: inventory,
@@ -206,7 +206,7 @@ internal static class HaulDuty
         private ImmutableArray<long> PickUp(ImmutableArray<RunInventory.Item> items, ImmutableArray<long> cargo)
         {
             RunInventory inventory = _bundle.Inventory;
-            RunCampPeople.State people = _bundle.Camp.People;
+            CampPeopleState people = _bundle.Camp.People;
             var carried = cargo.ToBuilder();
             foreach (RunInventory.Item item in items)
             {
@@ -236,7 +236,7 @@ internal static class HaulDuty
         }
 
         /// <summary>Ends Stage 0: held cargo heads to the stash when permitted, otherwise the trip idles.</summary>
-        private RunCampPolicy.Outcome Carry(RunCampPeople.Activity activity)
+        private CampPolicyOutcome Carry(CampActivity activity)
         {
             UsePeople(people: _bundle.Camp.People.Release(survivorId: _survivor.Id));
             return !activity.Cargo.IsEmpty && Allowed(targetX: StashX()) ? Returning(activity: activity)
@@ -253,7 +253,7 @@ internal static class HaulDuty
             return RunCampSupplies.StashX(world: _bundle.World);
         }
 
-        private void UsePeople(RunCampPeople.State people)
+        private void UsePeople(CampPeopleState people)
         {
             if (!ReferenceEquals(objA: people, objB: _bundle.Camp.People))
             {
@@ -261,32 +261,32 @@ internal static class HaulDuty
             }
         }
 
-        private RunCampPolicy.Outcome Returning(RunCampPeople.Activity activity)
+        private CampPolicyOutcome Returning(CampActivity activity)
         {
             return Hauling(activity: activity, targetId: RunWorld.StashId, stage: 1, targetX: StashX(),
                     reach: Reach(units: _bundle.World.Settings.StashUnits));
         }
 
-        private RunCampPolicy.Outcome Hauling(RunCampPeople.Activity activity, string targetId, int stage,
+        private CampPolicyOutcome Hauling(CampActivity activity, string targetId, int stage,
                 long targetX, long reach)
         {
-            return new RunCampPolicy.Outcome(candidate: _bundle, activity: Record(activity: activity,
-                    kind: RunCampPeople.ActivityKind.Hauling, targetId: targetId, stage: stage,
+            return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,
+                    kind: CampActivityKind.Hauling, targetId: targetId, stage: stage,
                     cargo: activity.Cargo), targetX: targetX, reachSubunits: reach);
         }
 
-        private RunCampPolicy.Outcome Idle(RunCampPeople.Activity activity)
+        private CampPolicyOutcome Idle(CampActivity activity)
         {
             UsePeople(people: _bundle.Camp.People.Release(survivorId: _survivor.Id));
-            return new RunCampPolicy.Outcome(candidate: _bundle, activity: Record(activity: activity,
-                    kind: RunCampPeople.ActivityKind.Idle, targetId: null, stage: 0, cargo: activity.Cargo),
+            return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,
+                    kind: CampActivityKind.Idle, targetId: null, stage: 0, cargo: activity.Cargo),
                     targetX: null, reachSubunits: 0);
         }
 
-        private RunCampPeople.Activity Record(RunCampPeople.Activity activity, RunCampPeople.ActivityKind kind,
+        private CampActivity Record(CampActivity activity, CampActivityKind kind,
                 string? targetId, int stage, ImmutableArray<long> cargo)
         {
-            return new RunCampPeople.Activity(survivorId: _survivor.Id, kind: kind, targetId: targetId,
+            return new CampActivity(survivorId: _survivor.Id, kind: kind, targetId: targetId,
                     stage: stage, reason: null, cargo: cargo, decidedAt: activity.DecidedAt);
         }
 

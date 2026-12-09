@@ -29,7 +29,7 @@ internal static class RunCampSupplies
     }
 
     /// <summary>Gets the activity's cargo item IDs as a set; a missing activity has none.</summary>
-    internal static ImmutableHashSet<long> Cargo(RunCampPeople.Activity? activity)
+    internal static ImmutableHashSet<long> Cargo(CampActivity? activity)
     {
         return activity is null || activity.Cargo.IsDefaultOrEmpty ? [] : [.. activity.Cargo];
     }

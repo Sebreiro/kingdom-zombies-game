@@ -140,9 +140,9 @@ public sealed class Phase07StructureTests
         var session = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host", actorId: "actor",
                 read: Phase06LoadTests.Resource);
         FoundationSession.RunPublication root = Phase07OrderTests.Root(session: session);
-        RunCampSites.Structure main = Phase07OrderTests.Structure(session: session, id: RunCampSites.MainId);
+        CampStructure main = Phase07OrderTests.Structure(session: session, id: RunCampSites.MainId);
         (main.Kind, main.Side, main.X, main.CompletedTier, main.LastCompletedTier).ShouldBe(expected:
-                (RunCampSites.SiteKind.Main, RunCampSites.Side.Center, 0L, 1, 1));
+                (SiteKind.Main, SiteSide.Center, 0L, 1, 1));
         main.Order.ShouldBeNull();
         RunWorld.Defense body = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull();
         (body.Contact, body.Completed, body.Living, body.IsWall, body.Health, body.Maximum).ShouldBe(expected:
@@ -208,7 +208,7 @@ public sealed class Phase07StructureTests
         Phase07RecruitTests.Recruit(session: session, sequence: 2).ShouldBe(
                 expected: (RunCamp.Status.FiresideFull, false));
         Phase07OrderTests.Seed(session: session, edit: root => MainRow(root: root)["Order"] = JsonNode.Parse(
-                json: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade, tier: 3, paid: 500,
+                json: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade, tier: 3, paid: 500,
                         total: 150, done: 0)));
         Work(session: session, steps: 49);
         Limit(session: session).ShouldBe(expected: 12);
@@ -244,7 +244,7 @@ public sealed class Phase07StructureTests
                 Requirement(session: session, kind: Main, tier: tier).ShouldBe(expected: Required);
             }
 
-            foreach (RunCampSites.SiteKind kind in new[] { Main, Wall, Tower })
+            foreach (SiteKind kind in new[] { Main, Wall, Tower })
             {
                 Requirement(session: session, kind: kind, tier: 4).ShouldBe(expected: RunCamp.Status.HighestTier);
                 Requirement(session: session, kind: kind, tier: 0).ShouldBe(expected: RunCamp.Status.NotEligible);
@@ -335,7 +335,7 @@ public sealed class Phase07StructureTests
         Phase07OrderTests.Seed(session: session, edit: root =>
         {
             Phase07OrderTests.Place(root: root, id: Phase07OrderTests.Wall, kind: Wall, x: -25_000, tier: 1, last: 1,
-                    order: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade, tier: 2, paid: 60,
+                    order: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade, tier: 2, paid: 60,
                             total: 35, done: 0));
             Phase07OrderTests.Body(root: root, id: Phase07OrderTests.Wall, x: -25_000, completed: true, wall: true,
                     health: 100, maximum: 250);
@@ -380,7 +380,7 @@ public sealed class Phase07StructureTests
                 .Select(selector: row => row.ShouldNotBeNull().AsObject())
                 .Single(predicate: row => Phase07OrderTests.Same(left: row["Id"].ShouldNotBeNull().GetValue<string>(),
                         right: Phase07OrderTests.Wall))
-                ["Order"] = JsonNode.Parse(json: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade,
+                ["Order"] = JsonNode.Parse(json: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade,
                         tier: 3, paid: 140, total: 50, done: 0));
         pair.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: skipped.ToJsonString()), error: out string? error)
                 .ShouldBeFalse();
@@ -519,11 +519,11 @@ public sealed class Phase07StructureTests
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: id, quantity: arrows);
     }
 
-    private const RunCampSites.SiteKind Main = RunCampSites.SiteKind.Main;
+    private const SiteKind Main = SiteKind.Main;
 
-    private const RunCampSites.SiteKind Wall = RunCampSites.SiteKind.Wall;
+    private const SiteKind Wall = SiteKind.Wall;
 
-    private const RunCampSites.SiteKind Tower = RunCampSites.SiteKind.Tower;
+    private const SiteKind Tower = SiteKind.Tower;
 
     private const RunCamp.Status Accepted = RunCamp.Status.Accepted;
 
@@ -551,7 +551,7 @@ public sealed class Phase07StructureTests
     /// Seeds one order 0.002 worker-seconds short of its captured total with one worker, proves that 0.001 short
     /// completes nothing and that the exact total completes the target tier at its configured maximum health.
     /// </summary>
-    private static void Completes(RunCampSites.SiteKind kind, int target, decimal health, decimal expected,
+    private static void Completes(SiteKind kind, int target, decimal health, decimal expected,
             bool rebuild = false)
     {
         (string id, long x) = kind switch
@@ -563,9 +563,9 @@ public sealed class Phase07StructureTests
         RunDefinitions definitions = RunDefinitions.Default;
         StructureTier tier = RunCampSites.TierOf(definitions: definitions, kind: kind, tier: target);
         decimal total = (rebuild ? tier.RebuildWorkerMilliseconds.ShouldNotBeNull() : tier.WorkerMilliseconds) / 1000;
-        RunCampSites.OrderKind order = rebuild ? RunCampSites.OrderKind.Rebuild
-                : target == 1 ? RunCampSites.OrderKind.Construction : RunCampSites.OrderKind.Upgrade;
-        bool upgrade = order == RunCampSites.OrderKind.Upgrade;
+        SiteOrderKind order = rebuild ? SiteOrderKind.Rebuild
+                : target == 1 ? SiteOrderKind.Construction : SiteOrderKind.Upgrade;
+        bool upgrade = order == SiteOrderKind.Upgrade;
         int completed = upgrade ? target - 1 : 0;
         decimal maximum = upgrade ? RunCampSites.TierOf(definitions: definitions, kind: kind, tier: target - 1)
                 .MaximumHealth : tier.MaximumHealth;
@@ -584,7 +584,7 @@ public sealed class Phase07StructureTests
         Done(session: session, id: id).ShouldBe(expected: total - 0.001m, customMessage: id);
         Phase07OrderTests.Structure(session: session, id: id).CompletedTier.ShouldBe(expected: completed);
         session.Step(elapsedMilliseconds: 1);
-        RunCampSites.Structure finished = Phase07OrderTests.Structure(session: session, id: id);
+        CampStructure finished = Phase07OrderTests.Structure(session: session, id: id);
         (finished.CompletedTier, finished.LastCompletedTier).ShouldBe(expected: (target, target), customMessage: id);
         finished.Order.ShouldBeNull();
         RunWorld.Defense body = Phase07OrderTests.Defense(session: session, id: id).ShouldNotBeNull();
@@ -600,12 +600,12 @@ public sealed class Phase07StructureTests
                 Requirement(session: session, kind: Main, tier: tier));
     }
 
-    private static RunCamp.Status Requirement(FoundationSession session, RunCampSites.SiteKind kind, int tier)
+    private static RunCamp.Status Requirement(FoundationSession session, SiteKind kind, int tier)
     {
         return RunCampSites.TierRequirement(root: Phase07OrderTests.Root(session: session), kind: kind, tier: tier);
     }
 
-    private static RunCampPeople.Limits Counts(FoundationSession session)
+    private static CampPeopleLimits Counts(FoundationSession session)
     {
         return RunCampPeople.Counts(root: Phase07OrderTests.Root(session: session));
     }
@@ -666,7 +666,7 @@ public sealed class Phase07StructureTests
         decimal total = RunCampSites.TierOf(definitions: definitions, kind: Main, tier: target).WorkerMilliseconds
                 / 1000;
         Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: Main, x: 0, tier: tier, last: tier,
-                order: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade, tier: target, paid: 0,
+                order: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade, tier: target, paid: 0,
                         total: total, done: done));
         Phase07OrderTests.Body(root: root, id: RunCampSites.MainId, x: 0, completed: true, wall: false,
                 health: health, maximum: RunCampSites.TierOf(definitions: definitions, kind: Main, tier: tier)

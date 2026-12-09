@@ -47,25 +47,25 @@ internal static class RunCampGuards
     /// attachment of a Main structure whose completed tier reaches the configured main tier and whose Defense row is
     /// Completed and Living.
     /// </summary>
-    internal static ImmutableArray<Mount> Mounts(RunCampSites.State sites, RunWorld world, RunDefinitions definitions)
+    internal static ImmutableArray<Mount> Mounts(CampSitesState sites, RunWorld world, RunDefinitions definitions)
     {
         ArgumentNullException.ThrowIfNull(argument: sites);
         ArgumentNullException.ThrowIfNull(argument: world);
         ArgumentNullException.ThrowIfNull(argument: definitions);
         var mounts = new List<Mount>();
-        foreach (RunCampSites.Structure structure in sites.Structures)
+        foreach (CampStructure structure in sites.Structures)
         {
             if (!Standing(world: world, id: structure.Id))
             {
                 continue;
             }
 
-            if (structure.Kind == RunCampSites.SiteKind.Tower
+            if (structure.Kind == SiteKind.Tower
                     && structure.CompletedTier is >= 1 and <= RunCampSites.HighestTier)
             {
                 mounts.AddRange(collection: TowerMounts(structure: structure, definitions: definitions));
             }
-            else if (structure.Kind == RunCampSites.SiteKind.Main
+            else if (structure.Kind == SiteKind.Main
                     && structure.CompletedTier >= definitions.Camp.Guards.MainAttachments.CompletedMainTier)
             {
                 mounts.AddRange(collection: MainMounts(structure: structure, definitions: definitions));
@@ -270,9 +270,9 @@ internal static class RunCampGuards
         GuardSettings guards = root.Definitions.Camp.Guards;
         return RunCampSites.Find(state: root.Camp.Sites, id: sourceId[..dot])?.Kind switch
         {
-            RunCampSites.SiteKind.Tower => guards.Sockets.Values.Any(predicate: row => row.Any(predicate: item =>
+            SiteKind.Tower => guards.Sockets.Values.Any(predicate: row => row.Any(predicate: item =>
                     StringComparer.Ordinal.Equals(x: item.Id, y: socket))),
-            RunCampSites.SiteKind.Main => guards.MainAttachments.Attachments.Any(predicate: item =>
+            SiteKind.Main => guards.MainAttachments.Attachments.Any(predicate: item =>
                     StringComparer.Ordinal.Equals(x: item.Id, y: socket)),
             _ => false,
         };
@@ -333,11 +333,11 @@ internal static class RunCampGuards
     }
 
     /// <summary>Is true when the ID names a camp structure that can host guards: a Tower or Main.</summary>
-    private static bool Defended(RunCampSites.State sites, string id)
+    private static bool Defended(CampSitesState sites, string id)
     {
         return RunCampSites.Find(state: sites, id: id) is
         {
-            Kind: RunCampSites.SiteKind.Tower or RunCampSites.SiteKind.Main,
+            Kind: SiteKind.Tower or SiteKind.Main,
         };
     }
 
@@ -363,10 +363,10 @@ internal static class RunCampGuards
         return RunCampSites.DefenseOf(world: world, id: id) is { Completed: true, Living: true };
     }
 
-    private static IEnumerable<Mount> TowerMounts(RunCampSites.Structure structure, RunDefinitions definitions)
+    private static IEnumerable<Mount> TowerMounts(CampStructure structure, RunDefinitions definitions)
     {
         StructureTier tier = RunCampSites.TierOf(definitions: definitions,
-                kind: RunCampSites.SiteKind.Tower, tier: structure.CompletedTier);
+                kind: SiteKind.Tower, tier: structure.CompletedTier);
         GuardSettings guards = definitions.Camp.Guards;
         (decimal x, decimal y) anchor = Anchor(tier: tier);
         GuardProfile profile = guards.Profile(tier: structure.CompletedTier);
@@ -382,7 +382,7 @@ internal static class RunCampGuards
     /// from that centre. The archer comes from the platform tier's first socket, measured from the platform anchor.
     /// Attachments have no Defense row and share the main building's health.
     /// </summary>
-    private static IEnumerable<Mount> MainMounts(RunCampSites.Structure structure, RunDefinitions definitions)
+    private static IEnumerable<Mount> MainMounts(CampStructure structure, RunDefinitions definitions)
     {
         GuardSettings guards = definitions.Camp.Guards;
         MainAttachments attached = guards.MainAttachments;

@@ -38,7 +38,7 @@ public sealed class Phase07CampFixtureTests
         root.Camp.Territory.Portals.All(predicate: portal => portal.Active).ShouldBeTrue();
         root.World.SurvivorBarriers.Length.ShouldBe(expected: 6);
         Structures(root: root).Select(selector: row => row.State).ShouldAllBe(
-                elementPredicate: state => state == RunCampSites.SiteState.Unbuilt);
+                elementPredicate: state => state == SiteState.Unbuilt);
         Structures(root: root).Length.ShouldBe(expected: 16);
         RunPopulation.Survivor[] hostiles = [.. root.Population.Survivors.Where(predicate: row => row.Hostile)];
         hostiles.Select(selector: row => row.Id).ShouldBe(expected: _standIns, ignoreOrder: true);
@@ -182,7 +182,7 @@ public sealed class Phase07CampFixtureTests
                     .ShouldBe(expected: root.Camp.Territory.Portals.Select(selector: portal =>
                             ((string?)portal.Id, portal.Active)), ignoreOrder: true);
             Structures(root: root).Length.ShouldBe(expected: 16);
-            Structures(root: root).ShouldAllBe(elementPredicate: row => row.State == RunCampSites.SiteState.Unbuilt);
+            Structures(root: root).ShouldAllBe(elementPredicate: row => row.State == SiteState.Unbuilt);
         }
     }
 
@@ -596,10 +596,10 @@ public sealed class Phase07CampFixtureTests
         return sites.Single(predicate: site => site.Side == side && site.Ordinal == ordinal).XSubunits;
     }
 
-    private static ImmutableArray<RunCampSites.Row> Structures(FoundationSession.RunPublication root)
+    private static ImmutableArray<CampSiteRow> Structures(FoundationSession.RunPublication root)
     {
         return [.. RunCampSites.Rows(root: root).Where(predicate: row =>
-                row.Kind is RunCampSites.SiteKind.Wall or RunCampSites.SiteKind.Tower)];
+                row.Kind is SiteKind.Wall or SiteKind.Tower)];
     }
 
     private static RunWorld.Point Point(FoundationSession.RunPublication root, string id)

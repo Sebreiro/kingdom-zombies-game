@@ -88,7 +88,7 @@ public sealed class Phase07RecruitTests
         after.Population.Leases.ShouldBe(expected: before.Population.Leases);
         Phase07SaleTests.StashMoney(session: session).ShouldBe(expected: 200);
         Phase07PaymentTests.Carried(session: session, survivorId: "survivor-03").ShouldBe(expected: 50);
-        RunCampPeople.Row row = RunCampPeople.Rows(root: after).Single(predicate: item =>
+        CampPeopleRow row = RunCampPeople.Rows(root: after).Single(predicate: item =>
                 item.SurvivorId is "survivor-09");
         (row.AtMainBuilding, row.ControllerSlot).ShouldBe(expected: (true, (int?)null));
         foreach ((long offset, RunCamp.Status status) in new[]
@@ -296,7 +296,7 @@ public sealed class Phase07RecruitTests
         {
             JsonArray structures = Phase07CampSeamTests.Rows(root: root, section: "Sites", name: "Structures");
             JsonNode? main = structures.FirstOrDefault(predicate: row =>
-                    row.ShouldNotBeNull()["Kind"].ShouldNotBeNull().GetValue<int>() == (int)RunCampSites.SiteKind.Main);
+                    row.ShouldNotBeNull()["Kind"].ShouldNotBeNull().GetValue<int>() == (int)SiteKind.Main);
             if (main is null)
             {
                 main = JsonNode.Parse(json: """{"Id":"main","Kind":0,"Side":2,"X":0,"Order":null}""")
@@ -401,7 +401,7 @@ public sealed class Phase07RecruitTests
     }
 
     /// <summary>Reads the committed camp people state.</summary>
-    internal static RunCampPeople.State People(FoundationSession session)
+    internal static CampPeopleState People(FoundationSession session)
     {
         return Root(session: session).Camp.People;
     }

@@ -27,7 +27,7 @@ public sealed class Phase07PopulationTests
     {
         FoundationSession session = Phase07RecruitTests.Start();
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
-        var expected = new RunCampPeople.Limits(fireside: 7, firesideLimit: 8, population: 8, populationCap: 100);
+        var expected = new CampPeopleLimits(fireside: 7, firesideLimit: 8, population: 8, populationCap: 100);
         RunCampPeople.Capacity(root: root).ShouldBe(expected: expected);
         JsonElement header = RunProjections.CampView(root: root, actor: Phase06MeleeTests.Survivor(session: session),
                 generation: 1).header;
@@ -81,7 +81,7 @@ public sealed class Phase07PopulationTests
         _ = Phase06DeathTests.Join(session: session);
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
         (root.Camp.Resources.Animals.Length, root.Camp.Guards.Slots.Length).ShouldBe(expected: (1, 1));
-        RunCampPeople.Limits counts = Counts(session: session);
+        CampPeopleLimits counts = Counts(session: session);
         (counts.Fireside, counts.Population).ShouldBe(expected: (4, 7));
         RunCampPeople.Rows(root: root).Select(selector: row => row.SurvivorId).ShouldBe(expected:
                 ["survivor-01", "survivor-02", "survivor-03", "survivor-04", "survivor-05", "survivor-07",
@@ -94,7 +94,7 @@ public sealed class Phase07PopulationTests
     {
         FoundationSession session = Phase07RecruitTests.Start();
         Phase07RecruitTests.Root(session: session).Camp.Sites.Structures
-                .Any(predicate: structure => structure.Kind == RunCampSites.SiteKind.Main).ShouldBeFalse();
+                .Any(predicate: structure => structure.Kind == SiteKind.Main).ShouldBeFalse();
         Counts(session: session).FiresideLimit.ShouldBe(expected: 8);
         Phase07RecruitTests.Assign(session: session, role: "gatherer", ids:
                 ["survivor-02", "survivor-03", "survivor-04", "survivor-05", "survivor-06", "survivor-07",
@@ -111,8 +111,8 @@ public sealed class Phase07PopulationTests
                 .ShouldBe(expected: solo.Definitions.InitialRole);
         FoundationSession pending = Phase07RecruitTests.Start();
         Phase07RecruitTests.MainTier(session: pending, tier: 1, upgradeTo: 2);
-        RunCampSites.Structure main = Phase07RecruitTests.Root(session: pending).Camp.Sites.Structures.Single();
-        (main.CompletedTier, main.Order.ShouldNotBeNull().Kind).ShouldBe(expected: (1, RunCampSites.OrderKind.Upgrade));
+        CampStructure main = Phase07RecruitTests.Root(session: pending).Camp.Sites.Structures.Single();
+        (main.CompletedTier, main.Order.ShouldNotBeNull().Kind).ShouldBe(expected: (1, SiteOrderKind.Upgrade));
         Counts(session: pending).FiresideLimit.ShouldBe(expected: 8);
         Phase07RecruitTests.Grow(session: pending, count: 1, role: "unassigned");
         _ = Phase07RecruitTests.Fund(session: pending, amount: 12);
@@ -200,7 +200,7 @@ public sealed class Phase07PopulationTests
                 .ShouldBe(expected: (RunCamp.Status.FiresideFull, true));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 18);
         Phase07RecruitTests.Recruit(session: session, sequence: 3).ShouldBe(expected: (RunCamp.Status.Accepted, false));
-        RunCampPeople.Limits counts = Counts(session: session);
+        CampPeopleLimits counts = Counts(session: session);
         byte[] data = session.CaptureRunSnapshot();
         FoundationSession restored = Phase07CampSeamTests.Load(data: data);
         restored.CaptureRunSnapshot().ShouldBe(expected: data);
@@ -244,7 +244,7 @@ public sealed class Phase07PopulationTests
         await Overflowed();
     }
 
-    private static RunCampPeople.Limits Counts(FoundationSession session)
+    private static CampPeopleLimits Counts(FoundationSession session)
     {
         return RunCampPeople.Counts(root: Phase07RecruitTests.Root(session: session));
     }
@@ -261,9 +261,9 @@ public sealed class Phase07PopulationTests
     {
         JsonObject people = Phase07CampSeamTests.Section(root: root, name: "People");
         people["Activities"] = JsonNode.Parse(json: FormattableString.Invariant(formattable: $$"""
-                [{"SurvivorId":"survivor-03","Kind":{{(int)RunCampPeople.ActivityKind.Building}},"TargetId":null,
+                [{"SurvivorId":"survivor-03","Kind":{{(int)CampActivityKind.Building}},"TargetId":null,
                 "Stage":0,"Reason":null,"Cargo":[],"DecidedAt":null},
-                {"SurvivorId":"survivor-04","Kind":{{(int)RunCampPeople.ActivityKind.WaitingForEquipment}},
+                {"SurvivorId":"survivor-04","Kind":{{(int)CampActivityKind.WaitingForEquipment}},
                 "TargetId":null,"Stage":0,"Reason":null,"Cargo":[],"DecidedAt":null}]
                 """));
         Phase07CampSeamTests.Section(root: root, name: "Resources")["Animals"] = JsonNode.Parse(json: """
@@ -285,7 +285,7 @@ public sealed class Phase07PopulationTests
         int extra = fireside ? 1 : 0;
         Phase07RecruitTests.Grow(session: session, count: extra, role: "unassigned");
         Phase07RecruitTests.Grow(session: session, count: population - 8 - extra, role: "gatherer");
-        RunCampPeople.Limits counts = Counts(session: session);
+        CampPeopleLimits counts = Counts(session: session);
         (counts.Population, counts.Fireside).ShouldBe(expected: (population, fireside ? 8 : 7));
         if (away)
         {
@@ -298,7 +298,7 @@ public sealed class Phase07PopulationTests
     private static void Reason(FoundationSession session, int price, RunCamp.Status status)
     {
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
-        RunCampActions.Eligibility row = RunCampActions.Eligibilities(root: root,
+        CampActionEligibility row = RunCampActions.Eligibilities(root: root,
                 actor: Phase06MeleeTests.Survivor(session: session)).Single(predicate: item =>
                         item.Kind is "camp-recruit");
         (row.TargetId, row.Price).ShouldBe(expected: ((string?)null, (int?)12));

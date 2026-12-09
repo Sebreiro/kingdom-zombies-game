@@ -190,7 +190,7 @@ internal static class RunProjectiles
     }
 
     private static IEnumerable<Contact> Trace(Arrow arrow, RunWorld world, RunPopulation population,
-            ImmutableArray<RunCampResources.Animal> animals, long previous, long now,
+            ImmutableArray<CampAnimal> animals, long previous, long now,
             Func<RunPopulation.Survivor, decimal?> survivor)
     {
         decimal from = Math.Max(val1: previous, val2: arrow.LaunchedAt);
@@ -237,7 +237,7 @@ internal static class RunProjectiles
             yield break;
         }
 
-        foreach (RunCampResources.Animal animal in animals)
+        foreach (CampAnimal animal in animals)
         {
             if (span.Against(bounds: RunCampResources.Box(world: world, animal: animal), id: animal.Id,
                     kind: Kind.Wildlife) is { } contact)

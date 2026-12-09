@@ -255,7 +255,7 @@ internal static class RunCampTerritory
             if (clearing.Order is { } order)
             {
                 RunCampSites.ValidOrder(root: root, order: order);
-                RunCamp.Require(valid: order is { Kind: RunCampSites.OrderKind.Clearing, WorkTotal: not null },
+                RunCamp.Require(valid: order is { Kind: SiteOrderKind.Clearing, WorkTotal: not null },
                         problem: "ORDER_KIND");
                 RunCamp.Require(valid: Definition(definitions: root.Definitions, id: clearing.Id) is not null,
                         problem: "CLEARING_UNKNOWN");
@@ -278,7 +278,7 @@ internal static class RunCampTerritory
     /// fields and counted workers while ordered, and the waiting reason of an ordered clearing nobody works, which
     /// comes from the single site waiting rule <see cref="BuildDuty.Waiting"/> (D-18).
     /// </summary>
-    internal static ImmutableArray<RunCampSites.Row> ClearingRows(FoundationSession.RunPublication root)
+    internal static ImmutableArray<CampSiteRow> ClearingRows(FoundationSession.RunPublication root)
     {
         return [.. root.Camp.Territory.Clearings.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: item => ClearingRow(clearing: item, waiting: BuildDuty.Waiting(root: root,
@@ -288,11 +288,11 @@ internal static class RunCampTerritory
     /// <summary>
     /// Builds one public clearing row with the given waiting reason.
     /// </summary>
-    private static RunCampSites.Row ClearingRow(Clearing clearing, RunCampSites.Waiting? waiting)
+    private static CampSiteRow ClearingRow(Clearing clearing, SiteWaiting? waiting)
     {
-        return new RunCampSites.Row(id: clearing.Id, kind: RunCampSites.SiteKind.Clearing, side: clearing.Side,
+        return new CampSiteRow(id: clearing.Id, kind: SiteKind.Clearing, side: clearing.Side,
                 x: clearing.X, tier: 0,
-                state: clearing.Cleared ? RunCampSites.SiteState.Completed : RunCampSites.SiteState.Unbuilt,
+                state: clearing.Cleared ? SiteState.Completed : SiteState.Unbuilt,
                 health: null, maximum: null, order: clearing.Order?.Kind, orderTier: clearing.Order?.TargetTier,
                 workDone: clearing.Order?.WorkDone, workTotal: clearing.Order?.WorkTotal,
                 workers: clearing.Order?.Contributors.Length ?? 0, waiting: waiting);
@@ -306,7 +306,7 @@ internal static class RunCampTerritory
     private static RunCamp.Bundle Accrue(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
     {
         Clearing? clearing = Find(state: candidate.Camp.Territory, id: id);
-        if (clearing is not { Cleared: false, Order: { Kind: RunCampSites.OrderKind.Clearing } order }
+        if (clearing is not { Cleared: false, Order: { Kind: SiteOrderKind.Clearing } order }
                 || order.WorkTotal is not { } total
                 || Definition(definitions: interval.Definitions, id: id) is not { } site)
         {
@@ -314,7 +314,7 @@ internal static class RunCampTerritory
         }
 
         ImmutableArray<string> workers = RunCampSites.Contributors(candidate: candidate,
-                definitions: interval.Definitions, targetId: id, kind: RunCampPeople.ActivityKind.Clearing,
+                definitions: interval.Definitions, targetId: id, kind: CampActivityKind.Clearing,
                 x: clearing.X, reachSubunits: ReachSubunits(site: site));
         decimal done = Math.Min(val1: total, val2: order.WorkDone + (workers.Length
                 * RunCampSites.WorkMilliseconds(candidate: candidate, interval: interval, x: clearing.X) / 1000));
@@ -325,7 +325,7 @@ internal static class RunCampTerritory
         }
 
         RunCamp camp = candidate.Camp;
-        Clearing next = clearing.WithOrder(order: new RunCampSites.Order(kind: order.Kind,
+        Clearing next = clearing.WithOrder(order: new SiteOrder(kind: order.Kind,
                 targetTier: order.TargetTier, paid: order.Paid, workTotal: total, workDone: done,
                 contributors: workers, acceptedAt: order.AcceptedAt));
         if (done == total)
@@ -340,7 +340,7 @@ internal static class RunCampTerritory
 
     internal sealed record Portal
     {
-        internal Portal(string id, RunCampSites.Side side, long x, bool active)
+        internal Portal(string id, SiteSide side, long x, bool active)
         {
             Id = id;
             Side = side;
@@ -349,14 +349,14 @@ internal static class RunCampTerritory
         }
 
         internal string Id { get; }
-        internal RunCampSites.Side Side { get; }
+        internal SiteSide Side { get; }
         internal long X { get; }
         internal bool Active { get; }
     }
 
     internal sealed record Clearing
     {
-        internal Clearing(string id, RunCampSites.Side side, long x, bool cleared, RunCampSites.Order? order)
+        internal Clearing(string id, SiteSide side, long x, bool cleared, SiteOrder? order)
         {
             Id = id;
             Side = side;
@@ -366,13 +366,13 @@ internal static class RunCampTerritory
         }
 
         internal string Id { get; }
-        internal RunCampSites.Side Side { get; }
+        internal SiteSide Side { get; }
         internal long X { get; }
         internal bool Cleared { get; }
-        internal RunCampSites.Order? Order { get; }
+        internal SiteOrder? Order { get; }
 
         /// <summary>Returns a copy with the order replaced and every other member kept.</summary>
-        internal Clearing WithOrder(RunCampSites.Order? order)
+        internal Clearing WithOrder(SiteOrder? order)
         {
             return new Clearing(id: Id, side: Side, x: X, cleared: Cleared, order: order);
         }
@@ -413,7 +413,7 @@ internal static class RunCampTerritory
     internal sealed class PortalData
     {
         public required string Id { get; init; }
-        public required RunCampSites.Side Side { get; init; }
+        public required SiteSide Side { get; init; }
         public required long X { get; init; }
         public required bool Active { get; init; }
     }
@@ -421,9 +421,9 @@ internal static class RunCampTerritory
     internal sealed class ClearingData
     {
         public required string Id { get; init; }
-        public required RunCampSites.Side Side { get; init; }
+        public required SiteSide Side { get; init; }
         public required long X { get; init; }
         public required bool Cleared { get; init; }
-        public required RunCampSites.OrderData? Order { get; init; }
+        public required SiteOrderData? Order { get; init; }
     }
 }

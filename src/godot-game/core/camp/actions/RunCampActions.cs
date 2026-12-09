@@ -24,7 +24,7 @@ internal static partial class RunCampActions
                 prepare: (current, actor) => Dispatch(current: current, actor: actor, kind: kind, request: request));
     }
 
-    internal static ImmutableArray<Eligibility> Eligibilities(FoundationSession.RunPublication root,
+    internal static ImmutableArray<CampActionEligibility> Eligibilities(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
     {
         return
@@ -63,21 +63,5 @@ internal static partial class RunCampActions
             "camp-clear" => Clear(current: current, actor: actor, request: request),
             _ => new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null),
         };
-    }
-
-    internal sealed record Eligibility
-    {
-        internal Eligibility(string kind, string? targetId, int? price, RunCamp.Status status)
-        {
-            Kind = kind;
-            TargetId = targetId;
-            Price = price;
-            Status = status;
-        }
-
-        internal string Kind { get; }
-        internal string? TargetId { get; }
-        internal int? Price { get; }
-        internal RunCamp.Status Status { get; }
     }
 }

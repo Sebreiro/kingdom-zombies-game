@@ -21,14 +21,14 @@ namespace KingdomZombies.Core.Camp.Duty;
 internal static class GatherDuty
 {
     /// <summary>Decides the survivor's gathering; null keeps its current activity.</summary>
-    internal static RunCampPolicy.Outcome? Decide(RunCampPolicy.Context context, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunPopulation.Survivor survivor,
+            CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
-        if (activity.Kind is not (RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Gathering
-                or RunCampPeople.ActivityKind.Delivering))
+        if (activity.Kind is not (CampActivityKind.Idle or CampActivityKind.Gathering
+                or CampActivityKind.Delivering))
         {
             return null;
         }
@@ -36,8 +36,8 @@ internal static class GatherDuty
         var trip = new Trip(context: context, survivor: survivor);
         return activity.Kind switch
         {
-            RunCampPeople.ActivityKind.Delivering => trip.Deliver(activity: activity),
-            RunCampPeople.ActivityKind.Gathering => trip.Continue(activity: activity),
+            CampActivityKind.Delivering => trip.Deliver(activity: activity),
+            CampActivityKind.Gathering => trip.Continue(activity: activity),
             _ => trip.Next(activity: activity, continuing: false),
         };
     }
@@ -57,7 +57,7 @@ internal static class GatherDuty
     /// </summary>
     private sealed class Trip
     {
-        internal Trip(RunCampPolicy.Context context, RunPopulation.Survivor survivor)
+        internal Trip(CampPolicyContext context, RunPopulation.Survivor survivor)
         {
             _context = context;
             _survivor = survivor;
@@ -66,7 +66,7 @@ internal static class GatherDuty
         }
 
         /// <summary>Delivers cargo at the stash, walks there, or idles when the stash is refused.</summary>
-        internal RunCampPolicy.Outcome? Deliver(RunCampPeople.Activity activity)
+        internal CampPolicyOutcome? Deliver(CampActivity activity)
         {
             if (activity.Cargo.IsEmpty)
             {
@@ -75,7 +75,7 @@ internal static class GatherDuty
 
             if (RunCampSupplies.AtStash(world: _bundle.World, survivor: _survivor))
             {
-                (RunCamp.Bundle deposited, RunCampPeople.Activity left) = RunCampPolicy.Deposit(candidate: _bundle,
+                (RunCamp.Bundle deposited, CampActivity left) = RunCampPolicy.Deposit(candidate: _bundle,
                         definitions: _context.Interval.Definitions, activity: activity);
                 Use(bundle: deposited);
                 return left.Cargo.IsEmpty
@@ -87,9 +87,9 @@ internal static class GatherDuty
         }
 
         /// <summary>Continues at the plant while it has stock, fits and is permitted; else chooses.</summary>
-        internal RunCampPolicy.Outcome? Continue(RunCampPeople.Activity activity)
+        internal CampPolicyOutcome? Continue(CampActivity activity)
         {
-            RunCampResources.Plant? plant = _bundle.Camp.Resources.Plants.FirstOrDefault(predicate: row =>
+            CampPlant? plant = _bundle.Camp.Resources.Plants.FirstOrDefault(predicate: row =>
                     StringComparer.Ordinal.Equals(x: row.Id, y: activity.TargetId));
             return plant is not null && plant.Stock > 0 && Fits(food: plant.Food, cargo: activity.Cargo)
                     && Allowed(targetX: plant.X)
@@ -101,9 +101,9 @@ internal static class GatherDuty
         /// Chooses what follows: nothing new at night, cargo first on a new trip, then the nearest open permitted
         /// plant that fits, then delivery of any cargo; null keeps an Idle record unchanged.
         /// </summary>
-        internal RunCampPolicy.Outcome? Next(RunCampPeople.Activity activity, bool continuing)
+        internal CampPolicyOutcome? Next(CampActivity activity, bool continuing)
         {
-            bool idle = activity.Kind == RunCampPeople.ActivityKind.Idle;
+            bool idle = activity.Kind == CampActivityKind.Idle;
             if (!continuing && _context.Night)
             {
                 return idle ? null : Idle(activity: activity);
@@ -124,7 +124,7 @@ internal static class GatherDuty
                     : idle ? null : Idle(activity: activity);
         }
 
-        private readonly RunCampPolicy.Context _context;
+        private readonly CampPolicyContext _context;
         private readonly RunPopulation.Survivor _survivor;
         private readonly decimal _x;
         private readonly Dictionary<(string Food, ImmutableArray<long> Cargo), bool> _fits = [];
@@ -144,7 +144,7 @@ internal static class GatherDuty
         /// minus the other gatherers already targeting it is above 0; earlier survivors in ordinal ID order have
         /// already written their targets into the bundle, so a lower ID claims first.
         /// </summary>
-        private RunCampResources.Plant? Choose(ImmutableArray<long> cargo)
+        private CampPlant? Choose(ImmutableArray<long> cargo)
         {
             return _bundle.Camp.Resources.Plants
                     .Where(predicate: plant => plant.Stock - Claims(plantId: plant.Id) > 0)
@@ -160,9 +160,9 @@ internal static class GatherDuty
             return _bundle.Camp.People.Activities.Count(predicate: row => Claimed(row: row, plantId: plantId));
         }
 
-        private bool Claimed(RunCampPeople.Activity row, string plantId)
+        private bool Claimed(CampActivity row, string plantId)
         {
-            return row.Kind == RunCampPeople.ActivityKind.Gathering
+            return row.Kind == CampActivityKind.Gathering
                     && !StringComparer.Ordinal.Equals(x: row.SurvivorId, y: _survivor.Id)
                     && StringComparer.Ordinal.Equals(x: row.TargetId, y: plantId);
         }
@@ -202,34 +202,34 @@ internal static class GatherDuty
             return RunCampSupplies.StashX(world: _bundle.World);
         }
 
-        private RunCampPolicy.Outcome Gathering(RunCampPeople.Activity activity, RunCampResources.Plant plant)
+        private CampPolicyOutcome Gathering(CampActivity activity, CampPlant plant)
         {
             long reach = RunCampResources.Site(definitions: _context.Interval.Definitions, plantId: plant.Id)
                     ?.InteractionRadiusSubunits ?? 0;
             int stage = Math.Abs(value: plant.X - _x) <= reach ? 1 : 0;
-            return new RunCampPolicy.Outcome(candidate: _bundle, activity: Record(activity: activity,
-                    kind: RunCampPeople.ActivityKind.Gathering, targetId: plant.Id, stage: stage),
+            return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,
+                    kind: CampActivityKind.Gathering, targetId: plant.Id, stage: stage),
                     targetX: plant.X, reachSubunits: reach);
         }
 
-        private RunCampPolicy.Outcome Delivering(RunCampPeople.Activity activity)
+        private CampPolicyOutcome Delivering(CampActivity activity)
         {
-            return new RunCampPolicy.Outcome(candidate: _bundle, activity: Record(activity: activity,
-                    kind: RunCampPeople.ActivityKind.Delivering, targetId: RunWorld.StashId, stage: 0),
+            return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,
+                    kind: CampActivityKind.Delivering, targetId: RunWorld.StashId, stage: 0),
                     targetX: StashX(), reachSubunits: RunCampSupplies.TripReach(world: _bundle.World));
         }
 
-        private RunCampPolicy.Outcome Idle(RunCampPeople.Activity activity)
+        private CampPolicyOutcome Idle(CampActivity activity)
         {
-            return new RunCampPolicy.Outcome(candidate: _bundle, activity: Record(activity: activity,
-                    kind: RunCampPeople.ActivityKind.Idle, targetId: null, stage: 0), targetX: null,
+            return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,
+                    kind: CampActivityKind.Idle, targetId: null, stage: 0), targetX: null,
                     reachSubunits: 0);
         }
 
-        private RunCampPeople.Activity Record(RunCampPeople.Activity activity, RunCampPeople.ActivityKind kind,
+        private CampActivity Record(CampActivity activity, CampActivityKind kind,
                 string? targetId, int stage)
         {
-            return new RunCampPeople.Activity(survivorId: _survivor.Id, kind: kind, targetId: targetId,
+            return new CampActivity(survivorId: _survivor.Id, kind: kind, targetId: targetId,
                     stage: stage, reason: null, cargo: activity.Cargo, decidedAt: activity.DecidedAt);
         }
     }

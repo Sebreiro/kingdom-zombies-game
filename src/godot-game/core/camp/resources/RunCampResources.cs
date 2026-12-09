@@ -16,7 +16,7 @@ namespace KingdomZombies.Core.Camp.Resources;
 /// <summary>Holds the camp food plants, the living wildlife and the wildlife replay stream.</summary>
 internal static partial class RunCampResources
 {
-    internal static State Initial(string sessionKey)
+    internal static CampResourcesState Initial(string sessionKey)
     {
         uint hash = 2166136261;
         foreach (char unit in "camp.wildlife:" + sessionKey)
@@ -24,8 +24,8 @@ internal static partial class RunCampResources
             hash = unchecked((hash ^ unit) * 16777619);
         }
 
-        return new State(plants: [], animals: [], wildlifeSeed: unchecked((int)hash), wildlifeDraw: 0, wildlifeDay: 0,
-                plantDay: 0, harvests: []);
+        return new CampResourcesState(plants: [], animals: [], wildlifeSeed: unchecked((int)hash), wildlifeDraw: 0,
+                wildlifeDay: 0, plantDay: 0, harvests: []);
     }
 
     /// <summary>
@@ -39,7 +39,8 @@ internal static partial class RunCampResources
                 definitions: interval.Definitions), interval: interval), interval: interval);
     }
 
-    internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
+    internal static CampResourcesState Reconcile(CampResourcesState state, RunPopulation population,
+            RunInventory inventory, RunWorld world)
     {
         ArgumentNullException.ThrowIfNull(argument: population);
         ArgumentNullException.ThrowIfNull(argument: inventory);
@@ -61,17 +62,17 @@ internal static partial class RunCampResources
         return AdmitWildlife(candidate: candidate, day: day, definitions: definitions);
     }
 
-    internal static Data Capture(State state)
+    internal static CampResourcesData Capture(CampResourcesState state)
     {
-        return new Data
+        return new CampResourcesData
         {
             Plants = [.. state.Plants.OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
-                    .Select(selector: row => new PlantData
+                    .Select(selector: row => new CampPlantData
                     {
                         Id = row.Id, Food = row.Food, X = row.X, Stock = row.Stock,
                     })],
             Animals = [.. state.Animals.OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
-                    .Select(selector: row => new AnimalData
+                    .Select(selector: row => new CampAnimalData
                     {
                         Id = row.Id, Species = row.Species, Zone = row.Zone, Day = row.Day, X = row.X,
                         Facing = row.Facing, Health = row.Health,
@@ -81,7 +82,7 @@ internal static partial class RunCampResources
             WildlifeDay = state.WildlifeDay,
             PlantDay = state.PlantDay,
             Harvests = [.. state.Harvests.OrderBy(keySelector: row => row.SurvivorId, comparer: StringComparer.Ordinal)
-                    .Select(selector: row => new HarvestData
+                    .Select(selector: row => new CampHarvestData
                     {
                         SurvivorId = row.SurvivorId, PlantId = row.PlantId, WorkMilliseconds = row.WorkMilliseconds,
                     })],
@@ -89,21 +90,21 @@ internal static partial class RunCampResources
         };
     }
 
-    internal static State Restore(Data data)
+    internal static CampResourcesState Restore(CampResourcesData data)
     {
         RunCamp.Require(valid: StringComparer.Ordinal.Equals(x: data.RuntimeContract,
                 y: ReplayRandom.PinnedRuntimeContract), problem: "WILDLIFE_RANDOM");
-        return new State(
-                plants: [.. data.Plants.Select(selector: row => new Plant(id: row.Id, food: row.Food, x: row.X,
+        return new CampResourcesState(
+                plants: [.. data.Plants.Select(selector: row => new CampPlant(id: row.Id, food: row.Food, x: row.X,
                         stock: row.Stock))],
-                animals: [.. data.Animals.Select(selector: row => new Animal(id: row.Id, species: row.Species,
+                animals: [.. data.Animals.Select(selector: row => new CampAnimal(id: row.Id, species: row.Species,
                         zone: row.Zone, day: row.Day, x: row.X, facing: row.Facing, health: row.Health))],
                 wildlifeSeed: data.WildlifeSeed, wildlifeDraw: data.WildlifeDraw, wildlifeDay: data.WildlifeDay,
-                plantDay: data.PlantDay, harvests: [.. data.Harvests.Select(selector: row => new Harvest(
+                plantDay: data.PlantDay, harvests: [.. data.Harvests.Select(selector: row => new CampHarvest(
                         survivorId: row.SurvivorId, plantId: row.PlantId, workMilliseconds: row.WorkMilliseconds))]);
     }
 
-    internal static void Validate(FoundationSession.RunPublication root, State state)
+    internal static void Validate(FoundationSession.RunPublication root, CampResourcesState state)
     {
         RunCamp.Require(valid: state.WildlifeDraw is >= 0 and <= ReplayRandom.MaxDrawPosition,
                 problem: "WILDLIFE_RANDOM");
@@ -120,7 +121,7 @@ internal static partial class RunCampResources
                 && animal.Health > 0), problem: "ANIMAL");
         RunCamp.Require(valid: state.WildlifeDay >= 0 && state.WildlifeDay <= today, problem: "WILDLIFE_DAY");
         ImmutableDictionary<string, Prey> prey = root.Definitions.Camp.Wildlife.Prey;
-        foreach (Animal animal in state.Animals)
+        foreach (CampAnimal animal in state.Animals)
         {
             Prey? species = prey.GetValueOrDefault(key: animal.Species);
             RunCamp.Require(valid: species is not null, problem: "WILDLIFE_SPECIES");
@@ -143,7 +144,7 @@ internal static partial class RunCampResources
     /// DT-09 site holds at most the configuration-independent DT-08 dawn-stock ceiling (AC-43, AC-45); a stock above a
     /// lowered configured limit is kept, and the next dawn refills to the current limit (AC-44).
     /// </summary>
-    internal static void ValidatePlants(FoundationSession.RunPublication root, State state)
+    internal static void ValidatePlants(FoundationSession.RunPublication root, CampResourcesState state)
     {
         RunCamp.Require(valid: state.PlantDay >= 0 && state.PlantDay <= root.Camp.Clock.Day, problem: "PLANT_DAY");
         if (!AuthoredMap(camp: root.Camp))
@@ -167,10 +168,10 @@ internal static partial class RunCampResources
     /// configuration-independent gather ceiling; progress above a lowered per-item time counts toward one collection
     /// on the next Step (AC-44).
     /// </summary>
-    internal static void ValidateHarvests(FoundationSession.RunPublication root, State state)
+    internal static void ValidateHarvests(FoundationSession.RunPublication root, CampResourcesState state)
     {
         string? previous = null;
-        foreach (Harvest row in state.Harvests)
+        foreach (CampHarvest row in state.Harvests)
         {
             RunCamp.Require(valid: (previous is null
                     || StringComparer.Ordinal.Compare(x: previous, y: row.SurvivorId) < 0)
@@ -184,16 +185,16 @@ internal static partial class RunCampResources
         }
     }
 
-    internal static ImmutableArray<PlantRow> PlantRows(FoundationSession.RunPublication root)
+    internal static ImmutableArray<CampPlantRow> PlantRows(FoundationSession.RunPublication root)
     {
         return [.. root.Camp.Resources.Plants.OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
-                .Select(selector: row => new PlantRow(id: row.Id, food: row.Food, x: row.X, stock: row.Stock))];
+                .Select(selector: row => new CampPlantRow(id: row.Id, food: row.Food, x: row.X, stock: row.Stock))];
     }
 
-    internal static ImmutableArray<WildlifeRow> WildlifeRows(FoundationSession.RunPublication root)
+    internal static ImmutableArray<CampWildlifeRow> WildlifeRows(FoundationSession.RunPublication root)
     {
         return [.. root.Camp.Resources.Animals.OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
-                .Select(selector: row => new WildlifeRow(id: row.Id, species: row.Species, x: row.X,
+                .Select(selector: row => new CampWildlifeRow(id: row.Id, species: row.Species, x: row.X,
                         facing: row.Facing))];
     }
 
@@ -223,7 +224,7 @@ internal static partial class RunCampResources
     /// section day to the clock day, so that dawn's work is never lost. An animal's day never requires a processed ID:
     /// a restore may drop the current day's batch identity while that day's animals remain (E045).
     /// </summary>
-    private static void ValidateAuthored(FoundationSession.RunPublication root, State state)
+    private static void ValidateAuthored(FoundationSession.RunPublication root, CampResourcesState state)
     {
         if (!AuthoredMap(camp: root.Camp))
         {
@@ -231,7 +232,7 @@ internal static partial class RunCampResources
         }
 
         ImmutableArray<WildlifeZone> zones = root.Definitions.Camp.Sites.WildlifeZones;
-        foreach (Animal animal in state.Animals)
+        foreach (CampAnimal animal in state.Animals)
         {
             RunCamp.Require(valid: zones.Any(predicate: zone => StringComparer.Ordinal.Equals(x: zone.Id,
                     y: animal.Zone)), problem: "WILDLIFE_ZONE");
@@ -249,7 +250,7 @@ internal static partial class RunCampResources
     /// Is true when the animal's ID rebuilds exactly from its zone, day and species and the ordinal after the last dot;
     /// the rebuild rejects leading zeros, signs and non-ASCII digits.
     /// </summary>
-    private static bool Canonical(Animal animal)
+    private static bool Canonical(CampAnimal animal)
     {
         string ordinal = animal.Id[(animal.Id.LastIndexOf(value: '.') + 1)..];
         return int.TryParse(s: ordinal, style: NumberStyles.None, provider: CultureInfo.InvariantCulture,
@@ -262,213 +263,5 @@ internal static partial class RunCampResources
     {
         return clock.Processed.Contains(value: RunCampClock.DawnEventId(day: clock.Day, dawnEvent: dawnEvent),
                 comparer: StringComparer.Ordinal);
-    }
-
-    internal sealed record Plant
-    {
-        internal Plant(string id, string food, long x, int stock)
-        {
-            Id = id;
-            Food = food;
-            X = x;
-            Stock = stock;
-        }
-
-        internal string Id { get; }
-        internal string Food { get; }
-        internal long X { get; }
-        internal int Stock { get; }
-    }
-
-    internal sealed record Animal
-    {
-        internal Animal(string id, string species, string zone, int day, decimal x, int facing, decimal health)
-        {
-            Id = id;
-            Species = species;
-            Zone = zone;
-            Day = day;
-            X = x;
-            Facing = facing;
-            Health = health;
-        }
-
-        internal string Id { get; }
-        internal string Species { get; }
-        internal string Zone { get; }
-        internal int Day { get; }
-        internal decimal X { get; }
-        internal int Facing { get; }
-        internal decimal Health { get; }
-    }
-
-    /// <summary>
-    /// One gatherer's uncollected work at one plant. Work progress lives with the work target, like an order's
-    /// WorkDone; the survivor's activity record stays its single activity record (C-14).
-    /// </summary>
-    internal sealed record Harvest
-    {
-        /// <summary>Creates a harvest row.</summary>
-        internal Harvest(string survivorId, string plantId, decimal workMilliseconds)
-        {
-            SurvivorId = survivorId;
-            PlantId = plantId;
-            WorkMilliseconds = workMilliseconds;
-        }
-
-        /// <summary>Gets the gatherer's survivor ID.</summary>
-        internal string SurvivorId { get; }
-
-        /// <summary>Gets the worked plant's ID.</summary>
-        internal string PlantId { get; }
-
-        /// <summary>Gets the work done toward the next unit, in exact milliseconds.</summary>
-        internal decimal WorkMilliseconds { get; }
-    }
-
-    internal sealed record State
-    {
-        internal State(ImmutableArray<Plant> plants, ImmutableArray<Animal> animals, int wildlifeSeed,
-                long wildlifeDraw, int wildlifeDay, int plantDay, ImmutableArray<Harvest> harvests)
-        {
-            Plants = plants;
-            Animals = animals;
-            WildlifeSeed = wildlifeSeed;
-            WildlifeDraw = wildlifeDraw;
-            WildlifeDay = wildlifeDay;
-            PlantDay = plantDay;
-            Harvests = harvests;
-        }
-
-        internal ImmutableArray<Plant> Plants { get; }
-        internal ImmutableArray<Animal> Animals { get; }
-        internal int WildlifeSeed { get; }
-        internal long WildlifeDraw { get; }
-
-        /// <summary>Gets the last dawn day whose wildlife batch this section applied; 0 before the first.</summary>
-        internal int WildlifeDay { get; }
-
-        /// <summary>Gets the last dawn day whose plant refill this section applied; 0 before the first.</summary>
-        internal int PlantDay { get; }
-
-        /// <summary>Gets the uncollected gathering work, one row per gatherer at most, by survivor ID.</summary>
-        internal ImmutableArray<Harvest> Harvests { get; }
-
-        internal State WithPlants(ImmutableArray<Plant> plants)
-        {
-            return Copy(plants: plants);
-        }
-
-        internal State WithAnimals(ImmutableArray<Animal> animals, long wildlifeDraw)
-        {
-            return Copy(animals: animals, wildlifeDraw: wildlifeDraw);
-        }
-
-        internal State WithWildlifeDay(int wildlifeDay)
-        {
-            return Copy(wildlifeDay: wildlifeDay);
-        }
-
-        /// <summary>Returns this state with the given applied plant refill day.</summary>
-        internal State WithPlantDay(int plantDay)
-        {
-            return Copy(plantDay: plantDay);
-        }
-
-        /// <summary>Returns this state with the given harvest rows.</summary>
-        internal State WithHarvests(ImmutableArray<Harvest> harvests)
-        {
-            return Copy(harvests: harvests);
-        }
-
-        private State Copy(ImmutableArray<Plant>? plants = null, ImmutableArray<Animal>? animals = null,
-                long? wildlifeDraw = null, int? wildlifeDay = null, int? plantDay = null,
-                ImmutableArray<Harvest>? harvests = null)
-        {
-            return new State(plants: plants ?? Plants, animals: animals ?? Animals, wildlifeSeed: WildlifeSeed,
-                    wildlifeDraw: wildlifeDraw ?? WildlifeDraw, wildlifeDay: wildlifeDay ?? WildlifeDay,
-                    plantDay: plantDay ?? PlantDay, harvests: harvests ?? Harvests);
-        }
-    }
-
-    internal sealed record PlantRow
-    {
-        internal PlantRow(string id, string food, long x, int stock)
-        {
-            Id = id;
-            Food = food;
-            X = x;
-            Stock = stock;
-        }
-
-        internal string Id { get; }
-        internal string Food { get; }
-        internal long X { get; }
-        internal int Stock { get; }
-    }
-
-    internal sealed record WildlifeRow
-    {
-        internal WildlifeRow(string id, string species, decimal x, int facing)
-        {
-            Id = id;
-            Species = species;
-            X = x;
-            Facing = facing;
-        }
-
-        internal string Id { get; }
-        internal string Species { get; }
-        internal decimal X { get; }
-        internal int Facing { get; }
-    }
-
-    internal sealed class Data
-    {
-        public required PlantData[] Plants { get; init; }
-        public required AnimalData[] Animals { get; init; }
-        public required int WildlifeSeed { get; init; }
-        public required long WildlifeDraw { get; init; }
-        public required int WildlifeDay { get; init; }
-
-        /// <summary>Gets the last applied plant refill day.</summary>
-        public required int PlantDay { get; init; }
-
-        /// <summary>Gets the uncollected gathering work rows.</summary>
-        public required HarvestData[] Harvests { get; init; }
-
-        public required string RuntimeContract { get; init; }
-    }
-
-    /// <summary>The detached form of one harvest row.</summary>
-    internal sealed class HarvestData
-    {
-        /// <summary>Gets the gatherer's survivor ID.</summary>
-        public required string SurvivorId { get; init; }
-
-        /// <summary>Gets the worked plant's ID.</summary>
-        public required string PlantId { get; init; }
-
-        /// <summary>Gets the work toward the next unit, in milliseconds.</summary>
-        public required decimal WorkMilliseconds { get; init; }
-    }
-
-    internal sealed class PlantData
-    {
-        public required string Id { get; init; }
-        public required string Food { get; init; }
-        public required long X { get; init; }
-        public required int Stock { get; init; }
-    }
-
-    internal sealed class AnimalData
-    {
-        public required string Id { get; init; }
-        public required string Species { get; init; }
-        public required string Zone { get; init; }
-        public required int Day { get; init; }
-        public required decimal X { get; init; }
-        public required int Facing { get; init; }
-        public required decimal Health { get; init; }
     }
 }

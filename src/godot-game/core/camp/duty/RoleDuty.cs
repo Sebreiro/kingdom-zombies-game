@@ -30,8 +30,8 @@ internal static class RoleDuty
     /// missing essentials the stash cannot supply give WaitingForEquipment, and when the stash can supply them
     /// Roles yields to 07-15's Equipment hook. Every activity it writes carries TargetId null.
     /// </summary>
-    internal static RunCampPolicy.Outcome? Decide(RunCampPolicy.Context context, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunPopulation.Survivor survivor,
+            CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
@@ -45,8 +45,8 @@ internal static class RoleDuty
             return CargoFirst(bundle: bundle, survivor: survivor, activity: activity);
         }
 
-        if (activity.Kind is not (RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.WaitingForEquipment
-                or RunCampPeople.ActivityKind.Guarding))
+        if (activity.Kind is not (CampActivityKind.Idle or CampActivityKind.WaitingForEquipment
+                or CampActivityKind.Guarding))
         {
             return null;
         }
@@ -66,20 +66,20 @@ internal static class RoleDuty
             return Guard(bundle: bundle, survivor: survivor, activity: activity);
         }
 
-        return activity.Kind == RunCampPeople.ActivityKind.WaitingForEquipment
-                || civilian && activity.Kind == RunCampPeople.ActivityKind.Guarding
-                ? Become(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.Idle) : null;
+        return activity.Kind == CampActivityKind.WaitingForEquipment
+                || civilian && activity.Kind == CampActivityKind.Guarding
+                ? Become(bundle: bundle, activity: activity, kind: CampActivityKind.Idle) : null;
     }
 
     /// <summary>
     /// Finds a guard's post: the nearest completed living camp wall (a <see cref="RunWorld.Defense"/> with IsWall,
-    /// Completed and Living, the Borders predicate, whose ID names a <see cref="RunCampSites.SiteKind.Wall"/>
+    /// Completed and Living, the Borders predicate, whose ID names a <see cref="SiteKind.Wall"/>
     /// site), ties broken by ordinal ID, with its spot moved toward the main building by at most the local
     /// reach so that the guard stands inside it; with no such wall, the main refuge (Id null, MainBuilding.X).
     /// </summary>
-    internal static WarriorPost GuardPost(RunCampSites.State sites, RunWorld world, decimal x)
+    internal static WarriorPost GuardPost(CampSitesState sites, RunWorld world, decimal x)
     {
-        var walls = sites.Structures.Where(predicate: site => site.Kind == RunCampSites.SiteKind.Wall)
+        var walls = sites.Structures.Where(predicate: site => site.Kind == SiteKind.Wall)
                 .Select(selector: site => site.Id).ToHashSet(comparer: StringComparer.Ordinal);
         RunWorld.Defense? wall = world.Defenses
                 .Where(predicate: defense => Guardable(defense: defense, walls: walls))
@@ -144,7 +144,7 @@ internal static class RoleDuty
             if (!bundle.Population.Leased(survivorId: survivor.Id)
                     && !RunCampSafety.IsCivilian(definitions: root.Definitions, role: survivor.Role)
                     && bundle.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind
-                            == RunCampPeople.ActivityKind.Defending)
+                            == CampActivityKind.Defending)
             {
                 bundle = Engage(bundle: bundle, definitions: root.Definitions, survivor: survivor);
             }
@@ -161,7 +161,7 @@ internal static class RoleDuty
     /// is personal equipment or an applicable reserve and never moves (DT-07 <c>assignment.preserve</c>).
     /// </summary>
     internal static ImmutableArray<long> Obsolete(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation.Survivor survivor, RunCampPeople.Activity activity)
+            RunPopulation.Survivor survivor, CampActivity activity)
     {
         JobSettings jobs = definitions.Camp.Jobs;
         var gear = jobs.Roles.SelectMany(selector: role => role.RequiredItems)
@@ -177,7 +177,7 @@ internal static class RoleDuty
 
     /// <summary>Is true when the survivor still carries a listed cargo item or any obsolete role gear.</summary>
     internal static bool Owes(RunInventory inventory, RunDefinitions definitions, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+            CampActivity activity)
     {
         return activity.Cargo.Any(predicate: id => inventory.PathTo(itemId: id)?.IsCarriedBy(
                 survivorId: survivor.Id) == true) || !Obsolete(inventory: inventory, definitions: definitions,
@@ -186,16 +186,16 @@ internal static class RoleDuty
 
     private static readonly ImmutableArray<string> _hands = ["left-hand", "right-hand"];
 
-    private static RunCampPolicy.Outcome CargoFirst(RunCamp.Bundle bundle, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+    private static CampPolicyOutcome CargoFirst(RunCamp.Bundle bundle, RunPopulation.Survivor survivor,
+            CampActivity activity)
     {
         bool here = RunCampSupplies.AtStash(world: bundle.World, survivor: survivor);
-        var next = new RunCampPeople.Activity(survivorId: survivor.Id,
-                kind: here ? RunCampPeople.ActivityKind.Depositing : RunCampPeople.ActivityKind.Returning,
+        var next = new CampActivity(survivorId: survivor.Id,
+                kind: here ? CampActivityKind.Depositing : CampActivityKind.Returning,
                 targetId: null, stage: 0, reason: null, cargo: activity.Cargo, decidedAt: activity.DecidedAt);
         RunCamp.Bundle candidate = Claimed(kind: activity.Kind) ? bundle
                 : WithPeople(bundle: bundle, people: bundle.Camp.People.Release(survivorId: survivor.Id));
-        return new RunCampPolicy.Outcome(candidate: candidate, activity: next,
+        return new CampPolicyOutcome(candidate: candidate, activity: next,
                 targetX: here ? null : RunCampSupplies.StashX(world: bundle.World), reachSubunits: 0);
     }
 
@@ -204,14 +204,14 @@ internal static class RoleDuty
     /// while essentials are missing and the stash cannot supply them; no substitute is created
     /// (<c>createMissingGear</c> false, <c>missingEquipment</c>, AC-15).
     /// </summary>
-    private static RunCampPolicy.Outcome Waiting(RunCamp.Bundle bundle, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+    private static CampPolicyOutcome Waiting(RunCamp.Bundle bundle, RunPopulation.Survivor survivor,
+            CampActivity activity)
     {
         bool here = RunCampSupplies.AtStash(world: bundle.World, survivor: survivor);
-        var next = new RunCampPeople.Activity(survivorId: survivor.Id,
-                kind: RunCampPeople.ActivityKind.WaitingForEquipment, targetId: null, stage: 0, reason: null,
+        var next = new CampActivity(survivorId: survivor.Id,
+                kind: CampActivityKind.WaitingForEquipment, targetId: null, stage: 0, reason: null,
                 cargo: activity.Cargo, decidedAt: activity.DecidedAt);
-        return new RunCampPolicy.Outcome(candidate: bundle, activity: next,
+        return new CampPolicyOutcome(candidate: bundle, activity: next,
                 targetX: here ? null : RunCampSupplies.StashX(world: bundle.World), reachSubunits: 0);
     }
 
@@ -221,22 +221,22 @@ internal static class RoleDuty
     /// Guarding, so walls are followed day and night; at its post with no intent the warrior is left free for
     /// later hooks (DT-07 <c>warriorPriority</c>).
     /// </summary>
-    private static RunCampPolicy.Outcome? Guard(RunCamp.Bundle bundle, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+    private static CampPolicyOutcome? Guard(RunCamp.Bundle bundle, RunPopulation.Survivor survivor,
+            CampActivity activity)
     {
         decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
         WarriorPost post = GuardPost(sites: bundle.Camp.Sites, world: bundle.World, x: x);
         long reach = bundle.World.Settings.LocalUnits * RunWorld.SubunitsPerUnit;
-        if (activity.Kind == RunCampPeople.ActivityKind.Guarding
+        if (activity.Kind == CampActivityKind.Guarding
                 && StringComparer.Ordinal.Equals(x: activity.TargetId, y: post.Id)
                 && Math.Abs(value: x - post.X) <= reach && bundle.Camp.IntentFor(survivorId: survivor.Id) is null)
         {
             return null;
         }
 
-        var next = new RunCampPeople.Activity(survivorId: survivor.Id, kind: RunCampPeople.ActivityKind.Guarding,
+        var next = new CampActivity(survivorId: survivor.Id, kind: CampActivityKind.Guarding,
                 targetId: post.Id, stage: 0, reason: null, cargo: activity.Cargo, decidedAt: activity.DecidedAt);
-        return new RunCampPolicy.Outcome(candidate: bundle, activity: next, targetX: post.X,
+        return new CampPolicyOutcome(candidate: bundle, activity: next, targetX: post.X,
                 reachSubunits: reach);
     }
 
@@ -265,10 +265,10 @@ internal static class RoleDuty
                 direction: direction));
     }
 
-    private static RunCampPolicy.Outcome Become(RunCamp.Bundle bundle, RunCampPeople.Activity activity,
-            RunCampPeople.ActivityKind kind)
+    private static CampPolicyOutcome Become(RunCamp.Bundle bundle, CampActivity activity,
+            CampActivityKind kind)
     {
-        return new RunCampPolicy.Outcome(candidate: bundle, activity: new RunCampPeople.Activity(
+        return new CampPolicyOutcome(candidate: bundle, activity: new CampActivity(
                 survivorId: activity.SurvivorId, kind: kind, targetId: null, stage: 0, reason: null,
                 cargo: activity.Cargo, decidedAt: activity.DecidedAt), targetX: null, reachSubunits: 0);
     }
@@ -276,9 +276,9 @@ internal static class RoleDuty
     private static RunCamp.Bundle Settle(RunCamp.Bundle bundle, RunDefinitions definitions,
             RunPopulation.Survivor survivor)
     {
-        RunCampPeople.Activity? recorded = bundle.Camp.People.ActivityOf(survivorId: survivor.Id);
-        RunCampPeople.Activity activity = recorded ?? Idle(survivorId: survivor.Id);
-        if (activity.Kind == RunCampPeople.ActivityKind.Depositing
+        CampActivity? recorded = bundle.Camp.People.ActivityOf(survivorId: survivor.Id);
+        CampActivity activity = recorded ?? Idle(survivorId: survivor.Id);
+        if (activity.Kind == CampActivityKind.Depositing
                 && RunCampSupplies.AtStash(world: bundle.World, survivor: survivor))
         {
             (bundle, activity) = RunCampPolicy.Deposit(candidate: bundle, definitions: definitions,
@@ -287,11 +287,11 @@ internal static class RoleDuty
                     activity: activity);
         }
 
-        RunCampPeople.State people = bundle.Camp.People;
+        CampPeopleState people = bundle.Camp.People;
         if (!Owes(inventory: bundle.Inventory, definitions: definitions, survivor: survivor, activity: activity))
         {
             people = RunCampPeople.WithoutJobChange(state: people, survivorId: survivor.Id);
-            if (activity.Kind is RunCampPeople.ActivityKind.Returning or RunCampPeople.ActivityKind.Depositing)
+            if (activity.Kind is CampActivityKind.Returning or CampActivityKind.Depositing)
             {
                 activity = Idle(survivorId: survivor.Id);
                 people = people.WithIntent(survivorId: survivor.Id, direction: 0);
@@ -307,7 +307,7 @@ internal static class RoleDuty
     }
 
     private static RunCamp.Bundle DepositGear(RunCamp.Bundle bundle, RunDefinitions definitions,
-            RunPopulation.Survivor survivor, RunCampPeople.Activity activity)
+            RunPopulation.Survivor survivor, CampActivity activity)
     {
         RunInventory inventory = bundle.Inventory;
         foreach (long id in Obsolete(inventory: inventory, definitions: definitions, survivor: survivor,
@@ -325,20 +325,20 @@ internal static class RoleDuty
                 : bundle.WithInventory(inventory: inventory);
     }
 
-    private static bool Claimed(RunCampPeople.ActivityKind kind)
+    private static bool Claimed(CampActivityKind kind)
     {
-        return kind is RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Returning
-                or RunCampPeople.ActivityKind.Depositing or RunCampPeople.ActivityKind.WaitingForEquipment
-                or RunCampPeople.ActivityKind.Guarding;
+        return kind is CampActivityKind.Idle or CampActivityKind.Returning
+                or CampActivityKind.Depositing or CampActivityKind.WaitingForEquipment
+                or CampActivityKind.Guarding;
     }
 
-    private static RunCampPeople.Activity Idle(string survivorId)
+    private static CampActivity Idle(string survivorId)
     {
-        return new RunCampPeople.Activity(survivorId: survivorId, kind: RunCampPeople.ActivityKind.Idle,
+        return new CampActivity(survivorId: survivorId, kind: CampActivityKind.Idle,
                 targetId: null, stage: 0, reason: null, cargo: [], decidedAt: null);
     }
 
-    private static RunCamp.Bundle WithPeople(RunCamp.Bundle bundle, RunCampPeople.State people)
+    private static RunCamp.Bundle WithPeople(RunCamp.Bundle bundle, CampPeopleState people)
     {
         RunCamp camp = bundle.Camp.WithPeople(people: people);
         return ReferenceEquals(objA: camp, objB: bundle.Camp) ? bundle : bundle.WithCamp(camp: camp);

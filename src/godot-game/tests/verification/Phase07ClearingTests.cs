@@ -34,9 +34,9 @@ public sealed class Phase07ClearingTests
         FoundationSession session = Camp(contactX: -50_000);
         RunInventory.Item money = Phase07RecruitTests.Fund(session: session, amount: 40);
         FoundationSession.RunPublication before = Root(session: session);
-        RunCampActions.Eligibility[] rows = ClearRows(session: session);
+        CampActionEligibility[] rows = ClearRows(session: session);
         rows.Single(predicate: row => Same(left: row.TargetId, right: First)).ShouldBe(expected:
-                new RunCampActions.Eligibility(kind: "camp-clear", targetId: First, price: 15,
+                new CampActionEligibility(kind: "camp-clear", targetId: First, price: 15,
                         status: RunCamp.Status.Accepted));
         rows.Single(predicate: row => Same(left: row.TargetId, right: "left.clearing.2")).Status
                 .ShouldBe(expected: RunCamp.Status.OutOfReach);
@@ -47,8 +47,8 @@ public sealed class Phase07ClearingTests
         (status, replayed, revision).ShouldBe(expected: ("Accepted", false, before.Snapshot.Revision + 1));
         RunCampTerritory.Clearing clearing = Clearing(session: session, id: First);
         clearing.Cleared.ShouldBeFalse();
-        RunCampSites.Order order = clearing.Order.ShouldNotBeNull();
-        Phase07OrderTests.Terms(order: order).ShouldBe(expected: (RunCampSites.OrderKind.Clearing, 1, 15,
+        SiteOrder order = clearing.Order.ShouldNotBeNull();
+        Phase07OrderTests.Terms(order: order).ShouldBe(expected: (SiteOrderKind.Clearing, 1, 15,
                 (decimal?)30m, 0m, string.Empty, before.ElapsedMilliseconds));
         session.Inventory.Find(itemId: money.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 25);
         Phase07RecruitTests.NewEvents(before: before, after: Root(session: session)).ShouldBe(expected:
@@ -108,7 +108,7 @@ public sealed class Phase07ClearingTests
         {
             FoundationSession session = Camp(contactX: contact);
             _ = Phase07RecruitTests.Fund(session: session, amount: money);
-            RunCampActions.Eligibility[] rows = ClearRows(session: session);
+            CampActionEligibility[] rows = ClearRows(session: session);
             rows.Select(selector: row => row.TargetId).ShouldBe(expected: Ids);
             rows.Select(selector: row => row.Price ?? 0).ShouldBe(expected: prices);
             Mirror(session: session, rows: rows);
@@ -146,7 +146,7 @@ public sealed class Phase07ClearingTests
 
         RunCampTerritory.Clearing working = Clearing(session: session, id: First);
         working.Cleared.ShouldBeFalse();
-        RunCampSites.Order order = working.Order.ShouldNotBeNull();
+        SiteOrder order = working.Order.ShouldNotBeNull();
         (order.WorkDone, order.Contributors.Length).ShouldBe(expected: (27m, 3));
         SiteRow(session: session, id: First).ShouldBe(expected: ("Clearing", "Unbuilt", "Clearing", 1, 27m, 30m, 3));
         BuildStatus(session: session, site: "left.wall.2", contactX: -75_000)
@@ -175,7 +175,7 @@ public sealed class Phase07ClearingTests
         byte[] baseline = session.CaptureRunSnapshot();
         (string problem, Action<JsonObject> edit)[] edits =
         [
-            ("ORDER_KIND", root => Order(root: root, id: First)["Kind"] = (int)RunCampSites.OrderKind.Construction),
+            ("ORDER_KIND", root => Order(root: root, id: First)["Kind"] = (int)SiteOrderKind.Construction),
             ("ORDER_KIND", root => Order(root: root, id: First)["WorkTotal"] = null),
             ("CLEARING_UNKNOWN", root => Phase07SafetyTests.Clearing(root: root, id: First)["Id"] = "left.clearing.9"),
             ("CLEARING", root => Phase07SafetyTests.Clearing(root: root, id: First)["Cleared"] = true),
@@ -304,7 +304,7 @@ public sealed class Phase07ClearingTests
             Clear(session: session, sequence: 1, site: id, price: price).ShouldBe(
                     expected: (RunCamp.Status.Accepted, false), customMessage: id);
             Phase07OrderTests.Terms(order: Clearing(session: session, id: id).Order.ShouldNotBeNull()).ShouldBe(
-                    expected: (RunCampSites.OrderKind.Clearing, ordinal, price, (decimal?)total, 0m, string.Empty,
+                    expected: (SiteOrderKind.Clearing, ordinal, price, (decimal?)total, 0m, string.Empty,
                             elapsed), customMessage: id);
             Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
         }
@@ -406,14 +406,14 @@ public sealed class Phase07ClearingTests
         {
             FoundationSession ordered = Camp(contactX: -50_000);
             SeedOrder(session: ordered, id: First, paid: 15, workTotal: 30, workDone: 4, tier: 1);
-            RunCampSites.Order seeded = Clearing(session: ordered, id: First).Order.ShouldNotBeNull();
+            SiteOrder seeded = Clearing(session: ordered, id: First).Order.ShouldNotBeNull();
             idle(obj: ordered);
             for (int step = 0; step < 3; step++)
             {
                 ordered.Step(elapsedMilliseconds: 1000);
             }
 
-            RunCampSites.Order kept = Clearing(session: ordered, id: First).Order.ShouldNotBeNull();
+            SiteOrder kept = Clearing(session: ordered, id: First).Order.ShouldNotBeNull();
             (kept.Paid, kept.WorkDone, kept.AcceptedAt, kept.Contributors.Length).ShouldBe(
                     expected: (seeded.Paid, seeded.WorkDone, seeded.AcceptedAt, 0));
             SiteRow(session: ordered, id: First).workers.ShouldBe(expected: 0);
@@ -509,7 +509,7 @@ public sealed class Phase07ClearingTests
         }
 
         crowd.Step(elapsedMilliseconds: 250);
-        RunCampSites.Order counted = Clearing(session: crowd, id: First).Order.ShouldNotBeNull();
+        SiteOrder counted = Clearing(session: crowd, id: First).Order.ShouldNotBeNull();
         (counted.WorkDone, string.Join(separator: ',', values: counted.Contributors)).ShouldBe(
                 expected: (0.75m, "survivor-02,survivor-03,survivor-04"));
         Nightfall(wall: false).ShouldBe(expected: 0.5m);
@@ -517,7 +517,7 @@ public sealed class Phase07ClearingTests
         FoundationSession kept = Camp(contactX: -50_000);
         SeedOrder(session: kept, id: First, paid: 15, workTotal: 30, workDone: 12.345m, tier: 1);
         Phase07OrderTests.RoundTrip(session: kept);
-        RunCampSites.Order restored = Clearing(session: kept, id: First).Order.ShouldNotBeNull();
+        SiteOrder restored = Clearing(session: kept, id: First).Order.ShouldNotBeNull();
         (restored.WorkDone, restored.WorkTotal, restored.Paid).ShouldBe(expected: (12.345m, (decimal?)30m, 15));
         JsonNode paid = Order(root: JsonNode.Parse(utf8Json: kept.CaptureRunSnapshot()).ShouldNotBeNull().AsObject(),
                 id: First)["Paid"].ShouldNotBeNull();
@@ -644,7 +644,7 @@ public sealed class Phase07ClearingTests
         JsonNode[] structures = [.. Phase07CampSeamTests.Rows(root: source, section: "Sites", name: "Structures")
                 .Select(selector: row => row.ShouldNotBeNull())
                 .Where(predicate: row => row["Kind"].ShouldNotBeNull().GetValue<int>()
-                        is (int)RunCampSites.SiteKind.Wall or (int)RunCampSites.SiteKind.Tower)
+                        is (int)SiteKind.Wall or (int)SiteKind.Tower)
                 .Select(selector: row => row.DeepClone())];
         FoundationSession session = Phase07OrderTests.Plain(contactX: contactX);
         Phase07SafetyTests.Seed(session: session, edit: root =>
@@ -693,18 +693,18 @@ public sealed class Phase07ClearingTests
         long accepted = Root(session: session).ElapsedMilliseconds;
         Phase07SafetyTests.Seed(session: session, edit: root =>
                 Phase07SafetyTests.Clearing(root: root, id: id)["Order"] = JsonNode.Parse(json:
-                        Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Clearing, tier: tier, paid: paid,
+                        Phase07OrderTests.OrderJson(kind: SiteOrderKind.Clearing, tier: tier, paid: paid,
                                 total: workTotal, done: workDone, accepted: accepted)));
     }
 
     /// <summary>Places a survivor at the world x with one uninterrupted Clearing record on the clearing.</summary>
     internal static void Work(FoundationSession session, string survivorId, string clearingId, long x,
-            RunCampPeople.Interruption? reason = null)
+            CampInterruption? reason = null)
     {
         long position = Phase07OrderTests.Relative(session: session, x: x);
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07OrderTests.Work(root: root,
                 survivor: survivorId, position: position, target: clearingId, reason: reason,
-                kind: RunCampPeople.ActivityKind.Clearing));
+                kind: CampActivityKind.Clearing));
     }
 
     /// <summary>Reads the current publication.</summary>
@@ -714,7 +714,7 @@ public sealed class Phase07ClearingTests
     }
 
     /// <summary>Lists the camp-clear eligibility rows of the local survivor.</summary>
-    internal static RunCampActions.Eligibility[] ClearRows(FoundationSession session)
+    internal static CampActionEligibility[] ClearRows(FoundationSession session)
     {
         return [.. RunCampActions.Eligibilities(root: Root(session: session),
                 actor: Phase06MeleeTests.Survivor(session: session)).Where(predicate: row =>
@@ -782,7 +782,7 @@ public sealed class Phase07ClearingTests
                 order["WorkDone"] = order["WorkTotal"].ShouldNotBeNull().GetValue<decimal>() - 1;
                 Phase07OrderTests.Work(root: root, survivor: Phase07OrderTests.Crew[index],
                         position: positions[index], target: clearings[index].id,
-                        kind: RunCampPeople.ActivityKind.Clearing);
+                        kind: CampActivityKind.Clearing);
             }
         });
         session.Step(elapsedMilliseconds: 1000);
@@ -802,7 +802,7 @@ public sealed class Phase07ClearingTests
         },
         session => Work(session: session, survivorId: Phase06MeleeTests.Owner, clearingId: First, x: -50_000),
         session => Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000,
-                reason: RunCampPeople.Interruption.Danger),
+                reason: CampInterruption.Danger),
         session =>
         {
             Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
@@ -831,10 +831,10 @@ public sealed class Phase07ClearingTests
     }
 
     /// <summary>Submits each row's terms: blocked rows keep the revision, the accepted row commits once.</summary>
-    private static void Mirror(FoundationSession session, RunCampActions.Eligibility[] rows)
+    private static void Mirror(FoundationSession session, CampActionEligibility[] rows)
     {
         long sequence = 0;
-        foreach (RunCampActions.Eligibility row in rows)
+        foreach (CampActionEligibility row in rows)
         {
             sequence++;
             long revision = session.Snapshot.Revision;
@@ -973,18 +973,18 @@ public sealed class Phase07ClearingTests
     private static List<RunCamp.Event> Replaced(FoundationSession session)
     {
         List<RunCamp.Event> seen = [.. Root(session: session).Camp.Events];
-        RunCampSites.Order bought = Clearing(session: session, id: First).Order.ShouldNotBeNull();
+        SiteOrder bought = Clearing(session: session, id: First).Order.ShouldNotBeNull();
         Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
         Run(session: session, steps: 2, seen: seen);
         Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000,
-                reason: RunCampPeople.Interruption.Danger);
+                reason: CampInterruption.Danger);
         Run(session: session, steps: 1, seen: seen);
-        RunCampSites.Order paused = Clearing(session: session, id: First).Order.ShouldNotBeNull();
+        SiteOrder paused = Clearing(session: session, id: First).Order.ShouldNotBeNull();
         (paused.WorkDone, paused.Contributors.Length, paused.Paid, paused.AcceptedAt).ShouldBe(
                 expected: (2m, 0, bought.Paid, bought.AcceptedAt));
         Work(session: session, survivorId: "survivor-03", clearingId: First, x: -50_000);
         Run(session: session, steps: 27, seen: seen);
-        RunCampSites.Order last = Clearing(session: session, id: First).Order.ShouldNotBeNull();
+        SiteOrder last = Clearing(session: session, id: First).Order.ShouldNotBeNull();
         (last.WorkDone, last.Paid, last.AcceptedAt).ShouldBe(expected: (29m, bought.Paid, bought.AcceptedAt));
         Run(session: session, steps: 1, seen: seen);
         seen.Where(predicate: item => item.Kind is RunCamp.EventKind.OrderAccepted or RunCamp.EventKind.OrderCompleted)

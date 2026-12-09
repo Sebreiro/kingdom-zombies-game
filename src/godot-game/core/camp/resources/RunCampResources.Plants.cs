@@ -35,17 +35,18 @@ internal static partial class RunCampResources
     internal static RunCamp.Bundle SeedPlants(RunCamp.Bundle candidate, RunDefinitions definitions)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
-        State state = candidate.Camp.Resources;
+        CampResourcesState state = candidate.Camp.Resources;
         if (!AuthoredMap(camp: candidate.Camp) || !state.Plants.IsEmpty || state.PlantDay < 1)
         {
             return candidate;
         }
 
-        ImmutableArray<Plant> plants = [.. definitions.Camp.Sites.Plants
+        ImmutableArray<CampPlant> plants = [.. definitions.Camp.Sites.Plants
                 .OrderBy(keySelector: site => site.Id, comparer: StringComparer.Ordinal)
                 .Where(predicate: site => definitions.Camp.Food.Plants.ContainsKey(key: site.Kind))
-                .Select(selector: site => new Plant(id: site.Id, food: definitions.Camp.Food.Plants[site.Kind].ItemId,
-                        x: site.XSubunits, stock: definitions.Camp.Food.Plants[site.Kind].DawnStock))];
+                .Select(selector: site => new CampPlant(id: site.Id,
+                        food: definitions.Camp.Food.Plants[site.Kind].ItemId, x: site.XSubunits,
+                        stock: definitions.Camp.Food.Plants[site.Kind].DawnStock))];
         return plants.IsEmpty ? candidate
                 : candidate.WithCamp(camp: candidate.Camp.WithResources(resources: state.WithPlants(plants: plants)));
     }
@@ -58,14 +59,15 @@ internal static partial class RunCampResources
     internal static RunCamp.Bundle RefillToLimit(RunCamp.Bundle candidate, int day, RunDefinitions definitions)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
-        State state = candidate.Camp.Resources;
+        CampResourcesState state = candidate.Camp.Resources;
         if (!AuthoredMap(camp: candidate.Camp) || day <= state.PlantDay)
         {
             return candidate;
         }
 
-        ImmutableArray<Plant> plants = [.. state.Plants.Select(selector: plant => Limit(definitions: definitions,
-                plantId: plant.Id) is { } limit ? new Plant(id: plant.Id, food: plant.Food, x: plant.X, stock: limit)
+        ImmutableArray<CampPlant> plants = [.. state.Plants.Select(selector: plant => Limit(definitions: definitions,
+                plantId: plant.Id) is { } limit
+                ? new CampPlant(id: plant.Id, food: plant.Food, x: plant.X, stock: limit)
                 : plant)];
         return candidate.WithCamp(camp: candidate.Camp.WithResources(resources: state.WithPlants(plants: plants)
                 .WithPlantDay(plantDay: day)));
@@ -80,7 +82,7 @@ internal static partial class RunCampResources
     }
 
     /// <summary>Is true when the plant is the site's plant: the site's ID and X and its kind's DT-08 food.</summary>
-    internal static bool Grows(RunDefinitions definitions, Plant plant, PlantSite site)
+    internal static bool Grows(RunDefinitions definitions, CampPlant plant, PlantSite site)
     {
         return StringComparer.Ordinal.Equals(x: plant.Id, y: site.Id) && plant.X == site.XSubunits
                 && definitions.Camp.Food.Plants.TryGetValue(key: site.Kind, value: out PlantKind? kind)
@@ -99,7 +101,7 @@ internal static partial class RunCampResources
     internal static RunCamp.Bundle AdvanceGathering(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
-        State state = candidate.Camp.Resources;
+        CampResourcesState state = candidate.Camp.Resources;
         if (!AuthoredMap(camp: candidate.Camp) || state.Plants.IsEmpty || interval.Now == interval.Previous)
         {
             return candidate;
@@ -131,8 +133,8 @@ internal static partial class RunCampResources
         /// <summary>Credits one survivor's work and collects every unit it completes.</summary>
         internal void Work(RunPopulation.Survivor survivor)
         {
-            RunCampPeople.Activity? activity = _people.ActivityOf(survivorId: survivor.Id);
-            int index = activity is { Kind: RunCampPeople.ActivityKind.Gathering, Stage: 1, TargetId: { } target }
+            CampActivity? activity = _people.ActivityOf(survivorId: survivor.Id);
+            int index = activity is { Kind: CampActivityKind.Gathering, Stage: 1, TargetId: { } target }
                     ? IndexOf(plantId: target) : -1;
             if (activity is null || index < 0 || _candidate.Population.Leased(survivorId: survivor.Id)
                     || Site(definitions: _definitions, plantId: _plants[index].Id) is not { } site)
@@ -140,7 +142,7 @@ internal static partial class RunCampResources
                 return;
             }
 
-            Plant plant = _plants[index];
+            CampPlant plant = _plants[index];
             RunWorld world = _candidate.World;
             decimal x = RunCampSafety.ContactX(world: world, survivor: survivor);
             if (Math.Abs(value: x - plant.X) > site.InteractionRadiusSubunits
@@ -153,7 +155,7 @@ internal static partial class RunCampResources
             bool interior = RunCampSafety.Interior(world: world, x: plant.X);
             decimal worked = _segments.Where(predicate: segment => interior || !segment.Night)
                     .Sum(selector: segment => (decimal)(segment.To - segment.From));
-            Harvest? previous = _candidate.Camp.Resources.Harvests.FirstOrDefault(predicate: row =>
+            CampHarvest? previous = _candidate.Camp.Resources.Harvests.FirstOrDefault(predicate: row =>
                     StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivor.Id)
                             && StringComparer.Ordinal.Equals(x: row.PlantId, y: plant.Id));
             decimal restored = Math.Min(val1: previous?.WorkMilliseconds ?? 0, val2: _perItem);
@@ -163,12 +165,13 @@ internal static partial class RunCampResources
         /// <summary>Writes back plants, harvests, activities and inventory; unchanged when nothing changed.</summary>
         internal RunCamp.Bundle Finish()
         {
-            State state = _candidate.Camp.Resources;
-            ImmutableArray<Plant> plants = _plants.ToImmutable();
-            ImmutableArray<Harvest> harvests = [.. _harvests.OrderBy(keySelector: row => row.SurvivorId,
+            CampResourcesState state = _candidate.Camp.Resources;
+            ImmutableArray<CampPlant> plants = _plants.ToImmutable();
+            ImmutableArray<CampHarvest> harvests = [.. _harvests.OrderBy(keySelector: row => row.SurvivorId,
                     comparer: StringComparer.Ordinal)];
             bool same = plants.SequenceEqual(second: state.Plants) && harvests.SequenceEqual(second: state.Harvests);
-            State resources = same ? state : state.WithPlants(plants: plants).WithHarvests(harvests: harvests);
+            CampResourcesState resources = same ? state
+                    : state.WithPlants(plants: plants).WithHarvests(harvests: harvests);
             RunCamp camp = _candidate.Camp.WithResources(resources: resources).WithPeople(people: _people);
             RunCamp.Bundle result = ReferenceEquals(objA: camp, objB: _candidate.Camp) ? _candidate
                     : _candidate.WithCamp(camp: camp);
@@ -180,9 +183,9 @@ internal static partial class RunCampResources
         private readonly RunDefinitions _definitions;
         private readonly decimal _perItem;
         private readonly ImmutableArray<RunCampClock.Segment> _segments;
-        private readonly ImmutableArray<Plant>.Builder _plants;
-        private readonly List<Harvest> _harvests = [];
-        private RunCampPeople.State _people;
+        private readonly ImmutableArray<CampPlant>.Builder _plants;
+        private readonly List<CampHarvest> _harvests = [];
+        private CampPeopleState _people;
         private RunInventory _inventory;
 
         private int IndexOf(string plantId)
@@ -202,13 +205,13 @@ internal static partial class RunCampResources
         /// Collects one unit per full per-item time while the plant has stock and the unit fits; an exhausted plant or
         /// a full carrier stops the work and discards the remainder, otherwise the remainder stays as a Harvest row.
         /// </summary>
-        private void Collect(string survivorId, RunCampPeople.Activity activity, int index, decimal total)
+        private void Collect(string survivorId, CampActivity activity, int index, decimal total)
         {
             ImmutableArray<long> cargo = activity.Cargo;
             bool stopped = false;
             while (total >= _perItem)
             {
-                Plant plant = _plants[index];
+                CampPlant plant = _plants[index];
                 RunInventory? placed = plant.Stock > 0
                         ? Place(survivorId: survivorId, food: plant.Food, cargo: cargo) : null;
                 if (placed is null)
@@ -220,19 +223,20 @@ internal static partial class RunCampResources
                 long? received = Received(before: _inventory, after: placed, survivorId: survivorId, food: plant.Food);
                 _inventory = placed;
                 cargo = received is not { } id || cargo.Contains(item: id) ? cargo : cargo.Add(item: id);
-                _plants[index] = new Plant(id: plant.Id, food: plant.Food, x: plant.X, stock: checked(plant.Stock - 1));
+                _plants[index] = new CampPlant(id: plant.Id, food: plant.Food, x: plant.X,
+                        stock: checked(plant.Stock - 1));
                 total -= _perItem;
             }
 
             if (!stopped && total > 0)
             {
-                _harvests.Add(item: new Harvest(survivorId: survivorId, plantId: _plants[index].Id,
+                _harvests.Add(item: new CampHarvest(survivorId: survivorId, plantId: _plants[index].Id,
                         workMilliseconds: total));
             }
 
             if (cargo != activity.Cargo)
             {
-                _people = _people.WithActivity(activity: new RunCampPeople.Activity(survivorId: survivorId,
+                _people = _people.WithActivity(activity: new CampActivity(survivorId: survivorId,
                         kind: activity.Kind, targetId: activity.TargetId, stage: activity.Stage,
                         reason: activity.Reason, cargo: cargo, decidedAt: activity.DecidedAt));
             }

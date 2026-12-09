@@ -86,13 +86,13 @@ public sealed class Phase07EquipmentTests
         FoundationSession session = Phase07ReservesTests.Start();
         session.Step(elapsedMilliseconds: 5000);
         Phase07ReservesTests.Place(session: session, survivorId: Worker, x: 20_000, role: Melee);
-        Record(session: session, survivorId: Worker, kind: RunCampPeople.ActivityKind.Idle,
+        Record(session: session, survivorId: Worker, kind: CampActivityKind.Idle,
                 decidedAt: Phase07ReservesTests.Now(session: session) - 5000);
         long[] clubs = [.. Phase07SaleTests.DirectStash(session: session, definitionId: Club)
                 .Select(selector: item => item.Id).Order().Take(count: 2)];
         session.Step(elapsedMilliseconds: 1000);
-        RunCampPeople.Activity trip = Phase07ReservesTests.Activity(session: session, survivorId: Worker);
-        trip.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.CollectingEquipment);
+        CampActivity trip = Phase07ReservesTests.Activity(session: session, survivorId: Worker);
+        trip.Kind.ShouldBe(expected: CampActivityKind.CollectingEquipment);
         trip.TargetId.ShouldBe(expected: RunWorld.StashId);
         trip.DecidedAt.ShouldBe(expected: Phase07ReservesTests.Now(session: session));
         Phase07SafetyTests.Intent(session: session, id: Worker).ShouldBe(expected: -1);
@@ -107,7 +107,7 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.Place(session: empty, survivorId: Worker, x: 20_000, role: Melee);
         empty.Step(elapsedMilliseconds: 1000);
         Phase07ReservesTests.Activity(session: empty, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.WaitingForEquipment);
+                .ShouldBe(expected: CampActivityKind.WaitingForEquipment);
     }
 
     /// <summary>A new hunter at the stash acquires a bow and arrows; a broken bow is replaced and deposited.</summary>
@@ -148,8 +148,8 @@ public sealed class Phase07EquipmentTests
         _ = Phase07RefillTests.Put(session: session, definitionId: Phase07ReservesTests.Arrows, quantity: 10,
                 slot: "backpack", x: 2);
         long machete = Phase06MeleeTests.Equip(session: session, id: "IT-05", slot: "left-hand", owner: Worker).Id;
-        RunCampPolicy.Outcome decision = Decide(session: session).ShouldNotBeNull();
-        decision.Activity.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.CollectingEquipment);
+        CampPolicyOutcome decision = Decide(session: session).ShouldNotBeNull();
+        decision.Activity.Kind.ShouldBe(expected: CampActivityKind.CollectingEquipment);
         decision.Activity.Stage.ShouldBe(expected: 1);
         decision.TargetX.ShouldBeNull();
         decimal x = Phase07SafetyTests.Position(session: session, id: Worker);
@@ -198,7 +198,7 @@ public sealed class Phase07EquipmentTests
         GuardSwapsAfter(sinceDecision: 20_000).ShouldBeTrue();
         FoundationSession fetch = Phase07ReservesTests.Start(stash: Stash(Bat));
         Phase07ReservesTests.Place(session: fetch, survivorId: Worker, x: 0, role: Melee);
-        Record(session: fetch, survivorId: Worker, kind: RunCampPeople.ActivityKind.Idle,
+        Record(session: fetch, survivorId: Worker, kind: CampActivityKind.Idle,
                 decidedAt: Phase07ReservesTests.Now(session: fetch));
         fetch.Step(elapsedMilliseconds: 1);
         Slot(session: fetch, slot: "left-hand").ShouldNotBeNull();
@@ -271,7 +271,7 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.Place(session: unarmed, survivorId: Worker, x: 6000, role: Melee);
         unarmed.Step(elapsedMilliseconds: 1000);
         Phase07ReservesTests.Activity(session: unarmed, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.WaitingForEquipment);
+                .ShouldBe(expected: CampActivityKind.WaitingForEquipment);
     }
 
     /// <summary>E071: hands, protection, storage in slot order; ID ties; ordinal service; bag first.</summary>
@@ -323,7 +323,7 @@ public sealed class Phase07EquipmentTests
         late.Step(elapsedMilliseconds: 18_500);
         Phase07GatherTests.Barren(session: late);
         Phase07ReservesTests.Place(session: late, survivorId: Worker, x: 0, role: Local);
-        Record(session: late, survivorId: Worker, kind: RunCampPeople.ActivityKind.Idle, decidedAt: now);
+        Record(session: late, survivorId: Worker, kind: CampActivityKind.Idle, decidedAt: now);
         late.Step(elapsedMilliseconds: 1500);
         Slot(session: late, slot: "backpack").ShouldNotBeNull();
         Phase07ReservesTests.Activity(session: late, survivorId: Worker).DecidedAt.ShouldBe(expected: now + 20_000m);
@@ -444,7 +444,7 @@ public sealed class Phase07EquipmentTests
     }
 
     /// <summary>Replaces the survivor's activity record with one of the kind and DecidedAt.</summary>
-    internal static void Record(FoundationSession session, string survivorId, RunCampPeople.ActivityKind kind,
+    internal static void Record(FoundationSession session, string survivorId, CampActivityKind kind,
             decimal? decidedAt, string? targetId = null)
     {
         Phase07SafetyTests.Seed(session: session, edit: root =>
@@ -492,10 +492,10 @@ public sealed class Phase07EquipmentTests
         return [.. plan.Select(selector: change => change.Slot)];
     }
 
-    private static RunCampPolicy.Outcome? Decide(FoundationSession session)
+    private static CampPolicyOutcome? Decide(FoundationSession session)
     {
         FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
-        var context = new RunCampPolicy.Context(candidate: RunCampPolicy.Of(root: root),
+        var context = new CampPolicyContext(candidate: RunCampPolicy.Of(root: root),
                 interval: Phase07ReservesTests.Interval(root: root), night: false, nightfallAt: null);
         return UpkeepDuty.Equipment(context: context, survivor: Phase07SafetyTests.Find(root: root,
                 id: Worker), activity: Phase07ReservesTests.Activity(session: session, survivorId: Worker));
@@ -523,7 +523,7 @@ public sealed class Phase07EquipmentTests
             string? right)
     {
         FoundationSession session = Role(role: Melee, stash: stash);
-        Record(session: session, survivorId: Worker, kind: RunCampPeople.ActivityKind.Guarding, decidedAt: null);
+        Record(session: session, survivorId: Worker, kind: CampActivityKind.Guarding, decidedAt: null);
         foreach ((string slot, string? definition) in new[] { ("left-hand", left), ("right-hand", right) })
         {
             if (definition is not null)
@@ -554,7 +554,7 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.Place(session: session, survivorId: Worker, x: 0, role: Melee);
         _ = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand", definitionId: Club);
         _ = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "right-hand", definitionId: "IT-03");
-        Record(session: session, survivorId: Worker, kind: RunCampPeople.ActivityKind.Guarding,
+        Record(session: session, survivorId: Worker, kind: CampActivityKind.Guarding,
                 decidedAt: Phase07ReservesTests.Now(session: session) + 1 - sinceDecision);
         session.Step(elapsedMilliseconds: 1);
         bool collecting = Phase07ReservesTests.Activity(session: session, survivorId: Worker).DecidedAt
@@ -570,7 +570,7 @@ public sealed class Phase07EquipmentTests
         FoundationSession session = Role(role: Local, stash: Stash(Field));
         Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: standIn);
         bool decided = Decide(session: session) is not null;
-        Record(session: session, survivorId: Worker, kind: RunCampPeople.ActivityKind.CollectingEquipment,
+        Record(session: session, survivorId: Worker, kind: CampActivityKind.CollectingEquipment,
                 decidedAt: Phase07ReservesTests.Now(session: session), targetId: RunWorld.StashId);
         FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
         RunCamp.Bundle acted = UpkeepDuty.Act(root: root, interval: Phase07ReservesTests.Interval(root: root));
@@ -669,7 +669,7 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.Place(session: session, survivorId: Worker, x: 20_000, role: Melee);
         session.Step(elapsedMilliseconds: 1000);
         Phase07ReservesTests.Activity(session: session, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.CollectingEquipment);
+                .ShouldBe(expected: CampActivityKind.CollectingEquipment);
         _ = Phase07ReservesTests.Join(session: session);
         ImmutableArray<RunInventory.Item> carried = session.Inventory.CarriedBy(survivorId: Worker);
         for (int step = 0; step < 15; step++)

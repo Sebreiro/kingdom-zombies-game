@@ -28,8 +28,8 @@ internal static class UpkeepDuty
     /// when it waits at the fire (<see cref="Waits"/>, D-26) and a reserve trip (Stage 0) otherwise; an Eating
     /// survivor that is fed or out of food becomes Idle; otherwise null keeps the current activity.
     /// </summary>
-    internal static RunCampPolicy.Outcome? NecessaryFood(RunCampPolicy.Context context,
-            RunPopulation.Survivor survivor, RunCampPeople.Activity activity)
+    internal static CampPolicyOutcome? NecessaryFood(CampPolicyContext context,
+            RunPopulation.Survivor survivor, CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
@@ -42,20 +42,20 @@ internal static class UpkeepDuty
                 : null;
         if (meal is not null)
         {
-            return Become(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.Eating,
+            return Become(bundle: bundle, activity: activity, kind: CampActivityKind.Eating,
                     targetId: meal.Id.ToString(provider: CultureInfo.InvariantCulture));
         }
 
         if (hungry && !RunCampSafety.Threatened(world: bundle.World, survivor: survivor)
                 && RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: definitions) > 0)
         {
-            return Trip(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.RestockingFood,
-                    stage: activity.Kind == RunCampPeople.ActivityKind.RestockingFood ? activity.Stage
+            return Trip(bundle: bundle, activity: activity, kind: CampActivityKind.RestockingFood,
+                    stage: activity.Kind == CampActivityKind.RestockingFood ? activity.Stage
                             : Waits(definitions: definitions, survivor: survivor, activity: activity) ? 1 : 0);
         }
 
-        return activity.Kind == RunCampPeople.ActivityKind.Eating ? Become(bundle: bundle, activity: activity,
-                kind: RunCampPeople.ActivityKind.Idle, targetId: null) : null;
+        return activity.Kind == CampActivityKind.Eating ? Become(bundle: bundle, activity: activity,
+                kind: CampActivityKind.Idle, targetId: null) : null;
     }
 
     /// <summary>
@@ -66,20 +66,20 @@ internal static class UpkeepDuty
     /// danger that carries a usable bow but no arrows starts a RestockingArrows trip when the stash has arrows (a
     /// missing bow stays with 07-14's Roles and the Equipment hook); otherwise null.
     /// </summary>
-    internal static RunCampPolicy.Outcome? EssentialRestocking(RunCampPolicy.Context context,
-            RunPopulation.Survivor survivor, RunCampPeople.Activity activity)
+    internal static CampPolicyOutcome? EssentialRestocking(CampPolicyContext context,
+            RunPopulation.Survivor survivor, CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
         RunCamp.Bundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
-        if (activity.Kind is RunCampPeople.ActivityKind.RestockingFood
-                or RunCampPeople.ActivityKind.RestockingArrows)
+        if (activity.Kind is CampActivityKind.RestockingFood
+                or CampActivityKind.RestockingArrows)
         {
             return Purpose(bundle: bundle, definitions: definitions, survivor: survivor, activity: activity)
                     ? Trip(bundle: bundle, activity: activity, kind: activity.Kind, stage: activity.Stage)
-                    : Become(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.Idle,
+                    : Become(bundle: bundle, activity: activity, kind: CampActivityKind.Idle,
                             targetId: null);
         }
 
@@ -90,7 +90,7 @@ internal static class UpkeepDuty
                 && RunCampSupplies.CarriedArrows(inventory: bundle.Inventory, survivorId: survivor.Id,
                         cargo: RunCampSupplies.Cargo(activity: activity)) == 0
                 && RunStash.StashQuantity(inventory: bundle.Inventory, definitionId: RunCombatRefill.ArrowItem) > 0
-                ? Trip(bundle: bundle, activity: activity, kind: RunCampPeople.ActivityKind.RestockingArrows)
+                ? Trip(bundle: bundle, activity: activity, kind: CampActivityKind.RestockingArrows)
                 : null;
     }
 
@@ -103,14 +103,14 @@ internal static class UpkeepDuty
     /// plan over gear it already carries decides in place (Stage 1). Every decision stamps DecidedAt with Now.
     /// A survivor that waits at the fire (<see cref="Waits"/>, D-26) gets no equipment decision.
     /// </summary>
-    internal static RunCampPolicy.Outcome? Equipment(RunCampPolicy.Context context,
-            RunPopulation.Survivor survivor, RunCampPeople.Activity activity)
+    internal static CampPolicyOutcome? Equipment(CampPolicyContext context,
+            RunPopulation.Survivor survivor, CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
-        if (activity.Kind is not (RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.WaitingForEquipment
-                or RunCampPeople.ActivityKind.Guarding or RunCampPeople.ActivityKind.CollectingEquipment)
+        if (activity.Kind is not (CampActivityKind.Idle or CampActivityKind.WaitingForEquipment
+                or CampActivityKind.Guarding or CampActivityKind.CollectingEquipment)
                 || Waits(definitions: context.Interval.Definitions, survivor: survivor, activity: activity))
         {
             return null;
@@ -123,12 +123,12 @@ internal static class UpkeepDuty
                 inventory: bundle.Inventory, definitions: definitions, survivor: survivor);
         bool supplies = !missing.IsEmpty && RunCampEquipment.StashSupplies(inventory: bundle.Inventory,
                 missing: missing);
-        if (activity.Kind == RunCampPeople.ActivityKind.CollectingEquipment && activity.Stage == 0)
+        if (activity.Kind == CampActivityKind.CollectingEquipment && activity.Stage == 0)
         {
             return supplies || Worth(bundle: bundle, definitions: definitions, survivor: survivor,
                     activity: activity, stash: true) ? Collect(bundle: bundle, activity: activity, here: here,
                             decidedAt: activity.DecidedAt) : Become(bundle: bundle, activity: activity,
-                                    kind: RunCampPeople.ActivityKind.Idle, targetId: null);
+                                    kind: CampActivityKind.Idle, targetId: null);
         }
 
         long now = context.Interval.Now;
@@ -151,7 +151,7 @@ internal static class UpkeepDuty
         {
             return here ? Collect(bundle: bundle, activity: activity, here: true, decidedAt: now)
                     : Become(bundle: bundle, activity: activity,
-                            kind: RunCampPeople.ActivityKind.CollectingEquipment,
+                            kind: CampActivityKind.CollectingEquipment,
                             targetId: null, stage: 1, decidedAt: now);
         }
 
@@ -166,13 +166,13 @@ internal static class UpkeepDuty
     /// that takes one food item at a time. Stash gear and food stay for the player and for working survivors.
     /// </summary>
     internal static bool Waits(RunDefinitions definitions, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity? activity)
+            CampActivity? activity)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         return BuildDuty.Worker(definitions: definitions, survivor: survivor) && activity?.Kind is null
-                or RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Returning
-                or RunCampPeople.ActivityKind.Eating or RunCampPeople.ActivityKind.Hauling;
+                or CampActivityKind.Idle or CampActivityKind.Returning
+                or CampActivityKind.Eating or CampActivityKind.Hauling;
     }
 
     /// <summary>
@@ -211,7 +211,7 @@ internal static class UpkeepDuty
     private static FoundationSession.RunPublication Arm(FoundationSession.RunPublication frame, string survivorId)
     {
         RunDefinitions definitions = frame.Definitions;
-        RunCampPeople.Activity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
+        CampActivity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
         if (RunCombatRefill.Refill(inventory: frame.Inventory, definitions: definitions,
                 population: frame.Population, survivorId: survivorId, excluded: cargo) is { } refilled)
@@ -221,7 +221,7 @@ internal static class UpkeepDuty
 
         if (Find(frame: frame, survivorId: survivorId) is not { } survivor
                 || !RunCampSafety.Threatened(world: frame.World, survivor: survivor)
-                        && activity?.Kind != RunCampPeople.ActivityKind.Defending)
+                        && activity?.Kind != CampActivityKind.Defending)
         {
             return frame;
         }
@@ -239,9 +239,9 @@ internal static class UpkeepDuty
     private static FoundationSession.RunPublication Eat(FoundationSession.RunPublication frame, string survivorId)
     {
         RunDefinitions definitions = frame.Definitions;
-        RunCampPeople.Activity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
+        CampActivity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
         if (Find(frame: frame, survivorId: survivorId) is not { } survivor || activity is null
-                || activity.Kind != RunCampPeople.ActivityKind.Eating
+                || activity.Kind != CampActivityKind.Eating
                 || !RunCampSupplies.Hungry(survivor: survivor, definitions: definitions)
                 || survivor.FoodAvailableAt is { } ready && ready > frame.ElapsedMilliseconds)
         {
@@ -264,7 +264,7 @@ internal static class UpkeepDuty
         bool done = !RunCampSupplies.Hungry(survivor: fed, definitions: definitions)
                 || RunCampSupplies.MealItem(inventory: inventory, definitions: definitions, survivorId: survivorId,
                         cargo: [.. kept]) is null;
-        RunCampPeople.Activity next = done ? Record(activity: activity, kind: RunCampPeople.ActivityKind.Idle,
+        CampActivity next = done ? Record(activity: activity, kind: CampActivityKind.Idle,
                 targetId: null, cargo: kept) : Record(activity: activity, kind: activity.Kind,
                         targetId: activity.TargetId, cargo: kept);
         return Update(frame: frame, population: frame.Population.Replace(previous: survivor, current: fed),
@@ -290,7 +290,7 @@ internal static class UpkeepDuty
             return frame;
         }
 
-        RunCampPeople.Activity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
+        CampActivity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
         if (Waits(definitions: definitions, survivor: survivor, activity: activity))
         {
             return frame;
@@ -306,9 +306,9 @@ internal static class UpkeepDuty
                                 population: frame.Population, survivorId: survivorId,
                                 definitionIds: [.. definitions.Food.Keys], quantity: 1, cargo: cargo).inventory
                         : frame.Inventory;
-        RunCampPeople.State? people = activity?.Kind is RunCampPeople.ActivityKind.RestockingFood
-                or RunCampPeople.ActivityKind.RestockingArrows ? frame.Camp.People.WithActivity(activity: Record(
-                        activity: activity, kind: RunCampPeople.ActivityKind.Idle, targetId: null,
+        CampPeopleState? people = activity?.Kind is CampActivityKind.RestockingFood
+                or CampActivityKind.RestockingArrows ? frame.Camp.People.WithActivity(activity: Record(
+                        activity: activity, kind: CampActivityKind.Idle, targetId: null,
                         cargo: activity.Cargo)).WithIntent(survivorId: survivorId, direction: 0) : null;
         return ReferenceEquals(objA: stocked, objB: frame.Inventory) && people is null ? frame
                 : Update(frame: frame, inventory: stocked, people: people);
@@ -324,18 +324,18 @@ internal static class UpkeepDuty
             string survivorId)
     {
         RunDefinitions definitions = frame.Definitions;
-        RunCampPeople.Activity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
+        CampActivity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
         if (Find(frame: frame, survivorId: survivorId) is not { } survivor || activity is null)
         {
             return frame;
         }
 
-        bool stash = activity.Kind != RunCampPeople.ActivityKind.CollectingEquipment || activity.Stage == 0;
+        bool stash = activity.Kind != CampActivityKind.CollectingEquipment || activity.Stage == 0;
         bool safe = RunCampSupplies.AtStash(world: frame.World, survivor: survivor)
                 && !RunCampSafety.Threatened(world: frame.World, survivor: survivor);
-        bool collect = activity.Kind == RunCampPeople.ActivityKind.CollectingEquipment && (!stash || safe);
-        bool restock = activity.Kind is RunCampPeople.ActivityKind.RestockingFood
-                or RunCampPeople.ActivityKind.RestockingArrows && safe && !Meal(activity: activity)
+        bool collect = activity.Kind == CampActivityKind.CollectingEquipment && (!stash || safe);
+        bool restock = activity.Kind is CampActivityKind.RestockingFood
+                or CampActivityKind.RestockingArrows && safe && !Meal(activity: activity)
                 && RunCampSupplies.Calm(survivor: survivor, definitions: definitions,
                         now: frame.ElapsedMilliseconds)
                 && Open(activity: activity, definitions: definitions, now: frame.ElapsedMilliseconds);
@@ -352,8 +352,8 @@ internal static class UpkeepDuty
         inventory = stash ? RunCampEquipment.DepositBroken(inventory: inventory, definitions: definitions,
                 population: frame.Population, survivorId: survivorId, cargo: cargo) : inventory;
         bool changed = !ReferenceEquals(objA: inventory, objB: frame.Inventory);
-        RunCampPeople.State? people = collect ? frame.Camp.People.WithActivity(activity: Record(activity: activity,
-                kind: RunCampPeople.ActivityKind.Idle, targetId: null, cargo: activity.Cargo))
+        CampPeopleState? people = collect ? frame.Camp.People.WithActivity(activity: Record(activity: activity,
+                kind: CampActivityKind.Idle, targetId: null, cargo: activity.Cargo))
                 .WithIntent(survivorId: survivorId, direction: 0) : changed ? frame.Camp.People.WithActivity(
                         activity: Record(activity: activity, kind: activity.Kind, targetId: activity.TargetId,
                                 cargo: activity.Cargo, stage: activity.Stage,
@@ -362,7 +362,7 @@ internal static class UpkeepDuty
     }
 
     private static bool Worth(RunCamp.Bundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity, bool stash)
+            CampActivity activity, bool stash)
     {
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
         return !RunCampEquipment.Plan(inventory: bundle.Inventory, definitions: definitions, survivor: survivor,
@@ -371,31 +371,31 @@ internal static class UpkeepDuty
     }
 
     /// <summary>Is true for a D-26 meal trip: RestockingFood at Stage 1.</summary>
-    private static bool Meal(RunCampPeople.Activity? activity)
+    private static bool Meal(CampActivity? activity)
     {
-        return activity is { Kind: RunCampPeople.ActivityKind.RestockingFood, Stage: 1 };
+        return activity is { Kind: CampActivityKind.RestockingFood, Stage: 1 };
     }
 
-    private static RunCampPolicy.Outcome Collect(RunCamp.Bundle bundle, RunCampPeople.Activity activity, bool here,
+    private static CampPolicyOutcome Collect(RunCamp.Bundle bundle, CampActivity activity, bool here,
             decimal? decidedAt)
     {
         return here ? Become(bundle: bundle, activity: activity,
-                kind: RunCampPeople.ActivityKind.CollectingEquipment,
+                kind: CampActivityKind.CollectingEquipment,
                 targetId: RunWorld.StashId, decidedAt: decidedAt) : Trip(bundle: bundle, activity: activity,
-                        kind: RunCampPeople.ActivityKind.CollectingEquipment, decidedAt: decidedAt);
+                        kind: CampActivityKind.CollectingEquipment, decidedAt: decidedAt);
     }
 
-    private static bool Open(RunCampPeople.Activity activity, RunDefinitions definitions, long now)
+    private static bool Open(CampActivity activity, RunDefinitions definitions, long now)
     {
         return activity.DecidedAt is not { } decided
                 || now - decided >= definitions.Camp.Jobs.Equipment.DecisionIntervalMilliseconds;
     }
 
     private static bool Purpose(RunCamp.Bundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+            CampActivity activity)
     {
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
-        return activity.Kind == RunCampPeople.ActivityKind.RestockingFood
+        return activity.Kind == CampActivityKind.RestockingFood
                 ? (!Meal(activity: activity) && RunCampSupplies.ReserveFood(inventory: bundle.Inventory,
                         definitions: definitions, survivorId: survivor.Id, cargo: cargo)
                         < definitions.Camp.Food.NpcReserveItems
@@ -407,34 +407,34 @@ internal static class UpkeepDuty
                                 definitionId: RunCombatRefill.ArrowItem) > 0;
     }
 
-    private static RunCampPolicy.Outcome Trip(RunCamp.Bundle bundle, RunCampPeople.Activity activity,
-            RunCampPeople.ActivityKind kind, int stage = 0, decimal? decidedAt = null)
+    private static CampPolicyOutcome Trip(RunCamp.Bundle bundle, CampActivity activity,
+            CampActivityKind kind, int stage = 0, decimal? decidedAt = null)
     {
         return Become(bundle: bundle, activity: activity, kind: kind, targetId: RunWorld.StashId, stage: stage,
                 targetX: RunCampSupplies.StashX(world: bundle.World),
                 reachSubunits: RunCampSupplies.TripReach(world: bundle.World), decidedAt: decidedAt);
     }
 
-    private static RunCampPolicy.Outcome Become(RunCamp.Bundle bundle, RunCampPeople.Activity activity,
-            RunCampPeople.ActivityKind kind, string? targetId, int stage = 0, long? targetX = null,
+    private static CampPolicyOutcome Become(RunCamp.Bundle bundle, CampActivity activity,
+            CampActivityKind kind, string? targetId, int stage = 0, long? targetX = null,
             long reachSubunits = 0, decimal? decidedAt = null)
     {
-        return new RunCampPolicy.Outcome(candidate: bundle, activity: new RunCampPeople.Activity(
+        return new CampPolicyOutcome(candidate: bundle, activity: new CampActivity(
                 survivorId: activity.SurvivorId, kind: kind, targetId: targetId, stage: stage, reason: null,
                 cargo: activity.Cargo, decidedAt: decidedAt ?? activity.DecidedAt), targetX: targetX,
                 reachSubunits: reachSubunits);
     }
 
-    private static RunCampPeople.Activity Record(RunCampPeople.Activity activity, RunCampPeople.ActivityKind kind,
+    private static CampActivity Record(CampActivity activity, CampActivityKind kind,
             string? targetId, ImmutableArray<long> cargo, int stage = 0, decimal? decidedAt = null)
     {
-        return new RunCampPeople.Activity(survivorId: activity.SurvivorId, kind: kind, targetId: targetId,
+        return new CampActivity(survivorId: activity.SurvivorId, kind: kind, targetId: targetId,
                 stage: stage, reason: null, cargo: cargo, decidedAt: decidedAt ?? activity.DecidedAt);
     }
 
     private static FoundationSession.RunPublication Update(FoundationSession.RunPublication frame,
             RunPopulation? population = null, RunInventory? inventory = null, RunWorld? world = null,
-            RunCampPeople.State? people = null)
+            CampPeopleState? people = null)
     {
         RunCamp camp = people is null ? frame.Camp : frame.Camp.WithPeople(people: people);
         return RunCampPolicy.Frame(root: frame, bundle: new RunCamp.Bundle(camp: camp,

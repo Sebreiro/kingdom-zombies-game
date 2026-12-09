@@ -78,7 +78,7 @@ public sealed class Phase07RoleChangeTests
                 .ShouldBe(expected: (RunCamp.Status.NotEligible, false));
         Phase07RecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 10);
-        RunCampActions.Eligibility row = Rows(session: session).Single(predicate: item =>
+        CampActionEligibility row = Rows(session: session).Single(predicate: item =>
                 item.TargetId is "survivor-03/unassigned");
         (row.Price, row.Status).ShouldBe(expected: ((int?)0, RunCamp.Status.NotEligible));
     }
@@ -201,7 +201,7 @@ public sealed class Phase07RoleChangeTests
     {
         FoundationSession session = Mixed();
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
-        RunCampActions.Eligibility[] rows = Rows(session: session);
+        CampActionEligibility[] rows = Rows(session: session);
         string[] roles = [.. session.Definitions.Camp.Jobs.Roles.Select(selector: role => role.Id)];
         rows.Select(selector: row => row.TargetId).ShouldBe(expected: [.. root.Population.Ordinary().SelectMany(
                 selector: survivor => roles.Select(selector: role => survivor.Id + "/" + role))]);
@@ -217,7 +217,7 @@ public sealed class Phase07RoleChangeTests
         Status(rows: rows, target: "survivor-05/hunter").ShouldBe(expected: (15, RunCamp.Status.InsufficientMoney));
         Status(rows: rows, target: "survivor-05/gatherer").ShouldBe(expected: (8, RunCamp.Status.Accepted));
         long sequence = 0;
-        foreach (RunCampActions.Eligibility row in rows.Where(predicate: item =>
+        foreach (CampActionEligibility row in rows.Where(predicate: item =>
                 item.Status != RunCamp.Status.Accepted))
         {
             string[] pair = row.TargetId.ShouldNotBeNull().Split(separator: '/');
@@ -248,7 +248,7 @@ public sealed class Phase07RoleChangeTests
     }
 
     /// <summary>Lists the local actor's camp-role eligibility rows.</summary>
-    internal static RunCampActions.Eligibility[] Rows(FoundationSession session)
+    internal static CampActionEligibility[] Rows(FoundationSession session)
     {
         return [.. RunCampActions.Eligibilities(root: Phase07RecruitTests.Root(session: session),
                 actor: Phase06MeleeTests.Survivor(session: session)).Where(predicate: row => row.Kind is "camp-role")];
@@ -266,14 +266,14 @@ public sealed class Phase07RoleChangeTests
         Phase07RecruitTests.Grow(session: session, count: 4, role: "unassigned");
         _ = Phase06DeathTests.Join(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 10);
-        RunCampPeople.Limits counts = RunCampPeople.Counts(root: Phase07RecruitTests.Root(session: session));
+        CampPeopleLimits counts = RunCampPeople.Counts(root: Phase07RecruitTests.Root(session: session));
         (counts.Fireside, counts.FiresideLimit).ShouldBe(expected: (8, 8));
         return session;
     }
 
-    private static (int? price, RunCamp.Status status) Status(RunCampActions.Eligibility[] rows, string target)
+    private static (int? price, RunCamp.Status status) Status(CampActionEligibility[] rows, string target)
     {
-        RunCampActions.Eligibility row = rows.Single(predicate: item =>
+        CampActionEligibility row = rows.Single(predicate: item =>
                 StringComparer.Ordinal.Equals(x: item.TargetId, y: target));
         return (row.Price, row.Status);
     }

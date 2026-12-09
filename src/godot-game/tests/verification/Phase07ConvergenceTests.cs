@@ -161,7 +161,7 @@ public sealed class Phase07ConvergenceTests
         JsonElement last = session.ReadRunPublic().ShouldNotBeNull().world;
         FoundationCampRoster.Person idle = FoundationCampRoster.People(world: last).First(predicate: row =>
                 row.ControllerSlot is null);
-        foreach (string kind in Enum.GetNames<RunCampPeople.ActivityKind>().Where(predicate: name =>
+        foreach (string kind in Enum.GetNames<CampActivityKind>().Where(predicate: name =>
                 name is not ("Gathering" or "Building" or "Repairing" or "Guarding")))
         {
             FoundationCampRoster.Activity(copy: copy, person: idle with { Activity = kind, TargetId = null },
@@ -185,7 +185,7 @@ public sealed class Phase07ConvergenceTests
             {
                 var room = new Phase06PublicationTests.Room(read: Phase07CoherenceTests.Packaged);
                 FoundationSession host = Phase06PublicationTests.Session(coordinator: room.Host);
-                (RunCampSites.SiteKind kind, long x) = Phase07RepairTests.Locate(session: host, id: site);
+                (SiteKind kind, long x) = Phase07RepairTests.Locate(session: host, id: site);
                 Frame(session: host, site: site, kind: kind, x: x);
                 Phase07ReservesTests.Place(session: host, survivorId: Phase06MeleeTests.Owner,
                         x: Phase07OrderTests.Relative(session: host, x: x + offset));
@@ -224,7 +224,7 @@ public sealed class Phase07ConvergenceTests
 
         Phase07RepairTests.Destroyed(session: session, id: RunCampSites.MainId, lastTier: 1);
         Eligible(session: session, x: 0, kind: "camp-rebuild", site: RunCampSites.MainId).ShouldBeFalse();
-        Frame(session: session, site: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: -25_000);
+        Frame(session: session, site: "left.wall.1", kind: SiteKind.Wall, x: -25_000);
         Rows(session: session, x: -25_000).ShouldNotContain(elementPredicate: row => Same(left: row.TargetId,
                 right: "left.wall.1"));
         Eligible(session: session, x: -50_000, kind: "camp-clear", site: "left.clearing.1").ShouldBeTrue();
@@ -366,14 +366,14 @@ public sealed class Phase07ConvergenceTests
     /// <summary>Grows unassigned survivors until exactly one fireside place is left.</summary>
     private static void Fill(FoundationSession session)
     {
-        RunCampPeople.Limits limits = RunCampPeople.Capacity(root: Root(session: session)).ShouldNotBeNull();
+        CampPeopleLimits limits = RunCampPeople.Capacity(root: Root(session: session)).ShouldNotBeNull();
         int missing = limits.FiresideLimit - limits.Fireside - 1;
         if (missing > 0)
         {
             Phase07RecruitTests.Grow(session: session, count: missing, role: "unassigned");
         }
 
-        RunCampPeople.Limits left = RunCampPeople.Capacity(root: Root(session: session)).ShouldNotBeNull();
+        CampPeopleLimits left = RunCampPeople.Capacity(root: Root(session: session)).ShouldNotBeNull();
         (left.FiresideLimit - left.Fireside).ShouldBe(expected: 1);
     }
 
@@ -515,9 +515,9 @@ public sealed class Phase07ConvergenceTests
     }
 
     /// <summary>Seeds a frame with a paid Construction order and a living, unfinished Defense on the site.</summary>
-    private static void Frame(FoundationSession session, string site, RunCampSites.SiteKind kind, long x)
+    private static void Frame(FoundationSession session, string site, SiteKind kind, long x)
     {
-        string order = Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Construction, tier: 1, paid: 20,
+        string order = Phase07OrderTests.OrderJson(kind: SiteOrderKind.Construction, tier: 1, paid: 20,
                 total: 20, done: 0, accepted: 0);
         Phase07RepairTests.Seat(session: session, id: site, tier: 0, last: 0, order: order,
                 body: Phase07RepairTests.Body(id: site, x: x, completed: false, living: true, health: 50,
@@ -534,7 +534,7 @@ public sealed class Phase07ConvergenceTests
     }
 
     /// <summary>Lists the local eligibility rows with the player standing at the world x.</summary>
-    private static RunCampActions.Eligibility[] Rows(FoundationSession session, long x)
+    private static CampActionEligibility[] Rows(FoundationSession session, long x)
     {
         Phase07ReservesTests.Place(session: session, survivorId: Phase06MeleeTests.Owner,
                 x: Phase07OrderTests.Relative(session: session, x: x));

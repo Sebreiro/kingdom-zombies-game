@@ -24,19 +24,19 @@ internal static class RunCampSites
     /// <summary>The structure and Defense ID of the main building.</summary>
     internal const string MainId = "main";
 
-    internal static State Initial()
+    internal static CampSitesState Initial()
     {
-        return new State(structures: []);
+        return new CampSitesState(structures: []);
     }
 
     /// <summary>Seeds every DT-09 wall and tower as an unbuilt structure record with no Defense row.</summary>
-    internal static State Authored(SiteMap map)
+    internal static CampSitesState Authored(SiteMap map)
     {
         ArgumentNullException.ThrowIfNull(argument: map);
-        return new State(structures: [.. map.Walls.Select(selector: site => (site, kind: SiteKind.Wall))
+        return new CampSitesState(structures: [.. map.Walls.Select(selector: site => (site, kind: SiteKind.Wall))
                 .Concat(second: map.Towers.Select(selector: site => (site, kind: SiteKind.Tower)))
                 .OrderBy(keySelector: row => row.site.Id, comparer: StringComparer.Ordinal)
-                .Select(selector: row => new Structure(id: row.site.Id, kind: row.kind,
+                .Select(selector: row => new CampStructure(id: row.site.Id, kind: row.kind,
                         side: SideOf(side: row.site.Side), x: row.site.XSubunits, completedTier: 0,
                         lastCompletedTier: 0, order: null))]);
     }
@@ -46,7 +46,8 @@ internal static class RunCampSites
     /// completed tier and no order, and its completed, living, non-wall Defense row at that tier's full health. The
     /// main building is never a wall, so the refuge borders stay unchanged.
     /// </summary>
-    internal static (State state, RunWorld world) SeedMain(State state, RunWorld world, RunDefinitions definitions)
+    internal static (CampSitesState state, RunWorld world) SeedMain(CampSitesState state, RunWorld world,
+            RunDefinitions definitions)
     {
         ArgumentNullException.ThrowIfNull(argument: state);
         ArgumentNullException.ThrowIfNull(argument: world);
@@ -59,7 +60,7 @@ internal static class RunCampSites
 
         int tier = definitions.Camp.Opening.InitialMainTier;
         decimal health = TierOf(definitions: definitions, kind: SiteKind.Main, tier: tier).MaximumHealth;
-        var main = new Structure(id: MainId, kind: SiteKind.Main, side: Side.Center, x: world.MainBuilding.X,
+        var main = new CampStructure(id: MainId, kind: SiteKind.Main, side: SiteSide.Center, x: world.MainBuilding.X,
                 completedTier: tier, lastCompletedTier: tier, order: null);
         var body = new RunWorld.Defense(id: MainId, contact: world.MainBuilding, completed: true, living: true,
                 isWall: false, health: health, maximum: health);
@@ -68,12 +69,12 @@ internal static class RunCampSites
     }
 
     /// <summary>Maps an authored DT-09 side onto the camp site side of the same name.</summary>
-    internal static Side SideOf(MapSide side)
+    internal static SiteSide SideOf(MapSide side)
     {
         return side switch
         {
-            MapSide.Left => Side.Left,
-            MapSide.Right => Side.Right,
+            MapSide.Left => SiteSide.Left,
+            MapSide.Right => SiteSide.Right,
             _ => throw new InvalidDataException(message: "RUN_CAMP_SIDE"),
         };
     }
@@ -112,7 +113,7 @@ internal static class RunCampSites
     }
 
     /// <summary>Finds the structure record with the ordinal ID, or null.</summary>
-    internal static Structure? Find(State state, string id)
+    internal static CampStructure? Find(CampSitesState state, string id)
     {
         ArgumentNullException.ThrowIfNull(argument: state);
         return state.Structures.FirstOrDefault(predicate: structure =>
@@ -135,11 +136,11 @@ internal static class RunCampSites
     }
 
     /// <summary>Replaces the structure with the same ID, keeping the records in ordinal ID order.</summary>
-    internal static State WithStructure(State state, Structure structure)
+    internal static CampSitesState WithStructure(CampSitesState state, CampStructure structure)
     {
         ArgumentNullException.ThrowIfNull(argument: state);
         ArgumentNullException.ThrowIfNull(argument: structure);
-        return new State(structures: [.. state.Structures
+        return new CampSitesState(structures: [.. state.Structures
                 .Where(predicate: item => !StringComparer.Ordinal.Equals(x: item.Id, y: structure.Id))
                 .Append(element: structure).OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)]);
     }
@@ -148,7 +149,7 @@ internal static class RunCampSites
     /// Gets the interaction radius in subunits: the DT-09 site radius for walls and towers, and the shared 4 u
     /// stash range for the main building (DT-10 work anchor); an unauthored wall or tower uses the local range.
     /// </summary>
-    internal static long ReachSubunits(RunDefinitions definitions, RunWorld world, Structure structure)
+    internal static long ReachSubunits(RunDefinitions definitions, RunWorld world, CampStructure structure)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
         ArgumentNullException.ThrowIfNull(argument: structure);
@@ -163,7 +164,7 @@ internal static class RunCampSites
 
     /// <summary>Is true when the survivor's contact lies within the structure's reach of its ground point.</summary>
     internal static bool InReach(RunWorld world, RunDefinitions definitions, RunPopulation.Survivor survivor,
-            Structure structure)
+            CampStructure structure)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
         ArgumentNullException.ThrowIfNull(argument: survivor);
@@ -198,7 +199,7 @@ internal static class RunCampSites
     /// Checks the DT-09 unlock pair of a wall or tower site: its clearing must be cleared, then every required portal
     /// destroyed. The main building and unauthored sites are always accessible.
     /// </summary>
-    internal static RunCamp.Status Access(FoundationSession.RunPublication root, Structure structure)
+    internal static RunCamp.Status Access(FoundationSession.RunPublication root, CampStructure structure)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         ArgumentNullException.ThrowIfNull(argument: structure);
@@ -232,12 +233,13 @@ internal static class RunCampSites
     /// living, uncompleted frame at the unfinished fraction of the tier maximum, and the structure takes the paid
     /// order with the captured terms; work quantities are worker-seconds.
     /// </summary>
-    internal static (RunWorld world, State state) StartFrame(RunWorld world, State state, Structure structure,
-            RunDefinitions definitions, OrderKind kind, int tier, int paid, decimal workTotal, long now)
+    internal static (RunWorld world, CampSitesState state) StartFrame(RunWorld world, CampSitesState state,
+            CampStructure structure, RunDefinitions definitions, SiteOrderKind kind, int tier, int paid,
+            decimal workTotal, long now)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
         ArgumentNullException.ThrowIfNull(argument: structure);
-        if (kind is not (OrderKind.Construction or OrderKind.Rebuild))
+        if (kind is not (SiteOrderKind.Construction or SiteOrderKind.Rebuild))
         {
             throw new InvalidDataException(message: "RUN_CAMP_ORDER");
         }
@@ -249,7 +251,7 @@ internal static class RunCampSites
                 maximum: TierOf(definitions: definitions, kind: structure.Kind, tier: tier).MaximumHealth);
         RunWorld framed = world.WithDefenses(defenses: [.. world.Defenses.Where(predicate: defense =>
                 !StringComparer.Ordinal.Equals(x: defense.Id, y: structure.Id)).Append(element: frame)]);
-        var order = new Order(kind: kind, targetTier: tier, paid: paid, workTotal: workTotal, workDone: 0,
+        var order = new SiteOrder(kind: kind, targetTier: tier, paid: paid, workTotal: workTotal, workDone: 0,
                 contributors: [], acceptedAt: now);
         return (framed, WithStructure(state: state, structure: structure.WithOrder(order: order)));
     }
@@ -260,7 +262,7 @@ internal static class RunCampSites
     /// point at x and who are not threatened, in ordinal ID order and at most the configured maximum workers.
     /// </summary>
     internal static ImmutableArray<string> Contributors(RunCamp.Bundle candidate, RunDefinitions definitions,
-            string targetId, RunCampPeople.ActivityKind kind, long x, long reachSubunits)
+            string targetId, CampActivityKind kind, long x, long reachSubunits)
     {
         ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: definitions);
@@ -317,7 +319,8 @@ internal static class RunCampSites
         return result;
     }
 
-    internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
+    internal static CampSitesState Reconcile(CampSitesState state, RunPopulation population, RunInventory inventory,
+            RunWorld world)
     {
         ArgumentNullException.ThrowIfNull(argument: population);
         ArgumentNullException.ThrowIfNull(argument: inventory);
@@ -325,12 +328,12 @@ internal static class RunCampSites
         return state;
     }
 
-    internal static Data Capture(State state)
+    internal static CampSitesData Capture(CampSitesState state)
     {
-        return new Data
+        return new CampSitesData
         {
             Structures = [.. state.Structures.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
-                    .Select(selector: item => new StructureData
+                    .Select(selector: item => new CampStructureData
                     {
                         Id = item.Id, Kind = item.Kind, Side = item.Side, X = item.X,
                         CompletedTier = item.CompletedTier, LastCompletedTier = item.LastCompletedTier,
@@ -339,18 +342,18 @@ internal static class RunCampSites
         };
     }
 
-    internal static State Restore(Data data)
+    internal static CampSitesState Restore(CampSitesData data)
     {
-        return new State(structures: [.. data.Structures.Select(selector: row => new Structure(id: row.Id,
+        return new CampSitesState(structures: [.. data.Structures.Select(selector: row => new CampStructure(id: row.Id,
                 kind: row.Kind, side: row.Side, x: row.X, completedTier: row.CompletedTier,
                 lastCompletedTier: row.LastCompletedTier,
                 order: row.Order is { } order ? RestoreOrder(data: order) : null))]);
     }
 
-    internal static void Validate(FoundationSession.RunPublication root, State state)
+    internal static void Validate(FoundationSession.RunPublication root, CampSitesState state)
     {
         var ids = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (Structure structure in state.Structures)
+        foreach (CampStructure structure in state.Structures)
         {
             RunCamp.Require(valid: RunCamp.ValidId(id: structure.Id) && ids.Add(item: structure.Id)
                     && Enum.IsDefined(value: structure.Kind) && structure.Kind != SiteKind.Clearing
@@ -372,7 +375,7 @@ internal static class RunCampSites
         }
     }
 
-    internal static void ValidOrder(FoundationSession.RunPublication root, Order order)
+    internal static void ValidOrder(FoundationSession.RunPublication root, SiteOrder order)
     {
         RunCamp.Require(valid: order.Contributors.Length <= MaximumContributors, problem: "ORDER_CONTRIBUTORS");
         RunCamp.Require(valid: Enum.IsDefined(value: order.Kind) && order.TargetTier is >= 1 and <= HighestTier
@@ -386,9 +389,9 @@ internal static class RunCampSites
                 problem: "ORDER");
     }
 
-    internal static OrderData CaptureOrder(Order order)
+    internal static SiteOrderData CaptureOrder(SiteOrder order)
     {
-        return new OrderData
+        return new SiteOrderData
         {
             Kind = order.Kind,
             TargetTier = order.TargetTier,
@@ -400,9 +403,9 @@ internal static class RunCampSites
         };
     }
 
-    internal static Order RestoreOrder(OrderData data)
+    internal static SiteOrder RestoreOrder(SiteOrderData data)
     {
-        return new Order(kind: data.Kind, targetTier: data.TargetTier, paid: data.Paid, workTotal: data.WorkTotal,
+        return new SiteOrder(kind: data.Kind, targetTier: data.TargetTier, paid: data.Paid, workTotal: data.WorkTotal,
                 workDone: data.WorkDone, contributors: [.. data.Contributors], acceptedAt: data.AcceptedAt);
     }
 
@@ -410,7 +413,7 @@ internal static class RunCampSites
     /// Builds the public structure rows in ordinal ID order; a destroyed row reports its last completed tier (the tier
     /// a rebuild restores and the tier of the ruin art) and every other row its completed tier.
     /// </summary>
-    internal static ImmutableArray<Row> Rows(FoundationSession.RunPublication root)
+    internal static ImmutableArray<CampSiteRow> Rows(FoundationSession.RunPublication root)
     {
         return [.. root.Camp.Sites.Structures.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: structure =>
@@ -432,11 +435,11 @@ internal static class RunCampSites
     }
 
     /// <summary>Builds one public site row; Workers counts the order's latest contributors.</summary>
-    internal static Row OrderRow(string id, SiteKind kind, Side side, long x, int tier, SiteState state,
-            decimal? health, Order? order, decimal? maximum = null)
+    internal static CampSiteRow OrderRow(string id, SiteKind kind, SiteSide side, long x, int tier, SiteState state,
+            decimal? health, SiteOrder? order, decimal? maximum = null)
     {
-        return new Row(id: id, kind: kind, side: side, x: x, tier: tier, state: state, health: health, maximum: maximum,
-                order: order?.Kind, orderTier: order?.TargetTier, workDone: order?.WorkDone,
+        return new CampSiteRow(id: id, kind: kind, side: side, x: x, tier: tier, state: state, health: health,
+                maximum: maximum, order: order?.Kind, orderTier: order?.TargetTier, workDone: order?.WorkDone,
                 workTotal: order?.WorkTotal, workers: order?.Contributors.Length ?? 0, waiting: null);
     }
 
@@ -453,7 +456,7 @@ internal static class RunCampSites
     /// compared ordinally, so a case, normalization, full-width or appended-character spelling of a site ID, or an
     /// unknown site ID, never matches (E160, E163).
     /// </summary>
-    private static bool Sited(RunDefinitions definitions, Structure structure)
+    private static bool Sited(RunDefinitions definitions, CampStructure structure)
     {
         return StringComparer.Ordinal.Equals(x: structure.Id, y: MainId)
                 || SiteOf(definitions: definitions, id: structure.Id) is not null;
@@ -466,12 +469,12 @@ internal static class RunCampSites
     /// always legal: the next Step ends its order once (<see cref="Destroy"/>). A record without a row and without
     /// an order stays legal for the seeded witnesses that replace the world's rows.
     /// </summary>
-    private static bool Bodied(Structure structure, RunWorld.Defense? defense)
+    private static bool Bodied(CampStructure structure, RunWorld.Defense? defense)
     {
         bool order = defense is { Living: false } || structure.Order switch
         {
             null => true,
-            { Kind: OrderKind.Construction or OrderKind.Rebuild } => defense is { Completed: false },
+            { Kind: SiteOrderKind.Construction or SiteOrderKind.Rebuild } => defense is { Completed: false },
             _ => defense is { Completed: true, Maximum: not null },
         };
         return order && !(structure.CompletedTier >= 1 && defense is { Living: true, Completed: false });
@@ -483,21 +486,21 @@ internal static class RunCampSites
     /// fixed work, clearing orders never sit on a structure and the main building holds only upgrades or repairs. An
     /// upgrade may omit its work total, as the seeded fireside witnesses do; the tick never advances such an order.
     /// </summary>
-    private static bool ValidKind(Structure structure, Order order)
+    private static bool ValidKind(CampStructure structure, SiteOrder order)
     {
-        if (structure.Kind == SiteKind.Main && order.Kind is not (OrderKind.Upgrade or OrderKind.Repair))
+        if (structure.Kind == SiteKind.Main && order.Kind is not (SiteOrderKind.Upgrade or SiteOrderKind.Repair))
         {
             return false;
         }
 
         return order.Kind switch
         {
-            OrderKind.Construction => order.TargetTier == 1 && structure.CompletedTier == 0
+            SiteOrderKind.Construction => order.TargetTier == 1 && structure.CompletedTier == 0
                     && structure.LastCompletedTier == 0 && order.WorkTotal is not null,
-            OrderKind.Upgrade => structure.CompletedTier >= 1 && order.TargetTier == structure.CompletedTier + 1,
-            OrderKind.Rebuild => structure.CompletedTier == 0 && structure.LastCompletedTier >= 1
+            SiteOrderKind.Upgrade => structure.CompletedTier >= 1 && order.TargetTier == structure.CompletedTier + 1,
+            SiteOrderKind.Rebuild => structure.CompletedTier == 0 && structure.LastCompletedTier >= 1
                     && order.TargetTier == structure.LastCompletedTier && order.WorkTotal is not null,
-            OrderKind.Repair => structure.CompletedTier >= 1 && order.WorkTotal is null,
+            SiteOrderKind.Repair => structure.CompletedTier >= 1 && order.WorkTotal is null,
             _ => false,
         };
     }
@@ -529,7 +532,7 @@ internal static class RunCampSites
             return candidate;
         }
 
-        var ended = new Structure(id: id, kind: structure.Kind, side: structure.Side, x: structure.X,
+        var ended = new CampStructure(id: id, kind: structure.Kind, side: structure.Side, x: structure.X,
                 completedTier: 0, lastCompletedTier: structure.LastCompletedTier, order: null);
         RunCamp camp = candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites, structure: ended));
         if (structure.Order is not null)
@@ -550,7 +553,7 @@ internal static class RunCampSites
     private static RunCamp.Bundle Accrue(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
     {
         if (Find(state: candidate.Camp.Sites, id: id) is not { Order: { WorkTotal: { } total } order } structure
-                || order.Kind is not (OrderKind.Construction or OrderKind.Upgrade or OrderKind.Rebuild)
+                || order.Kind is not (SiteOrderKind.Construction or SiteOrderKind.Upgrade or SiteOrderKind.Rebuild)
                 || DefenseOf(world: candidate.World, id: id) is not { Living: true } defense)
         {
             return candidate;
@@ -558,12 +561,12 @@ internal static class RunCampSites
 
         RunDefinitions definitions = interval.Definitions;
         ImmutableArray<string> workers = Contributors(candidate: candidate, definitions: definitions, targetId: id,
-                kind: RunCampPeople.ActivityKind.Building, x: structure.X,
+                kind: CampActivityKind.Building, x: structure.X,
                 reachSubunits: ReachSubunits(definitions: definitions, world: candidate.World, structure: structure));
         decimal done = Math.Min(val1: total, val2: order.WorkDone
                 + (workers.Length * WorkMilliseconds(candidate: candidate, interval: interval, x: structure.X)
                         / 1000));
-        if (done == total && (order.Kind != OrderKind.Upgrade || defense.Completed))
+        if (done == total && (order.Kind != SiteOrderKind.Upgrade || defense.Completed))
         {
             return Complete(candidate: candidate, interval: interval, structure: structure, defense: defense);
         }
@@ -574,7 +577,7 @@ internal static class RunCampSites
             return candidate;
         }
 
-        var next = new Order(kind: order.Kind, targetTier: order.TargetTier, paid: order.Paid, workTotal: total,
+        var next = new SiteOrder(kind: order.Kind, targetTier: order.TargetTier, paid: order.Paid, workTotal: total,
                 workDone: done, contributors: workers, acceptedAt: order.AcceptedAt);
         return candidate.WithCamp(camp: candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites,
                 structure: structure.WithOrder(order: next))));
@@ -588,7 +591,7 @@ internal static class RunCampSites
     /// </summary>
     private static RunCamp.Bundle AccrueRepair(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
     {
-        if (Find(state: candidate.Camp.Sites, id: id) is not { Order: { Kind: OrderKind.Repair } order } structure
+        if (Find(state: candidate.Camp.Sites, id: id) is not { Order: { Kind: SiteOrderKind.Repair } order } structure
                 || DefenseOf(world: candidate.World, id: id) is not { Living: true, Completed: true } defense
                 || defense.Maximum is not { } maximum)
         {
@@ -597,7 +600,7 @@ internal static class RunCampSites
 
         RunDefinitions definitions = interval.Definitions;
         ImmutableArray<string> workers = Contributors(candidate: candidate, definitions: definitions, targetId: id,
-                kind: RunCampPeople.ActivityKind.Repairing, x: structure.X,
+                kind: CampActivityKind.Repairing, x: structure.X,
                 reachSubunits: ReachSubunits(definitions: definitions, world: candidate.World, structure: structure));
         decimal seconds = workers.Length * WorkMilliseconds(candidate: candidate, interval: interval, x: structure.X)
                 / 1000;
@@ -613,7 +616,7 @@ internal static class RunCampSites
             return candidate;
         }
 
-        var next = new Order(kind: order.Kind, targetTier: order.TargetTier, paid: order.Paid, workTotal: null,
+        var next = new SiteOrder(kind: order.Kind, targetTier: order.TargetTier, paid: order.Paid, workTotal: null,
                 workDone: order.WorkDone + seconds, contributors: workers, acceptedAt: order.AcceptedAt);
         RunCamp camp = candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites,
                 structure: structure.WithOrder(order: next)));
@@ -630,7 +633,7 @@ internal static class RunCampSites
     /// purchase.
     /// </summary>
     private static RunCamp.Bundle CloseRepair(RunCamp.Bundle candidate, RunCamp.Interval interval,
-            Structure structure, RunWorld.Defense defense)
+            CampStructure structure, RunWorld.Defense defense)
     {
         decimal maximum = defense.Maximum ?? throw new InvalidDataException(message: "RUN_CAMP_REPAIR");
         RunWorld world = defense.Health == maximum ? candidate.World : candidate.World.WithDefenses(defenses: [..
@@ -647,163 +650,21 @@ internal static class RunCampSites
     /// Completes an order once: the Defense becomes completed at the destination tier's full health and maximum, the
     /// structure takes the target tier as its completed and last completed tier, and OrderCompleted is appended.
     /// </summary>
-    private static RunCamp.Bundle Complete(RunCamp.Bundle candidate, RunCamp.Interval interval, Structure structure,
+    private static RunCamp.Bundle Complete(RunCamp.Bundle candidate, RunCamp.Interval interval, CampStructure structure,
             RunWorld.Defense defense)
     {
-        Order order = structure.Order ?? throw new InvalidDataException(message: "RUN_CAMP_ORDER");
+        SiteOrder order = structure.Order ?? throw new InvalidDataException(message: "RUN_CAMP_ORDER");
         decimal maximum = TierOf(definitions: interval.Definitions, kind: structure.Kind, tier: order.TargetTier)
                 .MaximumHealth;
         var completed = new RunWorld.Defense(id: defense.Id, contact: defense.Contact, completed: true, living: true,
                 isWall: defense.IsWall, health: maximum, maximum: maximum);
         RunWorld world = candidate.World.WithDefenses(defenses: [.. candidate.World.Defenses.Select(selector: row =>
                 StringComparer.Ordinal.Equals(x: row.Id, y: defense.Id) ? completed : row)]);
-        var finished = new Structure(id: structure.Id, kind: structure.Kind, side: structure.Side, x: structure.X,
+        var finished = new CampStructure(id: structure.Id, kind: structure.Kind, side: structure.Side, x: structure.X,
                 completedTier: order.TargetTier, lastCompletedTier: order.TargetTier, order: null);
         RunCamp camp = candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites, structure: finished))
                 .WithEvent(kind: RunCamp.EventKind.OrderCompleted, at: interval.Now, subject: structure.Id);
         return new RunCamp.Bundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
                 world: world, combat: candidate.Combat);
-    }
-
-    internal enum Side { Left, Right, Center }
-
-    internal enum SiteKind { Main, Wall, Tower, Clearing }
-
-    internal enum SiteState { Unbuilt, Frame, Completed, Destroyed }
-
-    internal enum OrderKind { Construction, Upgrade, Repair, Rebuild, Clearing }
-
-    internal enum Waiting { Worker, Danger, Night, Route }
-
-    /// <summary>
-    /// The single paid order of a structure or clearing, with its terms captured at acceptance. Work quantities are
-    /// worker-seconds. For Repair, WorkTotal is null, the target is full health (the Defense maximum at each tick)
-    /// and WorkDone counts the worker-seconds actually worked; Contributors are the workers counted in the latest tick.
-    /// </summary>
-    internal sealed record Order
-    {
-        internal Order(OrderKind kind, int targetTier, int paid, decimal? workTotal, decimal workDone,
-                ImmutableArray<string> contributors, long acceptedAt)
-        {
-            Kind = kind;
-            TargetTier = targetTier;
-            Paid = paid;
-            WorkTotal = workTotal;
-            WorkDone = workDone;
-            Contributors = contributors;
-            AcceptedAt = acceptedAt;
-        }
-
-        internal OrderKind Kind { get; }
-        internal int TargetTier { get; }
-        internal int Paid { get; }
-        internal decimal? WorkTotal { get; }
-        internal decimal WorkDone { get; }
-        internal ImmutableArray<string> Contributors { get; }
-        internal long AcceptedAt { get; }
-    }
-
-    internal sealed record Structure
-    {
-        internal Structure(string id, SiteKind kind, Side side, long x, int completedTier, int lastCompletedTier,
-                Order? order)
-        {
-            Id = id;
-            Kind = kind;
-            Side = side;
-            X = x;
-            CompletedTier = completedTier;
-            LastCompletedTier = lastCompletedTier;
-            Order = order;
-        }
-
-        internal string Id { get; }
-        internal SiteKind Kind { get; }
-        internal Side Side { get; }
-        internal long X { get; }
-        internal int CompletedTier { get; }
-        internal int LastCompletedTier { get; }
-        internal Order? Order { get; }
-
-        internal Structure WithOrder(Order? order)
-        {
-            return new Structure(id: Id, kind: Kind, side: Side, x: X, completedTier: CompletedTier,
-                    lastCompletedTier: LastCompletedTier, order: order);
-        }
-    }
-
-    internal sealed record State
-    {
-        internal State(ImmutableArray<Structure> structures)
-        {
-            Structures = structures;
-        }
-
-        internal ImmutableArray<Structure> Structures { get; }
-    }
-
-    internal sealed record Row
-    {
-        internal Row(string id, SiteKind kind, Side side, long x, int tier, SiteState state, decimal? health,
-                decimal? maximum, OrderKind? order, int? orderTier, decimal? workDone, decimal? workTotal, int workers,
-                Waiting? waiting)
-        {
-            Id = id;
-            Kind = kind;
-            Side = side;
-            X = x;
-            Tier = tier;
-            State = state;
-            Health = health;
-            Maximum = maximum;
-            Order = order;
-            OrderTier = orderTier;
-            WorkDone = workDone;
-            WorkTotal = workTotal;
-            Workers = workers;
-            Waiting = waiting;
-        }
-
-        internal string Id { get; }
-        internal SiteKind Kind { get; }
-        internal Side Side { get; }
-        internal long X { get; }
-        internal int Tier { get; }
-        internal SiteState State { get; }
-        internal decimal? Health { get; }
-        internal decimal? Maximum { get; }
-        internal OrderKind? Order { get; }
-        internal int? OrderTier { get; }
-        internal decimal? WorkDone { get; }
-        internal decimal? WorkTotal { get; }
-        internal int Workers { get; }
-        internal Waiting? Waiting { get; }
-    }
-
-    internal sealed class Data
-    {
-        public required StructureData[] Structures { get; init; }
-    }
-
-    internal sealed class StructureData
-    {
-        public required string Id { get; init; }
-        public required SiteKind Kind { get; init; }
-        public required Side Side { get; init; }
-        public required long X { get; init; }
-        public required int CompletedTier { get; init; }
-        public required int LastCompletedTier { get; init; }
-        public required OrderData? Order { get; init; }
-    }
-
-    internal sealed class OrderData
-    {
-        public required OrderKind Kind { get; init; }
-        public required int TargetTier { get; init; }
-        public required int Paid { get; init; }
-        public required decimal? WorkTotal { get; init; }
-        public required decimal WorkDone { get; init; }
-        public required string[] Contributors { get; init; }
-        public required long AcceptedAt { get; init; }
     }
 }

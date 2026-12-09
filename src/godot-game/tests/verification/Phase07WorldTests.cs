@@ -282,15 +282,15 @@ public sealed class Phase07WorldTests
                 .ShouldBe(expected: Placed(kind: "clearing", ordinals: [50, 125, 215]));
         root.Camp.Territory.Clearings.All(predicate: clearing => !clearing.Cleared && clearing.Order is null)
                 .ShouldBeTrue();
-        (string id, RunCampSites.SiteKind kind, RunCampSites.Side side, long x)[] sites =
+        (string id, SiteKind kind, SiteSide side, long x)[] sites =
         [
             .. Placed(kind: "wall", ordinals: [25, 75, 155, 245]).Select(selector: row =>
-                    (row.id, RunCampSites.SiteKind.Wall, row.side, row.x)),
+                    (row.id, SiteKind.Wall, row.side, row.x)),
             .. Placed(kind: "tower", ordinals: [21, 71, 151, 241]).Select(selector: row =>
-                    (row.id, RunCampSites.SiteKind.Tower, row.side, row.x)),
+                    (row.id, SiteKind.Tower, row.side, row.x)),
         ];
-        RunCampSites.Structure[] authored = [.. root.Camp.Sites.Structures.Where(predicate: item =>
-                item.Kind != RunCampSites.SiteKind.Main)];
+        CampStructure[] authored = [.. root.Camp.Sites.Structures.Where(predicate: item =>
+                item.Kind != SiteKind.Main)];
         authored.Select(selector: item => (item.Id, item.Kind, item.Side, item.X)).ShouldBe(
                 expected: sites.OrderBy(keySelector: row => row.id, comparer: StringComparer.Ordinal));
         authored.All(predicate: item => item.CompletedTier == 0 && item.LastCompletedTier == 0
@@ -301,8 +301,8 @@ public sealed class Phase07WorldTests
         root.World.SurvivorBarriers.Length.ShouldBe(expected: 6);
         Barrier(world: root.World, id: "right.portal.1").ShouldBe(expected: (99_000L, -6_000L, 101_000L, 64_000L));
         Barrier(world: root.World, id: "left.portal.1").ShouldBe(expected: (-101_000L, -6_000L, -99_000L, 64_000L));
-        RunCampSites.Rows(root: root).Where(predicate: row => row.Kind != RunCampSites.SiteKind.Main)
-                .Select(selector: row => row.State).Distinct().ShouldBe(expected: [RunCampSites.SiteState.Unbuilt]);
+        RunCampSites.Rows(root: root).Where(predicate: row => row.Kind != SiteKind.Main)
+                .Select(selector: row => row.State).Distinct().ShouldBe(expected: [SiteState.Unbuilt]);
         RunCampTerritory.PortalRows(root: root).Count(predicate: row => row.Active).ShouldBe(expected: 6);
         root.World.CampBorders.ShouldBe(expected: (-12_000L, 12_000L));
     }
@@ -462,9 +462,9 @@ public sealed class Phase07WorldTests
                 authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
     }
 
-    private static (string id, RunCampSites.Side side, long x)[] Placed(string kind, int[] ordinals)
+    private static (string id, SiteSide side, long x)[] Placed(string kind, int[] ordinals)
     {
-        return [.. new[] { ("left", RunCampSites.Side.Left, -1L), ("right", RunCampSites.Side.Right, 1L) }
+        return [.. new[] { ("left", SiteSide.Left, -1L), ("right", SiteSide.Right, 1L) }
                 .SelectMany(selector: side => ordinals.Select(selector: (units, index) =>
                         (side.Item1 + "." + kind + "." + (index + 1).ToString(provider: CultureInfo.InvariantCulture),
                                 side.Item2, side.Item3 * units * RunWorld.SubunitsPerUnit)))];

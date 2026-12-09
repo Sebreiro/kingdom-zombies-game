@@ -205,8 +205,8 @@ public sealed class Phase07GuardTests
         FoundationSession session = Tracer();
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: -15_000);
-            Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: RunCampSites.SiteKind.Main, x: 0,
+            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: SiteKind.Wall, x: -15_000);
+            Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: SiteKind.Main, x: 0,
                     tier: 1, last: 1);
         });
         session.Step(elapsedMilliseconds: 1000);
@@ -591,7 +591,7 @@ public sealed class Phase07GuardTests
         FoundationSession walled = Phase07OrderTests.Plain(contactX: 100_000);
         Phase07SafetyTests.Seed(session: walled, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: TowerX,
+            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: SiteKind.Wall, x: TowerX,
                     tier: 1, last: 1);
             Phase07OrderTests.Body(root: root, id: "left.wall.1", x: TowerX, completed: true, wall: true,
                     health: 250, maximum: 250);
@@ -627,7 +627,7 @@ public sealed class Phase07GuardTests
         Tower(session: crowded, id: TowerId, x: TowerX, tier: 1);
         Phase07SafetyTests.Seed(session: crowded, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: -30_000,
+            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: SiteKind.Wall, x: -30_000,
                     tier: 1, last: 1);
             Phase07OrderTests.Body(root: root, id: "left.wall.1", x: -30_000, completed: true, wall: true,
                     health: 250, maximum: 250);
@@ -715,11 +715,11 @@ public sealed class Phase07GuardTests
     /// <summary>Seeds a completed tower with no order and its completed, living Defense at the given health.</summary>
     internal static void Tower(FoundationSession session, string id, long x, int tier, decimal? health = null)
     {
-        decimal maximum = RunCampSites.TierOf(definitions: session.Definitions, kind: RunCampSites.SiteKind.Tower,
+        decimal maximum = RunCampSites.TierOf(definitions: session.Definitions, kind: SiteKind.Tower,
                 tier: tier).MaximumHealth;
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: id, kind: RunCampSites.SiteKind.Tower, x: x, tier: tier,
+            Phase07OrderTests.Place(root: root, id: id, kind: SiteKind.Tower, x: x, tier: tier,
                     last: tier);
             Phase07OrderTests.Body(root: root, id: id, x: x, completed: true, wall: false,
                     health: health ?? maximum, maximum: maximum);
@@ -896,7 +896,7 @@ public sealed class Phase07GuardTests
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
             Phase07OrderTests.Frame(root: root, id: TowerId, x: TowerX, health: 75, maximum: 300, done: done,
-                    total: 30, kind: RunCampSites.SiteKind.Tower);
+                    total: 30, kind: SiteKind.Tower);
             Crew(session: session, root: root);
         });
         Hostile(session: session, id: "hostile-a", contactX: TowerX - 15_000);
@@ -983,8 +983,8 @@ public sealed class Phase07GuardTests
         FoundationSession session = Phase07OrderTests.Plain(contactX: TowerX);
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: TowerId, kind: RunCampSites.SiteKind.Tower, x: TowerX, tier: 1,
-                    last: 1, order: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade, tier: 2,
+            Phase07OrderTests.Place(root: root, id: TowerId, kind: SiteKind.Tower, x: TowerX, tier: 1,
+                    last: 1, order: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade, tier: 2,
                             paid: 60, total: 45, done: done));
             Phase07OrderTests.Body(root: root, id: TowerId, x: TowerX, completed: true, wall: false, health: 300,
                     maximum: 300);
@@ -1037,13 +1037,13 @@ public sealed class Phase07GuardTests
     {
         foreach (Action<JsonObject> idle in new Action<JsonObject>[]
                 {
-                    root => Phase07OrderTests.Place(root: root, id: TowerId, kind: RunCampSites.SiteKind.Tower,
+                    root => Phase07OrderTests.Place(root: root, id: TowerId, kind: SiteKind.Tower,
                             x: TowerX),
                     root => Phase07OrderTests.Frame(root: root, id: TowerId, x: TowerX, health: 75, maximum: 300,
-                            done: 0, total: 30, kind: RunCampSites.SiteKind.Tower),
+                            done: 0, total: 30, kind: SiteKind.Tower),
                     root =>
                     {
-                        Phase07OrderTests.Place(root: root, id: TowerId, kind: RunCampSites.SiteKind.Tower, x: TowerX,
+                        Phase07OrderTests.Place(root: root, id: TowerId, kind: SiteKind.Tower, x: TowerX,
                                 tier: 1, last: 1);
                         Phase07OrderTests.Body(root: root, id: TowerId, x: TowerX, completed: true, wall: false,
                                 health: 300, maximum: 300);
@@ -1092,7 +1092,7 @@ public sealed class Phase07GuardTests
         FoundationSession session = Phase07OrderTests.Plain(contactX: 100_000);
         Tower(session: session, id: TowerId, x: TowerX, tier: 1);
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07OrderTests.Place(root: root,
-                id: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: 50_000));
+                id: "left.wall.1", kind: SiteKind.Wall, x: 50_000));
         Hostile(session: session, id: "archer", contactX: TowerX + 15_000, health: archerHealth, bow: true);
         session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: TowerX, y: 0))
                 .Status.ShouldBe(expected: RunCombat.Status.Accepted);

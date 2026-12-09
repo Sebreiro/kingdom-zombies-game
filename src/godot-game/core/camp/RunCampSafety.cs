@@ -108,19 +108,19 @@ internal static class RunCampSafety
     /// active barrier face, Danger for a hostile at or within 12 u of any route point or the spot; null permits.
     /// These are the site waiting reasons 07-22 publishes (D-18); permission never grants natural recovery.
     /// </summary>
-    internal static RunCampSites.Waiting? Permit(RunCamp camp, RunWorld world, decimal fromX, decimal toX)
+    internal static SiteWaiting? Permit(RunCamp camp, RunWorld world, decimal fromX, decimal toX)
     {
         if (camp.Clock.Night && !Interior(world: world, x: toX))
         {
-            return RunCampSites.Waiting.Night;
+            return SiteWaiting.Night;
         }
 
         if (!RunCampTerritory.Passable(world: world, fromX: fromX, toX: toX))
         {
-            return RunCampSites.Waiting.Route;
+            return SiteWaiting.Route;
         }
 
-        return RouteClear(world: world, from: fromX, to: toX) ? null : RunCampSites.Waiting.Danger;
+        return RouteClear(world: world, from: fromX, to: toX) ? null : SiteWaiting.Danger;
     }
 
     private const long CoordinateLimit = 1_000_000_000;

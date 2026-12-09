@@ -238,7 +238,7 @@ public sealed class Phase07RefillTests
         Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: -2000);
         session.Step(elapsedMilliseconds: 1000);
         Phase07ReservesTests.Activity(session: session, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.Defending);
+                .ShouldBe(expected: CampActivityKind.Defending);
         const string Pile = "survivor-02.drop.1";
         session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
                 expected: new RunInventory.Ground(pileId: Pile));

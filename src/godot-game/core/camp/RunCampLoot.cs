@@ -96,7 +96,7 @@ internal static class RunCampLoot
 
     /// <summary>Gets the source's unclaimed items at any depth, ordered by category rank, then ID.</summary>
     internal static ImmutableArray<RunInventory.Item> Available(RunInventory inventory, RunDefinitions definitions,
-            RunCampPeople.State people, string sourceId)
+            CampPeopleState people, string sourceId)
     {
         return [.. At(inventory: inventory, sourceId: sourceId)
                 .Where(predicate: item => !Claimed(inventory: inventory, people: people, itemId: item.Id))
@@ -115,7 +115,7 @@ internal static class RunCampLoot
     /// Is true when the item, one of its ancestors or one of its descendants holds a reservation, so another carrier
     /// leaves it alone.
     /// </summary>
-    internal static bool Claimed(RunInventory inventory, RunCampPeople.State people, long itemId)
+    internal static bool Claimed(RunInventory inventory, CampPeopleState people, long itemId)
     {
         if (people.Reservations.IsDefaultOrEmpty)
         {
@@ -235,7 +235,7 @@ internal static class RunCampLoot
             }
         }
 
-        RunCampPeople.State people = bundle.Camp.People.Release(survivorId: survivorId);
+        CampPeopleState people = bundle.Camp.People.Release(survivorId: survivorId);
         RunCamp.Bundle result = ReferenceEquals(objA: inventory, objB: bundle.Inventory) ? bundle
                 : bundle.WithInventory(inventory: inventory);
         result = ReferenceEquals(objA: people, objB: bundle.Camp.People) ? result

@@ -45,7 +45,7 @@ internal static partial class RunCampActions
             return new RunCamp.Prepared(status: status, candidate: null);
         }
 
-        var order = new RunCampSites.Order(kind: RunCampSites.OrderKind.Clearing, targetTier: site.Ordinal,
+        var order = new SiteOrder(kind: SiteOrderKind.Clearing, targetTier: site.Ordinal,
                 paid: price.Price, workTotal: price.WorkerMilliseconds / 1000, workDone: 0, contributors: [],
                 acceptedAt: current.ElapsedMilliseconds);
         RunCamp camp = current.Camp.WithTerritory(territory: RunCampTerritory.WithClearing(
@@ -91,10 +91,10 @@ internal static partial class RunCampActions
     /// the configured price of its ordinal and the handler's status (the actor's carried money last); a cleared
     /// clearing has no row.
     /// </summary>
-    private static ImmutableArray<Eligibility> ClearEligibility(FoundationSession.RunPublication root,
+    private static ImmutableArray<CampActionEligibility> ClearEligibility(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
     {
-        ImmutableArray<Eligibility>.Builder rows = ImmutableArray.CreateBuilder<Eligibility>();
+        ImmutableArray<CampActionEligibility>.Builder rows = ImmutableArray.CreateBuilder<CampActionEligibility>();
         foreach (RunCampTerritory.Clearing clearing in root.Camp.Territory.Clearings
                 .Where(predicate: clearing => !clearing.Cleared)
                 .OrderBy(keySelector: clearing => clearing.Id, comparer: StringComparer.Ordinal))
@@ -106,7 +106,7 @@ internal static partial class RunCampActions
 
             int price = RunCampTerritory.Terms(definitions: root.Definitions, site: site).Price;
             RunCamp.Status status = ClearBlock(root: root, actor: actor, clearing: clearing, site: site);
-            rows.Add(item: new Eligibility(kind: "camp-clear", targetId: clearing.Id, price: price,
+            rows.Add(item: new CampActionEligibility(kind: "camp-clear", targetId: clearing.Id, price: price,
                     status: Funded(root: root, actor: actor, status: status, price: price)));
         }
 

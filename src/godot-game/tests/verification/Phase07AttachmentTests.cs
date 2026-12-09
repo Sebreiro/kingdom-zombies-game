@@ -332,11 +332,11 @@ public sealed class Phase07AttachmentTests
     /// <summary>Seeds the main building at the tier with no order and its completed, living Defense.</summary>
     internal static void Building(FoundationSession session, int tier, decimal? health = null)
     {
-        decimal maximum = RunCampSites.TierOf(definitions: session.Definitions, kind: RunCampSites.SiteKind.Main,
+        decimal maximum = RunCampSites.TierOf(definitions: session.Definitions, kind: SiteKind.Main,
                 tier: tier).MaximumHealth;
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: RunCampSites.SiteKind.Main, x: MainX,
+            Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: SiteKind.Main, x: MainX,
                     tier: tier, last: tier);
             Phase07OrderTests.Body(root: root, id: RunCampSites.MainId, x: MainX, completed: true, wall: false,
                     health: health ?? maximum, maximum: maximum);
@@ -413,8 +413,8 @@ public sealed class Phase07AttachmentTests
         FoundationSession session = Phase07OrderTests.Plain(contactX: MainX);
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: RunCampSites.SiteKind.Main, x: MainX,
-                    tier: 2, last: 2, order: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade,
+            Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: SiteKind.Main, x: MainX,
+                    tier: 2, last: 2, order: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade,
                             tier: 3, paid: 400, total: 150, done: done));
             Phase07OrderTests.Body(root: root, id: RunCampSites.MainId, x: MainX, completed: true, wall: false,
                     health: 1400, maximum: 1400);

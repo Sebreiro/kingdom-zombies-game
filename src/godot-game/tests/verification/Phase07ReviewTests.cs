@@ -212,18 +212,18 @@ public sealed class Phase07ReviewTests
         FoundationSession source = Phase07SafetyTests.Camp();
         source.Step(elapsedMilliseconds: 1000);
         byte[] captured = source.CaptureRunSnapshot();
-        (RunCampPeople.ActivityKind Kind, int Stage, string? Problem)[] cases =
+        (CampActivityKind Kind, int Stage, string? Problem)[] cases =
         [
-            (RunCampPeople.ActivityKind.RestockingFood, 2, "PEOPLE_STAGE"),
-            (RunCampPeople.ActivityKind.CollectingEquipment, 2, "PEOPLE_STAGE"),
-            (RunCampPeople.ActivityKind.Gathering, 5, "PEOPLE_STAGE"),
-            (RunCampPeople.ActivityKind.Idle, 1, "PEOPLE_STAGE"),
-            (RunCampPeople.ActivityKind.Hunting, 3, "PEOPLE_HAUL_STAGE"),
-            (RunCampPeople.ActivityKind.Idle, 0, null),
-            (RunCampPeople.ActivityKind.RestockingFood, 1, null),
-            (RunCampPeople.ActivityKind.Hunting, 2, null),
+            (CampActivityKind.RestockingFood, 2, "PEOPLE_STAGE"),
+            (CampActivityKind.CollectingEquipment, 2, "PEOPLE_STAGE"),
+            (CampActivityKind.Gathering, 5, "PEOPLE_STAGE"),
+            (CampActivityKind.Idle, 1, "PEOPLE_STAGE"),
+            (CampActivityKind.Hunting, 3, "PEOPLE_HAUL_STAGE"),
+            (CampActivityKind.Idle, 0, null),
+            (CampActivityKind.RestockingFood, 1, null),
+            (CampActivityKind.Hunting, 2, null),
         ];
-        foreach ((RunCampPeople.ActivityKind kind, int stage, string? problem) in cases)
+        foreach ((CampActivityKind kind, int stage, string? problem) in cases)
         {
             JsonObject root = JsonNode.Parse(utf8Json: captured).ShouldNotBeNull().AsObject();
             JsonNode row = Phase07SafetyTests.Activities(root: root).First().ShouldNotBeNull();
@@ -258,13 +258,13 @@ public sealed class Phase07ReviewTests
         Action<JsonObject>[] edits =
         [
             root => Structure(root: root, id: "right.wall.1")["Order"] = JsonNode.Parse(json: Phase07OrderTests
-                    .OrderJson(kind: RunCampSites.OrderKind.Construction, tier: 1, paid: 20, total: 20, done: 0)),
+                    .OrderJson(kind: SiteOrderKind.Construction, tier: 1, paid: 20, total: 20, done: 0)),
             root =>
             {
                 JsonObject wall = Structure(root: root, id: "right.wall.1");
                 (wall["CompletedTier"], wall["LastCompletedTier"]) = (1, 1);
                 wall["Order"] = JsonNode.Parse(json: Phase07OrderTests.OrderJson(
-                        kind: RunCampSites.OrderKind.Repair, tier: 1, paid: 5, total: null, done: 0));
+                        kind: SiteOrderKind.Repair, tier: 1, paid: 5, total: null, done: 0));
             },
             root =>
             {
@@ -299,9 +299,9 @@ public sealed class Phase07ReviewTests
         before.World.Origin.X.ShouldNotBe(expected: 0);
         session.Step(elapsedMilliseconds: 0);
         FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        ImmutableArray<RunCampResources.Animal> animals = root.Camp.Resources.Animals;
+        ImmutableArray<CampAnimal> animals = root.Camp.Resources.Animals;
         animals.ShouldNotBeEmpty();
-        foreach (RunCampResources.Animal animal in animals)
+        foreach (CampAnimal animal in animals)
         {
             WildlifeZone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: row =>
                     StringComparer.Ordinal.Equals(x: row.Id, y: animal.Zone));

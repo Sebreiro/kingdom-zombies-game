@@ -50,7 +50,7 @@ internal static partial class RunCampResources
     internal static RunCamp.Bundle AdmitWildlife(RunCamp.Bundle candidate, int day, RunDefinitions definitions)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
-        State state = candidate.Camp.Resources;
+        CampResourcesState state = candidate.Camp.Resources;
         if (!AuthoredMap(camp: candidate.Camp) || day <= state.WildlifeDay)
         {
             return candidate;
@@ -77,7 +77,7 @@ internal static partial class RunCampResources
     /// Returns an animal's arrow contact box: centred on its X, rising from the ground line. Animal X is world x, the
     /// axis of every DT-09 row, bounded by the DT-09 map edges at ±TravelLimitSubunits (07-29 1B-IN-04, C-07).
     /// </summary>
-    internal static (decimal left, decimal bottom, decimal right, decimal top) Box(RunWorld world, Animal animal)
+    internal static (decimal left, decimal bottom, decimal right, decimal top) Box(RunWorld world, CampAnimal animal)
     {
         decimal x = animal.X;
         decimal ground = world.Origin.Y + world.GroundContactSubunits;
@@ -108,7 +108,7 @@ internal static partial class RunCampResources
     /// </summary>
     private static RunCamp.Bundle ApplyWildlifeHits(RunCamp.Bundle candidate)
     {
-        State state = candidate.Camp.Resources;
+        CampResourcesState state = candidate.Camp.Resources;
         var health = state.Animals.ToDictionary(keySelector: animal => animal.Id, elementSelector: animal =>
                 animal.Health, comparer: StringComparer.Ordinal);
         foreach (RunProjectiles.Impact impact in candidate.Combat.Impacts.Where(predicate: impact =>
@@ -128,8 +128,8 @@ internal static partial class RunCampResources
 
         RunWorld world = candidate.World;
         RunInventory inventory = candidate.Inventory;
-        ImmutableArray<Animal>.Builder living = ImmutableArray.CreateBuilder<Animal>();
-        foreach (Animal animal in state.Animals)
+        ImmutableArray<CampAnimal>.Builder living = ImmutableArray.CreateBuilder<CampAnimal>();
+        foreach (CampAnimal animal in state.Animals)
         {
             decimal left = health[animal.Id];
             if (left > 0)
@@ -148,7 +148,7 @@ internal static partial class RunCampResources
 
     /// <summary>Moves a dead animal's own items to its carcass pile, adding the anchor when the ID is free.</summary>
     private static (RunWorld world, RunInventory inventory) Carcass(RunWorld world, RunInventory inventory,
-            Animal animal)
+            CampAnimal animal)
     {
         string id = CarcassId(animalId: animal.Id);
         RunInventory moved = inventory.MoveAnimalRemains(animalId: animal.Id, pileId: id);
@@ -171,7 +171,7 @@ internal static partial class RunCampResources
     /// </summary>
     private static RunCamp.Bundle MoveWildlife(RunCamp.Bundle candidate, RunCamp.Interval interval)
     {
-        State state = candidate.Camp.Resources;
+        CampResourcesState state = candidate.Camp.Resources;
         if (state.Animals.IsEmpty || interval.Now <= interval.Previous)
         {
             return candidate;
@@ -182,14 +182,14 @@ internal static partial class RunCampResources
                         comparer: StringComparer.Ordinal)];
         ImmutableArray<RunCampClock.Segment> segments = RunCampClock.Segments(state: candidate.Camp.Clock,
                 interval: interval);
-        ImmutableArray<Animal> animals = [.. state.Animals.Select(selector: animal => Flee(animal: animal,
+        ImmutableArray<CampAnimal> animals = [.. state.Animals.Select(selector: animal => Flee(animal: animal,
                 world: candidate.World, characters: characters, segments: segments, interval: interval))];
         return animals.SequenceEqual(second: state.Animals) ? candidate : candidate.WithCamp(
                 camp: candidate.Camp.WithResources(resources: state.WithAnimals(animals: animals,
                         wildlifeDraw: state.WildlifeDraw)));
     }
 
-    private static Animal Flee(Animal animal, RunWorld world, RunPopulation.Survivor[] characters,
+    private static CampAnimal Flee(CampAnimal animal, RunWorld world, RunPopulation.Survivor[] characters,
             ImmutableArray<RunCampClock.Segment> segments, RunCamp.Interval interval)
     {
         WildlifeSettings wildlife = interval.Definitions.Camp.Wildlife;
@@ -223,9 +223,9 @@ internal static partial class RunCampResources
         return x == animal.X ? animal : Moved(animal: animal, x: x, facing: direction, health: animal.Health);
     }
 
-    private static Animal Moved(Animal animal, decimal x, int facing, decimal health)
+    private static CampAnimal Moved(CampAnimal animal, decimal x, int facing, decimal health)
     {
-        return new Animal(id: animal.Id, species: animal.Species, zone: animal.Zone, day: animal.Day, x: x,
+        return new CampAnimal(id: animal.Id, species: animal.Species, zone: animal.Zone, day: animal.Day, x: x,
                 facing: facing, health: health);
     }
 
@@ -270,7 +270,7 @@ internal static partial class RunCampResources
 
             decimal x = Draw() is long value ? zone.CenterSubunits - (zone.WidthSubunits / 2)
                     + (value % (zone.WidthSubunits + 1)) : zone.CenterSubunits;
-            _animals.Add(item: new Animal(id: id, species: species, zone: zone.Id, day: _day, x: x,
+            _animals.Add(item: new CampAnimal(id: id, species: species, zone: zone.Id, day: _day, x: x,
                     facing: zone.CenterSubunits < 0 ? 1 : -1, health: prey.Health));
             _ = _ids.Add(item: id);
             return true;
@@ -279,8 +279,8 @@ internal static partial class RunCampResources
         /// <summary>Writes back the animals, stream position and applied day with the minted inventory.</summary>
         internal RunCamp.Bundle Finish()
         {
-            State state = _candidate.Camp.Resources;
-            State admitted = state.WithAnimals(animals: _animals.ToImmutable(),
+            CampResourcesState state = _candidate.Camp.Resources;
+            CampResourcesState admitted = state.WithAnimals(animals: _animals.ToImmutable(),
                     wildlifeDraw: _random?.DrawPosition ?? state.WildlifeDraw).WithWildlifeDay(wildlifeDay: _day);
             return _candidate.WithCamp(camp: _candidate.Camp.WithResources(resources: admitted))
                     .WithInventory(inventory: _inventory);
@@ -289,7 +289,7 @@ internal static partial class RunCampResources
         private readonly RunCamp.Bundle _candidate;
         private readonly RunDefinitions _definitions;
         private readonly int _day;
-        private readonly ImmutableArray<Animal>.Builder _animals;
+        private readonly ImmutableArray<CampAnimal>.Builder _animals;
         private readonly HashSet<string> _ids;
         private RunInventory _inventory;
         private ReplayRandom? _random;
@@ -297,7 +297,7 @@ internal static partial class RunCampResources
         /// <summary>Draws the next placement value, or null at the end of the bounded stream.</summary>
         private long? Draw()
         {
-            State state = _candidate.Camp.Resources;
+            CampResourcesState state = _candidate.Camp.Resources;
             _random ??= new ReplayRandom(seed: state.WildlifeSeed, runtimeContract: ReplayRandom.PinnedRuntimeContract,
                     drawPosition: state.WildlifeDraw);
             return _random.DrawPosition < ReplayRandom.MaxDrawPosition ? _random.Draw() : null;

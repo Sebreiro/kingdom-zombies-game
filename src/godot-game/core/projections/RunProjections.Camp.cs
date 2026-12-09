@@ -55,7 +55,7 @@ internal static partial class RunProjections
                     row.WorkDone,
                     row.WorkTotal,
                     row.Workers,
-                    Waiting = (row.Kind == RunCampSites.SiteKind.Clearing ? row.Waiting
+                    Waiting = (row.Kind == SiteKind.Clearing ? row.Waiting
                             : BuildDuty.Waiting(root: root, row: row))?.ToString(),
                 }))];
     }
@@ -132,7 +132,7 @@ internal static partial class RunProjections
             CampView(FoundationSession.RunPublication root, RunPopulation.Survivor actor, long generation)
     {
         bool atMain = RunCampActions.AtMainBuilding(root: root, survivor: actor);
-        RunCampPeople.Limits? limits = RunCampPeople.Capacity(root: root);
+        CampPeopleLimits? limits = RunCampPeople.Capacity(root: root);
         JsonElement? foods = atMain ? JsonSerializer.SerializeToElement(value: root.Definitions.Camp.Food.SalePrices
                 .Keys.Order(comparer: StringComparer.Ordinal).Select(selector: id => new
                 {

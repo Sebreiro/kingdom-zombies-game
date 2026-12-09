@@ -39,14 +39,14 @@ internal static class HuntDuty
     /// Decides the survivor's hunt; null keeps its current activity, and a zero-length Step decides nothing, so it
     /// reserves, releases and moves nothing.
     /// </summary>
-    internal static RunCampPolicy.Outcome? Decide(RunCampPolicy.Context context, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunPopulation.Survivor survivor,
+            CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
-        if (activity.Kind is not (RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Hunting
-                or RunCampPeople.ActivityKind.Delivering) || context.Interval.Now <= context.Interval.Previous)
+        if (activity.Kind is not (CampActivityKind.Idle or CampActivityKind.Hunting
+                or CampActivityKind.Delivering) || context.Interval.Now <= context.Interval.Previous)
         {
             return null;
         }
@@ -54,9 +54,9 @@ internal static class HuntDuty
         var trip = new Trip(context: context, survivor: survivor);
         return activity.Kind switch
         {
-            RunCampPeople.ActivityKind.Delivering => trip.Deliver(activity: activity),
-            RunCampPeople.ActivityKind.Hunting when activity.Stage == 2 => trip.Collect(activity: activity),
-            RunCampPeople.ActivityKind.Hunting => trip.Chase(activity: activity),
+            CampActivityKind.Delivering => trip.Deliver(activity: activity),
+            CampActivityKind.Hunting when activity.Stage == 2 => trip.Collect(activity: activity),
+            CampActivityKind.Hunting => trip.Chase(activity: activity),
             _ => trip.Next(activity: activity, continuing: false),
         };
     }
@@ -89,8 +89,8 @@ internal static class HuntDuty
     {
         RunPopulation.Survivor? shooter = frame.Population.Survivors.FirstOrDefault(predicate: row =>
                 row.Health > 0 && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));
-        RunCampPeople.Activity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
-        if (shooter is null || activity is not { Kind: RunCampPeople.ActivityKind.Hunting, Stage: 1 }
+        CampActivity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
+        if (shooter is null || activity is not { Kind: CampActivityKind.Hunting, Stage: 1 }
                 || frame.Population.Leased(survivorId: survivorId)
                 || Living(state: frame.Camp.Resources, id: activity.TargetId) is not { } target
                 || RunCampSafety.Threatened(world: frame.World, survivor: shooter)
@@ -123,7 +123,7 @@ internal static class HuntDuty
                         inventory: candidate.Inventory, world: frame.World, combat: candidate.Combat));
     }
 
-    private static RunCampResources.Animal? Living(RunCampResources.State state, string? id)
+    private static CampAnimal? Living(CampResourcesState state, string? id)
     {
         return state.Animals.FirstOrDefault(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id,
                 y: id));
@@ -133,7 +133,7 @@ internal static class HuntDuty
     /// Gets the whole-subunit stance spot on the camp side of the animal, rounded toward the animal so that a
     /// hunter stopping at the stance reach from the camp side stays within the shooting window.
     /// </summary>
-    private static long StanceX(RunWorld world, RunDefinitions definitions, RunCampResources.Animal animal)
+    private static long StanceX(RunWorld world, RunDefinitions definitions, CampAnimal animal)
     {
         decimal animalX = animal.X;
         return animalX >= world.MainBuilding.X
@@ -142,7 +142,7 @@ internal static class HuntDuty
     }
 
     private static bool InStance(RunWorld world, RunDefinitions definitions, RunPopulation.Survivor survivor,
-            RunCampResources.Animal animal)
+            CampAnimal animal)
     {
         return Math.Abs(value: StanceX(world: world, definitions: definitions, animal: animal)
                 - RunCampSafety.ContactX(world: world, survivor: survivor)) <= StanceReachSubunits;
@@ -176,7 +176,7 @@ internal static class HuntDuty
     /// <summary>One hunter's decision over the step candidate.</summary>
     private sealed class Trip
     {
-        internal Trip(RunCampPolicy.Context context, RunPopulation.Survivor survivor)
+        internal Trip(CampPolicyContext context, RunPopulation.Survivor survivor)
         {
             _context = context;
             _survivor = survivor;
@@ -186,7 +186,7 @@ internal static class HuntDuty
         }
 
         /// <summary>Delivers cargo within stash reach, walks there, or idles when the stash is refused.</summary>
-        internal RunCampPolicy.Outcome? Deliver(RunCampPeople.Activity activity)
+        internal CampPolicyOutcome? Deliver(CampActivity activity)
         {
             if (activity.Cargo.IsEmpty)
             {
@@ -195,7 +195,7 @@ internal static class HuntDuty
 
             if (RunCampSupplies.AtStash(world: _bundle.World, survivor: _survivor))
             {
-                (RunCamp.Bundle deposited, RunCampPeople.Activity left) = RunCampPolicy.Deposit(
+                (RunCamp.Bundle deposited, CampActivity left) = RunCampPolicy.Deposit(
                         candidate: _bundle, definitions: _definitions, activity: activity);
                 _bundle = deposited;
                 return left.Cargo.IsEmpty ? Next(activity: left, continuing: false) ?? Idle(activity: left)
@@ -209,7 +209,7 @@ internal static class HuntDuty
         /// Continues a Stage 0 or 1 hunt while the hunter is ready and its target huntable; a killed target turns
         /// into collection at its carcass when that pile holds claimable meat, otherwise the trip chooses again.
         /// </summary>
-        internal RunCampPolicy.Outcome? Chase(RunCampPeople.Activity activity)
+        internal CampPolicyOutcome? Chase(CampActivity activity)
         {
             if (Living(state: _bundle.Camp.Resources, id: activity.TargetId) is not { } target)
             {
@@ -225,15 +225,15 @@ internal static class HuntDuty
         /// Collects at the Stage 2 pile: reservations elsewhere are released, the reserved meat still at the pile
         /// is picked within reach, and the trip then delivers; with nothing left there it chooses again.
         /// </summary>
-        internal RunCampPolicy.Outcome? Collect(RunCampPeople.Activity activity)
+        internal CampPolicyOutcome? Collect(CampActivity activity)
         {
             string pile = activity.TargetId ?? string.Empty;
-            RunCampPeople.State people = _bundle.Camp.People;
+            CampPeopleState people = _bundle.Camp.People;
             ImmutableArray<long> mine = [.. people.ReservedBy(survivorId: _survivor.Id)
                     .Select(selector: row => row.ItemId)
                     .Where(predicate: id => RunCampLoot.InSource(inventory: _bundle.Inventory, itemId: id,
                             sourceId: pile))];
-            foreach (RunCampPeople.Reservation row in people.ReservedBy(survivorId: _survivor.Id)
+            foreach (CampReservation row in people.ReservedBy(survivorId: _survivor.Id)
                     .Where(predicate: row => !mine.Contains(item: row.ItemId)))
             {
                 people = people.Unreserve(survivorId: _survivor.Id, itemId: row.ItemId);
@@ -255,7 +255,7 @@ internal static class HuntDuty
 
             (_bundle, ImmutableArray<long> cargo) = RunCampLoot.Collect(bundle: _bundle, definitions: _definitions,
                     survivorId: _survivor.Id, itemIds: mine, cargo: activity.Cargo);
-            RunCampPeople.Activity carrying = Record(activity: activity, kind: activity.Kind,
+            CampActivity carrying = Record(activity: activity, kind: activity.Kind,
                     targetId: activity.TargetId, stage: activity.Stage, cargo: cargo);
             return cargo.IsEmpty ? Next(activity: carrying, continuing: true)
                     : Allowed(targetX: StashX()) ? Delivering(activity: carrying) : Idle(activity: carrying);
@@ -265,9 +265,9 @@ internal static class HuntDuty
         /// Chooses what follows: nothing new at night, delivery of held cargo first, then the nearest carcass with
         /// claimable meat in range, then the nearest huntable animal; null keeps an Idle record unchanged.
         /// </summary>
-        internal RunCampPolicy.Outcome? Next(RunCampPeople.Activity activity, bool continuing)
+        internal CampPolicyOutcome? Next(CampActivity activity, bool continuing)
         {
-            bool idle = activity.Kind == RunCampPeople.ActivityKind.Idle;
+            bool idle = activity.Kind == CampActivityKind.Idle;
             if (!continuing && _context.Night)
             {
                 return idle ? null : Idle(activity: activity);
@@ -291,13 +291,13 @@ internal static class HuntDuty
             return idle ? null : Idle(activity: activity);
         }
 
-        private readonly RunCampPolicy.Context _context;
+        private readonly CampPolicyContext _context;
         private readonly RunPopulation.Survivor _survivor;
         private readonly RunDefinitions _definitions;
         private readonly decimal _x;
         private RunCamp.Bundle _bundle;
 
-        private RunCampPolicy.Outcome? Carcass(RunCampPeople.Activity activity)
+        private CampPolicyOutcome? Carcass(CampActivity activity)
         {
             string prefix = RunCampResources.CarcassId(animalId: string.Empty);
             foreach (RunWorld.Anchor anchor in _bundle.World.Anchors
@@ -320,7 +320,7 @@ internal static class HuntDuty
         /// quantities, and heads there at Stage 2; null when the pile is missing, out of range, refused or holds
         /// nothing to take.
         /// </summary>
-        private RunCampPolicy.Outcome? Claim(RunCampPeople.Activity activity, string pileId)
+        private CampPolicyOutcome? Claim(CampActivity activity, string pileId)
         {
             if (Pile(world: _bundle.World, id: pileId) is not { } anchor
                     || !InRange(world: _bundle.World, definitions: _definitions, x: anchor.Contact.X)
@@ -330,7 +330,7 @@ internal static class HuntDuty
             }
 
             RunInventory inventory = _bundle.Inventory;
-            RunCampPeople.State people = _bundle.Camp.People;
+            CampPeopleState people = _bundle.Camp.People;
             ImmutableArray<RunInventory.Item> meat = [.. RunCampLoot.At(inventory: inventory, sourceId: pileId)
                     .Where(predicate: item => StringComparer.Ordinal.Equals(x: item.DefinitionId,
                             y: _definitions.Camp.Wildlife.MeatItemId)
@@ -354,7 +354,7 @@ internal static class HuntDuty
         }
 
         /// <summary>Picks the nearest huntable animal, ties by ordinal animal ID.</summary>
-        private RunCampResources.Animal? Prey()
+        private CampAnimal? Prey()
         {
             RunWorld world = _bundle.World;
             return _bundle.Camp.Resources.Animals
@@ -367,7 +367,7 @@ internal static class HuntDuty
         /// Is true when the animal lies in range, its stance and spot are permitted (night, route and danger) and
         /// no other survivor is approaching or shooting it.
         /// </summary>
-        private bool Huntable(RunCampResources.Animal animal)
+        private bool Huntable(CampAnimal animal)
         {
             RunWorld world = _bundle.World;
             return InRange(world: world, definitions: _definitions, x: animal.X)
@@ -377,9 +377,9 @@ internal static class HuntDuty
         }
 
         /// <summary>Is true for another survivor's Stage 0 or 1 Hunting record on the animal.</summary>
-        private bool Targets(RunCampPeople.Activity row, RunCampResources.Animal animal)
+        private bool Targets(CampActivity row, CampAnimal animal)
         {
-            return row.Kind == RunCampPeople.ActivityKind.Hunting && row.Stage is 0 or 1
+            return row.Kind == CampActivityKind.Hunting && row.Stage is 0 or 1
                     && !StringComparer.Ordinal.Equals(x: row.SurvivorId, y: _survivor.Id)
                     && StringComparer.Ordinal.Equals(x: row.TargetId, y: animal.Id);
         }
@@ -406,7 +406,7 @@ internal static class HuntDuty
             return RunCampSupplies.StashX(world: _bundle.World);
         }
 
-        private void UsePeople(RunCampPeople.State people)
+        private void UsePeople(CampPeopleState people)
         {
             if (!ReferenceEquals(objA: people, objB: _bundle.Camp.People))
             {
@@ -414,7 +414,7 @@ internal static class HuntDuty
             }
         }
 
-        private RunCampPolicy.Outcome Chasing(RunCampPeople.Activity activity, RunCampResources.Animal animal)
+        private CampPolicyOutcome Chasing(CampActivity activity, CampAnimal animal)
         {
             long stance = StanceX(world: _bundle.World, definitions: _definitions, animal: animal);
             int stage = Math.Abs(value: stance - _x) <= StanceReachSubunits ? 1 : 0;
@@ -422,34 +422,34 @@ internal static class HuntDuty
                     reach: StanceReachSubunits);
         }
 
-        private RunCampPolicy.Outcome Hunting(RunCampPeople.Activity activity, string targetId, int stage,
+        private CampPolicyOutcome Hunting(CampActivity activity, string targetId, int stage,
                 long targetX, long reach)
         {
-            return new RunCampPolicy.Outcome(candidate: _bundle, activity: Record(activity: activity,
-                    kind: RunCampPeople.ActivityKind.Hunting, targetId: targetId, stage: stage,
+            return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,
+                    kind: CampActivityKind.Hunting, targetId: targetId, stage: stage,
                     cargo: activity.Cargo), targetX: targetX, reachSubunits: reach);
         }
 
-        private RunCampPolicy.Outcome Delivering(RunCampPeople.Activity activity)
+        private CampPolicyOutcome Delivering(CampActivity activity)
         {
-            return new RunCampPolicy.Outcome(candidate: _bundle, activity: Record(activity: activity,
-                    kind: RunCampPeople.ActivityKind.Delivering, targetId: RunWorld.StashId, stage: 0,
+            return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,
+                    kind: CampActivityKind.Delivering, targetId: RunWorld.StashId, stage: 0,
                     cargo: activity.Cargo), targetX: StashX(), reachSubunits: Reach(
                             units: _bundle.World.Settings.StashUnits));
         }
 
-        private RunCampPolicy.Outcome Idle(RunCampPeople.Activity activity)
+        private CampPolicyOutcome Idle(CampActivity activity)
         {
             UsePeople(people: _bundle.Camp.People.Release(survivorId: _survivor.Id));
-            return new RunCampPolicy.Outcome(candidate: _bundle, activity: Record(activity: activity,
-                    kind: RunCampPeople.ActivityKind.Idle, targetId: null, stage: 0, cargo: activity.Cargo),
+            return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,
+                    kind: CampActivityKind.Idle, targetId: null, stage: 0, cargo: activity.Cargo),
                     targetX: null, reachSubunits: 0);
         }
 
-        private RunCampPeople.Activity Record(RunCampPeople.Activity activity, RunCampPeople.ActivityKind kind,
+        private CampActivity Record(CampActivity activity, CampActivityKind kind,
                 string? targetId, int stage, ImmutableArray<long> cargo)
         {
-            return new RunCampPeople.Activity(survivorId: _survivor.Id, kind: kind, targetId: targetId,
+            return new CampActivity(survivorId: _survivor.Id, kind: kind, targetId: targetId,
                     stage: stage, reason: null, cargo: cargo, decidedAt: activity.DecidedAt);
         }
     }

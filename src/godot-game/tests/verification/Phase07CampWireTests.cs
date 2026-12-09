@@ -268,13 +268,13 @@ public sealed class Phase07CampWireTests
     [Fact]
     public void CampProtocol_Vocabularies_MatchCoreEnums()
     {
-        Same(actual: FoundationCampProtocol.SiteKinds, expected: Enum.GetNames<RunCampSites.SiteKind>());
-        Same(actual: FoundationCampProtocol.Sides, expected: Enum.GetNames<RunCampSites.Side>());
-        Same(actual: FoundationCampProtocol.SiteStates, expected: Enum.GetNames<RunCampSites.SiteState>());
-        Same(actual: FoundationCampProtocol.OrderKinds, expected: Enum.GetNames<RunCampSites.OrderKind>());
-        Same(actual: FoundationCampProtocol.WaitingReasons, expected: Enum.GetNames<RunCampSites.Waiting>());
-        Same(actual: FoundationCampProtocol.Activities, expected: Enum.GetNames<RunCampPeople.ActivityKind>());
-        Same(actual: FoundationCampProtocol.Interruptions, expected: Enum.GetNames<RunCampPeople.Interruption>());
+        Same(actual: FoundationCampProtocol.SiteKinds, expected: Enum.GetNames<SiteKind>());
+        Same(actual: FoundationCampProtocol.Sides, expected: Enum.GetNames<SiteSide>());
+        Same(actual: FoundationCampProtocol.SiteStates, expected: Enum.GetNames<SiteState>());
+        Same(actual: FoundationCampProtocol.OrderKinds, expected: Enum.GetNames<SiteOrderKind>());
+        Same(actual: FoundationCampProtocol.WaitingReasons, expected: Enum.GetNames<SiteWaiting>());
+        Same(actual: FoundationCampProtocol.Activities, expected: Enum.GetNames<CampActivityKind>());
+        Same(actual: FoundationCampProtocol.Interruptions, expected: Enum.GetNames<CampInterruption>());
         Same(actual: FoundationCampProtocol.EventKinds, expected: Enum.GetNames<RunCamp.EventKind>());
         Same(actual: FoundationCampProtocol.Statuses, expected: Enum.GetNames<RunCamp.Status>());
         Same(actual: FoundationCampProtocol.ActionKinds, expected: [.. RunCamp.ActionKinds]);
@@ -828,9 +828,9 @@ public sealed class Phase07CampWireTests
                         kind: RunWorld.Access.Stash)]);
     }
 
-    private static RunCampPeople.Limits Counts(JsonElement header)
+    private static CampPeopleLimits Counts(JsonElement header)
     {
-        return new RunCampPeople.Limits(fireside: header.GetProperty(propertyName: "Fireside").GetInt32(),
+        return new CampPeopleLimits(fireside: header.GetProperty(propertyName: "Fireside").GetInt32(),
                 firesideLimit: header.GetProperty(propertyName: "FiresideLimit").GetInt32(),
                 population: header.GetProperty(propertyName: "Population").GetInt32(),
                 populationCap: header.GetProperty(propertyName: "PopulationCap").GetInt32());

@@ -48,7 +48,7 @@ public sealed class Phase07ReservesTests
         {
             session.Step(elapsedMilliseconds: 1000);
             session.Inventory.Find(itemId: berries).ShouldNotBeNull().Quantity.ShouldBe(expected: 1);
-            Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Eating);
+            Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: CampActivityKind.Eating);
             Phase07SafetyTests.Intent(session: session, id: Worker).ShouldBe(expected: 0);
         }
 
@@ -58,7 +58,7 @@ public sealed class Phase07ReservesTests
         Now(session: session).ShouldBe(expected: start + 7000);
         session.Inventory.Find(itemId: berries).ShouldBeNull();
         Survivor(session: session, id: Worker).Health.ShouldBe(expected: 66m);
-        Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Idle);
+        Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: CampActivityKind.Idle);
         session.Inventory.NextItemId.ShouldBe(expected: next);
     }
 
@@ -125,7 +125,7 @@ public sealed class Phase07ReservesTests
         acted.Inventory.ShouldBeSameAs(expected: root.Inventory);
         acted.Population.ShouldBeSameAs(expected: root.Population);
         acted.Camp.ShouldBeSameAs(expected: root.Camp);
-        RunCampPeople.Activity? before = root.Camp.People.ActivityOf(survivorId: Worker);
+        CampActivity? before = root.Camp.People.ActivityOf(survivorId: Worker);
         session.Step(elapsedMilliseconds: 1000);
         Root(session: session).Camp.People.ActivityOf(survivorId: Worker).ShouldBe(expected: before);
         session.Inventory.Find(itemId: berries).ShouldNotBeNull().Quantity.ShouldBe(expected: 2);
@@ -162,36 +162,36 @@ public sealed class Phase07ReservesTests
         Place(session: session, survivorId: Worker, x: Outside, role: "gatherer");
         session.TryUpdateVitals(survivorId: Worker, health: 50, stamina: 100).ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
-        RunCampPeople.Activity trip = Activity(session: session, survivorId: Worker);
-        trip.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.RestockingFood);
+        CampActivity trip = Activity(session: session, survivorId: Worker);
+        trip.Kind.ShouldBe(expected: CampActivityKind.RestockingFood);
         trip.TargetId.ShouldBe(expected: RunWorld.StashId);
         Phase07SafetyTests.Intent(session: session, id: Worker).ShouldBe(expected: 1);
         for (int step = 0; step < 30 && Food(session: session, survivorId: Worker) == 0; step++)
         {
             Activity(session: session, survivorId: Worker).Kind
-                    .ShouldBe(expected: RunCampPeople.ActivityKind.RestockingFood);
+                    .ShouldBe(expected: CampActivityKind.RestockingFood);
             session.Step(elapsedMilliseconds: 1000);
         }
 
         Food(session: session, survivorId: Worker).ShouldBe(expected: 3);
-        Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Idle);
+        Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: CampActivityKind.Idle);
         RunCampSupplies.AtStash(world: Root(session: session).World,
                 survivor: Survivor(session: session, id: Worker)).ShouldBeTrue();
         int stocked = StashFood(session: session);
         decimal health = Survivor(session: session, id: Worker).Health;
         session.Step(elapsedMilliseconds: 1000);
-        Activity(session: session, survivorId: Worker).Kind.ShouldBeOneOf(RunCampPeople.ActivityKind.Eating,
-                RunCampPeople.ActivityKind.Idle);
+        Activity(session: session, survivorId: Worker).Kind.ShouldBeOneOf(CampActivityKind.Eating,
+                CampActivityKind.Idle);
         Survivor(session: session, id: Worker).Health.ShouldBeGreaterThanOrEqualTo(expected: health + 8);
         StashFood(session: session).ShouldBe(expected: stocked - 1);
         Food(session: session, survivorId: Worker).ShouldBe(expected: 3);
         for (int step = 0; step < 20 && Activity(session: session, survivorId: Worker).Kind
-                == RunCampPeople.ActivityKind.Eating; step++)
+                == CampActivityKind.Eating; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
         }
 
-        Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Idle);
+        Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: CampActivityKind.Idle);
         RunCampSupplies.Hungry(survivor: Survivor(session: session, id: Worker), definitions: session.Definitions)
                 .ShouldBeFalse();
     }
@@ -206,7 +206,7 @@ public sealed class Phase07ReservesTests
         RunInventory.Item lowest = Lowest(session: session, definitionId: Arrows);
         session.Step(elapsedMilliseconds: 1000);
         Activity(session: session, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.RestockingArrows);
+                .ShouldBe(expected: CampActivityKind.RestockingArrows);
         Phase07SafetyTests.Intent(session: session, id: Worker).ShouldBe(expected: -1);
         for (int step = 0; step < 20 && CarriedArrows(session: session, survivorId: Worker) == 0; step++)
         {
@@ -217,7 +217,7 @@ public sealed class Phase07ReservesTests
                 .ShouldBe(expected: lowest.Id);
         CarriedArrows(session: session, survivorId: Worker).ShouldBe(expected: 60);
         Activity(session: session, survivorId: Worker).Kind.ShouldNotBe(
-                expected: RunCampPeople.ActivityKind.RestockingArrows);
+                expected: CampActivityKind.RestockingArrows);
     }
 
     /// <summary>Restocking waits until both RestStartedAt and FlinchAt are 5 000 ms old.</summary>
@@ -247,11 +247,11 @@ public sealed class Phase07ReservesTests
         session.TryUpdateVitals(survivorId: Worker, health: 50, stamina: 100).ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
         Activity(session: session, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.RestockingFood);
+                .ShouldBe(expected: CampActivityKind.RestockingFood);
         Phase07RolesTests.Withdraw(session: session, definitions: session.Definitions.Food.Keys);
         ImmutableArray<RunInventory.Item> carried = session.Inventory.CarriedBy(survivorId: Worker);
         session.Step(elapsedMilliseconds: 1000);
-        Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Idle);
+        Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: CampActivityKind.Idle);
         Phase07SafetyTests.Intent(session: session, id: Worker).ShouldBe(expected: 0);
         session.Inventory.CarriedBy(survivorId: Worker).ShouldBe(expected: carried);
     }
@@ -271,9 +271,9 @@ public sealed class Phase07ReservesTests
         }
 
         Stashed(session: session).ShouldBe(expected: stash);
-        RunCampPeople.State people = Root(session: session).Camp.People;
+        CampPeopleState people = Root(session: session).Camp.People;
         people.Activities.Select(selector: row => row.Kind).ShouldAllBe(
-                elementPredicate: kind => kind == RunCampPeople.ActivityKind.Idle);
+                elementPredicate: kind => kind == CampActivityKind.Idle);
         people.Intents.ShouldBeEmpty();
     }
 
@@ -301,10 +301,10 @@ public sealed class Phase07ReservesTests
         Shot(session: session, sequence: 2);
         RunPopulation.Survivor twice = Survivor(session: session, id: Third);
         (twice.Health > 60, twice.Health < 78, twice.RestStartedAt.HasValue).ShouldBe(expected: (true, true, true));
-        Activity(session: session, survivorId: Third).Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Gathering);
+        Activity(session: session, survivorId: Third).Kind.ShouldBe(expected: CampActivityKind.Gathering);
         Shot(session: session, sequence: 3);
-        RunCampPeople.Activity meal = Activity(session: session, survivorId: Third);
-        meal.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.Eating);
+        CampActivity meal = Activity(session: session, survivorId: Third);
+        meal.Kind.ShouldBe(expected: CampActivityKind.Eating);
         RunPopulation.Survivor fed = Survivor(session: session, id: Third);
         fed.Health.ShouldBeLessThanOrEqualTo(expected: 60m);
         fed.FoodAvailableAt.ShouldBe(expected: Now(session: session) + 6000m);
@@ -313,7 +313,7 @@ public sealed class Phase07ReservesTests
         int carried = session.Inventory.Find(itemId: berry).ShouldNotBeNull().Quantity;
         (stock - PlantStock(session: session, plantId: plant)).ShouldBe(expected: carried + 1);
         for (int step = 0; step < 10 && Activity(session: session, survivorId: Third).Kind
-                == RunCampPeople.ActivityKind.Eating; step++)
+                == CampActivityKind.Eating; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
         }
@@ -388,8 +388,8 @@ public sealed class Phase07ReservesTests
             foreach (string id in new[] { Worker, Third, Fourth })
             {
                 Activity(session: session, survivorId: id).Kind.ShouldNotBeOneOf(
-                        RunCampPeople.ActivityKind.Eating, RunCampPeople.ActivityKind.RestockingFood,
-                        RunCampPeople.ActivityKind.RestockingArrows, RunCampPeople.ActivityKind.CollectingEquipment);
+                        CampActivityKind.Eating, CampActivityKind.RestockingFood,
+                        CampActivityKind.RestockingArrows, CampActivityKind.CollectingEquipment);
             }
         }
 
@@ -408,7 +408,7 @@ public sealed class Phase07ReservesTests
         session.TryUpdateVitals(survivorId: Worker, health: 50, stamina: 100).ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
         Activity(session: session, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.RestockingFood);
+                .ShouldBe(expected: CampActivityKind.RestockingFood);
         MealPrefersReserve();
         WithdrawalMergesFirst();
         ArrowsFillTheHandFirst();
@@ -576,8 +576,8 @@ public sealed class Phase07ReservesTests
         JsonArray activities = Phase07SafetyTests.Activities(root: root);
         if (activities.FirstOrDefault(predicate: row => Phase07SafetyTests.Same(
                 left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: survivorId)
-                && row["Kind"].ShouldNotBeNull().GetValue<int>() is (int)RunCampPeople.ActivityKind.Returning
-                        or (int)RunCampPeople.ActivityKind.Retreating) is not { } walk)
+                && row["Kind"].ShouldNotBeNull().GetValue<int>() is (int)CampActivityKind.Returning
+                        or (int)CampActivityKind.Retreating) is not { } walk)
         {
             return;
         }
@@ -593,10 +593,10 @@ public sealed class Phase07ReservesTests
     }
 
     /// <summary>Reads the survivor's camp people record, or an empty Idle record when it has none.</summary>
-    internal static RunCampPeople.Activity Activity(FoundationSession session, string survivorId)
+    internal static CampActivity Activity(FoundationSession session, string survivorId)
     {
-        return Root(session: session).Camp.People.ActivityOf(survivorId: survivorId) ?? new RunCampPeople.Activity(
-                survivorId: survivorId, kind: RunCampPeople.ActivityKind.Idle, targetId: null, stage: 0, reason: null,
+        return Root(session: session).Camp.People.ActivityOf(survivorId: survivorId) ?? new CampActivity(
+                survivorId: survivorId, kind: CampActivityKind.Idle, targetId: null, stage: 0, reason: null,
                 cargo: [], decidedAt: null);
     }
 
@@ -726,9 +726,9 @@ public sealed class Phase07ReservesTests
     }
 
     /// <summary>Is true for a Gathering record at its plant (Stage 1).</summary>
-    private static bool Working(RunCampPeople.Activity activity)
+    private static bool Working(CampActivity activity)
     {
-        return activity.Kind == RunCampPeople.ActivityKind.Gathering && activity.Stage == 1;
+        return activity.Kind == CampActivityKind.Gathering && activity.Stage == 1;
     }
 
     /// <summary>Reads one camp plant's stock.</summary>

@@ -33,9 +33,9 @@ internal sealed class RunCamp
     internal long NextEventSequence { get; }
     internal RunCampClock.State Clock { get; }
     internal RunCampTerritory.State Territory { get; }
-    internal RunCampSites.State Sites { get; }
-    internal RunCampPeople.State People { get; }
-    internal RunCampResources.State Resources { get; }
+    internal CampSitesState Sites { get; }
+    internal CampPeopleState People { get; }
+    internal CampResourcesState Resources { get; }
     internal RunCampGuards.State Guards { get; }
 
     internal static RunCamp Initial(RunDefinitions definitions, string sessionKey)
@@ -183,17 +183,17 @@ internal sealed class RunCamp
         return Copy(territory: territory);
     }
 
-    internal RunCamp WithSites(RunCampSites.State sites)
+    internal RunCamp WithSites(CampSitesState sites)
     {
         return Copy(sites: sites);
     }
 
-    internal RunCamp WithPeople(RunCampPeople.State people)
+    internal RunCamp WithPeople(CampPeopleState people)
     {
         return Copy(people: people);
     }
 
-    internal RunCamp WithResources(RunCampResources.State resources)
+    internal RunCamp WithResources(CampResourcesState resources)
     {
         return Copy(resources: resources);
     }
@@ -204,8 +204,8 @@ internal sealed class RunCamp
     }
 
     private RunCamp(ImmutableArray<Event> events, long nextEventSequence, RunCampClock.State clock,
-            RunCampTerritory.State territory, RunCampSites.State sites, RunCampPeople.State people,
-            RunCampResources.State resources, RunCampGuards.State guards)
+            RunCampTerritory.State territory, CampSitesState sites, CampPeopleState people,
+            CampResourcesState resources, RunCampGuards.State guards)
     {
         Events = events;
         NextEventSequence = nextEventSequence;
@@ -224,8 +224,8 @@ internal sealed class RunCamp
     }
 
     private RunCamp Copy(RunCampClock.State? clock = null, RunCampTerritory.State? territory = null,
-            RunCampSites.State? sites = null, RunCampPeople.State? people = null,
-            RunCampResources.State? resources = null, RunCampGuards.State? guards = null)
+            CampSitesState? sites = null, CampPeopleState? people = null,
+            CampResourcesState? resources = null, RunCampGuards.State? guards = null)
     {
         clock ??= Clock;
         territory ??= Territory;
@@ -348,9 +348,9 @@ internal sealed class RunCamp
         public required long NextEventSequence { get; init; }
         public required RunCampClock.Data Clock { get; init; }
         public required RunCampTerritory.Data Territory { get; init; }
-        public required RunCampSites.Data Sites { get; init; }
-        public required RunCampPeople.Data People { get; init; }
-        public required RunCampResources.Data Resources { get; init; }
+        public required CampSitesData Sites { get; init; }
+        public required CampPeopleData People { get; init; }
+        public required CampResourcesData Resources { get; init; }
         public required RunCampGuards.Data Guards { get; init; }
     }
 

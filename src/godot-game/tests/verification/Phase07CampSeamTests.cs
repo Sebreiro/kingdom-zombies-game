@@ -274,19 +274,19 @@ public sealed class Phase07CampSeamTests
         root.Camp.Clock.Processed.ShouldBe(expected: ["dawn.1.advance-day"]);
         root.Camp.Territory.Portals.Select(selector: portal => (portal.Id, portal.Active))
                 .ShouldBe(expected: [("left.portal.1", true), ("right.portal.1", false)]);
-        RunCampSites.Structure wall = root.Camp.Sites.Structures.Single(predicate: item =>
+        CampStructure wall = root.Camp.Sites.Structures.Single(predicate: item =>
                 StringComparer.Ordinal.Equals(x: item.Id, y: "left.wall.1"));
         wall.Order.ShouldNotBeNull().Contributors.ShouldBe(expected: ["survivor-02", "survivor-03"]);
         root.Camp.Sites.Structures.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
                 y: "left.tower.1")).LastCompletedTier.ShouldBe(expected: 2);
         Load(data: seeded).CaptureRunSnapshot().ShouldBe(expected: seeded);
         RunCampTerritory.PortalRows(root: root).Select(selector: row => row.X).ShouldBe(expected: [-40000, 40000]);
-        ImmutableArray<RunCampSites.Row> clearings = RunCampTerritory.ClearingRows(root: root);
+        ImmutableArray<CampSiteRow> clearings = RunCampTerritory.ClearingRows(root: root);
         clearings.Select(selector: row => (row.Id, row.Kind, row.State, row.Order)).ShouldBe(expected:
         [
-            ("left.clearing.1", RunCampSites.SiteKind.Clearing, RunCampSites.SiteState.Completed, null),
-            ("right.clearing.1", RunCampSites.SiteKind.Clearing, RunCampSites.SiteState.Unbuilt,
-                    (RunCampSites.OrderKind?)RunCampSites.OrderKind.Clearing),
+            ("left.clearing.1", SiteKind.Clearing, SiteState.Completed, null),
+            ("right.clearing.1", SiteKind.Clearing, SiteState.Unbuilt,
+                    (SiteOrderKind?)SiteOrderKind.Clearing),
         ]);
     }
 
@@ -298,15 +298,15 @@ public sealed class Phase07CampSeamTests
     public void CampSeam_SiteRows_FollowWorldDefenses()
     {
         (FoundationSession session, _) = Seeded(seed: SeedSites);
-        foreach (RunCampSites.Row row in RunCampSites.Rows(root: Root(session: session)).Where(predicate: row =>
+        foreach (CampSiteRow row in RunCampSites.Rows(root: Root(session: session)).Where(predicate: row =>
                 !StringComparer.Ordinal.Equals(x: row.Id, y: "left.wall.1")))
         {
-            row.State.ShouldBe(expected: RunCampSites.SiteState.Unbuilt);
+            row.State.ShouldBe(expected: SiteState.Unbuilt);
             row.Health.ShouldBeNull();
         }
 
         RunCampSites.Rows(root: Root(session: session)).Single(predicate: row => StringComparer.Ordinal.Equals(
-                x: row.Id, y: "left.wall.1")).State.ShouldBe(expected: RunCampSites.SiteState.Frame);
+                x: row.Id, y: "left.wall.1")).State.ShouldBe(expected: SiteState.Frame);
 
         RunWorld world = Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses:
@@ -318,23 +318,23 @@ public sealed class Phase07CampSeamTests
             new RunWorld.Defense(id: "right.tower.1", contact: new RunWorld.Point(x: 20000, y: 0), completed: true,
                     living: true, isWall: false, health: 75),
         ])).ShouldBeTrue();
-        ImmutableArray<RunCampSites.Row> rows = RunCampSites.Rows(root: Root(session: session));
+        ImmutableArray<CampSiteRow> rows = RunCampSites.Rows(root: Root(session: session));
         rows.Select(selector: row => (row.Id, row.State, row.Health)).ShouldBe(expected:
         [
-            ("left.tower.1", RunCampSites.SiteState.Destroyed, 0m),
-            ("left.wall.1", RunCampSites.SiteState.Frame, 40m),
-            ("right.tower.1", RunCampSites.SiteState.Completed, 75m),
-            ("right.wall.1", RunCampSites.SiteState.Unbuilt, (decimal?)null),
+            ("left.tower.1", SiteState.Destroyed, 0m),
+            ("left.wall.1", SiteState.Frame, 40m),
+            ("right.tower.1", SiteState.Completed, 75m),
+            ("right.wall.1", SiteState.Unbuilt, (decimal?)null),
         ]);
-        foreach (RunCampSites.Row row in rows)
+        foreach (CampSiteRow row in rows)
         {
             row.Maximum.ShouldBeNull();
             row.Waiting.ShouldBeNull();
         }
 
-        RunCampSites.Row wall = rows[1];
+        CampSiteRow wall = rows[1];
         (wall.Order, wall.OrderTier, wall.WorkDone, wall.WorkTotal, wall.Workers)
-                .ShouldBe(expected: (RunCampSites.OrderKind.Construction, 1, 4.5m, 30m, 2));
+                .ShouldBe(expected: (SiteOrderKind.Construction, 1, 4.5m, 30m, 2));
         rows[2].Tier.ShouldBe(expected: 1);
     }
 
@@ -422,7 +422,7 @@ public sealed class Phase07CampSeamTests
         camp.Resources.WildlifeDraw.ShouldBe(expected: 0);
         camp.Resources.WildlifeSeed.ShouldNotBe(expected: root.Succession.Seed);
         camp.Guards.Slots.ShouldBeEmpty();
-        RunCampPeople.Capacity(root: root).ShouldBe(expected: new RunCampPeople.Limits(fireside: 7, firesideLimit: 8,
+        RunCampPeople.Capacity(root: root).ShouldBe(expected: new CampPeopleLimits(fireside: 7, firesideLimit: 8,
                 population: 8, populationCap: 100));
         RunCampResources.PlantRows(root: root).ShouldBeEmpty();
         RunCampResources.WildlifeRows(root: root).ShouldBeEmpty();
@@ -450,7 +450,7 @@ public sealed class Phase07CampSeamTests
         Load(data: seeded).CaptureRunSnapshot().ShouldBe(expected: seeded);
         RunCampPeople.Rows(root: Root(session: session)).Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.SurvivorId, y: "survivor-02")).Activity
-                .ShouldBe(expected: RunCampPeople.ActivityKind.Hauling);
+                .ShouldBe(expected: CampActivityKind.Hauling);
     }
 
     /// <summary>People rows list living non-hostile survivors in ordinal order with presence and control.</summary>
@@ -461,21 +461,21 @@ public sealed class Phase07CampSeamTests
                 .AsArray()[1].ShouldNotBeNull()["Position"] = -3000);
         session.TryAddHostile(id: "zombie-1", position: 30000, facing: -1, health: 50).ShouldBeTrue();
         FoundationSession.RunPublication root = Root(session: session);
-        ImmutableArray<RunCampPeople.Row> rows = RunCampPeople.Rows(root: root);
+        ImmutableArray<CampPeopleRow> rows = RunCampPeople.Rows(root: root);
         rows.Select(selector: row => row.SurvivorId).ShouldBe(expected: [.. Enumerable.Range(start: 1, count: 8)
                 .Select(selector: ordinal => FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}"))]);
-        foreach (RunCampPeople.Row row in rows)
+        foreach (CampPeopleRow row in rows)
         {
             bool owner = StringComparer.Ordinal.Equals(x: row.SurvivorId, y: Phase06MeleeTests.Owner);
             row.ControllerSlot.ShouldBe(expected: owner ? 1 : null);
             row.AtMainBuilding.ShouldBe(expected: StringComparer.Ordinal.Equals(x: row.SurvivorId, y: "survivor-02"));
             row.Role.ShouldBe(expected: root.Definitions.InitialRole);
-            row.Activity.ShouldBe(expected: RunCampPeople.ActivityKind.Idle);
+            row.Activity.ShouldBe(expected: CampActivityKind.Idle);
             row.TargetId.ShouldBeNull();
             row.Reason.ShouldBeNull();
         }
 
-        RunCampPeople.Capacity(root: root).ShouldBe(expected: new RunCampPeople.Limits(fireside: 7, firesideLimit: 8,
+        RunCampPeople.Capacity(root: root).ShouldBe(expected: new CampPeopleLimits(fireside: 7, firesideLimit: 8,
                 population: 8, populationCap: 100));
     }
 
@@ -587,7 +587,7 @@ public sealed class Phase07CampSeamTests
     {
         FoundationSession session = Phase06MeleeTests.Start();
         FoundationSession.RunPublication root = Root(session: session);
-        ImmutableArray<RunCampActions.Eligibility> rows = RunCampActions.Eligibilities(root: root,
+        ImmutableArray<CampActionEligibility> rows = RunCampActions.Eligibilities(root: root,
                 actor: Phase06MeleeTests.Survivor(session: session));
         rows.ShouldNotBeEmpty();
         rows.Where(predicate: row => !RunCamp.ActionKinds.Contains(item: row.Kind,

@@ -60,7 +60,7 @@ internal static partial class RunCampActions
     /// <summary>Applies the total cap first, because neither an upgrade nor a job change frees that place.</summary>
     private static RunCamp.Status Admission(FoundationSession.RunPublication root)
     {
-        RunCampPeople.Limits counts = RunCampPeople.Counts(root: root);
+        CampPeopleLimits counts = RunCampPeople.Counts(root: root);
         if (counts.Population >= counts.PopulationCap)
         {
             return RunCamp.Status.PopulationLimit;
@@ -75,7 +75,7 @@ internal static partial class RunCampActions
     /// </summary>
     private static RunCamp.Prepared RecruitCandidate(FoundationSession.RunPublication current)
     {
-        (string id, RunCampPeople.State people) = RunCampPeople.NextRecruit(state: current.Camp.People);
+        (string id, CampPeopleState people) = RunCampPeople.NextRecruit(state: current.Camp.People);
         RunDefinitions definitions = current.Definitions;
         RunPopulation? population = NewRecruit(current: current, id: id) is { } recruit
                 ? current.Population.Admit(survivor: recruit) : null;
@@ -134,7 +134,7 @@ internal static partial class RunCampActions
 
         RunPopulation.Survivor target = current.Population.Survivors.First(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: terms.Survivor));
-        RunCampPeople.State people = RunCampPeople.WithJobChange(state: current.Camp.People, survivorId: target.Id);
+        CampPeopleState people = RunCampPeople.WithJobChange(state: current.Camp.People, survivorId: target.Id);
         RunCamp camp = current.Camp.WithPeople(people: people).WithEvent(kind: RunCamp.EventKind.JobAssigned,
                 at: current.ElapsedMilliseconds, subject: target.Id);
         RunPopulation population = current.Population.Replace(previous: target, current: target with
@@ -198,7 +198,7 @@ internal static partial class RunCampActions
 
     /// <summary>A voluntary unassignment needs a free fireside place; any other job change is allowed.</summary>
     private static RunCamp.Status Unassignment(RunDefinitions definitions, JobRole role,
-            RunCampPeople.Limits counts)
+            CampPeopleLimits counts)
     {
         if (!StringComparer.Ordinal.Equals(x: role.Id, y: definitions.InitialRole))
         {
@@ -271,7 +271,7 @@ internal static partial class RunCampActions
                 candidate: new RunCamp.Candidate(camp: camp, inventory: minted));
     }
 
-    private static ImmutableArray<Eligibility> EconomyEligibility(FoundationSession.RunPublication root,
+    private static ImmutableArray<CampActionEligibility> EconomyEligibility(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
     {
         return
@@ -285,7 +285,8 @@ internal static partial class RunCampActions
     /// Reports the recruit purchase in the handler's order: reach, population cap, fireside limit, then the actor's
     /// carried money; it is the fixed People header's blocking reason (D-09).
     /// </summary>
-    private static Eligibility RecruitEligibility(FoundationSession.RunPublication root, RunPopulation.Survivor actor)
+    private static CampActionEligibility RecruitEligibility(FoundationSession.RunPublication root,
+            RunPopulation.Survivor actor)
     {
         int price = root.Definitions.Camp.Jobs.Recruitment.Price;
         RunCamp.Status status = AtMainBuilding(root: root, survivor: actor) ? Admission(root: root)
@@ -296,20 +297,20 @@ internal static partial class RunCampActions
                     survivorId: actor.Id, price: price);
         }
 
-        return new Eligibility(kind: "camp-recruit", targetId: null, price: price, status: status);
+        return new CampActionEligibility(kind: "camp-recruit", targetId: null, price: price, status: status);
     }
 
     /// <summary>
     /// Lists one camp-role row per ordinary survivor and configured role, in survivor ID then authored role order,
     /// with the destination price (0 for the current role) and the status the handler returns (D-08).
     /// </summary>
-    private static ImmutableArray<Eligibility> RoleEligibility(FoundationSession.RunPublication root,
+    private static ImmutableArray<CampActionEligibility> RoleEligibility(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
     {
         bool near = AtMainBuilding(root: root, survivor: actor);
         long money = RunCampPayment.CarriedMoney(inventory: root.Inventory, definitions: root.Definitions,
                 survivorId: actor.Id);
-        RunCampPeople.Limits counts = RunCampPeople.Counts(root: root);
+        CampPeopleLimits counts = RunCampPeople.Counts(root: root);
         return
         [
             .. root.Population.Ordinary().SelectMany(selector: survivor => root.Definitions.Camp.Jobs.Roles
@@ -318,8 +319,8 @@ internal static partial class RunCampActions
         ];
     }
 
-    private static Eligibility RoleRow(FoundationSession.RunPublication root, RunPopulation.Survivor target,
-            JobRole role, (bool near, long money, RunCampPeople.Limits counts) terms)
+    private static CampActionEligibility RoleRow(FoundationSession.RunPublication root, RunPopulation.Survivor target,
+            JobRole role, (bool near, long money, CampPeopleLimits counts) terms)
     {
         int price = StringComparer.Ordinal.Equals(x: target.Role, y: role.Id) ? 0 : role.Price;
         RunCamp.Status status = terms.near ? TargetStatus(root: root, target: target, role: role)
@@ -334,12 +335,12 @@ internal static partial class RunCampActions
             status = RunCamp.Status.InsufficientMoney;
         }
 
-        return new Eligibility(kind: "camp-role", targetId: RoleTarget(survivorId: target.Id, roleId: role.Id),
-                price: price, status: status);
+        return new CampActionEligibility(kind: "camp-role",
+                targetId: RoleTarget(survivorId: target.Id, roleId: role.Id), price: price, status: status);
     }
 
     /// <summary>Lists one camp-sell row per sale food in ordinal order; reach is checked before stock.</summary>
-    private static ImmutableArray<Eligibility> SaleEligibility(FoundationSession.RunPublication root,
+    private static ImmutableArray<CampActionEligibility> SaleEligibility(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
     {
         bool near = AtMainBuilding(root: root, survivor: actor);
@@ -347,7 +348,7 @@ internal static partial class RunCampActions
         [
             .. root.Definitions.Camp.Food.SalePrices
                     .OrderBy(keySelector: pair => pair.Key, comparer: StringComparer.Ordinal)
-                    .Select(selector: pair => new Eligibility(kind: "camp-sell", targetId: pair.Key,
+                    .Select(selector: pair => new CampActionEligibility(kind: "camp-sell", targetId: pair.Key,
                             price: pair.Value, status: SaleStatus(root: root, near: near, food: pair.Key))),
         ];
     }

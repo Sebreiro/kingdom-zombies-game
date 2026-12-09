@@ -6,7 +6,7 @@ namespace KingdomZombies.Core.Camp.Duty;
 internal sealed record PaidWork
 {
     /// <summary>Creates a paid task.</summary>
-    internal PaidWork(string targetId, RunCampPeople.ActivityKind kind, long x, long reachSubunits, int rank)
+    internal PaidWork(string targetId, CampActivityKind kind, long x, long reachSubunits, int rank)
     {
         TargetId = targetId;
         Kind = kind;
@@ -19,7 +19,7 @@ internal sealed record PaidWork
     internal string TargetId { get; }
 
     /// <summary>Gets the work record kind (Building, Repairing or Clearing).</summary>
-    internal RunCampPeople.ActivityKind Kind { get; }
+    internal CampActivityKind Kind { get; }
 
     /// <summary>Gets the target's ground x in world subunits.</summary>
     internal long X { get; }

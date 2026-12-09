@@ -28,8 +28,8 @@ internal static partial class RunCampActions
             return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
         }
 
-        RunCampSites.Structure? structure = RunCampSites.Find(state: current.Camp.Sites, id: terms.Site);
-        if (structure is not { Kind: RunCampSites.SiteKind.Wall or RunCampSites.SiteKind.Tower })
+        CampStructure? structure = RunCampSites.Find(state: current.Camp.Sites, id: terms.Site);
+        if (structure is not { Kind: SiteKind.Wall or SiteKind.Tower })
         {
             return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
         }
@@ -47,9 +47,9 @@ internal static partial class RunCampActions
             return new RunCamp.Prepared(status: status, candidate: null);
         }
 
-        (RunWorld world, RunCampSites.State sites) = RunCampSites.StartFrame(world: current.World,
+        (RunWorld world, CampSitesState sites) = RunCampSites.StartFrame(world: current.World,
                 state: current.Camp.Sites, structure: structure, definitions: current.Definitions,
-                kind: RunCampSites.OrderKind.Construction, tier: 1, paid: tier.Price,
+                kind: SiteOrderKind.Construction, tier: 1, paid: tier.Price,
                 workTotal: tier.WorkerMilliseconds / 1000, now: current.ElapsedMilliseconds);
         RunCamp camp = current.Camp.WithSites(sites: sites).WithEvent(kind: RunCamp.EventKind.OrderAccepted,
                 at: current.ElapsedMilliseconds, subject: structure.Id);
@@ -64,7 +64,7 @@ internal static partial class RunCampActions
     /// prerequisite and the clearing and portal unlocks.
     /// </summary>
     private static RunCamp.Status BuildBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
-            RunCampSites.Structure structure)
+            CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
                 structure: structure))
@@ -119,7 +119,7 @@ internal static partial class RunCampActions
             return new RunCamp.Prepared(status: RunCamp.Status.StaleQuote, candidate: null);
         }
 
-        var order = new RunCampSites.Order(kind: RunCampSites.OrderKind.Upgrade, targetTier: target, paid: tier.Price,
+        var order = new SiteOrder(kind: SiteOrderKind.Upgrade, targetTier: target, paid: tier.Price,
                 workTotal: tier.WorkerMilliseconds / 1000, workDone: 0, contributors: [],
                 acceptedAt: current.ElapsedMilliseconds);
         return Purchase(current: current, actor: actor, sites: RunCampSites.WithStructure(state: current.Camp.Sites,
@@ -133,7 +133,7 @@ internal static partial class RunCampActions
     /// rule (HighestTier above tier 3, TierRequired below the completed main tier; a pending order unlocks nothing).
     /// </summary>
     private static RunCamp.Status UpgradeBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
-            RunCampSites.Structure structure)
+            CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
                 structure: structure))
@@ -192,7 +192,7 @@ internal static partial class RunCampActions
             return new RunCamp.Prepared(status: RunCamp.Status.StaleQuote, candidate: null);
         }
 
-        var order = new RunCampSites.Order(kind: RunCampSites.OrderKind.Repair, targetTier: structure.CompletedTier,
+        var order = new SiteOrder(kind: SiteOrderKind.Repair, targetTier: structure.CompletedTier,
                 paid: fee, workTotal: null, workDone: 0, contributors: [], acceptedAt: current.ElapsedMilliseconds);
         return Purchase(current: current, actor: actor, sites: RunCampSites.WithStructure(state: current.Camp.Sites,
                 structure: structure.WithOrder(order: order)), world: null, structureId: structure.Id, price: fee);
@@ -204,7 +204,7 @@ internal static partial class RunCampActions
     /// the main building included), an unfinished or untiered structure without a maximum, and full health.
     /// </summary>
     private static RunCamp.Status RepairBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
-            RunCampSites.Structure structure)
+            CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
                 structure: structure))
@@ -240,7 +240,7 @@ internal static partial class RunCampActions
     /// current camp, with an optional world change, and the payment charges the configured price last.
     /// </summary>
     private static RunCamp.Prepared Purchase(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
-            RunCampSites.State sites, RunWorld? world, string structureId, int price)
+            CampSitesState sites, RunWorld? world, string structureId, int price)
     {
         RunCamp camp = current.Camp.WithSites(sites: sites).WithEvent(kind: RunCamp.EventKind.OrderAccepted,
                 at: current.ElapsedMilliseconds, subject: structureId);
@@ -287,9 +287,9 @@ internal static partial class RunCampActions
             return new RunCamp.Prepared(status: RunCamp.Status.StaleQuote, candidate: null);
         }
 
-        (RunWorld world, RunCampSites.State sites) = RunCampSites.StartFrame(world: current.World,
+        (RunWorld world, CampSitesState sites) = RunCampSites.StartFrame(world: current.World,
                 state: current.Camp.Sites, structure: structure, definitions: current.Definitions,
-                kind: RunCampSites.OrderKind.Rebuild, tier: last, paid: price, workTotal: work / 1000,
+                kind: SiteOrderKind.Rebuild, tier: last, paid: price, workTotal: work / 1000,
                 now: current.ElapsedMilliseconds);
         return Purchase(current: current, actor: actor, sites: sites, world: world, structureId: structure.Id,
                 price: price);
@@ -301,7 +301,7 @@ internal static partial class RunCampActions
     /// completed-main prerequisite of the last completed tier and the clearing and portal unlocks of the site.
     /// </summary>
     private static RunCamp.Status RebuildBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
-            RunCampSites.Structure structure)
+            CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
                 structure: structure))
@@ -314,7 +314,7 @@ internal static partial class RunCampActions
             return RunCamp.Status.OrderInProgress;
         }
 
-        if (structure.Kind == RunCampSites.SiteKind.Main
+        if (structure.Kind == SiteKind.Main
                 || RunCampSites.DefenseOf(world: root.World, id: structure.Id) is not { Living: false }
                 || structure.CompletedTier > 0 || structure.LastCompletedTier < 1)
         {
@@ -331,14 +331,14 @@ internal static partial class RunCampActions
     /// configured tier-1 price and the handler's status (the actor's carried money last), followed by the upgrade,
     /// repair and rebuild rows.
     /// </summary>
-    private static ImmutableArray<Eligibility> BuildEligibility(FoundationSession.RunPublication root,
+    private static ImmutableArray<CampActionEligibility> BuildEligibility(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
     {
         return
         [
             .. root.Camp.Sites.Structures
-                    .Where(predicate: structure => structure.Kind is RunCampSites.SiteKind.Wall
-                            or RunCampSites.SiteKind.Tower
+                    .Where(predicate: structure => structure.Kind is SiteKind.Wall
+                            or SiteKind.Tower
                             && RunCampSites.DefenseOf(world: root.World, id: structure.Id) is null)
                     .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal)
                     .Select(selector: structure => BuildRow(root: root, actor: actor, structure: structure)),
@@ -351,12 +351,12 @@ internal static partial class RunCampActions
     /// Lists one camp-rebuild row per destroyed wall or tower with a last completed tier, in ordinal ID order, with
     /// the configured rebuild price of that tier and the handler's status (carried money last).
     /// </summary>
-    private static ImmutableArray<Eligibility> RebuildRows(FoundationSession.RunPublication root,
+    private static ImmutableArray<CampActionEligibility> RebuildRows(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
     {
         return [.. root.Camp.Sites.Structures
-                .Where(predicate: structure => structure.Kind is RunCampSites.SiteKind.Wall
-                        or RunCampSites.SiteKind.Tower && structure.LastCompletedTier >= 1
+                .Where(predicate: structure => structure.Kind is SiteKind.Wall
+                        or SiteKind.Tower && structure.LastCompletedTier >= 1
                         && RunCampSites.DefenseOf(world: root.World, id: structure.Id) is { Living: false })
                 .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: structure =>
@@ -364,7 +364,7 @@ internal static partial class RunCampActions
                     int? price = RunCampSites.TierOf(definitions: root.Definitions, kind: structure.Kind,
                             tier: structure.LastCompletedTier).RebuildPrice;
                     RunCamp.Status status = RebuildBlock(root: root, actor: actor, structure: structure);
-                    return new Eligibility(kind: "camp-rebuild", targetId: structure.Id, price: price,
+                    return new CampActionEligibility(kind: "camp-rebuild", targetId: structure.Id, price: price,
                             status: Funded(root: root, actor: actor, status: status, price: price));
                 })];
     }
@@ -373,7 +373,7 @@ internal static partial class RunCampActions
     /// Lists one camp-upgrade row per structure whose Defense is living and completed with a completed tier, in
     /// ordinal ID order, with the next tier's configured price (null at the highest tier) and the handler's status.
     /// </summary>
-    private static ImmutableArray<Eligibility> UpgradeRows(FoundationSession.RunPublication root,
+    private static ImmutableArray<CampActionEligibility> UpgradeRows(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
     {
         return [.. Serviced(root: root).Select(selector: structure =>
@@ -381,7 +381,7 @@ internal static partial class RunCampActions
             int? price = structure.CompletedTier >= RunCampSites.HighestTier ? null : RunCampSites.TierOf(
                     definitions: root.Definitions, kind: structure.Kind, tier: structure.CompletedTier + 1).Price;
             RunCamp.Status status = UpgradeBlock(root: root, actor: actor, structure: structure);
-            return new Eligibility(kind: "camp-upgrade", targetId: structure.Id, price: price,
+            return new CampActionEligibility(kind: "camp-upgrade", targetId: structure.Id, price: price,
                     status: Funded(root: root, actor: actor, status: status, price: price));
         })];
     }
@@ -390,7 +390,7 @@ internal static partial class RunCampActions
     /// Lists one camp-repair row per structure whose Defense is living and completed with a completed tier, in
     /// ordinal ID order, with the configured fee of that tier and the handler's status (carried money last).
     /// </summary>
-    private static ImmutableArray<Eligibility> RepairRows(FoundationSession.RunPublication root,
+    private static ImmutableArray<CampActionEligibility> RepairRows(FoundationSession.RunPublication root,
             RunPopulation.Survivor actor)
     {
         return [.. Serviced(root: root).Select(selector: structure =>
@@ -398,13 +398,13 @@ internal static partial class RunCampActions
             int fee = RunCampSites.TierOf(definitions: root.Definitions, kind: structure.Kind,
                     tier: structure.CompletedTier).RepairFee;
             RunCamp.Status status = RepairBlock(root: root, actor: actor, structure: structure);
-            return new Eligibility(kind: "camp-repair", targetId: structure.Id, price: fee,
+            return new CampActionEligibility(kind: "camp-repair", targetId: structure.Id, price: fee,
                     status: Funded(root: root, actor: actor, status: status, price: fee));
         })];
     }
 
     /// <summary>Lists the structures with a living, completed Defense at tier 1 or above in ordinal ID order.</summary>
-    private static IEnumerable<RunCampSites.Structure> Serviced(FoundationSession.RunPublication root)
+    private static IEnumerable<CampStructure> Serviced(FoundationSession.RunPublication root)
     {
         return root.Camp.Sites.Structures
                 .Where(predicate: structure => structure.CompletedTier >= 1
@@ -421,8 +421,8 @@ internal static partial class RunCampActions
                 inventory: root.Inventory, definitions: root.Definitions, survivorId: actor.Id, price: value) : status;
     }
 
-    private static Eligibility BuildRow(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
-            RunCampSites.Structure structure)
+    private static CampActionEligibility BuildRow(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+            CampStructure structure)
     {
         int price = RunCampSites.TierOf(definitions: root.Definitions, kind: structure.Kind, tier: 1).Price;
         RunCamp.Status status = BuildBlock(root: root, actor: actor, structure: structure);
@@ -432,7 +432,7 @@ internal static partial class RunCampActions
                     survivorId: actor.Id, price: price);
         }
 
-        return new Eligibility(kind: "camp-build", targetId: structure.Id, price: price, status: status);
+        return new CampActionEligibility(kind: "camp-build", targetId: structure.Id, price: price, status: status);
     }
 
     /// <summary>The camp-build wire request: the site ID and the visible tier-1 price.</summary>

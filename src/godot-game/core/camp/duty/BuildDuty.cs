@@ -32,8 +32,8 @@ internal static class BuildDuty
     /// Building, Repairing and Clearing records of unmarked workers are decided: the best permitted task with a
     /// free claim gives its work record (Stage 1 within reach), otherwise the fireside return.
     /// </summary>
-    internal static RunCampPolicy.Outcome? Decide(RunCampPolicy.Context context, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunPopulation.Survivor survivor,
+            CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
@@ -51,15 +51,15 @@ internal static class BuildDuty
         PaidWork? choice = Choose(candidate: bundle, definitions: definitions, survivor: survivor, x: x);
         if (choice is null)
         {
-            return activity.Kind is RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Hauling ? null
+            return activity.Kind is CampActivityKind.Idle or CampActivityKind.Hauling ? null
                     : Home(candidate: bundle, survivor: survivor, activity: activity, x: x);
         }
 
         int stage = Math.Abs(value: choice.X - x) <= choice.ReachSubunits ? 1 : 0;
-        var next = new RunCampPeople.Activity(survivorId: survivor.Id, kind: choice.Kind,
+        var next = new CampActivity(survivorId: survivor.Id, kind: choice.Kind,
                 targetId: choice.TargetId, stage: stage, reason: null, cargo: activity.Cargo,
                 decidedAt: activity.DecidedAt);
-        return new RunCampPolicy.Outcome(candidate: bundle, activity: next, targetX: choice.X,
+        return new CampPolicyOutcome(candidate: bundle, activity: next, targetX: choice.X,
                 reachSubunits: choice.ReachSubunits);
     }
 
@@ -71,14 +71,14 @@ internal static class BuildDuty
     /// null and the record stays as it is. Every other record, role or pending change returns null. Night,
     /// danger and portal rules stay with 07-10's overrides and <see cref="RunCampPolicy.Walk"/>.
     /// </summary>
-    internal static RunCampPolicy.Outcome? Fireside(RunCampPolicy.Context context, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity)
+    internal static CampPolicyOutcome? Fireside(CampPolicyContext context, RunPopulation.Survivor survivor,
+            CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
         RunCamp.Bundle bundle = context.Candidate;
-        return activity.Kind != RunCampPeople.ActivityKind.Idle
+        return activity.Kind != CampActivityKind.Idle
                 || !Worker(definitions: context.Interval.Definitions, survivor: survivor)
                 || RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id)
                 ? null : Home(candidate: bundle, survivor: survivor, activity: activity,
@@ -101,7 +101,7 @@ internal static class BuildDuty
             return bundle;
         }
 
-        RunCampPeople.State people = root.Camp.People;
+        CampPeopleState people = root.Camp.People;
         foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
         {
             if (root.Population.Leased(survivorId: survivor.Id)
@@ -111,7 +111,7 @@ internal static class BuildDuty
                 continue;
             }
 
-            people = people.WithActivity(activity: Rest(activity: stale, kind: RunCampPeople.ActivityKind.Idle))
+            people = people.WithActivity(activity: Rest(activity: stale, kind: CampActivityKind.Idle))
                     .WithIntent(survivorId: survivor.Id, direction: 0);
         }
 
@@ -171,7 +171,7 @@ internal static class BuildDuty
         ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: work);
         ArgumentNullException.ThrowIfNull(argument: survivor);
-        RunCampPeople.State people = candidate.Camp.People;
+        CampPeopleState people = candidate.Camp.People;
         bool incumbent = Holds(activity: people.ActivityOf(survivorId: survivor.Id), work: work);
         return candidate.Population.Ordinary().Count(predicate: other =>
                 !StringComparer.Ordinal.Equals(x: other.Id, y: survivor.Id)
@@ -187,29 +187,29 @@ internal static class BuildDuty
     /// otherwise Worker. It is the single site waiting rule for structure and clearing rows, reads only public
     /// facts and is never stored.
     /// </summary>
-    internal static RunCampSites.Waiting? Waiting(FoundationSession.RunPublication root, RunCampSites.Row row)
+    internal static SiteWaiting? Waiting(FoundationSession.RunPublication root, CampSiteRow row)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         ArgumentNullException.ThrowIfNull(argument: row);
-        if (row.Order is null || row.State == RunCampSites.SiteState.Destroyed || row.Workers > 0)
+        if (row.Order is null || row.State == SiteState.Destroyed || row.Workers > 0)
         {
             return null;
         }
 
         return RunCampSafety.Permit(camp: root.Camp, world: root.World, fromX: root.World.MainBuilding.X,
-                toX: row.X) ?? RunCampSites.Waiting.Worker;
+                toX: row.X) ?? SiteWaiting.Worker;
     }
 
-    private static bool Owned(RunCampPeople.ActivityKind kind)
+    private static bool Owned(CampActivityKind kind)
     {
-        return kind is RunCampPeople.ActivityKind.Idle or RunCampPeople.ActivityKind.Returning
-                or RunCampPeople.ActivityKind.Hauling || Work(kind: kind);
+        return kind is CampActivityKind.Idle or CampActivityKind.Returning
+                or CampActivityKind.Hauling || Work(kind: kind);
     }
 
-    private static bool Work(RunCampPeople.ActivityKind kind)
+    private static bool Work(CampActivityKind kind)
     {
-        return kind is RunCampPeople.ActivityKind.Building or RunCampPeople.ActivityKind.Repairing
-                or RunCampPeople.ActivityKind.Clearing;
+        return kind is CampActivityKind.Building or CampActivityKind.Repairing
+                or CampActivityKind.Clearing;
     }
 
     private static PaidWork? Choose(RunCamp.Bundle candidate, RunDefinitions definitions,
@@ -227,7 +227,7 @@ internal static class BuildDuty
     }
 
     private static PaidWork? StructureWork(RunCamp.Bundle candidate, RunDefinitions definitions,
-            RunCampSites.Structure structure)
+            CampStructure structure)
     {
         RunWorld world = candidate.World;
         if (structure.Order is not { } order
@@ -236,16 +236,16 @@ internal static class BuildDuty
             return null;
         }
 
-        bool repair = order.Kind == RunCampSites.OrderKind.Repair;
-        bool build = order.WorkTotal is not null && order.Kind is RunCampSites.OrderKind.Construction
-                or RunCampSites.OrderKind.Upgrade or RunCampSites.OrderKind.Rebuild;
+        bool repair = order.Kind == SiteOrderKind.Repair;
+        bool build = order.WorkTotal is not null && order.Kind is SiteOrderKind.Construction
+                or SiteOrderKind.Upgrade or SiteOrderKind.Rebuild;
         if (!(repair && defense.Completed) && !build)
         {
             return null;
         }
 
         return new PaidWork(targetId: structure.Id,
-                kind: repair ? RunCampPeople.ActivityKind.Repairing : RunCampPeople.ActivityKind.Building,
+                kind: repair ? CampActivityKind.Repairing : CampActivityKind.Building,
                 x: structure.X, reachSubunits: RunCampSites.ReachSubunits(definitions: definitions, world: world,
                         structure: structure),
                 rank: Rank(definitions: definitions, entry: Category(candidate: candidate, structure: structure,
@@ -255,13 +255,13 @@ internal static class BuildDuty
     private static PaidWork? ClearingWork(RunDefinitions definitions, RunCampTerritory.Clearing clearing)
     {
         if (clearing is not { Cleared: false, Order: { WorkTotal: not null } order }
-                || order.Kind != RunCampSites.OrderKind.Clearing
+                || order.Kind != SiteOrderKind.Clearing
                 || RunCampTerritory.Definition(definitions: definitions, id: clearing.Id) is not { } site)
         {
             return null;
         }
 
-        return new PaidWork(targetId: clearing.Id, kind: RunCampPeople.ActivityKind.Clearing, x: clearing.X,
+        return new PaidWork(targetId: clearing.Id, kind: CampActivityKind.Clearing, x: clearing.X,
                 reachSubunits: RunCampTerritory.ReachSubunits(site: site),
                 rank: Rank(definitions: definitions, entry: "paid-clearing"));
     }
@@ -271,15 +271,15 @@ internal static class BuildDuty
     /// whose contact is the camp border on its side (the single border authority, so a lost outer wall promotes
     /// the next inner wall); every other repair; construction, upgrade and rebuild.
     /// </summary>
-    private static string Category(RunCamp.Bundle candidate, RunCampSites.Structure structure,
+    private static string Category(RunCamp.Bundle candidate, CampStructure structure,
             RunWorld.Defense defense)
     {
-        if (structure.Order?.Kind != RunCampSites.OrderKind.Repair)
+        if (structure.Order?.Kind != SiteOrderKind.Repair)
         {
             return "paid-construction-upgrade";
         }
 
-        if (structure.Kind == RunCampSites.SiteKind.Main)
+        if (structure.Kind == SiteKind.Main)
         {
             return "paid-main-repair";
         }
@@ -288,7 +288,7 @@ internal static class BuildDuty
         (long left, long right) = world.CampBorders;
         long x = defense.Contact.X;
         bool border = x < world.MainBuilding.X ? x == left : x > world.MainBuilding.X && x == right;
-        return structure.Kind == RunCampSites.SiteKind.Wall && defense is { Completed: true, Living: true }
+        return structure.Kind == SiteKind.Wall && defense is { Completed: true, Living: true }
                 && border ? "paid-outer-wall-repair" : "other-paid-repair";
     }
 
@@ -298,38 +298,38 @@ internal static class BuildDuty
     /// Returning toward the stash anchor. Decide yields Idle and Hauling records to 07-19's Haul hook before this
     /// runs, and <see cref="Fireside"/> brings Idle records here after it (D-25).
     /// </summary>
-    private static RunCampPolicy.Outcome? Home(RunCamp.Bundle candidate, RunPopulation.Survivor survivor,
-            RunCampPeople.Activity activity, decimal x)
+    private static CampPolicyOutcome? Home(RunCamp.Bundle candidate, RunPopulation.Survivor survivor,
+            CampActivity activity, decimal x)
     {
         RunWorld world = candidate.World;
         if (RunCampSupplies.AtStash(world: world, survivor: survivor))
         {
-            return activity.Kind == RunCampPeople.ActivityKind.Idle ? null : new RunCampPolicy.Outcome(
+            return activity.Kind == CampActivityKind.Idle ? null : new CampPolicyOutcome(
                     candidate: candidate,
-                    activity: Rest(activity: activity, kind: RunCampPeople.ActivityKind.Idle), targetX: null,
+                    activity: Rest(activity: activity, kind: CampActivityKind.Idle), targetX: null,
                     reachSubunits: 0);
         }
 
         long stash = RunCampSupplies.StashX(world: world);
-        if (activity.Kind == RunCampPeople.ActivityKind.Returning
+        if (activity.Kind == CampActivityKind.Returning
                 && (candidate.Camp.IntentFor(survivorId: survivor.Id)?.Direction ?? 0) == Math.Sign(
                         value: stash - x))
         {
             return null;
         }
 
-        return new RunCampPolicy.Outcome(candidate: candidate,
-                activity: Rest(activity: activity, kind: RunCampPeople.ActivityKind.Returning), targetX: stash,
+        return new CampPolicyOutcome(candidate: candidate,
+                activity: Rest(activity: activity, kind: CampActivityKind.Returning), targetX: stash,
                 reachSubunits: 0);
     }
 
-    private static RunCampPeople.Activity Rest(RunCampPeople.Activity activity, RunCampPeople.ActivityKind kind)
+    private static CampActivity Rest(CampActivity activity, CampActivityKind kind)
     {
-        return new RunCampPeople.Activity(survivorId: activity.SurvivorId, kind: kind, targetId: null, stage: 0,
+        return new CampActivity(survivorId: activity.SurvivorId, kind: kind, targetId: null, stage: 0,
                 reason: null, cargo: activity.Cargo, decidedAt: activity.DecidedAt);
     }
 
-    private static bool Holds(RunCampPeople.Activity? activity, PaidWork work)
+    private static bool Holds(CampActivity? activity, PaidWork work)
     {
         return activity is not null && activity.Kind == work.Kind && activity.Reason is null
                 && StringComparer.Ordinal.Equals(x: activity.TargetId, y: work.TargetId);

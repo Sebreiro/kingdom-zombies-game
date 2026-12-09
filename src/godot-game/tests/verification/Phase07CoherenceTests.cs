@@ -219,7 +219,7 @@ public sealed class Phase07CoherenceTests
         LockStep(first: source, second: restored, steps: [1000]);
         Plant(session: restored, id: "left.berry.2").ShouldBe(expected: 7);
         Plant(session: restored, id: "right.berry.2").ShouldBe(expected: 8);
-        RunCampPeople.State people = Root(session: restored).Camp.People;
+        CampPeopleState people = Root(session: restored).Camp.People;
         people.ActivityOf(survivorId: "survivor-100").ShouldNotBeNull().TargetId.ShouldBe(expected: "left.tower.1");
         people.ActivityOf(survivorId: "survivor-99").ShouldNotBeNull().TargetId.ShouldBe(expected: Wall);
     }
@@ -255,7 +255,7 @@ public sealed class Phase07CoherenceTests
         LockStep(first: barren, second: barrenCopy, steps: [1000]);
         Items(session: barren).ShouldBe(expected: items);
         Root(session: barren).Camp.Resources.Plants.ShouldAllBe(elementPredicate: row => row.Stock == 0);
-        RunCampSites.Order order = Structure(session: barren, id: Wall).Order.ShouldNotBeNull();
+        SiteOrder order = Structure(session: barren, id: Wall).Order.ShouldNotBeNull();
         (order.WorkDone, order.Contributors.Length).ShouldBe(expected: (0m, 0));
         Phase07SaleTests.StashMoney(session: barren).ShouldBe(expected: 0);
     }
@@ -414,8 +414,8 @@ public sealed class Phase07CoherenceTests
         capped.Step(elapsedMilliseconds: 1000);
         Structure(session: capped, id: Wall).Order.ShouldNotBeNull().Contributors.ShouldBe(
                 expected: ["survivor-05", "survivor-06"]);
-        RunCampPeople.Activity? third = Root(session: capped).Camp.People.ActivityOf(survivorId: "survivor-07");
-        (third?.Kind == RunCampPeople.ActivityKind.Building && Same(left: third.TargetId, right: Wall))
+        CampActivity? third = Root(session: capped).Camp.People.ActivityOf(survivorId: "survivor-07");
+        (third?.Kind == CampActivityKind.Building && Same(left: third.TargetId, right: Wall))
                 .ShouldBeFalse();
         HaulerReturns();
         FoundationSession berries = Restore(data: Opened().CaptureRunSnapshot(), read: Reconfigured(
@@ -711,19 +711,19 @@ public sealed class Phase07CoherenceTests
         survivors.Length.ShouldBe(expected: 100);
         survivors.ShouldContain(elementPredicate: row => Same(left: row.Id, right: "survivor-100"));
         camp.Guards.Slots.Length.ShouldBe(expected: 26);
-        RunCampSites.OrderKind[] kinds = [.. camp.Sites.Structures.Select(selector: row => row.Order)
-                .OfType<RunCampSites.Order>().Select(selector: order => order.Kind).Order()];
+        SiteOrderKind[] kinds = [.. camp.Sites.Structures.Select(selector: row => row.Order)
+                .OfType<SiteOrder>().Select(selector: order => order.Kind).Order()];
         kinds.ShouldBe(expected:
         [
-            RunCampSites.OrderKind.Construction, RunCampSites.OrderKind.Upgrade, RunCampSites.OrderKind.Repair,
-            RunCampSites.OrderKind.Rebuild,
+            SiteOrderKind.Construction, SiteOrderKind.Upgrade, SiteOrderKind.Repair,
+            SiteOrderKind.Rebuild,
         ]);
-        ImmutableArray<RunCampPeople.Activity> activities = camp.People.Activities;
-        activities.ShouldContain(elementPredicate: row => row.Kind == RunCampPeople.ActivityKind.Building
+        ImmutableArray<CampActivity> activities = camp.People.Activities;
+        activities.ShouldContain(elementPredicate: row => row.Kind == CampActivityKind.Building
                 && row.Stage == 0);
         camp.Resources.Harvests.ShouldNotBeEmpty();
-        activities.ShouldContain(elementPredicate: row => row.Kind == RunCampPeople.ActivityKind.Hunting);
-        activities.ShouldContain(elementPredicate: row => row.Kind == RunCampPeople.ActivityKind.Hauling
+        activities.ShouldContain(elementPredicate: row => row.Kind == CampActivityKind.Hunting);
+        activities.ShouldContain(elementPredicate: row => row.Kind == CampActivityKind.Hauling
                 && !row.Cargo.IsEmpty);
         camp.People.Reservations.ShouldNotBeEmpty();
         camp.Resources.Animals.ShouldNotBeEmpty();
@@ -942,7 +942,7 @@ public sealed class Phase07CoherenceTests
     {
         Phase07ReservesTests.Place(session: session, survivorId: Phase06MeleeTests.Owner,
                 x: Phase07OrderTests.Relative(session: session, x: x));
-        RunCampActions.Eligibility row = Phase07RepairTests.Rows(session: session, kind: kind).Single(
+        CampActionEligibility row = Phase07RepairTests.Rows(session: session, kind: kind).Single(
                 predicate: item => target is null || Phase07OrderTests.Same(left: item.TargetId, right: target));
         row.Status.ShouldBe(expected: RunCamp.Status.InsufficientMoney, customMessage: kind + " " + target);
         int price = row.Price.ShouldNotBeNull();
@@ -1053,7 +1053,7 @@ public sealed class Phase07CoherenceTests
     private static string Carrier(FoundationSession session)
     {
         return Root(session: session).Camp.People.Activities.First(predicate: row =>
-                row.Kind == RunCampPeople.ActivityKind.Hauling && !row.Cargo.IsEmpty).SurvivorId;
+                row.Kind == CampActivityKind.Hauling && !row.Cargo.IsEmpty).SurvivorId;
     }
 
     /// <summary>
@@ -1183,7 +1183,7 @@ public sealed class Phase07CoherenceTests
     }
 
     /// <summary>Reads one committed structure.</summary>
-    private static RunCampSites.Structure Structure(FoundationSession session, string id)
+    private static CampStructure Structure(FoundationSession session, string id)
     {
         return Root(session: session).Camp.Sites.Structures.Single(predicate: row => Same(left: row.Id, right: id));
     }
@@ -1242,11 +1242,11 @@ public sealed class Phase07CoherenceTests
         Phase07RecruitTests.Assign(session: session, role: "melee-warrior", ids: [.. Opening]);
         _ = Phase07ReservesTests.Wear(session: session, survivorId: Gatherer, slot: "torso-clothing",
                 definitionId: "IT-11");
-        string order = Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Construction, tier: 1, paid: 20,
+        string order = Phase07OrderTests.OrderJson(kind: SiteOrderKind.Construction, tier: 1, paid: 20,
                 total: 20, done: 5, accepted: 1000);
         foreach (string site in new[] { Wall, "left.tower.1" })
         {
-            (RunCampSites.SiteKind kind, long x) = Phase07RepairTests.Locate(session: session, id: site);
+            (SiteKind kind, long x) = Phase07RepairTests.Locate(session: session, id: site);
             Phase07RepairTests.Seat(session: session, id: site, tier: 0, last: 0, order: order,
                     body: Phase07RepairTests.Body(id: site, x: x, completed: false, living: true, health: 50,
                             maximum: RunCampSites.TierOf(definitions: session.Definitions, kind: kind, tier: 1)
@@ -1254,7 +1254,7 @@ public sealed class Phase07CoherenceTests
         }
 
         Phase07SafetyTests.Seed(session: session, edit: TwinRows);
-        Phase07HuntTests.Record(session: session, survivorId: Gatherer, kind: RunCampPeople.ActivityKind.Gathering,
+        Phase07HuntTests.Record(session: session, survivorId: Gatherer, kind: CampActivityKind.Gathering,
                 target: "left.berry.2", stage: 1);
         Adjacent(session: session);
         return session;
@@ -1319,7 +1319,7 @@ public sealed class Phase07CoherenceTests
     /// <summary>Formats one structure's order terms without its ID.</summary>
     private static string Twin(FoundationSession session, string id)
     {
-        RunCampSites.Order order = Structure(session: session, id: id).Order.ShouldNotBeNull();
+        SiteOrder order = Structure(session: session, id: id).Order.ShouldNotBeNull();
         return Fact(value: (order.Kind, order.TargetTier, order.Paid, order.WorkTotal, order.WorkDone,
                 order.AcceptedAt));
     }
@@ -1332,7 +1332,7 @@ public sealed class Phase07CoherenceTests
     {
         FoundationSession session = Source(read: Packaged);
         session.Step(elapsedMilliseconds: 1000);
-        string order = Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Construction, tier: 1, paid: 20,
+        string order = Phase07OrderTests.OrderJson(kind: SiteOrderKind.Construction, tier: 1, paid: 20,
                 total: 20, done: 0, accepted: 1000);
         Phase07RepairTests.Seat(session: session, id: Wall, tier: 0, last: 0, order: order,
                 body: Phase07RepairTests.Body(id: Wall, x: -25_000, completed: false, living: true, health: 50,
@@ -1508,7 +1508,7 @@ public sealed class Phase07CoherenceTests
         _ = Phase07HaulTests.Pile(session: session, pileId: "pile.b", x: 8_000, items: [(Phase07HaulTests.Boots, 1)]);
         FoundationSession restored = Restore(data: session.CaptureRunSnapshot(), read: Packaged);
         LockStep(first: session, second: restored, steps: [1000]);
-        RunCampPeople.State people = Root(session: restored).Camp.People;
+        CampPeopleState people = Root(session: restored).Camp.People;
         people.ActivityOf(survivorId: "survivor-100").ShouldNotBeNull().TargetId.ShouldBe(expected: "pile.a");
         people.ActivityOf(survivorId: "survivor-99").ShouldNotBeNull().TargetId.ShouldBe(expected: "pile.b");
     }
@@ -1582,7 +1582,7 @@ public sealed class Phase07CoherenceTests
                 || Structure(session: session, id: Wall).CompletedTier == 0; step++)
         {
             step.ShouldBeLessThan(expected: 120);
-            RunCampSites.Order? before = Structure(session: session, id: Repaired).Order;
+            SiteOrder? before = Structure(session: session, id: Repaired).Order;
             decimal health = Phase07RepairTests.Health(session: session, id: Repaired);
             long next = Root(session: session).Camp.NextEventSequence;
             session.Step(elapsedMilliseconds: 1000);
@@ -1652,7 +1652,7 @@ public sealed class Phase07CoherenceTests
                 Same(left: item.DefinitionId, right: "IT-10")).Select(selector: item => item.Id)];
         long[] pile = Phase07HaulTests.Pile(session: session, pileId: Phase07HaulTests.TestPile, x: 60_000,
                 items: [(Phase07HaulTests.Boots, 1)]);
-        Phase07HuntTests.Record(session: session, survivorId: Hauler, kind: RunCampPeople.ActivityKind.Hauling,
+        Phase07HuntTests.Record(session: session, survivorId: Hauler, kind: CampActivityKind.Hauling,
                 target: Phase07HaulTests.TestPile, cargo: cargo, reserved: [(pile[0], 1)]);
         Phase07HaulTests.Load(session: session, survivorId: Hauler).ShouldBeInRange(from: 10m, to: 16m);
         FoundationSession restored = Restore(data: session.CaptureRunSnapshot(), read: Reconfigured(edits:
@@ -1662,9 +1662,9 @@ public sealed class Phase07CoherenceTests
             (JobsPath, "\"returnKilograms\": 16,", "\"returnKilograms\": 10,"),
         ]));
         restored.Step(elapsedMilliseconds: 1000);
-        RunCampPeople.Activity trip = Root(session: restored).Camp.People.ActivityOf(survivorId: Hauler)
+        CampActivity trip = Root(session: restored).Camp.People.ActivityOf(survivorId: Hauler)
                 .ShouldNotBeNull();
-        (trip.Kind, trip.Stage, trip.TargetId).ShouldBe(expected: (RunCampPeople.ActivityKind.Hauling, 1,
+        (trip.Kind, trip.Stage, trip.TargetId).ShouldBe(expected: (CampActivityKind.Hauling, 1,
                 RunWorld.StashId));
         Phase07HuntTests.Until(session: restored, done: () => cargo.All(predicate: id =>
                 restored.Inventory.Find(itemId: id)?.Location is RunInventory.StashCell), limit: 60);
@@ -1692,7 +1692,7 @@ public sealed class Phase07CoherenceTests
         FoundationSession session = Opened();
         Phase07ReservesTests.Place(session: session, survivorId: "survivor-02", x: -10_000, role: "gatherer");
         Phase07HuntTests.Record(session: session, survivorId: "survivor-02",
-                kind: RunCampPeople.ActivityKind.Gathering, target: "left.berry.1", stage: 1);
+                kind: CampActivityKind.Gathering, target: "left.berry.1", stage: 1);
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07CampSeamTests.Rows(root: root,
                 section: "Resources", name: "Harvests").Add(item: new JsonObject
                 {
