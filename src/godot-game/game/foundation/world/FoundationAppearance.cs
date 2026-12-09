@@ -46,7 +46,7 @@ internal sealed class FoundationAppearance : IDisposable
     internal string? RetiredLocal { get; set; }
 
     /// <summary>Gets the camp produced-art catalog once camp rows were projected, otherwise null.</summary>
-    internal FoundationCampCueState.Art? Art => _campSeen ? _assets.CampArt() : null;
+    internal CampArtCatalog? Art => _campSeen ? _assets.CampArt() : null;
 
     /// <summary>Gets the drawn camp art (<c>{id}:{partKey}</c>) once camp rows were projected, or null.</summary>
     internal IReadOnlyList<string>? CampArt => _campSeen ? _camp.Drawn : null;
@@ -101,7 +101,7 @@ internal sealed class FoundationAppearance : IDisposable
     {
         try
         {
-            FoundationCampCueState.Art art = _assets.CampArt();
+            CampArtCatalog art = _assets.CampArt();
             foreach (JsonElement actor in world.GetProperty(propertyName: "Actors").EnumerateArray())
             {
                 string id = actor.GetProperty(propertyName: "Id").GetString() ?? "";

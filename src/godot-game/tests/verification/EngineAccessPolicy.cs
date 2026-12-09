@@ -382,18 +382,20 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|"
                 + "FoundationCampWorld(Node2D,MainThreadGateway,FoundationAppearanceAssets)",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|Project(JsonElement,long)",
-        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectSite(CampCueSite,Art,Scene)",
-        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectClearing(CampCueSite,Art,Scene)",
-        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|DrawTree(Node2D,Art,Tree,bool,bool,double)",
-        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectPlant(JsonElement,Art,Scene)",
-        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectPortal(JsonElement,Art,Scene)",
-        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectAnimal(JsonElement,Art,Scene)",
-        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectCarcass(JsonElement,Art,Scene)",
+        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectSite(CampCueSite,CampArtCatalog,Scene)",
+        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectClearing(CampCueSite,CampArtCatalog,Scene)",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|"
-                + "ProjectGuard(JsonElement,Art,Scene,ImmutableArray<CampCueSite>,ImmutableArray<(long Id, decimal X)>,"
-                + "Dictionary<string, decimal>)",
-        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|DrawNodes(Node2D,Art,ImmutableArray<string>)",
-        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|DrawCommon(Node2D,Sprite)",
+                + "DrawTree(Node2D,CampArtCatalog,CampArtTree,bool,bool,double)",
+        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectPlant(JsonElement,CampArtCatalog,Scene)",
+        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectPortal(JsonElement,CampArtCatalog,Scene)",
+        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectAnimal(JsonElement,CampArtCatalog,Scene)",
+        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|ProjectCarcass(JsonElement,CampArtCatalog,Scene)",
+        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|"
+                + "ProjectGuard(JsonElement,CampArtCatalog,Scene,ImmutableArray<CampCueSite>,"
+                + "ImmutableArray<(long Id, decimal X)>,Dictionary<string, decimal>)",
+        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|"
+                + "DrawNodes(Node2D,CampArtCatalog,ImmutableArray<string>)",
+        "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|DrawCommon(Node2D,CampArtSprite)",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|Group(string,string)",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|Place(string,Vector2)",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|Sprite(Node2D,AtlasTexture,Vector2,int)",
@@ -412,7 +414,7 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|Interface(ImmutableArray<string>,Node)",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampCues|Dispose()",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampCues|"
-                + "Observe(FoundationRunReadback?,Node2D?,string?,Art?,double)",
+                + "Observe(FoundationRunReadback?,Node2D?,string?,CampArtCatalog?,double)",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampCues|Hide()",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampCues|Reset()",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampCues|Layer()",

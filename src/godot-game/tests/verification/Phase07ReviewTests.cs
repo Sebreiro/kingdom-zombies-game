@@ -148,7 +148,7 @@ public sealed class Phase07ReviewTests
     [Fact]
     public void WorkPose_MainBuildingWork_UsesTheHostReach()
     {
-        FoundationCampCueState.Art art = Phase07WorldCueTests.Packaged();
+        CampArtCatalog art = Phase07WorldCueTests.Packaged();
         (string Activity, string Target, decimal X, string? Action)[] cases =
         [
             ("Building", "main", 3500, "Build"), ("Repairing", "main", -4000, "Repair"),

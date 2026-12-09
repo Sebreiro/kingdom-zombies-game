@@ -107,7 +107,7 @@ internal sealed class FoundationActorArt : IDisposable
     private double? _lastFlinch;
     private string _lastPose = "";
     private string _bowStage = "inactive";
-    private FoundationCampCueState.Art? _campArt;
+    private CampArtCatalog? _campArt;
     private string? _work;
     private string? _workAction;
     private long _workStart;
@@ -192,7 +192,7 @@ internal sealed class FoundationActorArt : IDisposable
         Draw(subject: subject, upper: upper, lower: lower, facing: facing, track: sample, wear: wear);
     }
 
-    private FoundationCampCueState.Art CampArt()
+    private CampArtCatalog CampArt()
     {
         return _campArt ??= _assets.CampArt();
     }
@@ -234,7 +234,7 @@ internal sealed class FoundationActorArt : IDisposable
             _tool = new Sprite2D
             {
                 Name = "WorkTool",
-                Texture = _assets.Part(pack: FoundationCampCueState.Art.Work, key: key),
+                Texture = _assets.Part(pack: CampArtCatalog.Work, key: key),
                 Centered = false,
                 Offset = new Vector2(x: -pivot.x, y: -pivot.y),
                 ZIndex = 35,

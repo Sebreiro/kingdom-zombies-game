@@ -9,7 +9,7 @@ using Godot;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
-using Art = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Art;
+using Art = KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
 using Site = KingdomZombies.Foundation.Camp.Cues.CampCueSite;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
@@ -17,7 +17,7 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 /// <summary>
 /// Draws the produced camp world art under the actors (B-11, C-06): structure tiers, frames, scaffolds, ruins and
 /// site markers, plant stock, clearing trees and stumps, portals, wildlife, carcasses and archers. Every choice comes
-/// from the engine-free <see cref="FoundationCampCueState.Art"/>; this presenter only reconciles nodes by row ID and
+/// from the engine-free <see cref="CampArtCatalog"/>; this presenter only reconciles nodes by row ID and
 /// places them at 16 px per unit with the authored art at AuthoredArtScale.
 /// </summary>
 internal sealed class FoundationCampWorld : IDisposable
@@ -189,7 +189,7 @@ internal sealed class FoundationCampWorld : IDisposable
     private void ProjectClearing(Site site, Art art, Scene scene)
     {
         _gateway.RequireThread();
-        Art.ClearingArt view = art.Clearing(site: site);
+        CampClearingArt view = art.Clearing(site: site);
         if (art.Falling(site: site))
         {
             _falls[site.Id] = scene.Elapsed;
@@ -202,7 +202,7 @@ internal sealed class FoundationCampWorld : IDisposable
         string key = falling ? "falling:" + age.ToString(provider: CultureInfo.InvariantCulture) : view.State;
         if (Group(name: name, key: key) is { } group)
         {
-            foreach (Art.Tree tree in view.Trees)
+            foreach (CampArtTree tree in view.Trees)
             {
                 DrawTree(group: group, art: art, tree: tree, stump: view.Stump && !falling, mark: view.Mark,
                         angle: falling ? art.Fall(tree: tree).Rotation * Math.Min(val1: 1, val2: age
@@ -215,11 +215,11 @@ internal sealed class FoundationCampWorld : IDisposable
     }
 
     /// <summary>Draws one clearing tree rotated about its base, or its stump, and the mark.</summary>
-    private void DrawTree(Node2D group, Art art, Art.Tree tree, bool stump, bool mark, double angle)
+    private void DrawTree(Node2D group, Art art, CampArtTree tree, bool stump, bool mark, double angle)
     {
         _gateway.RequireThread();
         int scale = FoundationSpectator.AuthoredArtScale;
-        Art.Node trunk = art.MapNode(id: tree.Trunk) ?? throw new InvalidDataException(message: "CAMP_CUE_ART "
+        CampMapNode trunk = art.MapNode(id: tree.Trunk) ?? throw new InvalidDataException(message: "CAMP_CUE_ART "
                 + tree.Trunk);
         AtlasTexture trunkTexture = _assets.Part(pack: Art.Environment, key: trunk.Part);
         var pivot = new Vector2(x: (trunk.X * scale) + (trunkTexture.Region.Size.X * scale / 2), y: 0);
@@ -233,7 +233,7 @@ internal sealed class FoundationCampWorld : IDisposable
 
         foreach (string id in new[] { tree.Trunk, tree.Leaves })
         {
-            Art.Node node = art.MapNode(id: id) ?? throw new InvalidDataException(message: "CAMP_CUE_ART " + id);
+            CampMapNode node = art.MapNode(id: id) ?? throw new InvalidDataException(message: "CAMP_CUE_ART " + id);
             var at = new Vector2(x: node.X * scale, y: node.Y * scale);
             Sprite2D sprite = Sprite(parent: group, texture: _assets.Part(pack: Art.Environment, key: node.Part),
                     position: pivot + (at - pivot).Rotated(angle: (float)angle), facing: 1);
@@ -271,7 +271,7 @@ internal sealed class FoundationCampWorld : IDisposable
     {
         _gateway.RequireThread();
         string id = row.GetProperty(propertyName: "Id").GetString() ?? "";
-        Art.PortalArt portal = art.Portal(row: row);
+        CampPortalArt portal = art.Portal(row: row);
         string name = NodeName(prefix: "Portal", id: id);
         if (portal.Ruin is { } ruin)
         {
@@ -300,7 +300,7 @@ internal sealed class FoundationCampWorld : IDisposable
     {
         _gateway.RequireThread();
         string id = row.GetProperty(propertyName: "Id").GetString() ?? "";
-        Art.Sprite sprite = art.Animal(row: row, elapsed: scene.Elapsed);
+        CampArtSprite sprite = art.Animal(row: row, elapsed: scene.Elapsed);
         string name = NodeName(prefix: "Animal", id: id);
         if (Group(name: name, key: sprite.Id + (sprite.Flip ? "|flip" : "")) is { } group)
         {
@@ -342,7 +342,7 @@ internal sealed class FoundationCampWorld : IDisposable
             ImmutableArray<(long Id, decimal X)> arrows, Dictionary<string, decimal> actors)
     {
         _gateway.RequireThread();
-        Art.GuardPost post = art.Post(guard: row, sites: sites);
+        CampGuardPost post = art.Post(guard: row, sites: sites);
         if (art.Released(post: post, arrows: arrows))
         {
             _releases[post.Slot] = scene.Elapsed;
@@ -350,7 +350,7 @@ internal sealed class FoundationCampWorld : IDisposable
 
         double age = _releases.TryGetValue(key: post.Slot, value: out long start) ? (scene.Elapsed - start) / 1000.0
                 : double.MaxValue;
-        Art.GuardFrame frame = art.Guard(seconds: age < art.GuardSeconds ? age : 0);
+        CampGuardFrame frame = art.Guard(seconds: age < art.GuardSeconds ? age : 0);
         string? target = row.GetProperty(propertyName: "TargetId").GetString();
         int facing = target is not null && actors.TryGetValue(key: target, value: out decimal at)
                 ? (at < post.X ? -1 : 1) : post.Facing;
@@ -377,7 +377,7 @@ internal sealed class FoundationCampWorld : IDisposable
         int scale = FoundationSpectator.AuthoredArtScale;
         foreach (string id in nodes)
         {
-            Art.Node node = art.MapNode(id: id) ?? throw new InvalidDataException(message: "CAMP_CUE_ART " + id);
+            CampMapNode node = art.MapNode(id: id) ?? throw new InvalidDataException(message: "CAMP_CUE_ART " + id);
             Sprite2D sprite = Sprite(parent: group, texture: _assets.Part(pack: Art.Environment, key: node.Part),
                     position: new Vector2(x: node.X * scale, y: node.Y * scale), facing: 1);
             sprite.Rotation = (float)node.Rotation;
@@ -386,7 +386,7 @@ internal sealed class FoundationCampWorld : IDisposable
     }
 
     /// <summary>Draws a common sprite at its registration offset from the ground contact, flipped by facing.</summary>
-    private void DrawCommon(Node2D group, Art.Sprite sprite)
+    private void DrawCommon(Node2D group, CampArtSprite sprite)
     {
         _gateway.RequireThread();
         int scale = FoundationSpectator.AuthoredArtScale;

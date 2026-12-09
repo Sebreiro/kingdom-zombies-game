@@ -46,7 +46,7 @@ internal sealed class FoundationCampCues : IDisposable
     /// Without a world, art or a valid public world the overlay hides.
     /// </summary>
     internal void Observe(FoundationRunReadback? readback, Node2D? world, string? local,
-            FoundationCampCueState.Art? art, double viewportWidth)
+            CampArtCatalog? art, double viewportWidth)
     {
         _gateway.RequireThread();
         if (readback?.World is not { } data || world is null || art is null)

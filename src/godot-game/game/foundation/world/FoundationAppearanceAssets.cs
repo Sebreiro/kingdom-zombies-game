@@ -98,10 +98,10 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     /// Gets the camp produced-art catalog, parsed once from the packaged documents through <see cref="Read"/>. Plain
     /// sessions without camp rows never call it.
     /// </summary>
-    internal FoundationCampCueState.Art CampArt()
+    internal CampArtCatalog CampArt()
     {
         _gateway.RequireThread();
-        _campArt ??= FoundationCampCueState.Art.Parse(defenses: Required(path: "content/packs/defenses.json"),
+        _campArt ??= CampArtCatalog.Parse(defenses: Required(path: "content/packs/defenses.json"),
                 mainBuildings: Required(path: "content/packs/main-buildings.json"),
                 world: Required(path: "content/packs/world.json"), map: Required(path: "content/world/map.json"),
                 corpses: Required(path: "content/packs/corpses-wildlife.json"),
@@ -128,7 +128,7 @@ internal sealed class FoundationAppearanceAssets : IDisposable
             return cached;
         }
 
-        FoundationCampCueState.Art art = CampArt();
+        CampArtCatalog art = CampArt();
         string path = art.Atlas(pack: pack) ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS " + pack);
         FoundationInventoryInteraction.Rect rect = art.Region(pack: pack, key: key)
                 ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS_REGION " + key);
@@ -153,7 +153,7 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     internal AtlasTexture Common(string spriteId)
     {
         _gateway.RequireThread();
-        return Part(pack: FoundationCampCueState.Art.Common, key: spriteId);
+        return Part(pack: CampArtCatalog.Common, key: spriteId);
     }
 
     private static readonly HashSet<string> _expected = new(collection:
@@ -171,7 +171,7 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     private readonly Dictionary<string, byte[]> _metadata = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<(string Pack, string Key), AtlasTexture> _parts = [];
     private readonly JsonElement _death;
-    private FoundationCampCueState.Art? _campArt;
+    private CampArtCatalog? _campArt;
 
     private byte[] Required(string path)
     {

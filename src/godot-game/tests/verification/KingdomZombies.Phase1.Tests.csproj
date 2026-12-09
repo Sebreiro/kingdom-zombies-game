@@ -36,6 +36,15 @@
     <Compile Include="../../game/foundation/camp/cues/CampCueSite.cs" Link="CampCueSite.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampCueReadback.cs" Link="CampCueReadback.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampCueStyle.cs" Link="CampCueStyle.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtCatalog.cs" Link="CampArtCatalog.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtPart.cs" Link="CampArtPart.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtSprite.cs" Link="CampArtSprite.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampMapNode.cs" Link="CampMapNode.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtTree.cs" Link="CampArtTree.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampClearingArt.cs" Link="CampClearingArt.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampPortalArt.cs" Link="CampPortalArt.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampGuardPost.cs" Link="CampGuardPost.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampGuardFrame.cs" Link="CampGuardFrame.cs" />
     <Compile Include="../../game/foundation/hud/FoundationHudState.cs" Link="FoundationHudState.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampCopy.cs" Link="FoundationCampCopy.cs" />
     <Compile Include="../../game/foundation/camp/audio/FoundationCampAudio.cs" Link="FoundationCampAudio.cs" />

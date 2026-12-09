@@ -12,7 +12,7 @@ using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
 using Align = KingdomZombies.Foundation.World.FoundationPresentation.TextAlignment;
-using Art = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Art;
+using Art = KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
 using Cue = KingdomZombies.Foundation.Camp.Cues.CampCue;
 using CueKind = KingdomZombies.Foundation.Camp.Cues.CampCueKind;
@@ -54,7 +54,7 @@ public sealed class Phase07WorldCueTests
         FoundationRunReadback bought = solo.ReadRunRender().ShouldNotBeNull();
         CampCueSite frame = Row(readback: bought);
         (frame.State, frame.Workers).ShouldBe(expected: ("Frame", 0));
-        Art.Part part = art.Structure(site: frame).ShouldNotBeNull();
+        CampArtPart part = art.Structure(site: frame).ShouldNotBeNull();
         (part.Pack, part.Key).ShouldBe(expected: ("defenses", "tower-1-frame"));
         Cue waiting = Build(state: state, copy: copy, readback: bought, art: art).ShouldHaveSingleItem();
         (waiting.Kind, waiting.Subject, waiting.CopyId, waiting.Label, waiting.Glyph).ShouldBe(
@@ -370,7 +370,7 @@ public sealed class Phase07WorldCueTests
 
         art.Structure(site: Row(kind: "Tower", state: "Completed", tier: 1, health: 900)).ShouldNotBeNull()
                 .Scaffold.ShouldBeFalse();
-        Art.Part tower = art.Structure(site: Row(kind: "Tower", state: "Completed", tier: 1, health: 1000))
+        CampArtPart tower = art.Structure(site: Row(kind: "Tower", state: "Completed", tier: 1, health: 1000))
                 .ShouldNotBeNull();
         (tower.Pack, tower.AnchorX, tower.AnchorY).ShouldBe(expected: ("defenses", 22, 48));
         art.Structure(site: Row(kind: "Clearing", state: "Unbuilt", tier: 0)).ShouldBeNull();
@@ -424,7 +424,7 @@ public sealed class Phase07WorldCueTests
         art.Falling(site: cleared).ShouldBeTrue();
         art.Falling(site: cleared).ShouldBeFalse();
         Packaged().Falling(site: cleared).ShouldBeFalse();
-        Art.Tree left = art.Clearing(site: intact).Trees[0];
+        CampArtTree left = art.Clearing(site: intact).Trees[0];
         art.Fall(tree: left).Rotation.ShouldBeLessThan(expected: 0);
     }
 
@@ -436,12 +436,12 @@ public sealed class Phase07WorldCueTests
     public void WorldArt_Wildlife_SpritesAndCarcasses()
     {
         Art art = Packaged();
-        Art.Sprite rabbit = art.Animal(row: Animal(id: "a1", species: "rabbit", x: -45_000, facing: 1), elapsed: 0);
+        CampArtSprite rabbit = art.Animal(row: Animal(id: "a1", species: "rabbit", x: -45_000, facing: 1), elapsed: 0);
         (rabbit.Id, rabbit.OffsetX, rabbit.OffsetY, rabbit.Flip, rabbit.Clip).ShouldBe(
                 expected: ("common.r.9243", -8d, -16d, false, (string?)null));
-        Art.Sprite deer = art.Animal(row: Animal(id: "a2", species: "deer", x: -40_000, facing: -1), elapsed: 0);
+        CampArtSprite deer = art.Animal(row: Animal(id: "a2", species: "deer", x: -40_000, facing: -1), elapsed: 0);
         (deer.Id, deer.Flip, deer.OffsetY).ShouldBe(expected: ("common.r.9140", true, -20d));
-        Art.Sprite running = art.Animal(row: Animal(id: "a1", species: "rabbit", x: -44_000, facing: 1),
+        CampArtSprite running = art.Animal(row: Animal(id: "a1", species: "rabbit", x: -44_000, facing: 1),
                 elapsed: 1000);
         (running.Id, running.Clip).ShouldBe(expected: ("common.r.12642", "bunny_walk"));
         art.Animal(row: Animal(id: "a2", species: "deer", x: -39_000, facing: -1), elapsed: 1000).Clip.ShouldBe(
@@ -468,7 +468,7 @@ public sealed class Phase07WorldCueTests
         object tower = Site(id: Tower, kind: "Tower", x: -21_000, health: 300, maximum: 300);
         object main = Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 3, health: 3200, maximum: 3200);
         ImmutableArray<CampCueSite> sites = State.Sites(world: World(sites: [tower, main], actorX: null));
-        Art.GuardPost post = art.Post(guard: Guard(id: Tower + ".guard-0", structure: Tower), sites: sites);
+        CampGuardPost post = art.Post(guard: Guard(id: Tower + ".guard-0", structure: Tower), sites: sites);
         (post.X, post.Height, post.Facing).ShouldBe(expected: (-21_000m, (48 - 6) * 2, 1));
         art.Post(guard: Guard(id: "main.guard-left", structure: "main"), sites: sites).X.ShouldBe(expected: -11_000);
         art.Post(guard: Guard(id: "main.guard-right", structure: "main"), sites: sites).X.ShouldBe(expected: 11_000);
