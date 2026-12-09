@@ -303,7 +303,7 @@ public sealed class Phase07WorldTests
         Barrier(world: root.World, id: "left.portal.1").ShouldBe(expected: (-101_000L, -6_000L, -99_000L, 64_000L));
         CampSiteRecords.Rows(root: root).Where(predicate: row => row.Kind != SiteKind.Main)
                 .Select(selector: row => row.State).Distinct().ShouldBe(expected: [SiteState.Unbuilt]);
-        RunCampTerritory.PortalRows(root: root).Count(predicate: row => row.Active).ShouldBe(expected: 6);
+        CampTerritoryRecords.PortalRows(root: root).Count(predicate: row => row.Active).ShouldBe(expected: 6);
         root.World.CampBorders.ShouldBe(expected: (-12_000L, 12_000L));
     }
 

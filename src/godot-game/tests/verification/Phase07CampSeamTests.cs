@@ -281,8 +281,8 @@ public sealed class Phase07CampSeamTests
         root.Camp.Sites.Structures.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
                 y: "left.tower.1")).LastCompletedTier.ShouldBe(expected: 2);
         Load(data: seeded).CaptureRunSnapshot().ShouldBe(expected: seeded);
-        RunCampTerritory.PortalRows(root: root).Select(selector: row => row.X).ShouldBe(expected: [-40000, 40000]);
-        ImmutableArray<CampSiteRow> clearings = RunCampTerritory.ClearingRows(root: root);
+        CampTerritoryRecords.PortalRows(root: root).Select(selector: row => row.X).ShouldBe(expected: [-40000, 40000]);
+        ImmutableArray<CampSiteRow> clearings = CampTerritoryRecords.ClearingRows(root: root);
         clearings.Select(selector: row => (row.Id, row.Kind, row.State, row.Order)).ShouldBe(expected:
         [
             ("left.clearing.1", SiteKind.Clearing, SiteState.Completed, null),

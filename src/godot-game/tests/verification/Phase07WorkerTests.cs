@@ -241,7 +241,7 @@ public sealed class Phase07WorkerTests
         });
         Site(session: route, id: "left.wall.3").waiting.ShouldBe(expected: "Route");
         Site(session: route, id: Wall).waiting.ShouldBeNull();
-        Site(session: route, id: "left.clearing.1").waiting.ShouldBe(expected: RunCampTerritory.ClearingRows(
+        Site(session: route, id: "left.clearing.1").waiting.ShouldBe(expected: CampTerritoryRecords.ClearingRows(
                 root: Phase07SafetyTests.Root(session: route)).Single(predicate: row => Same(left: row.Id,
                         right: "left.clearing.1")).Waiting?.ToString());
         FoundationSession night = Phase07SafetyTests.Camp();

@@ -96,7 +96,7 @@ internal sealed class RunCamp
                     })],
             NextEventSequence = camp.NextEventSequence,
             Clock = RunCampClock.Capture(state: camp.Clock),
-            Territory = RunCampTerritory.Capture(state: camp.Territory),
+            Territory = CampTerritoryRecords.Capture(state: camp.Territory),
             Sites = CampSiteRecords.Capture(state: camp.Sites),
             People = RunCampPeople.Capture(state: camp.People),
             Resources = RunCampResources.Capture(state: camp.Resources),
@@ -110,7 +110,7 @@ internal sealed class RunCamp
                 kind: row.Kind, at: row.At, subject: row.Subject))];
         return new RunCamp(events: events, nextEventSequence: data.NextEventSequence,
                 clock: RunCampClock.Restore(data: data.Clock),
-                territory: RunCampTerritory.Restore(data: data.Territory),
+                territory: CampTerritoryRecords.Restore(data: data.Territory),
                 sites: CampSiteRecords.Restore(data: data.Sites), people: RunCampPeople.Restore(data: data.People),
                 resources: RunCampResources.Restore(data: data.Resources),
                 guards: RunCampGuards.Restore(data: data.Guards));

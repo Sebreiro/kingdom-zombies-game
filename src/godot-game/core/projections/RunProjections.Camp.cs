@@ -38,7 +38,7 @@ internal static partial class RunProjections
 
     internal static ImmutableArray<JsonElement> CampSites(FoundationSession.RunPublication root)
     {
-        return [.. CampSiteRecords.Rows(root: root).Concat(second: RunCampTerritory.ClearingRows(root: root))
+        return [.. CampSiteRecords.Rows(root: root).Concat(second: CampTerritoryRecords.ClearingRows(root: root))
                 .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: row => JsonSerializer.SerializeToElement(value: new
                 {
@@ -62,7 +62,7 @@ internal static partial class RunProjections
 
     internal static ImmutableArray<JsonElement> CampPortals(FoundationSession.RunPublication root)
     {
-        return [.. RunCampTerritory.PortalRows(root: root).OrderBy(keySelector: row => row.Id,
+        return [.. CampTerritoryRecords.PortalRows(root: root).OrderBy(keySelector: row => row.Id,
                 comparer: StringComparer.Ordinal).Select(selector: row => JsonSerializer.SerializeToElement(
                         value: new { row.Id, row.X, row.Active }))];
     }
