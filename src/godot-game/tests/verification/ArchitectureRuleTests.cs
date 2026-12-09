@@ -29,7 +29,7 @@ public sealed class ArchitectureRuleTests
         var fixture = new BuildFixture();
         File.WriteAllText(path: Path.Combine(path1: fixture.DirectoryPath, path2:
                 "src/godot-game/core/BoundaryOptions.cs"),
-                contents: source);
+                contents: InCore(source: source));
         fixture.Restore();
         (int Exit, string Output) built = fixture.Build();
         built.Exit.ShouldBe(expected: 0, customMessage: "INFRASTRUCTURE_SUBJECT: " + built.Output);
@@ -219,6 +219,15 @@ public sealed class ArchitectureRuleTests
         VerifyModel(id: "R-81.negative", rule: "R-81", negative: true);
     }
 
+    /// <summary>
+    /// Returns a proof model source in the Core root namespace, which IDE0130 requires at the Core project root.
+    /// </summary>
+    internal static string InCore(string source)
+    {
+        return source.Replace(oldValue: "namespace KingdomZombies.Phase1.Tests.Models;",
+                newValue: "namespace KingdomZombies.Core;", comparisonType: StringComparison.Ordinal);
+    }
+
     private static readonly string[] _models = ["BoundaryEntity", "BoundarySnapshotDto", "BoundaryOptions",
         "BoundaryMapper", "BoundaryKind"];
     private static void VerifyModel(string id, string rule, bool negative)
@@ -226,8 +235,8 @@ public sealed class ArchitectureRuleTests
         var fixture = new BuildFixture();
         foreach (string model in _models)
         {
-            File.Copy(sourceFileName: ModelPath(model: model), destFileName: Path.Combine(path1: fixture.DirectoryPath,
-                    path2: "src/godot-game/core/" + model + ".cs"));
+            File.WriteAllText(path: Path.Combine(path1: fixture.DirectoryPath, path2: "src/godot-game/core/" + model
+                    + ".cs"), contents: InCore(source: File.ReadAllText(path: ModelPath(model: model))));
         }
 
         fixture.Restore();
@@ -248,7 +257,7 @@ public sealed class ArchitectureRuleTests
                         comparisonType: StringComparison.Ordinal);
             }
 
-            File.WriteAllText(path: target, contents: source);
+            File.WriteAllText(path: target, contents: InCore(source: source));
             (int Exit, string Output) changed = fixture.Build();
             changed.Exit.ShouldBe(expected: 0, customMessage: "INFRASTRUCTURE_SUBJECT: " + changed.Output);
         }
