@@ -66,7 +66,7 @@ internal sealed partial class FoundationCoordinator
             return (sequence, outcome.status);
         }
 
-        Send(peer: 1, envelope: envelope);
+        Link.Send(peer: 1, envelope: envelope);
         return (sequence, "Pending");
     }
 
@@ -263,11 +263,11 @@ internal sealed partial class FoundationCoordinator
         {
             if (purpose is "jump")
             {
-                VitalsHudFeedback = (epoch, Now(), purpose, text);
+                VitalsHudFeedback = (epoch, Link.Now(), purpose, text);
             }
             else
             {
-                ActionHudFeedback = (epoch, Now(), purpose, text);
+                ActionHudFeedback = (epoch, Link.Now(), purpose, text);
             }
         }
         else if (kind is "attack" && status is "EmptyAmmo" && ActionHudFeedback is { kind: "attack" })
@@ -281,7 +281,7 @@ internal sealed partial class FoundationCoordinator
     {
         return new FoundationEnvelope(kind: "action", sessionId: actor.SessionId,
                 playerId: PlayerId, actorId: actor.ActorId, bindingId: BindingId, sequence: sequence,
-                attemptId: _attempt, game: new FoundationRunFrame
+                attemptId: Link.Attempt, game: new FoundationRunFrame
                 {
                     Action = kind,
                     Survivor = survivor,
@@ -293,9 +293,9 @@ internal sealed partial class FoundationCoordinator
     private void ReceiveRunAction(int sender, FoundationPeerBinding peer, FoundationEnvelope envelope)
     {
         FoundationRunFrame frame = envelope.Game ?? throw new InvalidDataException(message: "WIRE_ACTION");
-        if (!peer.Ready || CurrentReadyPeer(sender: sender) is null)
+        if (!peer.Ready || Link.CurrentReadyPeer(sender: sender) is null)
         {
-            RejectedPackets++;
+            Link.RejectedPackets++;
             return;
         }
 
@@ -500,8 +500,8 @@ internal sealed partial class FoundationCoordinator
         }
 
         ImmutableArray<(int sender, FoundationEnvelope envelope)> allowed = [.. _respawnPoll.Where(
-                predicate: row => row.sender == 0 || CurrentReadyPeer(sender: row.sender) is { } peer
-                        && Bound(envelope: row.envelope, peer: peer))];
+                predicate: row => row.sender == 0 || Link.CurrentReadyPeer(sender: row.sender) is { } peer
+                        && FoundationPeerLink.Bound(envelope: row.envelope, peer: peer))];
         _respawnPoll.Clear();
         ImmutableArray<(string status, bool replayed)> results = DispatchBoundRunRespawns(
                 requests: [.. allowed.Select(selector: row =>
@@ -514,7 +514,8 @@ internal sealed partial class FoundationCoordinator
             {
                 RunActionFeedback = (envelope.Sequence, "respawn", status, replayed);
             }
-            else if (CurrentReadyPeer(sender: sender) is { } peer && Bound(envelope: envelope, peer: peer))
+            else if (Link.CurrentReadyPeer(sender: sender) is { } peer
+                    && FoundationPeerLink.Bound(envelope: envelope, peer: peer))
             {
                 CompleteRunAction(sender: sender, peer: peer, envelope: envelope, status: status, replayed: replayed);
             }
@@ -530,7 +531,7 @@ internal sealed partial class FoundationCoordinator
         }
 
         long revision = _session?.Snapshot.Revision ?? 0;
-        Send(peer: sender, envelope: new FoundationEnvelope(kind: "action-result", sessionId: envelope.SessionId,
+        Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "action-result", sessionId: envelope.SessionId,
                 bindingId: peer.BindingId, playerId: peer.PlayerId, actorId: peer.ActorId,
                 attemptId: peer.Baseline.AttemptId, sequence: envelope.Sequence, revision: revision,
                 game: new FoundationRunFrame
@@ -553,7 +554,7 @@ internal sealed partial class FoundationCoordinator
         peer.RunSequence = envelope.Sequence;
         peer.RunAction = envelope.Game?.Action ?? "";
         peer.RunStatus = status;
-        peer.LastResponse = Now();
+        peer.LastResponse = Link.Now();
     }
 
     private void ObserveRunMovement(string binding, string player, string actor, long sequence,
@@ -561,7 +562,7 @@ internal sealed partial class FoundationCoordinator
     {
         if (status is not ("Accepted" or "Overloaded" or "InsufficientStamina" or "Airborne"))
         {
-            RejectedPackets++;
+            Link.RejectedPackets++;
             return;
         }
 
@@ -575,9 +576,9 @@ internal sealed partial class FoundationCoordinator
 
     private void RefreshRunViews()
     {
-        foreach ((int sender, FoundationPeerBinding peer) in _peers)
+        foreach ((int sender, FoundationPeerBinding peer) in Link.Peers)
         {
-            if (CurrentReadyPeer(sender: sender) is not null)
+            if (Link.CurrentReadyPeer(sender: sender) is not null)
             {
                 PublishPeerRunViews(sender: sender, peer: peer, force: false);
             }
@@ -594,7 +595,7 @@ internal sealed partial class FoundationCoordinator
         }
 
         bool changed = (fence.epoch, fence.token, fence.inventoryVersion) != peer.RunViewFence;
-        long now = Now();
+        long now = Link.Now();
         bool updateItems = force || changed;
         if (!updateItems && correlation == 0 && now - peer.LastRunStatus < 100)
         {
@@ -687,14 +688,14 @@ internal sealed partial class FoundationCoordinator
     private void RevokeRunView(int sender, FoundationPeerBinding peer, long revision, long serial,
             long correlation, string scope)
     {
-        Send(peer: sender, envelope: RunViewEnvelope(peer: peer, kind: "view-revoke", revision: revision,
+        Link.Send(peer: sender, envelope: RunViewEnvelope(peer: peer, kind: "view-revoke", revision: revision,
                 correlation: correlation, frame: new FoundationRunFrame { Scope = scope, View = serial }));
     }
 
     private void SendRunView(int sender, FoundationPeerBinding peer, long revision, long correlation,
             FoundationRunFrame frame, ImmutableArray<JsonElement> rows)
     {
-        if (_connection?.Connected != true)
+        if (Link.Connection?.Connected != true)
         {
             return;
         }
@@ -706,14 +707,14 @@ internal sealed partial class FoundationCoordinator
                             frame: part), template: frame);
             foreach (byte[] bytes in parts)
             {
-                _connection.Send(peer: sender, payload: bytes);
+                Link.Connection.Send(peer: sender, payload: bytes);
             }
         }
         catch (InvalidDataException)
         {
             RevokeRunView(sender: sender, peer: peer, revision: revision, serial: frame.View,
                     correlation: correlation, scope: frame.Scope);
-            RecordEvent(value: "view-rejected:bounds");
+            Link.RecordEvent(value: "view-rejected:bounds");
         }
     }
 

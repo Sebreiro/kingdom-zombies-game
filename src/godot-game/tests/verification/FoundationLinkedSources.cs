@@ -38,6 +38,7 @@ internal static class FoundationLinkedSources
         "src/godot-game/game/foundation/hud/FoundationSpectator.cs",
         "src/godot-game/game/foundation/session/FoundationCoordinator.cs",
         "src/godot-game/game/foundation/session/FoundationCoordinator.RunWire.cs",
+        "src/godot-game/game/foundation/session/FoundationPeerLink.cs",
         "src/godot-game/game/foundation/session/FoundationViewInbox.cs",
         "src/godot-game/game/foundation/session/FoundationPublicWorld.cs",
         "src/godot-game/game/foundation/session/FoundationRunFrame.cs",

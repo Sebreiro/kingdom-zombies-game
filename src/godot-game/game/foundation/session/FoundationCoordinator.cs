@@ -21,10 +21,8 @@ internal sealed partial class FoundationCoordinator
         ArgumentException.ThrowIfNullOrWhiteSpace(argument: playerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(argument: label);
         PlayerId = playerId;
-        _label = label;
-        _connection = connection;
-        _generation = connection?.Generation ?? "solo";
-        _nowMilliseconds = nowMilliseconds ?? (() => 0);
+        _link = new FoundationPeerLink(label: label, connection: connection,
+                nowMilliseconds: nowMilliseconds ?? (() => 0));
     }
 
     internal string PlayerId { get; }
@@ -38,38 +36,40 @@ internal sealed partial class FoundationCoordinator
     internal bool IsHost => _session is not null;
     internal (long elapsedMilliseconds, bool insideCamp, bool safeDistance, bool stashReachable)? LocalWorld
     { get; private set; }
-    internal bool WaitingForHost => Ready && !IsHost && _connection?.Connected != true;
+    internal bool WaitingForHost => Ready && !IsHost && Link.Connection?.Connected != true;
     internal string Error { get; private set; } = "";
     internal long InstalledRevision { get; private set; } = -1;
     internal long AcceptedIntents { get; private set; }
     internal FoundationMovementCommand? LastAcceptedIntent { get; private set; }
     internal long LastAcceptedRevision { get; private set; } = -1;
-    internal long RejectedPackets { get; private set; }
+    internal long RejectedPackets => Link.RejectedPackets;
     internal int AdmissionHistoryCount => _admissions.Count;
-    internal IReadOnlyList<string> Events => _events;
+    internal IReadOnlyList<string> Events => Link.Events;
     internal bool Closed => _closed;
     internal bool Finished => _used && !_active;
     internal string? FixtureName { get; private set; }
+    internal FoundationPeerLink Link => _link;
 
     internal void Start(bool host, int port = 24680, bool observeWorld = false,
             Func<string, int, byte[]?>? read = null, string? fixture = null)
     {
         RequireFresh();
         _used = true;
-        _startedAt = Now();
+        _startedAt = Link.Now();
         string sessionId = Guid.NewGuid().ToString(format: "N");
         string actorId = Guid.NewGuid().ToString(format: "N");
         FoundationSession session = CreateSession(sessionId: sessionId, actorId: actorId,
                 observeWorld: observeWorld && !host, read: read, fixture: fixture);
         if (host)
         {
-            (_connection ?? throw new InvalidOperationException(message: "CONNECTION_UNAVAILABLE")).Host(port: port);
+            (Link.Connection ?? throw new InvalidOperationException(message: "CONNECTION_UNAVAILABLE"))
+                    .Host(port: port);
         }
 
         _session = session;
         FixtureName = fixture;
         _active = true;
-        RecordEvent(value: host ? "host-start" : "solo-start");
+        Link.RecordEvent(value: host ? "host-start" : "solo-start");
     }
 
     internal void Join(string address, int port, string expectedSessionId = "")
@@ -77,13 +77,13 @@ internal sealed partial class FoundationCoordinator
         RequireFresh();
         _expectedSession = expectedSessionId;
         _used = true;
-        _startedAt = Now();
+        _startedAt = Link.Now();
         _lastResponse = _startedAt;
-        (_connection ?? throw new InvalidOperationException(message: "CONNECTION_UNAVAILABLE"))
+        (Link.Connection ?? throw new InvalidOperationException(message: "CONNECTION_UNAVAILABLE"))
                 .Join(address: address, port: port);
         BindingId = "";
         _active = true;
-        RecordEvent(value: "join-start");
+        Link.RecordEvent(value: "join-start");
     }
 
     internal void Update(long elapsedMilliseconds)
@@ -101,10 +101,10 @@ internal sealed partial class FoundationCoordinator
         {
             return;
         }
-        if (_session is null && !_helloSent && _connection?.Connected == true)
+        if (_session is null && !_helloSent && Link.Connection?.Connected == true)
         {
-            Send(peer: 1, envelope: new FoundationEnvelope(kind: "hello", playerId: PlayerId, label: _label,
-                    attemptId: _attempt, sessionId: _expectedSession));
+            Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "hello", playerId: PlayerId, label: Link.Label,
+                    attemptId: Link.Attempt, sessionId: _expectedSession));
             _helloSent = true;
         }
 
@@ -123,7 +123,7 @@ internal sealed partial class FoundationCoordinator
             _pendingPublication = false;
         }
 
-        if (_connection?.Connected == true && _livenessElapsed >= 500)
+        if (Link.Connection?.Connected == true && _livenessElapsed >= 500)
         {
             SendLiveness();
             _livenessElapsed %= 500;
@@ -294,17 +294,12 @@ internal sealed partial class FoundationCoordinator
         if (_worldTransition is not null)
         {
             string visibility = visible ? "visible" : "hidden";
-            RecordEvent(value: _worldTransition + "|" + visibility + "|" + hint);
+            Link.RecordEvent(value: _worldTransition + "|" + visibility + "|" + hint);
             _worldTransition = null;
         }
     }
 
-    private readonly IConnectionService? _connection;
-    private readonly string _generation;
-    private readonly string _label;
-    private readonly string _attempt = Guid.NewGuid().ToString(format: "N");
-    private readonly Dictionary<int, FoundationPeerBinding> _peers = [];
-    private readonly List<string> _events = [];
+    private readonly FoundationPeerLink _link;
     private FoundationSession? _session;
     private FoundationSnapshot? _remote;
     private FoundationSnapshot? _hostSource;
@@ -337,12 +332,12 @@ internal sealed partial class FoundationCoordinator
     private void Receive()
     {
         long lifetime = _lifetime;
-        foreach (ConnectionPacket packet in _connection?.Poll(maximumPackets: 64) ?? [])
+        foreach (ConnectionPacket packet in Link.Connection?.Poll(maximumPackets: 64) ?? [])
         {
             if (!_active || lifetime != _lifetime
-                    || !StringComparer.Ordinal.Equals(x: packet.Generation, y: _generation)
+                    || !StringComparer.Ordinal.Equals(x: packet.Generation, y: Link.Generation)
                     || packet.PeerGeneration.Length == 0 || !StringComparer.Ordinal.Equals(x: packet.PeerGeneration,
-                            y: _connection?.PeerGeneration(peer: packet.Sender)))
+                            y: Link.Connection?.PeerGeneration(peer: packet.Sender)))
             {
                 continue;
             }
@@ -362,9 +357,9 @@ internal sealed partial class FoundationCoordinator
             catch (Exception error) when (error is JsonException or InvalidDataException or ArgumentException
                     or InvalidOperationException or KeyNotFoundException or OverflowException or FormatException)
             {
-                RejectedPackets++;
+                Link.RejectedPackets++;
                 string reason = error.Message is "WIRE_INCOMPATIBLE" ? "incompatible" : "invalid";
-                RecordEvent(value: "packet-rejected:" + reason);
+                Link.RecordEvent(value: "packet-rejected:" + reason);
                 if (IsHost && error is InvalidDataException && error.Message is "WIRE_INCOMPATIBLE")
                 {
                     Reject(sender: packet.Sender, reason: "Incompatible protocol or content.");
@@ -391,7 +386,7 @@ internal sealed partial class FoundationCoordinator
         (FoundationSnapshot roster, JsonElement world)? current = _session.ReadRunPublic();
         FoundationRunFrame? model = current is { } publicRun && publicRun.roster.Revision == state.Revision
                 ? new FoundationRunFrame { Body = publicRun.world } : null;
-        foreach ((int sender, FoundationPeerBinding peer) in _peers)
+        foreach ((int sender, FoundationPeerBinding peer) in Link.Peers)
         {
             SendRunState(sender: sender, peer: peer, state: state, model: model);
         }
@@ -408,7 +403,7 @@ internal sealed partial class FoundationCoordinator
 
         try
         {
-            Send(peer: sender, envelope: new FoundationEnvelope(kind: "state", sessionId: state.SessionId,
+            Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "state", sessionId: state.SessionId,
                     revision: state.Revision, snapshot: state, attemptId: peer.Baseline.AttemptId, game: model));
         }
         catch (InvalidDataException error) when (model?.Body is not null && error.Message is "WIRE_SIZE")
@@ -422,10 +417,10 @@ internal sealed partial class FoundationCoordinator
 
     private void FlushPublicParts(int sender, FoundationPeerBinding peer)
     {
-        for (int sent = 0; sent < 4 && !peer.PublicParts.IsEmpty && _connection?.Connected == true; sent++)
+        for (int sent = 0; sent < 4 && !peer.PublicParts.IsEmpty && Link.Connection?.Connected == true; sent++)
         {
             byte[] bytes = peer.PublicParts.Peek();
-            _connection.Send(peer: sender, payload: bytes, reliable: true);
+            Link.Connection.Send(peer: sender, payload: bytes, reliable: true);
             peer.PublicParts = peer.PublicParts.Dequeue();
         }
     }
@@ -436,27 +431,10 @@ internal sealed partial class FoundationCoordinator
         {
             FoundationParticipantState local = _remote.Participants.First(predicate: p =>
                     StringComparer.Ordinal.Equals(x: p.BindingId, y: BindingId));
-            Send(peer: 1, envelope: new FoundationEnvelope(kind: "ping", sessionId: _remote.SessionId,
-                    bindingId: BindingId, playerId: PlayerId, actorId: local.Actor.ActorId, attemptId: _attempt,
+            Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "ping", sessionId: _remote.SessionId,
+                    bindingId: BindingId, playerId: PlayerId, actorId: local.Actor.ActorId, attemptId: Link.Attempt,
                     sequence: checked(++_heartbeatSequence)));
         }
-    }
-
-    private void Send(int peer, FoundationEnvelope envelope)
-    {
-        if (_connection?.Connected == true)
-        {
-            _connection.Send(peer: peer, payload: FoundationProtocol.Encode(envelope: envelope),
-                    reliable: envelope.Kind is not "state");
-        }
-    }
-
-    private static bool Bound(FoundationEnvelope envelope, FoundationPeerBinding peer)
-    {
-        return StringComparer.Ordinal.Equals(x: envelope.BindingId, y: peer.BindingId)
-                && StringComparer.Ordinal.Equals(x: envelope.PlayerId, y: peer.PlayerId)
-                && StringComparer.Ordinal.Equals(x: envelope.ActorId, y: peer.ActorId)
-                && StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: peer.Baseline.AttemptId);
     }
 
     private (string session, string binding, string player)? RunIdentity(int sender)
@@ -471,7 +449,7 @@ internal sealed partial class FoundationCoordinator
             return (session.Snapshot.SessionId, BindingId, PlayerId);
         }
 
-        return CurrentReadyPeer(sender: sender) is { } peer
+        return Link.CurrentReadyPeer(sender: sender) is { } peer
                 ? (session.Snapshot.SessionId, peer.BindingId, peer.PlayerId) : null;
     }
 
@@ -515,16 +493,6 @@ internal sealed partial class FoundationCoordinator
                 $"run-world:{status}:{current.elapsedMilliseconds}:{revision}:{position}");
     }
 
-    private void RecordEvent(string value)
-    {
-        if (_events.Count == 256)
-        {
-            _events.RemoveAt(index: 0);
-        }
-
-        _events.Add(item: value);
-    }
-
     private void RequireFresh()
     {
         if (_used)
@@ -545,7 +513,7 @@ internal sealed partial class FoundationCoordinator
         _hostSource = snapshot;
         _hostPublished = new FoundationSnapshot(sessionId: snapshot.SessionId, revision: snapshot.Revision,
                 participants: snapshot.Participants.Select(selector: p => p.Slot == 1
-                        ? new FoundationParticipantState(bindingId: p.BindingId, label: _label, slot: p.Slot,
+                        ? new FoundationParticipantState(bindingId: p.BindingId, label: Link.Label, slot: p.Slot,
                                 ready: p.Ready, actor: p.Actor) : p));
         return _hostPublished;
     }

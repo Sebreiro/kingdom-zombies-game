@@ -15,9 +15,9 @@ internal sealed partial class FoundationCoordinator
 
     private void ReceiveGuest(FoundationEnvelope envelope)
     {
-        if (envelope.AttemptId.Length > 0 && !StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: _attempt))
+        if (envelope.AttemptId.Length > 0 && !StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt))
         {
-            RejectedPackets++;
+            Link.RejectedPackets++;
             return;
         }
 
@@ -31,9 +31,9 @@ internal sealed partial class FoundationCoordinator
             return;
         }
 
-        if (!StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: _attempt))
+        if (!StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt))
         {
-            RejectedPackets++;
+            Link.RejectedPackets++;
             return;
         }
 
@@ -58,7 +58,7 @@ internal sealed partial class FoundationCoordinator
         if (_remote is not null && (!StringComparer.Ordinal.Equals(x: candidate.SessionId, y: _remote.SessionId)
                 || candidate.Revision <= _remote.Revision || RegressesActorTime(candidate: candidate)))
         {
-            RejectedPackets++;
+            Link.RejectedPackets++;
             return;
         }
 
@@ -95,7 +95,7 @@ internal sealed partial class FoundationCoordinator
             return;
         }
 
-        _lastResponse = Now();
+        _lastResponse = Link.Now();
         if (_publicWorld.Offer(envelope: envelope) is { } complete)
         {
             InstallState(candidate: complete.roster, world: complete.world);
@@ -117,7 +117,7 @@ internal sealed partial class FoundationCoordinator
             _runInbox.ObservePublic(world: publicState, revision: candidate.Revision, binding: BindingId);
         }
 
-        _lastResponse = Now();
+        _lastResponse = Link.Now();
         RefreshGuestReadback();
     }
 
@@ -128,17 +128,17 @@ internal sealed partial class FoundationCoordinator
             return;
         }
 
-        Send(peer: 1, envelope: new FoundationEnvelope(kind: "end-ack", sessionId: envelope.SessionId,
-                bindingId: BindingId, playerId: PlayerId, actorId: _localActor, attemptId: _attempt));
+        Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "end-ack", sessionId: envelope.SessionId,
+                bindingId: BindingId, playerId: PlayerId, actorId: _localActor, attemptId: Link.Attempt));
         Fail(reason: "The host ended the session. Host or join another session.");
     }
 
     private void ReceiveGuestRun(FoundationEnvelope envelope)
     {
-        if (_connection?.Connected != true || !IsCurrentHostMessage(envelope: envelope)
+        if (Link.Connection?.Connected != true || !IsCurrentHostMessage(envelope: envelope)
                 || envelope.Game is not { } game)
         {
-            RejectedPackets++;
+            Link.RejectedPackets++;
             return;
         }
 
@@ -156,9 +156,9 @@ internal sealed partial class FoundationCoordinator
                 }
             }
         }
-        else if (!_runInbox.Offer(envelope: envelope, now: Now()))
+        else if (!_runInbox.Offer(envelope: envelope, now: Link.Now()))
         {
-            RejectedPackets++;
+            Link.RejectedPackets++;
         }
 
         RefreshGuestReadback();
@@ -215,13 +215,13 @@ internal sealed partial class FoundationCoordinator
         _remote = candidate;
         BindingId = envelope.BindingId;
         _localActor = envelope.ActorId;
-        _hostPeerGeneration = _connection?.PeerGeneration(peer: 1) ?? "";
+        _hostPeerGeneration = Link.Connection?.PeerGeneration(peer: 1) ?? "";
         InstalledRevision = candidate.Revision;
-        _lastResponse = Now();
-        RecordEvent(value: "baseline-installed:" + BindingId);
-        Send(peer: 1, envelope: new FoundationEnvelope(kind: "ack", sessionId: candidate.SessionId,
+        _lastResponse = Link.Now();
+        Link.RecordEvent(value: "baseline-installed:" + BindingId);
+        Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "ack", sessionId: candidate.SessionId,
                 playerId: PlayerId, actorId: envelope.ActorId, bindingId: BindingId, revision: candidate.Revision,
-                attemptId: _attempt));
-        RecordEvent(value: "baseline-acknowledged:" + BindingId);
+                attemptId: Link.Attempt));
+        Link.RecordEvent(value: "baseline-acknowledged:" + BindingId);
     }
 }

@@ -17,7 +17,6 @@ internal sealed partial class FoundationCoordinator
 
     private const long JoinTimeoutMilliseconds = 30000;
     private const long ResponseTimeoutMilliseconds = 10000;
-    private readonly Func<long> _nowMilliseconds;
     private bool _used;
     private bool _closed;
     private bool _draining;
@@ -26,26 +25,13 @@ internal sealed partial class FoundationCoordinator
     private long _startedAt;
     private long _lastResponse;
     private long _closingAt;
-    private long _lastNow;
-
-    private long Now()
-    {
-        long now = _nowMilliseconds();
-        if (now < _lastNow)
-        {
-            throw new InvalidOperationException(message: "MONOTONIC_CLOCK_REQUIRED");
-        }
-
-        _lastNow = now;
-        return now;
-    }
 
     private void Expire()
     {
-        long now = Now();
+        long now = Link.Now();
         ExpireAdmissions(now: now);
         _runInbox.Expire(now: now);
-        if (!IsHost && _connection?.Connected != true)
+        if (!IsHost && Link.Connection?.Connected != true)
         {
             _runInbox.Disconnect(revision: _remote?.Revision ?? 0);
             _remoteWorld = null;
@@ -54,9 +40,9 @@ internal sealed partial class FoundationCoordinator
 
         if (_session is not null)
         {
-            foreach ((int sender, FoundationPeerBinding peer) in _peers.ToArray())
+            foreach ((int sender, FoundationPeerBinding peer) in Link.Peers.ToArray())
             {
-                string? current = _connection?.PeerGeneration(peer: sender);
+                string? current = Link.Connection?.PeerGeneration(peer: sender);
                 if (!string.IsNullOrEmpty(value: current) && !StringComparer.Ordinal.Equals(
                         x: peer.ConnectionGeneration, y: current))
                 {
@@ -83,23 +69,24 @@ internal sealed partial class FoundationCoordinator
 
     private void RemovePeer(int sender, FoundationPeerBinding peer, string reason)
     {
-        if (!_peers.TryGetValue(key: sender, value: out FoundationPeerBinding? current)
+        if (!Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? current)
                 || !ReferenceEquals(objA: current, objB: peer))
         {
             return;
         }
 
-        _peers.Remove(key: sender);
+        Link.Peers.Remove(key: sender);
         if (_admissions.TryGetValue(key: sender, value: out FoundationAdmissionHistory? history)
                 && !history.Expired && StringComparer.Ordinal.Equals(x: history.Generation,
                         y: peer.ConnectionGeneration)
-                && StringComparer.Ordinal.Equals(x: history.Generation, y: _connection?.PeerGeneration(peer: sender)))
+                && StringComparer.Ordinal.Equals(x: history.Generation,
+                        y: Link.Connection?.PeerGeneration(peer: sender)))
         {
             history.Outcomes[key: peer.Baseline.AttemptId] = new FoundationEnvelope(kind: "reject",
                     label: "This admission attempt is closed. Join again.", attemptId: peer.Baseline.AttemptId);
         }
         _session?.RemoveParticipant(bindingId: peer.BindingId);
-        RecordEvent(value: "departed:" + peer.BindingId + ":" + reason);
+        Link.RecordEvent(value: "departed:" + peer.BindingId + ":" + reason);
         BroadcastState();
     }
 
@@ -127,9 +114,9 @@ internal sealed partial class FoundationCoordinator
         _session?.Close();
         SendDeparture();
         _expectedSession = "";
-        _drainingGuest = drain && !IsHost && _connection?.Connected == true;
-        _draining = _drainingGuest || (drain && IsHost && _peers.Count > 0);
-        _closingAt = Now();
+        _drainingGuest = drain && !IsHost && Link.Connection?.Connected == true;
+        _draining = _drainingGuest || (drain && IsHost && Link.Peers.Count > 0);
+        _closingAt = Link.Now();
         _session = null;
         _remote = null;
         _remoteWorld = null;
@@ -160,16 +147,16 @@ internal sealed partial class FoundationCoordinator
     {
         if (IsHost)
         {
-            foreach ((int sender, FoundationPeerBinding peer) in _peers)
+            foreach ((int sender, FoundationPeerBinding peer) in Link.Peers)
             {
-                Send(peer: sender, envelope: PeerMessage(kind: "end", peer: peer));
+                Link.Send(peer: sender, envelope: PeerMessage(kind: "end", peer: peer));
             }
         }
         else
         {
-            Send(peer: 1, envelope: new FoundationEnvelope(kind: _remote is null ? "cancel" : "bye",
+            Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: _remote is null ? "cancel" : "bye",
                     sessionId: _remote?.SessionId ?? "", playerId: PlayerId, actorId: _localActor,
-                    bindingId: BindingId, attemptId: _attempt));
+                    bindingId: BindingId, attemptId: Link.Attempt));
         }
     }
 
@@ -180,9 +167,9 @@ internal sealed partial class FoundationCoordinator
             return;
         }
 
-        foreach (ConnectionPacket packet in _connection?.Poll(maximumPackets: 64) ?? [])
+        foreach (ConnectionPacket packet in Link.Connection?.Poll(maximumPackets: 64) ?? [])
         {
-            if (!StringComparer.Ordinal.Equals(x: packet.Generation, y: _generation))
+            if (!StringComparer.Ordinal.Equals(x: packet.Generation, y: Link.Generation))
             {
                 continue;
             }
@@ -190,21 +177,21 @@ internal sealed partial class FoundationCoordinator
             try
             {
                 FoundationEnvelope envelope = FoundationProtocol.Decode(bytes: packet.Payload);
-                if (_peers.TryGetValue(key: packet.Sender, value: out FoundationPeerBinding? peer)
-                        && envelope.Kind is "end-ack" && Bound(envelope: envelope, peer: peer)
+                if (Link.Peers.TryGetValue(key: packet.Sender, value: out FoundationPeerBinding? peer)
+                        && envelope.Kind is "end-ack" && FoundationPeerLink.Bound(envelope: envelope, peer: peer)
                         && StringComparer.Ordinal.Equals(x: envelope.SessionId, y: peer.Baseline.SessionId))
                 {
-                    _peers.Remove(key: packet.Sender);
+                    Link.Peers.Remove(key: packet.Sender);
                 }
             }
             catch (Exception error) when (error is InvalidDataException or JsonException
                     or InvalidOperationException or FormatException or KeyNotFoundException)
             {
-                RejectedPackets++;
+                Link.RejectedPackets++;
             }
         }
 
-        if ((!_drainingGuest && _peers.Count == 0) || Now() - _closingAt >= 250)
+        if ((!_drainingGuest && Link.Peers.Count == 0) || Link.Now() - _closingAt >= 250)
         {
             FinishClose();
         }
@@ -226,9 +213,9 @@ internal sealed partial class FoundationCoordinator
         _closed = true;
         _draining = false;
         _drainingGuest = false;
-        _peers.Clear();
+        Link.Peers.Clear();
         _admissions.Clear();
-        _connection?.Close();
-        RecordEvent(value: "closed");
+        Link.Connection?.Close();
+        Link.RecordEvent(value: "closed");
     }
 }
