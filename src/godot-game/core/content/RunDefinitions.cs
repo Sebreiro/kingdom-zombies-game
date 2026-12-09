@@ -25,7 +25,7 @@ internal sealed class RunDefinitions
 
     internal RunDefinitions(StartSettings start, SurvivorSettings survivors, InventorySettings inventory,
             ImmutableDictionary<string, ItemDefinition> items,
-            ImmutableDictionary<string, RunFood.Nutrition>? food = null,
+            ImmutableDictionary<string, FoodNutrition>? food = null,
             RunCombatDefinitions? combat = null, RunCampDefinitions? camp = null)
     {
         SurvivorCount = start.SurvivorCount;
@@ -72,7 +72,7 @@ internal sealed class RunDefinitions
     internal RunLocomotion.Settings Locomotion { get; }
     internal RunVitals.Settings Vitals { get; }
     internal ImmutableDictionary<string, ItemDefinition> Items { get; }
-    internal ImmutableDictionary<string, RunFood.Nutrition> Food { get; }
+    internal ImmutableDictionary<string, FoodNutrition> Food { get; }
     internal RunCombatDefinitions Combat { get; }
     internal RunCampDefinitions Camp { get; }
     internal GridSize StashGrid { get; }
@@ -93,7 +93,7 @@ internal sealed class RunDefinitions
                 parse: root => ReadRun(root: root, items: items));
         RunCombatDefinitions combat = Read(path: CombatPath, id: "DT-05", read: read,
                 parse: root => CombatDefinitionsReader.ReadCombat(root: root, items: items));
-        (ImmutableDictionary<string, RunFood.Nutrition> food, FoodSettings campFood,
+        (ImmutableDictionary<string, FoodNutrition> food, FoodSettings campFood,
                 WildlifeSettings wildlife) = Read(path: FoodPath, id: "DT-08", read: read,
                         parse: root => ReadFoodAndWildlife(root: root, items: items, opening: opening));
         TimeSettings time = Read(path: TimePath, id: "DT-02", read: read,
@@ -252,19 +252,19 @@ internal sealed class RunDefinitions
                 foodCooldown: Milliseconds(root: root, name: "foodCooldownSeconds", minimum: 0.001m));
     }
 
-    private static ImmutableDictionary<string, RunFood.Nutrition> ReadFood(JsonElement root,
+    private static ImmutableDictionary<string, FoodNutrition> ReadFood(JsonElement root,
             ImmutableDictionary<string, ItemDefinition> items)
     {
         Dictionary<string, JsonElement> rows = IndexById(rows: JsonFields.Array(parent: root, field: "food"),
                 field: "itemRef");
         Require(condition: rows.Count == 3, field: "food");
-        ImmutableDictionary<string, RunFood.Nutrition>.Builder food =
-                ImmutableDictionary.CreateBuilder<string, RunFood.Nutrition>(keyComparer: StringComparer.Ordinal);
+        ImmutableDictionary<string, FoodNutrition>.Builder food =
+                ImmutableDictionary.CreateBuilder<string, FoodNutrition>(keyComparer: StringComparer.Ordinal);
         foreach ((string id, JsonElement row) in rows)
         {
             Require(condition: items.TryGetValue(key: id, value: out ItemDefinition? item) && item.IsFood,
                     field: "food." + id);
-            food.Add(key: id, value: new RunFood.Nutrition(
+            food.Add(key: id, value: new FoodNutrition(
                     health: Number(parent: row, field: "health", minimum: 0, maximum: 10000),
                     stamina: Number(parent: row, field: "stamina", minimum: 0, maximum: 10000)));
         }
@@ -301,11 +301,11 @@ internal sealed class RunDefinitions
         return (start, RunCampDefinitions.ReadOpening(root: root, survivorCount: start.SurvivorCount));
     }
 
-    private static (ImmutableDictionary<string, RunFood.Nutrition> nutrition, FoodSettings food,
+    private static (ImmutableDictionary<string, FoodNutrition> nutrition, FoodSettings food,
             WildlifeSettings wildlife) ReadFoodAndWildlife(JsonElement root,
                     ImmutableDictionary<string, ItemDefinition> items, OpeningSettings opening)
     {
-        ImmutableDictionary<string, RunFood.Nutrition> nutrition = ReadFood(root: root, items: items);
+        ImmutableDictionary<string, FoodNutrition> nutrition = ReadFood(root: root, items: items);
         FoodSettings food = CampWorldReader.ReadFood(root: root, items: items);
         return (nutrition, food, CampWorldReader.ReadWildlife(root: root, food: food, opening: opening));
     }

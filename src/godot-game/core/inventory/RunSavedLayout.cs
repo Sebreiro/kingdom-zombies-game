@@ -69,7 +69,7 @@ internal sealed class RunSavedLayout
             _ = oldItems.TryGetValue(key: item.Id, value: out RunInventory.Item? old);
             ItemDefinition rule = definitions.Items[item.DefinitionId];
             if (item.Quantity > rule.MaxStack && item.Quantity > (old?.Quantity ?? 0)
-                    || item.Location is RunInventory.GridCell cell && old?.Location != item.Location
+                    || item.Location is GridCell cell && old?.Location != item.Location
                             && !FitsCurrent(inventory: after, rule: rule, cell: cell, definitions: definitions))
             {
                 return false;
@@ -87,7 +87,7 @@ internal sealed class RunSavedLayout
         return true;
     }
 
-    private static bool FitsCurrent(RunInventory inventory, ItemDefinition rule, RunInventory.GridCell cell,
+    private static bool FitsCurrent(RunInventory inventory, ItemDefinition rule, GridCell cell,
             RunDefinitions definitions)
     {
         if (cell.Rotated && !rule.Rotatable
@@ -96,13 +96,13 @@ internal sealed class RunSavedLayout
             return false;
         }
 
-        if (cell is RunInventory.StashCell)
+        if (cell is StashCell)
         {
             return RunInventoryRules.InBounds(cell: cell, bounds: definitions.StashGrid);
         }
 
         var nested = (RunInventory.ContainerCell)cell;
-        RunInventory.ItemPath? parent = inventory.PathTo(itemId: nested.ContainerId);
+        ItemPath? parent = inventory.PathTo(itemId: nested.ContainerId);
         return parent is not null && definitions.Items[parent.Item.DefinitionId].Storage is { } storage
                 && RunInventoryRules.InBounds(cell: cell, bounds: storage)
                 && parent.Items.Length + (rule.Storage.HasValue ? 1 : 0) <= definitions.MaximumContainerLevels;

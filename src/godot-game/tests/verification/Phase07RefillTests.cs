@@ -126,7 +126,7 @@ public sealed class Phase07RefillTests
         var point = new RunWorld.Point(x: root.World.ActorContact(survivor: owner).X, y: 0);
         RunCombatRefill.Result result = FallbackOf(session: session).ShouldNotBeNull();
         result.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
-                expected: new RunInventory.Ground(pileId: "survivor-02.drop.1"));
+                expected: new Ground(pileId: "survivor-02.drop.1"));
         result.World.Anchors.ShouldContain(expected: new RunWorld.Anchor(id: "survivor-02.drop.1", contact: point,
                 kind: RunWorld.Access.Pile));
         Hands(inventory: result.Inventory, id: Worker).ShouldBe(expected: [null, null]);
@@ -138,7 +138,7 @@ public sealed class Phase07RefillTests
                 loot: root.Loot, owner: owner, itemId: bow).ShouldNotBeNull();
         reused.World.ShouldBeSameAs(expected: piled);
         reused.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
-                expected: new RunInventory.Ground(pileId: "old-pile"));
+                expected: new Ground(pileId: "old-pile"));
     }
 
     /// <summary>A broken bat is stowed for a carried club; two broken weapons free the left hand for fists.</summary>
@@ -241,7 +241,7 @@ public sealed class Phase07RefillTests
                 .ShouldBe(expected: CampActivityKind.Defending);
         const string Pile = "survivor-02.drop.1";
         session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
-                expected: new RunInventory.Ground(pileId: Pile));
+                expected: new Ground(pileId: Pile));
         Phase07ReservesTests.Root(session: session).Loot.Targets.ShouldContainKey(key: Pile);
         LootIds(session: session).Contains(value: Pile, comparer: StringComparer.Ordinal).ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
@@ -258,7 +258,7 @@ public sealed class Phase07RefillTests
         }
 
         session.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
-                expected: new RunInventory.Ground(pileId: Pile));
+                expected: new Ground(pileId: Pile));
         LootIds(session: session).Contains(value: Pile, comparer: StringComparer.Ordinal).ShouldBeTrue();
     }
 

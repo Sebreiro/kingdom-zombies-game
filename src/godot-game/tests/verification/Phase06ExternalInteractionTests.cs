@@ -154,8 +154,8 @@ public sealed class Phase06ExternalInteractionTests
         Model.DepositHighlight(header: header, target: ("Stash", "other"), sequence: 2).ShouldBeNull();
         (ImmutableArray<(int x, int y)> cells, int more) effect = Model.DepositHighlight(
                 header: header, target: _stash, sequence: 2).ShouldNotBeNull();
-        RunInventory.StashCell location = session.Inventory.Find(itemId: item.Id).ShouldNotBeNull().Location
-                .ShouldBeOfType<RunInventory.StashCell>();
+        StashCell location = session.Inventory.Find(itemId: item.Id).ShouldNotBeNull().Location
+                .ShouldBeOfType<StashCell>();
         effect.cells.ShouldContain(expected: (location.X, location.Y));
         effect.more.ShouldBe(expected: 0);
     }
@@ -219,8 +219,8 @@ public sealed class Phase06ExternalInteractionTests
         }
 
         RunInventory.Item from = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-08"
-                && item.Location is RunInventory.StashCell);
-        RunInventory.ItemPath source = session.Inventory.PathTo(itemId: from.Id).ShouldNotBeNull();
+                && item.Location is StashCell);
+        ItemPath source = session.Inventory.PathTo(itemId: from.Id).ShouldNotBeNull();
         if (kind is "Npc")
         {
             RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack",

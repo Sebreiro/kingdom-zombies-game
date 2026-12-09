@@ -14,36 +14,36 @@ internal static class RunFood
     /// <paramref name="cooldownMilliseconds"/>, a controlled meal passes nothing and keeps the player cooldown, and a
     /// control change never rewrites the stored value.
     /// </summary>
-    internal static Status Prepare(FoundationSession.RunPublication current, RunPopulation.Survivor survivor,
-            Request request, out RunInventory? inventory, out RunPopulation.Survivor? fed,
+    internal static FoodStatus Prepare(FoundationSession.RunPublication current, RunPopulation.Survivor survivor,
+            FoodRequest request, out RunInventory? inventory, out RunPopulation.Survivor? fed,
             decimal? cooldownMilliseconds = null)
     {
         inventory = null;
         fed = null;
         RunDefinitions definitions = current.Definitions;
-        RunInventory.ItemPath expected = request.Expected;
+        ItemPath expected = request.Expected;
         if (expected.Items.IsDefaultOrEmpty || !expected.IsCarriedBy(survivorId: survivor.Id)
-                || !definitions.Food.TryGetValue(key: expected.Item.DefinitionId, value: out Nutrition? nutrition))
+                || !definitions.Food.TryGetValue(key: expected.Item.DefinitionId, value: out FoodNutrition? nutrition))
         {
-            return Status.InvalidFood;
+            return FoodStatus.InvalidFood;
         }
 
         if (request.QuickSlot is { } slot && RunQuickReferences.Resolve(inventory: current.Inventory,
                 definitions: definitions, survivorId: survivor.Id, slot: slot)?.Item.Id != expected.Item.Id)
         {
-            return Status.StaleFood;
+            return FoodStatus.StaleFood;
         }
 
         if (survivor.FoodAvailableAt is { } ready && current.ElapsedMilliseconds < ready)
         {
-            return Status.Cooldown;
+            return FoodStatus.Cooldown;
         }
 
         inventory = RunQuickReferences.SpendCarriedFood(inventory: current.Inventory, definitions: definitions,
                 survivorId: survivor.Id, expected: expected);
         if (inventory is null)
         {
-            return Status.StaleFood;
+            return FoodStatus.StaleFood;
         }
 
         fed = survivor with
@@ -52,46 +52,6 @@ internal static class RunFood
             Stamina = Math.Min(val1: definitions.MaximumStamina, val2: survivor.Stamina + nutrition.Stamina),
             FoodAvailableAt = current.ElapsedMilliseconds + (cooldownMilliseconds ?? definitions.Vitals.FoodCooldown),
         };
-        return Status.Consumed;
-    }
-
-    internal enum Status { Consumed, AccessLost, StaleRequest, InvalidFood, StaleFood, Cooldown, Rejected }
-
-    internal sealed record Nutrition
-    {
-        internal Nutrition(decimal health, decimal stamina)
-        {
-            Health = health;
-            Stamina = stamina;
-        }
-
-        internal decimal Health { get; }
-        internal decimal Stamina { get; }
-    }
-
-    internal sealed record Request
-    {
-        internal Request(RunInventory.ItemPath expected, int? quickSlot = null)
-        {
-            Expected = expected;
-            QuickSlot = quickSlot;
-        }
-
-        internal RunInventory.ItemPath Expected { get; }
-        internal int? QuickSlot { get; }
-    }
-
-    internal sealed record Result
-    {
-        internal Result(Status status, RunPopulation.Survivor? survivor, bool replayed = false)
-        {
-            Status = status;
-            Survivor = survivor;
-            Replayed = replayed;
-        }
-
-        internal Status Status { get; }
-        internal RunPopulation.Survivor? Survivor { get; }
-        internal bool Replayed { get; }
+        return FoodStatus.Consumed;
     }
 }

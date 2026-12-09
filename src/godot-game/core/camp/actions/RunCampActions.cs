@@ -16,7 +16,7 @@ internal static class RunCampActions
 {
     /// <summary>Submits one camp command; the wire dispatcher calls this entry.</summary>
     internal static (CampActionStatus status, bool replayed) Submit(FoundationSession session,
-            RunItemActions.Controller controller, long sequence, string kind, JsonElement request)
+            ItemActionController controller, long sequence, string kind, JsonElement request)
     {
         if (request.ValueKind != JsonValueKind.Object)
         {

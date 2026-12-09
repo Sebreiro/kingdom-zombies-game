@@ -133,7 +133,7 @@ internal static class RunCampEquipment
         IEnumerable<RunInventory.Item> carried = inventory.CarriedBy(survivorId: survivorId).Where(predicate: item =>
                 item.Location is RunInventory.Equipment || !cargo.Contains(item: item.Id));
         IEnumerable<RunInventory.Item> stash = includeStash ? inventory.Items.Where(predicate: item =>
-                item.Location is RunInventory.StashCell && !filled.Contains(item: item.Id)) : [];
+                item.Location is StashCell && !filled.Contains(item: item.Id)) : [];
         return [.. carried.Concat(second: stash).OrderBy(keySelector: item => item.Id)];
     }
 
@@ -310,7 +310,7 @@ internal static class RunCampEquipment
             return item.Location != new RunInventory.Equipment(survivorId: survivorId, slot: change.Slot);
         }
 
-        return atStash && item.Location is RunInventory.StashCell && !inventory.Items.Any(predicate: other =>
+        return atStash && item.Location is StashCell && !inventory.Items.Any(predicate: other =>
                 other.Location is RunInventory.ContainerCell cell && cell.ContainerId == item.Id);
     }
 

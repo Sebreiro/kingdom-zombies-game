@@ -76,7 +76,7 @@ internal static class RoleEssentials
     internal static bool Supplies(RunInventory inventory, ImmutableArray<ImmutableArray<string>> missing)
     {
         return missing.All(predicate: group => inventory.Items.Any(predicate: item =>
-                item.Location is RunInventory.StashCell && RunCombatRefill.Usable(item: item)
+                item.Location is StashCell && RunCombatRefill.Usable(item: item)
                         && group.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal)));
     }
 

@@ -148,7 +148,7 @@ public sealed class Phase06FixtureTests
         string empty = loot.Deaths.Values.Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.SurvivorId, y: RunCombatFixture.Second)).CorpseId;
         StringComparer.Ordinal.Equals(x: full, y: empty).ShouldBeFalse();
-        session.Inventory.Find(itemId: bat.Id)?.Location.ShouldBeOfType<RunInventory.CorpseEquipment>()
+        session.Inventory.Find(itemId: bat.Id)?.Location.ShouldBeOfType<CorpseEquipment>()
                 .CorpseId.ShouldBe(expected: full);
         session.Step(elapsedMilliseconds: 180000);
         loot = Phase06DeathTests.Loot(session: session);

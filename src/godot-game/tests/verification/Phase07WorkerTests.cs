@@ -959,7 +959,7 @@ public sealed class Phase07WorkerTests
     private static ImmutableArray<RunInventory.Item> Items(FoundationSession session, bool food = true)
     {
         RunInventory inventory = session.Inventory;
-        return [.. inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell)
+        return [.. inventory.Items.Where(predicate: item => item.Location is StashCell)
                 .Concat(second: Phase07SafetyTests.Root(session: session).Population.Survivors.SelectMany(
                         selector: survivor => inventory.CarriedBy(survivorId: survivor.Id)))
                 .Where(predicate: item => food || !session.Definitions.Food.ContainsKey(key: item.DefinitionId))

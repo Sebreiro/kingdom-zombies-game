@@ -276,9 +276,9 @@ public sealed class Phase06MeleeTests
                 world: world ?? RunWorld.Foundation);
     }
 
-    internal static RunItemActions.Controller Control()
+    internal static ItemActionController Control()
     {
-        return new RunItemActions.Controller(sessionId: "combat", bindingId: "local", generation: 1);
+        return new ItemActionController(sessionId: "combat", bindingId: "local", generation: 1);
     }
 
     internal static void Enemy(FoundationSession session, string id, decimal x, decimal health = 100)
@@ -349,7 +349,7 @@ public sealed class Phase06MeleeTests
 
     private static void Drop(FoundationSession session, RunInventory.Item item)
     {
-        RunInventory.ItemPath path = session.Inventory.PathTo(itemId: item.Id).ShouldNotBeNull();
+        ItemPath path = session.Inventory.PathTo(itemId: item.Id).ShouldNotBeNull();
         session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Drop(inventory: inventory,
                 expected: path, pileId: "combat-fixture")).ShouldBeTrue();
     }

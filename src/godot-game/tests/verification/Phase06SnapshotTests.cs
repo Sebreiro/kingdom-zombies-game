@@ -41,13 +41,13 @@ public sealed class Phase06SnapshotTests
     {
         FoundationSession source = Phase06InventoryTests.Start();
         RunInventory.Item sourceItem = Phase06InventoryTests.Seed(session: source, definitionId: "IT-01");
-        var cell = (RunInventory.StashCell)sourceItem.Location;
-        RunInventory.StashCell outer = Phase06InventoryTests.Cell(session: source, item: sourceItem, page: cell.Page,
+        var cell = (StashCell)sourceItem.Location;
+        StashCell outer = Phase06InventoryTests.Cell(session: source, item: sourceItem, page: cell.Page,
                 x: 9, y: 9);
         Phase06InventoryTests.Move(session: source, source: sourceItem, target: outer).ShouldBeTrue();
         RunInventory.Item bow = Phase06InventoryTests.Seed(session: source, definitionId: "IT-07");
-        var bowCell = (RunInventory.StashCell)bow.Location;
-        RunInventory.StashCell rotated = Phase06InventoryTests.Cell(session: source, item: bow,
+        var bowCell = (StashCell)bow.Location;
+        StashCell rotated = Phase06InventoryTests.Cell(session: source, item: bow,
                 page: bowCell.Page, x: 6, y: 8, rotated: true);
         Phase06InventoryTests.Move(session: source, source: bow, target: rotated).ShouldBeTrue();
         source.TryAddHostile(id: "beyond", position: RunWorld.TravelLimitSubunits + 1, facing: -1, health: 100)
@@ -93,8 +93,8 @@ public sealed class Phase06SnapshotTests
     {
         FoundationSession source = Phase06InventoryTests.Start();
         RunInventory.Item item = Phase06InventoryTests.Seed(session: source, definitionId: "IT-01");
-        var before = (RunInventory.StashCell)item.Location;
-        RunInventory.StashCell after = Phase06InventoryTests.Cell(session: source, item: item, page: before.Page, x: 2);
+        var before = (StashCell)item.Location;
+        StashCell after = Phase06InventoryTests.Cell(session: source, item: item, page: before.Page, x: 2);
         long revision = source.Snapshot.Revision;
         byte[]? captured = null;
         Phase06InventoryTests.Race(first: () =>
@@ -153,7 +153,7 @@ public sealed class Phase06SnapshotTests
     public void RunSnapshot_ActiveCues_PreserveAppearanceWithoutReplay()
     {
         FoundationSession source = Phase06MeleeTests.Start();
-        RunItemActions.Controller controller = Phase06MeleeTests.Control();
+        ItemActionController controller = Phase06MeleeTests.Control();
         source.TryAcceptMotion(controller: controller, sequence: 1, input: new RunLocomotion.Input(
                 right: true, sprint: true)).accepted.ShouldBeTrue();
         source.Step(elapsedMilliseconds: 100);
@@ -270,8 +270,8 @@ public sealed class Phase06SnapshotTests
     private static void CheckProjectileAndFoodReplay()
     {
         FoundationSession source = Phase06MeleeTests.Start();
-        RunItemActions.Controller controller = Phase06MeleeTests.Control();
-        RunFood.Request food = ConsumeOne(source: source, controller: controller);
+        ItemActionController controller = Phase06MeleeTests.Control();
+        FoodRequest food = ConsumeOne(source: source, controller: controller);
         Phase06MeleeTests.Enemy(session: source, id: "arrow-target", x: 1000.123m, health: 1);
         RunInventory.Item bow = Phase06MeleeTests.Equip(session: source, id: "IT-07", slot: "left-hand");
         RunInventory.Item ammo = Phase06MeleeTests.Equip(session: source, id: "IT-02", slot: "right-hand");
@@ -304,7 +304,7 @@ public sealed class Phase06SnapshotTests
         Load(data: cleaned).CaptureRunSnapshot().ShouldBe(expected: cleaned);
     }
 
-    private static RunFood.Request ConsumeOne(FoundationSession source, RunItemActions.Controller controller)
+    private static FoodRequest ConsumeOne(FoundationSession source, ItemActionController controller)
     {
         RunInventory.Item pocket = source.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner, slot: "legs")
                 .ShouldNotBeNull();
@@ -312,10 +312,10 @@ public sealed class Phase06SnapshotTests
         RunInventory.ContainerCell cell = RunItemTransfer.Container(definition: source.Definitions.Items["IT-10"],
                 containerId: pocket.Id, x: 0, y: 0);
         Phase06InventoryTests.Move(session: source, source: food, target: cell).ShouldBeTrue();
-        var request = new RunFood.Request(expected: source.Inventory.PathTo(itemId: food.Id).ShouldNotBeNull());
+        var request = new FoodRequest(expected: source.Inventory.PathTo(itemId: food.Id).ShouldNotBeNull());
         source.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 50, stamina: 100).ShouldBeTrue();
         source.ConsumeFood(controller: controller, sequence: 7, request: request).Status
-                .ShouldBe(expected: RunFood.Status.Consumed);
+                .ShouldBe(expected: FoodStatus.Consumed);
         return request;
     }
 
@@ -411,7 +411,7 @@ public sealed class Phase06SnapshotTests
 
     private static void PutSuccessorInFront(FoundationSession session, long generation)
     {
-        var control = new RunItemActions.Controller(sessionId: "combat", bindingId: "local", generation: generation);
+        var control = new ItemActionController(sessionId: "combat", bindingId: "local", generation: generation);
         session.TryAcceptMotion(controller: control, sequence: 1, input: new RunLocomotion.Input(right: true))
                 .accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 100);

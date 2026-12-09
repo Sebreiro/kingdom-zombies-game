@@ -588,7 +588,7 @@ public sealed class Phase07ClearingTests
     public async Task Phase07_E109_ConcurrentClearingAndBuildsCommitInHostOrder()
     {
         FoundationSession session = Camp(contactX: -50_000);
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         string guestId = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         _ = Phase07RecruitTests.Fund(session: session, amount: 15);
         _ = Phase07RecruitTests.Fund(session: session, amount: 15, owner: guestId);
@@ -662,7 +662,7 @@ public sealed class Phase07ClearingTests
 
     /// <summary>Submits camp-clear through the local wire dispatch, or through the camp seam for a guest.</summary>
     internal static (CampActionStatus status, bool replayed) Clear(FoundationSession session, long sequence,
-            string site, int price, RunItemActions.Controller? controller = null)
+            string site, int price, ItemActionController? controller = null)
     {
         JsonElement request = Request(site: site, price: price);
         if (controller is { } other)

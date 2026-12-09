@@ -29,7 +29,7 @@ internal static class RunInventoryRules
 
         var equipment = new Dictionary<RunInventory.Equipment, string>();
         var corpses = new Dictionary<RunInventory.Equipment, string>();
-        var occupied = new HashSet<(RunInventory.GridKind kind, long id, int x, int y)>();
+        var occupied = new HashSet<(GridKind kind, long id, int x, int y)>();
         foreach (RunInventory.Item item in inventory.Items)
         {
             if (!definitions.Items.TryGetValue(key: item.DefinitionId, value: out ItemDefinition? current))
@@ -47,13 +47,13 @@ internal static class RunInventoryRules
             {
                 RunInventory.Equipment slot => SlotAccepts(location: slot, definition: rule, population: population)
                         && equipment.TryAdd(key: slot, value: rule.Id),
-                RunInventory.CorpseEquipment corpse => CorpseSlotAccepts(location: corpse, definition: rule)
+                CorpseEquipment corpse => CorpseSlotAccepts(location: corpse, definition: rule)
                         && corpses.TryAdd(key: new RunInventory.Equipment(survivorId: corpse.CorpseId,
                                 slot: corpse.Slot), value: rule.Id),
-                RunInventory.GridCell cell => AddGridPlacement(cell: cell, definition: rule,
+                GridCell cell => AddGridPlacement(cell: cell, definition: rule,
                         bounds: GridBounds(inventory: inventory, cell: cell, items: items), occupied: occupied),
-                RunInventory.Ground ground => IsPileId(pileId: ground.PileId),
-                RunInventory.AnimalBody body => IsPileId(pileId: body.AnimalId)
+                Ground ground => IsPileId(pileId: ground.PileId),
+                AnimalBody body => IsPileId(pileId: body.AnimalId)
                         && StringComparer.Ordinal.Equals(x: rule.Id, y: definitions.Camp.Wildlife.MeatItemId),
                 _ => false,
             };
@@ -75,7 +75,7 @@ internal static class RunInventoryRules
                 : definition.Footprint;
     }
 
-    internal static bool InBounds(RunInventory.GridCell cell, GridSize bounds)
+    internal static bool InBounds(GridCell cell, GridSize bounds)
     {
         return cell.X >= 0 && cell.Y >= 0 && cell.X <= bounds.Width - cell.Footprint.Width
                 && cell.Y <= bounds.Height - cell.Footprint.Height;
@@ -110,7 +110,7 @@ internal static class RunInventoryRules
                         && StringComparer.Ordinal.Equals(x: survivor.Id, y: location.SurvivorId));
     }
 
-    internal static bool CorpseSlotAccepts(RunInventory.CorpseEquipment location, ItemDefinition definition)
+    internal static bool CorpseSlotAccepts(CorpseEquipment location, ItemDefinition definition)
     {
         return IsPileId(pileId: location.CorpseId) && AcceptsDefinition(slot: location.Slot, definition: definition);
     }
@@ -129,20 +129,20 @@ internal static class RunInventoryRules
                         ? item.Condition >= 0 && item.Condition <= maximum : item.Condition is null);
     }
 
-    private static GridSize? GridBounds(RunInventory inventory, RunInventory.GridCell cell,
+    private static GridSize? GridBounds(RunInventory inventory, GridCell cell,
             Dictionary<long, RunInventory.Item> items)
     {
         return cell switch
         {
-            RunInventory.StashCell stash when stash.Page >= 0 && stash.Page < inventory.StashPageCount =>
+            StashCell stash when stash.Page >= 0 && stash.Page < inventory.StashPageCount =>
                     inventory.StashGrid,
             RunInventory.ContainerCell container => items.GetValueOrDefault(key: container.ContainerId)?.StorageGrid,
             _ => null,
         };
     }
 
-    private static bool AddGridPlacement(RunInventory.GridCell cell, ItemDefinition definition,
-            GridSize? bounds, HashSet<(RunInventory.GridKind kind, long id, int x, int y)> occupied)
+    private static bool AddGridPlacement(GridCell cell, ItemDefinition definition,
+            GridSize? bounds, HashSet<(GridKind kind, long id, int x, int y)> occupied)
     {
         GridSize size = cell.Footprint;
         if (bounds is not { } grid || cell.Rotated && !definition.Rotatable
@@ -152,7 +152,7 @@ internal static class RunInventoryRules
             return false;
         }
 
-        (RunInventory.GridKind kind, long id) = cell.Grid;
+        (GridKind kind, long id) = cell.Grid;
         for (int y = cell.Y; y < cell.Y + size.Height; y++)
         {
             for (int x = cell.X; x < cell.X + size.Width; x++)

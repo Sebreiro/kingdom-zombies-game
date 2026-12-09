@@ -388,7 +388,7 @@ public sealed class Phase07CampFixtureTests
             Attacker = RunCombatFixture.CampRanged,
             Target = TargetWall,
         });
-        var guest = new RunItemActions.Controller(sessionId: session.Snapshot.SessionId, bindingId: "guest-2",
+        var guest = new ItemActionController(sessionId: session.Snapshot.SessionId, bindingId: "guest-2",
                 generation: 1);
         RunCombatFixture.TriggerStructure(session: session, root: Root(session: session), controller: guest,
                 sequence: 1, request: request).ShouldBe(expected: ("AccessLost", false));

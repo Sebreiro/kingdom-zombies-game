@@ -51,7 +51,7 @@ internal static partial class RunCombatFixture
     /// nothing, and no path applies damage twice. Bow and ammunition statuses are RunCombat.Prepare's own results.
     /// </summary>
     internal static (string status, bool replayed) TriggerStructure(FoundationSession session,
-            FoundationSession.RunPublication root, RunItemActions.Controller controller, long sequence,
+            FoundationSession.RunPublication root, ItemActionController controller, long sequence,
             JsonElement request)
     {
         if (session.FixtureMode is null || controller.BindingId is not "local" || sequence <= 0)

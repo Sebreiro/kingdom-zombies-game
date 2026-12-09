@@ -192,7 +192,7 @@ public sealed class Phase07OrderTests
     public async Task Phase07_E123_ConcurrentBuildsCommitOneOrder()
     {
         FoundationSession session = Authored(contactX: -25_000);
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         string guestId = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         _ = Phase07RecruitTests.Fund(session: session, amount: 20);
         _ = Phase07RecruitTests.Fund(session: session, amount: 20, owner: guestId);
@@ -589,7 +589,7 @@ public sealed class Phase07OrderTests
 
     /// <summary>Submits camp-build through the local wire dispatch, or through the camp seam for a guest.</summary>
     internal static (CampActionStatus status, bool replayed) Build(FoundationSession session, long sequence,
-            string site, int price, RunItemActions.Controller? controller = null)
+            string site, int price, ItemActionController? controller = null)
     {
         JsonElement request = Request(site: site, price: price);
         if (controller is { } other)

@@ -322,7 +322,7 @@ internal sealed class RunSnapshotDocument
         public required string BindingId { get; init; }
         public required long Generation { get; init; }
         public required long Sequence { get; init; }
-        public required RunFood.Status Status { get; init; }
+        public required FoodStatus Status { get; init; }
     }
 
     internal sealed class AttackReceiptData
@@ -346,7 +346,7 @@ internal sealed class RunSnapshotDocument
         public required string BindingId { get; init; }
         public required long Generation { get; init; }
         public required long Sequence { get; init; }
-        public required RunItemActions.Status Status { get; init; }
+        public required ItemActionStatus Status { get; init; }
         public required SelectionData? Selection { get; init; }
         public required bool SelectionLost { get; init; }
         public required PageEffectData? StashEffect { get; init; }

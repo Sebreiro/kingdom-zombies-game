@@ -264,12 +264,12 @@ internal static class RunSnapshotCodec
         {
             Require(valid: item.Location switch
             {
-                RunInventory.Ground pile => HasTarget(loot: loot, id: pile.PileId, kind: RunWorld.Access.Pile),
-                RunInventory.CorpseEquipment corpse => HasTarget(loot: loot, id: corpse.CorpseId,
+                Ground pile => HasTarget(loot: loot, id: pile.PileId, kind: RunWorld.Access.Pile),
+                CorpseEquipment corpse => HasTarget(loot: loot, id: corpse.CorpseId,
                         kind: RunWorld.Access.Corpse),
                 _ => true,
             }, problem: "LOOT_OWNERSHIP");
-            Require(valid: item.Location is not RunInventory.AnimalBody body
+            Require(valid: item.Location is not AnimalBody body
                     || root.Camp.Resources.Animals.Any(predicate: animal => StringComparer.Ordinal.Equals(
                             x: animal.Id, y: body.AnimalId)), problem: "ANIMAL_OWNERSHIP");
         }
@@ -668,19 +668,19 @@ internal static class RunSnapshotCodec
                 maximumCondition: row.MaximumCondition, appearance: appearance);
     }
 
-    private static LocationData Capture(RunInventory.Location row)
+    private static LocationData Capture(InventoryLocation row)
     {
         (LocationKind kind, string? target, string? slot) = row switch
         {
             RunInventory.Equipment held => (LocationKind.Equipment, held.SurvivorId, held.Slot),
-            RunInventory.CorpseEquipment corpse => (LocationKind.CorpseEquipment, corpse.CorpseId, corpse.Slot),
-            RunInventory.Ground pile => (LocationKind.Ground, pile.PileId, null),
-            RunInventory.AnimalBody body => (LocationKind.AnimalBody, body.AnimalId, null),
-            RunInventory.StashCell => (LocationKind.Stash, null, null),
+            CorpseEquipment corpse => (LocationKind.CorpseEquipment, corpse.CorpseId, corpse.Slot),
+            Ground pile => (LocationKind.Ground, pile.PileId, null),
+            AnimalBody body => (LocationKind.AnimalBody, body.AnimalId, null),
+            StashCell => (LocationKind.Stash, null, null),
             RunInventory.ContainerCell => (LocationKind.Container, null, null),
             _ => throw new InvalidDataException(message: "RUN_SNAPSHOT_LOCATION"),
         };
-        var cell = row as RunInventory.GridCell;
+        var cell = row as GridCell;
         return new LocationData
         {
             Kind = kind,
@@ -694,7 +694,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunInventory.Location Restore(LocationData row)
+    private static InventoryLocation Restore(LocationData row)
     {
         if (row.TargetId is null && row.Slot is null && row.GridId is { } grid && row.X is { } x
                 && row.Y is { } y && row.Rotated is { } rotated && row.Footprint is { } footprint)
@@ -702,7 +702,7 @@ internal static class RunSnapshotCodec
             GridSize size = Restore(row: footprint);
             if (row.Kind is LocationKind.Stash && grid is >= 0 and <= int.MaxValue)
             {
-                return new RunInventory.StashCell(page: (int)grid, x: x, y: y, rotated: rotated, footprint: size);
+                return new StashCell(page: (int)grid, x: x, y: y, rotated: rotated, footprint: size);
             }
 
             if (row.Kind is LocationKind.Container)
@@ -718,9 +718,9 @@ internal static class RunSnapshotCodec
                 LocationKind.Equipment when row.Slot is { } slot =>
                     new RunInventory.Equipment(survivorId: target, slot: slot),
                 LocationKind.CorpseEquipment when row.Slot is { } slot =>
-                    new RunInventory.CorpseEquipment(corpseId: target, slot: slot),
-                LocationKind.Ground when row.Slot is null => new RunInventory.Ground(pileId: target),
-                LocationKind.AnimalBody when row.Slot is null => new RunInventory.AnimalBody(animalId: target),
+                    new CorpseEquipment(corpseId: target, slot: slot),
+                LocationKind.Ground when row.Slot is null => new Ground(pileId: target),
+                LocationKind.AnimalBody when row.Slot is null => new AnimalBody(animalId: target),
                 _ => throw new InvalidDataException(message: "RUN_SNAPSHOT_LOCATION"),
             };
         }

@@ -143,7 +143,7 @@ public sealed class Phase07PaymentTests
             calls++;
             return PaymentOnly(current: current, actor: actor, price: 12);
         };
-        RunItemActions.Controller control = Phase06MeleeTests.Control();
+        ItemActionController control = Phase06MeleeTests.Control();
         session.ApplyCampAction(controller: control, sequence: 1, kind: "camp-build", prepare: prepare)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         session.ApplyCampAction(controller: control, sequence: 1, kind: "camp-build", prepare: prepare)
@@ -165,7 +165,7 @@ public sealed class Phase07PaymentTests
     public async Task Phase07_E018_ConcurrentPayersSpendOnlyTheirOwnMoney()
     {
         FoundationSession session = Phase07SaleTests.Start();
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         string guestSurvivor = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 30);
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 20, owner: guestSurvivor);
@@ -225,7 +225,7 @@ public sealed class Phase07PaymentTests
 
     /// <summary>Commits a payment-only effect through the real receipt-fenced camp command.</summary>
     internal static (CampActionStatus, bool) Pay(FoundationSession session, long sequence, int price,
-            string kind = "camp-build", RunItemActions.Controller? controller = null)
+            string kind = "camp-build", ItemActionController? controller = null)
     {
         return session.ApplyCampAction(controller: controller ?? Phase06MeleeTests.Control(), sequence: sequence,
                 kind: kind, prepare: (current, actor) => PaymentOnly(current: current, actor: actor, price: price));
@@ -264,21 +264,21 @@ public sealed class Phase07PaymentTests
     {
         FoundationSession session = Phase07SaleTests.Start();
         RunInventory.Item money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 12);
-        RunItemActions.Controller control = Phase06MeleeTests.Control();
-        var stash = new RunExternalAccess.Target(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
-        session.ItemActions.Submit(controller: control, sequence: 1, request: new RunItemActions.Select(target: stash))
-                .Status.ShouldBe(expected: RunItemActions.Status.Ready);
-        RunInventory.ItemPath source = session.Inventory.PathTo(itemId: money.Id).ShouldNotBeNull();
+        ItemActionController control = Phase06MeleeTests.Control();
+        var stash = new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        session.ItemActions.Submit(controller: control, sequence: 1, request: new SelectTargetRequest(target: stash))
+                .Status.ShouldBe(expected: ItemActionStatus.Ready);
+        ItemPath source = session.Inventory.PathTo(itemId: money.Id).ShouldNotBeNull();
         long revision = session.Snapshot.Revision;
         Task<(CampActionStatus, bool)> payment = Task.Run(function: () => Pay(session: session, sequence: 1,
                 price: 12));
-        Task<RunItemActions.Outcome> deposit = Task.Run(function: () => session.ItemActions.Submit(
-                controller: control, sequence: 2, request: new RunItemActions.QuickTransfer(expected: source,
-                        token: 1, direction: RunItemActions.QuickDirection.Deposit)));
+        Task<ItemActionOutcome> deposit = Task.Run(function: () => session.ItemActions.Submit(
+                controller: control, sequence: 2, request: new QuickTransferRequest(expected: source,
+                        token: 1, direction: QuickTransferDirection.Deposit)));
         (CampActionStatus status, _) = await payment;
-        RunItemActions.Outcome transfer = await deposit;
+        ItemActionOutcome transfer = await deposit;
         bool paid = status == CampActionStatus.Accepted;
-        bool deposited = transfer.Status == RunItemActions.Status.Applied;
+        bool deposited = transfer.Status == ItemActionStatus.Applied;
         paid.ShouldNotBe(expected: deposited);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         (Carried(session: session) + Phase07SaleTests.StashMoney(session: session))
@@ -304,7 +304,7 @@ public sealed class Phase07PaymentTests
         RunDamage.Hit hit = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1).Hits.Single();
         (hit.TargetId, hit.Lethal).ShouldBe(expected: ("victim", true));
         session.Inventory.PathTo(itemId: money.Id).ShouldNotBeNull().Root
-                .ShouldBeOfType<RunInventory.CorpseEquipment>();
+                .ShouldBeOfType<CorpseEquipment>();
         return money;
     }
 

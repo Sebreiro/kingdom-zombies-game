@@ -409,7 +409,7 @@ public sealed class Phase07HaulTests
         Delivered(session: session, items: corpse).ShouldBeTrue();
         corpse.ShouldAllBe(elementPredicate: id =>
                 session.Inventory.Items.Count(predicate: item => item.Id == id) == 1);
-        session.Inventory.PathTo(itemId: boots).ShouldNotBeNull().Root.ShouldBeOfType<RunInventory.StashCell>();
+        session.Inventory.PathTo(itemId: boots).ShouldNotBeNull().Root.ShouldBeOfType<StashCell>();
         (session.Inventory.NextItemId, session.Inventory.Items.Length).ShouldBe(expected: (next, count));
     }
 
@@ -438,7 +438,7 @@ public sealed class Phase07HaulTests
             ids.Add(item: session.Inventory.NextItemId);
             session.TryEditInventory(edit: (inventory, definitions, _) => inventory.MintStacks(
                     definition: definitions.Items[definitionId], quantity: quantity,
-                    location: new RunInventory.Ground(pileId: pileId))).ShouldBeTrue(customMessage: definitionId);
+                    location: new Ground(pileId: pileId))).ShouldBeTrue(customMessage: definitionId);
         }
 
         return [.. ids];
@@ -479,7 +479,7 @@ public sealed class Phase07HaulTests
     private static bool Delivered(FoundationSession session, long[] items)
     {
         return items.All(predicate: id => RunCampLoot.Root(inventory: session.Inventory, itemId: id)
-                is RunInventory.StashCell) && !Phase07HuntTests.Root(session: session).Camp.People.Activities.Any(
+                is StashCell) && !Phase07HuntTests.Root(session: session).Camp.People.Activities.Any(
                         predicate: row => row.Kind == CampActivityKind.Hauling);
     }
 
@@ -574,8 +574,8 @@ public sealed class Phase07HaulTests
     private static void Open(FoundationSession session, string pileId, long sequence)
     {
         session.ItemActions.Submit(controller: Phase07SafetyTests.Control(), sequence: sequence,
-                request: new RunItemActions.Select(target: new RunExternalAccess.Target(kind: RunWorld.Access.Pile,
-                        id: pileId))).Status.ShouldBe(expected: RunItemActions.Status.Ready);
+                request: new SelectTargetRequest(target: new ExternalAccessTarget(kind: RunWorld.Access.Pile,
+                        id: pileId))).Status.ShouldBe(expected: ItemActionStatus.Ready);
     }
 
     /// <summary>A hunter hauling arrows and money keeps role, gear and own stacks; the stash gains cargo.</summary>
@@ -707,7 +707,7 @@ public sealed class Phase07HaulTests
         long trousers = session.Inventory.NextItemId;
         session.TryEditInventory(edit: (inventory, definitions, _) => inventory.MintStacks(
                 definition: definitions.Items["IT-12"], quantity: 1,
-                location: new RunInventory.CorpseEquipment(corpseId: TestCorpse, slot: "legs"))).ShouldBeTrue();
+                location: new CorpseEquipment(corpseId: TestCorpse, slot: "legs"))).ShouldBeTrue();
         long money = Pocket(session: session, containerId: trousers, definitionId: Money, quantity: 10);
         Phase07HuntTests.Until(session: session, done: () => Phase07HuntTests.Activity(session: session,
                 survivorId: Worker).Stage == 1);
@@ -756,7 +756,7 @@ public sealed class Phase07HaulTests
         Phase07HuntTests.Until(session: session, done: () => Phase07HuntTests.Activity(session: session,
                 survivorId: Worker).Kind == CampActivityKind.Idle);
         ids.Select(selector: id => session.Inventory.Find(itemId: id).ShouldNotBeNull().Location
-                .ShouldBeOfType<RunInventory.StashCell>()).Select(selector: cell => (cell.Page, cell.Y, cell.X))
+                .ShouldBeOfType<StashCell>()).Select(selector: cell => (cell.Page, cell.Y, cell.X))
                 .ShouldBeInOrder();
     }
 
@@ -915,10 +915,10 @@ public sealed class Phase07HaulTests
         RunInventory.ContainerCell cell = RunCombatRefill.FreeCarriedCell(inventory: session.Inventory,
                 definitions: session.Definitions, survivorId: Phase07SafetyTests.Owner, itemId: money)
                 .ShouldNotBeNull();
-        session.ItemActions.Submit(controller: Phase07SafetyTests.Control(), sequence: 2, request: new RunItemActions
-                .Place(expected: session.Inventory.PathTo(itemId: money).ShouldNotBeNull(), token: 1, destination: cell,
-                        container: session.Inventory.PathTo(itemId: cell.ContainerId))).Status
-                .ShouldBe(expected: RunItemActions.Status.Applied);
+        session.ItemActions.Submit(controller: Phase07SafetyTests.Control(), sequence: 2, request: new PlaceItemRequest(
+                expected: session.Inventory.PathTo(itemId: money).ShouldNotBeNull(), token: 1, destination: cell,
+                container: session.Inventory.PathTo(itemId: cell.ContainerId))).Status
+                .ShouldBe(expected: ItemActionStatus.Applied);
         long next = session.Inventory.NextItemId;
         Phase07HuntTests.Stepped(session: session);
         CampActivity idle = Phase07HuntTests.Activity(session: session, survivorId: Worker);

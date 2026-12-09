@@ -100,9 +100,9 @@ public sealed class Phase07ScenarioFixtureTests
         Phase07RecruitTests.Root(session: session).Combat.LastArrowId.ShouldBe(expected: arrow);
         JsonElement unread = Json(value: new { Survivor = Named });
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
-        var guest = new RunItemActions.Controller(sessionId: session.Snapshot.SessionId, bindingId: "guest-1",
+        var guest = new ItemActionController(sessionId: session.Snapshot.SessionId, bindingId: "guest-1",
                 generation: 1);
-        var local = new RunItemActions.Controller(sessionId: session.Snapshot.SessionId, bindingId: "local",
+        var local = new ItemActionController(sessionId: session.Snapshot.SessionId, bindingId: "local",
                 generation: 1);
         RunCombatFixture.Trigger(session: session, root: root, controller: guest, sequence: 101, request: unread)
                 .ShouldBe(expected: ("AccessLost", false));
@@ -198,7 +198,7 @@ public sealed class Phase07ScenarioFixtureTests
         minted.Length.ShouldBe(expected: 10);
         minted.ShouldAllBe(elementPredicate: item =>
                 StringComparer.Ordinal.Equals(x: item.DefinitionId, y: "IT-01") && item.Quantity == stack
-                        && item.Location is RunInventory.StashCell);
+                        && item.Location is StashCell);
         root.Population.Survivors.Where(predicate: row => !row.Hostile)
                 .ShouldBe(expected: plain.Population.Survivors.Where(predicate: row => !row.Hostile));
         root.Population.FindLease(bindingId: "local")

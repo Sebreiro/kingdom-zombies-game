@@ -149,7 +149,7 @@ internal static class CampPeopleValidation
         RunCamp.Require(valid: state.Activities.All(predicate: row => row.Stage <= MaximumStage(kind: row.Kind)),
                 problem: "PEOPLE_STAGE");
         RunCamp.Require(valid: !state.Reservations.Any(predicate: row => RunCampLoot.Root(inventory: inventory,
-                itemId: row.ItemId) is RunInventory.AnimalBody), problem: "PEOPLE_RESERVED_REMAINS");
+                itemId: row.ItemId) is AnimalBody), problem: "PEOPLE_RESERVED_REMAINS");
         HashSet<long> cargo = [.. state.Activities.SelectMany(selector: row => row.Cargo)];
         RunCamp.Require(valid: !state.Reservations.Any(predicate: row => cargo.Contains(item: row.ItemId)),
                 problem: "PEOPLE_RESERVED_CARGO");

@@ -235,7 +235,7 @@ public sealed class Phase07RoleChangeTests
 
     /// <summary>Submits one job change with the given terms through the real camp command.</summary>
     internal static (CampActionStatus, bool) Role(FoundationSession session, long sequence, string survivor,
-            string role, int price, RunItemActions.Controller? controller = null)
+            string role, int price, ItemActionController? controller = null)
     {
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {

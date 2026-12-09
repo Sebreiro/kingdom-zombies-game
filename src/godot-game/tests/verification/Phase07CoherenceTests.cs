@@ -146,7 +146,7 @@ public sealed class Phase07CoherenceTests
                 Same(left: row.SurvivorId, right: carrier));
         RunInventory.Item?[] kept = [.. cargo.Select(selector: id => source.Inventory.Find(itemId: id))];
         kept.ShouldAllBe(elementPredicate: item => item != null
-                && item.Location.GetType() != typeof(RunInventory.StashCell));
+                && item.Location.GetType() != typeof(StashCell));
         Root(session: source).Camp.Sites.Structures.Single(predicate: row => Same(left: row.Id,
                 right: "left.wall.1")).CompletedTier.ShouldBe(expected: 1);
         foreach (long instant in Instants)
@@ -809,11 +809,11 @@ public sealed class Phase07CoherenceTests
     }
 
     /// <summary>The local controller of a session, with its session ID and the local lease generation.</summary>
-    internal static RunItemActions.Controller Local(FoundationSession session)
+    internal static ItemActionController Local(FoundationSession session)
     {
         RunPopulation.Lease lease = session.Population.Leases.Single(predicate: row => Same(left: row.BindingId,
                 right: "local"));
-        return new RunItemActions.Controller(sessionId: session.Snapshot.SessionId, bindingId: "local",
+        return new ItemActionController(sessionId: session.Snapshot.SessionId, bindingId: "local",
                 generation: lease.Generation);
     }
 
@@ -1112,7 +1112,7 @@ public sealed class Phase07CoherenceTests
     /// <summary>Counts the distinct stash pages that hold an item directly.</summary>
     private static int StashPages(FoundationSession session)
     {
-        return session.Inventory.Items.Select(selector: item => item.Location).OfType<RunInventory.StashCell>()
+        return session.Inventory.Items.Select(selector: item => item.Location).OfType<StashCell>()
                 .Select(selector: cell => cell.Page).Distinct().Count();
     }
 
@@ -1346,7 +1346,7 @@ public sealed class Phase07CoherenceTests
         });
         string money = session.Definitions.Camp.Jobs.MoneyItemId;
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: [.. inventory.Items.Where(
-                predicate: item => !(item.Location is RunInventory.StashCell && Same(left: item.DefinitionId,
+                predicate: item => !(item.Location is StashCell && Same(left: item.DefinitionId,
                         right: money)))])).ShouldBeTrue();
         return session;
     }
@@ -1667,7 +1667,7 @@ public sealed class Phase07CoherenceTests
         (trip.Kind, trip.Stage, trip.TargetId).ShouldBe(expected: (CampActivityKind.Hauling, 1,
                 RunWorld.StashId));
         Phase07HuntTests.Until(session: restored, done: () => cargo.All(predicate: id =>
-                restored.Inventory.Find(itemId: id)?.Location is RunInventory.StashCell), limit: 60);
+                restored.Inventory.Find(itemId: id)?.Location is StashCell), limit: 60);
     }
 
     /// <summary>The berry dawn stock edits in food-wildlife.json and on each DT-09 berry plant.</summary>

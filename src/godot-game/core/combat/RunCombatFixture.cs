@@ -70,7 +70,7 @@ internal static partial class RunCombatFixture
     }
 
     internal static (string status, bool replayed) Trigger(FoundationSession session,
-            FoundationSession.RunPublication root, RunItemActions.Controller controller,
+            FoundationSession.RunPublication root, ItemActionController controller,
             long sequence, JsonElement request)
     {
         if (session.FixtureMode is null || controller.BindingId is not "local" || sequence <= 0)
@@ -163,11 +163,11 @@ internal static partial class RunCombatFixture
                 quantity: 9);
         _ = Store(inventory: ref inventory, definitions: definitions, id: "IT-07", grid: bag, x: 2, y: 0);
         _ = Add(inventory: ref inventory, definition: definitions.Items["IT-01"], quantity: 17, condition: null,
-                location: new RunInventory.Ground(pileId: Remains));
+                location: new Ground(pileId: Remains));
         if (mode is "wire")
         {
             long looseBag = Add(inventory: ref inventory, definition: definitions.Items["IT-23"], quantity: 1,
-                    condition: null, location: new RunInventory.Ground(pileId: Remains));
+                    condition: null, location: new Ground(pileId: Remains));
             long loosePouch = Store(inventory: ref inventory, definitions: definitions, id: "IT-22",
                     grid: looseBag, x: 0, y: 0);
             _ = Store(inventory: ref inventory, definitions: definitions, id: "IT-08", grid: loosePouch, x: 0, y: 0);
@@ -183,7 +183,7 @@ internal static partial class RunCombatFixture
                 .Concat(second: WireTargets().Select(selector: pile => pile.Id));
         return inventory.WithItems(items: [.. inventory.Items, .. targets.Select(selector: (target, index) =>
                 new RunInventory.Item(id: inventory.NextItemId + index, definitionId: definition.Id,
-                        quantity: 1, condition: null, location: new RunInventory.Ground(pileId: target),
+                        quantity: 1, condition: null, location: new Ground(pileId: target),
                         storageGrid: null))], nextItemId: inventory.NextItemId + WireExtraLooseItems + WirePiles);
     }
 
@@ -203,7 +203,7 @@ internal static partial class RunCombatFixture
     }
 
     private static long Add(ref RunInventory inventory, ItemDefinition definition, int quantity,
-            decimal? condition, RunInventory.Location location)
+            decimal? condition, InventoryLocation location)
     {
         long id = inventory.NextItemId;
         var item = new RunInventory.Item(id: id, definitionId: definition.Id, quantity: quantity,

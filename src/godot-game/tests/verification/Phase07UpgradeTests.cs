@@ -286,7 +286,7 @@ public sealed class Phase07UpgradeTests
     public async Task Phase07_E127_ConcurrentUpgradesCommitOneOrder()
     {
         FoundationSession session = Ready(health: 150);
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         string guestId = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         Phase07RepairTests.Purse(session: session, amount: 60);
         Phase07RepairTests.Purse(session: session, amount: 60, owner: guestId);
@@ -361,7 +361,7 @@ public sealed class Phase07UpgradeTests
     }
 
     private static (CampActionStatus status, bool replayed) Buy(FoundationSession session, long sequence, int price,
-            RunItemActions.Controller? controller = null)
+            ItemActionController? controller = null)
     {
         return Phase07RepairTests.Buy(session: session, sequence: sequence, kind: Kind, site: RightWall, price: price,
                 controller: controller);

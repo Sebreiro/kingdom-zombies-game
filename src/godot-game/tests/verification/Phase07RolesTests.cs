@@ -305,9 +305,9 @@ public sealed class Phase07RolesTests
     {
         FoundationSession session = Camp();
         Withdraw(session: session, definitions: [.. session.Inventory.Items.Where(predicate: item =>
-                item.Location is RunInventory.StashCell).Select(selector: item => item.DefinitionId)
+                item.Location is StashCell).Select(selector: item => item.DefinitionId)
                 .Distinct(comparer: StringComparer.Ordinal)]);
-        session.Inventory.Items.ShouldNotContain(elementPredicate: item => item.Location is RunInventory.StashCell);
+        session.Inventory.Items.ShouldNotContain(elementPredicate: item => item.Location is StashCell);
         Phase07RecruitTests.Assign(session: session, role: "gatherer", ids: [Third, Fourth]);
         for (int step = 0; step < 3; step++)
         {
@@ -586,11 +586,11 @@ public sealed class Phase07RolesTests
         Change(session: session, survivor: Fourth, role: "gatherer", price: 8, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         RunInventory.Item[] stash = [.. session.Inventory.Items.Where(predicate: item =>
-                item.Location is RunInventory.StashCell)];
+                item.Location is StashCell)];
         session.Step(elapsedMilliseconds: 1000);
         Marked(session: session).ShouldBeEmpty();
         Root(session: session).Camp.People.ActivityOf(survivorId: Fourth).ShouldBeNull();
-        session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell).ToArray()
+        session.Inventory.Items.Where(predicate: item => item.Location is StashCell).ToArray()
                 .ShouldBe(expected: stash);
         EmptyStashWaitsWithoutCreating(role: "hunter", essentials: ["IT-07"]);
         EmptyStashWaitsWithoutCreating(role: "melee-warrior", essentials: ["IT-03", "IT-04", "IT-05", "IT-06"]);
@@ -775,7 +775,7 @@ public sealed class Phase07RolesTests
 
     /// <summary>Submits one job change with the given terms through the real camp command.</summary>
     internal static (CampActionStatus, bool) Change(FoundationSession session, string survivor, string role, int price,
-            long sequence, RunItemActions.Controller? controller = null)
+            long sequence, ItemActionController? controller = null)
     {
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
@@ -804,7 +804,7 @@ public sealed class Phase07RolesTests
     /// <summary>Is true when the item sits directly in a stash cell.</summary>
     internal static bool Stashed(FoundationSession session, long itemId)
     {
-        return session.Inventory.Find(itemId: itemId)?.Location is RunInventory.StashCell;
+        return session.Inventory.Find(itemId: itemId)?.Location is StashCell;
     }
 
     /// <summary>Reads the current publication under the inventory authority.</summary>
@@ -885,7 +885,7 @@ public sealed class Phase07RolesTests
         ImmutableArray<string> body = [.. RunDefinitions.EquipmentSlots.Where(predicate: slot =>
                 !RunCombatRefill.Hands.Contains(item: slot, equalityComparer: StringComparer.Ordinal))];
         Withdraw(session: session, definitions: [.. session.Inventory.Items.Where(predicate: item =>
-                item.Location is RunInventory.StashCell && body.Contains(item: session.Definitions.Items[
+                item.Location is StashCell && body.Contains(item: session.Definitions.Items[
                         item.DefinitionId].Slot ?? string.Empty, equalityComparer: StringComparer.Ordinal))
                 .Select(selector: item => item.DefinitionId).Distinct(comparer: StringComparer.Ordinal)]);
     }
@@ -1048,12 +1048,12 @@ public sealed class Phase07RolesTests
                 activity: Activity(session: session, id: id));
     }
 
-    private static RunInventory.Location? Location(FoundationSession session, long itemId)
+    private static InventoryLocation? Location(FoundationSession session, long itemId)
     {
         return session.Inventory.Find(itemId: itemId)?.Location;
     }
 
-    private static RunInventory.Location? Location(FoundationSession.RunPublication root, long itemId)
+    private static InventoryLocation? Location(FoundationSession.RunPublication root, long itemId)
     {
         return root.Inventory.Find(itemId: itemId)?.Location;
     }
@@ -1163,7 +1163,7 @@ public sealed class Phase07RolesTests
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         long next = session.Inventory.NextItemId;
         RunInventory.Item[] stash = [.. session.Inventory.Items.Where(predicate: item =>
-                item.Location is RunInventory.StashCell)];
+                item.Location is StashCell)];
         ImmutableArray<RunInventory.Item> carried = session.Inventory.CarriedBy(survivorId: Third);
         for (int step = 0; step < 3; step++)
         {
@@ -1173,7 +1173,7 @@ public sealed class Phase07RolesTests
         }
 
         session.Inventory.NextItemId.ShouldBe(expected: next);
-        session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell).ToArray()
+        session.Inventory.Items.Where(predicate: item => item.Location is StashCell).ToArray()
                 .ShouldBe(expected: stash);
         session.Inventory.CarriedBy(survivorId: Third).ShouldBe(expected: carried);
     }
@@ -1384,7 +1384,7 @@ public sealed class Phase07RolesTests
     private static void SameTargetRaceChargesOnce()
     {
         FoundationSession session = Camp();
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 15);
         _ = Phase07RecruitTests.Fund(session: session, amount: 15, owner: Second);
         FoundationSession.RunPublication before = Root(session: session);

@@ -66,8 +66,8 @@ public sealed class Phase06NestingTests
         FoundationSession session = Start();
         RunInventory.Item pack = Equip(session: session, definitionId: "IT-23", slot: "backpack");
         RunInventory.Item food = Store(session: session, definitionId: "IT-08", container: pack);
-        RunInventory.ItemPath ancestor = Path(session: session, item: pack);
-        RunInventory.ItemPath expected = Path(session: session, item: food);
+        ItemPath ancestor = Path(session: session, item: pack);
+        ItemPath expected = Path(session: session, item: food);
         RunInventory.ContainerCell adjacent = In(session: session, item: food, container: pack, x: 1);
         Assign(session: session, slot: 1, itemId: food.Id).ShouldBeTrue();
         int committed = Race(first: () => Drop(session: session, expected: ancestor, pileId: "pile-1"),
@@ -75,9 +75,9 @@ public sealed class Phase06NestingTests
         RunInventory.Item after = Find(session: session, id: food.Id);
         (after.Quantity, after.Condition).ShouldBe(expected: (food.Quantity, food.Condition));
         after.Location.ShouldBe(expected: committed == 2 ? adjacent : food.Location);
-        Path(session: session, item: food).Root.ShouldBe(expected: new RunInventory.Ground(pileId: "pile-1"));
+        Path(session: session, item: food).Root.ShouldBe(expected: new Ground(pileId: "pile-1"));
         Resolve(session: session, slot: 1).ShouldBeNull();
-        RunInventory.Location open = committed == 2 ? food.Location : adjacent;
+        InventoryLocation open = committed == 2 ? food.Location : adjacent;
         Reject(session: session, edit: () => MoveExpected(session: session, expected: expected, target: open));
     }
 
@@ -112,15 +112,15 @@ public sealed class Phase06NestingTests
         RunInventory.Item club = Store(session: session, definitionId: "IT-04", container: pack);
         RunInventory.Item food = Store(session: session, definitionId: "IT-09", container: pack, x: 1);
         Assign(session: session, slot: 1, itemId: food.Id).ShouldBeTrue();
-        RunInventory.ItemPath expected = Path(session: session, item: pack);
+        ItemPath expected = Path(session: session, item: pack);
         RunInventory root = session.Inventory;
-        var ground = new RunInventory.Ground(pileId: "pile-2");
+        var ground = new Ground(pileId: "pile-2");
         RunInventory? preview = RunItemTransfer.Drop(inventory: root, expected: expected, pileId: ground.PileId);
         preview.ShouldNotBeNull();
         session.Inventory.ShouldBeSameAs(expected: root);
         Reject(session: session, edit: () => MoveExpected(session: session, expected: expected, target: ground));
         session.TryEditInventory(edit: (current, _, _) => RunItemTransfer.Drop(inventory: current,
-                expected: expected, pileId: ground.PileId), change: out RunItemTransfer.Change? change).ShouldBeTrue();
+                expected: expected, pileId: ground.PileId), change: out ItemTransferChange? change).ShouldBeTrue();
         change.ShouldNotBeNull();
         change.Before.ShouldBeSameAs(expected: root);
         change.After.PathTo(itemId: food.Id)?.Root.ShouldBe(expected: ground);
@@ -196,14 +196,14 @@ public sealed class Phase06NestingTests
         RunInventory.Item food = Store(session: session, definitionId: "IT-08", container: shirt);
         Assign(session: session, slot: 1, itemId: food.Id).ShouldBeTrue();
         Assign(session: session, slot: 4, itemId: food.Id).ShouldBeTrue();
-        RunInventory.ItemPath expected = Path(session: session, item: food);
+        ItemPath expected = Path(session: session, item: food);
         RunInventory.ContainerCell target = In(session: session, item: food, container: trousers);
         session.TryEditInventory(edit: (current, _, _) => RunItemTransfer.Move(inventory: current,
-                expected: expected, destination: target), change: out RunItemTransfer.Change? change).ShouldBeTrue();
+                expected: expected, destination: target), change: out ItemTransferChange? change).ShouldBeTrue();
         change.ShouldNotBeNull();
         change.ChangedCells().AsEnumerable().ShouldBe(expected:
-                [(RunInventory.GridKind.Container, shirt.Id, 0, 0),
-                    (RunInventory.GridKind.Container, trousers.Id, 0, 0)]);
+                [(GridKind.Container, shirt.Id, 0, 0),
+                    (GridKind.Container, trousers.Id, 0, 0)]);
         long extracted = session.Inventory.NextItemId;
         RunInventory.Item moved = Find(session: session, id: food.Id);
         Split(session: session, source: moved, quantity: 3,
@@ -247,8 +247,8 @@ public sealed class Phase06NestingTests
         Move(session: session, source: food, target: In(session: session, item: food, container: shirt)).ShouldBeTrue();
         Assign(session: session, slot: 1, itemId: food.Id).ShouldBeTrue();
         Assign(session: session, slot: 2, itemId: food.Id).ShouldBeTrue();
-        RunInventory.ItemPath? first = Resolve(session: session, slot: 1);
-        RunInventory.ItemPath? second = Resolve(session: session, slot: 2);
+        ItemPath? first = Resolve(session: session, slot: 1);
+        ItemPath? second = Resolve(session: session, slot: 2);
         int committed = Race(first: () => Spend(session: session, expected: first),
                 second: () => Spend(session: session, expected: second));
         committed.ShouldBe(expected: 1);
@@ -289,7 +289,7 @@ public sealed class Phase06NestingTests
                 .ShouldBeTrue();
         Assign(session: session, slot: 2, itemId: food.Id).ShouldBeTrue();
         Reject(session: session, edit: () => Assign(session: session, slot: 2, itemId: food.Id));
-        RunInventory.ItemPath? prepared = Resolve(session: session, slot: 2);
+        ItemPath? prepared = Resolve(session: session, slot: 2);
         Spend(session: session, expected: prepared).ShouldBeTrue();
         Reject(session: session, edit: () => Spend(session: session, expected: prepared));
         Resolve(session: session, slot: 2).ShouldBeNull();
@@ -379,19 +379,19 @@ public sealed class Phase06NestingTests
                 containerId: container.Id, x: x, y: y);
     }
 
-    private static RunInventory.ItemPath Path(FoundationSession session, RunInventory.Item item)
+    private static ItemPath Path(FoundationSession session, RunInventory.Item item)
     {
         return session.Inventory.PathTo(itemId: item.Id) ?? throw new InvalidOperationException(message: "Item path.");
     }
 
-    private static bool MoveExpected(FoundationSession session, RunInventory.ItemPath expected,
-            RunInventory.Location target)
+    private static bool MoveExpected(FoundationSession session, ItemPath expected,
+            InventoryLocation target)
     {
         return session.TryEditInventory(edit: (current, _, _) => RunItemTransfer.Move(inventory: current,
                 expected: expected, destination: target));
     }
 
-    private static bool Drop(FoundationSession session, RunInventory.ItemPath expected, string pileId)
+    private static bool Drop(FoundationSession session, ItemPath expected, string pileId)
     {
         return session.TryEditInventory(edit: (current, _, _) =>
                 RunItemTransfer.Drop(inventory: current, expected: expected, pileId: pileId));
@@ -403,13 +403,13 @@ public sealed class Phase06NestingTests
                 inventory: current, definitions: definitions, survivorId: Survivor, slot: slot, itemId: itemId));
     }
 
-    private static RunInventory.ItemPath? Resolve(FoundationSession session, int slot)
+    private static ItemPath? Resolve(FoundationSession session, int slot)
     {
         return RunQuickReferences.Resolve(inventory: session.Inventory, definitions: session.Definitions,
                 survivorId: Survivor, slot: slot);
     }
 
-    private static bool Spend(FoundationSession session, RunInventory.ItemPath? expected)
+    private static bool Spend(FoundationSession session, ItemPath? expected)
     {
         return session.TryEditInventory(edit: (current, definitions, _) => RunQuickReferences.SpendCarriedFood(
                 inventory: current, definitions: definitions, survivorId: Survivor, expected: expected));

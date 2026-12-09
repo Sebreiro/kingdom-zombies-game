@@ -70,15 +70,15 @@ public sealed class Phase07ReservesTests
         long own = Carry(session: session, survivorId: Owner, definitionId: Berries, quantity: 1);
         long other = Carry(session: session, survivorId: Third, definitionId: Berries, quantity: 1);
         long now = Now(session: session);
-        RunFood.Result result = session.ConsumeFood(controller: Control(), sequence: 1,
-                request: new RunFood.Request(expected: session.Inventory.PathTo(itemId: own).ShouldNotBeNull()));
-        result.Status.ShouldBe(expected: RunFood.Status.Consumed);
+        FoodResult result = session.ConsumeFood(controller: Control(), sequence: 1,
+                request: new FoodRequest(expected: session.Inventory.PathTo(itemId: own).ShouldNotBeNull()));
+        result.Status.ShouldBe(expected: FoodStatus.Consumed);
         Survivor(session: session, id: Owner).FoodAvailableAt.ShouldBe(expected: now + 2000m);
         FoundationSession.RunPublication root = Root(session: session);
         RunFood.Prepare(current: root, survivor: Phase07SafetyTests.Find(root: root, id: Third),
-                request: new RunFood.Request(expected: root.Inventory.PathTo(itemId: other).ShouldNotBeNull()),
+                request: new FoodRequest(expected: root.Inventory.PathTo(itemId: other).ShouldNotBeNull()),
                 inventory: out RunInventory? inventory, fed: out RunPopulation.Survivor? npc,
-                cooldownMilliseconds: 6000).ShouldBe(expected: RunFood.Status.Consumed);
+                cooldownMilliseconds: 6000).ShouldBe(expected: FoodStatus.Consumed);
         inventory.ShouldNotBeNull().Find(itemId: other).ShouldBeNull();
         npc.ShouldNotBeNull().FoodAvailableAt.ShouldBe(expected: now + 6000m);
     }
@@ -520,9 +520,9 @@ public sealed class Phase07ReservesTests
     }
 
     /// <summary>Gets the local player's controller in an "upkeep" session.</summary>
-    internal static RunItemActions.Controller Control()
+    internal static ItemActionController Control()
     {
-        return new RunItemActions.Controller(sessionId: SessionId, bindingId: "local", generation: 1);
+        return new ItemActionController(sessionId: SessionId, bindingId: "local", generation: 1);
     }
 
     /// <summary>Creates real items in the survivor's carried storage through 07-06's minting helper.</summary>
@@ -696,16 +696,16 @@ public sealed class Phase07ReservesTests
     /// <summary>Lists the items in direct stash cells in their stored order.</summary>
     internal static RunInventory.Item[] Stashed(FoundationSession session)
     {
-        return [.. session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell)];
+        return [.. session.Inventory.Items.Where(predicate: item => item.Location is StashCell)];
     }
 
     /// <summary>Admits a ready guest, which leases the ordinally first free survivor; returns its controller.</summary>
-    internal static RunItemActions.Controller Join(FoundationSession session)
+    internal static ItemActionController Join(FoundationSession session)
     {
         session.AddParticipant(bindingId: "guest", playerId: "guest-player", actorId: "guest-actor", label: "guest")
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "guest").ShouldBeTrue();
-        return new RunItemActions.Controller(sessionId: SessionId, bindingId: "guest",
+        return new ItemActionController(sessionId: SessionId, bindingId: "guest",
                 generation: session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().Generation);
     }
 
@@ -793,9 +793,9 @@ public sealed class Phase07ReservesTests
         long own = Carry(session: session, survivorId: Owner, definitionId: Berries, quantity: 1);
         session.Step(elapsedMilliseconds: 1000);
         Survivor(session: session, id: Worker).FoodAvailableAt.ShouldBe(expected: Now(session: session) + 6000m);
-        session.ConsumeFood(controller: Control(), sequence: 1, request: new RunFood.Request(
+        session.ConsumeFood(controller: Control(), sequence: 1, request: new FoodRequest(
                 expected: session.Inventory.PathTo(itemId: own).ShouldNotBeNull())).Status
-                .ShouldBe(expected: RunFood.Status.Consumed);
+                .ShouldBe(expected: FoodStatus.Consumed);
         Survivor(session: session, id: Owner).FoodAvailableAt.ShouldBe(expected: Now(session: session) + 2000m);
     }
 
@@ -827,7 +827,7 @@ public sealed class Phase07ReservesTests
                 survivor: Phase07SafetyTests.Find(root: armed, id: Worker),
                 meleePreference: armed.Definitions.Camp.Jobs.Equipment.MeleePreference, excluded: [])
                 .ShouldNotBeNull();
-        dropped.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.Ground>();
+        dropped.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBeOfType<Ground>();
         dropped.Inventory.Items.Length.ShouldBe(expected: armed.Inventory.Items.Length);
     }
 
@@ -904,7 +904,7 @@ public sealed class Phase07ReservesTests
                 RunCombatRefill.Fallback(current: root, survivor: Phase07SafetyTests.Find(root: root, id: Worker),
                         meleePreference: root.Definitions.Camp.Jobs.Equipment.MeleePreference, excluded: []))
                 .ShouldNotBeNull();
-        result.Inventory.Find(itemId: held).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.Ground>();
+        result.Inventory.Find(itemId: held).ShouldNotBeNull().Location.ShouldBeOfType<Ground>();
         result.Inventory.Equipped(survivorId: Worker, slot: "left-hand").ShouldNotBeNull().Id
                 .ShouldBe(expected: machete);
         FoundationSession ranked = Start();
@@ -1039,17 +1039,17 @@ public sealed class Phase07ReservesTests
         session.Step(elapsedMilliseconds: 1000);
         long meal = Now(session: session);
         session.Step(elapsedMilliseconds: 1000);
-        RunItemActions.Controller guest = Join(session: session);
+        ItemActionController guest = Join(session: session);
         session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId.ShouldBe(expected: Worker);
         session.Step(elapsedMilliseconds: 4999);
-        var request = new RunFood.Request(expected: session.Inventory.PathTo(itemId: berries).ShouldNotBeNull());
+        var request = new FoodRequest(expected: session.Inventory.PathTo(itemId: berries).ShouldNotBeNull());
         session.ConsumeFood(controller: guest, sequence: 1, request: request).Status
-                .ShouldBe(expected: RunFood.Status.Cooldown);
+                .ShouldBe(expected: FoodStatus.Cooldown);
         Now(session: session).ShouldBe(expected: meal + 5999);
         session.Step(elapsedMilliseconds: 1);
-        session.ConsumeFood(controller: guest, sequence: 2, request: new RunFood.Request(
+        session.ConsumeFood(controller: guest, sequence: 2, request: new FoodRequest(
                 expected: session.Inventory.PathTo(itemId: berries).ShouldNotBeNull())).Status
-                .ShouldBe(expected: RunFood.Status.Consumed);
+                .ShouldBe(expected: FoodStatus.Consumed);
         Survivor(session: session, id: Worker).FoodAvailableAt.ShouldBe(expected: meal + 8000m);
     }
 
@@ -1058,9 +1058,9 @@ public sealed class Phase07ReservesTests
         FoundationSession session = Start(stash: [new StartingStack(itemId: Berries, quantity: 3,
                 count: 1)]);
         Place(session: session, survivorId: Owner, x: 0);
-        var stash = new RunExternalAccess.Target(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
-        session.ItemActions.Submit(controller: Control(), sequence: 1, request: new RunItemActions.Select(
-                target: stash)).Status.ShouldBe(expected: RunItemActions.Status.Ready);
+        var stash = new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        session.ItemActions.Submit(controller: Control(), sequence: 1, request: new SelectTargetRequest(
+                target: stash)).Status.ShouldBe(expected: ItemActionStatus.Ready);
         return session;
     }
 
@@ -1069,10 +1069,10 @@ public sealed class Phase07ReservesTests
         FoundationSession session = LastBerries();
         AtStash(session: session, survivorId: Worker, role: "gatherer", restAge: 4999);
         RunInventory.Item berries = Lowest(session: session, definitionId: Berries);
-        session.ItemActions.Submit(controller: Control(), sequence: 2, request: new RunItemActions.QuickTransfer(
+        session.ItemActions.Submit(controller: Control(), sequence: 2, request: new QuickTransferRequest(
                 expected: session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull(), token: 1,
-                direction: RunItemActions.QuickDirection.Withdraw)).Status
-                .ShouldBe(expected: RunItemActions.Status.Applied);
+                direction: QuickTransferDirection.Withdraw)).Status
+                .ShouldBe(expected: ItemActionStatus.Applied);
         session.Step(elapsedMilliseconds: 1);
         Food(session: session, survivorId: Worker).ShouldBe(expected: 0);
         session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull().IsCarriedBy(survivorId: Owner).ShouldBeTrue();
@@ -1083,13 +1083,13 @@ public sealed class Phase07ReservesTests
         FoundationSession session = LastBerries();
         AtStash(session: session, survivorId: Worker, role: "gatherer");
         RunInventory.Item berries = Lowest(session: session, definitionId: Berries);
-        RunInventory.ItemPath stale = session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull();
+        ItemPath stale = session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull();
         session.Step(elapsedMilliseconds: 1000);
         session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull().IsCarriedBy(survivorId: Worker).ShouldBeTrue();
         RunInventory before = session.Inventory;
-        session.ItemActions.Submit(controller: Control(), sequence: 2, request: new RunItemActions.QuickTransfer(
-                expected: stale, token: 1, direction: RunItemActions.QuickDirection.Withdraw)).Status
-                .ShouldNotBe(expected: RunItemActions.Status.Applied);
+        session.ItemActions.Submit(controller: Control(), sequence: 2, request: new QuickTransferRequest(
+                expected: stale, token: 1, direction: QuickTransferDirection.Withdraw)).Status
+                .ShouldNotBe(expected: ItemActionStatus.Applied);
         session.Inventory.ShouldBeSameAs(expected: before);
     }
 }

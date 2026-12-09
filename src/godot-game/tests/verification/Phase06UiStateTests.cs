@@ -98,10 +98,10 @@ public sealed class Phase06UiStateTests
         FoundationHudState.BlockedNotice(kind: "attack", status: "EmptyAmmo").ShouldBeNull();
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", quantity: 3);
         AssignFood(session: session, item: berries);
-        RunInventory.ItemPath path = session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull();
+        ItemPath path = session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull();
         session.ConsumeFood(controller: Phase06MeleeTests.Control(), sequence: 3,
-                request: new RunFood.Request(expected: path, quickSlot: 1)).Status.ShouldBe(
-                        expected: RunFood.Status.Consumed);
+                request: new FoodRequest(expected: path, quickSlot: 1)).Status.ShouldBe(
+                        expected: FoodStatus.Consumed);
         FoundationHudState row = Live(session: session);
         row.Ammo.ShouldBe(expected: 3);
         row.Money.ShouldBe(expected: 7);

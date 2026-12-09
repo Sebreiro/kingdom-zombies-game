@@ -103,7 +103,7 @@ public sealed class Phase06BowTests
         Combat(session: session).Impacts.ShouldBeEmpty();
         session.Inventory.Find(itemId: ammo.Id).ShouldBeNull();
         session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: 159);
-        session.Inventory.Items.Any(predicate: item => item.Location is RunInventory.Ground).ShouldBeFalse();
+        session.Inventory.Items.Any(predicate: item => item.Location is Ground).ShouldBeFalse();
         CheckLifetimeEndpoint();
     }
 
@@ -270,7 +270,7 @@ public sealed class Phase06BowTests
     private static FoundationSession JumpWithArrow(bool landsOnArrow, bool lethal = false)
     {
         FoundationSession session = Phase06MeleeTests.Start(world: World());
-        RunItemActions.Controller controller = Phase06MeleeTests.Control();
+        ItemActionController controller = Phase06MeleeTests.Control();
         session.TryAcceptMotion(controller: controller, sequence: 1, input: new RunLocomotion.Input(right: true))
                 .accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
@@ -305,7 +305,7 @@ public sealed class Phase06BowTests
         RunInventory.Item bow = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand",
                 condition: 0);
         RunInventory.Item weapon = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-04");
-        RunInventory.ItemPath path = session.Inventory.PathTo(itemId: weapon.Id).ShouldNotBeNull();
+        ItemPath path = session.Inventory.PathTo(itemId: weapon.Id).ShouldNotBeNull();
         var left = new RunInventory.Equipment(survivorId: Phase06MeleeTests.Owner, slot: "left-hand");
         session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Move(inventory: inventory,
                 expected: path, destination: left)).ShouldBeFalse();
@@ -358,7 +358,7 @@ public sealed class Phase06BowTests
         RunInventory.Item arrows = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-02");
         RunInventory.Item shirt = session.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner,
                 slot: "torso-clothing").ShouldNotBeNull();
-        RunInventory.ItemPath path = session.Inventory.PathTo(itemId: arrows.Id).ShouldNotBeNull();
+        ItemPath path = session.Inventory.PathTo(itemId: arrows.Id).ShouldNotBeNull();
         RunInventory.ContainerCell storage = RunItemTransfer.Container(definition:
                 session.Definitions.Items[arrows.DefinitionId], containerId: shirt.Id, x: 0, y: 0, rotated: true);
         session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Move(inventory: inventory,

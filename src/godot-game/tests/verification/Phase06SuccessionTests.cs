@@ -153,7 +153,7 @@ public sealed class Phase06SuccessionTests
     {
         FoundationSession session = Start(count: 4);
         _ = Phase06DeathTests.Join(session: session);
-        RunItemActions.Controller leaving = Phase06DeathTests.Join(session: session, binding: "leave");
+        ItemActionController leaving = Phase06DeathTests.Join(session: session, binding: "leave");
         _ = Phase06DeathTests.Join(session: session, binding: "final");
         KillTwo(session: session);
         session.Step(elapsedMilliseconds: 1000);
@@ -243,7 +243,7 @@ public sealed class Phase06SuccessionTests
         session.TryAccept(command: legacy, trustedBinding: "local", trustedPlayer: "host", trustedActor: "actor")
                 .ShouldBeFalse();
         RunPopulation.Lease lease = session.Population.FindLease(bindingId: "local").ShouldNotBeNull();
-        var current = new RunItemActions.Controller(sessionId: "combat", bindingId: "local",
+        var current = new ItemActionController(sessionId: "combat", bindingId: "local",
                 generation: lease.Generation);
         session.TryAcceptMotion(controller: current, sequence: 1, input: move).accepted.ShouldBeTrue();
     }

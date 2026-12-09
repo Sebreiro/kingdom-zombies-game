@@ -24,7 +24,7 @@ internal static class RunStash
 
     internal static RunInventory AddStartingStack(RunInventory inventory, ItemDefinition definition, int quantity)
     {
-        RunInventory.StashCell cell = FindStashCell(inventory: inventory, definition: definition)
+        StashCell cell = FindStashCell(inventory: inventory, definition: definition)
                 ?? throw new InvalidOperationException(message: "RUN_STARTING_STASH_FIT");
         var item = new RunInventory.Item(id: inventory.NextItemId, definitionId: definition.Id, quantity: quantity,
                 condition: definition.MaximumCondition, location: cell, storageGrid: definition.Storage);
@@ -33,19 +33,19 @@ internal static class RunStash
     }
 
     internal static RunInventory? Deposit(RunInventory inventory, RunDefinitions definitions,
-            RunInventory.ItemPath expected)
+            ItemPath expected)
     {
         RunInventory.Item? source = RunItemTransfer.Current(inventory: inventory, expected: expected);
-        if (source is null || expected.Root is RunInventory.StashCell)
+        if (source is null || expected.Root is StashCell)
         {
             return null;
         }
 
         IEnumerable<RunInventory.Item> placements = inventory.Items
-                .Where(predicate: item => item.Location is RunInventory.StashCell)
+                .Where(predicate: item => item.Location is StashCell)
                 .OrderBy(keySelector: item =>
                 {
-                    var cell = (RunInventory.StashCell)item.Location;
+                    var cell = (StashCell)item.Location;
                     return (cell.Page, cell.Y, cell.X, item.Id);
                 });
         RunInventory merged = MergeInto(inventory: inventory, definitions: definitions, source: source,
@@ -56,14 +56,14 @@ internal static class RunStash
             return merged;
         }
 
-        RunInventory.StashCell? cell = FindStashCell(inventory: merged,
+        StashCell? cell = FindStashCell(inventory: merged,
                 definition: definitions.Items[source.DefinitionId]);
         return cell is null ? null : Store(inventory: merged, items: merged.Items.Replace(oldValue: remainder,
                 newValue: remainder with { Location = cell }), cell: cell, nextItemId: merged.NextItemId);
     }
 
     internal static RunInventory? WithdrawToCarried(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation population, RunInventory.ItemPath expected, string survivorId)
+            RunPopulation population, ItemPath expected, string survivorId)
     {
         RunInventory.Item? source = RunItemTransfer.Current(inventory: inventory, expected: expected);
         if (source is null || expected.IsCarriedBy(survivorId: survivorId))
@@ -75,22 +75,22 @@ internal static class RunStash
                 .OrderBy(keySelector: item => item.Id)];
         RunInventory merged = MergeInto(inventory: inventory, definitions: definitions, source: source,
                 targets: carried.Where(predicate: item => item.Location is RunInventory.ContainerCell));
-        RunInventory.ItemPath? remainder = merged.PathTo(itemId: source.Id);
+        ItemPath? remainder = merged.PathTo(itemId: source.Id);
         return remainder is null ? merged : PlaceInStorage(inventory: merged, definitions: definitions,
                 population: population, expected: remainder, carried: carried);
     }
 
-    internal static PageEffect? ChangedPages(RunItemTransfer.Change change)
+    internal static StashPageEffect? ChangedPages(ItemTransferChange change)
     {
-        (RunInventory.GridKind kind, long id, int x, int y)[] cells = [.. change.ChangedCells()
-                .Where(predicate: cell => cell.kind == RunInventory.GridKind.Stash)];
+        (GridKind kind, long id, int x, int y)[] cells = [.. change.ChangedCells()
+                .Where(predicate: cell => cell.kind == GridKind.Stash)];
         if (cells.Length == 0)
         {
             return null;
         }
 
         long first = cells[0].id;
-        return new PageEffect(pageNumber: checked((int)first + 1),
+        return new StashPageEffect(pageNumber: checked((int)first + 1),
                 changedCells: [.. cells.TakeWhile(predicate: cell => cell.id == first)
                         .Select(selector: cell => (cell.x, cell.y))],
                 morePages: cells.Select(selector: cell => cell.id).Distinct().Count() - 1);
@@ -150,14 +150,14 @@ internal static class RunStash
         IEnumerable<RunInventory.Item> targets = DirectStash(inventory: inventory, definitionId: definitionId)
                 .OrderBy(keySelector: item =>
                 {
-                    var cell = (RunInventory.StashCell)item.Location;
+                    var cell = (StashCell)item.Location;
                     return (cell.Page, cell.Y, cell.X, item.Id);
                 });
         (RunInventory current, int remainder) = TopUp(inventory: inventory, rule: rule, targets: targets,
                 quantity: quantity);
         while (remainder > 0)
         {
-            RunInventory.StashCell? cell = FindStashCell(inventory: current, definition: rule);
+            StashCell? cell = FindStashCell(inventory: current, definition: rule);
             if (cell is null || current.NextItemId == long.MaxValue)
             {
                 return null;
@@ -261,7 +261,7 @@ internal static class RunStash
 
     private static IEnumerable<RunInventory.Item> DirectStash(RunInventory inventory, string definitionId)
     {
-        return inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell
+        return inventory.Items.Where(predicate: item => item.Location is StashCell
                 && StringComparer.Ordinal.Equals(x: item.DefinitionId, y: definitionId));
     }
 
@@ -293,7 +293,7 @@ internal static class RunStash
     }
 
     private static RunInventory.Item Mint(ItemDefinition rule, long id, int quantity,
-            RunInventory.Location location)
+            InventoryLocation location)
     {
         return new RunInventory.Item(id: id, definitionId: rule.Id, quantity: quantity,
                 condition: rule.MaximumCondition, location: location, storageGrid: rule.Storage);
@@ -317,7 +317,7 @@ internal static class RunStash
                 continue;
             }
 
-            RunInventory.ItemPath? remainder = inventory.PathTo(itemId: source.Id);
+            ItemPath? remainder = inventory.PathTo(itemId: source.Id);
             if (remainder is null)
             {
                 break;
@@ -332,7 +332,7 @@ internal static class RunStash
     }
 
     private static RunInventory? PlaceInStorage(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation population, RunInventory.ItemPath expected, RunInventory.Item[] carried)
+            RunPopulation population, ItemPath expected, RunInventory.Item[] carried)
     {
         ILookup<long, RunInventory.ContainerCell> grids = inventory.Items
                 .Select(selector: item => item.Location).OfType<RunInventory.ContainerCell>()
@@ -360,14 +360,14 @@ internal static class RunStash
         return null;
     }
 
-    private static RunInventory.StashCell? FindStashCell(RunInventory inventory, ItemDefinition definition)
+    private static StashCell? FindStashCell(RunInventory inventory, ItemDefinition definition)
     {
-        ILookup<int, RunInventory.StashCell> pages = inventory.Items
-                .Select(selector: item => item.Location).OfType<RunInventory.StashCell>()
+        ILookup<int, StashCell> pages = inventory.Items
+                .Select(selector: item => item.Location).OfType<StashCell>()
                 .ToLookup(keySelector: cell => cell.Page);
         for (int page = 0; page < inventory.StashPageCount; page++)
         {
-            RunInventory.StashCell? cell = FindOnPage(bounds: inventory.StashGrid, occupied: pages[page],
+            StashCell? cell = FindOnPage(bounds: inventory.StashGrid, occupied: pages[page],
                     definition: definition, page: page);
             if (cell is not null)
             {
@@ -379,24 +379,24 @@ internal static class RunStash
                 definition: definition, page: inventory.StashPageCount) : null;
     }
 
-    private static RunInventory.StashCell? FindOnPage(GridSize bounds,
-            IEnumerable<RunInventory.StashCell> occupied, ItemDefinition definition, int page)
+    private static StashCell? FindOnPage(GridSize bounds,
+            IEnumerable<StashCell> occupied, ItemDefinition definition, int page)
     {
-        return (RunInventory.StashCell?)FindCell(bounds: bounds, occupied: occupied, definition: definition,
+        return (StashCell?)FindCell(bounds: bounds, occupied: occupied, definition: definition,
                 cellAt: (x, y, rotated) => RunItemTransfer.Stash(definition: definition, page: page,
                         x: x, y: y, rotated: rotated));
     }
 
-    private static RunInventory.GridCell? FindCell(GridSize bounds,
-            IEnumerable<RunInventory.GridCell> occupied, ItemDefinition definition,
-            Func<int, int, bool, RunInventory.GridCell> cellAt)
+    private static GridCell? FindCell(GridSize bounds,
+            IEnumerable<GridCell> occupied, ItemDefinition definition,
+            Func<int, int, bool, GridCell> cellAt)
     {
         bool tryRotation = definition.Rotatable && definition.Footprint.Width != definition.Footprint.Height;
         for (int y = 0; y < bounds.Height; y++)
         {
             for (int x = 0; x < bounds.Width; x++)
             {
-                RunInventory.GridCell cell = cellAt(arg1: x, arg2: y, arg3: false);
+                GridCell cell = cellAt(arg1: x, arg2: y, arg3: false);
                 if (Fits(cell: cell, bounds: bounds, occupied: occupied))
                 {
                     return cell;
@@ -404,7 +404,7 @@ internal static class RunStash
 
                 if (tryRotation)
                 {
-                    RunInventory.GridCell rotated = cellAt(arg1: x, arg2: y, arg3: true);
+                    GridCell rotated = cellAt(arg1: x, arg2: y, arg3: true);
                     if (Fits(cell: rotated, bounds: bounds, occupied: occupied))
                     {
                         return rotated;
@@ -416,32 +416,18 @@ internal static class RunStash
         return null;
     }
 
-    private static bool Fits(RunInventory.GridCell cell, GridSize bounds,
-            IEnumerable<RunInventory.GridCell> occupied)
+    private static bool Fits(GridCell cell, GridSize bounds,
+            IEnumerable<GridCell> occupied)
     {
         return RunInventoryRules.InBounds(cell: cell, bounds: bounds) && !occupied.Any(predicate: other =>
                 RunItemTransfer.Overlaps(first: cell, second: other));
     }
 
     private static RunInventory Store(RunInventory inventory, ImmutableArray<RunInventory.Item> items,
-            RunInventory.StashCell cell, long nextItemId)
+            StashCell cell, long nextItemId)
     {
         return new RunInventory(items: items, stashGrid: inventory.StashGrid,
                 stashPageCount: Math.Max(val1: inventory.StashPageCount, val2: checked(cell.Page + 1)),
                 nextItemId: nextItemId, quickReferences: inventory.QuickReferences, savedLayout: inventory.SavedLayout);
-    }
-
-    internal sealed class PageEffect
-    {
-        internal PageEffect(int pageNumber, ImmutableArray<(int x, int y)> changedCells, int morePages)
-        {
-            PageNumber = pageNumber;
-            ChangedCells = changedCells;
-            MorePages = morePages;
-        }
-
-        internal int PageNumber { get; }
-        internal ImmutableArray<(int x, int y)> ChangedCells { get; }
-        internal int MorePages { get; }
     }
 }

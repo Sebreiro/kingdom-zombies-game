@@ -116,7 +116,7 @@ public sealed class Phase07CampSeamTests
     public void CampSeam_StaleOrForeignRequests_ChangeNothing()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         FoundationSession.RunPublication before = Root(session: session);
         int calls = 0;
@@ -126,7 +126,7 @@ public sealed class Phase07CampSeamTests
             return Accepted(current: current, subject: actor.Id);
         }
 
-        var stale = new RunItemActions.Controller(sessionId: "combat", bindingId: "local", generation: 99);
+        var stale = new ItemActionController(sessionId: "combat", bindingId: "local", generation: 99);
         session.ApplyCampAction(controller: guest, sequence: 1, kind: "camp-sell", prepare: Prepare)
                 .ShouldBe(expected: (CampActionStatus.AccessLost, false));
         session.ApplyCampAction(controller: stale, sequence: 1, kind: "camp-sell", prepare: Prepare)
@@ -558,7 +558,7 @@ public sealed class Phase07CampSeamTests
     public void CampSeam_InvalidSubmissions_RecordNothing()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         FoundationSession.RunPublication before = Root(session: session);
         Submit(session: session, sequence: 1, kind: "camp-clear", request: "[1]")

@@ -23,7 +23,7 @@ internal static class RunQuickReferences
         return ReferenceEquals(objA: references, objB: updated) ? null : inventory.WithReferences(references: updated);
     }
 
-    internal static RunInventory.ItemPath? Resolve(RunInventory inventory, RunDefinitions definitions,
+    internal static ItemPath? Resolve(RunInventory inventory, RunDefinitions definitions,
             string survivorId, int slot)
     {
         return slot >= 1 && slot <= definitions.QuickSlotCount
@@ -33,7 +33,7 @@ internal static class RunQuickReferences
     }
 
     internal static RunInventory? SpendCarriedFood(RunInventory inventory, RunDefinitions definitions,
-            string survivorId, RunInventory.ItemPath? expected)
+            string survivorId, ItemPath? expected)
     {
         return expected is not null && !expected.Items.IsDefaultOrEmpty && expected.IsCarriedBy(survivorId: survivorId)
                 && definitions.Items.TryGetValue(key: expected.Item.DefinitionId, value: out ItemDefinition? rule)
@@ -57,10 +57,10 @@ internal static class RunQuickReferences
                 ? inventory : inventory.WithReferences(references: references);
     }
 
-    private static RunInventory.ItemPath? FoodPath(RunInventory inventory, RunDefinitions definitions,
+    private static ItemPath? FoodPath(RunInventory inventory, RunDefinitions definitions,
             string survivorId, long itemId)
     {
-        RunInventory.ItemPath? path = inventory.PathTo(itemId: itemId);
+        ItemPath? path = inventory.PathTo(itemId: itemId);
         return path is not null && path.IsCarriedBy(survivorId: survivorId)
                 && definitions.Items.TryGetValue(key: path.Item.DefinitionId, value: out ItemDefinition? rule)
                 && rule.IsFood ? path : null;

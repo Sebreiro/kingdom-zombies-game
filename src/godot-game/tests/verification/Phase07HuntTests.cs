@@ -424,7 +424,7 @@ public sealed class Phase07HuntTests
         long first = session.Inventory.NextItemId;
         session.TryEditInventory(edit: (inventory, definitions, _) => inventory.MintStacks(
                 definition: definitions.Items[Meat], quantity: quantity,
-                location: new RunInventory.Ground(pileId: pileId))).ShouldBeTrue();
+                location: new Ground(pileId: pileId))).ShouldBeTrue();
         return first;
     }
 
@@ -580,7 +580,7 @@ public sealed class Phase07HuntTests
         long first = session.Inventory.NextItemId;
         session.TryEditInventory(edit: (inventory, definitions, _) => inventory.MintStacks(
                 definition: definitions.Items[definitions.Camp.Wildlife.MeatItemId],
-                quantity: species is "rabbit" ? 2 : 5, location: new RunInventory.AnimalBody(animalId: id)))
+                quantity: species is "rabbit" ? 2 : 5, location: new AnimalBody(animalId: id)))
                 .ShouldBeTrue();
         return first;
     }
@@ -951,7 +951,7 @@ public sealed class Phase07HuntTests
         (FoundationSession session, long meat) = Tracer();
         Until(session: session, done: () => Activity(session: session, survivorId: Worker).Stage == 2);
         (long, string, int)[] reserved = Reservations(session: session);
-        RunInventory.Location location = session.Inventory.Find(itemId: meat).ShouldNotBeNull().Location;
+        InventoryLocation location = session.Inventory.Find(itemId: meat).ShouldNotBeNull().Location;
         long arrows = Root(session: session).Combat.LastArrowId;
         session.Step(elapsedMilliseconds: 0);
         session.TryAcceptMotion(controller: Phase07SafetyTests.Control(), sequence: 1,
@@ -1061,16 +1061,16 @@ public sealed class Phase07HuntTests
         Until(session: session, done: () => Activity(session: session, survivorId: Worker).Stage == 2);
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07SafetyTests.Move(root: root,
                 id: Phase07SafetyTests.Owner, x: 39_000));
-        RunItemActions.Controller host = Phase07SafetyTests.Control();
-        session.ItemActions.Submit(controller: host, sequence: 1, request: new RunItemActions.Select(
-                target: new RunExternalAccess.Target(kind: RunWorld.Access.Pile, id: Carcass))).Status
-                .ShouldBe(expected: RunItemActions.Status.Ready);
+        ItemActionController host = Phase07SafetyTests.Control();
+        session.ItemActions.Submit(controller: host, sequence: 1, request: new SelectTargetRequest(
+                target: new ExternalAccessTarget(kind: RunWorld.Access.Pile, id: Carcass))).Status
+                .ShouldBe(expected: ItemActionStatus.Ready);
         RunInventory.ContainerCell cell = RunCombatRefill.FreeCarriedCell(inventory: session.Inventory,
                 definitions: session.Definitions, survivorId: Phase07SafetyTests.Owner, itemId: meat).ShouldNotBeNull();
-        session.ItemActions.Submit(controller: host, sequence: 2, request: new RunItemActions.Place(
+        session.ItemActions.Submit(controller: host, sequence: 2, request: new PlaceItemRequest(
                 expected: session.Inventory.PathTo(itemId: meat).ShouldNotBeNull(), token: 1, destination: cell,
                 container: session.Inventory.PathTo(itemId: cell.ContainerId)))
-                .Status.ShouldBe(expected: RunItemActions.Status.Applied);
+                .Status.ShouldBe(expected: ItemActionStatus.Applied);
         Stepped(session: session);
         Reservations(session: session).ShouldBeEmpty();
         CampActivity hunter = Activity(session: session, survivorId: Worker);

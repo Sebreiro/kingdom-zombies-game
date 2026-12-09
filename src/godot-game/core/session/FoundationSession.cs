@@ -107,8 +107,8 @@ public sealed class FoundationSession
                 _announcedInventory = root.Inventory;
             }
 
-            RunExternalAccess.Selection? selection = control.generation == 0 ? null : ItemActions.SelectionFor(
-                    controller: new RunItemActions.Controller(sessionId: identity.session, bindingId: identity.binding,
+            ExternalAccessSelection? selection = control.generation == 0 ? null : ItemActions.SelectionFor(
+                    controller: new ItemActionController(sessionId: identity.session, bindingId: identity.binding,
                             generation: control.generation));
             long token = selection is not null && (!looseItemsOnly
                     || selection.Target.Kind is RunWorld.Access.Pile or RunWorld.Access.Corpse) ? selection.Token : 0;
@@ -132,7 +132,7 @@ public sealed class FoundationSession
                 return ("AccessLost", false, root.Snapshot.Revision);
             }
 
-            var controller = new RunItemActions.Controller(sessionId: identity.session, bindingId: identity.binding,
+            var controller = new ItemActionController(sessionId: identity.session, bindingId: identity.binding,
                     generation: lease.generation);
             (string status, bool replayed) = RunProjections.Dispatch(session: this, root: root, controller: controller,
                     sequence: key.sequence, kind: kind, request: request);
@@ -501,7 +501,7 @@ public sealed class FoundationSession
         }
     }
 
-    internal RunCombat.Outcome Attack(RunItemActions.Controller controller, long sequence, RunCombat.Aim? aim = null)
+    internal RunCombat.Outcome Attack(ItemActionController controller, long sequence, RunCombat.Aim? aim = null)
     {
         lock (_gate)
         {
@@ -530,7 +530,7 @@ public sealed class FoundationSession
         }
     }
 
-    internal RunCombat.BowView? ReadBow(RunItemActions.Controller controller, RunCombat.Aim aim)
+    internal RunCombat.BowView? ReadBow(ItemActionController controller, RunCombat.Aim aim)
     {
         lock (_gate)
         {
@@ -568,7 +568,7 @@ public sealed class FoundationSession
         }
     }
 
-    internal (bool accepted, RunLocomotion.Block reason) TryAcceptMotion(RunItemActions.Controller controller,
+    internal (bool accepted, RunLocomotion.Block reason) TryAcceptMotion(ItemActionController controller,
             long sequence, RunLocomotion.Input input)
     {
         lock (_gate)
@@ -609,7 +609,7 @@ public sealed class FoundationSession
         }
     }
 
-    internal RunFood.Result ConsumeFood(RunItemActions.Controller controller, long sequence, RunFood.Request request)
+    internal FoodResult ConsumeFood(ItemActionController controller, long sequence, FoodRequest request)
     {
         lock (_gate)
         {
@@ -617,25 +617,25 @@ public sealed class FoundationSession
             RunPopulation.Lease? lease = CurrentControl(current: current, controller: controller);
             if (lease is null)
             {
-                return new RunFood.Result(status: RunFood.Status.AccessLost, survivor: null);
+                return new FoodResult(status: FoodStatus.AccessLost, survivor: null);
             }
 
             RunPopulation.Survivor survivor = current.Population.ForLease(lease: lease);
             if (sequence <= 0)
             {
-                return new RunFood.Result(status: RunFood.Status.StaleRequest, survivor: survivor);
+                return new FoodResult(status: FoodStatus.StaleRequest, survivor: survivor);
             }
 
             if (_foodRequests.TryGetValue(key: lease.BindingId,
-                    value: out (long generation, long sequence, RunFood.Status status) previous)
+                    value: out (long generation, long sequence, FoodStatus status) previous)
                     && previous.generation == lease.Generation && sequence <= previous.sequence)
             {
                 bool replayed = sequence == previous.sequence;
-                return new RunFood.Result(status: replayed ? previous.status : RunFood.Status.StaleRequest,
+                return new FoodResult(status: replayed ? previous.status : FoodStatus.StaleRequest,
                         survivor: survivor, replayed: replayed);
             }
 
-            RunFood.Status status = RunFood.Prepare(current: current, survivor: survivor, request: request,
+            FoodStatus status = RunFood.Prepare(current: current, survivor: survivor, request: request,
                     inventory: out RunInventory? candidate, fed: out RunPopulation.Survivor? fed);
             if (candidate is not null && fed is not null)
             {
@@ -646,17 +646,17 @@ public sealed class FoundationSession
                 }
                 else
                 {
-                    status = RunFood.Status.Rejected;
+                    status = FoodStatus.Rejected;
                 }
             }
 
             _foodRequests[lease.BindingId] = (lease.Generation, sequence, status);
-            return new RunFood.Result(status: status, survivor: survivor);
+            return new FoodResult(status: status, survivor: survivor);
         }
     }
 
     /// <summary>Commits one camp command from the current living controller at most once per sequence.</summary>
-    internal (CampActionStatus status, bool replayed) ApplyCampAction(RunItemActions.Controller controller,
+    internal (CampActionStatus status, bool replayed) ApplyCampAction(ItemActionController controller,
             long sequence, string kind, Func<RunPublication, RunPopulation.Survivor, PreparedCampAction> prepare)
     {
         lock (_gate)
@@ -748,7 +748,7 @@ public sealed class FoundationSession
     }
 
     internal bool TryEditInventory(Func<RunInventory, RunDefinitions, RunPopulation, RunInventory?> edit,
-            out RunItemTransfer.Change? change, RunDeathAndLoot.DropSite? drop = null)
+            out ItemTransferChange? change, RunDeathAndLoot.DropSite? drop = null)
     {
         lock (_gate)
         {
@@ -769,7 +769,7 @@ public sealed class FoundationSession
     private readonly Lock _gate = new();
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> _intents =
             new(comparer: StringComparer.Ordinal);
-    private Dictionary<string, (long generation, long sequence, RunFood.Status status)> _foodRequests =
+    private Dictionary<string, (long generation, long sequence, FoodStatus status)> _foodRequests =
             new(comparer: StringComparer.Ordinal);
     private Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)>
             _attackRequests = [];
@@ -826,7 +826,7 @@ public sealed class FoundationSession
                 keySelector: row => row.BindingId,
                 elementSelector: row => (row.Generation, new FoundationHeldIntent(sequence: row.Sequence,
                         direction: row.Direction, sprint: row.Sprint)), comparer: StringComparer.Ordinal);
-        Dictionary<string, (long generation, long sequence, RunFood.Status status)> food =
+        Dictionary<string, (long generation, long sequence, FoodStatus status)> food =
                 document.FoodReceipts.ToDictionary(keySelector: row => row.BindingId,
                         elementSelector: row => (row.Generation, row.Sequence, row.Status),
                         comparer: StringComparer.Ordinal);
@@ -863,7 +863,7 @@ public sealed class FoundationSession
                 : current.World.ActorContact(actor: participant.Actor);
     }
 
-    private RunPopulation.Lease? CurrentControl(RunPublication current, RunItemActions.Controller controller)
+    private RunPopulation.Lease? CurrentControl(RunPublication current, ItemActionController controller)
     {
         return _active && StringComparer.Ordinal.Equals(x: current.Snapshot.SessionId, y: controller.SessionId)
                 && current.Population.FindLivingControl(bindingId: controller.BindingId) is { } lease
@@ -1161,7 +1161,7 @@ public sealed class FoundationSession
     }
 
     private bool PublishInventory(RunPublication current, RunInventory candidate, RunPopulation population,
-            out RunItemTransfer.Change? change, RunDeathAndLoot.DropSite? drop = null)
+            out ItemTransferChange? change, RunDeathAndLoot.DropSite? drop = null)
     {
         change = null;
         if (!_active || !ReferenceEquals(objA: current, objB: _publication)
@@ -1178,7 +1178,7 @@ public sealed class FoundationSession
             return false;
         }
 
-        change = new RunItemTransfer.Change(before: current.Inventory, after: updated);
+        change = new ItemTransferChange(before: current.Inventory, after: updated);
         return true;
     }
 

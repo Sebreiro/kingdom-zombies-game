@@ -63,17 +63,17 @@ public sealed class Phase06RecoveryTests
     {
         FoundationSession session = Start();
         Injure(session: session, health: 31.375m, stamina: 40.125m);
-        RunInventory.ItemPath source = AddFood(session: session, id: "IT-09", quantity: 1);
+        ItemPath source = AddFood(session: session, id: "IT-09", quantity: 1);
         Assign(session: session, source: source, slot: 1);
         Assign(session: session, source: source, slot: 2);
         long revision = session.Snapshot.Revision;
-        Task<RunFood.Result> first = Task.Run(function: () => Consume(session: session, source: source,
+        Task<FoodResult> first = Task.Run(function: () => Consume(session: session, source: source,
                 sequence: 1, slot: 1), cancellationToken: TestContext.Current.CancellationToken);
-        Task<RunFood.Result> second = Task.Run(function: () => Consume(session: session, source: source,
+        Task<FoodResult> second = Task.Run(function: () => Consume(session: session, source: source,
                 sequence: 2, slot: 2), cancellationToken: TestContext.Current.CancellationToken);
-        RunFood.Result[] results = await Task.WhenAll(tasks: [first, second]);
-        results.Count(predicate: result => result.Status == RunFood.Status.Consumed).ShouldBe(expected: 1);
-        results.Count(predicate: result => result.Status is RunFood.Status.StaleFood or RunFood.Status.StaleRequest)
+        FoodResult[] results = await Task.WhenAll(tasks: [first, second]);
+        results.Count(predicate: result => result.Status == FoodStatus.Consumed).ShouldBe(expected: 1);
+        results.Count(predicate: result => result.Status is FoodStatus.StaleFood or FoodStatus.StaleRequest)
                 .ShouldBe(expected: 1);
         session.Inventory.Find(itemId: source.Item.Id).ShouldBeNull();
         session.Inventory.QuickReferences.ShouldBeEmpty();
@@ -89,30 +89,30 @@ public sealed class Phase06RecoveryTests
     public void Phase06_E020_FullVitalsConsumeOneActualUnitAndRejectReplay()
     {
         FoundationSession session = Start();
-        RunInventory.ItemPath source = AddFood(session: session, id: "IT-08", quantity: 2);
+        ItemPath source = AddFood(session: session, id: "IT-08", quantity: 2);
         RunInventory.Item external = session.Inventory.Items.First(predicate: item =>
-                item.DefinitionId is "IT-09" && item.Location is RunInventory.StashCell);
+                item.DefinitionId is "IT-09" && item.Location is StashCell);
         FoundationSnapshot before = session.Snapshot;
         Consume(session: session, source: Path(session: session, id: external.Id), sequence: 1).Status
-                .ShouldBe(expected: RunFood.Status.InvalidFood);
+                .ShouldBe(expected: FoodStatus.InvalidFood);
         session.Snapshot.ShouldBeSameAs(expected: before);
         Current(session: session).FoodAvailableAt.ShouldBeNull();
 
-        Consume(session: session, source: source, sequence: 2).Status.ShouldBe(expected: RunFood.Status.Consumed);
+        Consume(session: session, source: source, sequence: 2).Status.ShouldBe(expected: FoodStatus.Consumed);
         (Current(session: session).Health, Current(session: session).Stamina).ShouldBe(expected: (100m, 100m));
         FoundationSnapshot first = session.Snapshot;
-        RunInventory.ItemPath remaining = Path(session: session, id: source.Item.Id);
+        ItemPath remaining = Path(session: session, id: source.Item.Id);
         remaining.Item.Quantity.ShouldBe(expected: 1);
         Consume(session: session, source: remaining, sequence: 2).Replayed.ShouldBeTrue();
         session.Snapshot.ShouldBeSameAs(expected: first);
         session.Step(elapsedMilliseconds: 1999);
-        Consume(session: session, source: remaining, sequence: 3).Status.ShouldBe(expected: RunFood.Status.Cooldown);
+        Consume(session: session, source: remaining, sequence: 3).Status.ShouldBe(expected: FoodStatus.Cooldown);
         Current(session: session).FoodAvailableAt.ShouldBe(expected: 2000);
         session.Step(elapsedMilliseconds: 1);
-        Consume(session: session, source: remaining, sequence: 3).Status.ShouldBe(expected: RunFood.Status.Cooldown);
-        Consume(session: session, source: source, sequence: 4).Status.ShouldBe(expected: RunFood.Status.StaleFood);
+        Consume(session: session, source: remaining, sequence: 3).Status.ShouldBe(expected: FoodStatus.Cooldown);
+        Consume(session: session, source: source, sequence: 4).Status.ShouldBe(expected: FoodStatus.StaleFood);
         Current(session: session).FoodAvailableAt.ShouldBe(expected: 2000);
-        Consume(session: session, source: remaining, sequence: 5).Status.ShouldBe(expected: RunFood.Status.Consumed);
+        Consume(session: session, source: remaining, sequence: 5).Status.ShouldBe(expected: FoodStatus.Consumed);
         session.Inventory.Find(itemId: remaining.Item.Id).ShouldBeNull();
         Current(session: session).FoodAvailableAt.ShouldBe(expected: 4000);
     }
@@ -170,8 +170,8 @@ public sealed class Phase06RecoveryTests
         {
             FoundationSession session = Start();
             Injure(session: session, health: 12.75m, stamina: 9.125m);
-            RunInventory.ItemPath source = AddFood(session: session, id: id, quantity: 1);
-            Consume(session: session, source: source, sequence: 1).Status.ShouldBe(expected: RunFood.Status.Consumed);
+            ItemPath source = AddFood(session: session, id: id, quantity: 1);
+            Consume(session: session, source: source, sequence: 1).Status.ShouldBe(expected: FoodStatus.Consumed);
             RunPopulation.Survivor survivor = Current(session: session);
             (survivor.Health, survivor.Stamina).ShouldBe(expected: (12.75m + health, 9.125m + stamina));
         }
@@ -179,8 +179,8 @@ public sealed class Phase06RecoveryTests
         var configured = FoundationSession.CreateFromResources(sessionId: "recovery", playerId: "host",
                 actorId: "actor", read: ReadWithFood);
         Injure(session: configured, health: 92, stamina: 99);
-        RunInventory.ItemPath food = AddFood(session: configured, id: "IT-08", quantity: 1);
-        Consume(session: configured, source: food, sequence: 1).Status.ShouldBe(expected: RunFood.Status.Consumed);
+        ItemPath food = AddFood(session: configured, id: "IT-08", quantity: 1);
+        Consume(session: configured, source: food, sequence: 1).Status.ShouldBe(expected: FoodStatus.Consumed);
         (Current(session: configured).Health, Current(session: configured).Stamina)
                 .ShouldBe(expected: (92.125m, 100m));
     }
@@ -222,19 +222,19 @@ public sealed class Phase06RecoveryTests
                 now: session.LocalWorld.elapsedMilliseconds);
     }
 
-    private static RunItemActions.Controller Controller()
+    private static ItemActionController Controller()
     {
-        return new RunItemActions.Controller(sessionId: "recovery", bindingId: "local", generation: 1);
+        return new ItemActionController(sessionId: "recovery", bindingId: "local", generation: 1);
     }
 
-    private static RunFood.Result Consume(FoundationSession session, RunInventory.ItemPath source, long sequence,
+    private static FoodResult Consume(FoundationSession session, ItemPath source, long sequence,
             int? slot = null)
     {
         return session.ConsumeFood(controller: Controller(), sequence: sequence,
-                request: new RunFood.Request(expected: source, quickSlot: slot));
+                request: new FoodRequest(expected: source, quickSlot: slot));
     }
 
-    private static RunInventory.ItemPath AddFood(FoundationSession session, string id, int quantity)
+    private static ItemPath AddFood(FoundationSession session, string id, int quantity)
     {
         RunInventory.Item pocket = session.Inventory.Equipped(survivorId: "survivor-01", slot: "legs")
                 .ShouldNotBeNull();
@@ -248,12 +248,12 @@ public sealed class Phase06RecoveryTests
         return Path(session: session, id: food.Id);
     }
 
-    private static RunInventory.ItemPath Path(FoundationSession session, long id)
+    private static ItemPath Path(FoundationSession session, long id)
     {
         return session.Inventory.PathTo(itemId: id).ShouldNotBeNull();
     }
 
-    private static void Assign(FoundationSession session, RunInventory.ItemPath source, int slot)
+    private static void Assign(FoundationSession session, ItemPath source, int slot)
     {
         session.TryEditInventory(edit: (inventory, definitions, _) => RunQuickReferences.Assign(
                 inventory: inventory, definitions: definitions, survivorId: "survivor-01", slot: slot,

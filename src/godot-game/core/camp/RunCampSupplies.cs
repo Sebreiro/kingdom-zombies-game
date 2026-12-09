@@ -156,7 +156,7 @@ internal static class RunCampSupplies
             ImmutableHashSet<long> cargo)
     {
         int moved = 0;
-        while (moved < quantity && inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell
+        while (moved < quantity && inventory.Items.Where(predicate: item => item.Location is StashCell
                 && definitionIds.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal))
                 .OrderBy(keySelector: item => item.Id).FirstOrDefault() is { } source)
         {
@@ -259,9 +259,9 @@ internal static class RunCampSupplies
     }
 
     private static RunInventory? Transfer(RunInventory inventory, RunInventory.Item source, int take,
-            RunInventory.Location destination)
+            InventoryLocation destination)
     {
-        RunInventory.ItemPath? path = inventory.PathTo(itemId: source.Id);
+        ItemPath? path = inventory.PathTo(itemId: source.Id);
         return take >= source.Quantity
                 ? RunItemTransfer.Move(inventory: inventory, expected: path, destination: destination)
                 : RunItemTransfer.Split(inventory: inventory, expected: path, quantity: take, destination: destination);

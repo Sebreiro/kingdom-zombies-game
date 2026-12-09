@@ -62,7 +62,7 @@ public sealed class Phase06LoadTests
         RunInventory.Item bag = Bag(session: session);
         _ = Seed(session: session, id: "IT-01", quantity: 400, location:
                 Pocket(session: session, id: "IT-01", container: bag));
-        RunInventory.ItemPath original = session.Inventory.PathTo(itemId: bag.Id).ShouldNotBeNull();
+        ItemPath original = session.Inventory.PathTo(itemId: bag.Id).ShouldNotBeNull();
         Hold(session: session, sprint: false).accepted.ShouldBeTrue();
         var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -75,7 +75,7 @@ public sealed class Phase06LoadTests
         (position is -6350 or -5000).ShouldBeTrue();
         Load(session: session).Weight.ShouldBe(expected: 1.7m);
         session.Inventory.PathTo(itemId: bag.Id)?.Root.ShouldBe(expected:
-                new RunInventory.Ground(pileId: "load-test"));
+                new Ground(pileId: "load-test"));
     }
 
     /// <summary>Empty storage adds its own mass alone, then a single item adds its actual quantity.</summary>
@@ -96,7 +96,7 @@ public sealed class Phase06LoadTests
     {
         FoundationSession session = Start();
         RunInventory.Item bag = Bag(session: session);
-        RunInventory.ItemPath expected = session.Inventory.PathTo(itemId: bag.Id).ShouldNotBeNull();
+        ItemPath expected = session.Inventory.PathTo(itemId: bag.Id).ShouldNotBeNull();
         RunInventory.ContainerCell self = Pocket(session: session, id: bag.DefinitionId, container: bag);
         FoundationSnapshot before = session.Snapshot;
         RunLocomotion.Burden load = Load(session: session);
@@ -208,7 +208,7 @@ public sealed class Phase06LoadTests
     private static (bool accepted, RunLocomotion.Block reason) Hold(FoundationSession session, bool sprint = true,
             bool jump = false)
     {
-        var controller = new RunItemActions.Controller(sessionId: "load", bindingId: "local", generation: 1);
+        var controller = new ItemActionController(sessionId: "load", bindingId: "local", generation: 1);
         return session.TryAcceptMotion(controller: controller, sequence: 1, input:
                 new RunLocomotion.Input(right: true, sprint: sprint, jump: jump));
     }
@@ -219,7 +219,7 @@ public sealed class Phase06LoadTests
                 slot: "backpack"));
     }
 
-    private static RunInventory.Item Seed(FoundationSession session, string id, RunInventory.Location location,
+    private static RunInventory.Item Seed(FoundationSession session, string id, InventoryLocation location,
             int quantity = 1)
     {
         ItemDefinition rule = session.Definitions.Items[id];

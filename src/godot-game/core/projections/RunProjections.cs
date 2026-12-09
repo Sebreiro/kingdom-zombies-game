@@ -46,7 +46,7 @@ internal static partial class RunProjections
 
         RunWorld world = root.World;
         RunInventory.Item[] gear = [.. root.Inventory.Items.Where(predicate: item =>
-                item.Location is RunInventory.Equipment or RunInventory.CorpseEquipment)];
+                item.Location is RunInventory.Equipment or CorpseEquipment)];
         var data = new
         {
             Elapsed = root.ElapsedMilliseconds,
@@ -114,11 +114,11 @@ internal static partial class RunProjections
             return (root.Snapshot.Revision, [("status", control.generation, 0, status, [])]);
         }
 
-        var controller = new RunItemActions.Controller(sessionId: identity.session, bindingId: identity.binding,
+        var controller = new ItemActionController(sessionId: identity.session, bindingId: identity.binding,
                 generation: control.generation);
         if (!includeItems && !includeExternal)
         {
-            (ImmutableArray<RunExternalAccess.Target> targets, RunItemActions.Status availability,
+            (ImmutableArray<ExternalAccessTarget> targets, ItemActionStatus availability,
                     long selectedToken) nearby = session.ItemActions.ReadNearby(controller: controller);
             return (root.Snapshot.Revision, WithCamp(root: root, owner: owner, generation: control.generation,
                     include: includeCamp, views: [("status", control.generation, 0, status, []),
@@ -127,7 +127,7 @@ internal static partial class RunProjections
                                 page: nearbyPage)]));
         }
 
-        RunItemActions.View? view = session.ItemActions.Read(controller: controller);
+        ItemActionView? view = session.ItemActions.Read(controller: controller);
         if (view is null)
         {
             return null;
@@ -141,7 +141,7 @@ internal static partial class RunProjections
     }
 
     internal static (string status, bool replayed) Dispatch(FoundationSession session,
-            FoundationSession.RunPublication root, RunItemActions.Controller controller, long sequence,
+            FoundationSession.RunPublication root, ItemActionController controller, long sequence,
             string kind, JsonElement request)
     {
         if (sequence <= 0)
@@ -222,7 +222,7 @@ internal static partial class RunProjections
 
     private static ImmutableArray<(string scope, long generation, long token, JsonElement header,
             ImmutableArray<JsonElement> rows)> InventoryViews(FoundationSession.RunPublication root,
-                    RunItemActions.View view, long generation, JsonElement status, long? ownGrid,
+                    ItemActionView view, long generation, JsonElement status, long? ownGrid,
                     long? externalGrid, ImmutableArray<long> ownWindows, ImmutableArray<long> externalWindows,
                     int nearbyPage, (long token, int page) externalPage, bool includeItems)
     {
@@ -260,7 +260,7 @@ internal static partial class RunProjections
 
     private static (string scope, long generation, long token, JsonElement header,
             ImmutableArray<JsonElement> rows) NearbyView(long generation,
-                    ImmutableArray<RunExternalAccess.Target> targets, RunItemActions.Status availability,
+                    ImmutableArray<ExternalAccessTarget> targets, ItemActionStatus availability,
                     long selectedToken, int page)
     {
         const int Size = FoundationSession.NearbyPageSize;
@@ -281,7 +281,7 @@ internal static partial class RunProjections
 
     private static void AddWindows(ImmutableArray<(string scope, long generation, long token, JsonElement header,
             ImmutableArray<JsonElement> rows)>.Builder result, FoundationSession.RunPublication root,
-            RunItemActions.View view, long generation, ImmutableArray<long> requested, bool external)
+            ItemActionView view, long generation, ImmutableArray<long> requested, bool external)
     {
         if (requested.IsDefaultOrEmpty || external && view.Selection is null)
         {
@@ -304,7 +304,7 @@ internal static partial class RunProjections
                 ContainerId = container.Id,
                 dimensions.Width,
                 dimensions.Height,
-                Ground = external && container.Location is RunInventory.Ground,
+                Ground = external && container.Location is Ground,
             });
             result.Add(item: (scope, generation, external ? view.Selection?.Token ?? 0 : 0, header,
                     Rows(root: root, items: available, scope: item => item.Location is RunInventory.ContainerCell
@@ -359,7 +359,7 @@ internal static partial class RunProjections
             actor.Hostile,
             death.At,
             Equipment = Equipment(items: gear.Where(predicate: item => item.Location is
-                    RunInventory.CorpseEquipment slot && StringComparer.Ordinal.Equals(x: slot.CorpseId,
+                    CorpseEquipment slot && StringComparer.Ordinal.Equals(x: slot.CorpseId,
                             y: death.CorpseId))),
         });
     }
@@ -377,7 +377,7 @@ internal static partial class RunProjections
             Slot = item.Location switch
             {
                 RunInventory.Equipment worn => worn.Slot,
-                RunInventory.CorpseEquipment body => body.Slot,
+                CorpseEquipment body => body.Slot,
                 _ => throw new InvalidDataException(message: "RUN_VISIBLE_EQUIPMENT"),
             },
             item.DefinitionId,
@@ -386,7 +386,7 @@ internal static partial class RunProjections
     }
 
     private static (JsonElement header, ImmutableArray<JsonElement> rows) Own(
-            FoundationSession.RunPublication root, RunItemActions.View view, long? requested)
+            FoundationSession.RunPublication root, ItemActionView view, long? requested)
     {
         RunInventory.Item? container = Container(items: view.Personal, requested: requested);
         GridSize? bounds = container?.StorageGrid;
@@ -410,7 +410,7 @@ internal static partial class RunProjections
     }
 
     private static (JsonElement header, ImmutableArray<JsonElement> rows)? External(
-            FoundationSession.RunPublication root, RunItemActions.View view, long? requested,
+            FoundationSession.RunPublication root, ItemActionView view, long? requested,
             (long token, int page) page)
     {
         if (view.Selection is not { } selection)
@@ -459,8 +459,8 @@ internal static partial class RunProjections
             RunInventory.Item[] rows, int requested)
     {
         const int Size = FoundationSession.ExternalItemsPageSize;
-        RunInventory.Item[] loose = [.. rows.Where(predicate: item => item.Location is RunInventory.Ground)];
-        RunInventory.Item[] gear = [.. rows.Where(predicate: item => item.Location is not RunInventory.Ground)];
+        RunInventory.Item[] loose = [.. rows.Where(predicate: item => item.Location is Ground)];
+        RunInventory.Item[] gear = [.. rows.Where(predicate: item => item.Location is not Ground)];
         int pages = loose.Length == 0 ? 1 : 1 + (loose.Length - 1) / Size;
         int current = Math.Clamp(value: requested, min: 1, max: pages);
         int start = (current - 1) * Size;
@@ -468,7 +468,7 @@ internal static partial class RunProjections
                 (current, loose.Length, gear.Length));
     }
 
-    private static string StashEffectMask(RunStash.PageEffect effect, GridSize bounds)
+    private static string StashEffectMask(StashPageEffect effect, GridSize bounds)
     {
         byte[] mask = new byte[(bounds.Width * bounds.Height + 7) / 8];
         foreach ((int x, int y) in effect.ChangedCells)
@@ -551,13 +551,13 @@ internal static partial class RunProjections
         {
             RunInventory.Equipment slot => JsonSerializer.SerializeToElement(value:
                     new { Kind = "equipment", TargetId = slot.SurvivorId, slot.Slot }),
-            RunInventory.CorpseEquipment slot => JsonSerializer.SerializeToElement(value:
+            CorpseEquipment slot => JsonSerializer.SerializeToElement(value:
                     new { Kind = "corpse", TargetId = slot.CorpseId, slot.Slot }),
-            RunInventory.Ground pile => JsonSerializer.SerializeToElement(value:
+            Ground pile => JsonSerializer.SerializeToElement(value:
                     new { Kind = "ground", TargetId = pile.PileId }),
-            RunInventory.GridCell cell => JsonSerializer.SerializeToElement(value: new
+            GridCell cell => JsonSerializer.SerializeToElement(value: new
             {
-                Kind = cell is RunInventory.StashCell ? "stash" : "container",
+                Kind = cell is StashCell ? "stash" : "container",
                 GridId = cell.Grid.id,
                 cell.X,
                 cell.Y,
@@ -585,7 +585,7 @@ internal static partial class RunProjections
     }
 
     private static (string status, bool replayed) Motion(FoundationSession session,
-            RunItemActions.Controller controller, long sequence, MotionData input)
+            ItemActionController controller, long sequence, MotionData input)
     {
         if (input.Direction is < -1 or > 1)
         {
@@ -601,7 +601,7 @@ internal static partial class RunProjections
     }
 
     private static (string status, bool replayed) Attack(FoundationSession session,
-            RunItemActions.Controller controller, long sequence, AttackData input)
+            ItemActionController controller, long sequence, AttackData input)
     {
         if (input.AimX.HasValue != input.AimY.HasValue)
         {
@@ -614,16 +614,16 @@ internal static partial class RunProjections
     }
 
     private static (string status, bool replayed) Food(FoundationSession session,
-            FoundationSession.RunPublication root, RunItemActions.Controller controller, long sequence, FoodData input)
+            FoundationSession.RunPublication root, ItemActionController controller, long sequence, FoodData input)
     {
-        var request = new RunFood.Request(expected: Expected(inventory: root.Inventory, item: input.Item),
+        var request = new FoodRequest(expected: Expected(inventory: root.Inventory, item: input.Item),
                 quickSlot: input.QuickSlot);
-        RunFood.Result outcome = session.ConsumeFood(controller: controller, sequence: sequence, request: request);
+        FoodResult outcome = session.ConsumeFood(controller: controller, sequence: sequence, request: request);
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 
     private static (string status, bool replayed) CampAction(FoundationSession session,
-            RunItemActions.Controller controller, long sequence, string kind, JsonElement request)
+            ItemActionController controller, long sequence, string kind, JsonElement request)
     {
         (CampActionStatus status, bool replayed) outcome = RunCampActions.Submit(session: session,
                 controller: controller, sequence: sequence, kind: kind, request: request);
@@ -631,21 +631,21 @@ internal static partial class RunProjections
     }
 
     private static (string status, bool replayed) ItemAction(FoundationSession session,
-            RunItemActions.Controller controller, long sequence, RunItemActions.Request input)
+            ItemActionController controller, long sequence, ItemActionRequest input)
     {
-        RunItemActions.Outcome outcome = session.ItemActions.Submit(controller: controller, sequence: sequence,
+        ItemActionOutcome outcome = session.ItemActions.Submit(controller: controller, sequence: sequence,
                 request: input);
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 
-    private static RunItemActions.Request ReadItemAction(FoundationSession.RunPublication root, string kind,
+    private static ItemActionRequest ReadItemAction(FoundationSession.RunPublication root, string kind,
             JsonElement request)
     {
         return kind switch
         {
             "select" => Select(input: Read<SelectData>(request: request)),
             "browse" => Browse(input: Read<BrowseData>(request: request)),
-            "close" => new RunItemActions.Close(token: Read<CloseData>(request: request).Token),
+            "close" => new CloseTargetRequest(token: Read<CloseData>(request: request).Token),
             "drop" => Drop(root: root, input: Read<DropData>(request: request)),
             "quick" => Quick(root: root, input: Read<QuickData>(request: request)),
             "place" => Place(root: root, input: Read<PlaceData>(request: request)),
@@ -655,7 +655,7 @@ internal static partial class RunProjections
         };
     }
 
-    private static RunItemActions.Select Select(SelectData input)
+    private static SelectTargetRequest Select(SelectData input)
     {
         if (input.TargetId.Length is < 1 or > 128 || !Enum.TryParse(value: input.TargetKind, ignoreCase: false,
                 result: out RunWorld.Access kind) || !Enum.IsDefined(value: kind)
@@ -664,64 +664,64 @@ internal static partial class RunProjections
             throw new InvalidDataException(message: "RUN_ACTION_TARGET");
         }
 
-        return new RunItemActions.Select(target: new RunExternalAccess.Target(kind: kind, id: input.TargetId));
+        return new SelectTargetRequest(target: new ExternalAccessTarget(kind: kind, id: input.TargetId));
     }
 
-    private static RunItemActions.Browse Browse(BrowseData input)
+    private static BrowsePageRequest Browse(BrowseData input)
     {
-        return new RunItemActions.Browse(token: input.Token, pageNumber: input.Page);
+        return new BrowsePageRequest(token: input.Token, pageNumber: input.Page);
     }
 
-    private static RunItemActions.Drop Drop(FoundationSession.RunPublication root, DropData input)
+    private static DropItemRequest Drop(FoundationSession.RunPublication root, DropData input)
     {
         if (input.TargetId is { Length: < 1 or > 128 })
         {
             throw new InvalidDataException(message: "RUN_ACTION_TARGET");
         }
 
-        return new RunItemActions.Drop(expected: Expected(inventory: root.Inventory, item: input.Item),
+        return new DropItemRequest(expected: Expected(inventory: root.Inventory, item: input.Item),
                 pileId: input.TargetId);
     }
 
-    private static RunItemActions.QuickTransfer Quick(FoundationSession.RunPublication root, QuickData input)
+    private static QuickTransferRequest Quick(FoundationSession.RunPublication root, QuickData input)
     {
-        return new RunItemActions.QuickTransfer(expected: Expected(inventory: root.Inventory, item: input.Item),
-                token: input.Token, direction: input.Deposit ? RunItemActions.QuickDirection.Deposit
-                        : RunItemActions.QuickDirection.Withdraw);
+        return new QuickTransferRequest(expected: Expected(inventory: root.Inventory, item: input.Item),
+                token: input.Token, direction: input.Deposit ? QuickTransferDirection.Deposit
+                        : QuickTransferDirection.Withdraw);
     }
 
-    private static RunItemActions.Place Place(FoundationSession.RunPublication root, PlaceData input)
+    private static PlaceItemRequest Place(FoundationSession.RunPublication root, PlaceData input)
     {
-        RunInventory.ItemPath expected = Expected(inventory: root.Inventory, item: input.Item);
-        RunInventory.Location destination = Destination(root: root, expected: expected, input: input.Destination);
-        RunInventory.ItemPath? container = input.Container is { } other
+        ItemPath expected = Expected(inventory: root.Inventory, item: input.Item);
+        InventoryLocation destination = Destination(root: root, expected: expected, input: input.Destination);
+        ItemPath? container = input.Container is { } other
                 ? Expected(inventory: root.Inventory, item: other) : null;
-        return new RunItemActions.Place(expected: expected, token: input.Token, destination: destination,
+        return new PlaceItemRequest(expected: expected, token: input.Token, destination: destination,
                 amount: input.Amount, container: container);
     }
 
-    private static RunItemActions.Merge Merge(FoundationSession.RunPublication root, MergeData input)
+    private static MergeItemRequest Merge(FoundationSession.RunPublication root, MergeData input)
     {
-        return new RunItemActions.Merge(expected: Expected(inventory: root.Inventory, item: input.Item),
+        return new MergeItemRequest(expected: Expected(inventory: root.Inventory, item: input.Item),
                 token: input.Token, target: Expected(inventory: root.Inventory, item: input.Target),
                 amount: input.Amount);
     }
 
-    private static RunItemActions.Assign Assign(FoundationSession.RunPublication root, AssignData input)
+    private static AssignItemRequest Assign(FoundationSession.RunPublication root, AssignData input)
     {
-        return new RunItemActions.Assign(expected: Expected(inventory: root.Inventory, item: input.Item),
+        return new AssignItemRequest(expected: Expected(inventory: root.Inventory, item: input.Item),
                 slot: input.Slot);
     }
 
-    private static RunInventory.Location Destination(FoundationSession.RunPublication root,
-            RunInventory.ItemPath expected, DestinationData input)
+    private static InventoryLocation Destination(FoundationSession.RunPublication root,
+            ItemPath expected, DestinationData input)
     {
         if (input.Kind is "equipment" or "corpse" && input.TargetId is { Length: >= 1 and <= 128 } target
                 && input.Slot is { Length: >= 1 and <= 32 } slot && input.GridId is null && input.X is null
                 && input.Y is null && input.Rotated is null)
         {
             return input.Kind is "equipment" ? new RunInventory.Equipment(survivorId: target, slot: slot)
-                    : new RunInventory.CorpseEquipment(corpseId: target, slot: slot);
+                    : new CorpseEquipment(corpseId: target, slot: slot);
         }
 
         if (input.TargetId is not null || input.Slot is not null || input.GridId is not { } id
@@ -735,7 +735,7 @@ internal static partial class RunProjections
                         rotated: rotated);
         return input.Kind switch
         {
-            "stash" when id is >= 0 and <= int.MaxValue => new RunInventory.StashCell(page: (int)id, x: x, y: y,
+            "stash" when id is >= 0 and <= int.MaxValue => new StashCell(page: (int)id, x: x, y: y,
                     rotated: rotated, footprint: size),
             "container" when id > 0 => new RunInventory.ContainerCell(containerId: id, x: x, y: y,
                     rotated: rotated, footprint: size),
@@ -744,17 +744,17 @@ internal static partial class RunProjections
     }
 
     // A deliberately stale expectation lets the ordinary resolver check the current scope first.
-    private static RunInventory.ItemPath Expected(RunInventory inventory, ItemData item)
+    private static ItemPath Expected(RunInventory inventory, ItemData item)
     {
         if (item.Id <= 0 || item.Stamp.Length != 64)
         {
             throw new InvalidDataException(message: "RUN_ACTION_ITEM");
         }
 
-        RunInventory.ItemPath? current = inventory.PathTo(itemId: item.Id);
+        ItemPath? current = inventory.PathTo(itemId: item.Id);
         if (current is null)
         {
-            return new RunInventory.ItemPath(items: []);
+            return new ItemPath(items: []);
         }
 
         if (StringComparer.Ordinal.Equals(x: item.Stamp, y: Stamp(path: current.Items)))
@@ -762,7 +762,7 @@ internal static partial class RunProjections
             return current;
         }
 
-        return new RunInventory.ItemPath(items: current.Items.SetItem(index: 0, item: current.Item with
+        return new ItemPath(items: current.Items.SetItem(index: 0, item: current.Item with
         {
             Quantity = 0,
         }));

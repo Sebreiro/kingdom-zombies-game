@@ -39,7 +39,7 @@ public sealed class Phase07EquipmentTests
         long decided = Phase07ReservesTests.Now(session: session);
         Slot(session: session, slot: "backpack").ShouldBe(expected: field);
         Slot(session: session, slot: "body-armor").ShouldBe(expected: plated);
-        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
+        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
         RunInventory.Item moved = session.Inventory.Find(itemId: berries).ShouldNotBeNull();
         moved.Quantity.ShouldBe(expected: 2);
         moved.Location.ShouldBeOfType<RunInventory.ContainerCell>().ContainerId.ShouldBe(expected: field);
@@ -65,7 +65,7 @@ public sealed class Phase07EquipmentTests
         RunInventory before = session.Inventory;
         session.Step(elapsedMilliseconds: 1000);
         Slot(session: session, slot: "backpack").ShouldBe(expected: field);
-        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
+        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
         foreach (long id in kept)
         {
             session.Inventory.Find(itemId: id).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>()
@@ -130,7 +130,7 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.AtStash(session: broken, survivorId: Worker, role: "hunter");
         broken.Step(elapsedMilliseconds: 1000);
         RunInventory.Item deposited = broken.Inventory.Find(itemId: old).ShouldNotBeNull();
-        deposited.Location.ShouldBeOfType<RunInventory.StashCell>();
+        deposited.Location.ShouldBeOfType<StashCell>();
         deposited.Condition.ShouldBe(expected: 0m);
         RunCombatRefill.Usable(item: broken.Inventory.Equipped(survivorId: Worker, slot: "left-hand"))
                 .ShouldBeTrue();
@@ -178,7 +178,7 @@ public sealed class Phase07EquipmentTests
         foreach (long id in new[] { club, armor })
         {
             RunInventory.Item item = session.Inventory.Find(itemId: id).ShouldNotBeNull();
-            item.Location.ShouldBeOfType<RunInventory.StashCell>();
+            item.Location.ShouldBeOfType<StashCell>();
             item.Condition.ShouldBe(expected: 0m);
         }
     }
@@ -219,7 +219,7 @@ public sealed class Phase07EquipmentTests
         long stashBat = Phase07ReservesTests.Lowest(session: machete, definitionId: Bat).Id;
         machete.Step(elapsedMilliseconds: 1);
         Slot(session: machete, slot: "right-hand").ShouldBe(expected: stashBat);
-        machete.Inventory.Find(itemId: held).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
+        machete.Inventory.Find(itemId: held).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
         Unchanged(session: Warrior(stash: Stash("IT-05", Club, "IT-03"), left: Bat, right: Bat)).ShouldBeTrue();
         FoundationSession knife = Warrior(stash: Stash(Club), left: Bat, right: "IT-03");
         knife.Step(elapsedMilliseconds: 1);
@@ -299,7 +299,7 @@ public sealed class Phase07EquipmentTests
         long knife = Into(session: bag, containerId: small, definitionId: "IT-03", x: 0, y: 0);
         bag.Step(elapsedMilliseconds: 1);
         long field = Slot(session: bag, slot: "backpack").ShouldNotBeNull();
-        bag.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
+        bag.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
         Cell(session: bag, itemId: berries).ShouldBe(expected: (field, 0, 0));
         Cell(session: bag, itemId: knife).ShouldBe(expected: (field, 1, 0));
     }
@@ -359,9 +359,9 @@ public sealed class Phase07EquipmentTests
         FoundationSession first = Contested();
         long bat = Phase07ReservesTests.Lowest(session: first, definitionId: Bat).Id;
         first.ItemActions.Submit(controller: Phase07ReservesTests.Control(), sequence: 2,
-                request: new RunItemActions.QuickTransfer(expected: first.Inventory.PathTo(itemId: bat)
-                        .ShouldNotBeNull(), token: 1, direction: RunItemActions.QuickDirection.Withdraw)).Status
-                .ShouldBe(expected: RunItemActions.Status.Applied);
+                request: new QuickTransferRequest(expected: first.Inventory.PathTo(itemId: bat)
+                        .ShouldNotBeNull(), token: 1, direction: QuickTransferDirection.Withdraw)).Status
+                .ShouldBe(expected: ItemActionStatus.Applied);
         first.Step(elapsedMilliseconds: 1);
         Slot(session: first, slot: "left-hand", survivorId: Worker).ShouldNotBeNull();
         first.Inventory.Equipped(survivorId: Worker, slot: "left-hand").ShouldNotBeNull().DefinitionId
@@ -370,14 +370,14 @@ public sealed class Phase07EquipmentTests
                 .ShouldBe(expected: 1);
         FoundationSession second = Contested();
         long taken = Phase07ReservesTests.Lowest(session: second, definitionId: Bat).Id;
-        RunInventory.ItemPath stale = second.Inventory.PathTo(itemId: taken).ShouldNotBeNull();
+        ItemPath stale = second.Inventory.PathTo(itemId: taken).ShouldNotBeNull();
         second.Step(elapsedMilliseconds: 1);
         Slot(session: second, slot: "left-hand").ShouldBe(expected: taken);
         RunInventory settled = second.Inventory;
         second.ItemActions.Submit(controller: Phase07ReservesTests.Control(), sequence: 2,
-                request: new RunItemActions.QuickTransfer(expected: stale, token: 1,
-                        direction: RunItemActions.QuickDirection.Withdraw)).Status
-                .ShouldNotBe(expected: RunItemActions.Status.Applied);
+                request: new QuickTransferRequest(expected: stale, token: 1,
+                        direction: QuickTransferDirection.Withdraw)).Status
+                .ShouldNotBe(expected: ItemActionStatus.Applied);
         second.Inventory.ShouldBeSameAs(expected: settled);
         LeasedMidTripIsUntouched();
         ManualChoiceIsReplaced();
@@ -639,7 +639,7 @@ public sealed class Phase07EquipmentTests
                 definitionId: Small);
         RunInventory before = session.Inventory;
         session.Step(elapsedMilliseconds: 1);
-        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
+        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
         session.Inventory.Items.Select(selector: item => item.Location).OfType<RunInventory.ContainerCell>()
                 .Select(selector: cell => cell.ContainerId).ShouldNotContain(expected: small);
         foreach (RunInventory.Item item in before.Items.Where(predicate: item => item.Id != small
@@ -656,10 +656,10 @@ public sealed class Phase07EquipmentTests
         _ = Phase07ReservesTests.Wear(session: session, survivorId: Phase07ReservesTests.Owner, slot: "backpack",
                 definitionId: Small);
         Phase07ReservesTests.Place(session: session, survivorId: Worker, x: 0, role: Melee);
-        var stash = new RunExternalAccess.Target(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        var stash = new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
         session.ItemActions.Submit(controller: Phase07ReservesTests.Control(), sequence: 1,
-                request: new RunItemActions.Select(target: stash)).Status
-                .ShouldBe(expected: RunItemActions.Status.Ready);
+                request: new SelectTargetRequest(target: stash)).Status
+                .ShouldBe(expected: ItemActionStatus.Ready);
         return session;
     }
 
@@ -696,7 +696,7 @@ public sealed class Phase07EquipmentTests
         Slot(session: session, slot: "left-hand").ShouldBe(expected: knife);
         session.Step(elapsedMilliseconds: 1);
         Slot(session: session, slot: "left-hand").ShouldBe(expected: bat);
-        session.Inventory.Find(itemId: knife).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
+        session.Inventory.Find(itemId: knife).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
     }
 
     private static (long small, long field, long[] kept) FullField(FoundationSession session)

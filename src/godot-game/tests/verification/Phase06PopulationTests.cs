@@ -144,7 +144,7 @@ public sealed class Phase06PopulationTests
         session.Inventory.Items.Count(predicate: item => item.Location is RunInventory.Equipment)
                 .ShouldBe(expected: 24);
         session.Inventory.Items.All(predicate: item => item.Location is RunInventory.Equipment or
-                RunInventory.StashCell).ShouldBeTrue();
+                StashCell).ShouldBeTrue();
     }
 
     /// <summary>Duplicate reservations and readiness acknowledgments leave one published inventory.</summary>
@@ -207,9 +207,9 @@ public sealed class Phase06PopulationTests
         session.Inventory.NextItemId.ShouldBe(expected: 57);
         var occupied = new HashSet<(int page, int x, int y)>();
         foreach (RunInventory.Item item in session.Inventory.Items.Where(predicate: item =>
-                item.Location is RunInventory.StashCell))
+                item.Location is StashCell))
         {
-            var cell = (RunInventory.StashCell)item.Location;
+            var cell = (StashCell)item.Location;
             GridSize footprint = session.Definitions.Items[item.DefinitionId].Footprint;
             cell.Footprint.ShouldBe(expected: cell.Rotated
                     ? new GridSize(width: footprint.Height, height: footprint.Width) : footprint);
@@ -234,7 +234,7 @@ public sealed class Phase06PopulationTests
         configured.Inventory.Items.Where(predicate: item => item.DefinitionId is "IT-01")
                 .Sum(selector: item => item.Quantity).ShouldBe(expected: 180);
         configured.Inventory.Items.Where(predicate: item => item.DefinitionId is "IT-07")
-                .All(predicate: item => item.Location is RunInventory.StashCell { Rotated: true }).ShouldBeTrue();
+                .All(predicate: item => item.Location is StashCell { Rotated: true }).ShouldBeTrue();
         configured.Inventory.StashPageCount.ShouldBeGreaterThan(expected: 2);
     }
 
@@ -336,7 +336,7 @@ public sealed class Phase06PopulationTests
     private static void CheckKit(FoundationSession session)
     {
         RunInventory.Item[] stash = [.. session.Inventory.Items.Where(predicate: item =>
-                item.Location is RunInventory.StashCell)];
+                item.Location is StashCell)];
         (string id, int quantity, int stacks, decimal? condition)[] expected =
         [
             ("IT-01", 100, 2, null), ("IT-04", 1, 4, 150m), ("IT-07", 1, 4, 160m), ("IT-02", 30, 8, null),

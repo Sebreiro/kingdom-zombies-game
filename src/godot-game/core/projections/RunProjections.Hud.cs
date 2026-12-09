@@ -92,7 +92,7 @@ internal static partial class RunProjections
 
 #if DEBUG
     private static (string status, bool replayed) ProofLethal(FoundationSession session,
-            FoundationSession.RunPublication root, RunItemActions.Controller controller)
+            FoundationSession.RunPublication root, ItemActionController controller)
     {
         if (controller.BindingId is not "local" || root.Population.FindLivingControl(bindingId: "local")
                 is not { } lease)

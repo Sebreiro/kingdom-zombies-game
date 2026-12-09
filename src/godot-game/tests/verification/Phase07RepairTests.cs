@@ -302,7 +302,7 @@ public sealed class Phase07RepairTests
     public async Task Phase07_E131_ConcurrentRepairsCommitOneOrder()
     {
         FoundationSession session = Hurt(id: RightWall, x: 25_000, tier: 1, health: 150);
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         string guestId = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         Purse(session: session, amount: 10);
         Purse(session: session, amount: 10, owner: guestId);
@@ -357,7 +357,7 @@ public sealed class Phase07RepairTests
         Phase06MeleeTests.Survivor(session: dead).Health.ShouldBe(expected: 0);
         Waits(session: dead, seen: seen);
         FoundationSession gone = Hurt(id: RightWall, x: 25_000, tier: 1, health: 150);
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: gone);
+        ItemActionController guest = Phase06DeathTests.Join(session: gone);
         string guestId = gone.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         Purse(session: gone, amount: 10, owner: guestId);
         Buy(session: gone, sequence: 1, kind: Kind, site: RightWall, price: 10, controller: guest).ShouldBe(
@@ -501,7 +501,7 @@ public sealed class Phase07RepairTests
     /// guest's controller.
     /// </summary>
     internal static (CampActionStatus status, bool replayed) Buy(FoundationSession session, long sequence, string kind,
-            string site, int price, RunItemActions.Controller? controller = null)
+            string site, int price, ItemActionController? controller = null)
     {
         JsonElement request = Phase07OrderTests.Request(site: site, price: price);
         if (controller is { } other)

@@ -261,7 +261,7 @@ internal static class CampWildlifeResources
             try
             {
                 _inventory = _inventory.MintStacks(definition: meat, quantity: prey.Meat,
-                        location: new RunInventory.AnimalBody(animalId: id));
+                        location: new AnimalBody(animalId: id));
             }
             catch (OverflowException)
             {

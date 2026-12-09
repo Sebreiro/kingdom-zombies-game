@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using System.Runtime.InteropServices;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -21,23 +20,23 @@ internal static class RunExternalAccess
                 && StringComparer.Ordinal.Equals(x: participant.Actor.PlayerId, y: lease.PlayerId));
     }
 
-    internal static ImmutableArray<Target> Nearby(FoundationSession.RunPublication current,
+    internal static ImmutableArray<ExternalAccessTarget> Nearby(FoundationSession.RunPublication current,
             FoundationParticipantState participant)
     {
         RunWorld.Point actor = Contact(current: current, participant: participant);
-        IEnumerable<Target> anchored = current.World.Anchors.Where(predicate: anchor =>
+        IEnumerable<ExternalAccessTarget> anchored = current.World.Anchors.Where(predicate: anchor =>
                 ReachAnchor(current: current, actor: actor, anchor: anchor)).Select(selector: anchor =>
-                        new Target(kind: anchor.Kind, id: anchor.Id));
-        IEnumerable<Target> recruits = current.Population.Survivors.Where(predicate: survivor =>
+                        new ExternalAccessTarget(kind: anchor.Kind, id: anchor.Id));
+        IEnumerable<ExternalAccessTarget> recruits = current.Population.Survivors.Where(predicate: survivor =>
                 ReachRecruit(current: current, actor: actor, id: survivor.Id)).Select(selector: survivor =>
-                        new Target(kind: RunWorld.Access.Npc, id: survivor.Id));
+                        new ExternalAccessTarget(kind: RunWorld.Access.Npc, id: survivor.Id));
         return [.. anchored.Concat(second: recruits)
                 .OrderBy(keySelector: target => target.Kind)
                 .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal)];
     }
 
     internal static bool Allows(FoundationSession.RunPublication current, FoundationParticipantState participant,
-            Target target)
+            ExternalAccessTarget target)
     {
         RunWorld world = current.World;
         RunWorld.Point actor = Contact(current: current, participant: participant);
@@ -51,23 +50,24 @@ internal static class RunExternalAccess
                 && ReachAnchor(current: current, actor: actor, anchor: anchor));
     }
 
-    internal static bool Contains(Selection selection, RunInventory.Location location)
+    internal static bool Contains(ExternalAccessSelection selection, InventoryLocation location)
     {
         return location switch
         {
             RunInventory.Equipment equipment => selection.Target.Kind is RunWorld.Access.Npc or RunWorld.Access.Corpse
                     && StringComparer.Ordinal.Equals(x: equipment.SurvivorId, y: selection.Target.Id),
-            RunInventory.CorpseEquipment corpse => selection.Target.Kind == RunWorld.Access.Corpse
+            CorpseEquipment corpse => selection.Target.Kind == RunWorld.Access.Corpse
                     && StringComparer.Ordinal.Equals(x: corpse.CorpseId, y: selection.Target.Id),
-            RunInventory.StashCell cell => selection.Target.Kind == RunWorld.Access.Stash
+            StashCell cell => selection.Target.Kind == RunWorld.Access.Stash
                     && cell.Page == selection.PageIndex,
-            RunInventory.Ground ground => selection.Target.Kind is RunWorld.Access.Pile or RunWorld.Access.Corpse
+            Ground ground => selection.Target.Kind is RunWorld.Access.Pile or RunWorld.Access.Corpse
                     && StringComparer.Ordinal.Equals(x: ground.PileId, y: selection.Target.Id),
             _ => false,
         };
     }
 
-    internal static ImmutableArray<RunInventory.Item> Contents(RunInventory inventory, Selection selection)
+    internal static ImmutableArray<RunInventory.Item> Contents(RunInventory inventory,
+            ExternalAccessSelection selection)
     {
         ILookup<long, RunInventory.Item> children = inventory.Items
                 .Where(predicate: item => item.Location is RunInventory.ContainerCell)
@@ -127,32 +127,5 @@ internal static class RunExternalAccess
         return current.Loot.Targets.TryGetValue(key: anchor.Id, value: out RunDeathAndLoot.Target? target)
                 && target.Anchor.Kind == anchor.Kind
                 && current.World.Reachable(actor: actor, kind: anchor.Kind, contact: anchor.Contact);
-    }
-
-    [StructLayout(layoutKind: LayoutKind.Auto)]
-    internal readonly record struct Target
-    {
-        internal Target(RunWorld.Access kind, string id)
-        {
-            Kind = kind;
-            Id = id;
-        }
-
-        internal RunWorld.Access Kind { get; }
-        internal string Id { get; }
-    }
-
-    internal sealed record Selection
-    {
-        internal Selection(Target target, long token, int pageIndex = 0)
-        {
-            Target = target;
-            Token = token;
-            PageIndex = pageIndex;
-        }
-
-        internal Target Target { get; }
-        internal long Token { get; }
-        internal int PageIndex { get; }
     }
 }

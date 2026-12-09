@@ -84,7 +84,7 @@ internal sealed class RunInventory
     /// Mints new items of one definition at one location that is not a grid cell: full stacks and a final remainder,
     /// numbered from <see cref="NextItemId"/>. It throws before building anything, so this instance never changes.
     /// </summary>
-    internal RunInventory MintStacks(ItemDefinition definition, int quantity, Location location)
+    internal RunInventory MintStacks(ItemDefinition definition, int quantity, InventoryLocation location)
     {
         ArgumentNullException.ThrowIfNull(argument: definition);
         ArgumentNullException.ThrowIfNull(argument: location);
@@ -148,7 +148,7 @@ internal sealed class RunInventory
 
     internal sealed record Item
     {
-        internal Item(long id, string definitionId, int quantity, decimal? condition, Location location,
+        internal Item(long id, string definitionId, int quantity, decimal? condition, InventoryLocation location,
                 GridSize? storageGrid)
         {
             Id = id;
@@ -163,29 +163,10 @@ internal sealed class RunInventory
         internal string DefinitionId { get; }
         internal int Quantity { get; init; }
         internal decimal? Condition { get; init; }
-        internal Location Location { get; init; }
+        internal InventoryLocation Location { get; init; }
         internal GridSize? StorageGrid { get; }
     }
-    internal sealed class ItemPath
-    {
-        internal ItemPath(ImmutableArray<Item> items)
-        {
-            Items = items;
-        }
-
-        internal ImmutableArray<Item> Items { get; }
-        internal Item Item => Items[0];
-        internal Location Root => Items[^1].Location;
-
-        internal bool IsCarriedBy(string survivorId)
-        {
-            return Root is Equipment equipment
-                    && StringComparer.Ordinal.Equals(x: equipment.SurvivorId, y: survivorId);
-        }
-    }
-
-    internal abstract record Location;
-    internal sealed record Equipment : Location
+    internal sealed record Equipment : InventoryLocation
     {
         internal Equipment(string survivorId, string slot)
         {
@@ -195,52 +176,6 @@ internal sealed class RunInventory
 
         internal string SurvivorId { get; }
         internal string Slot { get; }
-    }
-
-    internal sealed record CorpseEquipment : Location
-    {
-        internal CorpseEquipment(string corpseId, string slot)
-        {
-            CorpseId = corpseId;
-            Slot = slot;
-        }
-
-        internal string CorpseId { get; }
-        internal string Slot { get; }
-    }
-    internal enum GridKind
-    {
-        Stash,
-        Container,
-    }
-
-    internal abstract record GridCell : Location
-    {
-        internal int X { get; }
-        internal int Y { get; }
-        internal bool Rotated { get; }
-        internal GridSize Footprint { get; }
-        internal abstract (GridKind kind, long id) Grid { get; }
-
-        protected GridCell(int x, int y, bool rotated, GridSize footprint)
-        {
-            X = x;
-            Y = y;
-            Rotated = rotated;
-            Footprint = footprint;
-        }
-    }
-
-    internal sealed record StashCell : GridCell
-    {
-        internal StashCell(int page, int x, int y, bool rotated, GridSize footprint)
-                : base(x: x, y: y, rotated: rotated, footprint: footprint)
-        {
-            Page = page;
-        }
-
-        internal int Page { get; }
-        internal override (GridKind kind, long id) Grid => (GridKind.Stash, Page);
     }
 
     internal sealed record ContainerCell : GridCell
@@ -253,29 +188,5 @@ internal sealed class RunInventory
 
         internal long ContainerId { get; }
         internal override (GridKind kind, long id) Grid => (GridKind.Container, ContainerId);
-    }
-
-    internal sealed record Ground : Location
-    {
-        internal Ground(string pileId)
-        {
-            PileId = pileId;
-        }
-
-        internal string PileId { get; }
-    }
-
-    /// <summary>
-    /// Real items owned by a living animal. They are not carried, not loot and not accessible; they move only when
-    /// the animal dies.
-    /// </summary>
-    internal sealed record AnimalBody : Location
-    {
-        internal AnimalBody(string animalId)
-        {
-            AnimalId = animalId;
-        }
-
-        internal string AnimalId { get; }
     }
 }

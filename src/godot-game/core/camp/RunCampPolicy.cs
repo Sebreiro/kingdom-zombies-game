@@ -92,7 +92,7 @@ internal static class RunCampPolicy
         ImmutableArray<long>.Builder kept = ImmutableArray.CreateBuilder<long>();
         foreach (long id in activity.Cargo.Order())
         {
-            RunInventory.ItemPath? path = inventory.PathTo(itemId: id);
+            ItemPath? path = inventory.PathTo(itemId: id);
             if (path is null || !path.IsCarriedBy(survivorId: survivor.Id))
             {
                 continue;

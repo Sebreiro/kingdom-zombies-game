@@ -904,7 +904,7 @@ public sealed class Phase07GatherTests
         StashStock(session: session, food: Berry).ShouldBe(expected: stash + 2);
         session.Inventory.Find(itemId: first).ShouldBeNull();
         RunInventory.Item kept = session.Inventory.Find(itemId: second).ShouldNotBeNull();
-        (kept.Quantity, kept.Location is RunInventory.StashCell).ShouldBe(expected: (1, true));
+        (kept.Quantity, kept.Location is StashCell).ShouldBe(expected: (1, true));
     }
 
     /// <summary>
@@ -977,7 +977,7 @@ public sealed class Phase07GatherTests
 
     private static RunInventory.Item[] Stash(FoundationSession session)
     {
-        return [.. session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell)];
+        return [.. session.Inventory.Items.Where(predicate: item => item.Location is StashCell)];
     }
 
     private static CampPolicyContext Context(FoundationSession.RunPublication root, bool night)

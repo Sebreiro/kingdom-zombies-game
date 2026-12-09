@@ -133,7 +133,7 @@ public sealed class Phase07MintingTests
         RunInventory.Item container = session.Inventory.CarriedBy(survivorId: Phase06MeleeTests.Owner)
                 .Where(predicate: item => item.StorageGrid.HasValue).OrderBy(keySelector: item => item.Id).First();
         GridSize bounds = container.StorageGrid.ShouldNotBeNull();
-        RunInventory.GridCell[] occupied = [.. session.Inventory.Items.Select(selector: item => item.Location)
+        GridCell[] occupied = [.. session.Inventory.Items.Select(selector: item => item.Location)
                 .OfType<RunInventory.ContainerCell>()];
         for (int y = 0; y < bounds.Height; y++)
         {

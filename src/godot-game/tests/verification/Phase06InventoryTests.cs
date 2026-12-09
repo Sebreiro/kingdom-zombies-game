@@ -24,8 +24,8 @@ public sealed class Phase06InventoryTests
         FoundationSession session = Start();
         RunInventory.Item first = Item(session: session, definitionId: "IT-01");
         RunInventory.Item second = Item(session: session, definitionId: "IT-01", ordinal: 1);
-        var left = (RunInventory.StashCell)first.Location;
-        var right = (RunInventory.StashCell)second.Location;
+        var left = (StashCell)first.Location;
+        var right = (StashCell)second.Location;
         (left.Page, left.X + 1, left.Y).ShouldBe(expected: (right.Page, right.X, right.Y));
         (first.Id != second.Id).ShouldBeTrue();
         long[] shirts = [.. session.Population.Survivors.Select(selector: survivor =>
@@ -45,7 +45,7 @@ public sealed class Phase06InventoryTests
         foreach (ItemDefinition rule in session.Definitions.Items.Values)
         {
             RunInventory.Item item = Seed(session: session, definitionId: rule.Id);
-            ((RunInventory.StashCell)item.Location).Footprint.ShouldBe(expected: rule.Footprint);
+            ((StashCell)item.Location).Footprint.ShouldBe(expected: rule.Footprint);
             item.StorageGrid.ShouldBe(expected: rule.Storage);
             item.Condition.ShouldBe(expected: rule.MaximumCondition);
             rule.Appearance.CanonicalIcon.ShouldStartWith(expected: rule.Id.Replace(oldChar: '-', newChar: '_'));
@@ -65,16 +65,16 @@ public sealed class Phase06InventoryTests
     {
         FoundationSession session = Start();
         RunInventory.Item source = Seed(session: session, definitionId: "IT-01");
-        var original = (RunInventory.StashCell)source.Location;
-        RunInventory.StashCell first = Cell(session: session, item: source, page: original.Page, x: 1);
-        RunInventory.StashCell second = Cell(session: session, item: source, page: original.Page, x: 2);
+        var original = (StashCell)source.Location;
+        StashCell first = Cell(session: session, item: source, page: original.Page, x: 1);
+        StashCell second = Cell(session: session, item: source, page: original.Page, x: 2);
         long revision = session.Snapshot.Revision;
         int success = Race(first: () => Move(session: session, source: source, target: first),
                 second: () => Move(session: session, source: source, target: second));
         success.ShouldBe(expected: 1);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         session.Inventory.Items.Count(predicate: item => item.Id == source.Id).ShouldBe(expected: 1);
-        RunInventory.Location committed = Find(session: session, id: source.Id).Location;
+        InventoryLocation committed = Find(session: session, id: source.Id).Location;
         (committed == first || committed == second).ShouldBeTrue();
     }
 
@@ -148,7 +148,7 @@ public sealed class Phase06InventoryTests
         FoundationSession session = Start();
         RunInventory.Item club = Seed(session: session, definitionId: "IT-04");
         RunInventory.Item arrows = Item(session: session, definitionId: "IT-02");
-        int page = ((RunInventory.StashCell)club.Location).Page;
+        int page = ((StashCell)club.Location).Page;
         Move(session: session, source: arrows, target: Cell(session: session, item: arrows, page: page, x: 1))
                 .ShouldBeTrue();
         RunInventory.Item adjacent = Find(session: session, id: arrows.Id);
@@ -163,8 +163,8 @@ public sealed class Phase06InventoryTests
     {
         FoundationSession session = Start();
         RunInventory.Item club = Seed(session: session, definitionId: "IT-04");
-        int page = ((RunInventory.StashCell)club.Location).Page;
-        RunInventory.StashCell fit = Cell(session: session, item: club, page: page, x: 9, y: 7);
+        int page = ((StashCell)club.Location).Page;
+        StashCell fit = Cell(session: session, item: club, page: page, x: 9, y: 7);
         Move(session: session, source: club, target: fit).ShouldBeTrue();
         RunInventory.Item fitted = Find(session: session, id: club.Id);
         fitted.Location.ShouldBe(expected: fit);
@@ -216,12 +216,12 @@ public sealed class Phase06InventoryTests
     {
         FoundationSession session = Start();
         RunInventory.Item club = Seed(session: session, definitionId: "IT-04", condition: 23.125m);
-        int page = ((RunInventory.StashCell)club.Location).Page;
-        RunInventory.StashCell rotated = Cell(session: session, item: club, page: page, rotated: true);
+        int page = ((StashCell)club.Location).Page;
+        StashCell rotated = Cell(session: session, item: club, page: page, rotated: true);
         long next = session.Inventory.NextItemId;
         Move(session: session, source: club, target: rotated).ShouldBeTrue();
         RunInventory.Item live = Find(session: session, id: club.Id);
-        ((RunInventory.StashCell)live.Location).Footprint
+        ((StashCell)live.Location).Footprint
                 .ShouldBe(expected: new GridSize(width: 3, height: 1));
         Reject(session: session, edit: () => Move(session: session, source: club, target: rotated));
         Move(session: session, source: live, target: club.Location).ShouldBeTrue();
@@ -255,7 +255,7 @@ public sealed class Phase06InventoryTests
     {
         FoundationSession session = Configured(oldValue: "\"rotatable\": true,", newValue: "\"rotatable\": false,");
         RunInventory.Item club = Seed(session: session, definitionId: "IT-04");
-        int page = ((RunInventory.StashCell)club.Location).Page;
+        int page = ((StashCell)club.Location).Page;
         foreach ((int checkedPage, int x, int y, bool rotated) in new (int, int, int, bool)[]
                 { (page, int.MaxValue, 0, false), (page, 0, int.MinValue, false), (int.MaxValue, 0, 0, false),
                     (-1, 0, 0, false), (page, 1, 1, true) })
@@ -264,7 +264,7 @@ public sealed class Phase06InventoryTests
                     target: Cell(session: session, item: club, page: checkedPage, x: x, y: y, rotated: rotated)));
         }
 
-        var forged = new RunInventory.StashCell(page: page, x: 9, y: 9, rotated: false,
+        var forged = new StashCell(page: page, x: 9, y: 9, rotated: false,
                 footprint: new GridSize(width: 1, height: 1));
         Reject(session: session, edit: () => Move(session: session, source: club, target: forged));
         Find(session: session, id: club.Id).ShouldBeSameAs(expected: club);
@@ -276,9 +276,9 @@ public sealed class Phase06InventoryTests
     {
         FoundationSession session = Start();
         RunInventory.Item money = Seed(session: session, definitionId: "IT-01", quantity: 10);
-        int page = ((RunInventory.StashCell)money.Location).Page;
+        int page = ((StashCell)money.Location).Page;
         long fresh = session.Inventory.NextItemId;
-        RunInventory.StashCell beside = Cell(session: session, item: money, page: page, x: 1);
+        StashCell beside = Cell(session: session, item: money, page: page, x: 1);
         Split(session: session, source: money, quantity: 1, target: beside).ShouldBeTrue();
         Find(session: session, id: money.Id).ShouldBe(expected: money with { Quantity = 9 });
         RunInventory.Item extracted = Find(session: session, id: fresh);
@@ -294,8 +294,8 @@ public sealed class Phase06InventoryTests
         FoundationSession session = Start();
         RunInventory.Item money = Seed(session: session, definitionId: "IT-01", quantity: 100);
         RunInventory.Item destination = Seed(session: session, definitionId: "IT-01", quantity: 99);
-        int page = ((RunInventory.StashCell)money.Location).Page;
-        RunInventory.StashCell target = Cell(session: session, item: money, page: page, x: 1);
+        int page = ((StashCell)money.Location).Page;
+        StashCell target = Cell(session: session, item: money, page: page, x: 1);
         long newId = session.Inventory.NextItemId;
         Split(session: session, source: money, quantity: 99, target: target).ShouldBeTrue();
         Find(session: session, id: money.Id).Quantity.ShouldBe(expected: 1);
@@ -330,7 +330,7 @@ public sealed class Phase06InventoryTests
         FoundationSession session = Start();
         RunInventory.Item full = Item(session: session, definitionId: "IT-08");
         RunInventory.Item one = Seed(session: session, definitionId: "IT-08");
-        int page = ((RunInventory.StashCell)one.Location).Page;
+        int page = ((StashCell)one.Location).Page;
         Reject(session: session, edit: () => Merge(session: session, source: one, target: full));
         Reject(session: session, edit: () => Merge(session: session, source: one, target: one));
         Reject(session: session, edit: () => Split(session: session, source: one, quantity: 1,
@@ -389,8 +389,8 @@ public sealed class Phase06InventoryTests
         RunInventory.Item money = Seed(session: session, definitionId: "IT-01", quantity: 10);
         RunInventory.Item otherMoney = Seed(session: session, definitionId: "IT-01", quantity: 2);
         RunInventory.Item food = Seed(session: session, definitionId: "IT-08", quantity: 2);
-        int page = ((RunInventory.StashCell)money.Location).Page;
-        RunInventory.StashCell target = Cell(session: session, item: money, page: page, x: 1);
+        int page = ((StashCell)money.Location).Page;
+        StashCell target = Cell(session: session, item: money, page: page, x: 1);
         foreach (decimal amount in new[] { 0m, -1m, 0.999999999m, 1.000000001m, 10m, 11m, decimal.MaxValue })
         {
             Reject(session: session, edit: () => Split(session: session, source: money, quantity: amount,
@@ -458,7 +458,7 @@ public sealed class Phase06InventoryTests
         return item;
     }
 
-    internal static RunInventory.StashCell Cell(FoundationSession session, RunInventory.Item item, int page,
+    internal static StashCell Cell(FoundationSession session, RunInventory.Item item, int page,
             int x = 0, int y = 0, bool rotated = false)
     {
         return RunItemTransfer.Stash(definition: session.Definitions.Items[item.DefinitionId], page: page,
@@ -470,25 +470,25 @@ public sealed class Phase06InventoryTests
         return new RunInventory.Equipment(survivorId: survivor, slot: slot);
     }
 
-    internal static bool Move(FoundationSession session, RunInventory.Item source, RunInventory.Location target)
+    internal static bool Move(FoundationSession session, RunInventory.Item source, InventoryLocation target)
     {
-        RunInventory.ItemPath expected = Expected(session: session, item: source);
+        ItemPath expected = Expected(session: session, item: source);
         return session.TryEditInventory(edit: (root, _, _) =>
                 RunItemTransfer.Move(inventory: root, expected: expected, destination: target));
     }
 
     internal static bool Split(FoundationSession session, RunInventory.Item source, decimal quantity,
-            RunInventory.Location target)
+            InventoryLocation target)
     {
-        RunInventory.ItemPath expected = Expected(session: session, item: source);
+        ItemPath expected = Expected(session: session, item: source);
         return session.TryEditInventory(edit: (root, _, _) => RunItemTransfer.Split(inventory: root,
                 expected: expected, quantity: quantity, destination: target));
     }
 
     internal static bool Merge(FoundationSession session, RunInventory.Item source, RunInventory.Item target)
     {
-        RunInventory.ItemPath expectedSource = Expected(session: session, item: source);
-        RunInventory.ItemPath expectedTarget = Expected(session: session, item: target);
+        ItemPath expectedSource = Expected(session: session, item: source);
+        ItemPath expectedTarget = Expected(session: session, item: target);
         return session.TryEditInventory(edit: (root, definitions, _) => RunItemTransfer.Merge(inventory: root,
                 definitions: definitions, expectedSource: expectedSource, expectedDestination: expectedTarget));
     }
@@ -516,10 +516,10 @@ public sealed class Phase06InventoryTests
                 root.WithItems(items: [.. root.Items.Reverse()])).ShouldBeTrue();
     }
 
-    private static RunInventory.ItemPath Expected(FoundationSession session, RunInventory.Item item)
+    private static ItemPath Expected(FoundationSession session, RunInventory.Item item)
     {
-        RunInventory.ItemPath? current = session.Inventory.PathTo(itemId: item.Id);
-        return new RunInventory.ItemPath(items: current is null ? [item] : current.Items.SetItem(index: 0, item: item));
+        ItemPath? current = session.Inventory.PathTo(itemId: item.Id);
+        return new ItemPath(items: current is null ? [item] : current.Items.SetItem(index: 0, item: item));
     }
 
     private static bool ChangeCondition(FoundationSession session, long id, decimal? condition)

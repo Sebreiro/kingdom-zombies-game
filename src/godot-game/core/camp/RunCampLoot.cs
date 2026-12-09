@@ -19,7 +19,7 @@ namespace KingdomZombies.Core.Camp;
 internal static class RunCampLoot
 {
     /// <summary>Gets the outermost location of the item's path, or null when the item or its path is missing.</summary>
-    internal static RunInventory.Location? Root(RunInventory inventory, long itemId)
+    internal static InventoryLocation? Root(RunInventory inventory, long itemId)
     {
         return inventory.PathTo(itemId: itemId)?.Root;
     }
@@ -29,8 +29,8 @@ internal static class RunCampLoot
     {
         return Root(inventory: inventory, itemId: itemId) switch
         {
-            RunInventory.Ground ground => StringComparer.Ordinal.Equals(x: ground.PileId, y: sourceId),
-            RunInventory.CorpseEquipment corpse => StringComparer.Ordinal.Equals(x: corpse.CorpseId, y: sourceId),
+            Ground ground => StringComparer.Ordinal.Equals(x: ground.PileId, y: sourceId),
+            CorpseEquipment corpse => StringComparer.Ordinal.Equals(x: corpse.CorpseId, y: sourceId),
             _ => false,
         };
     }
@@ -38,7 +38,7 @@ internal static class RunCampLoot
     /// <summary>Is true when the item lies at any depth of some pile or corpse.</summary>
     internal static bool InAnySource(RunInventory inventory, long itemId)
     {
-        return Root(inventory: inventory, itemId: itemId) is RunInventory.Ground or RunInventory.CorpseEquipment;
+        return Root(inventory: inventory, itemId: itemId) is Ground or CorpseEquipment;
     }
 
     /// <summary>Gets every loot source (corpse and pile anchors, carcasses too) in ordinal ID order.</summary>
@@ -154,7 +154,7 @@ internal static class RunCampLoot
             string survivorId, long itemId, ImmutableHashSet<long> cargo)
     {
         if (inventory.PathTo(itemId: itemId) is not { } path
-                || path.Root is not (RunInventory.Ground or RunInventory.CorpseEquipment))
+                || path.Root is not (Ground or CorpseEquipment))
         {
             return null;
         }

@@ -251,10 +251,10 @@ internal static class UpkeepDuty
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
         if (RunCampSupplies.MealItem(inventory: frame.Inventory, definitions: definitions, survivorId: survivorId,
                 cargo: cargo) is not { } meal || frame.Inventory.PathTo(itemId: meal.Id) is not { } path
-                || RunFood.Prepare(current: frame, survivor: survivor, request: new RunFood.Request(expected: path),
+                || RunFood.Prepare(current: frame, survivor: survivor, request: new FoodRequest(expected: path),
                         inventory: out RunInventory? inventory, fed: out RunPopulation.Survivor? fed,
                         cooldownMilliseconds: definitions.Camp.Food.NpcCooldownMilliseconds)
-                        != RunFood.Status.Consumed || inventory is null || fed is null)
+                        != FoodStatus.Consumed || inventory is null || fed is null)
         {
             return frame;
         }

@@ -190,7 +190,7 @@ public sealed class Phase07PopulationTests
     {
         FoundationSession session = Phase07RecruitTests.Start();
         Phase07RecruitTests.Grow(session: session, count: 1, role: "unassigned");
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 30);
         _ = Phase07RecruitTests.Fund(session: session, amount: 8, owner: "survivor-02");
         Phase07RecruitTests.Recruit(session: session, sequence: 1)
@@ -367,7 +367,7 @@ public sealed class Phase07PopulationTests
     {
         FoundationSession session = Phase07RecruitTests.Start();
         Phase07RecruitTests.Assign(session: session, role: "gatherer", ids: ["survivor-07", "survivor-08"]);
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 5);
         _ = Phase07RecruitTests.Fund(session: session, amount: 5, owner: "survivor-02");
         Phase07RecruitTests.Grow(session: session, count: 3, role: "unassigned");

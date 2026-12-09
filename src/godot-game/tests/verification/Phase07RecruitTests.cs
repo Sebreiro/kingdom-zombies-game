@@ -121,7 +121,7 @@ public sealed class Phase07RecruitTests
                 kind: "camp-recruit", request: empty.RootElement)
                 .ShouldBe(expected: (CampActionStatus.InvalidAction, false));
         Root(session: session).ShouldBeSameAs(expected: root);
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         _ = Fund(session: session, amount: 12);
         _ = Fund(session: session, amount: 12, owner: "survivor-02");
         Kill(session: session);
@@ -322,7 +322,7 @@ public sealed class Phase07RecruitTests
 
     /// <summary>Submits one recruit purchase with the given visible price through the real camp command.</summary>
     internal static (CampActionStatus, bool) Recruit(FoundationSession session, long sequence, int price = 12,
-            RunItemActions.Controller? controller = null)
+            ItemActionController? controller = null)
     {
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
@@ -489,7 +489,7 @@ public sealed class Phase07RecruitTests
     {
         FoundationSession session = Small(count: 3);
         _ = Phase06DeathTests.Join(session: session);
-        RunItemActions.Controller third = Phase06DeathTests.Join(session: session, binding: "third");
+        ItemActionController third = Phase06DeathTests.Join(session: session, binding: "third");
         _ = Fund(session: session, amount: 24, owner: "survivor-03");
         Kill(session: session, victims: [Phase06MeleeTests.Owner, "survivor-02"]);
         session.Step(elapsedMilliseconds: 1000);
@@ -526,7 +526,7 @@ public sealed class Phase07RecruitTests
 
     private static async Task Race(FoundationSession session, CampActionStatus blocked)
     {
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         _ = Fund(session: session, amount: 12);
         _ = Fund(session: session, amount: 12, owner: "survivor-02");
         session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();

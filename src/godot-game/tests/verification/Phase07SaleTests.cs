@@ -67,10 +67,10 @@ public sealed class Phase07SaleTests
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         full.Inventory.StashPageCount.ShouldBe(expected: pages + 1);
         RunInventory.Item minted = full.Inventory.Items.Single(predicate: item =>
-                item.Location is RunInventory.StashCell { Page: var page } && page == pages);
+                item.Location is StashCell { Page: var page } && page == pages);
         minted.DefinitionId.ShouldBe(expected: "IT-01");
         minted.Quantity.ShouldBe(expected: 1);
-        ((RunInventory.StashCell)minted.Location).ShouldBe(expected: RunItemTransfer.Stash(
+        ((StashCell)minted.Location).ShouldBe(expected: RunItemTransfer.Stash(
                 definition: full.Definitions.Items["IT-01"], page: pages, x: 0, y: 0));
     }
 
@@ -117,7 +117,7 @@ public sealed class Phase07SaleTests
         (rest.Quantity, rest.Location).ShouldBe(expected: (8, berries[1].Location));
         FoundationSession topped = Start();
         RunInventory.Item partial = Phase06InventoryTests.Seed(session: topped, definitionId: "IT-01", quantity: 95);
-        RunInventory.StashCell free = FirstFreeCell(session: topped, definitionId: "IT-01");
+        StashCell free = FirstFreeCell(session: topped, definitionId: "IT-01");
         long next = topped.Inventory.NextItemId;
         Sell(session: topped, sequence: 1, food: "IT-08", quantity: 7, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
@@ -238,7 +238,7 @@ public sealed class Phase07SaleTests
     public async Task Phase07_E025_CompetingSaleAndWithdrawalCommitOnce()
     {
         FoundationSession session = LastStack();
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
         Task<(CampActionStatus, bool)> host = Task.Run(function: () => Sell(session: session, sequence: 2,
                 food: "IT-08", quantity: 10, unitPrice: 1));
@@ -316,7 +316,7 @@ public sealed class Phase07SaleTests
 
     /// <summary>Submits one camp sale with the given terms through the real camp command.</summary>
     internal static (CampActionStatus, bool) Sell(FoundationSession session, long sequence, string food,
-            decimal quantity, int unitPrice, RunItemActions.Controller? controller = null)
+            decimal quantity, int unitPrice, ItemActionController? controller = null)
     {
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
@@ -350,14 +350,14 @@ public sealed class Phase07SaleTests
     /// <summary>Lists the items of one definition held directly in stash cells.</summary>
     internal static RunInventory.Item[] DirectStash(FoundationSession session, string definitionId)
     {
-        return [.. session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell
+        return [.. session.Inventory.Items.Where(predicate: item => item.Location is StashCell
                 && StringComparer.Ordinal.Equals(x: item.DefinitionId, y: definitionId))];
     }
 
     /// <summary>Lists every item outside stash cells in ID order.</summary>
     internal static RunInventory.Item[] NonStash(FoundationSession session)
     {
-        return [.. session.Inventory.Items.Where(predicate: item => item.Location is not RunInventory.StashCell)
+        return [.. session.Inventory.Items.Where(predicate: item => item.Location is not StashCell)
                 .OrderBy(keySelector: item => item.Id)];
     }
 
@@ -370,7 +370,7 @@ public sealed class Phase07SaleTests
 
     private static RunInventory.Item[] OtherStash(FoundationSession session)
     {
-        return [.. session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell
+        return [.. session.Inventory.Items.Where(predicate: item => item.Location is StashCell
                 && item.DefinitionId is not "IT-08" and not "IT-01").OrderBy(keySelector: item => item.Id)];
     }
 
@@ -399,27 +399,27 @@ public sealed class Phase07SaleTests
     private static async Task SaleRacesWithdrawal()
     {
         FoundationSession session = LastStack();
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
-        var stash = new RunExternalAccess.Target(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
-        session.ItemActions.Submit(controller: guest, sequence: 1, request: new RunItemActions.Select(target: stash))
-                .Status.ShouldBe(expected: RunItemActions.Status.Ready);
-        RunInventory.ItemPath source = session.Inventory.PathTo(itemId: DirectStash(session: session,
+        var stash = new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        session.ItemActions.Submit(controller: guest, sequence: 1, request: new SelectTargetRequest(target: stash))
+                .Status.ShouldBe(expected: ItemActionStatus.Ready);
+        ItemPath source = session.Inventory.PathTo(itemId: DirectStash(session: session,
                 definitionId: "IT-08").Single().Id).ShouldNotBeNull();
         long revision = session.Snapshot.Revision;
         Task<(CampActionStatus, bool)> sale = Task.Run(function: () => Sell(session: session, sequence: 2,
                 food: "IT-08", quantity: 10, unitPrice: 1));
-        Task<RunItemActions.Outcome> withdrawal = Task.Run(function: () => session.ItemActions.Submit(
-                controller: guest, sequence: 2, request: new RunItemActions.QuickTransfer(expected: source, token: 1,
-                        direction: RunItemActions.QuickDirection.Withdraw)));
+        Task<ItemActionOutcome> withdrawal = Task.Run(function: () => session.ItemActions.Submit(
+                controller: guest, sequence: 2, request: new QuickTransferRequest(expected: source, token: 1,
+                        direction: QuickTransferDirection.Withdraw)));
         (CampActionStatus status, _) = await sale;
-        RunItemActions.Outcome transfer = await withdrawal;
+        ItemActionOutcome transfer = await withdrawal;
         bool sold = status == CampActionStatus.Accepted;
-        bool withdrew = transfer.Status == RunItemActions.Status.Applied;
+        bool withdrew = transfer.Status == ItemActionStatus.Applied;
         sold.ShouldNotBe(expected: withdrew);
         if (sold)
         {
-            transfer.Status.ShouldBe(expected: RunItemActions.Status.StaleItem);
+            transfer.Status.ShouldBe(expected: ItemActionStatus.StaleItem);
         }
         else
         {
@@ -462,18 +462,18 @@ public sealed class Phase07SaleTests
         return pages;
     }
 
-    private static RunInventory.StashCell FirstFreeCell(FoundationSession session, string definitionId)
+    private static StashCell FirstFreeCell(FoundationSession session, string definitionId)
     {
         ItemDefinition rule = session.Definitions.Items[definitionId];
-        RunInventory.GridCell[] occupied = [.. session.Inventory.Items.Select(selector: item => item.Location)
-                .OfType<RunInventory.StashCell>()];
+        GridCell[] occupied = [.. session.Inventory.Items.Select(selector: item => item.Location)
+                .OfType<StashCell>()];
         for (int page = 0; page < session.Inventory.StashPageCount; page++)
         {
             for (int y = 0; y < session.Inventory.StashGrid.Height; y++)
             {
                 for (int x = 0; x < session.Inventory.StashGrid.Width; x++)
                 {
-                    RunInventory.StashCell cell = RunItemTransfer.Stash(definition: rule, page: page, x: x, y: y);
+                    StashCell cell = RunItemTransfer.Stash(definition: rule, page: page, x: x, y: y);
                     if (!occupied.Any(predicate: other => RunItemTransfer.Overlaps(first: cell, second: other)))
                     {
                         return cell;

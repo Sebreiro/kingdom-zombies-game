@@ -62,7 +62,7 @@ public sealed class Phase06MovementTests
         RunPopulation.Survivor guest = Survivor(session: session, index: 1);
         guest.PositionSubunits.ShouldBe(expected: -8000);
         guest.Stamina.ShouldBe(expected: 88);
-        RunItemActions.Controller former = Controller(session: session, binding: "guest");
+        ItemActionController former = Controller(session: session, binding: "guest");
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         session.TryAcceptMotion(controller: former, sequence: 3, input: jump).accepted.ShouldBeFalse();
         session.Step(elapsedMilliseconds: 799);
@@ -151,10 +151,10 @@ public sealed class Phase06MovementTests
                 sequence: sequence, input: input);
     }
 
-    private static RunItemActions.Controller Controller(FoundationSession session, string binding)
+    private static ItemActionController Controller(FoundationSession session, string binding)
     {
         RunPopulation.Lease lease = session.Population.FindLease(bindingId: binding).ShouldNotBeNull();
-        return new RunItemActions.Controller(sessionId: lease.SessionId, bindingId: binding,
+        return new ItemActionController(sessionId: lease.SessionId, bindingId: binding,
                 generation: lease.Generation);
     }
 

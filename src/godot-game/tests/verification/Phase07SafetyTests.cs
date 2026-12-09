@@ -753,9 +753,9 @@ public sealed class Phase07SafetyTests
         return session;
     }
 
-    internal static RunItemActions.Controller Control()
+    internal static ItemActionController Control()
     {
-        return new RunItemActions.Controller(sessionId: "safety", bindingId: "local", generation: 1);
+        return new ItemActionController(sessionId: "safety", bindingId: "local", generation: 1);
     }
 
     internal static void Seed(FoundationSession session, Action<JsonObject> edit)
@@ -866,7 +866,7 @@ public sealed class Phase07SafetyTests
     internal static long StashItem(FoundationSession session)
     {
         RunInventory.Item? stash = session.Inventory.Items.FirstOrDefault(predicate: item =>
-                item.Location is RunInventory.StashCell);
+                item.Location is StashCell);
         return (stash ?? Phase06InventoryTests.Seed(session: session, definitionId: "IT-10", quantity: 3)).Id;
     }
 
