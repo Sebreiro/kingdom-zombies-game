@@ -14,7 +14,6 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
-using static KingdomZombies.Core.Snapshot.RunSnapshotDocument;
 
 namespace KingdomZombies.Core.Snapshot;
 
@@ -64,9 +63,10 @@ internal static class RunSnapshotCodec
         return (document, root);
     }
 
-    internal static RunSnapshotDocument Capture(FoundationSession.RunPublication root, IntentData[] intents,
-            FoodReceiptData[] foodReceipts, AttackReceiptData[] attackReceipts, RespawnReceiptData[] respawnReceipts,
-            ItemReceiptData[] itemReceipts, CampReceiptData[] campReceipts)
+    internal static RunSnapshotDocument Capture(FoundationSession.RunPublication root, SnapshotIntentData[] intents,
+            SnapshotFoodReceiptData[] foodReceipts, SnapshotAttackReceiptData[] attackReceipts,
+            SnapshotRespawnReceiptData[] respawnReceipts, SnapshotItemReceiptData[] itemReceipts,
+            SnapshotCampReceiptData[] campReceipts)
     {
         return new RunSnapshotDocument
         {
@@ -483,7 +483,7 @@ internal static class RunSnapshotCodec
                 problem: "CAMP_RECEIPT");
     }
 
-    private static bool ValidItemReceipt(FoundationSession.RunPublication root, ItemReceiptData row)
+    private static bool ValidItemReceipt(FoundationSession.RunPublication root, SnapshotItemReceiptData row)
     {
         GridSize stash = root.Inventory.StashGrid;
         return ValidFence(population: root.Population, binding: row.BindingId, generation: row.Generation)
@@ -728,9 +728,9 @@ internal static class RunSnapshotCodec
         throw new InvalidDataException(message: "RUN_SNAPSHOT_LOCATION");
     }
 
-    private static LootData Capture(RunDeathAndLoot.State row)
+    private static SnapshotLootData Capture(RunDeathAndLoot.State row)
     {
-        return new LootData
+        return new SnapshotLootData
         {
             Targets = [.. row.Targets.Values.OrderBy(keySelector: target => target.Anchor.Id,
                     comparer: StringComparer.Ordinal).Select(selector: Capture)],
@@ -740,7 +740,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunDeathAndLoot.State Restore(LootData row)
+    private static RunDeathAndLoot.State Restore(SnapshotLootData row)
     {
         return new RunDeathAndLoot.State(targets: row.Targets.ToImmutableDictionary(
                 keySelector: target => target.Anchor.Id, elementSelector: Restore, keyComparer: StringComparer.Ordinal),
@@ -999,9 +999,9 @@ internal static class RunSnapshotCodec
                 reassigned: row.Reassigned);
     }
 
-    private static CombatData Capture(RunCombat.State row)
+    private static SnapshotCombatData Capture(RunCombat.State row)
     {
-        return new CombatData
+        return new SnapshotCombatData
         {
             FatalHits = [.. row.FatalHits.OrderBy(keySelector: hit => hit.At).ThenBy(
                     keySelector: hit => hit.TargetId, comparer: StringComparer.Ordinal).Select(selector: Capture)],
@@ -1013,7 +1013,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunCombat.State Restore(CombatData row)
+    private static RunCombat.State Restore(SnapshotCombatData row)
     {
         return new RunCombat.State(fatalHits: [.. row.FatalHits.OrderBy(keySelector: hit => hit.At)
                 .ThenBy(keySelector: hit => hit.TargetId, comparer: StringComparer.Ordinal)
@@ -1023,9 +1023,9 @@ internal static class RunSnapshotCodec
                         .Select(selector: Restore)], lastArrowId: row.LastArrowId);
     }
 
-    private static HitData Capture(RunDamage.Hit row)
+    private static SnapshotHitData Capture(RunDamage.Hit row)
     {
-        return new HitData
+        return new SnapshotHitData
         {
             SourceId = row.SourceId,
             SourceKind = row.SourceKind,
@@ -1038,16 +1038,16 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunDamage.Hit Restore(HitData row)
+    private static RunDamage.Hit Restore(SnapshotHitData row)
     {
         return new RunDamage.Hit(sourceId: row.SourceId, targetId: row.TargetId, raw: row.Raw,
                 damage: row.Damage, healthBefore: row.HealthBefore, healthAfter: row.HealthAfter, at: row.At,
                 sourceKind: row.SourceKind);
     }
 
-    private static ArrowData Capture(RunProjectiles.Arrow row)
+    private static SnapshotArrowData Capture(RunProjectiles.Arrow row)
     {
-        return new ArrowData
+        return new SnapshotArrowData
         {
             Id = row.Id,
             SourceId = row.SourceId,
@@ -1062,7 +1062,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunProjectiles.Arrow Restore(ArrowData row)
+    private static RunProjectiles.Arrow Restore(SnapshotArrowData row)
     {
         return new RunProjectiles.Arrow(id: row.Id, sourceId: row.SourceId, hostile: row.Hostile,
                 damage: row.Damage, launchedAt: row.LaunchedAt, expiresAt: row.ExpiresAt,
@@ -1084,9 +1084,9 @@ internal static class RunSnapshotCodec
         return new RunCombat.Aim(x: row.X, y: row.Y);
     }
 
-    private static ImpactData Capture(RunProjectiles.Impact row)
+    private static SnapshotImpactData Capture(RunProjectiles.Impact row)
     {
-        return new ImpactData
+        return new SnapshotImpactData
         {
             ArrowId = row.ArrowId,
             SourceId = row.SourceId,
@@ -1099,16 +1099,16 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunProjectiles.Impact Restore(ImpactData row)
+    private static RunProjectiles.Impact Restore(SnapshotImpactData row)
     {
         return new RunProjectiles.Impact(arrowId: row.ArrowId, targetId: row.TargetId, kind: row.Kind,
                 at: row.At, damage: row.Damage, hit: row.Hit is { } valueHit ? Restore(row: valueHit) : null,
                 sourceId: row.SourceId, sourceKind: row.SourceKind);
     }
 
-    private static LootTargetData Capture(RunDeathAndLoot.Target row)
+    private static SnapshotLootTargetData Capture(RunDeathAndLoot.Target row)
     {
-        return new LootTargetData
+        return new SnapshotLootTargetData
         {
             Anchor = Capture(row: row.Anchor),
             Generated = row.Generated,
@@ -1116,7 +1116,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunDeathAndLoot.Target Restore(LootTargetData row)
+    private static RunDeathAndLoot.Target Restore(SnapshotLootTargetData row)
     {
         return new RunDeathAndLoot.Target(anchor: Restore(row: row.Anchor), generated: row.Generated)
         {
@@ -1124,9 +1124,9 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static DeathData Capture(RunDeathAndLoot.Death row)
+    private static SnapshotDeathData Capture(RunDeathAndLoot.Death row)
     {
-        return new DeathData
+        return new SnapshotDeathData
         {
             SurvivorId = row.SurvivorId,
             CorpseId = row.CorpseId,
@@ -1136,16 +1136,16 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunDeathAndLoot.Death Restore(DeathData row)
+    private static RunDeathAndLoot.Death Restore(SnapshotDeathData row)
     {
         return new RunDeathAndLoot.Death(survivorId: row.SurvivorId, corpseId: row.CorpseId,
                 contact: Restore(row: row.Contact), at: row.At,
                 lease: row.Lease is { } valueLease ? Restore(row: valueLease) : null);
     }
 
-    private static WaitData Capture(RunSuccession.Wait row)
+    private static SnapshotWaitData Capture(RunSuccession.Wait row)
     {
-        return new WaitData
+        return new SnapshotWaitData
         {
             BindingId = row.BindingId,
             Epoch = row.Epoch,
@@ -1154,14 +1154,14 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunSuccession.Wait Restore(WaitData row)
+    private static RunSuccession.Wait Restore(SnapshotWaitData row)
     {
         return new RunSuccession.Wait(bindingId: row.BindingId, epoch: row.Epoch, slot: row.Slot, at: row.At);
     }
 
-    private static SuccessionData Capture(RunSuccession.State row)
+    private static SnapshotSuccessionData Capture(RunSuccession.State row)
     {
-        return new SuccessionData
+        return new SnapshotSuccessionData
         {
             Waiting = [.. row.Waiting.OrderBy(keySelector: item => (item.At, item.Slot))
                     .Select(selector: Capture)],
@@ -1171,7 +1171,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunSuccession.State Restore(SuccessionData row)
+    private static RunSuccession.State Restore(SnapshotSuccessionData row)
     {
         return new RunSuccession.State(waiting: [.. row.Waiting.OrderBy(keySelector: ticket => (ticket.At, ticket.Slot))
                 .Select(selector: Restore)], seed: row.Seed,

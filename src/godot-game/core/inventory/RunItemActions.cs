@@ -55,13 +55,13 @@ internal sealed class RunItemActions
         });
     }
 
-    internal RunSnapshotDocument.ItemReceiptData[] CaptureReceipts()
+    internal SnapshotItemReceiptData[] CaptureReceipts()
     {
         return [.. _bindings.OrderBy(keySelector: entry => entry.Key, comparer: StringComparer.Ordinal)
                 .Select(selector: entry => CaptureReceipt(binding: entry.Key, progress: entry.Value))];
     }
 
-    internal void RestoreReceipts(RunSnapshotDocument.ItemReceiptData[] receipts)
+    internal void RestoreReceipts(SnapshotItemReceiptData[] receipts)
     {
         _bindings = receipts.ToDictionary(keySelector: row => row.BindingId,
                 elementSelector: RestoreReceipt, comparer: StringComparer.Ordinal);
@@ -70,15 +70,15 @@ internal sealed class RunItemActions
     private readonly FoundationSession _session;
     private Dictionary<string, ItemActionProgress> _bindings = new(comparer: StringComparer.Ordinal);
 
-    private static RunSnapshotDocument.ItemReceiptData CaptureReceipt(string binding, ItemActionProgress progress)
+    private static SnapshotItemReceiptData CaptureReceipt(string binding, ItemActionProgress progress)
     {
-        return new RunSnapshotDocument.ItemReceiptData
+        return new SnapshotItemReceiptData
         {
             BindingId = binding,
             Generation = progress.Generation,
             Sequence = progress.Sequence,
             Status = progress.Status,
-            Selection = progress.Selection is { } selection ? new RunSnapshotDocument.SelectionData
+            Selection = progress.Selection is { } selection ? new SnapshotSelectionData
             {
                 Kind = selection.Target.Kind,
                 Id = selection.Target.Id,
@@ -86,17 +86,17 @@ internal sealed class RunItemActions
                 PageIndex = selection.PageIndex,
             } : null,
             SelectionLost = progress.SelectionLost,
-            StashEffect = progress.StashEffect is { } effect ? new RunSnapshotDocument.PageEffectData
+            StashEffect = progress.StashEffect is { } effect ? new SnapshotPageEffectData
             {
                 PageNumber = effect.PageNumber,
                 ChangedCells = [.. effect.ChangedCells.Select(selector: cell =>
-                        new RunSnapshotDocument.CellData { X = cell.x, Y = cell.y })],
+                        new SnapshotCellData { X = cell.x, Y = cell.y })],
                 MorePages = effect.MorePages,
             } : null,
         };
     }
 
-    private static ItemActionProgress RestoreReceipt(RunSnapshotDocument.ItemReceiptData row)
+    private static ItemActionProgress RestoreReceipt(SnapshotItemReceiptData row)
     {
         return new ItemActionProgress(generation: row.Generation)
         {

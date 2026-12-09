@@ -16,7 +16,6 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
-using static KingdomZombies.Core.Snapshot.RunSnapshotDocument;
 
 namespace KingdomZombies.Core.Session;
 
@@ -783,34 +782,34 @@ public sealed class FoundationSession
 
     private RunSnapshotDocument CaptureRunDocument()
     {
-        IntentData[] intents = [.. _intents.OrderBy(keySelector: entry => entry.Key, comparer: StringComparer.Ordinal)
-                .Select(selector: entry => new IntentData
+        SnapshotIntentData[] intents = [.. _intents.OrderBy(keySelector: entry => entry.Key,
+                comparer: StringComparer.Ordinal).Select(selector: entry => new SnapshotIntentData
                 {
                     BindingId = entry.Key, Generation = entry.Value.generation, Sequence = entry.Value.intent.Sequence,
                     Direction = entry.Value.intent.Direction, Sprint = entry.Value.intent.Sprint,
                 })];
-        FoodReceiptData[] food = [.. _foodRequests.OrderBy(keySelector: entry => entry.Key,
-                comparer: StringComparer.Ordinal).Select(selector: entry => new FoodReceiptData
+        SnapshotFoodReceiptData[] food = [.. _foodRequests.OrderBy(keySelector: entry => entry.Key,
+                comparer: StringComparer.Ordinal).Select(selector: entry => new SnapshotFoodReceiptData
                 {
                     BindingId = entry.Key, Generation = entry.Value.generation, Sequence = entry.Value.sequence,
                     Status = entry.Value.status,
                 })];
-        AttackReceiptData[] attacks = [.. _attackRequests.OrderBy(keySelector: entry => entry.Key.id,
+        SnapshotAttackReceiptData[] attacks = [.. _attackRequests.OrderBy(keySelector: entry => entry.Key.id,
                 comparer: StringComparer.Ordinal).ThenBy(keySelector: entry => entry.Key.generation)
-                .Select(selector: entry => new AttackReceiptData
+                .Select(selector: entry => new SnapshotAttackReceiptData
                 {
                     Id = entry.Key.id, Generation = entry.Key.generation, Sequence = entry.Value.sequence,
                     Status = entry.Value.status,
                 })];
-        RespawnReceiptData[] respawns = [.. _respawnReceipts.OrderBy(keySelector: entry => entry.Key.binding,
+        SnapshotRespawnReceiptData[] respawns = [.. _respawnReceipts.OrderBy(keySelector: entry => entry.Key.binding,
                 comparer: StringComparer.Ordinal).ThenBy(keySelector: entry => entry.Key.epoch)
-                .Select(selector: entry => new RespawnReceiptData
+                .Select(selector: entry => new SnapshotRespawnReceiptData
                 {
                     BindingId = entry.Key.binding, Epoch = entry.Key.epoch, Sequence = entry.Value.Sequence,
                     Status = entry.Value.Status,
                 })];
-        CampReceiptData[] camp = [.. _campRequests.OrderBy(keySelector: entry => entry.Key,
-                comparer: StringComparer.Ordinal).Select(selector: entry => new CampReceiptData
+        SnapshotCampReceiptData[] camp = [.. _campRequests.OrderBy(keySelector: entry => entry.Key,
+                comparer: StringComparer.Ordinal).Select(selector: entry => new SnapshotCampReceiptData
                 {
                     BindingId = entry.Key, Generation = entry.Value.generation, Sequence = entry.Value.sequence,
                     Kind = entry.Value.kind, Status = entry.Value.status,
