@@ -191,7 +191,7 @@ internal static partial class RunCombatFixture
             string id, decimal? condition = null, int quantity = 1)
     {
         return Add(inventory: ref inventory, definition: definitions.Items[id], quantity: quantity,
-                condition: condition, location: new RunInventory.Equipment(survivorId: owner, slot: slot));
+                condition: condition, location: new Equipment(survivorId: owner, slot: slot));
     }
 
     private static long Store(ref RunInventory inventory, RunDefinitions definitions, string id, long grid, int x,

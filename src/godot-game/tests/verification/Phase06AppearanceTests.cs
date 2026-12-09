@@ -70,7 +70,7 @@ public sealed class Phase06AppearanceTests
         FoundationSession session = Phase06MeleeTests.Start();
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items:
                 [.. inventory.Items.Where(predicate: item => item.Location
-                        is not RunInventory.Equipment { SurvivorId: Phase06MeleeTests.Owner })],
+                        is not Equipment { SurvivorId: Phase06MeleeTests.Owner })],
                 nextItemId: inventory.NextItemId)).ShouldBeTrue();
         FoundationEquipmentProjection.Frame fresh = Read(session: session);
         Owner(frame: fresh).Layers.ShouldBeEmpty();

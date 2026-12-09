@@ -50,7 +50,7 @@ public sealed class Phase07RolesTests
         Stashed(session: session, itemId: club).ShouldBeTrue();
         session.Inventory.Find(itemId: berries).ShouldNotBeNull().Quantity.ShouldBe(expected: 4);
         session.Inventory.Find(itemId: club).ShouldNotBeNull().Condition.ShouldBe(expected: 37.5m);
-        Location(session: session, itemId: arrows).ShouldBe(expected: new RunInventory.Equipment(survivorId: Third,
+        Location(session: session, itemId: arrows).ShouldBe(expected: new Equipment(survivorId: Third,
                 slot: "right-hand"));
         Outfit(session: session, survivorId: Third).ShouldBe(expected: ["IT-11", "IT-12", "IT-17"]);
         Marked(session: session).ShouldBeEmpty();
@@ -860,7 +860,7 @@ public sealed class Phase07RolesTests
     internal static string[] Outfit(FoundationSession session, string survivorId)
     {
         return [.. session.Inventory.CarriedBy(survivorId: survivorId).Where(predicate: item =>
-                item.Location is RunInventory.Equipment { Slot: "torso-clothing" or "legs" or "boots" })
+                item.Location is Equipment { Slot: "torso-clothing" or "legs" or "boots" })
                 .Select(selector: item => item.DefinitionId).Order(comparer: StringComparer.Ordinal)];
     }
 
@@ -1134,16 +1134,16 @@ public sealed class Phase07RolesTests
         Change(session: session, survivor: Fourth, role: "melee-warrior", price: 15, sequence: 2)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         session.Step(elapsedMilliseconds: 1000);
-        Location(session: session, itemId: gear[Third].bow).ShouldBe(expected: new RunInventory.Equipment(
+        Location(session: session, itemId: gear[Third].bow).ShouldBe(expected: new Equipment(
                 survivorId: Third, slot: "left-hand"));
-        Location(session: session, itemId: gear[Third].arrows).ShouldBe(expected: new RunInventory.Equipment(
+        Location(session: session, itemId: gear[Third].arrows).ShouldBe(expected: new Equipment(
                 survivorId: Third, slot: "right-hand"));
         Stashed(session: session, itemId: gear[Fourth].bow).ShouldBeTrue();
         Stashed(session: session, itemId: gear[Fourth].arrows).ShouldBeTrue();
         foreach (string id in new[] { Third, Fourth })
         {
             Outfit(session: session, survivorId: id).ShouldBe(expected: ["IT-11", "IT-12", "IT-17"]);
-            Location(session: session, itemId: gear[id].pack).ShouldBe(expected: new RunInventory.Equipment(
+            Location(session: session, itemId: gear[id].pack).ShouldBe(expected: new Equipment(
                     survivorId: id, slot: "backpack"));
             Location(session: session, itemId: gear[id].food).ShouldBeOfType<RunInventory.ContainerCell>()
                     .ContainerId.ShouldBe(expected: gear[id].pack);
@@ -1230,7 +1230,7 @@ public sealed class Phase07RolesTests
         kinds.Take(count: 4).ShouldBe(expected: expected);
         Stashed(session: session, itemId: berries).ShouldBeTrue();
         Stashed(session: session, itemId: arrows).ShouldBeTrue();
-        Location(session: session, itemId: club).ShouldBe(expected: new RunInventory.Equipment(survivorId: Third,
+        Location(session: session, itemId: club).ShouldBe(expected: new Equipment(survivorId: Third,
                 slot: "left-hand"));
     }
 

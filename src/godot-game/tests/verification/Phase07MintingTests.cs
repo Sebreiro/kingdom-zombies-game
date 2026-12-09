@@ -62,7 +62,7 @@ public sealed class Phase07MintingTests
         ItemDefinition rule = session.Definitions.Items["IT-23"];
         session.Inventory.Equipped(survivorId: "survivor-02", slot: "backpack").ShouldBe(expected:
                 new RunInventory.Item(id: next, definitionId: "IT-23", quantity: 1, condition: rule.MaximumCondition,
-                        location: new RunInventory.Equipment(survivorId: "survivor-02", slot: "backpack"),
+                        location: new Equipment(survivorId: "survivor-02", slot: "backpack"),
                         storageGrid: rule.Storage));
         session.Inventory.Items.Length.ShouldBe(expected: count + 1);
         session.Inventory.NextItemId.ShouldBe(expected: next + 1);

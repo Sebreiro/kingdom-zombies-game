@@ -62,7 +62,7 @@ public sealed class Phase07RecruitTests
         RunInventory.Item[] owned = [.. session.Inventory.CarriedBy(survivorId: "survivor-09")];
         owned.Select(selector: item => item.DefinitionId).Order(comparer: StringComparer.Ordinal)
                 .ShouldBe(expected: ["IT-11", "IT-12", "IT-17"]);
-        owned.All(predicate: item => item.Location is RunInventory.Equipment).ShouldBeTrue();
+        owned.All(predicate: item => item.Location is Equipment).ShouldBeTrue();
         FoundationSession short11 = Start();
         _ = Fund(session: short11, amount: 11);
         FoundationSession.RunPublication root = Root(session: short11);
@@ -472,7 +472,7 @@ public sealed class Phase07RecruitTests
     private static (string definition, string slot)[] Outfit(FoundationSession session, string survivorId)
     {
         return [.. session.Inventory.CarriedBy(survivorId: survivorId).Select(selector: item => (item.DefinitionId,
-                item.Location is RunInventory.Equipment equipment ? equipment.Slot : string.Empty))];
+                item.Location is Equipment equipment ? equipment.Slot : string.Empty))];
     }
 
     private static void CheckOneRecruit(FoundationSession session)

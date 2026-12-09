@@ -215,7 +215,7 @@ public sealed class Phase06LoadTests
 
     private static RunInventory.Item Bag(FoundationSession session)
     {
-        return Seed(session: session, id: "IT-23", location: new RunInventory.Equipment(survivorId: "survivor-01",
+        return Seed(session: session, id: "IT-23", location: new Equipment(survivorId: "survivor-01",
                 slot: "backpack"));
     }
 

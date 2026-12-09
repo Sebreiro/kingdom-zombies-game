@@ -36,7 +36,7 @@ public sealed class Phase06PopulationTests
             RunInventory.Item[] items = Outfit(session: session, survivorId: survivor.Id);
             items.Select(selector: item => item.Id).ShouldBe(expected: [next, next + 1, next + 2]);
             items.Select(selector: item => item.DefinitionId).ShouldBe(expected: ["IT-11", "IT-12", "IT-17"]);
-            items.Select(selector: item => ((RunInventory.Equipment)item.Location).Slot)
+            items.Select(selector: item => ((Equipment)item.Location).Slot)
                     .ShouldBe(expected: ["torso-clothing", "legs", "boots"]);
             next += 3;
         }
@@ -141,9 +141,9 @@ public sealed class Phase06PopulationTests
                     [new GridSize(width: 2, height: 1), new GridSize(width: 2, height: 2), null]);
         }
 
-        session.Inventory.Items.Count(predicate: item => item.Location is RunInventory.Equipment)
+        session.Inventory.Items.Count(predicate: item => item.Location is Equipment)
                 .ShouldBe(expected: 24);
-        session.Inventory.Items.All(predicate: item => item.Location is RunInventory.Equipment or
+        session.Inventory.Items.All(predicate: item => item.Location is Equipment or
                 StashCell).ShouldBeTrue();
     }
 
@@ -329,7 +329,7 @@ public sealed class Phase06PopulationTests
     private static RunInventory.Item[] Outfit(FoundationSession session, string survivorId)
     {
         return [.. session.Inventory.Items.Where(predicate: item =>
-                item.Location is RunInventory.Equipment location && StringComparer.Ordinal.Equals(
+                item.Location is Equipment location && StringComparer.Ordinal.Equals(
                         x: location.SurvivorId, y: survivorId))];
     }
 

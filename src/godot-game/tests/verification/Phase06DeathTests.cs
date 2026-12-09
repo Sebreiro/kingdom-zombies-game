@@ -168,7 +168,7 @@ public sealed class Phase06DeathTests
         _ = Open(session: session, controller: host, id: "old-pile", sequence: 2, kind: RunWorld.Access.Pile);
         ItemPath dropped = Path(session: session, itemId: shirt.Id);
         var take = new PlaceItemRequest(expected: dropped, token: 2,
-                destination: new RunInventory.Equipment(survivorId: Phase06MeleeTests.Owner, slot: "torso-clothing"));
+                destination: new Equipment(survivorId: Phase06MeleeTests.Owner, slot: "torso-clothing"));
         session.ItemActions.Submit(controller: host, sequence: 3, request: take).Status
                 .ShouldBe(expected: ItemActionStatus.Applied);
         Loot(session: session).Targets["old-pile"].EmptySince.ShouldBe(expected: 180000);
@@ -243,7 +243,7 @@ public sealed class Phase06DeathTests
     private static PlaceItemRequest HandPlacement(ItemPath source, string owner)
     {
         return new PlaceItemRequest(expected: source, token: 1,
-                destination: new RunInventory.Equipment(survivorId: owner, slot: "left-hand"));
+                destination: new Equipment(survivorId: owner, slot: "left-hand"));
     }
 
     private static void Drop(FoundationSession session, ItemPath source, long sequence,

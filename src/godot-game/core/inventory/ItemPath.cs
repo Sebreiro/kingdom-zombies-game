@@ -16,7 +16,7 @@ internal sealed class ItemPath
 
     internal bool IsCarriedBy(string survivorId)
     {
-        return Root is RunInventory.Equipment equipment
+        return Root is Equipment equipment
                 && StringComparer.Ordinal.Equals(x: equipment.SurvivorId, y: survivorId);
     }
 }

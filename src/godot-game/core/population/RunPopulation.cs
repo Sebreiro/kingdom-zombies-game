@@ -71,7 +71,7 @@ internal sealed class RunPopulation
                 ItemDefinition definition = definitions.Items[id];
                 string slot = definition.Slot ?? throw new InvalidOperationException(message: "RUN_OUTFIT_SLOT");
                 items.Add(item: new RunInventory.Item(id: items.Count + 1L, definitionId: id, quantity: 1,
-                        condition: definition.MaximumCondition, location: new RunInventory.Equipment(
+                        condition: definition.MaximumCondition, location: new Equipment(
                                 survivorId: survivor.Id, slot: slot), storageGrid: definition.Storage));
             }
         }

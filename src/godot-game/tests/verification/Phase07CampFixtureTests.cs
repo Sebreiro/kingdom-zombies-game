@@ -620,7 +620,7 @@ public sealed class Phase07CampFixtureTests
 
     private static bool StandInItem(RunInventory.Item item)
     {
-        return item.Location is RunInventory.Equipment equipment
+        return item.Location is Equipment equipment
                 && _standIns.Contains(value: equipment.SurvivorId, comparer: StringComparer.Ordinal);
     }
 

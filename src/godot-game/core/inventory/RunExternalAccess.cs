@@ -54,7 +54,7 @@ internal static class RunExternalAccess
     {
         return location switch
         {
-            RunInventory.Equipment equipment => selection.Target.Kind is RunWorld.Access.Npc or RunWorld.Access.Corpse
+            Equipment equipment => selection.Target.Kind is RunWorld.Access.Npc or RunWorld.Access.Corpse
                     && StringComparer.Ordinal.Equals(x: equipment.SurvivorId, y: selection.Target.Id),
             CorpseEquipment corpse => selection.Target.Kind == RunWorld.Access.Corpse
                     && StringComparer.Ordinal.Equals(x: corpse.CorpseId, y: selection.Target.Id),

@@ -115,7 +115,7 @@ public sealed class Phase06StashTests
     {
         FoundationSession session = Start(stacks: [Stack(id: "IT-02", quantity: 5, count: 2)]);
         ItemPath hand = Seed(session: session, id: "IT-02", quantity: 1,
-                location: new RunInventory.Equipment(survivorId: "survivor-01", slot: "left-hand"));
+                location: new Equipment(survivorId: "survivor-01", slot: "left-hand"));
         ItemPath carried = Seed(session: session, id: "IT-02", quantity: 27,
                 location: Pocket(session: session, id: "IT-02", slot: "legs"));
         ItemActionView stash = Open(session: session);

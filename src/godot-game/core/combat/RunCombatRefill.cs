@@ -46,7 +46,7 @@ internal static class RunCombatRefill
                         && !excluded.Contains(item: item.Id))
                 .OrderBy(keySelector: item => item.Id).FirstOrDefault();
         return reserve is null ? null : Checked(inventory: RunItemTransfer.Move(inventory: inventory,
-                expected: inventory.PathTo(itemId: reserve.Id), destination: new RunInventory.Equipment(
+                expected: inventory.PathTo(itemId: reserve.Id), destination: new Equipment(
                         survivorId: survivorId, slot: otherHand)), definitions: definitions, population: population);
     }
 
@@ -231,7 +231,7 @@ internal static class RunCombatRefill
                 slot: hand) is null);
         if (replacement is not null && target is not null && Checked(inventory: RunItemTransfer.Move(
                 inventory: inventory, expected: inventory.PathTo(itemId: replacement.Id), destination:
-                new RunInventory.Equipment(survivorId: survivor.Id, slot: target)), definitions: definitions,
+                new Equipment(survivorId: survivor.Id, slot: target)), definitions: definitions,
                 population: current.Population) is { } armed)
         {
             inventory = armed;
@@ -257,7 +257,7 @@ internal static class RunCombatRefill
     /// <summary>Is true for an item held in either hand.</summary>
     internal static bool InHand(RunInventory.Item item)
     {
-        return item.Location is RunInventory.Equipment { Slot: "left-hand" or "right-hand" };
+        return item.Location is Equipment { Slot: "left-hand" or "right-hand" };
     }
 
     /// <summary>Is true for an arrow item.</summary>

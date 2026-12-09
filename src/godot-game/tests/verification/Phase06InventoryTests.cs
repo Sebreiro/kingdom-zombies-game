@@ -102,7 +102,7 @@ public sealed class Phase06InventoryTests
     {
         FoundationSession session = Start();
         RunInventory.Item source = Item(session: session, definitionId: "IT-23");
-        RunInventory.Equipment target = Slot(slot: "backpack");
+        Equipment target = Slot(slot: "backpack");
         Move(session: session, source: source, target: target).ShouldBeTrue();
         Reject(session: session, edit: () => Move(session: session, source: source, target: target));
         session.Inventory.Equipped(survivorId: Survivor, slot: "backpack")?.Id.ShouldBe(expected: source.Id);
@@ -181,7 +181,7 @@ public sealed class Phase06InventoryTests
         FoundationSession session = Start();
         RunInventory.Item first = Item(session: session, definitionId: "IT-04");
         RunInventory.Item second = Item(session: session, definitionId: "IT-04", ordinal: 1);
-        RunInventory.Equipment target = Slot(slot: "right-hand");
+        Equipment target = Slot(slot: "right-hand");
         int success = Race(first: () => Move(session: session, source: first, target: target),
                 second: () => Move(session: session, source: second, target: target));
         success.ShouldBe(expected: 1);
@@ -237,8 +237,8 @@ public sealed class Phase06InventoryTests
         RunInventory.Item club = Seed(session: session, definitionId: "IT-04");
         RunInventory.Item bow = Item(session: session, definitionId: "IT-07");
         RunInventory.Item arrows = Item(session: session, definitionId: "IT-02");
-        RunInventory.Equipment left = Slot(slot: "left-hand");
-        RunInventory.Equipment right = Slot(slot: "right-hand");
+        Equipment left = Slot(slot: "left-hand");
+        Equipment right = Slot(slot: "right-hand");
         Move(session: session, source: club, target: left).ShouldBeTrue();
         Reject(session: session, edit: () => Move(session: session, source: bow, target: left));
         Reject(session: session, edit: () => Move(session: session, source: bow, target: right));
@@ -465,9 +465,9 @@ public sealed class Phase06InventoryTests
                 x: x, y: y, rotated: rotated);
     }
 
-    internal static RunInventory.Equipment Slot(string slot, string survivor = Survivor)
+    internal static Equipment Slot(string slot, string survivor = Survivor)
     {
-        return new RunInventory.Equipment(survivorId: survivor, slot: slot);
+        return new Equipment(survivorId: survivor, slot: slot);
     }
 
     internal static bool Move(FoundationSession session, RunInventory.Item source, InventoryLocation target)

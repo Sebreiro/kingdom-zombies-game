@@ -94,7 +94,7 @@ internal static class RunItemTransfer
     internal static ItemActionStatus CheckPlacement(RunInventory inventory, ItemDefinition definition,
             RunPopulation population, RunInventory.Item source, InventoryLocation destination, bool split)
     {
-        if (destination is RunInventory.Equipment equipment)
+        if (destination is Equipment equipment)
         {
             if (!RunInventoryRules.SlotAccepts(location: equipment, definition: definition, population: population))
             {

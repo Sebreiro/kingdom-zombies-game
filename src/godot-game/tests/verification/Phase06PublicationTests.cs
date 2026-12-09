@@ -738,7 +738,7 @@ public sealed class Phase06PublicationTests
         return
         [
             new RunInventory.Item(id: secret - 2, definitionId: pack.Id, quantity: 1, condition: null,
-                    location: new RunInventory.Equipment(survivorId: owner, slot: "backpack"),
+                    location: new Equipment(survivorId: owner, slot: "backpack"),
                     storageGrid: pack.Storage),
             new RunInventory.Item(id: secret - 1, definitionId: pouch.Id, quantity: 1, condition: null,
                     location: RunItemTransfer.Container(definition: pouch, containerId: secret - 2, x: 0, y: 0),

@@ -297,7 +297,7 @@ public sealed class Phase06MeleeTests
     {
         ItemDefinition rule = session.Definitions.Items[id];
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
-                condition: condition ?? rule.MaximumCondition, location: new RunInventory.Equipment(
+                condition: condition ?? rule.MaximumCondition, location: new Equipment(
                         survivorId: owner, slot: slot), storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items:
                 inventory.Items.Add(item: item), nextItemId: checked(item.Id + 1))).ShouldBeTrue();

@@ -222,7 +222,7 @@ internal static class RunStash
     internal static RunInventory? EquipNew(RunInventory inventory, RunDefinitions definitions,
             RunPopulation population, string survivorId, string slot, string definitionId)
     {
-        var location = new RunInventory.Equipment(survivorId: survivorId, slot: slot);
+        var location = new Equipment(survivorId: survivorId, slot: slot);
         if (!definitions.Items.TryGetValue(key: definitionId, value: out ItemDefinition? rule)
                 || inventory.Equipped(survivorId: survivorId, slot: slot) is not null
                 || !RunInventoryRules.SlotAccepts(location: location, definition: rule, population: population)

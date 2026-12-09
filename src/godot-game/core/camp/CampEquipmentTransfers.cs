@@ -80,7 +80,7 @@ internal static class CampEquipmentTransfers
 
         if (path.IsCarriedBy(survivorId: survivorId))
         {
-            return item.Location != new RunInventory.Equipment(survivorId: survivorId, slot: change.Slot);
+            return item.Location != new Equipment(survivorId: survivorId, slot: change.Slot);
         }
 
         return atStash && item.Location is StashCell && !inventory.Items.Any(predicate: other =>
@@ -115,7 +115,7 @@ internal static class CampEquipmentTransfers
         }
 
         work = work is null ? null : Checked(inventory: RunItemTransfer.Move(inventory: work,
-                expected: work.PathTo(itemId: item.Id), destination: new RunInventory.Equipment(
+                expected: work.PathTo(itemId: item.Id), destination: new Equipment(
                         survivorId: survivorId, slot: change.Slot)), definitions: definitions, population: population);
         if (work is null)
         {

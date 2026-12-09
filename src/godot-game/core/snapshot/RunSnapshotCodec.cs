@@ -672,7 +672,7 @@ internal static class RunSnapshotCodec
     {
         (LocationKind kind, string? target, string? slot) = row switch
         {
-            RunInventory.Equipment held => (LocationKind.Equipment, held.SurvivorId, held.Slot),
+            Equipment held => (LocationKind.Equipment, held.SurvivorId, held.Slot),
             CorpseEquipment corpse => (LocationKind.CorpseEquipment, corpse.CorpseId, corpse.Slot),
             Ground pile => (LocationKind.Ground, pile.PileId, null),
             AnimalBody body => (LocationKind.AnimalBody, body.AnimalId, null),
@@ -716,7 +716,7 @@ internal static class RunSnapshotCodec
             return row.Kind switch
             {
                 LocationKind.Equipment when row.Slot is { } slot =>
-                    new RunInventory.Equipment(survivorId: target, slot: slot),
+                    new Equipment(survivorId: target, slot: slot),
                 LocationKind.CorpseEquipment when row.Slot is { } slot =>
                     new CorpseEquipment(corpseId: target, slot: slot),
                 LocationKind.Ground when row.Slot is null => new Ground(pileId: target),

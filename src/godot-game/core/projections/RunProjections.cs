@@ -46,7 +46,7 @@ internal static partial class RunProjections
 
         RunWorld world = root.World;
         RunInventory.Item[] gear = [.. root.Inventory.Items.Where(predicate: item =>
-                item.Location is RunInventory.Equipment or CorpseEquipment)];
+                item.Location is Equipment or CorpseEquipment)];
         var data = new
         {
             Elapsed = root.ElapsedMilliseconds,
@@ -318,7 +318,7 @@ internal static partial class RunProjections
         (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: actor);
         string? binding = root.Population.Leases.FirstOrDefault(predicate: lease =>
                 StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: actor.Id))?.BindingId;
-        RunInventory.Item[] worn = [.. gear.Where(predicate: item => item.Location is RunInventory.Equipment slot
+        RunInventory.Item[] worn = [.. gear.Where(predicate: item => item.Location is Equipment slot
                 && StringComparer.Ordinal.Equals(x: slot.SurvivorId, y: actor.Id))];
         RunInventory.Item? left = AtHand(items: worn, hand: "left-hand");
         RunInventory.Item? right = AtHand(items: worn, hand: "right-hand");
@@ -340,7 +340,7 @@ internal static partial class RunProjections
             actor.FlinchAt,
             ArrowReady = left is { DefinitionId: "IT-07" } && right is { DefinitionId: "IT-02" }
                     || right is { DefinitionId: "IT-07" } && left is { DefinitionId: "IT-02" },
-            Equipment = Equipment(items: worn),
+            Equipment = VisibleEquipment(items: worn),
         });
     }
 
@@ -358,7 +358,7 @@ internal static partial class RunProjections
             actor.Facing,
             actor.Hostile,
             death.At,
-            Equipment = Equipment(items: gear.Where(predicate: item => item.Location is
+            Equipment = VisibleEquipment(items: gear.Where(predicate: item => item.Location is
                     CorpseEquipment slot && StringComparer.Ordinal.Equals(x: slot.CorpseId,
                             y: death.CorpseId))),
         });
@@ -366,17 +366,17 @@ internal static partial class RunProjections
 
     private static RunInventory.Item? AtHand(RunInventory.Item[] items, string hand)
     {
-        return items.FirstOrDefault(predicate: item => item.Location is RunInventory.Equipment slot
+        return items.FirstOrDefault(predicate: item => item.Location is Equipment slot
                 && StringComparer.Ordinal.Equals(x: slot.Slot, y: hand));
     }
 
-    private static JsonElement Equipment(IEnumerable<RunInventory.Item> items)
+    private static JsonElement VisibleEquipment(IEnumerable<RunInventory.Item> items)
     {
         return JsonSerializer.SerializeToElement(value: items.Select(selector: item => new
         {
             Slot = item.Location switch
             {
-                RunInventory.Equipment worn => worn.Slot,
+                Equipment worn => worn.Slot,
                 CorpseEquipment body => body.Slot,
                 _ => throw new InvalidDataException(message: "RUN_VISIBLE_EQUIPMENT"),
             },
@@ -405,7 +405,7 @@ internal static partial class RunProjections
             }),
         };
         return (JsonSerializer.SerializeToElement(value: info), Rows(root: root, items: view.Personal,
-                scope: item => container is null ? item.Location is RunInventory.Equipment
+                scope: item => container is null ? item.Location is Equipment
                         : item.Location is RunInventory.ContainerCell cell && cell.ContainerId == container.Id));
     }
 
@@ -549,7 +549,7 @@ internal static partial class RunProjections
     {
         return item.Location switch
         {
-            RunInventory.Equipment slot => JsonSerializer.SerializeToElement(value:
+            Equipment slot => JsonSerializer.SerializeToElement(value:
                     new { Kind = "equipment", TargetId = slot.SurvivorId, slot.Slot }),
             CorpseEquipment slot => JsonSerializer.SerializeToElement(value:
                     new { Kind = "corpse", TargetId = slot.CorpseId, slot.Slot }),
@@ -720,7 +720,7 @@ internal static partial class RunProjections
                 && input.Slot is { Length: >= 1 and <= 32 } slot && input.GridId is null && input.X is null
                 && input.Y is null && input.Rotated is null)
         {
-            return input.Kind is "equipment" ? new RunInventory.Equipment(survivorId: target, slot: slot)
+            return input.Kind is "equipment" ? new Equipment(survivorId: target, slot: slot)
                     : new CorpseEquipment(corpseId: target, slot: slot);
         }
 

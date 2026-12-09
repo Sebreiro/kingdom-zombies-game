@@ -166,17 +166,6 @@ internal sealed class RunInventory
         internal InventoryLocation Location { get; init; }
         internal GridSize? StorageGrid { get; }
     }
-    internal sealed record Equipment : InventoryLocation
-    {
-        internal Equipment(string survivorId, string slot)
-        {
-            SurvivorId = survivorId;
-            Slot = slot;
-        }
-
-        internal string SurvivorId { get; }
-        internal string Slot { get; }
-    }
 
     internal sealed record ContainerCell : GridCell
     {

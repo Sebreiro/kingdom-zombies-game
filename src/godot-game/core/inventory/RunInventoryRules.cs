@@ -27,8 +27,8 @@ internal static class RunInventoryRules
             }
         }
 
-        var equipment = new Dictionary<RunInventory.Equipment, string>();
-        var corpses = new Dictionary<RunInventory.Equipment, string>();
+        var equipment = new Dictionary<Equipment, string>();
+        var corpses = new Dictionary<Equipment, string>();
         var occupied = new HashSet<(GridKind kind, long id, int x, int y)>();
         foreach (RunInventory.Item item in inventory.Items)
         {
@@ -45,10 +45,10 @@ internal static class RunInventoryRules
 
             bool valid = item.Location switch
             {
-                RunInventory.Equipment slot => SlotAccepts(location: slot, definition: rule, population: population)
+                Equipment slot => SlotAccepts(location: slot, definition: rule, population: population)
                         && equipment.TryAdd(key: slot, value: rule.Id),
                 CorpseEquipment corpse => CorpseSlotAccepts(location: corpse, definition: rule)
-                        && corpses.TryAdd(key: new RunInventory.Equipment(survivorId: corpse.CorpseId,
+                        && corpses.TryAdd(key: new Equipment(survivorId: corpse.CorpseId,
                                 slot: corpse.Slot), value: rule.Id),
                 GridCell cell => AddGridPlacement(cell: cell, definition: rule,
                         bounds: GridBounds(inventory: inventory, cell: cell, items: items), occupied: occupied),
@@ -102,7 +102,7 @@ internal static class RunInventoryRules
         return true;
     }
 
-    internal static bool SlotAccepts(RunInventory.Equipment location, ItemDefinition definition,
+    internal static bool SlotAccepts(Equipment location, ItemDefinition definition,
             RunPopulation population)
     {
         return AcceptsDefinition(slot: location.Slot, definition: definition)
@@ -236,14 +236,14 @@ internal static class RunInventoryRules
         return true;
     }
 
-    private static bool ValidHandPairs(Dictionary<RunInventory.Equipment, string> equipment)
+    private static bool ValidHandPairs(Dictionary<Equipment, string> equipment)
     {
-        foreach ((RunInventory.Equipment location, string definition) in equipment)
+        foreach ((Equipment location, string definition) in equipment)
         {
             if (definition is "IT-07")
             {
                 string opposite = location.Slot is "left-hand" ? "right-hand" : "left-hand";
-                var oppositeHand = new RunInventory.Equipment(survivorId: location.SurvivorId, slot: opposite);
+                var oppositeHand = new Equipment(survivorId: location.SurvivorId, slot: opposite);
                 if (equipment.TryGetValue(key: oppositeHand, value: out string? held) && held is not "IT-02")
                 {
                     return false;

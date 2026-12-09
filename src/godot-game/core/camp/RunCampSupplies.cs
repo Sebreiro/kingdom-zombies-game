@@ -207,7 +207,7 @@ internal static class RunCampSupplies
     {
         if (RunCombatRefill.IsArrow(item: source) && ArrowHand(inventory: inventory, survivorId: survivorId)
                 is { } hand && Transfer(inventory: inventory, source: source, take: take,
-                        destination: new RunInventory.Equipment(survivorId: survivorId, slot: hand))
+                        destination: new Equipment(survivorId: survivorId, slot: hand))
                 is { } held && Valid(inventory: held, definitions: definitions, population: population))
         {
             return (held, take);

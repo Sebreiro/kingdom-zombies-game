@@ -306,7 +306,7 @@ public sealed class Phase06BowTests
                 condition: 0);
         RunInventory.Item weapon = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-04");
         ItemPath path = session.Inventory.PathTo(itemId: weapon.Id).ShouldNotBeNull();
-        var left = new RunInventory.Equipment(survivorId: Phase06MeleeTests.Owner, slot: "left-hand");
+        var left = new Equipment(survivorId: Phase06MeleeTests.Owner, slot: "left-hand");
         session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Move(inventory: inventory,
                 expected: path, destination: left)).ShouldBeFalse();
         RunInventory.Item ammo = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand");

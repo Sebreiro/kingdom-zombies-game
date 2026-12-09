@@ -54,7 +54,7 @@ public sealed class Phase06AccessTests
         ReserveGuest(session: session);
         FoundationSnapshot snapshot = session.Snapshot;
         var request = new PlaceItemRequest(expected: source, destination:
-                new RunInventory.Equipment(survivorId: "survivor-01", slot: "boots"), token: 1);
+                new Equipment(survivorId: "survivor-01", slot: "boots"), token: 1);
         ItemActionOutcome lost = session.ItemActions.Submit(controller: local, sequence: 2, request: request);
         lost.Status.ShouldBe(expected: ItemActionStatus.AccessLost);
         ItemActionView corrected = lost.View.ShouldNotBeNull();
@@ -65,7 +65,7 @@ public sealed class Phase06AccessTests
         corrected.Nearby.Any(predicate: target => target.Id is "survivor-03").ShouldBeTrue();
         corrected.Personal.Any(predicate: item => item.Id == boots.Id).ShouldBeFalse();
         var guessedDestination = new PlaceItemRequest(expected: Path(session: session,
-                item: corrected.Personal[0]), destination: new RunInventory.Equipment(
+                item: corrected.Personal[0]), destination: new Equipment(
                         survivorId: "survivor-02", slot: "torso-clothing"));
         session.ItemActions.Submit(controller: local, sequence: 3, request: guessedDestination)
                 .Status.ShouldBe(expected: ItemActionStatus.AccessLost);

@@ -151,7 +151,7 @@ internal static class ItemTransferPreparation
         RunDefinitions definitions = access.Root.Definitions;
         if (source.Id == target.Id || !StringComparer.Ordinal.Equals(x: source.DefinitionId, y: target.DefinitionId)
                 || source.Condition != target.Condition
-                || target.Location is RunInventory.Equipment or CorpseEquipment
+                || target.Location is Equipment or CorpseEquipment
                 || target.StorageGrid.HasValue)
         {
             return ItemActionStatus.Incompatible;
@@ -202,7 +202,7 @@ internal static class ItemTransferPreparation
 
     private static bool Permits(ItemActionAccess access, long? token, InventoryLocation root)
     {
-        return root is RunInventory.Equipment equipment
+        return root is Equipment equipment
                 && StringComparer.Ordinal.Equals(x: equipment.SurvivorId, y: access.Lease.SurvivorId)
                 || access.Progress.Selection is { } current && token == current.Token
                         && RunExternalAccess.Contains(selection: current, location: root);

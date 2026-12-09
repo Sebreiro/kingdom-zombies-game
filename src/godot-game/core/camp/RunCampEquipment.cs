@@ -77,7 +77,7 @@ internal static class RunCampEquipment
         var filled = inventory.Items.Select(selector: item => item.Location).OfType<RunInventory.ContainerCell>()
                 .Select(selector: cell => cell.ContainerId).ToHashSet();
         IEnumerable<RunInventory.Item> carried = inventory.CarriedBy(survivorId: survivorId).Where(predicate: item =>
-                item.Location is RunInventory.Equipment || !cargo.Contains(item: item.Id));
+                item.Location is Equipment || !cargo.Contains(item: item.Id));
         IEnumerable<RunInventory.Item> stash = includeStash ? inventory.Items.Where(predicate: item =>
                 item.Location is StashCell && !filled.Contains(item: item.Id)) : [];
         return [.. carried.Concat(second: stash).OrderBy(keySelector: item => item.Id)];
@@ -132,7 +132,7 @@ internal static class RunCampEquipment
                 definitions: definitions, preference: preference)), preference: preference).Take(count: 2)];
         var changes = new List<EquipmentChange>();
         var taken = desired.Where(predicate: item => RunCombatRefill.InHand(item: item)
-                && item.Location is RunInventory.Equipment held
+                && item.Location is Equipment held
                 && StringComparer.Ordinal.Equals(x: held.SurvivorId, y: survivorId)).Select(selector: item => item.Id)
                 .ToHashSet();
         var remaining = new Queue<RunInventory.Item>(collection: desired.Where(predicate: item =>
