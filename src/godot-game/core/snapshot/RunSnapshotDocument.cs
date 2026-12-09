@@ -13,10 +13,10 @@ internal sealed class RunSnapshotDocument
     public required string SessionId { get; init; }
     public required long Revision { get; init; }
     public required long Elapsed { get; init; }
-    public required ParticipantData[] Participants { get; init; }
-    public required WorldData World { get; init; }
-    public required PopulationData Population { get; init; }
-    public required InventoryData Inventory { get; init; }
+    public required SnapshotParticipantData[] Participants { get; init; }
+    public required SnapshotWorldData World { get; init; }
+    public required SnapshotPopulationData Population { get; init; }
+    public required SnapshotInventoryData Inventory { get; init; }
     public required CombatData Combat { get; init; }
     public required LootData Loot { get; init; }
     public required SuccessionData Succession { get; init; }
@@ -27,195 +27,6 @@ internal sealed class RunSnapshotDocument
     public required ItemReceiptData[] ItemReceipts { get; init; }
     public required CampData Camp { get; init; }
     public required CampReceiptData[] CampReceipts { get; init; }
-
-    internal enum LocationKind { Equipment, CorpseEquipment, Ground, Stash, Container, AnimalBody }
-
-    internal sealed class ParticipantData
-    {
-        public required string BindingId { get; init; }
-        public required string Label { get; init; }
-        public required int Slot { get; init; }
-        public required bool Ready { get; init; }
-        public required string PlayerId { get; init; }
-        public required string ActorId { get; init; }
-        public required long Position { get; init; }
-        public required int Facing { get; init; }
-        public required long Elapsed { get; init; }
-    }
-
-    internal sealed class PointData
-    {
-        public required long X { get; init; }
-        public required long Y { get; init; }
-    }
-
-    internal sealed class VectorData
-    {
-        public required decimal X { get; init; }
-        public required decimal Y { get; init; }
-    }
-
-    internal sealed class SizeData
-    {
-        public required int Width { get; init; }
-        public required int Height { get; init; }
-    }
-
-    internal sealed class RangesData
-    {
-        public required int RefugeUnits { get; init; }
-        public required int DangerUnits { get; init; }
-        public required int LocalUnits { get; init; }
-        public required int StashUnits { get; init; }
-    }
-
-    internal sealed class WorldData
-    {
-        public required PointData Origin { get; init; }
-        public required long Ground { get; init; }
-        public required PointData MainBuilding { get; init; }
-        public required RangesData Ranges { get; init; }
-        public required DefenseData[] Defenses { get; init; }
-        public required BlockerData[] Blockers { get; init; }
-        public required HostileData[] Hostiles { get; init; }
-        public required AnchorData[] Anchors { get; init; }
-    }
-
-    internal sealed class DefenseData
-    {
-        public required string Id { get; init; }
-        public required PointData Contact { get; init; }
-        public required bool Completed { get; init; }
-        public required bool Living { get; init; }
-        public required bool IsWall { get; init; }
-        public required decimal Health { get; init; }
-        public required decimal? Maximum { get; init; }
-    }
-
-    internal sealed class BlockerData
-    {
-        public required string Id { get; init; }
-        public required PointData Minimum { get; init; }
-        public required PointData Maximum { get; init; }
-    }
-
-    internal sealed class HostileData
-    {
-        public required string Id { get; init; }
-        public required PointData Contact { get; init; }
-    }
-
-    internal sealed class AnchorData
-    {
-        public required string Id { get; init; }
-        public required PointData Contact { get; init; }
-        public required RunWorld.Access Kind { get; init; }
-    }
-
-    internal sealed class PopulationData
-    {
-        public required SurvivorData[] Survivors { get; init; }
-        public required LeaseData[] Leases { get; init; }
-        public required string[] IssuedBindings { get; init; }
-        public required long LastControlGeneration { get; init; }
-    }
-
-    internal sealed class SurvivorData
-    {
-        public required string Id { get; init; }
-        public required decimal Position { get; init; }
-        public required decimal Height { get; init; }
-        public required int Facing { get; init; }
-        public required decimal Health { get; init; }
-        public required decimal Stamina { get; init; }
-        public required string Role { get; init; }
-        public required decimal? LastStaminaSpend { get; init; }
-        public required long? JumpStartedAt { get; init; }
-        public required FenceData? SprintFence { get; init; }
-        public required RunLocomotion.Block SprintBlock { get; init; }
-        public required decimal? RestStartedAt { get; init; }
-        public required decimal? FoodAvailableAt { get; init; }
-        public required decimal? AttackAvailableAt { get; init; }
-        public string MovementPose { get; init; } = "idle";
-        public decimal? MovementAt { get; init; }
-        public decimal? StrikeAt { get; init; }
-        public AimData? StrikeAim { get; init; }
-        public decimal? FlinchAt { get; init; }
-        public required bool Hostile { get; init; }
-    }
-
-    internal sealed class FenceData
-    {
-        public required long Generation { get; init; }
-        public required long Sequence { get; init; }
-    }
-
-    internal sealed class LeaseData
-    {
-        public required string SessionId { get; init; }
-        public required string PlayerId { get; init; }
-        public required string BindingId { get; init; }
-        public required int Slot { get; init; }
-        public required string SurvivorId { get; init; }
-        public required long Generation { get; init; }
-        public required bool Reassigned { get; init; }
-    }
-
-    internal sealed class InventoryData
-    {
-        public required SizeData StashGrid { get; init; }
-        public required bool LegacyStash { get; init; }
-        public required int StashPageCount { get; init; }
-        public required long NextItemId { get; init; }
-        public required int MaximumContainerLevels { get; init; }
-        public required ItemData[] Items { get; init; }
-        public required QuickReferenceData[] QuickReferences { get; init; }
-    }
-
-    internal sealed class ItemData
-    {
-        public required long Id { get; init; }
-        public required string DefinitionId { get; init; }
-        public required int Quantity { get; init; }
-        public required decimal? Condition { get; init; }
-        public required SizeData? Storage { get; init; }
-        public required LocationData Location { get; init; }
-        public required ItemLayoutData Layout { get; init; }
-    }
-
-    internal sealed class ItemLayoutData
-    {
-        public required SizeData Footprint { get; init; }
-        public required bool Rotatable { get; init; }
-        public required int MaximumStack { get; init; }
-        public required SizeData? Storage { get; init; }
-        public required decimal? MaximumCondition { get; init; }
-        public required string? Slot { get; init; }
-        public required string Pack { get; init; }
-        public required string Icon { get; init; }
-        public required string? FitFile { get; init; }
-        public required string? FitItem { get; init; }
-        public required bool Legacy { get; init; }
-    }
-
-    internal sealed class LocationData
-    {
-        public required LocationKind Kind { get; init; }
-        public required string? TargetId { get; init; }
-        public required string? Slot { get; init; }
-        public required long? GridId { get; init; }
-        public required int? X { get; init; }
-        public required int? Y { get; init; }
-        public required bool? Rotated { get; init; }
-        public required SizeData? Footprint { get; init; }
-    }
-
-    internal sealed class QuickReferenceData
-    {
-        public required string SurvivorId { get; init; }
-        public required int Slot { get; init; }
-        public required long ItemId { get; init; }
-    }
 
     internal sealed class CombatData
     {
@@ -246,15 +57,9 @@ internal sealed class RunSnapshotDocument
         public required decimal Damage { get; init; }
         public required decimal LaunchedAt { get; init; }
         public required decimal ExpiresAt { get; init; }
-        public required VectorData Position { get; init; }
-        public required VectorData Velocity { get; init; }
-        public required AimData Aim { get; init; }
-    }
-
-    internal sealed class AimData
-    {
-        public required double X { get; init; }
-        public required double Y { get; init; }
+        public required SnapshotVectorData Position { get; init; }
+        public required SnapshotVectorData Velocity { get; init; }
+        public required SnapshotAimData Aim { get; init; }
     }
 
     internal sealed class ImpactData
@@ -278,7 +83,7 @@ internal sealed class RunSnapshotDocument
 
     internal sealed class LootTargetData
     {
-        public required AnchorData Anchor { get; init; }
+        public required SnapshotAnchorData Anchor { get; init; }
         public required bool Generated { get; init; }
         public required decimal? EmptySince { get; init; }
     }
@@ -287,9 +92,9 @@ internal sealed class RunSnapshotDocument
     {
         public required string SurvivorId { get; init; }
         public required string CorpseId { get; init; }
-        public required PointData Contact { get; init; }
+        public required SnapshotPointData Contact { get; init; }
         public required decimal At { get; init; }
-        public required LeaseData? Lease { get; init; }
+        public required SnapshotLeaseData? Lease { get; init; }
     }
 
     internal sealed class SuccessionData

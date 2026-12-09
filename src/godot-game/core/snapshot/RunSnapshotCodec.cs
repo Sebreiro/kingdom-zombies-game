@@ -535,9 +535,9 @@ internal static class RunSnapshotCodec
         }
     }
 
-    private static ParticipantData Capture(FoundationParticipantState row)
+    private static SnapshotParticipantData Capture(FoundationParticipantState row)
     {
-        return new ParticipantData
+        return new SnapshotParticipantData
         {
             BindingId = row.BindingId,
             Label = row.Label,
@@ -551,7 +551,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static FoundationParticipantState RestoreParticipant(ParticipantData row, string sessionId)
+    private static FoundationParticipantState RestoreParticipant(SnapshotParticipantData row, string sessionId)
     {
         var actor = new FoundationActorState(sessionId: sessionId, playerId: row.PlayerId, actorId: row.ActorId,
                 positionSubunits: row.Position, facing: row.Facing, elapsedMilliseconds: row.Elapsed);
@@ -559,9 +559,9 @@ internal static class RunSnapshotCodec
                 ready: row.Ready, actor: actor);
     }
 
-    private static InventoryData CaptureInventory(RunInventory inventory, RunDefinitions definitions)
+    private static SnapshotInventoryData CaptureInventory(RunInventory inventory, RunDefinitions definitions)
     {
-        return new InventoryData
+        return new SnapshotInventoryData
         {
             StashGrid = Capture(row: inventory.StashGrid),
             LegacyStash = inventory.SavedLayout?.LegacyStash == true,
@@ -573,20 +573,20 @@ internal static class RunSnapshotCodec
                     CaptureItem(item: item, saved: inventory.SavedLayout, definitions: definitions))],
             QuickReferences = [.. inventory.QuickReferences.OrderBy(keySelector: entry => entry.Key.survivor,
                     comparer: StringComparer.Ordinal).ThenBy(keySelector: entry => entry.Key.slot)
-                    .Select(selector: entry => new QuickReferenceData
+                    .Select(selector: entry => new SnapshotQuickReferenceData
                     {
                         SurvivorId = entry.Key.survivor, Slot = entry.Key.slot, ItemId = entry.Value,
                     })],
         };
     }
 
-    private static RunInventory RestoreInventory(InventoryData row, RunDefinitions definitions)
+    private static RunInventory RestoreInventory(SnapshotInventoryData row, RunDefinitions definitions)
     {
         ImmutableArray<InventoryItem>.Builder items =
                 ImmutableArray.CreateBuilder<InventoryItem>(initialCapacity: row.Items.Length);
         ImmutableDictionary<long, (ItemDefinition definition, bool legacy)>.Builder layouts =
                 ImmutableDictionary.CreateBuilder<long, (ItemDefinition definition, bool legacy)>();
-        foreach (ItemData item in row.Items.OrderBy(keySelector: item => item.Id))
+        foreach (SnapshotItemData item in row.Items.OrderBy(keySelector: item => item.Id))
         {
             if (!definitions.Items.TryGetValue(key: item.DefinitionId, value: out ItemDefinition? current))
             {
@@ -618,7 +618,7 @@ internal static class RunSnapshotCodec
                         elementSelector: reference => reference.ItemId));
     }
 
-    private static ItemData CaptureItem(InventoryItem item, RunSavedLayout? saved, RunDefinitions definitions)
+    private static SnapshotItemData CaptureItem(InventoryItem item, RunSavedLayout? saved, RunDefinitions definitions)
     {
         ItemDefinition rule = definitions.Items[item.DefinitionId];
         bool legacy = false;
@@ -628,7 +628,7 @@ internal static class RunSnapshotCodec
             (rule, legacy) = original;
         }
 
-        return new ItemData
+        return new SnapshotItemData
         {
             Id = item.Id,
             DefinitionId = item.DefinitionId,
@@ -640,9 +640,9 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static ItemLayoutData CaptureLayout(ItemDefinition rule, bool legacy)
+    private static SnapshotItemLayoutData CaptureLayout(ItemDefinition rule, bool legacy)
     {
-        return new ItemLayoutData
+        return new SnapshotItemLayoutData
         {
             Footprint = Capture(row: rule.Footprint),
             Rotatable = rule.Rotatable,
@@ -658,7 +658,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static ItemDefinition RestoreLayout(ItemLayoutData row, ItemDefinition current)
+    private static ItemDefinition RestoreLayout(SnapshotItemLayoutData row, ItemDefinition current)
     {
         var appearance = new ItemAppearance(pack: row.Pack, canonicalIcon: row.Icon,
                 fitFile: row.FitFile, fitItem: row.FitItem);
@@ -668,20 +668,20 @@ internal static class RunSnapshotCodec
                 maximumCondition: row.MaximumCondition, appearance: appearance);
     }
 
-    private static LocationData Capture(InventoryLocation row)
+    private static SnapshotLocationData Capture(InventoryLocation row)
     {
-        (LocationKind kind, string? target, string? slot) = row switch
+        (SnapshotLocationKind kind, string? target, string? slot) = row switch
         {
-            Equipment held => (LocationKind.Equipment, held.SurvivorId, held.Slot),
-            CorpseEquipment corpse => (LocationKind.CorpseEquipment, corpse.CorpseId, corpse.Slot),
-            Ground pile => (LocationKind.Ground, pile.PileId, null),
-            AnimalBody body => (LocationKind.AnimalBody, body.AnimalId, null),
-            StashCell => (LocationKind.Stash, null, null),
-            ContainerCell => (LocationKind.Container, null, null),
+            Equipment held => (SnapshotLocationKind.Equipment, held.SurvivorId, held.Slot),
+            CorpseEquipment corpse => (SnapshotLocationKind.CorpseEquipment, corpse.CorpseId, corpse.Slot),
+            Ground pile => (SnapshotLocationKind.Ground, pile.PileId, null),
+            AnimalBody body => (SnapshotLocationKind.AnimalBody, body.AnimalId, null),
+            StashCell => (SnapshotLocationKind.Stash, null, null),
+            ContainerCell => (SnapshotLocationKind.Container, null, null),
             _ => throw new InvalidDataException(message: "RUN_SNAPSHOT_LOCATION"),
         };
         var cell = row as GridCell;
-        return new LocationData
+        return new SnapshotLocationData
         {
             Kind = kind,
             TargetId = target,
@@ -694,18 +694,18 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static InventoryLocation Restore(LocationData row)
+    private static InventoryLocation Restore(SnapshotLocationData row)
     {
         if (row.TargetId is null && row.Slot is null && row.GridId is { } grid && row.X is { } x
                 && row.Y is { } y && row.Rotated is { } rotated && row.Footprint is { } footprint)
         {
             GridSize size = Restore(row: footprint);
-            if (row.Kind is LocationKind.Stash && grid is >= 0 and <= int.MaxValue)
+            if (row.Kind is SnapshotLocationKind.Stash && grid is >= 0 and <= int.MaxValue)
             {
                 return new StashCell(page: (int)grid, x: x, y: y, rotated: rotated, footprint: size);
             }
 
-            if (row.Kind is LocationKind.Container)
+            if (row.Kind is SnapshotLocationKind.Container)
             {
                 return new ContainerCell(containerId: grid, x: x, y: y, rotated: rotated, footprint: size);
             }
@@ -715,12 +715,12 @@ internal static class RunSnapshotCodec
         {
             return row.Kind switch
             {
-                LocationKind.Equipment when row.Slot is { } slot =>
+                SnapshotLocationKind.Equipment when row.Slot is { } slot =>
                     new Equipment(survivorId: target, slot: slot),
-                LocationKind.CorpseEquipment when row.Slot is { } slot =>
+                SnapshotLocationKind.CorpseEquipment when row.Slot is { } slot =>
                     new CorpseEquipment(corpseId: target, slot: slot),
-                LocationKind.Ground when row.Slot is null => new Ground(pileId: target),
-                LocationKind.AnimalBody when row.Slot is null => new AnimalBody(animalId: target),
+                SnapshotLocationKind.Ground when row.Slot is null => new Ground(pileId: target),
+                SnapshotLocationKind.AnimalBody when row.Slot is null => new AnimalBody(animalId: target),
                 _ => throw new InvalidDataException(message: "RUN_SNAPSHOT_LOCATION"),
             };
         }
@@ -748,51 +748,51 @@ internal static class RunSnapshotCodec
                         elementSelector: Restore, keyComparer: StringComparer.Ordinal), lastTargetId: row.LastTargetId);
     }
 
-    private static PointData Capture(RunWorld.Point row)
+    private static SnapshotPointData Capture(RunWorld.Point row)
     {
-        return new PointData
+        return new SnapshotPointData
         {
             X = row.X,
             Y = row.Y,
         };
     }
 
-    private static RunWorld.Point Restore(PointData row)
+    private static RunWorld.Point Restore(SnapshotPointData row)
     {
         return new RunWorld.Point(x: row.X, y: row.Y);
     }
 
-    private static VectorData Capture((decimal x, decimal y) row)
+    private static SnapshotVectorData Capture((decimal x, decimal y) row)
     {
-        return new VectorData
+        return new SnapshotVectorData
         {
             X = row.x,
             Y = row.y,
         };
     }
 
-    private static (decimal x, decimal y) Restore(VectorData row)
+    private static (decimal x, decimal y) Restore(SnapshotVectorData row)
     {
         return (row.X, row.Y);
     }
 
-    private static SizeData Capture(GridSize row)
+    private static SnapshotSizeData Capture(GridSize row)
     {
-        return new SizeData
+        return new SnapshotSizeData
         {
             Width = row.Width,
             Height = row.Height,
         };
     }
 
-    private static GridSize Restore(SizeData row)
+    private static GridSize Restore(SnapshotSizeData row)
     {
         return new GridSize(width: row.Width, height: row.Height);
     }
 
-    private static RangesData Capture(RunWorld.Ranges row)
+    private static SnapshotRangesData Capture(RunWorld.Ranges row)
     {
-        return new RangesData
+        return new SnapshotRangesData
         {
             RefugeUnits = row.RefugeUnits,
             DangerUnits = row.DangerUnits,
@@ -801,15 +801,15 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunWorld.Ranges Restore(RangesData row)
+    private static RunWorld.Ranges Restore(SnapshotRangesData row)
     {
         return new RunWorld.Ranges(refugeUnits: row.RefugeUnits, dangerUnits: row.DangerUnits,
                 localUnits: row.LocalUnits, stashUnits: row.StashUnits);
     }
 
-    private static WorldData Capture(RunWorld row)
+    private static SnapshotWorldData Capture(RunWorld row)
     {
-        return new WorldData
+        return new SnapshotWorldData
         {
             Origin = Capture(row: row.Origin),
             Ground = row.GroundContactSubunits,
@@ -826,7 +826,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunWorld Restore(WorldData row)
+    private static RunWorld Restore(SnapshotWorldData row)
     {
         return new RunWorld(origin: Restore(row: row.Origin), groundContactSubunits: row.Ground,
                 mainBuilding: Restore(row: row.MainBuilding), ranges: Restore(row: row.Ranges),
@@ -840,9 +840,9 @@ internal static class RunSnapshotCodec
                         .Select(selector: Restore)]);
     }
 
-    private static DefenseData Capture(RunWorld.Defense row)
+    private static SnapshotDefenseData Capture(RunWorld.Defense row)
     {
-        return new DefenseData
+        return new SnapshotDefenseData
         {
             Id = row.Id,
             Contact = Capture(row: row.Contact),
@@ -854,15 +854,15 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunWorld.Defense Restore(DefenseData row)
+    private static RunWorld.Defense Restore(SnapshotDefenseData row)
     {
         return new RunWorld.Defense(id: row.Id, contact: Restore(row: row.Contact), completed: row.Completed,
                 living: row.Living, isWall: row.IsWall, health: row.Health, maximum: row.Maximum);
     }
 
-    private static BlockerData Capture(RunWorld.Blocker row)
+    private static SnapshotBlockerData Capture(RunWorld.Blocker row)
     {
-        return new BlockerData
+        return new SnapshotBlockerData
         {
             Id = row.Id,
             Minimum = Capture(row: row.Minimum),
@@ -870,29 +870,29 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunWorld.Blocker Restore(BlockerData row)
+    private static RunWorld.Blocker Restore(SnapshotBlockerData row)
     {
         return new RunWorld.Blocker(id: row.Id, minimum: Restore(row: row.Minimum),
                 maximum: Restore(row: row.Maximum));
     }
 
-    private static HostileData Capture(RunWorld.Hostile row)
+    private static SnapshotHostileData Capture(RunWorld.Hostile row)
     {
-        return new HostileData
+        return new SnapshotHostileData
         {
             Id = row.Id,
             Contact = Capture(row: row.Contact),
         };
     }
 
-    private static RunWorld.Hostile Restore(HostileData row)
+    private static RunWorld.Hostile Restore(SnapshotHostileData row)
     {
         return new RunWorld.Hostile(id: row.Id, contact: Restore(row: row.Contact));
     }
 
-    private static AnchorData Capture(RunWorld.Anchor row)
+    private static SnapshotAnchorData Capture(RunWorld.Anchor row)
     {
-        return new AnchorData
+        return new SnapshotAnchorData
         {
             Id = row.Id,
             Contact = Capture(row: row.Contact),
@@ -900,14 +900,14 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunWorld.Anchor Restore(AnchorData row)
+    private static RunWorld.Anchor Restore(SnapshotAnchorData row)
     {
         return new RunWorld.Anchor(id: row.Id, contact: Restore(row: row.Contact), kind: row.Kind);
     }
 
-    private static PopulationData Capture(RunPopulation row)
+    private static SnapshotPopulationData Capture(RunPopulation row)
     {
-        return new PopulationData
+        return new SnapshotPopulationData
         {
             Survivors = [.. row.Survivors.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
                     .Select(selector: Capture)],
@@ -918,7 +918,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunPopulation Restore(PopulationData row)
+    private static RunPopulation Restore(SnapshotPopulationData row)
     {
         return new RunPopulation(survivors: [.. row.Survivors.OrderBy(keySelector: survivor => survivor.Id,
                 comparer: StringComparer.Ordinal).Select(selector: Restore)],
@@ -927,9 +927,9 @@ internal static class RunSnapshotCodec
                 lastControlGeneration: row.LastControlGeneration);
     }
 
-    private static SurvivorData Capture(RunPopulation.Survivor row)
+    private static SnapshotSurvivorData Capture(RunPopulation.Survivor row)
     {
-        return new SurvivorData
+        return new SnapshotSurvivorData
         {
             Id = row.Id,
             Position = row.PositionSubunitsExact,
@@ -941,7 +941,7 @@ internal static class RunSnapshotCodec
             LastStaminaSpend = row.LastStaminaSpend,
             JumpStartedAt = row.JumpStartedAt,
             SprintFence = row.SprintFence is { } fence
-                    ? new FenceData { Generation = fence.generation, Sequence = fence.sequence } : null,
+                    ? new SnapshotFenceData { Generation = fence.generation, Sequence = fence.sequence } : null,
             SprintBlock = row.SprintBlock,
             RestStartedAt = row.RestStartedAt,
             FoodAvailableAt = row.FoodAvailableAt,
@@ -955,7 +955,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunPopulation.Survivor Restore(SurvivorData row)
+    private static RunPopulation.Survivor Restore(SnapshotSurvivorData row)
     {
         return new RunPopulation.Survivor(id: row.Id, positionSubunits: 0, facing: row.Facing,
                 health: row.Health, stamina: row.Stamina, role: row.Role)
@@ -978,9 +978,9 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static LeaseData Capture(RunPopulation.Lease row)
+    private static SnapshotLeaseData Capture(RunPopulation.Lease row)
     {
-        return new LeaseData
+        return new SnapshotLeaseData
         {
             SessionId = row.SessionId,
             PlayerId = row.PlayerId,
@@ -992,7 +992,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunPopulation.Lease Restore(LeaseData row)
+    private static RunPopulation.Lease Restore(SnapshotLeaseData row)
     {
         return new RunPopulation.Lease(sessionId: row.SessionId, playerId: row.PlayerId,
                 bindingId: row.BindingId, slot: row.Slot, survivorId: row.SurvivorId, generation: row.Generation,
@@ -1070,16 +1070,16 @@ internal static class RunSnapshotCodec
                 aim: Restore(row: row.Aim), sourceKind: row.SourceKind);
     }
 
-    private static AimData Capture(RunCombat.Aim row)
+    private static SnapshotAimData Capture(RunCombat.Aim row)
     {
-        return new AimData
+        return new SnapshotAimData
         {
             X = row.X,
             Y = row.Y,
         };
     }
 
-    private static RunCombat.Aim Restore(AimData row)
+    private static RunCombat.Aim Restore(SnapshotAimData row)
     {
         return new RunCombat.Aim(x: row.X, y: row.Y);
     }
