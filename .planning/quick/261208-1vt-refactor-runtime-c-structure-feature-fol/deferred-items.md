@@ -43,3 +43,18 @@
   (and before `CURRENT_PRODUCER_INPUTS` in `FoundationPermissionTests.EventAccess_...`). Plan 29 re-pins it by hand
   (RESEARCH F7 step 2). Until then a focus run can reach the replays with a temporary, uncommitted re-pin of the two
   hashes (see the plan-05 SUMMARY).
+
+## From plan 07
+
+- **SCR0015 must allow a Godot signal delegate (plan 27 decision).** The structure tool's `measure` reports 320
+  non-private nested types at the plan-07 start tree, one more than the inventory's 319. The extra one is
+  `KingdomZombies.Proofs.LifecycleFixture+PulseEventHandler`, declared as
+  `[Signal] public delegate void PulseEventHandler(int value);` inside the GodotObject type `LifecycleFixture`. The
+  inventory did not count delegates (its 381 nested types are the tool's 383 minus this delegate and the private
+  `FoundationCampCueState+Art+Reader`). Godot's source generator needs a `[Signal]` delegate nested in its GodotObject
+  type to emit the signal, and global rule 6 keeps the generated output of `LifecycleFixture` byte-identical, so the
+  delegate can be neither promoted nor made private. Plan 27's SCR0015 must therefore allow a nested delegate that
+  carries `[Signal]` inside a GodotObject-derived type, for the same reason SCR0014 allows the GD0002 container case
+  (a requirement of Godot's generator, not a wider allowance), and its documentation must say so. Without that
+  allowance, plan 27 would face an unfixable violation; the final `measure` will keep reporting this one NESTED row
+  unless plan 27 also teaches the tool the same allowance.
