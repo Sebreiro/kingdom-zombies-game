@@ -40,9 +40,9 @@ public sealed class Phase07AttachmentTests
         {
             mount.Profile.ShouldBe(expected: root.Definitions.Camp.Guards.Profile(
                     tier: root.Definitions.Camp.Guards.MainAttachments.ProfileTier));
-            RunCampGuards.Release(mount: mount, world: root.World, targetX: mount.PostX - 1).ShouldBe(
+            GuardGeometry.Release(mount: mount, world: root.World, targetX: mount.PostX - 1).ShouldBe(
                     expected: (mount.PostX - 1500, 6625m));
-            RunCampGuards.Release(mount: mount, world: root.World, targetX: mount.PostX + 1).ShouldBe(
+            GuardGeometry.Release(mount: mount, world: root.World, targetX: mount.PostX + 1).ShouldBe(
                     expected: (mount.PostX + 1500, 6625m));
         }
     }

@@ -67,15 +67,15 @@ public sealed class Phase07GuardTests
     [Fact]
     public void GuardGeometry_AuthoredScale_MatchesMapAndRuntime()
     {
-        RunCampGuards.SubunitsPerAuthoredPixel.ShouldBe(expected: 125);
+        GuardGeometry.SubunitsPerAuthoredPixel.ShouldBe(expected: 125);
         byte[] map = Phase06LoadTests.Resource(path: "content/config/map-sites.json",
                 limit: FoundationSession.RequiredRunResources.maximumBytes);
         long authored = JsonNode.Parse(utf8Json: map).ShouldNotBeNull()["pixelsPerUnit"].ShouldNotBeNull()
                 .GetValue<long>();
-        RunCampGuards.AuthoredPixelsPerUnit.ShouldBe(expected: authored);
-        RunCampGuards.AuthoredPixelsPerUnit.ShouldBe(
+        GuardGeometry.AuthoredPixelsPerUnit.ShouldBe(expected: authored);
+        GuardGeometry.AuthoredPixelsPerUnit.ShouldBe(
                 expected: FoundationSpectator.PixelsPerUnit / FoundationSpectator.AuthoredArtScale);
-        (RunCampGuards.SubunitsPerAuthoredPixel * RunCampGuards.AuthoredPixelsPerUnit)
+        (GuardGeometry.SubunitsPerAuthoredPixel * GuardGeometry.AuthoredPixelsPerUnit)
                 .ShouldBe(expected: RunWorld.SubunitsPerUnit);
     }
 
@@ -101,9 +101,9 @@ public sealed class Phase07GuardTests
                 GuardMount mount = mounts[index];
                 (mount.PostX, mount.BodyX, mount.StructureId).ShouldBe(expected: (TowerX, bodies[index], TowerId));
                 mount.Profile.ShouldBe(expected: root.Definitions.Camp.Guards.Profile(tier: tier));
-                RunCampGuards.Release(mount: mount, world: root.World, targetX: TowerX - 1).ShouldBe(
+                GuardGeometry.Release(mount: mount, world: root.World, targetX: TowerX - 1).ShouldBe(
                         expected: (TowerX + bodies[index] - 1500, height));
-                RunCampGuards.Release(mount: mount, world: root.World, targetX: TowerX + 1).ShouldBe(
+                GuardGeometry.Release(mount: mount, world: root.World, targetX: TowerX + 1).ShouldBe(
                         expected: (TowerX + bodies[index] + 1500, height));
             }
         }
@@ -776,7 +776,7 @@ public sealed class Phase07GuardTests
     internal static ImmutableArray<GuardMount> Mounts(FoundationSession session)
     {
         FoundationSession.RunPublication root = Root(session: session);
-        return RunCampGuards.Mounts(sites: root.Camp.Sites, world: root.World, definitions: root.Definitions);
+        return GuardGeometry.Mounts(sites: root.Camp.Sites, world: root.World, definitions: root.Definitions);
     }
 
     /// <summary>Reads one survivor's committed health.</summary>
