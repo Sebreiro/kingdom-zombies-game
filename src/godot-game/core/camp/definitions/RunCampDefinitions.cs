@@ -2,7 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
-using static KingdomZombies.Core.Content.RunDefinitions;
+using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Camp.Definitions;
 
@@ -66,22 +66,6 @@ internal sealed partial class RunCampDefinitions
         RequireFlag(parent: root, field: "visualTransitionChangesDuration", expected: false);
         RequireText(parent: root, field: "stageBoundary", expected: "dawn");
         return new TimeSettings(daylightMilliseconds: daylight, nightMilliseconds: night, dawnEvents: events);
-    }
-
-    private static void RequireText(JsonElement parent, string field, string expected)
-    {
-        Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: parent, field: field), y: expected),
-                field: field);
-    }
-
-    private static void RequireFlag(JsonElement parent, string field, bool expected)
-    {
-        Require(condition: Flag(parent: parent, field: field) == expected, field: field);
-    }
-
-    private static void RequireSame(bool condition, string field, string authority)
-    {
-        Require(condition: condition, field: field + " != " + authority);
     }
 
     /// <summary>The DT-01 opening state and the run-wide population and wildlife caps.</summary>

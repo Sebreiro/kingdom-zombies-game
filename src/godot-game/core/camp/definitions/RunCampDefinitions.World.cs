@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.World;
-using static KingdomZombies.Core.Content.RunDefinitions;
+using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Camp.Definitions;
 
@@ -20,7 +20,7 @@ internal sealed partial class RunCampDefinitions
     {
         ImmutableDictionary<string, int>.Builder prices = ImmutableDictionary.CreateBuilder<string, int>(
                 keyComparer: StringComparer.Ordinal);
-        foreach ((string id, JsonElement row) in IndexById(rows: RunDefinitions.Array(parent: root, field: "food"),
+        foreach ((string id, JsonElement row) in IndexById(rows: JsonFields.Array(parent: root, field: "food"),
                 field: "itemRef"))
         {
             Require(condition: items.TryGetValue(key: id, value: out ItemDefinition? item) && item.IsFood,
@@ -48,7 +48,7 @@ internal sealed partial class RunCampDefinitions
                 npcReserveItems: Integer(parent: consumption, field: "npcReserveItems", minimum: 1, maximum: 100),
                 npcHealthThreshold: health, npcStaminaThreshold: stamina,
                 npcCooldownMilliseconds: Milliseconds(root: consumption, name: "cooldownSeconds", minimum: 0.001m),
-                plants: ReadPlants(rows: RunDefinitions.Array(parent: root, field: "plants"), items: items),
+                plants: ReadPlants(rows: JsonFields.Array(parent: root, field: "plants"), items: items),
                 gatherMillisecondsPerItem: Milliseconds(root: gathering, name: "secondsPerItem", minimum: 0.001m));
     }
 
@@ -58,7 +58,7 @@ internal sealed partial class RunCampDefinitions
         RequireSame(condition: Integer(parent: wildlife, field: "livingCap", minimum: 0, maximum: 10000)
                 == opening.LivingWildlifeCap, field: "wildlife.livingCap",
                 authority: "content/config/run.json livingWildlifeCap");
-        ImmutableDictionary<string, Prey> prey = ReadPrey(rows: RunDefinitions.Array(parent: wildlife,
+        ImmutableDictionary<string, Prey> prey = ReadPrey(rows: JsonFields.Array(parent: wildlife,
                 field: "prey"));
         string meat = Text(parent: wildlife, field: "meatItemRef");
         Require(condition: meat is "IT-10" && food.SalePrices.ContainsKey(key: meat), field: "meatItemRef");
@@ -83,7 +83,7 @@ internal sealed partial class RunCampDefinitions
     internal static SiteMap ReadSites(JsonElement root, FoodSettings food, WildlifeSettings wildlife,
             SurvivorSettings survivors)
     {
-        JsonElement edges = RunDefinitions.Array(parent: root, field: "edges");
+        JsonElement edges = JsonFields.Array(parent: root, field: "edges");
         Require(condition: edges.GetArrayLength() == 2, field: "edges");
         long left = checked(ReadInteger(value: edges[0], field: "edges", minimum: -10000, maximum: -1)
                 * RunWorld.SubunitsPerUnit);
@@ -94,7 +94,7 @@ internal sealed partial class RunCampDefinitions
         ImmutableArray<Placed> towers = Place(root: root, field: "towers", left: left, right: right);
         ImmutableArray<Placed> clearings = Place(root: root, field: "clearings", left: left, right: right);
         ImmutableArray<Placed> plants = Place(root: root, field: "plants", left: left, right: right);
-        JsonElement zones = RunDefinitions.Array(parent: root, field: "wildlifeZones");
+        JsonElement zones = JsonFields.Array(parent: root, field: "wildlifeZones");
         var ids = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (string id in portals.Concat(second: walls).Concat(second: towers).Concat(second: clearings)
                 .Concat(second: plants).Select(selector: placed => placed.Id).Concat(second: zones.EnumerateArray()
@@ -174,7 +174,7 @@ internal sealed partial class RunCampDefinitions
 
     private static ImmutableArray<Placed> Place(JsonElement root, string field, long left, long right)
     {
-        ImmutableArray<Placed> placed = [.. RunDefinitions.Array(parent: root, field: field).EnumerateArray()
+        ImmutableArray<Placed> placed = [.. JsonFields.Array(parent: root, field: field).EnumerateArray()
                 .Select(selector: row => PlaceRow(row: row, left: left, right: right))];
         Require(condition: placed.GroupBy(keySelector: item => (item.Side, Math.Abs(value: item.XSubunits)))
                 .All(predicate: group => group.Count() == 1), field: field + ".x");
@@ -257,7 +257,7 @@ internal sealed partial class RunCampDefinitions
                 .Where(predicate: site => StringComparer.Ordinal.Equals(x: NullableText(parent: site.Row,
                         field: "clearing"), y: placed.Id)).Select(selector: site => site.Id)
                 .Order(comparer: StringComparer.Ordinal), comparer: StringComparer.Ordinal), field: "unlocks");
-        ImmutableArray<Tree> trees = [.. RunDefinitions.Array(parent: row, field: "trees").EnumerateArray()
+        ImmutableArray<Tree> trees = [.. JsonFields.Array(parent: row, field: "trees").EnumerateArray()
                 .Select(selector: tree => ReadTree(row: tree, extent: extent))];
         RequireFlag(parent: row, field: "blocksWalking", expected: false);
         RequireFlag(parent: row, field: "foodIndependent", expected: true);
@@ -267,7 +267,7 @@ internal sealed partial class RunCampDefinitions
 
     private static Tree ReadTree(JsonElement row, long extent)
     {
-        JsonElement offset = RunDefinitions.Array(parent: row, field: "offset");
+        JsonElement offset = JsonFields.Array(parent: row, field: "offset");
         Require(condition: offset.GetArrayLength() == 2, field: "offset");
         long x = checked(ReadInteger(value: offset[0], field: "offset", minimum: -1000, maximum: 1000)
                 * RunWorld.SubunitsPerUnit);
@@ -344,12 +344,6 @@ internal sealed partial class RunCampDefinitions
                         * RunWorld.SubunitsPerUnit),
                 height: checked(ReadInteger(value: value[3], field: field, minimum: 1, maximum: 10000)
                         * RunWorld.SubunitsPerUnit));
-    }
-
-    private static long Subunits(JsonElement parent, string field, int minimum, int maximum)
-    {
-        return checked(Integer(parent: parent, field: field, minimum: minimum, maximum: maximum)
-                * RunWorld.SubunitsPerUnit);
     }
 
     /// <summary>The map side of a site, measured from the main building at x = 0.</summary>

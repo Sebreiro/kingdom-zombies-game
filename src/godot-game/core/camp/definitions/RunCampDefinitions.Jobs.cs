@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
-using static KingdomZombies.Core.Content.RunDefinitions;
+using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Camp.Definitions;
 
@@ -44,7 +44,7 @@ internal sealed partial class RunCampDefinitions
         ReadAssignment(value: Field(parent: root, field: "assignment"));
         Equipment equipment = ReadEquipment(value: Field(parent: root, field: "equipment"), survivors: survivors,
                 combat: combat);
-        ImmutableArray<Role> roles = ReadRoles(rows: RunDefinitions.Array(parent: root, field: "roles"),
+        ImmutableArray<Role> roles = ReadRoles(rows: JsonFields.Array(parent: root, field: "roles"),
                 items: items, equipment: equipment);
         ReadSafety(value: Field(parent: root, field: "safety"), survivors: survivors);
         return new JobSettings(moneyItemId: money, recruitment: recruitment, roles: roles, equipment: equipment,
@@ -73,7 +73,7 @@ internal sealed partial class RunCampDefinitions
     private static Recruitment ReadRecruitment(JsonElement value, OpeningSettings opening, StartSettings start)
     {
         int price = Integer(parent: value, field: "price", minimum: 1, maximum: 10000);
-        JsonElement caps = RunDefinitions.Array(parent: value, field: "unassignedCapByMainTier");
+        JsonElement caps = JsonFields.Array(parent: value, field: "unassignedCapByMainTier");
         Require(condition: caps.GetArrayLength() == 3, field: "unassignedCapByMainTier");
         ImmutableArray<int> fireside = [.. caps.EnumerateArray().Select(selector: cap => ReadInteger(value: cap,
                 field: "unassignedCapByMainTier", minimum: 1, maximum: opening.PopulationCap))];

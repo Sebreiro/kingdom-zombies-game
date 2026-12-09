@@ -7,7 +7,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using KingdomZombies.Core.Content;
-using static KingdomZombies.Core.Content.RunDefinitions;
+using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Camp.Definitions;
 
@@ -29,7 +29,7 @@ internal sealed partial class RunCampDefinitions
         CheckRepair(repair: repair);
         decimal unfinished = ReadConstruction(value: Field(parent: root, field: "construction"), jobs: jobs);
         CheckSettings(value: Field(parent: root, field: "settings"));
-        JsonElement rows = RunDefinitions.Array(parent: root, field: "tiers");
+        JsonElement rows = JsonFields.Array(parent: root, field: "tiers");
         Dictionary<string, JsonElement> indexed = IndexById(rows: rows, field: "structureId");
         Require(condition: indexed.Count == 9, field: "tiers");
         var typed = new Dictionary<string, StructureTier>(comparer: StringComparer.Ordinal);
@@ -52,7 +52,7 @@ internal sealed partial class RunCampDefinitions
                 field: "initialMainTier");
         return new StructureSettings(tiers: [.. rows.EnumerateArray().Select(selector: row =>
                 typed[Text(parent: row, field: "structureId")])],
-                clearingPrices: ReadClearingPrices(rows: RunDefinitions.Array(parent: root, field: "clearingPrices"),
+                clearingPrices: ReadClearingPrices(rows: JsonFields.Array(parent: root, field: "clearingPrices"),
                         sites: sites),
                 unfinishedHealthFraction: unfinished, repairFraction: fraction, minimumRepairFee: minimumFee,
                 repairHealthPerWorkerSecond: Number(parent: repair, field: "healthPerWorkerSecond", minimum: 0.001m,
@@ -61,7 +61,7 @@ internal sealed partial class RunCampDefinitions
 
     internal static GuardSettings ReadGuards(JsonElement root, StructureSettings structures)
     {
-        ImmutableArray<GuardProfile> profiles = ReadProfiles(rows: RunDefinitions.Array(parent: root,
+        ImmutableArray<GuardProfile> profiles = ReadProfiles(rows: JsonFields.Array(parent: root,
                 field: "profiles"), structures: structures);
         CheckIntrinsic(value: Field(parent: root, field: "intrinsic"));
         JsonElement targeting = Field(parent: root, field: "targeting");
@@ -70,7 +70,7 @@ internal sealed partial class RunCampDefinitions
         RequireText(parent: targeting, field: "equalDistancePriority", expected: "enemy-attacking-defended-structure");
         RequireFlag(parent: targeting, field: "wildlife", expected: false);
         RequireFlag(parent: targeting, field: "portals", expected: false);
-        ImmutableDictionary<string, ImmutableArray<Socket>> sockets = ReadSockets(rows: RunDefinitions.Array(
+        ImmutableDictionary<string, ImmutableArray<Socket>> sockets = ReadSockets(rows: JsonFields.Array(
                 parent: Field(parent: root, field: "resources"), field: "sockets"), structures: structures,
                 profiles: profiles);
         return new GuardSettings(profiles: profiles, sockets: sockets,
@@ -300,7 +300,7 @@ internal sealed partial class RunCampDefinitions
         foreach (GuardProfile profile in profiles)
         {
             StructureTier tower = structures.Tier(kind: StructureKind.Tower, tier: profile.Tier);
-            ImmutableArray<Socket> row = [.. RunDefinitions.Array(parent: FieldFrom(rows: indexed, id: tower.Id),
+            ImmutableArray<Socket> row = [.. JsonFields.Array(parent: FieldFrom(rows: indexed, id: tower.Id),
                     field: "sockets").EnumerateArray().Select(selector: socket => new Socket(
                             id: Text(parent: socket, field: "id"),
                             positionPixels: ReadPoint(value: Field(parent: socket, field: "position"),
@@ -326,7 +326,7 @@ internal sealed partial class RunCampDefinitions
     {
         StructureTier main = structures.Tier(kind: StructureKind.Main, tier: Integer(parent: value,
                 field: "completedMainTier", minimum: 1, maximum: 3));
-        ImmutableArray<Attachment> attachments = [.. RunDefinitions.Array(parent: value, field: "attachments")
+        ImmutableArray<Attachment> attachments = [.. JsonFields.Array(parent: value, field: "attachments")
                 .EnumerateArray().Select(selector: row => ReadAttachment(row: row, main: main))];
         RequireSame(condition: attachments.Select(selector: attachment => attachment.Id).SequenceEqual(
                 second: main.SocketIds, comparer: StringComparer.Ordinal), field: "mainAttachments.attachments",

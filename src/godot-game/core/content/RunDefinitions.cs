@@ -10,6 +10,7 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.World;
+using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Content;
 
@@ -83,14 +84,15 @@ internal sealed class RunDefinitions
     internal static RunDefinitions Load(Func<string, int, byte[]?> read)
     {
         ArgumentNullException.ThrowIfNull(argument: read);
-        InventorySettings inventory = Read(path: InventoryPath, id: "DT-06", read: read, parse: ReadInventory);
+        InventorySettings inventory = Read(path: InventoryPath, id: "DT-06", read: read,
+                parse: InventoryDefinitionsReader.ReadInventory);
         SurvivorSettings survivors = Read(path: SurvivorsPath, id: "DT-03", read: read, parse: ReadSurvivors);
         ImmutableDictionary<string, ItemDefinition> items = Read(path: ItemsPath, id: "DT-04", read: read,
-                parse: root => ReadItems(root: root, stash: inventory.StashGrid));
+                parse: root => InventoryDefinitionsReader.ReadItems(root: root, stash: inventory.StashGrid));
         (StartSettings start, RunCampDefinitions.OpeningSettings opening) = Read(path: RunPath, id: "DT-01", read: read,
                 parse: root => ReadRun(root: root, items: items));
         RunCombatDefinitions combat = Read(path: CombatPath, id: "DT-05", read: read,
-                parse: root => ReadCombat(root: root, items: items));
+                parse: root => CombatDefinitionsReader.ReadCombat(root: root, items: items));
         (ImmutableDictionary<string, RunFood.Nutrition> food, RunCampDefinitions.FoodSettings campFood,
                 RunCampDefinitions.WildlifeSettings wildlife) = Read(path: FoodPath, id: "DT-08", read: read,
                         parse: root => ReadFoodAndWildlife(root: root, items: items, opening: opening));
@@ -113,106 +115,6 @@ internal sealed class RunDefinitions
                 food: food, combat: combat, camp: camp);
     }
 
-    internal static decimal Milliseconds(JsonElement root, string name, decimal minimum = 0)
-    {
-        return Number(parent: root, field: name, minimum: minimum, maximum: MaximumDurationSeconds) * 1000;
-    }
-
-    internal static JsonElement FieldFrom(Dictionary<string, JsonElement> rows, string id)
-    {
-        return rows.TryGetValue(key: id, value: out JsonElement row) ? row : throw Invalid(field: id);
-    }
-
-    internal static Dictionary<string, JsonElement> IndexById(JsonElement rows, string field)
-    {
-        var indexed = new Dictionary<string, JsonElement>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement row in rows.EnumerateArray())
-        {
-            string id = Text(parent: row, field: field);
-            Require(condition: indexed.TryAdd(key: id, value: row), field: field + "." + id);
-        }
-
-        return indexed;
-    }
-
-    internal static ImmutableArray<string> ReadOutfit(JsonElement parent, string field)
-    {
-        return [.. Array(parent: parent, field: field).EnumerateArray()
-                .Select(selector: value => ReadText(value: value, field: field))];
-    }
-
-    internal static JsonElement Array(JsonElement parent, string field)
-    {
-        JsonElement value = Field(parent: parent, field: field);
-        Require(condition: value.ValueKind is JsonValueKind.Array, field: field);
-        return value;
-    }
-
-    internal static JsonElement Field(JsonElement parent, string field)
-    {
-        return parent.ValueKind is JsonValueKind.Object && parent.TryGetProperty(propertyName: field,
-                value: out JsonElement value) ? value : throw Invalid(field: field);
-    }
-
-    internal static bool Flag(JsonElement parent, string field)
-    {
-        return Field(parent: parent, field: field).ValueKind switch
-        {
-            JsonValueKind.True => true,
-            JsonValueKind.False => false,
-            _ => throw Invalid(field: field),
-        };
-    }
-
-    internal static string Text(JsonElement parent, string field)
-    {
-        return ReadText(value: Field(parent: parent, field: field), field: field);
-    }
-
-    internal static string? NullableText(JsonElement parent, string field)
-    {
-        JsonElement value = Field(parent: parent, field: field);
-        return value.ValueKind is JsonValueKind.Null ? null : ReadText(value: value, field: field);
-    }
-
-    internal static string ReadText(JsonElement value, string field)
-    {
-        return value.ValueKind is JsonValueKind.String && value.GetString() is { Length: > 0 and <= 128 } text
-                ? text : throw Invalid(field: field);
-    }
-
-    internal static int Integer(JsonElement parent, string field, int minimum, int maximum)
-    {
-        return ReadInteger(value: Field(parent: parent, field: field), field: field, minimum: minimum,
-                maximum: maximum);
-    }
-
-    internal static int ReadInteger(JsonElement value, string field, int minimum, int maximum)
-    {
-        return value.ValueKind is JsonValueKind.Number && value.TryGetInt32(value: out int number)
-                && number >= minimum && number <= maximum ? number : throw Invalid(field: field);
-    }
-
-    internal static decimal Number(JsonElement parent, string field, decimal minimum, decimal maximum)
-    {
-        JsonElement value = Field(parent: parent, field: field);
-        return value.ValueKind is JsonValueKind.Number && value.TryGetDecimal(value: out decimal number)
-                && number >= minimum && number <= maximum ? number : throw Invalid(field: field);
-    }
-
-    internal static void Require(bool condition, string field)
-    {
-        if (!condition)
-        {
-            throw Invalid(field: field);
-        }
-    }
-
-    internal static InvalidDataException Invalid(string field)
-    {
-        return new InvalidDataException(message: field);
-    }
-
     private const string InventoryPath = "content/config/inventory.json";
     private const string SurvivorsPath = "content/config/survivors.json";
     private const string ItemsPath = "content/config/items.json";
@@ -225,10 +127,6 @@ internal sealed class RunDefinitions
     private const string StructuresPath = "content/config/structures.json";
     private const string TowersPath = "content/config/towers.json";
     private static readonly Lazy<RunDefinitions> _embedded = new(valueFactory: () => Load(read: ReadEmbedded));
-    private static readonly ImmutableArray<string?> _itemSlots = [null, "either-logical-hand",
-        "either-logical-hand", "either-logical-hand", "either-logical-hand", "either-logical-hand",
-        "either-logical-hand", null, null, null, "torso-clothing", "legs", "torso-clothing", "headwear", "face",
-        "gloves", "boots", "headwear", "body-armor", "body-armor", "belt", null, "backpack", "backpack"];
     private static readonly ImmutableArray<string> _outfit = ["IT-11", "IT-12", "IT-17"];
     private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
             throwOnInvalidBytes: true);
@@ -293,37 +191,6 @@ internal sealed class RunDefinitions
         }
     }
 
-    private static InventorySettings ReadInventory(JsonElement root)
-    {
-        JsonElement stash = Field(parent: root, field: "stash");
-        JsonElement nesting = Field(parent: root, field: "nesting");
-        JsonElement quickSlots = Field(parent: root, field: "quickSlots");
-        JsonElement ranges = Field(parent: root, field: "ranges");
-        JsonElement cleanup = Field(parent: root, field: "cleanup");
-        GridSize grid = ReadSize(value: Field(parent: stash, field: "pageGrid"), field: "stash.pageGrid");
-        Require(condition: Text(parent: stash, field: "pageLimit") is "unlimited"
-                && Flag(parent: stash, field: "tierIndependent")
-                && !Flag(parent: stash, field: "remoteAccess"), field: "stash");
-        Require(condition: Integer(parent: nesting, field: "rootContainerLevel", minimum: 1, maximum: 1) == 1
-                && !Flag(parent: nesting, field: "cyclesAllowed"), field: "nesting");
-        Require(condition: Flag(parent: quickSlots, field: "referencesOnly")
-                && Flag(parent: quickSlots, field: "foodOnly")
-                && Flag(parent: quickSlots, field: "invalidateWhenRemovedConsumedOrLost")
-                && !Flag(parent: quickSlots, field: "substituteSimilarStack"), field: "quickSlots");
-        int local = Integer(parent: ranges, field: "npcUnits", minimum: 1, maximum: 1000);
-        Require(condition: local == Integer(parent: ranges, field: "corpseUnits", minimum: 1, maximum: 1000),
-                field: "ranges.corpseUnits");
-        Require(condition: !Flag(parent: cleanup, field: "nonemptyExpires")
-                && Flag(parent: cleanup, field: "addingItemCancels")
-                && !Flag(parent: cleanup, field: "cosmeticsDeleteLoot"), field: "cleanup");
-        return new InventorySettings(stashGrid: grid, maximumContainerLevels: Integer(parent: nesting,
-                field: "maximumLevels", minimum: 1, maximum: int.MaxValue),
-                quickSlotCount: Integer(parent: quickSlots, field: "count", minimum: 4, maximum: 4),
-                localUnits: local, stashUnits: Integer(parent: ranges, field: "mainBuildingUnits", minimum: 1,
-                        maximum: 1000), lootEmptyDelay: Milliseconds(root: cleanup, name: "emptyDelaySeconds",
-                                minimum: 0.001m));
-    }
-
     private static SurvivorSettings ReadSurvivors(JsonElement root)
     {
         Require(condition: ReadOutfit(parent: Field(parent: root, field: "appearance"), field: "outfitRefs")
@@ -385,38 +252,11 @@ internal sealed class RunDefinitions
                 foodCooldown: Milliseconds(root: root, name: "foodCooldownSeconds", minimum: 0.001m));
     }
 
-    private static ImmutableDictionary<string, ItemDefinition> ReadItems(JsonElement root, GridSize stash)
-    {
-        JsonElement definitions = Array(parent: root, field: "definitions");
-        Require(condition: definitions.GetArrayLength() == _itemSlots.Length, field: "definitions");
-        Dictionary<string, JsonElement> rows = IndexById(rows: definitions, field: "id");
-        ImmutableDictionary<string, ItemDefinition>.Builder items =
-                ImmutableDictionary.CreateBuilder<string, ItemDefinition>(keyComparer: StringComparer.Ordinal);
-        for (int index = 0; index < _itemSlots.Length; index++)
-        {
-            string id = FormattableString.Invariant(formattable: $"IT-{index + 1:D2}");
-            if (!rows.TryGetValue(key: id, value: out JsonElement row))
-            {
-                throw Invalid(field: id);
-            }
-
-            try
-            {
-                items.Add(key: id, value: ReadItem(row: row, id: id, slot: _itemSlots[index], stash: stash));
-            }
-            catch (InvalidDataException error)
-            {
-                throw new InvalidDataException(message: id + "." + error.Message, innerException: error);
-            }
-        }
-
-        return items.ToImmutable();
-    }
-
     private static ImmutableDictionary<string, RunFood.Nutrition> ReadFood(JsonElement root,
             ImmutableDictionary<string, ItemDefinition> items)
     {
-        Dictionary<string, JsonElement> rows = IndexById(rows: Array(parent: root, field: "food"), field: "itemRef");
+        Dictionary<string, JsonElement> rows = IndexById(rows: JsonFields.Array(parent: root, field: "food"),
+                field: "itemRef");
         Require(condition: rows.Count == 3, field: "food");
         ImmutableDictionary<string, RunFood.Nutrition>.Builder food =
                 ImmutableDictionary.CreateBuilder<string, RunFood.Nutrition>(keyComparer: StringComparer.Ordinal);
@@ -432,53 +272,6 @@ internal sealed class RunDefinitions
         return food.ToImmutable();
     }
 
-    private static ItemDefinition ReadItem(JsonElement row, string id, string? slot, GridSize stash)
-    {
-        GridSize footprint = ReadSize(value: Field(parent: row, field: "footprint"), field: "footprint");
-        bool rotatable = Flag(parent: row, field: "rotatable");
-        Require(condition: footprint.Width <= stash.Width && footprint.Height <= stash.Height
-                || rotatable && footprint.Height <= stash.Width && footprint.Width <= stash.Height,
-                field: "footprint");
-        Require(condition: StringComparer.Ordinal.Equals(x: NullableText(parent: row, field: "slot"), y: slot),
-                field: "slot");
-        int maxStack = Integer(parent: row, field: "maxStack", minimum: 1, maximum: 10000);
-        decimal kilograms = Number(parent: row, field: "weightKilograms", minimum: 0.000001m, maximum: 1000);
-        JsonElement storageValue = Field(parent: row, field: "storage");
-        GridSize? storage = storageValue.ValueKind is JsonValueKind.Null
-                ? null : ReadSize(value: storageValue, field: "storage");
-        decimal? maximumCondition = OptionalCondition(row: row, id: id);
-        Require(condition: storage.HasValue == (id is "IT-11" or "IT-12" or "IT-13" or "IT-21" or "IT-22" or
-                "IT-23" or "IT-24"), field: "storage");
-        Require(condition: maxStack == 1 || slot is null && storage is null || id is "IT-02", field: "maxStack");
-        return new ItemDefinition(id: id, footprint: footprint, maxStack: maxStack, weightKilograms: kilograms,
-                rotatable: rotatable, slot: slot, storage: storage, maximumCondition: maximumCondition,
-                appearance: ReadAppearance(row: row, id: id));
-    }
-
-    private static ItemAppearance ReadAppearance(JsonElement row, string id)
-    {
-        JsonElement value = Field(parent: row, field: "appearance");
-        string? fitFile = NullableText(parent: value, field: "fitFile");
-        string? fitItem = NullableText(parent: value, field: "fitItem");
-        Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: value, field: "item"), y: id)
-                && (fitFile is null && fitItem is null || fitFile is not null
-                        && StringComparer.Ordinal.Equals(x: fitItem, y: id)), field: "appearance");
-        return new ItemAppearance(pack: Text(parent: value, field: "pack"),
-                canonicalIcon: Text(parent: value, field: "canonicalIcon"), fitFile: fitFile, fitItem: fitItem);
-    }
-
-    private static decimal? OptionalCondition(JsonElement row, string id)
-    {
-        JsonElement condition = Field(parent: row, field: "conditionMaximum");
-        if (id is "IT-03" or "IT-04" or "IT-05" or "IT-06" or "IT-07" or "IT-18" or "IT-19" or "IT-20")
-        {
-            return Number(parent: row, field: "conditionMaximum", minimum: 1, maximum: 10000);
-        }
-
-        Require(condition: condition.ValueKind is JsonValueKind.Null, field: "conditionMaximum");
-        return null;
-    }
-
     private static StartSettings ReadStart(JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
     {
         int survivors = Integer(parent: root, field: "startingSurvivors", minimum: 8, maximum: 8);
@@ -490,7 +283,7 @@ internal sealed class RunDefinitions
         Require(condition: Text(parent: root, field: "startingPersonalSupplies") is "outfit-only"
                 && Flag(parent: root, field: "stashPerRunNotPerPlayer")
                 && !Flag(parent: root, field: "recruitsReplenishStash"), field: "startingPersonalSupplies");
-        JsonElement stash = Array(parent: root, field: "initialStash");
+        JsonElement stash = JsonFields.Array(parent: root, field: "initialStash");
         Require(condition: stash.GetArrayLength() <= items.Count, field: "initialStash");
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
         ImmutableArray<StartingStack> stacks = [.. stash.EnumerateArray().Select(selector: row =>
@@ -544,118 +337,5 @@ internal sealed class RunDefinitions
                 y: definition.MaximumCondition.HasValue ? "full" : "not-applicable")
                 && Text(parent: row, field: "contents") is "empty", field: "initialStash." + id);
         return new StartingStack(itemId: id, quantity: quantity, count: count);
-    }
-
-    private static RunCombatDefinitions ReadCombat(JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
-    {
-        Dictionary<string, JsonElement> rows = IndexById(rows: Array(parent: root, field: "attacks"),
-                field: "attackId");
-        JsonElement fists = FieldFrom(rows: rows, id: "survivor.fists");
-        Require(condition: NullableText(parent: fists, field: "itemRef") is null
-                && NullableText(parent: fists, field: "projectile") is null, field: "attacks.survivor.fists");
-        Dictionary<string, JsonElement> projectiles = IndexById(rows: Array(parent: root, field: "projectiles"),
-                field: "projectileId");
-        JsonElement arrow = FieldFrom(rows: projectiles, id: "arrow");
-        JsonElement wear = Field(parent: root, field: "durability");
-        CheckCombatPolicies(root: root, arrow: arrow, wear: wear);
-        return new RunCombatDefinitions(fists: ReadAttack(row: fists, ranged: false),
-                weapons: ReadWeapons(rows: rows), armorByItem: ReadArmor(root: root, items: items),
-                arrow: new RunCombatDefinitions.Projectile(speed: Number(parent: arrow, field: "speedUnitsPerSecond",
-                        minimum: 0.001m, maximum: 1000), lifetime: Milliseconds(root: arrow,
-                                name: "lifetimeSeconds", minimum: 0.001m)),
-                armorCap: Number(parent: root, field: "maximumReductionFraction", minimum: 0, maximum: 1),
-                meleeWear: Number(parent: wear, field: "meleeLossPerSuccessfulStrike", minimum: 0, maximum: 10000),
-                bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000));
-    }
-
-    private static ImmutableDictionary<string, RunCombatDefinitions.Attack> ReadWeapons(
-            Dictionary<string, JsonElement> rows)
-    {
-        (string id, string item)[] expected =
-        [
-            ("weapon.knife", "IT-03"), ("weapon.club", "IT-04"), ("weapon.machete", "IT-05"),
-            ("weapon.bat", "IT-06"), ("weapon.bow", "IT-07"),
-        ];
-        ImmutableDictionary<string, RunCombatDefinitions.Attack>.Builder result =
-                ImmutableDictionary.CreateBuilder<string, RunCombatDefinitions.Attack>(
-                        keyComparer: StringComparer.Ordinal);
-        foreach ((string id, string item) in expected)
-        {
-            JsonElement row = FieldFrom(rows: rows, id: id);
-            bool ranged = item is "IT-07";
-            Require(condition: StringComparer.Ordinal.Equals(x: NullableText(parent: row, field: "itemRef"),
-                    y: item) && StringComparer.Ordinal.Equals(x: NullableText(parent: row, field: "projectile"),
-                            y: ranged ? "arrow" : null), field: "attacks." + id);
-            result.Add(key: item, value: ReadAttack(row: row, ranged: ranged));
-        }
-
-        return result.ToImmutable();
-    }
-
-    private static RunCombatDefinitions.Attack ReadAttack(JsonElement row, bool ranged)
-    {
-        Require(condition: !ranged || Field(parent: row, field: "reachUnits").ValueKind is JsonValueKind.Null,
-                field: "reachUnits");
-        return new RunCombatDefinitions.Attack(
-                damage: Number(parent: row, field: "damage", minimum: 0, maximum: 10000),
-                interval: Milliseconds(root: row, name: "intervalSeconds", minimum: MinimumAttackIntervalSeconds),
-                reach: ranged ? null : Number(parent: row, field: "reachUnits", minimum: 0.001m, maximum: 1000)
-                        * RunWorld.SubunitsPerUnit,
-                stamina: Number(parent: row, field: "staminaCost", minimum: 0.001m, maximum: 10000));
-    }
-
-    private static ImmutableDictionary<string, RunCombatDefinitions.Armor> ReadArmor(JsonElement root,
-            ImmutableDictionary<string, ItemDefinition> items)
-    {
-        ImmutableDictionary<string, RunCombatDefinitions.Armor>.Builder rules =
-                ImmutableDictionary.CreateBuilder<string, RunCombatDefinitions.Armor>(
-                        keyComparer: StringComparer.Ordinal);
-        foreach (JsonElement armor in Array(parent: root, field: "armor").EnumerateArray())
-        {
-            string id = Text(parent: armor, field: "itemRef");
-            Require(condition: (id is "IT-18" or "IT-19" or "IT-20") && !rules.ContainsKey(key: id)
-                    && Number(parent: armor, field: "maximumDurability", minimum: 1, maximum: 10000)
-                            == items[id].MaximumCondition, field: "armor." + id);
-            rules.Add(key: id, value: new RunCombatDefinitions.Armor(
-                    reduction: Number(parent: armor, field: "reductionFraction", minimum: 0, maximum: 1),
-                    wear: Number(parent: armor, field: "rawDamageWearFraction", minimum: 0, maximum: 1)));
-        }
-
-        Require(condition: rules.Count == 3, field: "armor.itemRef");
-        return rules.ToImmutable();
-    }
-
-    private static void CheckCombatPolicies(JsonElement root, JsonElement arrow, JsonElement wear)
-    {
-        _ = Number(parent: root, field: "friendlyDamageMultiplier", minimum: 0, maximum: 0);
-        Require(condition: Text(parent: root, field: "armorCombination") is "multiplicative"
-                && Text(parent: root, field: "armorWearSource") is "same-raw-hit-no-extra-damage"
-                && Flag(parent: root, field: "armorAppliesPerHit"), field: "armorCombination");
-        Require(condition: Flag(parent: arrow, field: "stopAtTerrain")
-                && Flag(parent: arrow, field: "stopAtFirstEligibleHit")
-                && Flag(parent: arrow, field: "alliedPassThrough") && !Flag(parent: arrow, field: "recoverable")
-                && !Flag(parent: arrow, field: "areaDamage") && !Flag(parent: arrow, field: "lingeringEffect"),
-                field: "projectiles.arrow");
-        Require(condition: !Flag(parent: wear, field: "zeroWeaponUsable")
-                && !Flag(parent: wear, field: "zeroArmorProtects") && Flag(parent: wear, field: "retainBrokenItems")
-                && !Flag(parent: wear, field: "ordinaryClothingWears") && !Flag(parent: wear, field: "repairAllowed"),
-                field: "durability");
-        JsonElement hands = Field(parent: root, field: "handRules");
-        Require(condition: Text(parent: hands, field: "bowOtherHand") is "IT-02"
-                && !Flag(parent: hands, field: "playerAutoRefill") && Flag(parent: hands, field: "actualArrowsConsumed")
-                && Text(parent: hands, field: "emptyHandsAttack") is "survivor.fists"
-                && Flag(parent: hands, field: "dualOneHanded")
-                && Text(parent: hands, field: "dualInterval") is "maximum-of-both"
-                && Text(parent: hands, field: "dualStamina") is "sum-of-both"
-                && Text(parent: hands, field: "dualTargets") is "independent-per-weapon-may-share-target"
-                && Integer(parent: hands, field: "targetsPerWeaponSwing", minimum: 1, maximum: 1) == 1,
-                field: "handRules");
-    }
-
-    private static GridSize ReadSize(JsonElement value, string field)
-    {
-        Require(condition: value.ValueKind is JsonValueKind.Array && value.GetArrayLength() == 2, field: field);
-        return new GridSize(width: ReadInteger(value: value[0], field: field, minimum: 1, maximum: 64),
-                height: ReadInteger(value: value[1], field: field, minimum: 1, maximum: 64));
     }
 }
