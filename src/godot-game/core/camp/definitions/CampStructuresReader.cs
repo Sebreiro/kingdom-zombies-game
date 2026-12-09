@@ -16,7 +16,7 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// sockets and main-building attachments. Fees, valuations, prerequisites, fireside capacities, worker limits and
 /// sockets are checked against their authorities at load.
 /// </summary>
-internal sealed partial class RunCampDefinitions
+internal static class CampStructuresReader
 {
     internal static StructureSettings ReadStructures(JsonElement root, OpeningSettings opening, JobSettings jobs,
             SiteMap sites)

@@ -10,7 +10,7 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// Holds the validated camp configuration of one run: the DT-01 camp fields and the DT-02 day cycle. Positions and
 /// distances are subunits, durations and work quantities are milliseconds, and every value has one read point.
 /// </summary>
-internal sealed partial class RunCampDefinitions
+internal sealed class RunCampDefinitions
 {
     internal RunCampDefinitions(OpeningSettings opening, TimeSettings time, JobSettings jobs, FoodSettings food,
             WildlifeSettings wildlife, SiteMap sites, StructureSettings structures, GuardSettings guards)

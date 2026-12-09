@@ -14,7 +14,7 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// Reads every DT-08 section (food sale, NPC consumption, plants, gathering and wildlife) and the Phase 7 parts of
 /// the DT-09 camp map. DT-08 is the authority for plant stock and the wildlife batch, which DT-09 must match.
 /// </summary>
-internal sealed partial class RunCampDefinitions
+internal static class CampWorldReader
 {
     internal static FoodSettings ReadFood(JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
     {

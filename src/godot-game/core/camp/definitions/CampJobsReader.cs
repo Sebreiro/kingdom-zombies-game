@@ -12,7 +12,7 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// Reads DT-07 money, recruitment, roles, equipment, work and hauling. Each DT-07 copy of a DT-01, DT-03 or DT-06
 /// value is checked against its authority at load and is not exposed.
 /// </summary>
-internal sealed partial class RunCampDefinitions
+internal static class CampJobsReader
 {
     internal static ImmutableArray<string> RoleIds { get; } =
             ["unassigned", "gatherer", "hunter", "melee-warrior", "warrior-archer"];
