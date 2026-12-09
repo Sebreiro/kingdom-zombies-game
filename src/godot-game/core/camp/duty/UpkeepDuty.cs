@@ -345,11 +345,11 @@ internal static class UpkeepDuty
         }
 
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
-        RunInventory inventory = RunCampEquipment.Execute(inventory: frame.Inventory, definitions: definitions,
+        RunInventory inventory = CampEquipmentTransfers.Execute(inventory: frame.Inventory, definitions: definitions,
                 population: frame.Population, survivor: survivor, plan: RunCampEquipment.Plan(
                         inventory: frame.Inventory, definitions: definitions, survivor: survivor, cargo: cargo,
                         includeStash: stash), cargo: cargo, atStash: stash);
-        inventory = stash ? RunCampEquipment.DepositBroken(inventory: inventory, definitions: definitions,
+        inventory = stash ? CampEquipmentTransfers.DepositBroken(inventory: inventory, definitions: definitions,
                 population: frame.Population, survivorId: survivorId, cargo: cargo) : inventory;
         bool changed = !ReferenceEquals(objA: inventory, objB: frame.Inventory);
         CampPeopleState? people = collect ? frame.Camp.People.WithActivity(activity: Record(activity: activity,
@@ -366,7 +366,7 @@ internal static class UpkeepDuty
     {
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
         return !RunCampEquipment.Plan(inventory: bundle.Inventory, definitions: definitions, survivor: survivor,
-                cargo: cargo, includeStash: stash).IsEmpty || stash && !RunCampEquipment.Broken(
+                cargo: cargo, includeStash: stash).IsEmpty || stash && !CampEquipmentTransfers.Broken(
                         inventory: bundle.Inventory, survivorId: survivor.Id, cargo: cargo).IsEmpty;
     }
 
