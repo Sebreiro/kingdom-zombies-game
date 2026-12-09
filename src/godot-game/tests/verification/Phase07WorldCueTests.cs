@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.World;
 using Shouldly;
@@ -13,8 +14,8 @@ using Xunit;
 using Align = KingdomZombies.Foundation.World.FoundationPresentation.TextAlignment;
 using Art = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Art;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
-using Cue = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Cue;
-using CueKind = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.CueKind;
+using Cue = KingdomZombies.Foundation.Camp.Cues.CampCue;
+using CueKind = KingdomZombies.Foundation.Camp.Cues.CampCueKind;
 using State = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState;
 
 namespace KingdomZombies.Phase1.Tests;
@@ -51,7 +52,7 @@ public sealed class Phase07WorldCueTests
         })).ShouldNotBeNull().status.ShouldBe(expected: "Accepted");
         solo.Update(elapsedMilliseconds: 0);
         FoundationRunReadback bought = solo.ReadRunRender().ShouldNotBeNull();
-        State.Site frame = Row(readback: bought);
+        CampCueSite frame = Row(readback: bought);
         (frame.State, frame.Workers).ShouldBe(expected: ("Frame", 0));
         Art.Part part = art.Structure(site: frame).ShouldNotBeNull();
         (part.Pack, part.Key).ShouldBe(expected: ("defenses", "tower-1-frame"));
@@ -64,7 +65,7 @@ public sealed class Phase07WorldCueTests
         (waiting.Frame.Y + waiting.Frame.Height).ShouldBe(expected: 540 - 96 - 8);
         Inside(cue: waiting);
         FoundationRunReadback working = Staffed(coordinator: solo);
-        State.Site row = Row(readback: working);
+        CampCueSite row = Row(readback: working);
         Cue bar = Build(state: state, copy: copy, readback: working, art: art).ShouldHaveSingleItem();
         (bar.Kind, bar.Subject, bar.CopyId, bar.Label, bar.Fill).ShouldBe(
                 expected: (CueKind.Work, Tower, "camp.cue.building", "Building", "#F4F2E8"));
@@ -113,8 +114,8 @@ public sealed class Phase07WorldCueTests
             for (int tier = 1; tier <= 3; tier++)
             {
                 string key = kind.ToLowerInvariant() + "-" + tier + "-frame";
-                State.Site intact = FrameRow(kind: kind, tier: tier, health: 250);
-                State.Site damaged = FrameRow(kind: kind, tier: tier, health: 249.9);
+                CampCueSite intact = FrameRow(kind: kind, tier: tier, health: 250);
+                CampCueSite damaged = FrameRow(kind: kind, tier: tier, health: 249.9);
                 art.Structure(site: intact).ShouldNotBeNull().Key.ShouldBe(expected: key);
                 art.Structure(site: damaged).ShouldNotBeNull().Key.ShouldBe(expected: key + "-damaged");
                 art.TopPixels(site: intact).ShouldBe(expected: heights[key] * 2);
@@ -408,10 +409,10 @@ public sealed class Phase07WorldCueTests
     public void WorldArt_Clearings_FollowOrderState()
     {
         Art art = Packaged();
-        State.Site intact = Row(kind: "Clearing", state: "Unbuilt", tier: 0, id: Clearing);
-        State.Site marked = intact with { Order = "Clearing", WorkDone = 0, WorkTotal = 20 };
-        State.Site chopping = marked with { Workers = 1 };
-        State.Site cleared = intact with { State = "Completed" };
+        CampCueSite intact = Row(kind: "Clearing", state: "Unbuilt", tier: 0, id: Clearing);
+        CampCueSite marked = intact with { Order = "Clearing", WorkDone = 0, WorkTotal = 20 };
+        CampCueSite chopping = marked with { Workers = 1 };
+        CampCueSite cleared = intact with { State = "Completed" };
         (art.Clearing(site: intact).State, art.Clearing(site: marked).State, art.Clearing(site: chopping).State,
                 art.Clearing(site: cleared).State).ShouldBe(expected: ("intact", "marked-paid", "chopping",
                         "cleared-stump"));
@@ -466,7 +467,7 @@ public sealed class Phase07WorldCueTests
         Art art = Packaged();
         object tower = Site(id: Tower, kind: "Tower", x: -21_000, health: 300, maximum: 300);
         object main = Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 3, health: 3200, maximum: 3200);
-        ImmutableArray<State.Site> sites = State.Sites(world: World(sites: [tower, main], actorX: null));
+        ImmutableArray<CampCueSite> sites = State.Sites(world: World(sites: [tower, main], actorX: null));
         Art.GuardPost post = art.Post(guard: Guard(id: Tower + ".guard-0", structure: Tower), sites: sites);
         (post.X, post.Height, post.Facing).ShouldBe(expected: (-21_000m, (48 - 6) * 2, 1));
         art.Post(guard: Guard(id: "main.guard-left", structure: "main"), sites: sites).X.ShouldBe(expected: -11_000);
@@ -877,15 +878,15 @@ public sealed class Phase07WorldCueTests
                 sessionId: "seeded", art: art);
     }
 
-    private static State.Site Row(FoundationRunReadback readback)
+    private static CampCueSite Row(FoundationRunReadback readback)
     {
         return State.Sites(world: readback.World.ShouldNotBeNull()).Single(predicate: site =>
                 StringComparer.Ordinal.Equals(x: site.Id, y: Tower));
     }
 
-    private static State.Site FrameRow(string kind, int tier, double health)
+    private static CampCueSite FrameRow(string kind, int tier, double health)
     {
-        return new State.Site(id: "left." + kind.ToLowerInvariant() + ".1", kind: kind, x: -25_000, tier: 0,
+        return new CampCueSite(id: "left." + kind.ToLowerInvariant() + ".1", kind: kind, x: -25_000, tier: 0,
                 state: "Frame", health: health, maximum: 1000, order: "Construction", orderTier: tier, workDone: 0,
                 workTotal: 20, workers: 0, waiting: "Worker");
     }
@@ -1062,15 +1063,15 @@ public sealed class Phase07WorldCueTests
         return document.RootElement.Clone();
     }
 
-    private static string Key(Art art, State.Site site)
+    private static string Key(Art art, CampCueSite site)
     {
         return art.Structure(site: site).ShouldNotBeNull().Key;
     }
 
-    private static State.Site Row(string kind, string state, int tier, double? health = null, string? order = null,
+    private static CampCueSite Row(string kind, string state, int tier, double? health = null, string? order = null,
             int? orderTier = null, string id = Wall)
     {
-        return new State.Site(id: id, kind: kind, x: -25_000, tier: tier, state: state, health: health,
+        return new CampCueSite(id: id, kind: kind, x: -25_000, tier: tier, state: state, health: health,
                 maximum: health is null ? null : 1000, order: order, orderTier: orderTier,
                 workDone: order is null or "Repair" ? null : 0, workTotal: order is null or "Repair" ? null : 20,
                 workers: 0, waiting: null);

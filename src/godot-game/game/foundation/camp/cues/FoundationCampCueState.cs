@@ -6,6 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Hud;
+using static KingdomZombies.Foundation.Camp.Cues.CampCueReadback;
+using static KingdomZombies.Foundation.Camp.Cues.CampCueStyle;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
@@ -22,32 +24,9 @@ internal sealed class FoundationCampCueState
     internal const long CueMilliseconds = 2000;
     internal const int HandledLimit = 4096;
     internal const int ShownLimit = 64;
-    internal const int GapPixels = 8;
-    internal const int StackGapPixels = 4;
-    internal const int GroundScreenY = 540;
-    internal const int ActorTopPixels = 112;
     internal const long ReachSubunits = 3000;
     internal const long ReleaseSubunits = 2000;
-    internal const string WaitingGlyph = "o";
-    internal const string Backplate = "#18252B";
-    internal const string Track = "#35433F";
-    internal const string Cream = "#F4F2E8";
-    internal const string HealthFill = "#C86C64";
-    internal const string Emphasis = "#FFB39E";
-    internal const string RowCode = "CAMP_CUE_ROW";
     internal const string ArtCode = "CAMP_CUE_ART";
-
-    /// <summary>Gets the clamp box every cue frame stays inside (UIC-11).</summary>
-    internal static Rect Box { get; } = new(x: 24, y: 136, width: 1232, height: 504);
-
-    /// <summary>Gets the work bar backplate size (UA-7).</summary>
-    internal static (int Width, int Height) BarSize { get; } = (96, 40);
-
-    /// <summary>Gets the waiting and interruption marker size (UA-7).</summary>
-    internal static (int Width, int Height) MarkerSize { get; } = (96, 32);
-
-    /// <summary>Gets the progress track inside a work bar.</summary>
-    internal static (int Width, int Height) BarTrack { get; } = (80, 8);
 
     /// <summary>Gets every TXT-01 row a world cue shows (D-23).</summary>
     internal static ImmutableArray<string> CopyIds { get; } =
@@ -62,10 +41,10 @@ internal sealed class FoundationCampCueState
     /// <summary>
     /// Builds the visible world cues of one public world: a work bar or waiting marker for each ordered site within
     /// 20 u of the local living survivor, and a 2 s interruption cue for each fresh committed interruption whose
-    /// survivor is in the camera view, stacked in ordinal (Kind, Subject) order and clamped into <see cref="Box"/>.
-    /// Each interruption is handled once per session, keyed by (Id, Kind, At).
+    /// survivor is in the camera view, stacked in ordinal (Kind, Subject) order and clamped into
+    /// <see cref="CampCueStyle.Box"/>. Each interruption is handled once per session, keyed by (Id, Kind, At).
     /// </summary>
-    internal ImmutableArray<Cue> Build(FoundationCampCopy copy, JsonElement? world, string? local,
+    internal ImmutableArray<CampCue> Build(FoundationCampCopy copy, JsonElement? world, string? local,
             double worldOffsetX, double viewportWidth, string sessionId, Art art)
     {
         if (!StringComparer.Ordinal.Equals(x: _session, y: sessionId))
@@ -80,17 +59,18 @@ internal sealed class FoundationCampCueState
         }
 
         long elapsed = Whole(row: root, name: "Elapsed");
-        var scene = new Scene(origin: Decimal(row: root, name: "OriginX"), ground: Decimal(row: root, name: "Ground"),
-                offset: worldOffsetX, width: viewportWidth);
-        ImmutableArray<Site> sites = Sites(world: root);
+        var scene = new Scene(origin: CampCueReadback.Decimal(row: root, name: "OriginX"),
+                ground: CampCueReadback.Decimal(row: root, name: "Ground"), offset: worldOffsetX,
+                width: viewportWidth);
+        ImmutableArray<CampCueSite> sites = Sites(world: root);
         ImmutableArray<Event> events = Events(world: root, elapsed: elapsed);
         Unique(world: root, name: "Wildlife");
         Unique(world: root, name: "Guards");
         Dictionary<string, (decimal X, decimal Y)> actors = Actors(world: root);
-        List<Cue> cues = [];
+        List<CampCue> cues = [];
         if (local is not null && actors.TryGetValue(key: local, value: out (decimal X, decimal Y) me))
         {
-            foreach (Site site in sites)
+            foreach (CampCueSite site in sites)
             {
                 if (SiteCue(copy: copy, site: site, localX: me.X, scene: scene, art: art) is { } cue)
                 {
@@ -125,13 +105,13 @@ internal sealed class FoundationCampCueState
     }
 
     /// <summary>Reads the public Sites rows; a wrong type, name or duplicate fails closed with CAMP_CUE_ROW.</summary>
-    internal static ImmutableArray<Site> Sites(JsonElement world)
+    internal static ImmutableArray<CampCueSite> Sites(JsonElement world)
     {
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
-        ImmutableArray<Site>.Builder sites = ImmutableArray.CreateBuilder<Site>();
+        ImmutableArray<CampCueSite>.Builder sites = ImmutableArray.CreateBuilder<CampCueSite>();
         foreach (JsonElement row in Rows(world: world, name: "Sites"))
         {
-            Site site = ReadSite(row: row);
+            CampCueSite site = ReadSite(row: row);
             if (!seen.Add(item: site.Id))
             {
                 throw Fail(code: RowCode, detail: site.Id);
@@ -184,7 +164,7 @@ internal sealed class FoundationCampCueState
     private readonly List<string> _shown = [];
     private string? _session;
 
-    private static Cue? SiteCue(FoundationCampCopy copy, Site site, decimal localX, Scene scene, Art art)
+    private static CampCue? SiteCue(FoundationCampCopy copy, CampCueSite site, decimal localX, Scene scene, Art art)
     {
         if (site.Order is null || Math.Abs(value: localX - site.X) > WorkRangeSubunits)
         {
@@ -195,20 +175,20 @@ internal sealed class FoundationCampCueState
         int top = GroundScreenY - art.TopPixels(site: site);
         if (site.Workers == 0)
         {
-            return new Cue(key: Key(kind: CueKind.Waiting, subject: site.Id), kind: CueKind.Waiting,
+            return new CampCue(key: Key(kind: CampCueKind.Waiting, subject: site.Id), kind: CampCueKind.Waiting,
                     subject: site.Id, copyId: "camp.cue.waiting", label: copy.Text(id: "camp.cue.waiting"),
                     glyph: WaitingGlyph, fraction: null, fill: null, emphasis: false,
                     frame: Above(x: x, top: top, size: MarkerSize), eventId: null);
         }
 
         (string copyId, string fill, double fraction) = Progress(site: site);
-        return new Cue(key: Key(kind: CueKind.Work, subject: site.Id), kind: CueKind.Work, subject: site.Id,
+        return new CampCue(key: Key(kind: CampCueKind.Work, subject: site.Id), kind: CampCueKind.Work, subject: site.Id,
                 copyId: copyId, label: copy.Text(id: copyId), glyph: null, fraction: fraction, fill: fill,
                 emphasis: false, frame: Above(x: x, top: top, size: BarSize), eventId: null);
     }
 
     /// <summary>Gets the label row, fill and fraction of a work bar (UA-13): repairs fill with health.</summary>
-    private static (string CopyId, string Fill, double Fraction) Progress(Site site)
+    private static (string CopyId, string Fill, double Fraction) Progress(CampCueSite site)
     {
         if (site.Order is "Repair")
         {
@@ -230,12 +210,14 @@ internal sealed class FoundationCampCueState
         return whole > 0 ? Math.Clamp(value: part / whole, min: 0, max: 1) : 0;
     }
 
-    private static string Key(CueKind kind, string subject)
+    private static string Key(CampCueKind kind, string subject)
     {
         return kind.ToString() + ":" + subject;
     }
 
-    /// <summary>Centres a frame on the anchor X with its bottom <see cref="GapPixels"/> above the anchor top.</summary>
+    /// <summary>
+    /// Centres a frame on the anchor X with its bottom <see cref="CampCueStyle.GapPixels"/> above the anchor top.
+    /// </summary>
     private static Rect Above(double x, double top, (int Width, int Height) size)
     {
         return new Rect(x: (int)Math.Round(value: x - (size.Width / 2.0), mode: MidpointRounding.AwayFromZero),
@@ -244,13 +226,13 @@ internal sealed class FoundationCampCueState
     }
 
     /// <summary>
-    /// Stacks overlapping cues upward by their height plus <see cref="StackGapPixels"/> in ordinal (Kind, Subject)
-    /// order, then clamps every frame into <see cref="Box"/>.
+    /// Stacks overlapping cues upward by their height plus <see cref="CampCueStyle.StackGapPixels"/> in ordinal
+    /// (Kind, Subject) order, then clamps every frame into <see cref="CampCueStyle.Box"/>.
     /// </summary>
-    private static ImmutableArray<Cue> Arrange(List<Cue> cues)
+    private static ImmutableArray<CampCue> Arrange(List<CampCue> cues)
     {
-        List<Cue> placed = [];
-        foreach (Cue cue in cues.OrderBy(keySelector: item => item.Kind).ThenBy(keySelector: item => item.Subject,
+        List<CampCue> placed = [];
+        foreach (CampCue cue in cues.OrderBy(keySelector: item => item.Kind).ThenBy(keySelector: item => item.Subject,
                 comparer: StringComparer.Ordinal))
         {
             Rect frame = cue.Frame;
@@ -258,7 +240,7 @@ internal sealed class FoundationCampCueState
             while (moved)
             {
                 moved = false;
-                foreach (Cue other in placed.Where(predicate: other => other.Frame.Intersects(other: frame)))
+                foreach (CampCue other in placed.Where(predicate: other => other.Frame.Intersects(other: frame)))
                 {
                     frame = frame with { Y = other.Frame.Y - StackGapPixels - frame.Height };
                     moved = true;
@@ -280,31 +262,6 @@ internal sealed class FoundationCampCueState
         };
     }
 
-    private static Dictionary<string, (decimal X, decimal Y)> Actors(JsonElement world)
-    {
-        var actors = new Dictionary<string, (decimal X, decimal Y)>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement row in Rows(world: world, name: "Actors"))
-        {
-            _ = actors.TryAdd(key: Text(row: row, name: "Id"), value: (Decimal(row: row, name: "X"),
-                    Decimal(row: row, name: "Y")));
-        }
-
-        return actors;
-    }
-
-    /// <summary>Requires the named rows' IDs to be unique strings (CAMP_CUE_ROW).</summary>
-    private static void Unique(JsonElement world, string name)
-    {
-        var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement row in Rows(world: world, name: name))
-        {
-            if (!seen.Add(item: Text(row: row, name: "Id")))
-            {
-                throw Fail(code: RowCode, detail: name);
-            }
-        }
-    }
-
     private static bool Near(decimal x, decimal? target, long reach)
     {
         return target is { } at && Math.Abs(value: x - at) <= reach;
@@ -318,22 +275,9 @@ internal sealed class FoundationCampCueState
 
     private static long StructureReach(JsonElement world, string? id, Art art)
     {
-        Site? site = id is null ? null : Sites(world: world).FirstOrDefault(predicate: row =>
+        CampCueSite? site = id is null ? null : Sites(world: world).FirstOrDefault(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.Id, y: id));
         return art.StructureReach(id: id, main: site?.Kind is "Main");
-    }
-
-    private static decimal? PlantX(JsonElement world, string? id)
-    {
-        foreach (JsonElement row in Rows(world: world, name: "Plants"))
-        {
-            if (StringComparer.Ordinal.Equals(x: Text(row: row, name: "Id"), y: id))
-            {
-                return Decimal(row: row, name: "X");
-            }
-        }
-
-        return null;
     }
 
     /// <summary>Reads the CampEvents rows: ID, known kind, an At from 0 to Elapsed and a string Subject.</summary>
@@ -358,10 +302,10 @@ internal sealed class FoundationCampCueState
     /// (D-17, UA-7). An event first seen <see cref="CueMilliseconds"/> or more after its At is handled without a
     /// cue; the first display of an event is appended to <see cref="Shown"/>.
     /// </summary>
-    private List<Cue> Interrupts(FoundationCampCopy copy, ImmutableArray<Event> events,
+    private List<CampCue> Interrupts(FoundationCampCopy copy, ImmutableArray<Event> events,
             Dictionary<string, (decimal X, decimal Y)> actors, Scene scene, long elapsed)
     {
-        var cues = new Dictionary<string, Cue>(comparer: StringComparer.Ordinal);
+        var cues = new Dictionary<string, CampCue>(comparer: StringComparer.Ordinal);
         foreach (Event item in events.Where(predicate: item => item.Kind is "InterruptedDanger"
                 or "InterruptedNightfall").OrderBy(keySelector: item => item.Id))
         {
@@ -396,19 +340,19 @@ internal sealed class FoundationCampCueState
                         + item.Subject);
             }
 
-            Cue cue = Interrupt(copy: copy, item: item, x: x, y: scene.ScreenY(y: actor.Y));
+            CampCue cue = Interrupt(copy: copy, item: item, x: x, y: scene.ScreenY(y: actor.Y));
             cues[cue.Key] = cue;
         }
 
         return [.. cues.Values];
     }
 
-    private static Cue Interrupt(FoundationCampCopy copy, Event item, double x, double y)
+    private static CampCue Interrupt(FoundationCampCopy copy, Event item, double x, double y)
     {
         bool danger = item.Kind is "InterruptedDanger";
-        CueKind kind = danger ? CueKind.Danger : CueKind.Nightfall;
+        CampCueKind kind = danger ? CampCueKind.Danger : CampCueKind.Nightfall;
         string copyId = danger ? "camp.cue.danger" : "camp.cue.nightfall";
-        return new Cue(key: Key(kind: kind, subject: item.Subject), kind: kind, subject: item.Subject,
+        return new CampCue(key: Key(kind: kind, subject: item.Subject), kind: kind, subject: item.Subject,
                 copyId: copyId, label: copy.Text(id: copyId),
                 glyph: danger ? FoundationHudState.WarningGlyph : WaitingGlyph, fraction: null, fill: null,
                 emphasis: danger, frame: Above(x: x, top: y - ActorTopPixels, size: MarkerSize), eventId: item.Id);
@@ -441,194 +385,6 @@ internal sealed class FoundationCampCueState
         {
             _shown.RemoveRange(index: 0, count: _shown.Count - ShownLimit);
         }
-    }
-
-    private static Site ReadSite(JsonElement row)
-    {
-        long tier = Whole(row: row, name: "Tier");
-        long workers = Whole(row: row, name: "Workers");
-        long? orderTier = Field(row: row, name: "OrderTier").ValueKind is JsonValueKind.Null ? null
-                : Whole(row: row, name: "OrderTier");
-        if (tier is < 0 or > 3 || orderTier is < 0 or > 3 || workers is < 0 or > int.MaxValue)
-        {
-            throw Fail(code: RowCode, detail: "Tier");
-        }
-
-        var site = new Site(id: Text(row: row, name: "Id"),
-                kind: Name(row: row, name: "Kind", vocabulary: FoundationCampProtocol.SiteKinds) ?? "",
-                x: Whole(row: row, name: "X"), tier: (int)tier,
-                state: Name(row: row, name: "State", vocabulary: FoundationCampProtocol.SiteStates) ?? "",
-                health: Number(row: row, name: "Health"), maximum: Number(row: row, name: "Maximum"),
-                order: Name(row: row, name: "Order", vocabulary: FoundationCampProtocol.OrderKinds, optional: true),
-                orderTier: (int?)orderTier, workDone: Number(row: row, name: "WorkDone"),
-                workTotal: Number(row: row, name: "WorkTotal"), workers: (int)workers,
-                waiting: Name(row: row, name: "Waiting", vocabulary: FoundationCampProtocol.WaitingReasons,
-                        optional: true));
-        _ = Name(row: row, name: "Side", vocabulary: FoundationCampProtocol.Sides);
-        return Check(site: site);
-    }
-
-    /// <summary>
-    /// Applies the range rules a cue relies on (T-07-123): health travels with a positive maximum, an ordered
-    /// site has a positive work total that the work done never exceeds, and a repair has a health reading.
-    /// </summary>
-    private static Site Check(Site site)
-    {
-        bool health = (site.Health is null) == (site.Maximum is null) && site.Maximum is null or > 0;
-        bool work = site.WorkDone is not { } done || site.WorkTotal is not { } total || done <= total;
-        bool order = site.Order is null || (site.Order is "Repair" ? site.Health is not null
-                : site.WorkTotal is > 0 && site.WorkDone is not null);
-        return health && work && order ? site : throw Fail(code: RowCode, detail: site.Id);
-    }
-
-    private static ImmutableArray<JsonElement> Rows(JsonElement world, string name)
-    {
-        if (world.ValueKind is not JsonValueKind.Object
-                || !world.TryGetProperty(propertyName: name, value: out JsonElement rows))
-        {
-            return [];
-        }
-
-        return rows.ValueKind is JsonValueKind.Array ? [.. rows.EnumerateArray()] : throw Fail(code: RowCode,
-                detail: name);
-    }
-
-    private static JsonElement Field(JsonElement row, string name)
-    {
-        return row.ValueKind is JsonValueKind.Object && row.TryGetProperty(propertyName: name,
-                value: out JsonElement value) ? value : throw Fail(code: RowCode, detail: name);
-    }
-
-    private static string Text(JsonElement row, string name)
-    {
-        return OptionalText(row: row, name: name) ?? throw Fail(code: RowCode, detail: name);
-    }
-
-    private static string? OptionalText(JsonElement row, string name)
-    {
-        JsonElement value = Field(row: row, name: name);
-        return value.ValueKind switch
-        {
-            JsonValueKind.Null => null,
-            JsonValueKind.String when value.GetString() is { Length: > 0 } text => text,
-            _ => throw Fail(code: RowCode, detail: name),
-        };
-    }
-
-    private static string? Name(JsonElement row, string name, ImmutableArray<string> vocabulary,
-            bool optional = false)
-    {
-        string? text = optional ? OptionalText(row: row, name: name) : Text(row: row, name: name);
-        return text is null || vocabulary.Contains(item: text, equalityComparer: StringComparer.Ordinal) ? text
-                : throw Fail(code: RowCode, detail: name);
-    }
-
-    private static long Whole(JsonElement row, string name)
-    {
-        JsonElement value = Field(row: row, name: name);
-        return value.ValueKind is JsonValueKind.Number && value.TryGetInt64(value: out long number) ? number
-                : throw Fail(code: RowCode, detail: name);
-    }
-
-    private static decimal Decimal(JsonElement row, string name)
-    {
-        JsonElement value = Field(row: row, name: name);
-        return value.ValueKind is JsonValueKind.Number && value.TryGetDecimal(value: out decimal number) ? number
-                : throw Fail(code: RowCode, detail: name);
-    }
-
-    private static double? Number(JsonElement row, string name)
-    {
-        JsonElement value = Field(row: row, name: name);
-        if (value.ValueKind is JsonValueKind.Null)
-        {
-            return null;
-        }
-
-        return value.ValueKind is JsonValueKind.Number && value.TryGetDouble(value: out double number)
-                && double.IsFinite(d: number) && number >= 0 ? number : throw Fail(code: RowCode, detail: name);
-    }
-
-    private static InvalidDataException Fail(string code, string detail)
-    {
-        return new InvalidDataException(message: code + " " + detail);
-    }
-
-    /// <summary>The kinds of world cue, in the ordinal stacking order.</summary>
-    internal enum CueKind
-    {
-        Work,
-        Waiting,
-        Danger,
-        Nightfall,
-    }
-
-    /// <summary>One world cue: its stable key, kind, subject, copy, glyph, fill, emphasis and clamped frame.</summary>
-    internal sealed record Cue
-    {
-        internal Cue(string key, CueKind kind, string subject, string copyId, string label, string? glyph,
-                double? fraction, string? fill, bool emphasis, Rect frame, long? eventId)
-        {
-            Key = key;
-            Kind = kind;
-            Subject = subject;
-            CopyId = copyId;
-            Label = label;
-            Glyph = glyph;
-            Fraction = fraction;
-            Fill = fill;
-            Emphasis = emphasis;
-            Frame = frame;
-            EventId = eventId;
-        }
-
-        internal string Key { get; init; }
-        internal CueKind Kind { get; init; }
-        internal string Subject { get; init; }
-        internal string CopyId { get; init; }
-        internal string Label { get; init; }
-        internal string? Glyph { get; init; }
-        internal double? Fraction { get; init; }
-        internal string? Fill { get; init; }
-        internal bool Emphasis { get; init; }
-        internal Rect Frame { get; init; }
-        internal long? EventId { get; init; }
-    }
-
-    /// <summary>One public Sites row with 07-05's fields (enum names as strings).</summary>
-    internal sealed record Site
-    {
-        internal Site(string id, string kind, long x, int tier, string state, double? health, double? maximum,
-                string? order, int? orderTier, double? workDone, double? workTotal, int workers, string? waiting)
-        {
-            Id = id;
-            Kind = kind;
-            X = x;
-            Tier = tier;
-            State = state;
-            Health = health;
-            Maximum = maximum;
-            Order = order;
-            OrderTier = orderTier;
-            WorkDone = workDone;
-            WorkTotal = workTotal;
-            Workers = workers;
-            Waiting = waiting;
-        }
-
-        internal string Id { get; init; }
-        internal string Kind { get; init; }
-        internal long X { get; init; }
-        internal int Tier { get; init; }
-        internal string State { get; init; }
-        internal double? Health { get; init; }
-        internal double? Maximum { get; init; }
-        internal string? Order { get; init; }
-        internal int? OrderTier { get; init; }
-        internal double? WorkDone { get; init; }
-        internal double? WorkTotal { get; init; }
-        internal int Workers { get; init; }
-        internal string? Waiting { get; init; }
     }
 
     /// <summary>One public CampEvents row.</summary>
@@ -736,7 +492,7 @@ internal sealed class FoundationCampCueState
         /// damaged frame below newFrameMaxHealthFraction, the tier part by health fraction with the scaffold during an
         /// Upgrade or Repair, the ruin or defeated part of the reported tier, and the marker for a Destroyed Tier 0.
         /// </summary>
-        internal Part? Structure(Site site)
+        internal Part? Structure(CampCueSite site)
         {
             double health = site.Health is { } now && site.Maximum is > 0 ? now / site.Maximum.Value : 1;
             bool scaffold = site.State is "Completed" && site.Order is "Upgrade" or "Repair";
@@ -776,7 +532,7 @@ internal sealed class FoundationCampCueState
         /// Gets the row's drawn art height in screen pixels (part height × AuthoredArtScale); a clearing measures its
         /// tallest authored tree node, or its stump once cleared.
         /// </summary>
-        internal int TopPixels(Site site)
+        internal int TopPixels(CampCueSite site)
         {
             if (site.Kind is "Clearing")
             {
@@ -866,7 +622,7 @@ internal sealed class FoundationCampCueState
         /// Gets a clearing row's state (intact, marked-paid while ordered without workers, chopping with workers,
         /// cleared-stump once Completed) and its authored trees.
         /// </summary>
-        internal ClearingArt Clearing(Site site)
+        internal ClearingArt Clearing(CampCueSite site)
         {
             string state = site.State is "Completed" ? "cleared-stump" : site.Order is null ? "intact"
                     : site.Workers > 0 ? "chopping" : "marked-paid";
@@ -890,7 +646,7 @@ internal sealed class FoundationCampCueState
         /// Remembers each clearing's last observed state in this instance only: true exactly when an ordered,
         /// uncleared clearing is now seen Completed. A first observation is never falling.
         /// </summary>
-        internal bool Falling(Site site)
+        internal bool Falling(CampCueSite site)
         {
             bool ordered = _ordered.TryGetValue(key: site.Id, value: out bool before) && before;
             _ordered[site.Id] = site.State is not "Completed" && site.Order is not null;
@@ -927,7 +683,7 @@ internal sealed class FoundationCampCueState
         {
             string id = Text(row: row, name: "Id");
             string species = Text(row: row, name: "Species");
-            decimal x = Decimal(row: row, name: "X");
+            decimal x = CampCueReadback.Decimal(row: row, name: "X");
             long facing = Whole(row: row, name: "Facing");
             if (!_living.TryGetValue(key: species, value: out string? living) || facing is not (-1 or 1))
             {
@@ -976,11 +732,11 @@ internal sealed class FoundationCampCueState
         /// Gets a Guards row's post (C-06): a tower slot stands at the tower art origin plus its DT-11 socket × 2,
         /// a main attachment at the main X minus or plus 11 000 subunits at its authored height.
         /// </summary>
-        internal GuardPost Post(JsonElement guard, ImmutableArray<Site> sites)
+        internal GuardPost Post(JsonElement guard, ImmutableArray<CampCueSite> sites)
         {
             string slot = Text(row: guard, name: "Id");
             string structure = Text(row: guard, name: "StructureId");
-            Site site = sites.FirstOrDefault(predicate: row => StringComparer.Ordinal.Equals(x: row.Id,
+            CampCueSite site = sites.FirstOrDefault(predicate: row => StringComparer.Ordinal.Equals(x: row.Id,
                     y: structure)) ?? throw Fail(code: RowCode, detail: slot);
             if (site.Kind is "Main")
             {

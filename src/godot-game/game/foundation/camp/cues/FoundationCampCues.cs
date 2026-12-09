@@ -6,8 +6,8 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
-using Cue = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Cue;
-using CueKind = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.CueKind;
+using Cue = KingdomZombies.Foundation.Camp.Cues.CampCue;
+using CueKind = KingdomZombies.Foundation.Camp.Cues.CampCueKind;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
 
@@ -155,15 +155,15 @@ internal sealed class FoundationCampCues : IDisposable
         var panel = new ColorRect
         {
             Name = NodeName(key: cue.Key),
-            Color = Color.FromHtml(rgba: FoundationCampCueState.Backplate),
+            Color = Color.FromHtml(rgba: CampCueStyle.Backplate),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         layer.AddChild(node: panel);
         Label label = Text(parent: panel, name: "Label");
         Label? glyph = cue.Kind is CueKind.Work ? null : Text(parent: panel, name: "Glyph");
         ColorRect? track = cue.Kind is CueKind.Work ? Fill(parent: panel, name: "Track",
-                color: FoundationCampCueState.Track) : null;
-        ColorRect? fill = track is null ? null : Fill(parent: track, name: "Fill", color: FoundationCampCueState.Cream);
+                color: CampCueStyle.Track) : null;
+        ColorRect? fill = track is null ? null : Fill(parent: track, name: "Fill", color: CampCueStyle.Cream);
         entry = new Entry(panel: panel, label: label, glyph: glyph, track: track, fill: fill,
                 work: cue.Kind is CueKind.Work);
         _entries[cue.Key] = entry;
@@ -177,7 +177,7 @@ internal sealed class FoundationCampCues : IDisposable
         entry.Panel.Position = new Vector2(x: cue.Frame.X, y: cue.Frame.Y);
         entry.Panel.Size = new Vector2(x: cue.Frame.Width, y: cue.Frame.Height);
         entry.Label.Text = cue.Label;
-        entry.Label.Modulate = cue.Emphasis ? Color.FromHtml(rgba: FoundationCampCueState.Emphasis) : Colors.White;
+        entry.Label.Modulate = cue.Emphasis ? Color.FromHtml(rgba: CampCueStyle.Emphasis) : Colors.White;
         if (entry.Glyph is { } glyph)
         {
             glyph.Text = cue.Glyph ?? "";
@@ -187,13 +187,13 @@ internal sealed class FoundationCampCues : IDisposable
             return;
         }
 
-        (int width, int height) = FoundationCampCueState.BarTrack;
+        (int width, int height) = CampCueStyle.BarTrack;
         Place(control: entry.Label, x: 8, y: 2, width: cue.Frame.Width - 16);
         if (entry.Track is { } track && entry.Fill is { } fill)
         {
             track.Position = new Vector2(x: (cue.Frame.Width - width) / 2, y: cue.Frame.Height - height - 6);
             track.Size = new Vector2(x: width, y: height);
-            fill.Color = Color.FromHtml(rgba: cue.Fill ?? FoundationCampCueState.Cream);
+            fill.Color = Color.FromHtml(rgba: cue.Fill ?? CampCueStyle.Cream);
             fill.Position = Vector2.Zero;
             fill.Size = new Vector2(x: (float)(width * Math.Clamp(value: cue.Fraction ?? 0, min: 0, max: 1)),
                     y: height);

@@ -10,7 +10,7 @@ using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 using Art = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Art;
-using Site = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState.Site;
+using Site = KingdomZombies.Foundation.Camp.Cues.CampCueSite;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
 
@@ -474,7 +474,7 @@ internal sealed class FoundationCampWorld : IDisposable
     /// <summary>One world's projection: its origin, ground and elapsed time, at 16 px per unit.</summary>
     private sealed record Scene
     {
-        internal const float Ground = FoundationCampCueState.GroundScreenY;
+        internal const float Ground = CampCueStyle.GroundScreenY;
 
         internal Scene(decimal origin, decimal ground, long elapsed)
         {

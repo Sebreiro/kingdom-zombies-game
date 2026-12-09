@@ -31,6 +31,11 @@
     <Compile Include="../../game/foundation/camp/FoundationCampRoster.cs" Link="FoundationCampRoster.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampSites.cs" Link="FoundationCampSites.cs" />
     <Compile Include="../../game/foundation/camp/cues/FoundationCampCueState.cs" Link="FoundationCampCueState.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampCue.cs" Link="CampCue.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampCueKind.cs" Link="CampCueKind.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampCueSite.cs" Link="CampCueSite.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampCueReadback.cs" Link="CampCueReadback.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampCueStyle.cs" Link="CampCueStyle.cs" />
     <Compile Include="../../game/foundation/hud/FoundationHudState.cs" Link="FoundationHudState.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampCopy.cs" Link="FoundationCampCopy.cs" />
     <Compile Include="../../game/foundation/camp/audio/FoundationCampAudio.cs" Link="FoundationCampAudio.cs" />
