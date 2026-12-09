@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
-using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
@@ -23,7 +22,7 @@ internal sealed class RunItemActions
     {
         return _session.UnderInventoryAuthority(action: current =>
         {
-            Access? access = Authenticate(current: current, controller: controller);
+            ItemActionAccess? access = Authenticate(current: current, controller: controller);
             return access is null ? null : Project(access: access, inventory: access.Root.Inventory,
                     revision: access.Root.Snapshot.Revision);
         });
@@ -47,7 +46,7 @@ internal sealed class RunItemActions
     {
         return _session.UnderInventoryAuthority(action: current =>
         {
-            Access? access = Authenticate(current: current, controller: controller);
+            ItemActionAccess? access = Authenticate(current: current, controller: controller);
             return access is null ? new ItemActionOutcome(status: ItemActionStatus.AccessLost, view: null)
                     : Resolve(access: access, sequence: sequence, request: request);
         });
@@ -66,9 +65,9 @@ internal sealed class RunItemActions
     }
 
     private readonly FoundationSession _session;
-    private Dictionary<string, Progress> _bindings = new(comparer: StringComparer.Ordinal);
+    private Dictionary<string, ItemActionProgress> _bindings = new(comparer: StringComparer.Ordinal);
 
-    private static RunSnapshotDocument.ItemReceiptData CaptureReceipt(string binding, Progress progress)
+    private static RunSnapshotDocument.ItemReceiptData CaptureReceipt(string binding, ItemActionProgress progress)
     {
         return new RunSnapshotDocument.ItemReceiptData
         {
@@ -94,9 +93,9 @@ internal sealed class RunItemActions
         };
     }
 
-    private static Progress RestoreReceipt(RunSnapshotDocument.ItemReceiptData row)
+    private static ItemActionProgress RestoreReceipt(RunSnapshotDocument.ItemReceiptData row)
     {
-        return new Progress(generation: row.Generation)
+        return new ItemActionProgress(generation: row.Generation)
         {
             Sequence = row.Sequence,
             Status = row.Status,
@@ -110,7 +109,7 @@ internal sealed class RunItemActions
         };
     }
 
-    private Access? Authenticate(FoundationSession.RunPublication? current, ItemActionController controller)
+    private ItemActionAccess? Authenticate(FoundationSession.RunPublication? current, ItemActionController controller)
     {
         if (current is null || !StringComparer.Ordinal.Equals(x: current.Snapshot.SessionId, y: controller.SessionId)
                 || current.Population.FindLivingControl(bindingId: controller.BindingId) is not { } lease
@@ -120,10 +119,10 @@ internal sealed class RunItemActions
             return null;
         }
 
-        if (!_bindings.TryGetValue(key: lease.BindingId, value: out Progress? progress)
+        if (!_bindings.TryGetValue(key: lease.BindingId, value: out ItemActionProgress? progress)
                 || progress.Generation != lease.Generation)
         {
-            progress = new Progress(generation: lease.Generation);
+            progress = new ItemActionProgress(generation: lease.Generation);
             _bindings[lease.BindingId] = progress;
         }
 
@@ -134,12 +133,12 @@ internal sealed class RunItemActions
             progress.SelectionLost = true;
         }
 
-        return new Access(current: current, participant: participant, lease: lease, progress: progress);
+        return new ItemActionAccess(current: current, participant: participant, lease: lease, progress: progress);
     }
 
-    private ItemActionOutcome Resolve(Access access, long sequence, ItemActionRequest request)
+    private ItemActionOutcome Resolve(ItemActionAccess access, long sequence, ItemActionRequest request)
     {
-        Progress progress = access.Progress;
+        ItemActionProgress progress = access.Progress;
         RunInventory inventory = access.Root.Inventory;
         long revision = access.Root.Snapshot.Revision;
         if (sequence <= 0 || sequence < progress.Sequence)
@@ -186,7 +185,7 @@ internal sealed class RunItemActions
                 view: Project(access: access, inventory: inventory, revision: revision), stashEffect: effect);
     }
 
-    private static ItemActionStatus Choose(Access access, ExternalAccessTarget target, long sequence)
+    private static ItemActionStatus Choose(ItemActionAccess access, ExternalAccessTarget target, long sequence)
     {
         if (!RunExternalAccess.Allows(current: access.Root, participant: access.Participant, target: target))
         {
@@ -198,7 +197,7 @@ internal sealed class RunItemActions
         return ItemActionStatus.Ready;
     }
 
-    private static ItemActionStatus CloseSelection(Progress progress, long token)
+    private static ItemActionStatus CloseSelection(ItemActionProgress progress, long token)
     {
         if (progress.Selection is not { } selected || token != selected.Token)
         {
@@ -210,7 +209,7 @@ internal sealed class RunItemActions
         return ItemActionStatus.Ready;
     }
 
-    private static ItemActionStatus BrowsePage(Access access, BrowsePageRequest browse, long sequence)
+    private static ItemActionStatus BrowsePage(ItemActionAccess access, BrowsePageRequest browse, long sequence)
     {
         if (access.Progress.Selection is not { Target.Kind: RunWorld.Access.Stash } selected
                 || selected.Token != browse.Token)
@@ -229,7 +228,7 @@ internal sealed class RunItemActions
         return ItemActionStatus.Ready;
     }
 
-    private static StashPageEffect? FollowDeposit(Progress progress, ItemTransferRequest transfer,
+    private static StashPageEffect? FollowDeposit(ItemActionProgress progress, ItemTransferRequest transfer,
             ItemTransferChange change, long sequence)
     {
         if (transfer is not QuickTransferRequest { Direction: QuickTransferDirection.Deposit }
@@ -248,7 +247,8 @@ internal sealed class RunItemActions
         return effect;
     }
 
-    private ItemActionStatus Commit(Access access, ItemTransferRequest transfer, out ItemTransferChange? change)
+    private ItemActionStatus Commit(ItemActionAccess access, ItemTransferRequest transfer,
+            out ItemTransferChange? change)
     {
         change = null;
         ItemActionStatus failure = Prepare(access: access, transfer: transfer, candidate: out RunInventory? candidate,
@@ -264,8 +264,8 @@ internal sealed class RunItemActions
                 : ItemActionStatus.Incompatible;
     }
 
-    private static ItemActionStatus Prepare(Access access, ItemTransferRequest transfer, out RunInventory? candidate,
-            out RunDeathAndLoot.DropSite? site)
+    private static ItemActionStatus Prepare(ItemActionAccess access, ItemTransferRequest transfer,
+            out RunInventory? candidate, out RunDeathAndLoot.DropSite? site)
     {
         candidate = null;
         site = null;
@@ -295,14 +295,15 @@ internal sealed class RunItemActions
         };
     }
 
-    private static ItemActionStatus AssignFood(Access access, AssignItemRequest assignment, out RunInventory? candidate)
+    private static ItemActionStatus AssignFood(ItemActionAccess access, AssignItemRequest assignment,
+            out RunInventory? candidate)
     {
         candidate = RunQuickReferences.Assign(inventory: access.Root.Inventory, definitions: access.Root.Definitions,
                 survivorId: access.Lease.SurvivorId, slot: assignment.Slot, itemId: assignment.Expected.Item.Id);
         return ItemActionStatus.Incompatible;
     }
 
-    private static ItemActionStatus PlaceItem(Access access, PlaceItemRequest place, RunInventory.Item source,
+    private static ItemActionStatus PlaceItem(ItemActionAccess access, PlaceItemRequest place, RunInventory.Item source,
             out RunInventory? candidate)
     {
         candidate = null;
@@ -351,7 +352,7 @@ internal sealed class RunItemActions
         return ItemActionStatus.Incompatible;
     }
 
-    private static ItemActionStatus TransferQuick(Access access, QuickTransferRequest quick,
+    private static ItemActionStatus TransferQuick(ItemActionAccess access, QuickTransferRequest quick,
             out RunInventory? candidate)
     {
         candidate = null;
@@ -381,8 +382,8 @@ internal sealed class RunItemActions
         return ItemActionStatus.Incompatible;
     }
 
-    private static ItemActionStatus MergeStacks(Access access, MergeItemRequest merge, RunInventory.Item source,
-            out RunInventory? candidate)
+    private static ItemActionStatus MergeStacks(ItemActionAccess access, MergeItemRequest merge,
+            RunInventory.Item source, out RunInventory? candidate)
     {
         candidate = null;
         if (merge.Target.Items.IsDefaultOrEmpty || !Permits(access: access, token: merge.Token,
@@ -417,8 +418,8 @@ internal sealed class RunItemActions
         return ItemActionStatus.Incompatible;
     }
 
-    private static ItemActionStatus DropOnGround(Access access, DropItemRequest drop, out RunInventory? candidate,
-            out RunDeathAndLoot.DropSite? site)
+    private static ItemActionStatus DropOnGround(ItemActionAccess access, DropItemRequest drop,
+            out RunInventory? candidate, out RunDeathAndLoot.DropSite? site)
     {
         candidate = null;
         site = null;
@@ -450,7 +451,7 @@ internal sealed class RunItemActions
         return ItemActionStatus.Incompatible;
     }
 
-    private static bool Permits(Access access, long? token, InventoryLocation root)
+    private static bool Permits(ItemActionAccess access, long? token, InventoryLocation root)
     {
         return root is RunInventory.Equipment equipment
                 && StringComparer.Ordinal.Equals(x: equipment.SurvivorId, y: access.Lease.SurvivorId)
@@ -458,7 +459,7 @@ internal sealed class RunItemActions
                         && RunExternalAccess.Contains(selection: current, location: root);
     }
 
-    private static ItemActionView Project(Access access, RunInventory inventory, long revision)
+    private static ItemActionView Project(ItemActionAccess access, RunInventory inventory, long revision)
     {
         string owner = access.Lease.SurvivorId;
         ExternalAccessSelection? selected = access.Progress.Selection;
@@ -475,7 +476,8 @@ internal sealed class RunItemActions
                 stashEffect: selected?.Target.Kind == RunWorld.Access.Stash ? access.Progress.StashEffect : null);
     }
 
-    private static (ImmutableArray<ExternalAccessTarget> targets, ItemActionStatus availability) Nearby(Access access)
+    private static (ImmutableArray<ExternalAccessTarget> targets, ItemActionStatus availability)
+            Nearby(ItemActionAccess access)
     {
         ImmutableArray<ExternalAccessTarget> targets = RunExternalAccess.Nearby(current: access.Root,
                 participant: access.Participant);
@@ -485,41 +487,9 @@ internal sealed class RunItemActions
     }
 
     private static (ImmutableArray<ExternalAccessTarget> targets, ItemActionStatus availability, long selectedToken)
-            NearbyWithSelection(Access access)
+            NearbyWithSelection(ItemActionAccess access)
     {
         (ImmutableArray<ExternalAccessTarget> targets, ItemActionStatus availability) = Nearby(access: access);
         return (targets, availability, access.Progress.Selection?.Token ?? 0);
-    }
-
-    private sealed class Progress
-    {
-        internal Progress(long generation)
-        {
-            Generation = generation;
-        }
-
-        internal long Generation { get; }
-        internal long Sequence { get; set; }
-        internal ItemActionStatus Status { get; set; }
-        internal ExternalAccessSelection? Selection { get; set; }
-        internal bool SelectionLost { get; set; }
-        internal StashPageEffect? StashEffect { get; set; }
-    }
-
-    private sealed class Access
-    {
-        internal Access(FoundationSession.RunPublication current, FoundationParticipantState participant,
-                RunPopulation.Lease lease, Progress progress)
-        {
-            Root = current;
-            Participant = participant;
-            Lease = lease;
-            Progress = progress;
-        }
-
-        internal FoundationSession.RunPublication Root { get; }
-        internal FoundationParticipantState Participant { get; }
-        internal RunPopulation.Lease Lease { get; }
-        internal Progress Progress { get; }
     }
 }
