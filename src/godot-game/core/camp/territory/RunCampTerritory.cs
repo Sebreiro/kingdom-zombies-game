@@ -222,7 +222,7 @@ internal static class RunCampTerritory
                     .Select(selector: item => new ClearingData
                     {
                         Id = item.Id, Side = item.Side, X = item.X, Cleared = item.Cleared,
-                        Order = item.Order is { } order ? RunCampSites.CaptureOrder(order: order) : null,
+                        Order = item.Order is { } order ? CampSiteRecords.CaptureOrder(order: order) : null,
                     })],
         };
     }
@@ -234,7 +234,7 @@ internal static class RunCampTerritory
                         active: row.Active))],
                 clearings: [.. data.Clearings.Select(selector: row => new Clearing(id: row.Id, side: row.Side,
                         x: row.X, cleared: row.Cleared,
-                        order: row.Order is { } order ? RunCampSites.RestoreOrder(data: order) : null))]);
+                        order: row.Order is { } order ? CampSiteRecords.RestoreOrder(data: order) : null))]);
     }
 
     internal static void Validate(FoundationSession.RunPublication root, State state)
@@ -254,7 +254,7 @@ internal static class RunCampTerritory
                     && !(clearing.Cleared && clearing.Order is not null), problem: "CLEARING");
             if (clearing.Order is { } order)
             {
-                RunCampSites.ValidOrder(root: root, order: order);
+                CampSiteValidation.ValidOrder(root: root, order: order);
                 RunCamp.Require(valid: order is { Kind: SiteOrderKind.Clearing, WorkTotal: not null },
                         problem: "ORDER_KIND");
                 RunCamp.Require(valid: Definition(definitions: root.Definitions, id: clearing.Id) is not null,

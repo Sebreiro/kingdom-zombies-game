@@ -48,7 +48,7 @@ internal static class CampBuildActions
             return new RunCamp.Prepared(status: status, candidate: null);
         }
 
-        (RunWorld world, CampSitesState sites) = RunCampSites.StartFrame(world: current.World,
+        (RunWorld world, CampSitesState sites) = CampSiteOrders.StartFrame(world: current.World,
                 state: current.Camp.Sites, structure: structure, definitions: current.Definitions,
                 kind: SiteOrderKind.Construction, tier: 1, paid: tier.Price,
                 workTotal: tier.WorkerMilliseconds / 1000, now: current.ElapsedMilliseconds);
@@ -176,7 +176,7 @@ internal static class CampBuildActions
             return new RunCamp.Prepared(status: RunCamp.Status.StaleQuote, candidate: null);
         }
 
-        (RunWorld world, CampSitesState sites) = RunCampSites.StartFrame(world: current.World,
+        (RunWorld world, CampSitesState sites) = CampSiteOrders.StartFrame(world: current.World,
                 state: current.Camp.Sites, structure: structure, definitions: current.Definitions,
                 kind: SiteOrderKind.Rebuild, tier: last, paid: price, workTotal: work / 1000,
                 now: current.ElapsedMilliseconds);

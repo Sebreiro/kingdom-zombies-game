@@ -262,7 +262,7 @@ public sealed class Phase07CampSeamTests
         root.Camp.Territory.Portals.ShouldBeEmpty();
         root.Camp.Territory.Clearings.ShouldBeEmpty();
         root.Camp.Sites.Structures.ShouldBeEmpty();
-        RunCampSites.Rows(root: root).ShouldBeEmpty();
+        CampSiteRecords.Rows(root: root).ShouldBeEmpty();
     }
 
     /// <summary>Seeded clock, portal, clearing and structure records restore and capture byte for byte.</summary>
@@ -298,14 +298,14 @@ public sealed class Phase07CampSeamTests
     public void CampSeam_SiteRows_FollowWorldDefenses()
     {
         (FoundationSession session, _) = Seeded(seed: SeedSites);
-        foreach (CampSiteRow row in RunCampSites.Rows(root: Root(session: session)).Where(predicate: row =>
+        foreach (CampSiteRow row in CampSiteRecords.Rows(root: Root(session: session)).Where(predicate: row =>
                 !StringComparer.Ordinal.Equals(x: row.Id, y: "left.wall.1")))
         {
             row.State.ShouldBe(expected: SiteState.Unbuilt);
             row.Health.ShouldBeNull();
         }
 
-        RunCampSites.Rows(root: Root(session: session)).Single(predicate: row => StringComparer.Ordinal.Equals(
+        CampSiteRecords.Rows(root: Root(session: session)).Single(predicate: row => StringComparer.Ordinal.Equals(
                 x: row.Id, y: "left.wall.1")).State.ShouldBe(expected: SiteState.Frame);
 
         RunWorld world = Root(session: session).World;
@@ -318,7 +318,7 @@ public sealed class Phase07CampSeamTests
             new RunWorld.Defense(id: "right.tower.1", contact: new RunWorld.Point(x: 20000, y: 0), completed: true,
                     living: true, isWall: false, health: 75),
         ])).ShouldBeTrue();
-        ImmutableArray<CampSiteRow> rows = RunCampSites.Rows(root: Root(session: session));
+        ImmutableArray<CampSiteRow> rows = CampSiteRecords.Rows(root: Root(session: session));
         rows.Select(selector: row => (row.Id, row.State, row.Health)).ShouldBe(expected:
         [
             ("left.tower.1", SiteState.Destroyed, 0m),

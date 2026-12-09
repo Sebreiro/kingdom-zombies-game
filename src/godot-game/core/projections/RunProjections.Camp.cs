@@ -38,7 +38,7 @@ internal static partial class RunProjections
 
     internal static ImmutableArray<JsonElement> CampSites(FoundationSession.RunPublication root)
     {
-        return [.. RunCampSites.Rows(root: root).Concat(second: RunCampTerritory.ClearingRows(root: root))
+        return [.. CampSiteRecords.Rows(root: root).Concat(second: RunCampTerritory.ClearingRows(root: root))
                 .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: row => JsonSerializer.SerializeToElement(value: new
                 {

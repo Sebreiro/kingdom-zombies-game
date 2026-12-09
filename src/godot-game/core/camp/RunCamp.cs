@@ -62,7 +62,7 @@ internal sealed class RunCamp
         Bundle result = ReferenceEquals(objA: candidate.Camp, objB: camp) ? candidate : candidate.WithCamp(camp: camp);
         result = RunCampClock.Advance(candidate: result, interval: interval);
         result = RunCampTerritory.Advance(candidate: result, interval: interval);
-        result = RunCampSites.Advance(candidate: result, interval: interval);
+        result = CampSiteOrders.Advance(candidate: result, interval: interval);
         result = RunCampResources.Advance(candidate: result, interval: interval);
         result = RunCampGuards.Advance(candidate: result, interval: interval);
         return RunCampPeople.Advance(candidate: result, interval: interval);
@@ -96,7 +96,7 @@ internal sealed class RunCamp
             NextEventSequence = camp.NextEventSequence,
             Clock = RunCampClock.Capture(state: camp.Clock),
             Territory = RunCampTerritory.Capture(state: camp.Territory),
-            Sites = RunCampSites.Capture(state: camp.Sites),
+            Sites = CampSiteRecords.Capture(state: camp.Sites),
             People = RunCampPeople.Capture(state: camp.People),
             Resources = RunCampResources.Capture(state: camp.Resources),
             Guards = RunCampGuards.Capture(state: camp.Guards),
@@ -110,7 +110,7 @@ internal sealed class RunCamp
         return new RunCamp(events: events, nextEventSequence: data.NextEventSequence,
                 clock: RunCampClock.Restore(data: data.Clock),
                 territory: RunCampTerritory.Restore(data: data.Territory),
-                sites: RunCampSites.Restore(data: data.Sites), people: RunCampPeople.Restore(data: data.People),
+                sites: CampSiteRecords.Restore(data: data.Sites), people: RunCampPeople.Restore(data: data.People),
                 resources: RunCampResources.Restore(data: data.Resources),
                 guards: RunCampGuards.Restore(data: data.Guards));
     }
@@ -130,7 +130,7 @@ internal sealed class RunCamp
 
         RunCampClock.Validate(root: root, state: camp.Clock);
         RunCampTerritory.Validate(root: root, state: camp.Territory);
-        RunCampSites.Validate(root: root, state: camp.Sites);
+        CampSiteValidation.Validate(root: root, state: camp.Sites);
         CampPeopleValidation.Validate(root: root, state: camp.People);
         RunCampResources.Validate(root: root, state: camp.Resources);
         RunCampGuards.Validate(root: root, state: camp.Guards);

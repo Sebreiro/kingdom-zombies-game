@@ -598,7 +598,7 @@ public sealed class Phase07CampFixtureTests
 
     private static ImmutableArray<CampSiteRow> Structures(FoundationSession.RunPublication root)
     {
-        return [.. RunCampSites.Rows(root: root).Where(predicate: row =>
+        return [.. CampSiteRecords.Rows(root: root).Where(predicate: row =>
                 row.Kind is SiteKind.Wall or SiteKind.Tower)];
     }
 
