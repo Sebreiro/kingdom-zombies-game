@@ -36,8 +36,13 @@
     <Compile Include="../../game/foundation/camp/audio/FoundationCampAudio.cs" Link="FoundationCampAudio.cs" />
     <Compile Include="../../game/foundation/hud/FoundationSpectator.cs" Link="FoundationSpectator.cs" />
     <Compile Include="../../game/foundation/session/FoundationCoordinator.cs" Link="FoundationCoordinator.cs" />
-    <Compile Include="../../game/foundation/session/FoundationCoordinator.RunWire.cs" Link="FoundationCoordinator.RunWire.cs" />
     <Compile Include="../../game/foundation/session/FoundationPeerLink.cs" Link="FoundationPeerLink.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunRequests.cs" Link="FoundationRunRequests.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunRouter.cs" Link="FoundationRunRouter.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunAccess.cs" Link="FoundationRunAccess.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunPublisher.cs" Link="FoundationRunPublisher.cs" />
+    <Compile Include="../../game/foundation/session/FoundationFixtureEntry.cs" Link="FoundationFixtureEntry.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunCalls.cs" Link="FoundationRunCalls.cs" />
     <Compile Include="../../game/foundation/session/FoundationViewInbox.cs" Link="FoundationViewInbox.cs" />
     <Compile Include="../../game/foundation/session/FoundationPublicWorld.cs" Link="FoundationPublicWorld.cs" />
     <Compile Include="../../game/foundation/session/FoundationRunFrame.cs" Link="FoundationRunFrame.cs" />

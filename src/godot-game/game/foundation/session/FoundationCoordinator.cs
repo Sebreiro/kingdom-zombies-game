@@ -6,7 +6,6 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
-using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Multiplayer.Abstractions;
 
@@ -23,11 +22,15 @@ internal sealed partial class FoundationCoordinator
         PlayerId = playerId;
         _link = new FoundationPeerLink(label: label, connection: connection,
                 nowMilliseconds: nowMilliseconds ?? (() => 0));
+        _requests = new FoundationRunRequests(owner: this);
+        _router = new FoundationRunRouter(owner: this);
+        _access = new FoundationRunAccess(owner: this);
+        _publisher = new FoundationRunPublisher(owner: this);
     }
 
     internal string PlayerId { get; }
     internal string BindingId { get; private set; } = "local";
-    internal FoundationSnapshot? Snapshot => _session is null ? _remote : HostPublication();
+    internal FoundationSnapshot? Snapshot => _session is null ? _remote : Publisher.HostPublication();
     internal bool Ready => _active && Snapshot?.Participants.Any(predicate: p => p.Ready
             && StringComparer.Ordinal.Equals(x: p.BindingId, y: BindingId)
             && StringComparer.Ordinal.Equals(x: p.Actor.PlayerId, y: PlayerId)) == true;
@@ -39,16 +42,31 @@ internal sealed partial class FoundationCoordinator
     internal bool WaitingForHost => Ready && !IsHost && Link.Connection?.Connected != true;
     internal string Error { get; private set; } = "";
     internal long InstalledRevision { get; private set; } = -1;
-    internal long AcceptedIntents { get; private set; }
-    internal FoundationMovementCommand? LastAcceptedIntent { get; private set; }
-    internal long LastAcceptedRevision { get; private set; } = -1;
+    internal long AcceptedIntents => Router.AcceptedIntents;
+    internal FoundationMovementCommand? LastAcceptedIntent => Router.LastAcceptedIntent;
+    internal long LastAcceptedRevision => Router.LastAcceptedRevision;
     internal long RejectedPackets => Link.RejectedPackets;
     internal int AdmissionHistoryCount => _admissions.Count;
     internal IReadOnlyList<string> Events => Link.Events;
     internal bool Closed => _closed;
     internal bool Finished => _used && !_active;
     internal string? FixtureName { get; private set; }
+    internal (string survivorId, long generation, long deathGeneration)? LocalRunControl =>
+            _session is not null ? Access.ReadBoundRunControl(sender: 0) : _runInbox.Control;
+    internal (long sequence, string kind, string status, bool replayed)? RunActionFeedback =>
+            Requests.RunActionFeedback;
+    internal (long sequence, string kind, string status, bool replayed)? CampActionFeedback =>
+            Requests.CampActionFeedback;
+    internal (long epoch, long at, string kind, string text)? ActionHudFeedback => Requests.ActionHudFeedback;
+    internal (long epoch, long at, string kind, string text)? VitalsHudFeedback => Requests.VitalsHudFeedback;
     internal FoundationPeerLink Link => _link;
+    internal FoundationRunRequests Requests => _requests;
+    internal FoundationRunRouter Router => _router;
+    internal FoundationRunAccess Access => _access;
+    internal FoundationRunPublisher Publisher => _publisher;
+    internal FoundationSession? Session => _session;
+    internal bool Active => _active;
+    internal bool PendingPublication { get => _pendingPublication; set => _pendingPublication = value; }
 
     internal void Start(bool host, int port = 24680, bool observeWorld = false,
             Func<string, int, byte[]?>? read = null, string? fixture = null)
@@ -112,13 +130,13 @@ internal sealed partial class FoundationCoordinator
         {
             _session.Step(elapsedMilliseconds: elapsedMilliseconds);
             ReadLocalWorld(session: _session);
-            RefreshRunViews();
+            Publisher.RefreshRunViews();
         }
         _publicationElapsed = checked(_publicationElapsed + elapsedMilliseconds);
         _livenessElapsed = checked(_livenessElapsed + elapsedMilliseconds);
         if (_session is not null && (_pendingPublication || _publicationElapsed >= 16))
         {
-            BroadcastState();
+            Publisher.BroadcastState();
             _publicationElapsed %= 16;
             _pendingPublication = false;
         }
@@ -130,82 +148,6 @@ internal sealed partial class FoundationCoordinator
         }
     }
 
-    internal bool Submit(int direction)
-    {
-        return SubmitRunMotion(direction: direction, sprint: false, jump: false);
-    }
-
-    internal bool SubmitRunMotion(int direction, bool sprint, bool jump)
-    {
-        return direction is >= -1 and <= 1 && SubmitRunAction(kind: "move",
-                request: JsonSerializer.SerializeToElement(value: new
-                {
-                    Direction = direction,
-                    Sprint = sprint,
-                    Jump = jump
-                })) is
-        {
-            status: "Pending" or "Accepted" or "Overloaded" or "InsufficientStamina"
-                    or "Airborne"
-        };
-    }
-
-    internal (string survivorId, long generation, long deathGeneration)? ReadBoundRunControl(int sender)
-    {
-        return RunIdentity(sender: sender) is { } identity ? _session?.ReadRunControl(identity: identity) : null;
-    }
-
-    internal (FoundationSnapshot roster, JsonElement world)? ReadRunPublic()
-    {
-        return _session?.ReadRunPublic();
-    }
-
-    internal (long revision, ImmutableArray<(string scope, long generation, long token, JsonElement header,
-            ImmutableArray<JsonElement> rows)> views)? ReadBoundRunViews(int sender, long? ownGrid = null,
-                    long? externalGrid = null, ImmutableArray<long> ownWindows = default,
-                    ImmutableArray<long> externalWindows = default, int nearbyPage = 1,
-                    (long token, int page) externalPage = default)
-    {
-        return RunIdentity(sender: sender) is { } identity ? _session?.ReadRunViews(identity: identity,
-                ownGrid: ownGrid, externalGrid: externalGrid, ownWindows: ownWindows,
-                externalWindows: externalWindows, nearbyPage: nearbyPage, externalPage: externalPage) : null;
-    }
-
-    internal (string status, bool replayed, long revision) DispatchBoundRunAction(int sender,
-            (string survivor, long epoch, long sequence) key, string kind, JsonElement request)
-    {
-        FoundationSession? session = _session;
-        if (session is null || RunIdentity(sender: sender) is not { } identity)
-        {
-            return ("AccessLost", false, session?.Snapshot.Revision ?? -1);
-        }
-
-        if (kind is "respawn")
-        {
-            (string status, bool replayed) result = DispatchBoundRunRespawns(
-                    requests: [(sender, key.epoch, key.sequence)])[0];
-            return (result.status, result.replayed, session.Snapshot.Revision);
-        }
-
-        return session.DispatchRunAction(identity: identity, key: key, kind: kind, request: request);
-    }
-
-    internal ImmutableArray<(string status, bool replayed)> DispatchBoundRunRespawns(
-            ImmutableArray<(int sender, long epoch, long sequence)> requests)
-    {
-        if (_session is not { } session)
-        {
-            return [.. requests.Select(selector: _ => ("AccessLost", false))];
-        }
-
-        return session.DispatchRunRespawns(session: session.Snapshot.SessionId,
-                requests: [.. requests.Select(selector: row =>
-                {
-                    (string session, string binding, string player)? identity = RunIdentity(sender: row.sender);
-                    return (identity?.binding ?? "", identity?.player ?? "", row.epoch, row.sequence);
-                })]);
-    }
-
     internal void Close()
     {
         BeginClose(drain: false);
@@ -213,50 +155,8 @@ internal sealed partial class FoundationCoordinator
 
     internal static bool UseObservedWorld(long generation)
     {
-        return generation == 1 && HasObservedWorldProof();
+        return generation == 1 && FoundationFixtureEntry.HasObservedWorldProof();
     }
-
-#if DEBUG
-    internal bool ObserveLethalAttack()
-    {
-        return HasObservedWorldProof() && _session is { } session && RunIdentity(sender: 0) is { } identity
-                && ReadBoundRunControl(sender: 0) is { generation: > 0 } owner
-                && session.DispatchRunAction(identity: identity, key: (owner.survivorId, owner.generation,
-                        checked(++_sequence)), kind: "proof-lethal", request: JsonSerializer.SerializeToElement(
-                                value: new object())).status is "Applied";
-    }
-
-    internal bool FixtureAction(string action, JsonElement request)
-    {
-        if (FixtureName is null || _session is not { } session)
-        {
-            return false;
-        }
-
-        if (action is "fixture-step")
-        {
-            long elapsed = request.GetProperty(propertyName: "Elapsed").GetInt64();
-            if (elapsed is <= 0 or > 180000)
-            {
-                return false;
-            }
-
-            session.Step(elapsedMilliseconds: elapsed);
-            return true;
-        }
-
-        if (LocalRunControl is not { generation: > 0 } owner)
-        {
-            return false;
-        }
-
-        long sequence = checked(++_sequence);
-        (string status, bool replayed, _) = DispatchBoundRunAction(sender: 0,
-                key: (owner.survivorId, owner.generation, sequence), kind: action, request: request);
-        RunActionFeedback = (sequence, action, status, replayed);
-        return status is not ("AccessLost" or "InvalidAction");
-    }
-#endif
 
 #if DEBUG
     internal static bool ShouldFailEntry(long generation)
@@ -299,35 +199,50 @@ internal sealed partial class FoundationCoordinator
         }
     }
 
+    internal FoundationRunReadback? ReadRunRender()
+    {
+        if (_session is null)
+        {
+            return _guestRunReadback;
+        }
+
+        FoundationSnapshot? roster = Snapshot;
+        if (roster is null || !Ready)
+        {
+            return null;
+        }
+
+        if (Access.ReadRunPublic() is not { } world || Requests.ReadLocalRunViews() is not { } local
+                || world.roster.Revision != local.revision)
+        {
+            return null;
+        }
+
+        return new FoundationRunReadback(roster: roster, world: world.world,
+                views: local.views.ToImmutableDictionary(keySelector: view => view.scope,
+                        elementSelector: view => new FoundationRunView(revision: local.revision, epoch:
+                                view.generation, token: view.token, header: view.header, rows: view.rows),
+                        keyComparer: StringComparer.Ordinal), feedback: Requests.RunReceipt);
+    }
+
     private readonly FoundationPeerLink _link;
+    private readonly FoundationRunRequests _requests;
+    private readonly FoundationRunRouter _router;
+    private readonly FoundationRunAccess _access;
+    private readonly FoundationRunPublisher _publisher;
     private FoundationSession? _session;
     private FoundationSnapshot? _remote;
-    private FoundationSnapshot? _hostSource;
-    private FoundationSnapshot? _hostPublished;
     private bool _active;
     private bool _helloSent;
     private string _expectedSession = "";
-    private long _sequence;
     private long _publicationElapsed;
     private bool _pendingPublication;
     private long _livenessElapsed;
     private long _heartbeatSequence;
     private string? _worldTransition;
-
-    private static bool HasObservedWorldProof()
-    {
-#if DEBUG
-        string? seed = Environment.GetEnvironmentVariable(variable: "KZ_RUN_WORLD_PROOF");
-        string? nonce = Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
-        return seed is not null && StringComparer.Ordinal.Equals(x: seed, y: nonce)
-                && Environment.GetEnvironmentVariable(variable: "PHASE3_ROLE") is "solo"
-                && Environment.GetEnvironmentVariable(variable: "PHASE3_INPUT_DRIVER")
-                        is "synthetic-native-ParseInputEvent"
-                && FoundationObservationScope.Directory() is not null;
-#else
-        return false;
-#endif
-    }
+    private readonly FoundationViewInbox _runInbox = new();
+    private JsonElement? _remoteWorld;
+    private volatile FoundationRunReadback? _guestRunReadback;
 
     private void Receive()
     {
@@ -372,57 +287,7 @@ internal sealed partial class FoundationCoordinator
             }
         }
 
-        FinishRespawnPoll();
-    }
-
-    private void BroadcastState()
-    {
-        if (_session is null)
-        {
-            return;
-        }
-
-        FoundationSnapshot state = HostPublication();
-        (FoundationSnapshot roster, JsonElement world)? current = _session.ReadRunPublic();
-        FoundationRunFrame? model = current is { } publicRun && publicRun.roster.Revision == state.Revision
-                ? new FoundationRunFrame { Body = publicRun.world } : null;
-        foreach ((int sender, FoundationPeerBinding peer) in Link.Peers)
-        {
-            SendRunState(sender: sender, peer: peer, state: state, model: model);
-        }
-    }
-
-    private void SendRunState(int sender, FoundationPeerBinding peer, FoundationSnapshot state,
-            FoundationRunFrame? model)
-    {
-        if (!peer.PublicParts.IsEmpty)
-        {
-            FlushPublicParts(sender: sender, peer: peer);
-            return;
-        }
-
-        try
-        {
-            Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "state", sessionId: state.SessionId,
-                    revision: state.Revision, snapshot: state, attemptId: peer.Baseline.AttemptId, game: model));
-        }
-        catch (InvalidDataException error) when (model?.Body is not null && error.Message is "WIRE_SIZE")
-        {
-            JsonElement world = model.Body.Value;
-            peer.PublicParts = ImmutableQueue.CreateRange(items: FoundationPublicWorld.Encode(roster: state,
-                    world: world, attempt: peer.Baseline.AttemptId));
-            FlushPublicParts(sender: sender, peer: peer);
-        }
-    }
-
-    private void FlushPublicParts(int sender, FoundationPeerBinding peer)
-    {
-        for (int sent = 0; sent < 4 && !peer.PublicParts.IsEmpty && Link.Connection?.Connected == true; sent++)
-        {
-            byte[] bytes = peer.PublicParts.Peek();
-            Link.Connection.Send(peer: sender, payload: bytes, reliable: true);
-            peer.PublicParts = peer.PublicParts.Dequeue();
-        }
+        Router.FinishRespawnPoll();
     }
 
     private void SendLiveness()
@@ -435,22 +300,6 @@ internal sealed partial class FoundationCoordinator
                     bindingId: BindingId, playerId: PlayerId, actorId: local.Actor.ActorId, attemptId: Link.Attempt,
                     sequence: checked(++_heartbeatSequence)));
         }
-    }
-
-    private (string session, string binding, string player)? RunIdentity(int sender)
-    {
-        if (!_active || _session is not { } session)
-        {
-            return null;
-        }
-
-        if (sender == 0)
-        {
-            return (session.Snapshot.SessionId, BindingId, PlayerId);
-        }
-
-        return Link.CurrentReadyPeer(sender: sender) is { } peer
-                ? (session.Snapshot.SessionId, peer.BindingId, peer.PlayerId) : null;
     }
 
     private FoundationSession CreateSession(string sessionId, string actorId, bool observeWorld,
@@ -499,22 +348,5 @@ internal sealed partial class FoundationCoordinator
         {
             throw new InvalidOperationException(message: "COORDINATOR_ALREADY_USED");
         }
-    }
-
-    private FoundationSnapshot HostPublication()
-    {
-        FoundationSnapshot snapshot = (_session ?? throw new InvalidOperationException(message: "HOST_REQUIRED"))
-                .Snapshot;
-        if (ReferenceEquals(objA: snapshot, objB: _hostSource) && _hostPublished is not null)
-        {
-            return _hostPublished;
-        }
-
-        _hostSource = snapshot;
-        _hostPublished = new FoundationSnapshot(sessionId: snapshot.SessionId, revision: snapshot.Revision,
-                participants: snapshot.Participants.Select(selector: p => p.Slot == 1
-                        ? new FoundationParticipantState(bindingId: p.BindingId, label: Link.Label, slot: p.Slot,
-                                ready: p.Ready, actor: p.Actor) : p));
-        return _hostPublished;
     }
 }

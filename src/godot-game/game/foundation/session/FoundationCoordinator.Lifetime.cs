@@ -87,7 +87,7 @@ internal sealed partial class FoundationCoordinator
         }
         _session?.RemoveParticipant(bindingId: peer.BindingId);
         Link.RecordEvent(value: "departed:" + peer.BindingId + ":" + reason);
-        BroadcastState();
+        Publisher.BroadcastState();
     }
 
     private void Fail(string reason)
@@ -122,21 +122,16 @@ internal sealed partial class FoundationCoordinator
         _remoteWorld = null;
         _runInbox.Clear();
         _publicWorld.Clear();
-        _localOwnGrid = null;
-        _localExternalGrid = null;
-        _localOwnWindows = [];
-        _localExternalWindows = [];
-        _localNearby = default;
-        _localExternalPage = default;
-        _respawnPoll.Clear();
-        RunActionFeedback = null;
-        CampActionFeedback = null;
-        ActionHudFeedback = null;
-        VitalsHudFeedback = null;
+        Requests.ResetViews();
+        Router.RespawnPoll.Clear();
+        Requests.RunActionFeedback = null;
+        Requests.CampActionFeedback = null;
+        Requests.ActionHudFeedback = null;
+        Requests.VitalsHudFeedback = null;
         BindingId = "";
         _localActor = "";
         _hostPeerGeneration = "";
-        _sequence = 0;
+        Requests.Sequence = 0;
         if (!_draining)
         {
             FinishClose();

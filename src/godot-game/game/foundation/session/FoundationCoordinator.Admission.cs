@@ -45,14 +45,14 @@ internal sealed partial class FoundationCoordinator
                 peer.LastResponse = Link.Now();
                 _session?.MarkReady(bindingId: peer.BindingId);
                 Link.RecordEvent(value: "ready:" + peer.BindingId);
-                PublishPeerRunViews(sender: sender, peer: peer, force: true);
+                Publisher.PublishPeerRunViews(sender: sender, peer: peer, force: true);
             }
 
-            BroadcastState();
+            Publisher.BroadcastState();
         }
         else if (envelope.Kind is "action")
         {
-            ReceiveRunAction(sender: sender, peer: peer, envelope: envelope);
+            Router.ReceiveRunAction(sender: sender, peer: peer, envelope: envelope);
         }
         else if (envelope.Kind is "bye")
         {
@@ -141,7 +141,7 @@ internal sealed partial class FoundationCoordinator
             return;
         }
 
-        FoundationSnapshot state = HostPublication();
+        FoundationSnapshot state = Publisher.HostPublication();
         var baseline = new FoundationEnvelope(kind: "baseline", sessionId: state.SessionId,
                 playerId: envelope.PlayerId, actorId: actor, bindingId: binding, revision: state.Revision,
                 snapshot: state, attemptId: envelope.AttemptId);
