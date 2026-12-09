@@ -23,7 +23,7 @@ internal static class RunCampSupplies
     /// </summary>
     internal static bool Hungry(RunPopulation.Survivor survivor, RunDefinitions definitions)
     {
-        RunCampDefinitions.FoodSettings food = definitions.Camp.Food;
+        FoodSettings food = definitions.Camp.Food;
         return survivor.Health <= food.NpcHealthThreshold * definitions.MaximumHealth
                 || survivor.Stamina <= food.NpcStaminaThreshold * definitions.MaximumStamina;
     }
@@ -50,8 +50,8 @@ internal static class RunCampSupplies
     /// <summary>Is true when the DT-07 role requires an item of the configured bow preference.</summary>
     internal static bool BowRole(RunDefinitions definitions, string role)
     {
-        RunCampDefinitions.Equipment equipment = definitions.Camp.Jobs.Equipment;
-        return definitions.Camp.Jobs.TryGetRole(id: role, role: out RunCampDefinitions.Role? found)
+        EquipmentPolicy equipment = definitions.Camp.Jobs.Equipment;
+        return definitions.Camp.Jobs.TryGetRole(id: role, role: out JobRole? found)
                 && found.RequiredItems.Any(predicate: id => equipment.BowPreference.Contains(item: id,
                         equalityComparer: StringComparer.Ordinal));
     }
@@ -59,8 +59,8 @@ internal static class RunCampSupplies
     /// <summary>Is true when the DT-07 role requires items and every one is in the melee preference.</summary>
     internal static bool MeleeRole(RunDefinitions definitions, string role)
     {
-        RunCampDefinitions.Equipment equipment = definitions.Camp.Jobs.Equipment;
-        return definitions.Camp.Jobs.TryGetRole(id: role, role: out RunCampDefinitions.Role? found)
+        EquipmentPolicy equipment = definitions.Camp.Jobs.Equipment;
+        return definitions.Camp.Jobs.TryGetRole(id: role, role: out JobRole? found)
                 && !found.RequiredItems.IsEmpty && found.RequiredItems.All(predicate: id =>
                         equipment.MeleePreference.Contains(item: id, equalityComparer: StringComparer.Ordinal));
     }
@@ -71,7 +71,7 @@ internal static class RunCampSupplies
     /// </summary>
     internal static int ArrowTarget(RunDefinitions definitions, string role)
     {
-        RunCampDefinitions.Equipment equipment = definitions.Camp.Jobs.Equipment;
+        EquipmentPolicy equipment = definitions.Camp.Jobs.Equipment;
         return !BowRole(definitions: definitions, role: role) ? 0
                 : RunCampSafety.IsCivilian(definitions: definitions, role: role) ? equipment.HunterArrowReserve
                         : equipment.ArcherArrowReserve;

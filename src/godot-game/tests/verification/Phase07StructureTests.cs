@@ -561,7 +561,7 @@ public sealed class Phase07StructureTests
             _ => ("left.tower.1", -21_000L),
         };
         RunDefinitions definitions = RunDefinitions.Default;
-        RunCampDefinitions.StructureTier tier = RunCampSites.TierOf(definitions: definitions, kind: kind, tier: target);
+        StructureTier tier = RunCampSites.TierOf(definitions: definitions, kind: kind, tier: target);
         decimal total = (rebuild ? tier.RebuildWorkerMilliseconds.ShouldNotBeNull() : tier.WorkerMilliseconds) / 1000;
         RunCampSites.OrderKind order = rebuild ? RunCampSites.OrderKind.Rebuild
                 : target == 1 ? RunCampSites.OrderKind.Construction : RunCampSites.OrderKind.Upgrade;

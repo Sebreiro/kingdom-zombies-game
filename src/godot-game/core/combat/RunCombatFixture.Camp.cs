@@ -126,8 +126,8 @@ internal static partial class RunCombatFixture
 
         long reach = checked(definitions.Camp.Guards.Profile(tier: 1).RangeSubunits - RunWorld.SubunitsPerUnit);
         bool right = mode is "camp-portal" or "camp-works";
-        RunCampDefinitions.Side side = right ? RunCampDefinitions.Side.Right : RunCampDefinitions.Side.Left;
-        RunCampDefinitions.Site tower = definitions.Camp.Sites.Towers.Single(predicate: site =>
+        MapSide side = right ? MapSide.Right : MapSide.Left;
+        StructureSite tower = definitions.Camp.Sites.Towers.Single(predicate: site =>
                 site.Side == side && site.Ordinal == 1);
         return right ? (checked(tower.XSubunits + reach), -1) : (checked(tower.XSubunits - reach), 1);
     }
@@ -140,7 +140,7 @@ internal static partial class RunCombatFixture
     {
         return mode is "camp-portal"
                 ? [definitions.Camp.Sites.Portals.Single(predicate: portal =>
-                        portal is { Side: RunCampDefinitions.Side.Left, Ordinal: 1 }).Id]
+                        portal is { Side: MapSide.Left, Ordinal: 1 }).Id]
                 : [];
     }
 

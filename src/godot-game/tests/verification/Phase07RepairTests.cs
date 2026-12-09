@@ -158,10 +158,10 @@ public sealed class Phase07RepairTests
     [Fact]
     public void Phase07_E128_RepairFeesAreFlatAndBounded()
     {
-        RunCampDefinitions.StructureSettings settings = RunDefinitions.Default.Camp.Structures;
+        StructureSettings settings = RunDefinitions.Default.Camp.Structures;
         foreach ((string id, long x, int tier, int fee) in Fees)
         {
-            RunCampDefinitions.StructureTier rule = RunCampSites.TierOf(definitions: RunDefinitions.Default,
+            StructureTier rule = RunCampSites.TierOf(definitions: RunDefinitions.Default,
                     kind: KindOf(id: id), tier: tier);
             rule.RepairFee.ShouldBe(expected: fee, customMessage: id);
             rule.RepairFee.ShouldBe(expected: Math.Max(val1: settings.MinimumRepairFee,
@@ -482,7 +482,7 @@ public sealed class Phase07RepairTests
             return (RunCampSites.SiteKind.Main, Phase07OrderTests.Root(session: session).World.MainBuilding.X);
         }
 
-        RunCampDefinitions.Site site = RunCampSites.SiteOf(definitions: session.Definitions, id: id).ShouldNotBeNull();
+        StructureSite site = RunCampSites.SiteOf(definitions: session.Definitions, id: id).ShouldNotBeNull();
         return (id.Contains(value: ".wall.", comparisonType: StringComparison.Ordinal) ? RunCampSites.SiteKind.Wall
                 : RunCampSites.SiteKind.Tower, site.XSubunits);
     }

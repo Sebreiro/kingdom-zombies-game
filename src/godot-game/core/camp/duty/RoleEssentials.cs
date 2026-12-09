@@ -25,7 +25,7 @@ internal static class RoleEssentials
     /// </summary>
     internal static ImmutableArray<ImmutableArray<string>> Essentials(RunDefinitions definitions, string role)
     {
-        if (!definitions.Camp.Jobs.TryGetRole(id: role, role: out RunCampDefinitions.Role? found))
+        if (!definitions.Camp.Jobs.TryGetRole(id: role, role: out JobRole? found))
         {
             return [];
         }

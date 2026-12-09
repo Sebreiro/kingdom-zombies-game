@@ -467,7 +467,7 @@ internal static class RunCampPolicy
     private static bool Works(Context context, RunPopulation.Survivor survivor, string work)
     {
         return context.Interval.Definitions.Camp.Jobs.TryGetRole(id: survivor.Role,
-                role: out RunCampDefinitions.Role? role)
+                role: out JobRole? role)
                 && role.Work.Contains(item: work, equalityComparer: StringComparer.Ordinal);
     }
 

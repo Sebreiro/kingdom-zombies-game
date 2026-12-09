@@ -139,7 +139,7 @@ internal static class RunCampEquipment
     private static IEnumerable<Change> Hands(RunInventory inventory, RunDefinitions definitions,
             RunPopulation.Survivor survivor, RunInventory.Item[] candidates, HashSet<long> used)
     {
-        RunCampDefinitions.Equipment equipment = definitions.Camp.Jobs.Equipment;
+        EquipmentPolicy equipment = definitions.Camp.Jobs.Equipment;
         if (RunCampSupplies.BowRole(definitions: definitions, role: survivor.Role))
         {
             return BowHand(inventory: inventory, survivorId: survivor.Id, preference: equipment.BowPreference,

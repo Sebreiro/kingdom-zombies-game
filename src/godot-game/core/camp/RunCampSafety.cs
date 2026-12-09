@@ -19,7 +19,7 @@ internal static class RunCampSafety
     /// <summary>Is true unless the role's DT-07 work list contains <c>defend</c> (warriors are derived).</summary>
     internal static bool IsCivilian(RunDefinitions definitions, string role)
     {
-        return !(definitions.Camp.Jobs.TryGetRole(id: role, role: out RunCampDefinitions.Role? found)
+        return !(definitions.Camp.Jobs.TryGetRole(id: role, role: out JobRole? found)
                 && found.Work.Contains(item: "defend", equalityComparer: StringComparer.Ordinal));
     }
 

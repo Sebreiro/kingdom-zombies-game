@@ -89,25 +89,25 @@ internal sealed class RunDefinitions
         SurvivorSettings survivors = Read(path: SurvivorsPath, id: "DT-03", read: read, parse: ReadSurvivors);
         ImmutableDictionary<string, ItemDefinition> items = Read(path: ItemsPath, id: "DT-04", read: read,
                 parse: root => InventoryDefinitionsReader.ReadItems(root: root, stash: inventory.StashGrid));
-        (StartSettings start, RunCampDefinitions.OpeningSettings opening) = Read(path: RunPath, id: "DT-01", read: read,
+        (StartSettings start, OpeningSettings opening) = Read(path: RunPath, id: "DT-01", read: read,
                 parse: root => ReadRun(root: root, items: items));
         RunCombatDefinitions combat = Read(path: CombatPath, id: "DT-05", read: read,
                 parse: root => CombatDefinitionsReader.ReadCombat(root: root, items: items));
-        (ImmutableDictionary<string, RunFood.Nutrition> food, RunCampDefinitions.FoodSettings campFood,
-                RunCampDefinitions.WildlifeSettings wildlife) = Read(path: FoodPath, id: "DT-08", read: read,
+        (ImmutableDictionary<string, RunFood.Nutrition> food, FoodSettings campFood,
+                WildlifeSettings wildlife) = Read(path: FoodPath, id: "DT-08", read: read,
                         parse: root => ReadFoodAndWildlife(root: root, items: items, opening: opening));
-        RunCampDefinitions.TimeSettings time = Read(path: TimePath, id: "DT-02", read: read,
+        TimeSettings time = Read(path: TimePath, id: "DT-02", read: read,
                 parse: RunCampDefinitions.ReadTime);
-        RunCampDefinitions.JobSettings jobs = Read(path: JobsPath, id: "DT-07", read: read,
+        JobSettings jobs = Read(path: JobsPath, id: "DT-07", read: read,
                 parse: root => RunCampDefinitions.ReadJobs(root: root, opening: opening, start: start,
                         survivors: survivors, inventory: inventory, items: items, combat: combat));
-        RunCampDefinitions.SiteMap sites = Read(path: MapSitesPath, id: "DT-09", read: read,
+        SiteMap sites = Read(path: MapSitesPath, id: "DT-09", read: read,
                 parse: root => RunCampDefinitions.ReadSites(root: root, food: campFood, wildlife: wildlife,
                         survivors: survivors));
-        RunCampDefinitions.StructureSettings structures = Read(path: StructuresPath, id: "DT-10", read: read,
+        StructureSettings structures = Read(path: StructuresPath, id: "DT-10", read: read,
                 parse: root => RunCampDefinitions.ReadStructures(root: root, opening: opening, jobs: jobs,
                         sites: sites));
-        RunCampDefinitions.GuardSettings guards = Read(path: TowersPath, id: "DT-11", read: read,
+        GuardSettings guards = Read(path: TowersPath, id: "DT-11", read: read,
                 parse: root => RunCampDefinitions.ReadGuards(root: root, structures: structures));
         var camp = new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: campFood,
                 wildlife: wildlife, sites: sites, structures: structures, guards: guards);
@@ -294,19 +294,19 @@ internal sealed class RunDefinitions
                 stash: stacks, respawnDelay: ReadRespawnDelay(root: root));
     }
 
-    private static (StartSettings start, RunCampDefinitions.OpeningSettings opening) ReadRun(JsonElement root,
+    private static (StartSettings start, OpeningSettings opening) ReadRun(JsonElement root,
             ImmutableDictionary<string, ItemDefinition> items)
     {
         StartSettings start = ReadStart(root: root, items: items);
         return (start, RunCampDefinitions.ReadOpening(root: root, survivorCount: start.SurvivorCount));
     }
 
-    private static (ImmutableDictionary<string, RunFood.Nutrition> nutrition, RunCampDefinitions.FoodSettings food,
-            RunCampDefinitions.WildlifeSettings wildlife) ReadFoodAndWildlife(JsonElement root,
-                    ImmutableDictionary<string, ItemDefinition> items, RunCampDefinitions.OpeningSettings opening)
+    private static (ImmutableDictionary<string, RunFood.Nutrition> nutrition, FoodSettings food,
+            WildlifeSettings wildlife) ReadFoodAndWildlife(JsonElement root,
+                    ImmutableDictionary<string, ItemDefinition> items, OpeningSettings opening)
     {
         ImmutableDictionary<string, RunFood.Nutrition> nutrition = ReadFood(root: root, items: items);
-        RunCampDefinitions.FoodSettings food = RunCampDefinitions.ReadFood(root: root, items: items);
+        FoodSettings food = RunCampDefinitions.ReadFood(root: root, items: items);
         return (nutrition, food, RunCampDefinitions.ReadWildlife(root: root, food: food, opening: opening));
     }
 

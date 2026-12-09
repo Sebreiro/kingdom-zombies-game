@@ -70,7 +70,7 @@ internal sealed partial class RunCampDefinitions
         RequireText(parent: targeting, field: "equalDistancePriority", expected: "enemy-attacking-defended-structure");
         RequireFlag(parent: targeting, field: "wildlife", expected: false);
         RequireFlag(parent: targeting, field: "portals", expected: false);
-        ImmutableDictionary<string, ImmutableArray<Socket>> sockets = ReadSockets(rows: JsonFields.Array(
+        ImmutableDictionary<string, ImmutableArray<GuardSocket>> sockets = ReadSockets(rows: JsonFields.Array(
                 parent: Field(parent: root, field: "resources"), field: "sockets"), structures: structures,
                 profiles: profiles);
         return new GuardSettings(profiles: profiles, sockets: sockets,
@@ -243,7 +243,7 @@ internal sealed partial class RunCampDefinitions
                 workerMilliseconds: Milliseconds(root: row, name: "workerSeconds", minimum: 0.001m)))];
         Require(condition: prices.Select(selector: price => price.Ordinal).SequenceEqual(
                 second: Enumerable.Range(start: 1, count: prices.Length)), field: "clearingPrices");
-        foreach (Side side in (ReadOnlySpan<Side>)[Side.Left, Side.Right])
+        foreach (MapSide side in (ReadOnlySpan<MapSide>)[MapSide.Left, MapSide.Right])
         {
             Require(condition: sites.Clearings.Count(predicate: clearing => clearing.Side == side)
                     == prices.Length, field: "clearingPrices");
@@ -290,18 +290,19 @@ internal sealed partial class RunCampDefinitions
         RequireText(parent: value, field: "bowDurability", expected: "none");
     }
 
-    private static ImmutableDictionary<string, ImmutableArray<Socket>> ReadSockets(JsonElement rows,
+    private static ImmutableDictionary<string, ImmutableArray<GuardSocket>> ReadSockets(JsonElement rows,
             StructureSettings structures, ImmutableArray<GuardProfile> profiles)
     {
         Dictionary<string, JsonElement> indexed = IndexById(rows: rows, field: "structureId");
         Require(condition: indexed.Count == 3, field: "sockets");
-        ImmutableDictionary<string, ImmutableArray<Socket>>.Builder sockets =
-                ImmutableDictionary.CreateBuilder<string, ImmutableArray<Socket>>(keyComparer: StringComparer.Ordinal);
+        ImmutableDictionary<string, ImmutableArray<GuardSocket>>.Builder sockets =
+                ImmutableDictionary.CreateBuilder<string, ImmutableArray<GuardSocket>>(
+                        keyComparer: StringComparer.Ordinal);
         foreach (GuardProfile profile in profiles)
         {
             StructureTier tower = structures.Tier(kind: StructureKind.Tower, tier: profile.Tier);
-            ImmutableArray<Socket> row = [.. JsonFields.Array(parent: FieldFrom(rows: indexed, id: tower.Id),
-                    field: "sockets").EnumerateArray().Select(selector: socket => new Socket(
+            ImmutableArray<GuardSocket> row = [.. JsonFields.Array(parent: FieldFrom(rows: indexed, id: tower.Id),
+                    field: "sockets").EnumerateArray().Select(selector: socket => new GuardSocket(
                             id: Text(parent: socket, field: "id"),
                             positionPixels: ReadPoint(value: Field(parent: socket, field: "position"),
                                     field: "position"),
@@ -326,7 +327,7 @@ internal sealed partial class RunCampDefinitions
     {
         StructureTier main = structures.Tier(kind: StructureKind.Main, tier: Integer(parent: value,
                 field: "completedMainTier", minimum: 1, maximum: 3));
-        ImmutableArray<Attachment> attachments = [.. JsonFields.Array(parent: value, field: "attachments")
+        ImmutableArray<GuardAttachment> attachments = [.. JsonFields.Array(parent: value, field: "attachments")
                 .EnumerateArray().Select(selector: row => ReadAttachment(row: row, main: main))];
         RequireSame(condition: attachments.Select(selector: attachment => attachment.Id).SequenceEqual(
                 second: main.SocketIds, comparer: StringComparer.Ordinal), field: "mainAttachments.attachments",
@@ -352,11 +353,11 @@ internal sealed partial class RunCampDefinitions
         return new MainAttachments(completedMainTier: main.Tier, profileTier: profileTier, attachments: attachments);
     }
 
-    private static Attachment ReadAttachment(JsonElement row, StructureTier main)
+    private static GuardAttachment ReadAttachment(JsonElement row, StructureTier main)
     {
         Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: row, field: "guard"),
                 y: main.GuardProfileId), field: "guard");
-        return new Attachment(id: Text(parent: row, field: "id"),
+        return new GuardAttachment(id: Text(parent: row, field: "id"),
                 positionPixels: ReadPoint(value: Field(parent: row, field: "position"), field: "position"),
                 phase: ReadPhase(parent: row));
     }
@@ -380,246 +381,6 @@ internal sealed partial class RunCampDefinitions
         Require(condition: value.ValueKind is JsonValueKind.Array && value.GetArrayLength() == 2, field: field);
         return new PixelPoint(x: ReadInteger(value: value[0], field: field, minimum: -10000, maximum: 10000),
                 y: ReadInteger(value: value[1], field: field, minimum: -10000, maximum: 10000));
-    }
-
-    /// <summary>The kind of a camp structure.</summary>
-    internal enum StructureKind
-    {
-        /// <summary>The main building.</summary>
-        Main,
-
-        /// <summary>A wall site.</summary>
-        Wall,
-
-        /// <summary>A tower site.</summary>
-        Tower,
-    }
-
-    /// <summary>An authored DT-11 assembly coordinate in pixels; 07-23 converts it to world space.</summary>
-    [StructLayout(layoutKind: LayoutKind.Auto)]
-    internal readonly record struct PixelPoint
-    {
-        internal PixelPoint(int x, int y)
-        {
-            X = x;
-            Y = y;
-        }
-
-        internal int X { get; }
-        internal int Y { get; }
-    }
-
-    /// <summary>An authored DT-10 rectangle in art-frame pixels: X and Y from the top-left, y grows downward.</summary>
-    [StructLayout(layoutKind: LayoutKind.Auto)]
-    internal readonly record struct PixelRect
-    {
-        internal PixelRect(int x, int y, int width, int height)
-        {
-            X = x;
-            Y = y;
-            Width = width;
-            Height = height;
-        }
-
-        /// <summary>Gets the left edge in authored pixels.</summary>
-        internal int X { get; }
-
-        /// <summary>Gets the top edge in authored pixels (y grows downward).</summary>
-        internal int Y { get; }
-
-        /// <summary>Gets the width in authored pixels.</summary>
-        internal int Width { get; }
-
-        /// <summary>Gets the height in authored pixels.</summary>
-        internal int Height { get; }
-    }
-
-    /// <summary>DT-10 tiers, clearing prices and the construction and repair rules.</summary>
-    internal sealed record StructureSettings
-    {
-        internal StructureSettings(ImmutableArray<StructureTier> tiers, ImmutableArray<ClearingPrice> clearingPrices,
-                decimal unfinishedHealthFraction, decimal repairFraction, int minimumRepairFee,
-                decimal repairHealthPerWorkerSecond, int startingMainValuation)
-        {
-            Tiers = tiers;
-            ClearingPrices = clearingPrices;
-            UnfinishedHealthFraction = unfinishedHealthFraction;
-            RepairFraction = repairFraction;
-            MinimumRepairFee = minimumRepairFee;
-            RepairHealthPerWorkerSecond = repairHealthPerWorkerSecond;
-            StartingMainValuation = startingMainValuation;
-        }
-
-        internal ImmutableArray<StructureTier> Tiers { get; }
-        internal ImmutableArray<ClearingPrice> ClearingPrices { get; }
-        internal decimal UnfinishedHealthFraction { get; }
-        internal decimal RepairFraction { get; }
-        internal int MinimumRepairFee { get; }
-        internal decimal RepairHealthPerWorkerSecond { get; }
-        internal int StartingMainValuation { get; }
-
-        internal StructureTier Tier(StructureKind kind, int tier)
-        {
-            return Tiers.FirstOrDefault(predicate: candidate => candidate.Kind == kind && candidate.Tier == tier)
-                    ?? throw new InvalidOperationException(message: kind + " tier " + tier);
-        }
-    }
-
-    /// <summary>One structure tier with its prices, work, valuation, fee, prerequisites and guard sockets.</summary>
-    internal sealed record StructureTier
-    {
-        internal StructureTier(string id, StructureKind kind, int tier, decimal maximumHealth, int price,
-                decimal workerMilliseconds, int? rebuildPrice, decimal? rebuildWorkerMilliseconds, int fullValuation,
-                int repairFee, int requiredCompletedMainTier, string? previousTierId, ImmutableArray<string> socketIds,
-                string? guardProfileId, PixelRect? collisionPixels = null)
-        {
-            Id = id;
-            Kind = kind;
-            Tier = tier;
-            MaximumHealth = maximumHealth;
-            Price = price;
-            WorkerMilliseconds = workerMilliseconds;
-            RebuildPrice = rebuildPrice;
-            RebuildWorkerMilliseconds = rebuildWorkerMilliseconds;
-            FullValuation = fullValuation;
-            RepairFee = repairFee;
-            RequiredCompletedMainTier = requiredCompletedMainTier;
-            PreviousTierId = previousTierId;
-            SocketIds = socketIds;
-            GuardProfileId = guardProfileId;
-            CollisionPixels = collisionPixels;
-        }
-
-        internal string Id { get; }
-        internal StructureKind Kind { get; }
-        internal int Tier { get; }
-        internal decimal MaximumHealth { get; }
-        internal int Price { get; }
-        internal decimal WorkerMilliseconds { get; }
-        internal int? RebuildPrice { get; }
-        internal decimal? RebuildWorkerMilliseconds { get; }
-        internal int FullValuation { get; }
-        internal int RepairFee { get; }
-        internal int RequiredCompletedMainTier { get; }
-        internal string? PreviousTierId { get; }
-        internal ImmutableArray<string> SocketIds { get; }
-        internal string? GuardProfileId { get; }
-
-        /// <summary>
-        /// Gets the gameplay body of the tier in its authored art frame (DT-10 <c>collision.rect</c>; walls and
-        /// towers only). Its bottom-centre stands on the structure contact; RunCampGuards uses it for the C-07
-        /// socket conversion.
-        /// </summary>
-        internal PixelRect? CollisionPixels { get; }
-    }
-
-    /// <summary>The price and worker time of the clearing at one ordinal from the main building.</summary>
-    internal sealed record ClearingPrice
-    {
-        internal ClearingPrice(int ordinal, int price, decimal workerMilliseconds)
-        {
-            Ordinal = ordinal;
-            Price = price;
-            WorkerMilliseconds = workerMilliseconds;
-        }
-
-        internal int Ordinal { get; }
-        internal int Price { get; }
-        internal decimal WorkerMilliseconds { get; }
-    }
-
-    /// <summary>DT-11 guard profiles, tower sockets and the main-building attachments.</summary>
-    internal sealed record GuardSettings
-    {
-        internal GuardSettings(ImmutableArray<GuardProfile> profiles,
-                ImmutableDictionary<string, ImmutableArray<Socket>> sockets, MainAttachments mainAttachments)
-        {
-            Profiles = profiles;
-            Sockets = sockets;
-            MainAttachments = mainAttachments;
-        }
-
-        internal ImmutableArray<GuardProfile> Profiles { get; }
-        internal ImmutableDictionary<string, ImmutableArray<Socket>> Sockets { get; }
-        internal MainAttachments MainAttachments { get; }
-
-        internal GuardProfile Profile(int tier)
-        {
-            return Profiles.FirstOrDefault(predicate: candidate => candidate.Tier == tier)
-                    ?? throw new InvalidOperationException(message: "guard profile tier " + tier);
-        }
-    }
-
-    /// <summary>The archers, range, damage and interval of one guard profile tier.</summary>
-    internal sealed record GuardProfile
-    {
-        internal GuardProfile(string id, int tier, int archers, long rangeSubunits, decimal damage,
-                decimal intervalMilliseconds)
-        {
-            Id = id;
-            Tier = tier;
-            Archers = archers;
-            RangeSubunits = rangeSubunits;
-            Damage = damage;
-            IntervalMilliseconds = intervalMilliseconds;
-        }
-
-        internal string Id { get; }
-        internal int Tier { get; }
-        internal int Archers { get; }
-        internal long RangeSubunits { get; }
-        internal decimal Damage { get; }
-        internal decimal IntervalMilliseconds { get; }
-    }
-
-    /// <summary>One tower guard socket in authored assembly pixels.</summary>
-    internal sealed record Socket
-    {
-        internal Socket(string id, PixelPoint positionPixels, decimal phase, int facing,
-                PixelPoint projectileOriginPixels)
-        {
-            Id = id;
-            PositionPixels = positionPixels;
-            Phase = phase;
-            Facing = facing;
-            ProjectileOriginPixels = projectileOriginPixels;
-        }
-
-        internal string Id { get; }
-        internal PixelPoint PositionPixels { get; }
-        internal decimal Phase { get; }
-        internal int Facing { get; }
-        internal PixelPoint ProjectileOriginPixels { get; }
-    }
-
-    /// <summary>The guards attached to the completed main building and the profile tier they attack with.</summary>
-    internal sealed record MainAttachments
-    {
-        internal MainAttachments(int completedMainTier, int profileTier, ImmutableArray<Attachment> attachments)
-        {
-            CompletedMainTier = completedMainTier;
-            ProfileTier = profileTier;
-            Attachments = attachments;
-        }
-
-        internal int CompletedMainTier { get; }
-        internal int ProfileTier { get; }
-        internal ImmutableArray<Attachment> Attachments { get; }
-    }
-
-    /// <summary>One main-building guard attachment in authored assembly pixels.</summary>
-    internal sealed record Attachment
-    {
-        internal Attachment(string id, PixelPoint positionPixels, decimal phase)
-        {
-            Id = id;
-            PositionPixels = positionPixels;
-            Phase = phase;
-        }
-
-        internal string Id { get; }
-        internal PixelPoint PositionPixels { get; }
-        internal decimal Phase { get; }
     }
 
     [StructLayout(layoutKind: LayoutKind.Auto)]

@@ -280,7 +280,7 @@ public sealed class Phase07WildlifeTests
         RunSuccession.State succession = Phase07CampSeamTests.Root(session: session).Succession;
         session.Step(elapsedMilliseconds: 0);
         FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunCampDefinitions.Zone[] zones = [.. root.Definitions.Camp.Sites.WildlifeZones.OrderBy(keySelector: zone =>
+        WildlifeZone[] zones = [.. root.Definitions.Camp.Sites.WildlifeZones.OrderBy(keySelector: zone =>
                 zone.Id, comparer: StringComparer.Ordinal)];
         string[] ids = [.. zones.SelectMany(selector: zone => Batch(zone: zone.Id, day: 1))];
         ids.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 18);
@@ -290,7 +290,7 @@ public sealed class Phase07WildlifeTests
                 runtimeContract: ReplayRandom.PinnedRuntimeContract, drawPosition: 0);
         for (int index = 0; index < animals.Length; index++)
         {
-            RunCampDefinitions.Zone zone = zones[index / 3];
+            WildlifeZone zone = zones[index / 3];
             decimal low = zone.CenterSubunits - (zone.WidthSubunits / 2);
             animals[index].X.ShouldBe(expected: low + (random.Draw() % (zone.WidthSubunits + 1)));
             animals[index].X.ShouldBeInRange(from: low, to: zone.CenterSubunits + (zone.WidthSubunits / 2));
@@ -536,7 +536,7 @@ public sealed class Phase07WildlifeTests
         FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
         foreach (RunCampResources.Animal animal in root.Camp.Resources.Animals)
         {
-            RunCampDefinitions.Zone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: item =>
+            WildlifeZone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: item =>
                     StringComparer.Ordinal.Equals(x: item.Id, y: animal.Zone));
             animal.X.ShouldBeInRange(from: zone.CenterSubunits - 7_500m, to: zone.CenterSubunits + 7_500m);
             decimal.Truncate(d: animal.X).ShouldBe(expected: animal.X);

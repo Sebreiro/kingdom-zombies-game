@@ -27,7 +27,7 @@ public sealed class Phase07WorldTests
     [Fact]
     public void TravelLimit_DesignEdges_MatchEveryLayer()
     {
-        RunCampDefinitions.SiteMap sites = RunDefinitions.Default.Camp.Sites;
+        SiteMap sites = RunDefinitions.Default.Camp.Sites;
         Limit.ShouldBe(expected: 320_000);
         (-sites.LeftEdgeSubunits).ShouldBe(expected: Limit);
         sites.RightEdgeSubunits.ShouldBe(expected: Limit);
@@ -498,7 +498,7 @@ public sealed class Phase07WorldTests
 
     private static long SiteX(string id)
     {
-        RunCampDefinitions.SiteMap sites = RunDefinitions.Default.Camp.Sites;
+        SiteMap sites = RunDefinitions.Default.Camp.Sites;
         return sites.Walls.Concat(second: sites.Towers).Single(predicate: site =>
                 StringComparer.Ordinal.Equals(x: site.Id, y: id)).XSubunits;
     }

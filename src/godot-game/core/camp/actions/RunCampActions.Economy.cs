@@ -127,7 +127,7 @@ internal static partial class RunCampActions
 
         RunCamp.Status status = RoleTerms(current: current, actor: actor, terms: terms);
         if (status != RunCamp.Status.Accepted || !current.Definitions.Camp.Jobs.TryGetRole(id: terms.Role,
-                role: out RunCampDefinitions.Role? role))
+                role: out JobRole? role))
         {
             return new RunCamp.Prepared(status: status, candidate: null);
         }
@@ -155,7 +155,7 @@ internal static partial class RunCampActions
             return RunCamp.Status.OutOfReach;
         }
 
-        if (!current.Definitions.Camp.Jobs.TryGetRole(id: terms.Role, role: out RunCampDefinitions.Role? role))
+        if (!current.Definitions.Camp.Jobs.TryGetRole(id: terms.Role, role: out JobRole? role))
         {
             return RunCamp.Status.NotEligible;
         }
@@ -180,7 +180,7 @@ internal static partial class RunCampActions
 
     /// <summary>Reports Controlled, NotAtMainBuilding or the free current job for one ordinary target.</summary>
     private static RunCamp.Status TargetStatus(FoundationSession.RunPublication root, RunPopulation.Survivor target,
-            RunCampDefinitions.Role role)
+            JobRole role)
     {
         if (root.Population.Leased(survivorId: target.Id))
         {
@@ -197,7 +197,7 @@ internal static partial class RunCampActions
     }
 
     /// <summary>A voluntary unassignment needs a free fireside place; any other job change is allowed.</summary>
-    private static RunCamp.Status Unassignment(RunDefinitions definitions, RunCampDefinitions.Role role,
+    private static RunCamp.Status Unassignment(RunDefinitions definitions, JobRole role,
             RunCampPeople.Limits counts)
     {
         if (!StringComparer.Ordinal.Equals(x: role.Id, y: definitions.InitialRole))
@@ -319,7 +319,7 @@ internal static partial class RunCampActions
     }
 
     private static Eligibility RoleRow(FoundationSession.RunPublication root, RunPopulation.Survivor target,
-            RunCampDefinitions.Role role, (bool near, long money, RunCampPeople.Limits counts) terms)
+            JobRole role, (bool near, long money, RunCampPeople.Limits counts) terms)
     {
         int price = StringComparer.Ordinal.Equals(x: target.Role, y: role.Id) ? 0 : role.Price;
         RunCamp.Status status = terms.near ? TargetStatus(root: root, target: target, role: role)

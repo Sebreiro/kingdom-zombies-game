@@ -84,7 +84,7 @@ public sealed class Phase07CampDefinitionsTests
     public void CampDefinitions_PackagedJobs_ExposeTypedValues()
     {
         RunDefinitions definitions = RunDefinitions.Default;
-        RunCampDefinitions.JobSettings jobs = definitions.Camp.Jobs;
+        JobSettings jobs = definitions.Camp.Jobs;
         jobs.MoneyItemId.ShouldBe(expected: "IT-01");
         jobs.Recruitment.Price.ShouldBe(expected: 12);
         jobs.Recruitment.FiresideCapByMainTier.ShouldBe(expected: [8, 12, 16]);
@@ -93,11 +93,11 @@ public sealed class Phase07CampDefinitionsTests
         [
             ("unassigned", 5), ("gatherer", 8), ("hunter", 15), ("melee-warrior", 15), ("warrior-archer", 15),
         ]);
-        jobs.TryGetRole(id: "hunter", role: out RunCampDefinitions.Role? hunter).ShouldBeTrue();
+        jobs.TryGetRole(id: "hunter", role: out JobRole? hunter).ShouldBeTrue();
         hunter.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-07", "IT-02"]);
-        jobs.TryGetRole(id: "melee-warrior", role: out RunCampDefinitions.Role? melee).ShouldBeTrue();
+        jobs.TryGetRole(id: "melee-warrior", role: out JobRole? melee).ShouldBeTrue();
         melee.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-03", "IT-04", "IT-05", "IT-06"]);
-        jobs.TryGetRole(id: "warrior-archer", role: out RunCampDefinitions.Role? archer).ShouldBeTrue();
+        jobs.TryGetRole(id: "warrior-archer", role: out JobRole? archer).ShouldBeTrue();
         archer.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-07", "IT-02"]);
         jobs.TryGetRole(id: "farmer", role: out _).ShouldBeFalse();
         jobs.Equipment.DecisionIntervalMilliseconds.ShouldBe(expected: 20000m);
@@ -167,7 +167,7 @@ public sealed class Phase07CampDefinitionsTests
     public void CampDefinitions_PackagedFoodAndWildlife_ExposeTypedValues()
     {
         RunDefinitions definitions = RunDefinitions.Default;
-        RunCampDefinitions.FoodSettings food = definitions.Camp.Food;
+        FoodSettings food = definitions.Camp.Food;
         food.SalePrices.OrderBy(keySelector: pair => pair.Key, comparer: StringComparer.Ordinal)
                 .Select(selector: pair => (pair.Key, pair.Value))
                 .ShouldBe(expected: [("IT-08", 1), ("IT-09", 2), ("IT-10", 4)]);
@@ -179,7 +179,7 @@ public sealed class Phase07CampDefinitionsTests
                 .Select(selector: plant => (plant.Id, plant.ItemId, plant.DawnStock))
                 .ShouldBe(expected: [("berry", "IT-08", 8), ("fruit", "IT-09", 6)]);
         food.GatherMillisecondsPerItem.ShouldBe(expected: 3000m);
-        RunCampDefinitions.WildlifeSettings wildlife = definitions.Camp.Wildlife;
+        WildlifeSettings wildlife = definitions.Camp.Wildlife;
         wildlife.Batch.Select(selector: entry => (entry.Species, entry.Count))
                 .ShouldBe(expected: [("rabbit", 2), ("deer", 1)]);
         wildlife.Prey.Values.OrderBy(keySelector: prey => prey.Meat)
@@ -193,7 +193,7 @@ public sealed class Phase07CampDefinitionsTests
     [Fact]
     public void CampDefinitions_PackagedSites_ExposeTypedValues()
     {
-        RunCampDefinitions.SiteMap sites = RunDefinitions.Default.Camp.Sites;
+        SiteMap sites = RunDefinitions.Default.Camp.Sites;
         (sites.LeftEdgeSubunits, sites.RightEdgeSubunits).ShouldBe(expected: (-320000L, 320000L));
         sites.Portals.Select(selector: portal => (portal.Id, portal.Ordinal, portal.XSubunits)).ShouldBe(expected:
         [
@@ -201,7 +201,7 @@ public sealed class Phase07CampDefinitionsTests
             ("right.portal.1", 1, 100000L), ("right.portal.2", 2, 190000L), ("right.portal.3", 3, 280000L),
         ]);
         sites.Portals.Select(selector: portal => portal.Side).Distinct()
-                .ShouldBe(expected: [RunCampDefinitions.Side.Left, RunCampDefinitions.Side.Right]);
+                .ShouldBe(expected: [MapSide.Left, MapSide.Right]);
         sites.Walls.Length.ShouldBe(expected: 8);
         sites.Towers.Length.ShouldBe(expected: 8);
         sites.Walls.Concat(second: sites.Towers).Where(predicate: site => site.ClearingId is null)
@@ -219,7 +219,7 @@ public sealed class Phase07CampDefinitionsTests
             ("left.clearing.1", 1), ("left.clearing.2", 2), ("left.clearing.3", 3), ("right.clearing.1", 1),
             ("right.clearing.2", 2), ("right.clearing.3", 3),
         ]);
-        foreach (RunCampDefinitions.Clearing clearing in sites.Clearings)
+        foreach (MapClearing clearing in sites.Clearings)
         {
             clearing.Unlocks.ShouldBe(expected: sites.Walls.Concat(second: sites.Towers).Where(predicate: site =>
                     StringComparer.Ordinal.Equals(x: site.ClearingId, y: clearing.Id))
@@ -277,29 +277,29 @@ public sealed class Phase07CampDefinitionsTests
     [Fact]
     public void CampDefinitions_PackagedStructures_ExposeTypedValues()
     {
-        RunCampDefinitions.StructureSettings structures = RunDefinitions.Default.Camp.Structures;
+        StructureSettings structures = RunDefinitions.Default.Camp.Structures;
         structures.Tiers.Select(selector: tier => tier.Id).ShouldBe(expected:
         [
             "main-1", "main-2", "main-3", "wall-1", "wall-2", "wall-3", "tower-1", "tower-2", "tower-3",
         ]);
-        Row(structures: structures, kind: RunCampDefinitions.StructureKind.Main).ShouldBe(expected:
+        Row(structures: structures, kind: StructureKind.Main).ShouldBe(expected:
         [
             (600m, 0, 0m, null, 100, 50, 0), (1400m, 200, 90000m, null, 300, 150, 1),
             (3200m, 500, 150000m, null, 800, 400, 2),
         ]);
-        Row(structures: structures, kind: RunCampDefinitions.StructureKind.Wall).ShouldBe(expected:
+        Row(structures: structures, kind: StructureKind.Wall).ShouldBe(expected:
         [
             (250m, 20, 20000m, 20, 20, 10, 1), (900m, 60, 35000m, 80, 80, 40, 2),
             (2200m, 140, 50000m, 220, 220, 110, 3),
         ]);
-        Row(structures: structures, kind: RunCampDefinitions.StructureKind.Tower).ShouldBe(expected:
+        Row(structures: structures, kind: StructureKind.Tower).ShouldBe(expected:
         [
             (300m, 40, 30000m, 40, 40, 20, 1), (800m, 90, 45000m, 130, 130, 65, 2),
             (1600m, 180, 60000m, 310, 310, 155, 3),
         ]);
-        structures.Tiers.Where(predicate: tier => tier.Kind is not RunCampDefinitions.StructureKind.Main)
+        structures.Tiers.Where(predicate: tier => tier.Kind is not StructureKind.Main)
                 .All(predicate: tier => tier.RebuildWorkerMilliseconds == tier.WorkerMilliseconds).ShouldBeTrue();
-        structures.Tier(kind: RunCampDefinitions.StructureKind.Wall, tier: 2).PreviousTierId.ShouldBe(
+        structures.Tier(kind: StructureKind.Wall, tier: 2).PreviousTierId.ShouldBe(
                 expected: "wall-1");
         structures.ClearingPrices.Select(selector: price => (price.Ordinal, price.Price, price.WorkerMilliseconds))
                 .ShouldBe(expected: [(1, 15, 30000m), (2, 25, 45000m), (3, 35, 60000m)]);
@@ -312,7 +312,7 @@ public sealed class Phase07CampDefinitionsTests
     [Fact]
     public void CampDefinitions_PackagedGuards_ExposeTypedValues()
     {
-        RunCampDefinitions.GuardSettings guards = RunDefinitions.Default.Camp.Guards;
+        GuardSettings guards = RunDefinitions.Default.Camp.Guards;
         guards.Profiles.Select(selector: profile => (profile.Tier, profile.Archers, profile.RangeSubunits,
                 profile.Damage, profile.IntervalMilliseconds)).ShouldBe(expected:
                 [
@@ -326,7 +326,7 @@ public sealed class Phase07CampDefinitionsTests
         guards.Sockets["tower-2"].Length.ShouldBe(expected: 2);
         guards.Sockets["tower-3"].Select(selector: socket => (socket.Id, socket.PositionPixels.X, socket.Facing))
                 .ShouldBe(expected: [("guard-0", 18, 1), ("guard-1", 48, -1), ("guard-2", 78, 1)]);
-        guards.Sockets["tower-3"][2].ProjectileOriginPixels.ShouldBe(expected: new RunCampDefinitions.PixelPoint(
+        guards.Sockets["tower-3"][2].ProjectileOriginPixels.ShouldBe(expected: new PixelPoint(
                 x: 12, y: -11));
         (guards.MainAttachments.CompletedMainTier, guards.MainAttachments.ProfileTier).ShouldBe(expected: (3, 1));
         guards.MainAttachments.Attachments.Select(selector: attachment => (attachment.Id,
@@ -414,7 +414,7 @@ public sealed class Phase07CampDefinitionsTests
     }
 
     private static ImmutableArray<(decimal health, int price, decimal work, int? rebuild, int valuation, int fee,
-            int required)> Row(RunCampDefinitions.StructureSettings structures, RunCampDefinitions.StructureKind kind)
+            int required)> Row(StructureSettings structures, StructureKind kind)
     {
         return [.. structures.Tiers.Where(predicate: tier => tier.Kind == kind).Select(selector: tier =>
                 (tier.MaximumHealth, tier.Price, tier.WorkerMilliseconds, tier.RebuildPrice, tier.FullValuation,

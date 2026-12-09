@@ -24,7 +24,7 @@ internal static class RunCampTerritory
     }
 
     /// <summary>Seeds every DT-09 portal (active unless listed as destroyed) and every uncleared clearing.</summary>
-    internal static State Authored(RunCampDefinitions.SiteMap map, IReadOnlyCollection<string> destroyedPortals)
+    internal static State Authored(SiteMap map, IReadOnlyCollection<string> destroyedPortals)
     {
         ArgumentNullException.ThrowIfNull(argument: map);
         ArgumentNullException.ThrowIfNull(argument: destroyedPortals);
@@ -76,7 +76,7 @@ internal static class RunCampTerritory
     }
 
     /// <summary>Returns the survivor blocker rect every authored portal shares, in authored orientation.</summary>
-    internal static RunCampDefinitions.SubunitRect BarrierShape(RunCampDefinitions.SiteMap map)
+    internal static SubunitRect BarrierShape(SiteMap map)
     {
         ArgumentNullException.ThrowIfNull(argument: map);
         if (map.Portals.IsEmpty || map.Portals.Any(predicate: portal => portal.Blocker != map.Portals[0].Blocker))
@@ -91,7 +91,7 @@ internal static class RunCampTerritory
     /// Derives one survivor barrier per active portal, in ordinal ID order, flipping DT-09's downward y onto Core's
     /// upward height axis.
     /// </summary>
-    internal static ImmutableArray<RunWorld.SurvivorBarrier> Barriers(State state, RunCampDefinitions.SiteMap map)
+    internal static ImmutableArray<RunWorld.SurvivorBarrier> Barriers(State state, SiteMap map)
     {
         ArgumentNullException.ThrowIfNull(argument: state);
         Portal[] active = [.. state.Portals.Where(predicate: portal => portal.Active)
@@ -101,14 +101,14 @@ internal static class RunCampTerritory
             return [];
         }
 
-        RunCampDefinitions.SubunitRect shape = BarrierShape(map: map);
+        SubunitRect shape = BarrierShape(map: map);
         return [.. active.Select(selector: portal => new RunWorld.SurvivorBarrier(id: portal.Id,
                 minimum: new RunWorld.Point(x: checked(portal.X + shape.X), y: checked(-(shape.Y + shape.Height))),
                 maximum: new RunWorld.Point(x: checked(portal.X + shape.X + shape.Width), y: checked(-shape.Y))))];
     }
 
     /// <summary>Returns the world itself when its barriers match the territory, else a validated copy.</summary>
-    internal static RunWorld WithBarriers(RunWorld world, State state, RunCampDefinitions.SiteMap map)
+    internal static RunWorld WithBarriers(RunWorld world, State state, SiteMap map)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
         ImmutableArray<RunWorld.SurvivorBarrier> barriers = Barriers(state: state, map: map);
@@ -123,7 +123,7 @@ internal static class RunCampTerritory
     }
 
     /// <summary>Finds the DT-09 clearing with the ordinal ID, or null.</summary>
-    internal static RunCampDefinitions.Clearing? Definition(RunDefinitions definitions, string id)
+    internal static MapClearing? Definition(RunDefinitions definitions, string id)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         return definitions.Camp.Sites.Clearings.FirstOrDefault(predicate: clearing =>
@@ -149,7 +149,7 @@ internal static class RunCampTerritory
     }
 
     /// <summary>Reads the DT-10 price and worker milliseconds of the clearing ordinal (exactly one row).</summary>
-    internal static RunCampDefinitions.ClearingPrice Terms(RunDefinitions definitions, RunCampDefinitions.Clearing site)
+    internal static ClearingPrice Terms(RunDefinitions definitions, MapClearing site)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         ArgumentNullException.ThrowIfNull(argument: site);
@@ -160,7 +160,7 @@ internal static class RunCampTerritory
     /// Gets the reach of a clearing in subunits for the buyer and for workers: its DT-09 extent (the span of its
     /// trees), inclusive, because DT-09 gives a clearing no interaction radius.
     /// </summary>
-    internal static long ReachSubunits(RunCampDefinitions.Clearing site)
+    internal static long ReachSubunits(MapClearing site)
     {
         ArgumentNullException.ThrowIfNull(argument: site);
         return site.ExtentSubunits;

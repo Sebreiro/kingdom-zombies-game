@@ -303,7 +303,7 @@ public sealed class Phase07ReviewTests
         animals.ShouldNotBeEmpty();
         foreach (RunCampResources.Animal animal in animals)
         {
-            RunCampDefinitions.Zone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: row =>
+            WildlifeZone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: row =>
                     StringComparer.Ordinal.Equals(x: row.Id, y: animal.Zone));
             Math.Abs(value: animal.X - zone.CenterSubunits).ShouldBeLessThanOrEqualTo(
                     expected: (decimal)zone.WidthSubunits / 2, customMessage: animal.Id);

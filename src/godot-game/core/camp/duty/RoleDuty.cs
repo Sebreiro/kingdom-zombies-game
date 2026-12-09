@@ -163,10 +163,10 @@ internal static class RoleDuty
     internal static ImmutableArray<long> Obsolete(RunInventory inventory, RunDefinitions definitions,
             RunPopulation.Survivor survivor, RunCampPeople.Activity activity)
     {
-        RunCampDefinitions.JobSettings jobs = definitions.Camp.Jobs;
+        JobSettings jobs = definitions.Camp.Jobs;
         var gear = jobs.Roles.SelectMany(selector: role => role.RequiredItems)
                 .ToHashSet(comparer: StringComparer.Ordinal);
-        ImmutableArray<string> kept = jobs.TryGetRole(id: survivor.Role, role: out RunCampDefinitions.Role? own)
+        ImmutableArray<string> kept = jobs.TryGetRole(id: survivor.Role, role: out JobRole? own)
                 ? own.RequiredItems : [];
         return [.. inventory.CarriedBy(survivorId: survivor.Id)
                 .Where(predicate: item => gear.Contains(item: item.DefinitionId)

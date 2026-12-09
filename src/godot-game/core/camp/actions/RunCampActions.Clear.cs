@@ -34,7 +34,7 @@ internal static partial class RunCampActions
         }
 
         RunCamp.Status status = ClearBlock(root: current, actor: actor, clearing: clearing, site: site);
-        RunCampDefinitions.ClearingPrice price = RunCampTerritory.Terms(definitions: current.Definitions, site: site);
+        ClearingPrice price = RunCampTerritory.Terms(definitions: current.Definitions, site: site);
         if (status == RunCamp.Status.Accepted && terms.Price != price.Price)
         {
             status = RunCamp.Status.StaleQuote;
@@ -64,7 +64,7 @@ internal static partial class RunCampActions
     /// unlocks stay with <see cref="RunCampSites.Access"/>.
     /// </summary>
     private static RunCamp.Status ClearBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
-            RunCampTerritory.Clearing clearing, RunCampDefinitions.Clearing site)
+            RunCampTerritory.Clearing clearing, MapClearing site)
     {
         if (!RunCampTerritory.InReach(world: root.World, clearing: clearing,
                 reachSubunits: RunCampTerritory.ReachSubunits(site: site), survivor: actor))

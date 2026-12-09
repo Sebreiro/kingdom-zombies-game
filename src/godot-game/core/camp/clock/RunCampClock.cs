@@ -34,7 +34,7 @@ internal static class RunCampClock
     /// <summary>Returns a DT-02 phase length in whole milliseconds; a fractional millisecond rounds up.</summary>
     internal static long Duration(RunDefinitions definitions, bool night)
     {
-        RunCampDefinitions.TimeSettings time = definitions.Camp.Time;
+        TimeSettings time = definitions.Camp.Time;
         return checked((long)decimal.Ceiling(d: night ? time.NightMilliseconds : time.DaylightMilliseconds));
     }
 

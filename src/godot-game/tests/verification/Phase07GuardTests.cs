@@ -113,11 +113,11 @@ public sealed class Phase07GuardTests
     [Fact]
     public void StructureCollision_PackagedTiers_ExposeFrameRects()
     {
-        RunCampDefinitions.StructureSettings structures = RunDefinitions.Default.Camp.Structures;
-        RunCampDefinitions.StructureKind[] kinds =
+        StructureSettings structures = RunDefinitions.Default.Camp.Structures;
+        StructureKind[] kinds =
         [
-            RunCampDefinitions.StructureKind.Tower, RunCampDefinitions.StructureKind.Wall,
-            RunCampDefinitions.StructureKind.Main,
+            StructureKind.Tower, StructureKind.Wall,
+            StructureKind.Main,
         ];
         kinds.Select(selector: kind => string.Join(separator: ';', values: Enumerable.Range(start: 1, count: 3)
                 .Select(selector: tier => structures.Tier(kind: kind, tier: tier).CollisionPixels?.ToString()
@@ -1152,7 +1152,7 @@ public sealed class Phase07GuardTests
 
     private static string Rect(int x, int height)
     {
-        return new RunCampDefinitions.PixelRect(x: x, y: 8, width: 8, height: height).ToString();
+        return new PixelRect(x: x, y: 8, width: 8, height: height).ToString();
     }
 
     private static void RejectCollision(string tier, Action<JsonObject> edit)

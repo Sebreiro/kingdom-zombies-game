@@ -20,7 +20,7 @@ namespace KingdomZombies.Core.Camp.Resources;
 internal static partial class RunCampResources
 {
     /// <summary>Gets the DT-09 plant site with the given ID (ordinal), or null.</summary>
-    internal static RunCampDefinitions.PlantSite? Site(RunDefinitions definitions, string plantId)
+    internal static PlantSite? Site(RunDefinitions definitions, string plantId)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         return definitions.Camp.Sites.Plants.FirstOrDefault(predicate: site => StringComparer.Ordinal.Equals(
@@ -75,15 +75,15 @@ internal static partial class RunCampResources
     internal static int? Limit(RunDefinitions definitions, string plantId)
     {
         return Site(definitions: definitions, plantId: plantId) is { } site
-                && definitions.Camp.Food.Plants.TryGetValue(key: site.Kind, value: out RunCampDefinitions.Plant? kind)
+                && definitions.Camp.Food.Plants.TryGetValue(key: site.Kind, value: out PlantKind? kind)
                 ? kind.DawnStock : null;
     }
 
     /// <summary>Is true when the plant is the site's plant: the site's ID and X and its kind's DT-08 food.</summary>
-    internal static bool Grows(RunDefinitions definitions, Plant plant, RunCampDefinitions.PlantSite site)
+    internal static bool Grows(RunDefinitions definitions, Plant plant, PlantSite site)
     {
         return StringComparer.Ordinal.Equals(x: plant.Id, y: site.Id) && plant.X == site.XSubunits
-                && definitions.Camp.Food.Plants.TryGetValue(key: site.Kind, value: out RunCampDefinitions.Plant? kind)
+                && definitions.Camp.Food.Plants.TryGetValue(key: site.Kind, value: out PlantKind? kind)
                 && StringComparer.Ordinal.Equals(x: plant.Food, y: kind.ItemId);
     }
 

@@ -30,7 +30,7 @@ internal static class RunCampSites
     }
 
     /// <summary>Seeds every DT-09 wall and tower as an unbuilt structure record with no Defense row.</summary>
-    internal static State Authored(RunCampDefinitions.SiteMap map)
+    internal static State Authored(SiteMap map)
     {
         ArgumentNullException.ThrowIfNull(argument: map);
         return new State(structures: [.. map.Walls.Select(selector: site => (site, kind: SiteKind.Wall))
@@ -68,30 +68,30 @@ internal static class RunCampSites
     }
 
     /// <summary>Maps an authored DT-09 side onto the camp site side of the same name.</summary>
-    internal static Side SideOf(RunCampDefinitions.Side side)
+    internal static Side SideOf(MapSide side)
     {
         return side switch
         {
-            RunCampDefinitions.Side.Left => Side.Left,
-            RunCampDefinitions.Side.Right => Side.Right,
+            MapSide.Left => Side.Left,
+            MapSide.Right => Side.Right,
             _ => throw new InvalidDataException(message: "RUN_CAMP_SIDE"),
         };
     }
 
     /// <summary>Maps a camp site kind onto its DT-10 structure kind; a clearing has none.</summary>
-    internal static RunCampDefinitions.StructureKind? KindOf(SiteKind kind)
+    internal static StructureKind? KindOf(SiteKind kind)
     {
         return kind switch
         {
-            SiteKind.Main => RunCampDefinitions.StructureKind.Main,
-            SiteKind.Wall => RunCampDefinitions.StructureKind.Wall,
-            SiteKind.Tower => RunCampDefinitions.StructureKind.Tower,
+            SiteKind.Main => StructureKind.Main,
+            SiteKind.Wall => StructureKind.Wall,
+            SiteKind.Tower => StructureKind.Tower,
             _ => null,
         };
     }
 
     /// <summary>Reads the configured DT-10 tier of a structure kind; a clearing or unknown tier is invalid.</summary>
-    internal static RunCampDefinitions.StructureTier TierOf(RunDefinitions definitions, SiteKind kind, int tier)
+    internal static StructureTier TierOf(RunDefinitions definitions, SiteKind kind, int tier)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         if (KindOf(kind: kind) is not { } structure || tier is < 1 or > HighestTier)
@@ -103,10 +103,10 @@ internal static class RunCampSites
     }
 
     /// <summary>Finds the DT-09 wall or tower site with the ordinal ID, or null.</summary>
-    internal static RunCampDefinitions.Site? SiteOf(RunDefinitions definitions, string id)
+    internal static StructureSite? SiteOf(RunDefinitions definitions, string id)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
-        RunCampDefinitions.SiteMap map = definitions.Camp.Sites;
+        SiteMap map = definitions.Camp.Sites;
         return map.Walls.Concat(second: map.Towers).FirstOrDefault(predicate: site =>
                 StringComparer.Ordinal.Equals(x: site.Id, y: id));
     }

@@ -35,7 +35,7 @@ internal static partial class RunCampActions
         }
 
         RunCamp.Status status = BuildBlock(root: current, actor: actor, structure: structure);
-        RunCampDefinitions.StructureTier tier = RunCampSites.TierOf(definitions: current.Definitions,
+        StructureTier tier = RunCampSites.TierOf(definitions: current.Definitions,
                 kind: structure.Kind, tier: 1);
         if (status == RunCamp.Status.Accepted && terms.Price != tier.Price)
         {
@@ -112,7 +112,7 @@ internal static partial class RunCampActions
         }
 
         int target = structure.CompletedTier + 1;
-        RunCampDefinitions.StructureTier tier = RunCampSites.TierOf(definitions: current.Definitions,
+        StructureTier tier = RunCampSites.TierOf(definitions: current.Definitions,
                 kind: structure.Kind, tier: target);
         if (terms.Price != tier.Price)
         {
@@ -275,7 +275,7 @@ internal static partial class RunCampActions
         }
 
         int last = structure.LastCompletedTier;
-        RunCampDefinitions.StructureTier tier = RunCampSites.TierOf(definitions: current.Definitions,
+        StructureTier tier = RunCampSites.TierOf(definitions: current.Definitions,
                 kind: structure.Kind, tier: last);
         if (tier.RebuildPrice is not { } price || tier.RebuildWorkerMilliseconds is not { } work)
         {

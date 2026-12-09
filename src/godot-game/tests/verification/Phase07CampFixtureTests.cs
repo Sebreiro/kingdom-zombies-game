@@ -68,10 +68,10 @@ public sealed class Phase07CampFixtureTests
     {
         FoundationSession session = Camp(mode: "camp");
         RunDefinitions definitions = session.Definitions;
-        decimal health = definitions.Camp.Structures.Tier(kind: RunCampDefinitions.StructureKind.Wall, tier: 1)
+        decimal health = definitions.Camp.Structures.Tier(kind: StructureKind.Wall, tier: 1)
                 .MaximumHealth;
         AddDefense(session: session, id: TargetWall, x: Site(sites: definitions.Camp.Sites.Walls,
-                side: RunCampDefinitions.Side.Left, ordinal: 1), isWall: true, health: health);
+                side: MapSide.Left, ordinal: 1), isWall: true, health: health);
         long revision = session.Snapshot.Revision;
         Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 1)
                 .ShouldBe(expected: ("Accepted", false, revision + 1));
@@ -136,8 +136,8 @@ public sealed class Phase07CampFixtureTests
             return;
         }
 
-        RunCampDefinitions.Side side = mode is "camp" ? RunCampDefinitions.Side.Left : RunCampDefinitions.Side.Right;
-        RunCampDefinitions.SiteMap sites = definitions.Camp.Sites;
+        MapSide side = mode is "camp" ? MapSide.Left : MapSide.Right;
+        SiteMap sites = definitions.Camp.Sites;
         long tower = Site(sites: sites.Towers, side: side, ordinal: 1);
         long wall = Site(sites: sites.Walls, side: side, ordinal: 1);
         long clearing = sites.Clearings.Single(predicate: row => row.Side == side && row.Ordinal == 1).XSubunits;
@@ -449,10 +449,10 @@ public sealed class Phase07CampFixtureTests
     {
         FoundationSession session = Camp(mode: "camp-breach");
         RunDefinitions definitions = session.Definitions;
-        decimal health = definitions.Camp.Structures.Tier(kind: RunCampDefinitions.StructureKind.Tower, tier: 1)
+        decimal health = definitions.Camp.Structures.Tier(kind: StructureKind.Tower, tier: 1)
                 .MaximumHealth;
         AddDefense(session: session, id: TargetTower, x: Site(sites: definitions.Camp.Sites.Towers,
-                side: RunCampDefinitions.Side.Right, ordinal: 1), isWall: false, health: health);
+                side: MapSide.Right, ordinal: 1), isWall: false, health: health);
         Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetTower, sequence: 1).status
                 .ShouldBe(expected: "Accepted");
         ImmutableArray<RunProjectiles.Arrow> launched = Root(session: session).Combat.Arrows;
@@ -502,8 +502,8 @@ public sealed class Phase07CampFixtureTests
 
         long inside = definitions.Camp.Guards.Profile(tier: 1).RangeSubunits - RunWorld.SubunitsPerUnit;
         return mode is "camp"
-                ? Site(sites: definitions.Camp.Sites.Towers, side: RunCampDefinitions.Side.Left, ordinal: 1) - inside
-                : Site(sites: definitions.Camp.Sites.Towers, side: RunCampDefinitions.Side.Right, ordinal: 1) + inside;
+                ? Site(sites: definitions.Camp.Sites.Towers, side: MapSide.Left, ordinal: 1) - inside
+                : Site(sites: definitions.Camp.Sites.Towers, side: MapSide.Right, ordinal: 1) + inside;
     }
 
     private static RunPopulation.Survivor[] StandIns(FoundationSession.RunPublication root)
@@ -527,7 +527,7 @@ public sealed class Phase07CampFixtureTests
         long x = decimal.ToInt64(d: ranged.PositionSubunitsExact);
         long away = x > RunPopulation.StartingPosition ? 40_000 : -40_000;
         AddDefense(session: session, id: TargetWall, x: x + away, isWall: true,
-                health: session.Definitions.Camp.Structures.Tier(kind: RunCampDefinitions.StructureKind.Wall, tier: 1)
+                health: session.Definitions.Camp.Structures.Tier(kind: StructureKind.Wall, tier: 1)
                         .MaximumHealth);
         Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 1).status
                 .ShouldBe(expected: "Accepted");
@@ -538,8 +538,8 @@ public sealed class Phase07CampFixtureTests
         FoundationSession session = Camp(mode: "camp");
         RunDefinitions definitions = session.Definitions;
         AddDefense(session: session, id: TargetWall, x: Site(sites: definitions.Camp.Sites.Walls,
-                side: RunCampDefinitions.Side.Left, ordinal: 1), isWall: true,
-                health: definitions.Camp.Structures.Tier(kind: RunCampDefinitions.StructureKind.Wall, tier: 1)
+                side: MapSide.Left, ordinal: 1), isWall: true,
+                health: definitions.Camp.Structures.Tier(kind: StructureKind.Wall, tier: 1)
                         .MaximumHealth);
         return session;
     }
@@ -590,7 +590,7 @@ public sealed class Phase07CampFixtureTests
                 key: (RunCombatFixture.Owner, 1, sequence), kind: "fixture-structure-attack", request: request);
     }
 
-    private static long Site(ImmutableArray<RunCampDefinitions.Site> sites, RunCampDefinitions.Side side,
+    private static long Site(ImmutableArray<StructureSite> sites, MapSide side,
             int ordinal)
     {
         return sites.Single(predicate: site => site.Side == side && site.Ordinal == ordinal).XSubunits;

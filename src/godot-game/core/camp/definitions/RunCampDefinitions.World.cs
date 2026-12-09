@@ -128,17 +128,17 @@ internal sealed partial class RunCampDefinitions
         RequireFlag(parent: sale, field: "sellerCashTransfer", expected: false);
     }
 
-    private static ImmutableDictionary<string, Plant> ReadPlants(JsonElement rows,
+    private static ImmutableDictionary<string, PlantKind> ReadPlants(JsonElement rows,
             ImmutableDictionary<string, ItemDefinition> items)
     {
-        ImmutableDictionary<string, Plant>.Builder plants = ImmutableDictionary.CreateBuilder<string, Plant>(
+        ImmutableDictionary<string, PlantKind>.Builder plants = ImmutableDictionary.CreateBuilder<string, PlantKind>(
                 keyComparer: StringComparer.Ordinal);
         foreach ((string id, JsonElement row) in IndexById(rows: rows, field: "plantId"))
         {
             string item = Text(parent: row, field: "itemRef");
             Require(condition: items.TryGetValue(key: item, value: out ItemDefinition? definition) && definition.IsFood,
                     field: "itemRef");
-            plants.Add(key: id, value: new Plant(id: id, itemId: item,
+            plants.Add(key: id, value: new PlantKind(id: id, itemId: item,
                     dawnStock: Integer(parent: row, field: "dawnStock", minimum: 1, maximum: 10000)));
         }
 
@@ -183,19 +183,19 @@ internal sealed partial class RunCampDefinitions
 
     private static Placed PlaceRow(JsonElement row, long left, long right)
     {
-        Side side = ReadSide(row: row);
+        MapSide side = ReadSide(row: row);
         long x = Subunits(parent: row, field: "x", minimum: -10000, maximum: 10000);
         Require(condition: x > left && x < right, field: "x");
-        Require(condition: side is Side.Left ? x < 0 : x > 0, field: "side");
+        Require(condition: side is MapSide.Left ? x < 0 : x > 0, field: "side");
         return new Placed(id: Text(parent: row, field: "id"), side: side, xSubunits: x, row: row);
     }
 
-    private static Side ReadSide(JsonElement row)
+    private static MapSide ReadSide(JsonElement row)
     {
         return Text(parent: row, field: "side") switch
         {
-            "left" => Side.Left,
-            "right" => Side.Right,
+            "left" => MapSide.Left,
+            "right" => MapSide.Right,
             _ => throw Invalid(field: "side"),
         };
     }
@@ -206,7 +206,7 @@ internal sealed partial class RunCampDefinitions
                 && Math.Abs(value: other.XSubunits) < Math.Abs(value: item.XSubunits));
     }
 
-    private static Portal ReadPortal(Placed placed, int ordinal)
+    private static MapPortal ReadPortal(Placed placed, int ordinal)
     {
         JsonElement row = placed.Row;
         Require(condition: Integer(parent: row, field: "sourceIndex", minimum: 1, maximum: 100) == ordinal,
@@ -217,13 +217,13 @@ internal sealed partial class RunCampDefinitions
         Require(condition: ReadOutfit(parent: blocker, field: "passes").SequenceEqual(second: ["zombie"],
                 comparer: StringComparer.Ordinal), field: "passes");
         RequireFlag(parent: blocker, field: "extendsAllJumpHeights", expected: true);
-        return new Portal(id: placed.Id, side: placed.Side, ordinal: ordinal, xSubunits: placed.XSubunits,
+        return new MapPortal(id: placed.Id, side: placed.Side, ordinal: ordinal, xSubunits: placed.XSubunits,
                 blocker: ReadRect(value: Field(parent: blocker, field: "rect"), field: "rect"),
                 interactionRadiusSubunits: Subunits(parent: row, field: "interactionRadius", minimum: 1,
                         maximum: 1000));
     }
 
-    private static Site ReadSite(Placed placed, int ordinal, ImmutableArray<Placed> portals,
+    private static StructureSite ReadSite(Placed placed, int ordinal, ImmutableArray<Placed> portals,
             ImmutableArray<Placed> clearings)
     {
         JsonElement row = placed.Row;
@@ -240,7 +240,7 @@ internal sealed partial class RunCampDefinitions
                 field: "requiresDestroyedPortals");
         string? faction = NullableText(parent: row, field: "factionBlocker");
         Require(condition: faction is null or "zombie", field: "factionBlocker");
-        return new Site(id: placed.Id, side: placed.Side, ordinal: ordinal, xSubunits: placed.XSubunits,
+        return new StructureSite(id: placed.Id, side: placed.Side, ordinal: ordinal, xSubunits: placed.XSubunits,
                 clearingId: clearing, requiredDestroyedPortals: required,
                 collision: ReadRect(value: Field(parent: row, field: "collisionRect"), field: "collisionRect"),
                 blocksZombies: faction is not null,
@@ -248,7 +248,7 @@ internal sealed partial class RunCampDefinitions
                         maximum: 1000));
     }
 
-    private static Clearing ReadClearing(Placed placed, int ordinal, ImmutableArray<Placed> sites)
+    private static MapClearing ReadClearing(Placed placed, int ordinal, ImmutableArray<Placed> sites)
     {
         JsonElement row = placed.Row;
         long extent = Subunits(parent: row, field: "extent", minimum: 1, maximum: 1000);
@@ -257,15 +257,15 @@ internal sealed partial class RunCampDefinitions
                 .Where(predicate: site => StringComparer.Ordinal.Equals(x: NullableText(parent: site.Row,
                         field: "clearing"), y: placed.Id)).Select(selector: site => site.Id)
                 .Order(comparer: StringComparer.Ordinal), comparer: StringComparer.Ordinal), field: "unlocks");
-        ImmutableArray<Tree> trees = [.. JsonFields.Array(parent: row, field: "trees").EnumerateArray()
+        ImmutableArray<ClearingTree> trees = [.. JsonFields.Array(parent: row, field: "trees").EnumerateArray()
                 .Select(selector: tree => ReadTree(row: tree, extent: extent))];
         RequireFlag(parent: row, field: "blocksWalking", expected: false);
         RequireFlag(parent: row, field: "foodIndependent", expected: true);
-        return new Clearing(id: placed.Id, side: placed.Side, ordinal: ordinal, xSubunits: placed.XSubunits,
+        return new MapClearing(id: placed.Id, side: placed.Side, ordinal: ordinal, xSubunits: placed.XSubunits,
                 extentSubunits: extent, unlocks: unlocks, trees: trees);
     }
 
-    private static Tree ReadTree(JsonElement row, long extent)
+    private static ClearingTree ReadTree(JsonElement row, long extent)
     {
         JsonElement offset = JsonFields.Array(parent: row, field: "offset");
         Require(condition: offset.GetArrayLength() == 2, field: "offset");
@@ -273,14 +273,14 @@ internal sealed partial class RunCampDefinitions
                 * RunWorld.SubunitsPerUnit);
         _ = ReadInteger(value: offset[1], field: "offset", minimum: -1000, maximum: 1000);
         Require(condition: Math.Abs(value: x) <= extent, field: "offset");
-        return new Tree(offsetSubunits: x, species: Text(parent: row, field: "species"));
+        return new ClearingTree(offsetSubunits: x, species: Text(parent: row, field: "species"));
     }
 
     private static PlantSite ReadPlantSite(Placed placed, FoodSettings food)
     {
         JsonElement row = placed.Row;
         string kind = Text(parent: row, field: "kind");
-        Plant plant = food.Plants.TryGetValue(key: kind, value: out Plant? found) ? found : throw Invalid(
+        PlantKind plant = food.Plants.TryGetValue(key: kind, value: out PlantKind? found) ? found : throw Invalid(
                 field: "kind");
         RequireSame(condition: Integer(parent: row, field: "dawnStock", minimum: 0, maximum: 10000)
                 == plant.DawnStock, field: "plants.dawnStock",
@@ -291,16 +291,16 @@ internal sealed partial class RunCampDefinitions
                         maximum: 1000));
     }
 
-    private static Zone ReadZone(JsonElement row, long left, long right, ImmutableArray<Placed> portals,
+    private static WildlifeZone ReadZone(JsonElement row, long left, long right, ImmutableArray<Placed> portals,
             WildlifeSettings wildlife)
     {
-        Side side = ReadSide(row: row);
+        MapSide side = ReadSide(row: row);
         long center = Subunits(parent: row, field: "center", minimum: -10000, maximum: 10000);
         long width = Subunits(parent: row, field: "width", minimum: 1, maximum: 1000);
         long low = checked(2 * center - width);
         long high = checked(2 * center + width);
         Require(condition: low > 2 * left && high < 2 * right, field: "center");
-        Require(condition: side is Side.Left ? high < 0 : low > 0, field: "side");
+        Require(condition: side is MapSide.Left ? high < 0 : low > 0, field: "side");
         Require(condition: !portals.Any(predicate: portal => 2 * portal.XSubunits >= low
                 && 2 * portal.XSubunits <= high), field: "center");
         JsonElement batch = Field(parent: row, field: "batch");
@@ -309,7 +309,7 @@ internal sealed partial class RunCampDefinitions
                         propertyName: entry.Species, value: out JsonElement count) && ReadInteger(value: count,
                                 field: "batch", minimum: 0, maximum: 100) == entry.Count),
                 field: "wildlifeZones.batch", authority: "content/config/food-wildlife.json wildlife.batchPerZone");
-        return new Zone(id: Text(parent: row, field: "id"), side: side, centerSubunits: center,
+        return new WildlifeZone(id: Text(parent: row, field: "id"), side: side, centerSubunits: center,
                 widthSubunits: width);
     }
 
@@ -346,279 +346,10 @@ internal sealed partial class RunCampDefinitions
                         * RunWorld.SubunitsPerUnit));
     }
 
-    /// <summary>The map side of a site, measured from the main building at x = 0.</summary>
-    internal enum Side
-    {
-        /// <summary>Negative x.</summary>
-        Left,
-
-        /// <summary>Positive x.</summary>
-        Right,
-    }
-
-    /// <summary>A rectangle in subunits relative to its owner's position.</summary>
-    [StructLayout(layoutKind: LayoutKind.Auto)]
-    internal readonly record struct SubunitRect
-    {
-        internal SubunitRect(long x, long y, long width, long height)
-        {
-            X = x;
-            Y = y;
-            Width = width;
-            Height = height;
-        }
-
-        internal long X { get; }
-        internal long Y { get; }
-        internal long Width { get; }
-        internal long Height { get; }
-    }
-
-    /// <summary>DT-08 sale prices, NPC consumption, plant kinds and gathering time.</summary>
-    internal sealed record FoodSettings
-    {
-        internal FoodSettings(ImmutableDictionary<string, int> salePrices, int npcReserveItems,
-                decimal npcHealthThreshold, decimal npcStaminaThreshold, decimal npcCooldownMilliseconds,
-                ImmutableDictionary<string, Plant> plants, decimal gatherMillisecondsPerItem)
-        {
-            SalePrices = salePrices;
-            NpcReserveItems = npcReserveItems;
-            NpcHealthThreshold = npcHealthThreshold;
-            NpcStaminaThreshold = npcStaminaThreshold;
-            NpcCooldownMilliseconds = npcCooldownMilliseconds;
-            Plants = plants;
-            GatherMillisecondsPerItem = gatherMillisecondsPerItem;
-        }
-
-        internal ImmutableDictionary<string, int> SalePrices { get; }
-        internal int NpcReserveItems { get; }
-        internal decimal NpcHealthThreshold { get; }
-        internal decimal NpcStaminaThreshold { get; }
-        internal decimal NpcCooldownMilliseconds { get; }
-        internal ImmutableDictionary<string, Plant> Plants { get; }
-        internal decimal GatherMillisecondsPerItem { get; }
-    }
-
-    /// <summary>A plant kind, the food it yields and its stock after each dawn refill.</summary>
-    internal sealed record Plant
-    {
-        internal Plant(string id, string itemId, int dawnStock)
-        {
-            Id = id;
-            ItemId = itemId;
-            DawnStock = dawnStock;
-        }
-
-        internal string Id { get; }
-        internal string ItemId { get; }
-        internal int DawnStock { get; }
-    }
-
-    /// <summary>DT-08 wildlife: the per-zone dawn batch, prey, danger and hunting ranges and meat item.</summary>
-    internal sealed record WildlifeSettings
-    {
-        internal WildlifeSettings(ImmutableArray<SpeciesCount> batch, ImmutableDictionary<string, Prey> prey,
-                long dangerDistanceSubunits, long hunterBeyondBorderSubunits, string meatItemId)
-        {
-            Batch = batch;
-            Prey = prey;
-            DangerDistanceSubunits = dangerDistanceSubunits;
-            HunterBeyondBorderSubunits = hunterBeyondBorderSubunits;
-            MeatItemId = meatItemId;
-        }
-
-        internal ImmutableArray<SpeciesCount> Batch { get; }
-        internal ImmutableDictionary<string, Prey> Prey { get; }
-        internal long DangerDistanceSubunits { get; }
-        internal long HunterBeyondBorderSubunits { get; }
-        internal string MeatItemId { get; }
-    }
-
-    /// <summary>The number of one prey species introduced in each zone at dawn.</summary>
-    internal sealed record SpeciesCount
-    {
-        internal SpeciesCount(string species, int count)
-        {
-            Species = species;
-            Count = count;
-        }
-
-        internal string Species { get; }
-        internal int Count { get; }
-    }
-
-    /// <summary>One prey species with its health, flee speed and meat yield.</summary>
-    internal sealed record Prey
-    {
-        internal Prey(string id, decimal health, decimal fleeSpeedUnitsPerSecond, int meat)
-        {
-            Id = id;
-            Health = health;
-            FleeSpeedUnitsPerSecond = fleeSpeedUnitsPerSecond;
-            Meat = meat;
-        }
-
-        internal string Id { get; }
-        internal decimal Health { get; }
-        internal decimal FleeSpeedUnitsPerSecond { get; }
-        internal int Meat { get; }
-    }
-
-    /// <summary>The DT-09 camp map: edges, portals, wall and tower sites, clearings, plants and zones.</summary>
-    internal sealed record SiteMap
-    {
-        internal SiteMap(long leftEdgeSubunits, long rightEdgeSubunits, ImmutableArray<Portal> portals,
-                ImmutableArray<Site> walls, ImmutableArray<Site> towers, ImmutableArray<Clearing> clearings,
-                ImmutableArray<PlantSite> plants, ImmutableArray<Zone> wildlifeZones)
-        {
-            LeftEdgeSubunits = leftEdgeSubunits;
-            RightEdgeSubunits = rightEdgeSubunits;
-            Portals = portals;
-            Walls = walls;
-            Towers = towers;
-            Clearings = clearings;
-            Plants = plants;
-            WildlifeZones = wildlifeZones;
-        }
-
-        internal long LeftEdgeSubunits { get; }
-        internal long RightEdgeSubunits { get; }
-        internal ImmutableArray<Portal> Portals { get; }
-        internal ImmutableArray<Site> Walls { get; }
-        internal ImmutableArray<Site> Towers { get; }
-        internal ImmutableArray<Clearing> Clearings { get; }
-        internal ImmutableArray<PlantSite> Plants { get; }
-        internal ImmutableArray<Zone> WildlifeZones { get; }
-    }
-
-    /// <summary>A portal with its rank from the main building on its side and its survivor blocker.</summary>
-    internal sealed record Portal
-    {
-        internal Portal(string id, Side side, int ordinal, long xSubunits, SubunitRect blocker,
-                long interactionRadiusSubunits)
-        {
-            Id = id;
-            Side = side;
-            Ordinal = ordinal;
-            XSubunits = xSubunits;
-            Blocker = blocker;
-            InteractionRadiusSubunits = interactionRadiusSubunits;
-        }
-
-        internal string Id { get; }
-        internal Side Side { get; }
-        internal int Ordinal { get; }
-        internal long XSubunits { get; }
-        internal SubunitRect Blocker { get; }
-        internal long InteractionRadiusSubunits { get; }
-    }
-
-    /// <summary>A wall or tower site with its clearing and the portals that must be destroyed first.</summary>
-    internal sealed record Site
-    {
-        internal Site(string id, Side side, int ordinal, long xSubunits, string? clearingId,
-                ImmutableArray<string> requiredDestroyedPortals, SubunitRect collision, bool blocksZombies,
-                long interactionRadiusSubunits)
-        {
-            Id = id;
-            Side = side;
-            Ordinal = ordinal;
-            XSubunits = xSubunits;
-            ClearingId = clearingId;
-            RequiredDestroyedPortals = requiredDestroyedPortals;
-            Collision = collision;
-            BlocksZombies = blocksZombies;
-            InteractionRadiusSubunits = interactionRadiusSubunits;
-        }
-
-        internal string Id { get; }
-        internal Side Side { get; }
-        internal int Ordinal { get; }
-        internal long XSubunits { get; }
-        internal string? ClearingId { get; }
-        internal ImmutableArray<string> RequiredDestroyedPortals { get; }
-        internal SubunitRect Collision { get; }
-        internal bool BlocksZombies { get; }
-        internal long InteractionRadiusSubunits { get; }
-    }
-
-    /// <summary>A forest clearing with the sites it unlocks and its trees.</summary>
-    internal sealed record Clearing
-    {
-        internal Clearing(string id, Side side, int ordinal, long xSubunits, long extentSubunits,
-                ImmutableArray<string> unlocks, ImmutableArray<Tree> trees)
-        {
-            Id = id;
-            Side = side;
-            Ordinal = ordinal;
-            XSubunits = xSubunits;
-            ExtentSubunits = extentSubunits;
-            Unlocks = unlocks;
-            Trees = trees;
-        }
-
-        internal string Id { get; }
-        internal Side Side { get; }
-        internal int Ordinal { get; }
-        internal long XSubunits { get; }
-        internal long ExtentSubunits { get; }
-        internal ImmutableArray<string> Unlocks { get; }
-        internal ImmutableArray<Tree> Trees { get; }
-    }
-
-    /// <summary>One clearing tree with its horizontal offset from the clearing centre.</summary>
-    internal sealed record Tree
-    {
-        internal Tree(long offsetSubunits, string species)
-        {
-            OffsetSubunits = offsetSubunits;
-            Species = species;
-        }
-
-        internal long OffsetSubunits { get; }
-        internal string Species { get; }
-    }
-
-    /// <summary>A placed food plant of one DT-08 kind.</summary>
-    internal sealed record PlantSite
-    {
-        internal PlantSite(string id, Side side, string kind, long xSubunits, long interactionRadiusSubunits)
-        {
-            Id = id;
-            Side = side;
-            Kind = kind;
-            XSubunits = xSubunits;
-            InteractionRadiusSubunits = interactionRadiusSubunits;
-        }
-
-        internal string Id { get; }
-        internal Side Side { get; }
-        internal string Kind { get; }
-        internal long XSubunits { get; }
-        internal long InteractionRadiusSubunits { get; }
-    }
-
-    /// <summary>A wildlife zone, the closed interval of its centre plus or minus half its width.</summary>
-    internal sealed record Zone
-    {
-        internal Zone(string id, Side side, long centerSubunits, long widthSubunits)
-        {
-            Id = id;
-            Side = side;
-            CenterSubunits = centerSubunits;
-            WidthSubunits = widthSubunits;
-        }
-
-        internal string Id { get; }
-        internal Side Side { get; }
-        internal long CenterSubunits { get; }
-        internal long WidthSubunits { get; }
-    }
-
     [StructLayout(layoutKind: LayoutKind.Auto)]
     private readonly record struct Placed
     {
-        internal Placed(string id, Side side, long xSubunits, JsonElement row)
+        internal Placed(string id, MapSide side, long xSubunits, JsonElement row)
         {
             Id = id;
             Side = side;
@@ -627,7 +358,7 @@ internal sealed partial class RunCampDefinitions
         }
 
         internal string Id { get; }
-        internal Side Side { get; }
+        internal MapSide Side { get; }
         internal long XSubunits { get; }
         internal JsonElement Row { get; }
     }

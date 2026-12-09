@@ -267,7 +267,7 @@ internal static class RunCampGuards
         }
 
         string socket = sourceId[(dot + 1)..];
-        RunCampDefinitions.GuardSettings guards = root.Definitions.Camp.Guards;
+        GuardSettings guards = root.Definitions.Camp.Guards;
         return RunCampSites.Find(state: root.Camp.Sites, id: sourceId[..dot])?.Kind switch
         {
             RunCampSites.SiteKind.Tower => guards.Sockets.Values.Any(predicate: row => row.Any(predicate: item =>
@@ -365,11 +365,11 @@ internal static class RunCampGuards
 
     private static IEnumerable<Mount> TowerMounts(RunCampSites.Structure structure, RunDefinitions definitions)
     {
-        RunCampDefinitions.StructureTier tier = RunCampSites.TierOf(definitions: definitions,
+        StructureTier tier = RunCampSites.TierOf(definitions: definitions,
                 kind: RunCampSites.SiteKind.Tower, tier: structure.CompletedTier);
-        RunCampDefinitions.GuardSettings guards = definitions.Camp.Guards;
+        GuardSettings guards = definitions.Camp.Guards;
         (decimal x, decimal y) anchor = Anchor(tier: tier);
-        RunCampDefinitions.GuardProfile profile = guards.Profile(tier: structure.CompletedTier);
+        GuardProfile profile = guards.Profile(tier: structure.CompletedTier);
         return guards.Sockets[tier.Id].Select(selector: socket => Place(
                 slotId: SlotId(structureId: structure.Id, socketId: socket.Id), structureId: structure.Id,
                 postX: structure.X, anchor: anchor, socket: socket, profile: profile));
@@ -384,13 +384,13 @@ internal static class RunCampGuards
     /// </summary>
     private static IEnumerable<Mount> MainMounts(RunCampSites.Structure structure, RunDefinitions definitions)
     {
-        RunCampDefinitions.GuardSettings guards = definitions.Camp.Guards;
-        RunCampDefinitions.MainAttachments attached = guards.MainAttachments;
-        RunCampDefinitions.StructureTier platform = definitions.Camp.Structures.Tier(
-                kind: RunCampDefinitions.StructureKind.Tower, tier: attached.ProfileTier);
+        GuardSettings guards = definitions.Camp.Guards;
+        MainAttachments attached = guards.MainAttachments;
+        StructureTier platform = definitions.Camp.Structures.Tier(
+                kind: StructureKind.Tower, tier: attached.ProfileTier);
         (decimal x, decimal y) anchor = Anchor(tier: platform);
-        RunCampDefinitions.Socket socket = guards.Sockets[platform.Id][0];
-        RunCampDefinitions.GuardProfile profile = guards.Profile(tier: attached.ProfileTier);
+        GuardSocket socket = guards.Sockets[platform.Id][0];
+        GuardProfile profile = guards.Profile(tier: attached.ProfileTier);
         decimal centre = attached.Attachments.Sum(selector: item => item.PositionPixels.X + anchor.x)
                 / attached.Attachments.Length;
         return attached.Attachments.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
@@ -404,9 +404,9 @@ internal static class RunCampGuards
     /// Gets the frame anchor of a tower tier in authored pixels: the bottom-centre of its DT-10 collision rect,
     /// which stands on the structure's ground point.
     /// </summary>
-    private static (decimal x, decimal y) Anchor(RunCampDefinitions.StructureTier tier)
+    private static (decimal x, decimal y) Anchor(StructureTier tier)
     {
-        RunCampDefinitions.PixelRect body = tier.CollisionPixels
+        PixelRect body = tier.CollisionPixels
                 ?? throw new InvalidDataException(message: "RUN_CAMP_GUARD_FRAME");
         return (body.X + (decimal)body.Width / 2, body.Y + body.Height);
     }
@@ -416,7 +416,7 @@ internal static class RunCampGuards
     /// Core y upward, so the release height is the anchor y minus the socket y and the projectile-origin y.
     /// </summary>
     private static Mount Place(string slotId, string structureId, decimal postX, (decimal x, decimal y) anchor,
-            RunCampDefinitions.Socket socket, RunCampDefinitions.GuardProfile profile)
+            GuardSocket socket, GuardProfile profile)
     {
         return new Mount(slotId: slotId, structureId: structureId, postX: postX,
                 bodyX: (socket.PositionPixels.X - anchor.x) * SubunitsPerAuthoredPixel,
@@ -480,7 +480,7 @@ internal static class RunCampGuards
     internal sealed record Mount
     {
         internal Mount(string slotId, string structureId, decimal postX, decimal bodyX, decimal releaseY,
-                decimal releaseReach, int facing, RunCampDefinitions.GuardProfile profile)
+                decimal releaseReach, int facing, GuardProfile profile)
         {
             SlotId = slotId;
             StructureId = structureId;
@@ -514,7 +514,7 @@ internal static class RunCampGuards
         internal int Facing { get; }
 
         /// <summary>Gets the DT-11 range, damage and interval of the slot.</summary>
-        internal RunCampDefinitions.GuardProfile Profile { get; }
+        internal GuardProfile Profile { get; }
     }
 
     /// <summary>

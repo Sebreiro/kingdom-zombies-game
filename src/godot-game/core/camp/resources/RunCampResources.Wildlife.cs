@@ -58,10 +58,10 @@ internal static partial class RunCampResources
 
         var admission = new Admission(candidate: candidate, definitions: definitions, day: day);
         int remaining = definitions.Camp.Opening.LivingWildlifeCap - state.Animals.Length;
-        foreach (RunCampDefinitions.Zone zone in definitions.Camp.Sites.WildlifeZones.OrderBy(
+        foreach (WildlifeZone zone in definitions.Camp.Sites.WildlifeZones.OrderBy(
                 keySelector: zone => zone.Id, comparer: StringComparer.Ordinal))
         {
-            foreach (RunCampDefinitions.SpeciesCount entry in definitions.Camp.Wildlife.Batch)
+            foreach (SpeciesCount entry in definitions.Camp.Wildlife.Batch)
             {
                 for (int ordinal = 1; ordinal <= entry.Count && remaining > 0; ordinal++)
                 {
@@ -192,7 +192,7 @@ internal static partial class RunCampResources
     private static Animal Flee(Animal animal, RunWorld world, RunPopulation.Survivor[] characters,
             ImmutableArray<RunCampClock.Segment> segments, RunCamp.Interval interval)
     {
-        RunCampDefinitions.WildlifeSettings wildlife = interval.Definitions.Camp.Wildlife;
+        WildlifeSettings wildlife = interval.Definitions.Camp.Wildlife;
         RunPopulation.Survivor? nearest = null;
         decimal distance = 0;
         foreach (RunPopulation.Survivor character in characters)
@@ -206,7 +206,7 @@ internal static partial class RunCampResources
         }
 
         if (nearest is null || distance > wildlife.DangerDistanceSubunits
-                || !wildlife.Prey.TryGetValue(key: animal.Species, value: out RunCampDefinitions.Prey? prey))
+                || !wildlife.Prey.TryGetValue(key: animal.Species, value: out Prey? prey))
         {
             return animal;
         }
@@ -244,14 +244,14 @@ internal static partial class RunCampResources
         }
 
         /// <summary>Admits one addition, or skips it without a draw when its identity or meat cannot exist.</summary>
-        internal bool Admit(RunCampDefinitions.Zone zone, string species, int ordinal)
+        internal bool Admit(WildlifeZone zone, string species, int ordinal)
         {
             string id = AnimalId(zone: zone.Id, day: _day, species: species, ordinal: ordinal);
             string carcass = CarcassId(animalId: id);
             if (!RunCamp.ValidId(id: id) || !RunCamp.ValidId(id: carcass) || _ids.Contains(item: id)
                     || _candidate.World.OccupiesId(id: carcass)
                     || !_definitions.Camp.Wildlife.Prey.TryGetValue(key: species,
-                            value: out RunCampDefinitions.Prey? prey)
+                            value: out Prey? prey)
                     || !_definitions.Items.TryGetValue(key: _definitions.Camp.Wildlife.MeatItemId,
                             value: out ItemDefinition? meat))
             {

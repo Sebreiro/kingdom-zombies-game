@@ -119,10 +119,10 @@ internal static partial class RunCampResources
                 && animal.X is >= -1_000_000_000 and <= 1_000_000_000 && animal.Facing is -1 or 1
                 && animal.Health > 0), problem: "ANIMAL");
         RunCamp.Require(valid: state.WildlifeDay >= 0 && state.WildlifeDay <= today, problem: "WILDLIFE_DAY");
-        ImmutableDictionary<string, RunCampDefinitions.Prey> prey = root.Definitions.Camp.Wildlife.Prey;
+        ImmutableDictionary<string, Prey> prey = root.Definitions.Camp.Wildlife.Prey;
         foreach (Animal animal in state.Animals)
         {
-            RunCampDefinitions.Prey? species = prey.GetValueOrDefault(key: animal.Species);
+            Prey? species = prey.GetValueOrDefault(key: animal.Species);
             RunCamp.Require(valid: species is not null, problem: "WILDLIFE_SPECIES");
             RunCamp.Require(valid: species is not null && animal.Health <= species.Health, problem: "WILDLIFE_HEALTH");
             RunCamp.Require(valid: Math.Abs(value: animal.X) <= RunWorld.TravelLimitSubunits,
@@ -152,7 +152,7 @@ internal static partial class RunCampResources
         }
 
         RunDefinitions definitions = root.Definitions;
-        ImmutableArray<RunCampDefinitions.PlantSite> sites = definitions.Camp.Sites.Plants;
+        ImmutableArray<PlantSite> sites = definitions.Camp.Sites.Plants;
         bool exact = state.PlantDay == 0 ? state.Plants.IsEmpty : state.Plants.Length == sites.Length
                 && sites.All(predicate: site => state.Plants.Count(predicate: plant => Grows(
                         definitions: definitions, plant: plant, site: site)) == 1);
@@ -230,7 +230,7 @@ internal static partial class RunCampResources
             return;
         }
 
-        ImmutableArray<RunCampDefinitions.Zone> zones = root.Definitions.Camp.Sites.WildlifeZones;
+        ImmutableArray<WildlifeZone> zones = root.Definitions.Camp.Sites.WildlifeZones;
         foreach (Animal animal in state.Animals)
         {
             RunCamp.Require(valid: zones.Any(predicate: zone => StringComparer.Ordinal.Equals(x: zone.Id,

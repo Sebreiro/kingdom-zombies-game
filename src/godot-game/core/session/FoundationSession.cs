@@ -938,7 +938,7 @@ public sealed class FoundationSession
         var camp = RunCamp.Initial(definitions: definitions, sessionKey: sessionKey);
         if (authoredCamp)
         {
-            RunCampDefinitions.SiteMap map = definitions.Camp.Sites;
+            SiteMap map = definitions.Camp.Sites;
             camp = camp.WithTerritory(territory: RunCampTerritory.Authored(map: map, destroyedPortals: destroyed))
                     .WithSites(sites: RunCampSites.Authored(map: map));
             (RunCampSites.State sites, world) = RunCampSites.SeedMain(state: camp.Sites, world: world,
