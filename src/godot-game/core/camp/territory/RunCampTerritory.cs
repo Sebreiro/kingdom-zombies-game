@@ -18,13 +18,13 @@ namespace KingdomZombies.Core.Camp.Territory;
 /// <summary>Holds the camp portals and tree clearings that bound safe territory.</summary>
 internal static class RunCampTerritory
 {
-    internal static State Initial()
+    internal static CampTerritoryState Initial()
     {
-        return new State(portals: [], clearings: []);
+        return new CampTerritoryState(portals: [], clearings: []);
     }
 
     /// <summary>Seeds every DT-09 portal (active unless listed as destroyed) and every uncleared clearing.</summary>
-    internal static State Authored(SiteMap map, IReadOnlyCollection<string> destroyedPortals)
+    internal static CampTerritoryState Authored(SiteMap map, IReadOnlyCollection<string> destroyedPortals)
     {
         ArgumentNullException.ThrowIfNull(argument: map);
         ArgumentNullException.ThrowIfNull(argument: destroyedPortals);
@@ -38,20 +38,20 @@ internal static class RunCampTerritory
             }
         }
 
-        return new State(
+        return new CampTerritoryState(
                 portals: [.. map.Portals.OrderBy(keySelector: portal => portal.Id, comparer: StringComparer.Ordinal)
-                        .Select(selector: portal => new Portal(id: portal.Id,
+                        .Select(selector: portal => new TerritoryPortal(id: portal.Id,
                                 side: RunCampSites.SideOf(side: portal.Side), x: portal.XSubunits,
                                 active: !destroyed.Contains(item: portal.Id)))],
                 clearings: [.. map.Clearings.OrderBy(keySelector: clearing => clearing.Id,
                         comparer: StringComparer.Ordinal)
-                        .Select(selector: clearing => new Clearing(id: clearing.Id,
+                        .Select(selector: clearing => new TerritoryClearing(id: clearing.Id,
                                 side: RunCampSites.SideOf(side: clearing.Side), x: clearing.XSubunits,
                                 cleared: false, order: null))]);
     }
 
     /// <summary>Is true when the territory holds the authored portals; only then do NPCs act on their own.</summary>
-    internal static bool Authored(State state)
+    internal static bool Authored(CampTerritoryState state)
     {
         return !state.Portals.IsEmpty;
     }
@@ -91,10 +91,10 @@ internal static class RunCampTerritory
     /// Derives one survivor barrier per active portal, in ordinal ID order, flipping DT-09's downward y onto Core's
     /// upward height axis.
     /// </summary>
-    internal static ImmutableArray<RunWorld.SurvivorBarrier> Barriers(State state, SiteMap map)
+    internal static ImmutableArray<RunWorld.SurvivorBarrier> Barriers(CampTerritoryState state, SiteMap map)
     {
         ArgumentNullException.ThrowIfNull(argument: state);
-        Portal[] active = [.. state.Portals.Where(predicate: portal => portal.Active)
+        TerritoryPortal[] active = [.. state.Portals.Where(predicate: portal => portal.Active)
                 .OrderBy(keySelector: portal => portal.Id, comparer: StringComparer.Ordinal)];
         if (active.Length == 0)
         {
@@ -108,7 +108,7 @@ internal static class RunCampTerritory
     }
 
     /// <summary>Returns the world itself when its barriers match the territory, else a validated copy.</summary>
-    internal static RunWorld WithBarriers(RunWorld world, State state, SiteMap map)
+    internal static RunWorld WithBarriers(RunWorld world, CampTerritoryState state, SiteMap map)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
         ImmutableArray<RunWorld.SurvivorBarrier> barriers = Barriers(state: state, map: map);
@@ -131,7 +131,7 @@ internal static class RunCampTerritory
     }
 
     /// <summary>Finds the territory clearing record with the ordinal ID, or null.</summary>
-    internal static Clearing? Find(State state, string id)
+    internal static TerritoryClearing? Find(CampTerritoryState state, string id)
     {
         ArgumentNullException.ThrowIfNull(argument: state);
         return state.Clearings.FirstOrDefault(predicate: clearing =>
@@ -139,11 +139,11 @@ internal static class RunCampTerritory
     }
 
     /// <summary>Replaces the clearing with the same ID, keeping the records in ordinal ID order.</summary>
-    internal static State WithClearing(State state, Clearing clearing)
+    internal static CampTerritoryState WithClearing(CampTerritoryState state, TerritoryClearing clearing)
     {
         ArgumentNullException.ThrowIfNull(argument: state);
         ArgumentNullException.ThrowIfNull(argument: clearing);
-        return new State(portals: state.Portals, clearings: [.. state.Clearings
+        return new CampTerritoryState(portals: state.Portals, clearings: [.. state.Clearings
                 .Where(predicate: item => !StringComparer.Ordinal.Equals(x: item.Id, y: clearing.Id))
                 .Append(element: clearing).OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)]);
     }
@@ -170,7 +170,8 @@ internal static class RunCampTerritory
     /// Is true when the inclusive Euclidean distance from the survivor's contact to the clearing's ground point is at
     /// most the reach, in checked long arithmetic (the reach rule of <see cref="RunCampSites.InReach"/>).
     /// </summary>
-    internal static bool InReach(RunWorld world, Clearing clearing, long reachSubunits, RunPopulation.Survivor survivor)
+    internal static bool InReach(RunWorld world, TerritoryClearing clearing, long reachSubunits,
+            RunPopulation.Survivor survivor)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
         ArgumentNullException.ThrowIfNull(argument: clearing);
@@ -187,11 +188,11 @@ internal static class RunCampTerritory
     /// the workers counted in this tick, and an order that reaches its total clears the trees once. The slot never
     /// touches population, inventory, world, combat or resources, so clearing mints nothing and plants stay.
     /// </summary>
-    internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    internal static CampBundle Advance(CampBundle candidate, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: interval);
-        RunCamp.Bundle result = candidate;
+        CampBundle result = candidate;
         foreach (string id in candidate.Camp.Territory.Clearings.Select(selector: clearing => clearing.Id)
                 .Order(comparer: StringComparer.Ordinal))
         {
@@ -201,7 +202,8 @@ internal static class RunCampTerritory
         return result;
     }
 
-    internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
+    internal static CampTerritoryState Reconcile(CampTerritoryState state, RunPopulation population,
+            RunInventory inventory, RunWorld world)
     {
         ArgumentNullException.ThrowIfNull(argument: population);
         ArgumentNullException.ThrowIfNull(argument: inventory);
@@ -209,17 +211,17 @@ internal static class RunCampTerritory
         return state;
     }
 
-    internal static Data Capture(State state)
+    internal static CampTerritoryData Capture(CampTerritoryState state)
     {
-        return new Data
+        return new CampTerritoryData
         {
             Portals = [.. state.Portals.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
-                    .Select(selector: item => new PortalData
+                    .Select(selector: item => new TerritoryPortalData
                     {
                         Id = item.Id, Side = item.Side, X = item.X, Active = item.Active,
                     })],
             Clearings = [.. state.Clearings.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
-                    .Select(selector: item => new ClearingData
+                    .Select(selector: item => new TerritoryClearingData
                     {
                         Id = item.Id, Side = item.Side, X = item.X, Cleared = item.Cleared,
                         Order = item.Order is { } order ? CampSiteRecords.CaptureOrder(order: order) : null,
@@ -227,27 +229,27 @@ internal static class RunCampTerritory
         };
     }
 
-    internal static State Restore(Data data)
+    internal static CampTerritoryState Restore(CampTerritoryData data)
     {
-        return new State(
-                portals: [.. data.Portals.Select(selector: row => new Portal(id: row.Id, side: row.Side, x: row.X,
-                        active: row.Active))],
-                clearings: [.. data.Clearings.Select(selector: row => new Clearing(id: row.Id, side: row.Side,
+        return new CampTerritoryState(
+                portals: [.. data.Portals.Select(selector: row => new TerritoryPortal(id: row.Id, side: row.Side,
+                        x: row.X, active: row.Active))],
+                clearings: [.. data.Clearings.Select(selector: row => new TerritoryClearing(id: row.Id, side: row.Side,
                         x: row.X, cleared: row.Cleared,
                         order: row.Order is { } order ? CampSiteRecords.RestoreOrder(data: order) : null))]);
     }
 
-    internal static void Validate(FoundationSession.RunPublication root, State state)
+    internal static void Validate(FoundationSession.RunPublication root, CampTerritoryState state)
     {
         var portals = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (Portal portal in state.Portals)
+        foreach (TerritoryPortal portal in state.Portals)
         {
             RunCamp.Require(valid: RunCamp.ValidId(id: portal.Id) && portals.Add(item: portal.Id)
                     && Enum.IsDefined(value: portal.Side) && RunCamp.ValidX(x: portal.X), problem: "PORTAL");
         }
 
         var clearings = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (Clearing clearing in state.Clearings)
+        foreach (TerritoryClearing clearing in state.Clearings)
         {
             RunCamp.Require(valid: RunCamp.ValidId(id: clearing.Id) && clearings.Add(item: clearing.Id)
                     && Enum.IsDefined(value: clearing.Side) && RunCamp.ValidX(x: clearing.X)
@@ -288,7 +290,7 @@ internal static class RunCampTerritory
     /// <summary>
     /// Builds one public clearing row with the given waiting reason.
     /// </summary>
-    private static CampSiteRow ClearingRow(Clearing clearing, SiteWaiting? waiting)
+    private static CampSiteRow ClearingRow(TerritoryClearing clearing, SiteWaiting? waiting)
     {
         return new CampSiteRow(id: clearing.Id, kind: SiteKind.Clearing, side: clearing.Side,
                 x: clearing.X, tier: 0,
@@ -303,9 +305,9 @@ internal static class RunCampTerritory
     /// the captured work total; reaching the total sets Cleared, clears the order and appends one OrderCompleted with
     /// the clearing ID. Returns the same bundle when nothing changes.
     /// </summary>
-    private static RunCamp.Bundle Accrue(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
+    private static CampBundle Accrue(CampBundle candidate, CampInterval interval, string id)
     {
-        Clearing? clearing = Find(state: candidate.Camp.Territory, id: id);
+        TerritoryClearing? clearing = Find(state: candidate.Camp.Territory, id: id);
         if (clearing is not { Cleared: false, Order: { Kind: SiteOrderKind.Clearing } order }
                 || order.WorkTotal is not { } total
                 || Definition(definitions: interval.Definitions, id: id) is not { } site)
@@ -325,105 +327,17 @@ internal static class RunCampTerritory
         }
 
         RunCamp camp = candidate.Camp;
-        Clearing next = clearing.WithOrder(order: new SiteOrder(kind: order.Kind,
+        TerritoryClearing next = clearing.WithOrder(order: new SiteOrder(kind: order.Kind,
                 targetTier: order.TargetTier, paid: order.Paid, workTotal: total, workDone: done,
                 contributors: workers, acceptedAt: order.AcceptedAt));
         if (done == total)
         {
-            next = new Clearing(id: clearing.Id, side: clearing.Side, x: clearing.X, cleared: true, order: null);
-            camp = camp.WithEvent(kind: RunCamp.EventKind.OrderCompleted, at: interval.Now, subject: id);
+            next = new TerritoryClearing(id: clearing.Id, side: clearing.Side, x: clearing.X, cleared: true,
+                    order: null);
+            camp = camp.WithEvent(kind: CampEventKind.OrderCompleted, at: interval.Now, subject: id);
         }
 
         return candidate.WithCamp(camp: camp.WithTerritory(territory: WithClearing(state: camp.Territory,
                 clearing: next)));
-    }
-
-    internal sealed record Portal
-    {
-        internal Portal(string id, SiteSide side, long x, bool active)
-        {
-            Id = id;
-            Side = side;
-            X = x;
-            Active = active;
-        }
-
-        internal string Id { get; }
-        internal SiteSide Side { get; }
-        internal long X { get; }
-        internal bool Active { get; }
-    }
-
-    internal sealed record Clearing
-    {
-        internal Clearing(string id, SiteSide side, long x, bool cleared, SiteOrder? order)
-        {
-            Id = id;
-            Side = side;
-            X = x;
-            Cleared = cleared;
-            Order = order;
-        }
-
-        internal string Id { get; }
-        internal SiteSide Side { get; }
-        internal long X { get; }
-        internal bool Cleared { get; }
-        internal SiteOrder? Order { get; }
-
-        /// <summary>Returns a copy with the order replaced and every other member kept.</summary>
-        internal Clearing WithOrder(SiteOrder? order)
-        {
-            return new Clearing(id: Id, side: Side, x: X, cleared: Cleared, order: order);
-        }
-    }
-
-    internal sealed record State
-    {
-        internal State(ImmutableArray<Portal> portals, ImmutableArray<Clearing> clearings)
-        {
-            Portals = portals;
-            Clearings = clearings;
-        }
-
-        internal ImmutableArray<Portal> Portals { get; }
-        internal ImmutableArray<Clearing> Clearings { get; }
-    }
-
-    internal sealed record PortalRow
-    {
-        internal PortalRow(string id, long x, bool active)
-        {
-            Id = id;
-            X = x;
-            Active = active;
-        }
-
-        internal string Id { get; }
-        internal long X { get; }
-        internal bool Active { get; }
-    }
-
-    internal sealed class Data
-    {
-        public required PortalData[] Portals { get; init; }
-        public required ClearingData[] Clearings { get; init; }
-    }
-
-    internal sealed class PortalData
-    {
-        public required string Id { get; init; }
-        public required SiteSide Side { get; init; }
-        public required long X { get; init; }
-        public required bool Active { get; init; }
-    }
-
-    internal sealed class ClearingData
-    {
-        public required string Id { get; init; }
-        public required SiteSide Side { get; init; }
-        public required long X { get; init; }
-        public required bool Cleared { get; init; }
-        public required SiteOrderData? Order { get; init; }
     }
 }

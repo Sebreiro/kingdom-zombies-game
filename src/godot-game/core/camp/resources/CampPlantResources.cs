@@ -33,7 +33,7 @@ internal static class CampPlantResources
     /// authored map, only while no plant exists and only once the opening refill day is applied. It mints no item and
     /// appends no event; otherwise the candidate comes back unchanged.
     /// </summary>
-    internal static RunCamp.Bundle SeedPlants(RunCamp.Bundle candidate, RunDefinitions definitions)
+    internal static CampBundle SeedPlants(CampBundle candidate, RunDefinitions definitions)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         CampResourcesState state = candidate.Camp.Resources;
@@ -57,7 +57,7 @@ internal static class CampPlantResources
     /// names a DT-09 site is set to its kind's dawn stock, never adding to leftovers, and PlantDay becomes the day.
     /// Harvest rows stay. With no plants yet (the opening dawn) only PlantDay changes.
     /// </summary>
-    internal static RunCamp.Bundle RefillToLimit(RunCamp.Bundle candidate, int day, RunDefinitions definitions)
+    internal static CampBundle RefillToLimit(CampBundle candidate, int day, RunDefinitions definitions)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         CampResourcesState state = candidate.Camp.Resources;
@@ -99,7 +99,7 @@ internal static class CampPlantResources
     /// is dropped. Stored progress counts at most one per-item time, so progress restored under a slower rate yields at
     /// most one collection (AC-44). It never touches world, population or combat, appends no event and never throws.
     /// </summary>
-    internal static RunCamp.Bundle AdvanceGathering(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    internal static CampBundle AdvanceGathering(CampBundle candidate, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         CampResourcesState state = candidate.Camp.Resources;
@@ -120,7 +120,7 @@ internal static class CampPlantResources
     /// <summary>One gathering pass over a step candidate: plants, harvests, activities and inventory.</summary>
     private sealed class Collection
     {
-        internal Collection(RunCamp.Bundle candidate, RunCamp.Interval interval)
+        internal Collection(CampBundle candidate, CampInterval interval)
         {
             _candidate = candidate;
             _definitions = interval.Definitions;
@@ -164,7 +164,7 @@ internal static class CampPlantResources
         }
 
         /// <summary>Writes back plants, harvests, activities and inventory; unchanged when nothing changed.</summary>
-        internal RunCamp.Bundle Finish()
+        internal CampBundle Finish()
         {
             CampResourcesState state = _candidate.Camp.Resources;
             ImmutableArray<CampPlant> plants = _plants.ToImmutable();
@@ -174,16 +174,16 @@ internal static class CampPlantResources
             CampResourcesState resources = same ? state
                     : state.WithPlants(plants: plants).WithHarvests(harvests: harvests);
             RunCamp camp = _candidate.Camp.WithResources(resources: resources).WithPeople(people: _people);
-            RunCamp.Bundle result = ReferenceEquals(objA: camp, objB: _candidate.Camp) ? _candidate
+            CampBundle result = ReferenceEquals(objA: camp, objB: _candidate.Camp) ? _candidate
                     : _candidate.WithCamp(camp: camp);
             return ReferenceEquals(objA: _inventory, objB: result.Inventory) ? result
                     : result.WithInventory(inventory: _inventory);
         }
 
-        private readonly RunCamp.Bundle _candidate;
+        private readonly CampBundle _candidate;
         private readonly RunDefinitions _definitions;
         private readonly decimal _perItem;
-        private readonly ImmutableArray<RunCampClock.Segment> _segments;
+        private readonly ImmutableArray<ClockSegment> _segments;
         private readonly ImmutableArray<CampPlant>.Builder _plants;
         private readonly List<CampHarvest> _harvests = [];
         private CampPeopleState _people;

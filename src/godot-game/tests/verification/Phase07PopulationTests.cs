@@ -52,20 +52,20 @@ public sealed class Phase07PopulationTests
             Counts(session: session).Fireside.ShouldBe(expected: limit - 1);
             _ = Phase07RecruitTests.Fund(session: session, amount: 24);
             Phase07RecruitTests.Recruit(session: session, sequence: 1)
-                    .ShouldBe(expected: (RunCamp.Status.Accepted, false), customMessage: tier.ToString(
+                    .ShouldBe(expected: (CampActionStatus.Accepted, false), customMessage: tier.ToString(
                             provider: System.Globalization.CultureInfo.InvariantCulture));
             (Counts(session: session).Fireside, Counts(session: session).FiresideLimit)
                     .ShouldBe(expected: (limit, limit));
-            Blocked(session: session, sequence: 2, status: RunCamp.Status.FiresideFull, carried: 12);
+            Blocked(session: session, sequence: 2, status: CampActionStatus.FiresideFull, carried: 12);
         }
 
         FoundationSession full = Phase07RecruitTests.Start();
         Phase07RecruitTests.Grow(session: full, count: 91, role: "gatherer");
         Counts(session: full).Population.ShouldBe(expected: 99);
         _ = Phase07RecruitTests.Fund(session: full, amount: 24);
-        Phase07RecruitTests.Recruit(session: full, sequence: 1).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07RecruitTests.Recruit(session: full, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Counts(session: full).Population.ShouldBe(expected: 100);
-        Blocked(session: full, sequence: 2, status: RunCamp.Status.PopulationLimit, carried: 12);
+        Blocked(session: full, sequence: 2, status: CampActionStatus.PopulationLimit, carried: 12);
     }
 
     /// <summary>Fireside and population counts include exactly their categories.</summary>
@@ -101,12 +101,13 @@ public sealed class Phase07PopulationTests
                     "survivor-08"]);
         Counts(session: session).Fireside.ShouldBe(expected: 0);
         _ = Phase07RecruitTests.Fund(session: session, amount: 12);
-        Phase07RecruitTests.Recruit(session: session, sequence: 1).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07RecruitTests.Recruit(session: session, sequence: 1)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Counts(session: session).Fireside.ShouldBe(expected: 1);
         FoundationSession solo = Phase07RecruitTests.Small(count: 1);
         Counts(session: solo).Fireside.ShouldBe(expected: 0);
         _ = Phase07RecruitTests.Fund(session: solo, amount: 12);
-        Phase07RecruitTests.Recruit(session: solo, sequence: 1).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07RecruitTests.Recruit(session: solo, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Phase06MeleeTests.Survivor(session: solo, id: "survivor-02").Role
                 .ShouldBe(expected: solo.Definitions.InitialRole);
         FoundationSession pending = Phase07RecruitTests.Start();
@@ -116,7 +117,7 @@ public sealed class Phase07PopulationTests
         Counts(session: pending).FiresideLimit.ShouldBe(expected: 8);
         Phase07RecruitTests.Grow(session: pending, count: 1, role: "unassigned");
         _ = Phase07RecruitTests.Fund(session: pending, amount: 12);
-        Blocked(session: pending, sequence: 1, status: RunCamp.Status.FiresideFull, carried: 12);
+        Blocked(session: pending, sequence: 1, status: CampActionStatus.FiresideFull, carried: 12);
     }
 
     /// <summary>Recruit reasons follow one fixed order, the eligibility row agrees, and commit order decides.</summary>
@@ -124,28 +125,28 @@ public sealed class Phase07PopulationTests
     public void Phase07_E057_RecruitReasonsAndCommitsFollowOneOrder()
     {
         Reason(session: Blockers(away: true, population: 100, fireside: true), price: 11,
-                status: RunCamp.Status.OutOfReach);
+                status: CampActionStatus.OutOfReach);
         Reason(session: Blockers(away: false, population: 100, fireside: true), price: 11,
-                status: RunCamp.Status.StaleQuote);
+                status: CampActionStatus.StaleQuote);
         Reason(session: Blockers(away: false, population: 100, fireside: true), price: 12,
-                status: RunCamp.Status.PopulationLimit);
+                status: CampActionStatus.PopulationLimit);
         Reason(session: Blockers(away: false, population: 99, fireside: true), price: 12,
-                status: RunCamp.Status.FiresideFull);
+                status: CampActionStatus.FiresideFull);
         Reason(session: Blockers(away: false, population: 98, fireside: false), price: 12,
-                status: RunCamp.Status.InsufficientMoney);
+                status: CampActionStatus.InsufficientMoney);
         FoundationSession first = Phase07RecruitTests.Start();
         Phase07RecruitTests.Grow(session: first, count: 1, role: "unassigned");
         _ = Phase07RecruitTests.Fund(session: first, amount: 20);
         Phase07RoleChangeTests.Role(session: first, sequence: 1, survivor: "survivor-03", role: "gatherer", price: 8)
-                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
-        Phase07RecruitTests.Recruit(session: first, sequence: 2).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
+        Phase07RecruitTests.Recruit(session: first, sequence: 2).ShouldBe(expected: (CampActionStatus.Accepted, false));
         FoundationSession second = Phase07RecruitTests.Start();
         Phase07RecruitTests.Grow(session: second, count: 1, role: "unassigned");
         _ = Phase07RecruitTests.Fund(session: second, amount: 20);
         Phase07RecruitTests.Recruit(session: second, sequence: 1)
-                .ShouldBe(expected: (RunCamp.Status.FiresideFull, false));
+                .ShouldBe(expected: (CampActionStatus.FiresideFull, false));
         Phase07RoleChangeTests.Role(session: second, sequence: 2, survivor: "survivor-03", role: "gatherer", price: 8)
-                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
     }
 
     /// <summary>Lower caps block admissions and keep every existing survivor; overflow is reported unclamped.</summary>
@@ -156,9 +157,10 @@ public sealed class Phase07PopulationTests
         Counts(session: capped).PopulationCap.ShouldBe(expected: 16);
         Phase07RecruitTests.Grow(session: capped, count: 7, role: "gatherer");
         _ = Phase07RecruitTests.Fund(session: capped, amount: 24);
-        Phase07RecruitTests.Recruit(session: capped, sequence: 1).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07RecruitTests.Recruit(session: capped, sequence: 1)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Counts(session: capped).Population.ShouldBe(expected: 16);
-        Blocked(session: capped, sequence: 2, status: RunCamp.Status.PopulationLimit, carried: 12);
+        Blocked(session: capped, sequence: 2, status: CampActionStatus.PopulationLimit, carried: 12);
         Phase07RecruitTests.Grow(session: capped, count: 4, role: "gatherer");
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: capped);
         root.Population.Survivors.Length.ShouldBe(expected: 20);
@@ -171,7 +173,7 @@ public sealed class Phase07PopulationTests
         restored.Inventory.Items.ToArray().ShouldBe(expected: items);
         (Counts(session: restored).Population, Counts(session: restored).PopulationCap)
                 .ShouldBe(expected: (20, 16));
-        Blocked(session: restored, sequence: 3, status: RunCamp.Status.PopulationLimit, carried: 12);
+        Blocked(session: restored, sequence: 3, status: CampActionStatus.PopulationLimit, carried: 12);
         FoundationSession overflow = Phase07RecruitTests.Start();
         _ = Phase06DeathTests.Join(session: overflow);
         Phase07RecruitTests.Grow(session: overflow, count: 2, role: "unassigned");
@@ -191,15 +193,17 @@ public sealed class Phase07PopulationTests
         RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 30);
         _ = Phase07RecruitTests.Fund(session: session, amount: 8, owner: "survivor-02");
-        Phase07RecruitTests.Recruit(session: session, sequence: 1).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07RecruitTests.Recruit(session: session, sequence: 1)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Phase07RecruitTests.Recruit(session: session, sequence: 2)
-                .ShouldBe(expected: (RunCamp.Status.FiresideFull, false));
+                .ShouldBe(expected: (CampActionStatus.FiresideFull, false));
         Phase07RoleChangeTests.Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer", price: 8,
-                controller: guest).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                controller: guest).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Phase07RecruitTests.Recruit(session: session, sequence: 2)
-                .ShouldBe(expected: (RunCamp.Status.FiresideFull, true));
+                .ShouldBe(expected: (CampActionStatus.FiresideFull, true));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 18);
-        Phase07RecruitTests.Recruit(session: session, sequence: 3).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07RecruitTests.Recruit(session: session, sequence: 3)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
         CampPeopleLimits counts = Counts(session: session);
         byte[] data = session.CaptureRunSnapshot();
         FoundationSession restored = Phase07CampSeamTests.Load(data: data);
@@ -225,15 +229,15 @@ public sealed class Phase07PopulationTests
         RunPopulation.Survivor guest = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
         RunInventory.Item[] belongings = [.. session.Inventory.CarriedBy(survivorId: guest.Id)];
         int people = session.Population.Survivors.Length;
-        Task<(RunCamp.Status, bool)> purchase = Task.Run(function: () =>
+        Task<(CampActionStatus, bool)> purchase = Task.Run(function: () =>
                 Phase07RecruitTests.Recruit(session: session, sequence: 1));
         Task<bool> release = Task.Run(function: () => session.RemoveParticipant(bindingId: "guest"));
-        (RunCamp.Status status, _) = await purchase;
+        (CampActionStatus status, _) = await purchase;
         (await release).ShouldBeTrue();
-        bool bought = status == RunCamp.Status.Accepted;
+        bool bought = status == CampActionStatus.Accepted;
         if (!bought)
         {
-            status.ShouldBe(expected: RunCamp.Status.FiresideFull);
+            status.ShouldBe(expected: CampActionStatus.FiresideFull);
         }
 
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: bought ? 48 : 60);
@@ -249,7 +253,7 @@ public sealed class Phase07PopulationTests
         return RunCampPeople.Counts(root: Phase07RecruitTests.Root(session: session));
     }
 
-    private static void Blocked(FoundationSession session, long sequence, RunCamp.Status status, long carried)
+    private static void Blocked(FoundationSession session, long sequence, CampActionStatus status, long carried)
     {
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
         Phase07RecruitTests.Recruit(session: session, sequence: sequence).ShouldBe(expected: (status, false));
@@ -295,14 +299,14 @@ public sealed class Phase07PopulationTests
         return session;
     }
 
-    private static void Reason(FoundationSession session, int price, RunCamp.Status status)
+    private static void Reason(FoundationSession session, int price, CampActionStatus status)
     {
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
         CampActionEligibility row = RunCampActions.Eligibilities(root: root,
                 actor: Phase06MeleeTests.Survivor(session: session)).Single(predicate: item =>
                         item.Kind is "camp-recruit");
         (row.TargetId, row.Price).ShouldBe(expected: ((string?)null, (int?)12));
-        if (status != RunCamp.Status.StaleQuote)
+        if (status != CampActionStatus.StaleQuote)
         {
             row.Status.ShouldBe(expected: status);
         }
@@ -339,20 +343,22 @@ public sealed class Phase07PopulationTests
     private static async Task Overflowed()
     {
         FoundationSession session = LastPlace();
-        Phase07RecruitTests.Recruit(session: session, sequence: 1).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07RecruitTests.Recruit(session: session, sequence: 1)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         Counts(session: session).Fireside.ShouldBe(expected: 9);
-        Blocked(session: session, sequence: 2, status: RunCamp.Status.FiresideFull, carried: 48);
+        Blocked(session: session, sequence: 2, status: CampActionStatus.FiresideFull, carried: 48);
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
         Phase07RoleChangeTests.Role(session: session, sequence: 3, survivor: "survivor-08", role: "unassigned",
-                price: 5).ShouldBe(expected: (RunCamp.Status.FiresideFull, false));
+                price: 5).ShouldBe(expected: (CampActionStatus.FiresideFull, false));
         Phase07RecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
         Phase07RoleChangeTests.Role(session: session, sequence: 4, survivor: "survivor-03", role: "gatherer",
-                price: 8).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                price: 8).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Phase07RoleChangeTests.Role(session: session, sequence: 5, survivor: "survivor-04", role: "gatherer",
-                price: 8).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                price: 8).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Counts(session: session).Fireside.ShouldBe(expected: 7);
-        Phase07RecruitTests.Recruit(session: session, sequence: 6).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Phase07RecruitTests.Recruit(session: session, sequence: 6)
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 20);
         await CompetingUnassignments();
     }
@@ -367,13 +373,13 @@ public sealed class Phase07PopulationTests
         Phase07RecruitTests.Grow(session: session, count: 3, role: "unassigned");
         (Counts(session: session).Fireside, Counts(session: session).FiresideLimit).ShouldBe(expected: (7, 8));
         session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
-        Task<(RunCamp.Status, bool)> host = Task.Run(function: () => Phase07RoleChangeTests.Role(session: session,
+        Task<(CampActionStatus, bool)> host = Task.Run(function: () => Phase07RoleChangeTests.Role(session: session,
                 sequence: 1, survivor: "survivor-07", role: "unassigned", price: 5));
-        Task<(RunCamp.Status, bool)> other = Task.Run(function: () => Phase07RoleChangeTests.Role(session: session,
+        Task<(CampActionStatus, bool)> other = Task.Run(function: () => Phase07RoleChangeTests.Role(session: session,
                 sequence: 1, survivor: "survivor-08", role: "unassigned", price: 5, controller: guest));
-        (RunCamp.Status, bool)[] results = await Task.WhenAll(tasks: [host, other]);
+        (CampActionStatus, bool)[] results = await Task.WhenAll(tasks: [host, other]);
         results.Select(selector: result => result.Item1).ShouldBe(
-                expected: [RunCamp.Status.Accepted, RunCamp.Status.FiresideFull], ignoreOrder: true);
+                expected: [CampActionStatus.Accepted, CampActionStatus.FiresideFull], ignoreOrder: true);
         Counts(session: session).Fireside.ShouldBe(expected: 8);
         (Phase07PaymentTests.Carried(session: session)
                 + Phase07PaymentTests.Carried(session: session, survivorId: "survivor-02")).ShouldBe(expected: 5);

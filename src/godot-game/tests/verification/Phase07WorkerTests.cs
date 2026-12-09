@@ -33,7 +33,7 @@ public sealed class Phase07WorkerTests
     {
         FoundationSession session = Phase07SafetyTests.Camp();
         Phase07SafetyTests.AtFire(session: session, keep: [.. Crew]);
-        Buy(session: session, site: Wall, x: -25_000).ShouldBe(expected: RunCamp.Status.Accepted);
+        Buy(session: session, site: Wall, x: -25_000).ShouldBe(expected: CampActionStatus.Accepted);
         FoundationSession.RunPublication bought = Phase07SafetyTests.Root(session: session);
         Site(session: session, id: Wall).ShouldBe(expected: ("Construction", 0, "Worker"));
         Advance(session: session);
@@ -87,7 +87,7 @@ public sealed class Phase07WorkerTests
             Phase07SafetyTests.Survivor(root: root, id: "survivor-02")["Role"] = "gatherer";
             Phase07SafetyTests.Survivor(root: root, id: "survivor-03")["Role"] = "melee-warrior";
         });
-        Buy(session: session, site: Wall, x: -25_000).ShouldBe(expected: RunCamp.Status.Accepted);
+        Buy(session: session, site: Wall, x: -25_000).ShouldBe(expected: CampActionStatus.Accepted);
         for (int step = 0; step < 12; step++)
         {
             Advance(session: session);
@@ -144,7 +144,7 @@ public sealed class Phase07WorkerTests
             defense["Health"] = 0;
         });
         Next(session: session).ShouldBe(expected: (CampActivityKind.Repairing, Wall));
-        Phase07OrderTests.OrderEvents(session: session).ShouldContain(expected: (RunCamp.EventKind.OrderEnded,
+        Phase07OrderTests.OrderEvents(session: session).ShouldContain(expected: (CampEventKind.OrderEnded,
                 OuterWall));
         Phase07OrderTests.Borders(session: session).left.ShouldBe(expected: -25_000);
         Phase07SafetyTests.Seed(session: session, edit: root => Structure(root: root, id: Wall)["Order"] = null);
@@ -423,7 +423,7 @@ public sealed class Phase07WorkerTests
         session.Step(elapsedMilliseconds: 1000);
         People(session: session).ShouldBe(expected: home);
         Phase07RecruitTests.NewEvents(before: before, after: Phase07SafetyTests.Root(session: session))
-                .ShouldBe(expected: [(RunCamp.EventKind.OrderCompleted, Wall)]);
+                .ShouldBe(expected: [(CampEventKind.OrderCompleted, Wall)]);
         FoundationSession plain = Phase07OrderTests.Plain(contactX: -25_000);
         Phase07SafetyTests.Seed(session: plain, edit: root => Phase07OrderTests.Frame(root: root, id: Wall,
                 x: -25_000, health: 62.5m, maximum: 250, done: 0));
@@ -561,7 +561,7 @@ public sealed class Phase07WorkerTests
         }
 
         Phase07RecruitTests.NewEvents(before: before, after: Phase07SafetyTests.Root(session: session))
-                .ShouldBe(expected: [(RunCamp.EventKind.OrderCompleted, Wall)]);
+                .ShouldBe(expected: [(CampEventKind.OrderCompleted, Wall)]);
         Reassign();
     }
 
@@ -746,12 +746,12 @@ public sealed class Phase07WorkerTests
             ["survivor-05", "survivor-06", "survivor-07", "survivor-08"];
 
     /// <summary>Places and funds the local player at the world x and buys the site with one camp-build.</summary>
-    internal static RunCamp.Status Buy(FoundationSession session, string site, long x)
+    internal static CampActionStatus Buy(FoundationSession session, string site, long x)
     {
         Phase07RecruitTests.Place(session: session, id: Phase07SafetyTests.Owner,
                 position: Phase07OrderTests.Relative(session: session, x: x));
         _ = Phase07RecruitTests.Fund(session: session, amount: 20);
-        RunCamp.Status status = Phase07OrderTests.Build(session: session, sequence: 1, site: site, price: 20).status;
+        CampActionStatus status = Phase07OrderTests.Build(session: session, sequence: 1, site: site, price: 20).status;
         return status;
     }
 
@@ -843,7 +843,7 @@ public sealed class Phase07WorkerTests
         (wall.Completed, wall.Health, wall.Maximum).ShouldBe(expected: (true, 250m, (decimal?)250m));
         Phase07OrderTests.Structure(session: session, id: Wall).Order.ShouldBeNull();
         Phase07RecruitTests.NewEvents(before: bought, after: Phase07SafetyTests.Root(session: session))
-                .ShouldBe(expected: [(RunCamp.EventKind.OrderCompleted, Wall)]);
+                .ShouldBe(expected: [(CampEventKind.OrderCompleted, Wall)]);
         Phase07OrderTests.Borders(session: session).left.ShouldBe(expected: -25_000);
     }
 
@@ -892,7 +892,7 @@ public sealed class Phase07WorkerTests
         FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
         long now = root.ElapsedMilliseconds;
         var context = new CampPolicyContext(candidate: RunCampPolicy.Of(root: root),
-                interval: new RunCamp.Interval(previous: now, now: checked(now + 1000), definitions: root.Definitions),
+                interval: new CampInterval(previous: now, now: checked(now + 1000), definitions: root.Definitions),
                 night: root.Camp.Clock.Night, nightfallAt: null);
         return BuildDuty.Decide(context: context, survivor: Phase07SafetyTests.Find(root: root, id: id),
                 activity: root.Camp.People.ActivityOf(survivorId: id).ShouldNotBeNull());
@@ -904,7 +904,7 @@ public sealed class Phase07WorkerTests
         FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
         long now = root.ElapsedMilliseconds;
         var context = new CampPolicyContext(candidate: RunCampPolicy.Of(root: root),
-                interval: new RunCamp.Interval(previous: now, now: checked(now + 1000), definitions: root.Definitions),
+                interval: new CampInterval(previous: now, now: checked(now + 1000), definitions: root.Definitions),
                 night: root.Camp.Clock.Night, nightfallAt: null);
         return BuildDuty.Fireside(context: context, survivor: Phase07SafetyTests.Find(root: root, id: id),
                 activity: root.Camp.People.ActivityOf(survivorId: id) ?? new CampActivity(survivorId: id,
@@ -946,7 +946,7 @@ public sealed class Phase07WorkerTests
                 position: Phase07OrderTests.Relative(session: session, x: 0));
         _ = Phase07RecruitTests.Fund(session: session, amount: 8);
         Phase07RoleChangeTests.Role(session: session, sequence: 1, survivor: "survivor-05", role: "gatherer", price: 8,
-                controller: Phase07SafetyTests.Control()).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                controller: Phase07SafetyTests.Control()).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
         Phase06MeleeTests.Survivor(session: session, id: "survivor-05").Role.ShouldBe(expected: "gatherer");
     }
@@ -1391,7 +1391,7 @@ public sealed class Phase07WorkerTests
         FoundationSession.RunPublication changed = Phase07SafetyTests.Root(session: session);
         Phase07RoleChangeTests.Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer",
                 price: 8, controller: Phase07SafetyTests.Control())
-                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
         session.Step(elapsedMilliseconds: 1000);
         Decision(session: session, id: "survivor-05").ShouldBe(expected: (CampActivityKind.Building,
                 RunCampSites.MainId));
@@ -1410,7 +1410,7 @@ public sealed class Phase07WorkerTests
 
         gathering.ShouldBeTrue();
         Phase07RecruitTests.NewEvents(before: changed, after: Phase07SafetyTests.Root(session: session))
-                .ShouldNotContain(expected: (RunCamp.EventKind.OrderAccepted, RunCampSites.MainId));
+                .ShouldNotContain(expected: (CampEventKind.OrderAccepted, RunCampSites.MainId));
     }
 
     /// <summary>
@@ -1531,11 +1531,11 @@ public sealed class Phase07WorkerTests
     }
 
     /// <summary>Runs the camp policy's decisions over the current root for 1 000 ms without committing.</summary>
-    private static RunCamp.Bundle Policy(FoundationSession session)
+    private static CampBundle Policy(FoundationSession session)
     {
         FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
         long now = root.ElapsedMilliseconds;
-        return RunCampPolicy.Decide(candidate: RunCampPolicy.Of(root: root), interval: new RunCamp.Interval(
+        return RunCampPolicy.Decide(candidate: RunCampPolicy.Of(root: root), interval: new CampInterval(
                 previous: now, now: checked(now + 1000), definitions: root.Definitions));
     }
 

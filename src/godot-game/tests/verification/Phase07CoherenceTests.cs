@@ -358,7 +358,7 @@ public sealed class Phase07CoherenceTests
             Price = 8,
         });
         RunCampActions.Submit(session: twice, controller: Phase06MeleeTests.Control(), sequence: 100,
-                kind: "camp-role", request: request).ShouldBe(expected: (RunCamp.Status.Accepted, true));
+                kind: "camp-role", request: request).ShouldBe(expected: (CampActionStatus.Accepted, true));
         Phase07PaymentTests.Carried(session: twice).ShouldBe(expected: money);
         FoundationSession target = Restore(data: captured, read: Packaged);
         foreach ((Action<JsonObject> edit, int index) in Malformed.Select(selector: (edit, index) => (edit, index)))
@@ -920,7 +920,7 @@ public sealed class Phase07CoherenceTests
         Buy(session: session, x: 0, kind: "camp-recruit", target: null, sequence: 1);
         Phase07SaleTests.Sell(session: session, sequence: 2, food: "IT-08", quantity: 1, unitPrice: 1,
                 controller: Local(session: session))
-                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
     }
 
     /// <summary>
@@ -944,7 +944,7 @@ public sealed class Phase07CoherenceTests
                 x: Phase07OrderTests.Relative(session: session, x: x));
         CampActionEligibility row = Phase07RepairTests.Rows(session: session, kind: kind).Single(
                 predicate: item => target is null || Phase07OrderTests.Same(left: item.TargetId, right: target));
-        row.Status.ShouldBe(expected: RunCamp.Status.InsufficientMoney, customMessage: kind + " " + target);
+        row.Status.ShouldBe(expected: CampActionStatus.InsufficientMoney, customMessage: kind + " " + target);
         int price = row.Price.ShouldNotBeNull();
         Phase07RepairTests.Purse(session: session, amount: price);
         JsonElement request = kind switch
@@ -952,9 +952,9 @@ public sealed class Phase07CoherenceTests
             "camp-recruit" => JsonSerializer.SerializeToElement(value: new { Price = price }),
             _ => Phase07OrderTests.Request(site: target.ShouldNotBeNull(), price: price),
         };
-        (RunCamp.Status, bool) result = RunCampActions.Submit(session: session, controller: Local(session: session),
+        (CampActionStatus, bool) result = RunCampActions.Submit(session: session, controller: Local(session: session),
                 sequence: sequence, kind: kind, request: request);
-        result.ShouldBe(expected: (RunCamp.Status.Accepted, false), customMessage: kind + " " + target);
+        result.ShouldBe(expected: (CampActionStatus.Accepted, false), customMessage: kind + " " + target);
     }
 
     /// <summary>
@@ -981,7 +981,7 @@ public sealed class Phase07CoherenceTests
             Price = price,
         });
         RunCampActions.Submit(session: session, controller: Local(session: session), sequence: sequence,
-                kind: "camp-role", request: request).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                kind: "camp-role", request: request).ShouldBe(expected: (CampActionStatus.Accepted, false));
     }
 
     /// <summary>Makes a hunter mid-hunt, a carcass pile and a corpse pile an idle survivor hauls.</summary>
@@ -1142,7 +1142,7 @@ public sealed class Phase07CoherenceTests
             events.Add(item: new JsonObject
             {
                 ["Sequence"] = next,
-                ["Kind"] = (int)RunCamp.EventKind.Payment,
+                ["Kind"] = (int)CampEventKind.Payment,
                 ["At"] = at,
                 ["Subject"] = Phase06MeleeTests.Owner,
             });
@@ -1358,9 +1358,9 @@ public sealed class Phase07CoherenceTests
     private static string Refused(FoundationSession session, string kind, JsonElement request, long sequence)
     {
         FoundationSession.RunPublication before = Root(session: session);
-        (RunCamp.Status status, bool replayed) = RunCampActions.Submit(session: session,
+        (CampActionStatus status, bool replayed) = RunCampActions.Submit(session: session,
                 controller: Phase06MeleeTests.Control(), sequence: sequence, kind: kind, request: request);
-        status.ShouldNotBe(expected: RunCamp.Status.Accepted, customMessage: kind);
+        status.ShouldNotBe(expected: CampActionStatus.Accepted, customMessage: kind);
         replayed.ShouldBeFalse();
         Root(session: session).ShouldBeSameAs(expected: before);
         return status.ToString();
@@ -1377,7 +1377,7 @@ public sealed class Phase07CoherenceTests
                 x: Phase07OrderTests.Relative(session: session, x: -155_000));
         Phase07RepairTests.Purse(session: session, amount: 20);
         Phase07RepairTests.Rows(session: session, kind: "camp-build").Single(predicate: row => Same(
-                left: row.TargetId, right: Site)).Status.ShouldBe(expected: RunCamp.Status.Accepted);
+                left: row.TargetId, right: Site)).Status.ShouldBe(expected: CampActionStatus.Accepted);
         long sequence = 200;
         List<string> statuses = [];
         foreach (string spelling in Spellings(real: Site))
@@ -1587,7 +1587,7 @@ public sealed class Phase07CoherenceTests
             long next = Root(session: session).Camp.NextEventSequence;
             session.Step(elapsedMilliseconds: 1000);
             closed += Root(session: session).Camp.Events.Count(predicate: row => row.Sequence >= next
-                    && row.Kind == RunCamp.EventKind.OrderCompleted && Same(left: row.Subject, right: Repaired));
+                    && row.Kind == CampEventKind.OrderCompleted && Same(left: row.Subject, right: Repaired));
             Structure(session: session, id: Wall).Order?.WorkTotal.ShouldBe(expected: 20m);
             decimal now = Phase07RepairTests.Health(session: session, id: Repaired);
             if (before is not null && Structure(session: session, id: Repaired).Order is { } after
@@ -1613,19 +1613,19 @@ public sealed class Phase07CoherenceTests
         Phase07RepairTests.Purse(session: session, amount: 22);
         long money = Phase07PaymentTests.Carried(session: session);
         Phase07RecruitTests.Recruit(session: session, sequence: 10, price: 12).ShouldBe(
-                expected: (RunCamp.Status.StaleQuote, false));
+                expected: (CampActionStatus.StaleQuote, false));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: money);
         Phase07RecruitTests.Recruit(session: session, sequence: 11, price: 13).ShouldBe(
-                expected: (RunCamp.Status.Accepted, false));
+                expected: (CampActionStatus.Accepted, false));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: money - 13);
-        Job(session: session, price: 8, sequence: 12).ShouldBe(expected: (RunCamp.Status.StaleQuote, false));
+        Job(session: session, price: 8, sequence: 12).ShouldBe(expected: (CampActionStatus.StaleQuote, false));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: money - 13);
-        Job(session: session, price: 9, sequence: 13).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Job(session: session, price: 9, sequence: 13).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: money - 22);
     }
 
     /// <summary>Submits the gatherer job for the new recruit survivor-09 at the given price.</summary>
-    private static (RunCamp.Status, bool) Job(FoundationSession session, int price, long sequence)
+    private static (CampActionStatus, bool) Job(FoundationSession session, int price, long sequence)
     {
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {

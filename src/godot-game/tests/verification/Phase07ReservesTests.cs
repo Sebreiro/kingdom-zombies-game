@@ -121,7 +121,7 @@ public sealed class Phase07ReservesTests
         FoundationSession session = Start();
         long berries = Carry(session: session, survivorId: Worker, definitionId: Berries, quantity: 2);
         FoundationSession.RunPublication root = Root(session: session);
-        RunCamp.Bundle acted = UpkeepDuty.Act(root: root, interval: Interval(root: root));
+        CampBundle acted = UpkeepDuty.Act(root: root, interval: Interval(root: root));
         acted.Inventory.ShouldBeSameAs(expected: root.Inventory);
         acted.Population.ShouldBeSameAs(expected: root.Population);
         acted.Camp.ShouldBeSameAs(expected: root.Camp);
@@ -619,9 +619,9 @@ public sealed class Phase07ReservesTests
     }
 
     /// <summary>Builds an empty interval at the root's elapsed time.</summary>
-    internal static RunCamp.Interval Interval(FoundationSession.RunPublication root)
+    internal static CampInterval Interval(FoundationSession.RunPublication root)
     {
-        return new RunCamp.Interval(previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds,
+        return new CampInterval(previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds,
                 definitions: root.Definitions);
     }
 
@@ -840,7 +840,7 @@ public sealed class Phase07ReservesTests
         FoundationSession.RunPublication root = Root(session: session);
         RunCampSupplies.Calm(survivor: Phase07SafetyTests.Find(root: root, id: Worker), definitions: root.Definitions,
                 now: root.ElapsedMilliseconds).ShouldBeTrue();
-        RunCamp.Bundle acted = UpkeepDuty.Act(root: root, interval: Interval(root: root));
+        CampBundle acted = UpkeepDuty.Act(root: root, interval: Interval(root: root));
         acted.Inventory.ShouldBeSameAs(expected: root.Inventory);
         acted.Population.ShouldBeSameAs(expected: root.Population);
         acted.Camp.ShouldBeSameAs(expected: root.Camp);

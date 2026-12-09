@@ -8,7 +8,6 @@ using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Resources;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
-using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -29,14 +28,14 @@ internal sealed class RunCamp
         "camp-clear",
     ];
 
-    internal ImmutableArray<Event> Events { get; }
+    internal ImmutableArray<CampEvent> Events { get; }
     internal long NextEventSequence { get; }
-    internal RunCampClock.State Clock { get; }
-    internal RunCampTerritory.State Territory { get; }
+    internal CampClockState Clock { get; }
+    internal CampTerritoryState Territory { get; }
     internal CampSitesState Sites { get; }
     internal CampPeopleState People { get; }
     internal CampResourcesState Resources { get; }
-    internal RunCampGuards.State Guards { get; }
+    internal CampGuardsState Guards { get; }
 
     internal static RunCamp Initial(RunDefinitions definitions, string sessionKey)
     {
@@ -50,7 +49,7 @@ internal sealed class RunCamp
     /// Prunes events older than the retention window, then runs the camp sections once in their fixed order. The
     /// event cap is kept by <see cref="WithEvent"/> at every commit point (steps, the policy phase and commands).
     /// </summary>
-    internal static Bundle Advance(Bundle candidate, Interval interval)
+    internal static CampBundle Advance(CampBundle candidate, CampInterval interval)
     {
         long expired = interval.Now - EventRetentionMilliseconds;
         RunCamp camp = candidate.Camp;
@@ -59,7 +58,8 @@ internal sealed class RunCamp
             camp = camp.WithEvents(events: [.. camp.Events.Where(predicate: item => item.At >= expired)]);
         }
 
-        Bundle result = ReferenceEquals(objA: candidate.Camp, objB: camp) ? candidate : candidate.WithCamp(camp: camp);
+        CampBundle result = ReferenceEquals(objA: candidate.Camp, objB: camp)
+                ? candidate : candidate.WithCamp(camp: camp);
         result = RunCampClock.Advance(candidate: result, interval: interval);
         result = RunCampTerritory.Advance(candidate: result, interval: interval);
         result = CampSiteOrders.Advance(candidate: result, interval: interval);
@@ -85,14 +85,15 @@ internal sealed class RunCamp
                         world: world));
     }
 
-    internal static Data Capture(RunCamp camp)
+    internal static CampData Capture(RunCamp camp)
     {
-        return new Data
+        return new CampData
         {
-            Events = [.. camp.Events.OrderBy(keySelector: item => item.Sequence).Select(selector: item => new EventData
-            {
-                Sequence = item.Sequence, Kind = item.Kind, At = item.At, Subject = item.Subject,
-            })],
+            Events = [.. camp.Events.OrderBy(keySelector: item => item.Sequence)
+                    .Select(selector: item => new CampEventData
+                    {
+                        Sequence = item.Sequence, Kind = item.Kind, At = item.At, Subject = item.Subject,
+                    })],
             NextEventSequence = camp.NextEventSequence,
             Clock = RunCampClock.Capture(state: camp.Clock),
             Territory = RunCampTerritory.Capture(state: camp.Territory),
@@ -103,9 +104,9 @@ internal sealed class RunCamp
         };
     }
 
-    internal static RunCamp Restore(Data data)
+    internal static RunCamp Restore(CampData data)
     {
-        ImmutableArray<Event> events = [.. data.Events.Select(selector: row => new Event(sequence: row.Sequence,
+        ImmutableArray<CampEvent> events = [.. data.Events.Select(selector: row => new CampEvent(sequence: row.Sequence,
                 kind: row.Kind, at: row.At, subject: row.Subject))];
         return new RunCamp(events: events, nextEventSequence: data.NextEventSequence,
                 clock: RunCampClock.Restore(data: data.Clock),
@@ -120,7 +121,7 @@ internal sealed class RunCamp
         RunCamp camp = root.Camp;
         Require(valid: camp.NextEventSequence >= 1 && camp.Events.Length <= MaximumEvents, problem: "EVENTS");
         long previous = 0;
-        foreach (Event item in camp.Events)
+        foreach (CampEvent item in camp.Events)
         {
             Require(valid: item.Sequence > previous && item.Sequence < camp.NextEventSequence
                     && item.At >= 0 && item.At <= root.ElapsedMilliseconds && Enum.IsDefined(value: item.Kind)
@@ -164,21 +165,21 @@ internal sealed class RunCamp
     /// <see cref="MaximumEvents"/> the oldest events drop, so every commit point (a step's sections, the policy phase
     /// after them and every accepted camp command) leaves a journal that the restore rule <c>EVENTS</c> accepts.
     /// </summary>
-    internal RunCamp WithEvent(EventKind kind, long at, string subject)
+    internal RunCamp WithEvent(CampEventKind kind, long at, string subject)
     {
-        var item = new Event(sequence: NextEventSequence, kind: kind, at: at, subject: subject);
-        ImmutableArray<Event> events = Events.Length < MaximumEvents ? Events.Add(item: item)
+        var item = new CampEvent(sequence: NextEventSequence, kind: kind, at: at, subject: subject);
+        ImmutableArray<CampEvent> events = Events.Length < MaximumEvents ? Events.Add(item: item)
                 : [.. Events.Skip(count: Events.Length - MaximumEvents + 1), item];
         return new RunCamp(events: events, nextEventSequence: checked(NextEventSequence + 1),
                 clock: Clock, territory: Territory, sites: Sites, people: People, resources: Resources, guards: Guards);
     }
 
-    internal RunCamp WithClock(RunCampClock.State clock)
+    internal RunCamp WithClock(CampClockState clock)
     {
         return Copy(clock: clock);
     }
 
-    internal RunCamp WithTerritory(RunCampTerritory.State territory)
+    internal RunCamp WithTerritory(CampTerritoryState territory)
     {
         return Copy(territory: territory);
     }
@@ -198,14 +199,14 @@ internal sealed class RunCamp
         return Copy(resources: resources);
     }
 
-    internal RunCamp WithGuards(RunCampGuards.State guards)
+    internal RunCamp WithGuards(CampGuardsState guards)
     {
         return Copy(guards: guards);
     }
 
-    private RunCamp(ImmutableArray<Event> events, long nextEventSequence, RunCampClock.State clock,
-            RunCampTerritory.State territory, CampSitesState sites, CampPeopleState people,
-            CampResourcesState resources, RunCampGuards.State guards)
+    private RunCamp(ImmutableArray<CampEvent> events, long nextEventSequence, CampClockState clock,
+            CampTerritoryState territory, CampSitesState sites, CampPeopleState people,
+            CampResourcesState resources, CampGuardsState guards)
     {
         Events = events;
         NextEventSequence = nextEventSequence;
@@ -217,15 +218,15 @@ internal sealed class RunCamp
         Guards = guards;
     }
 
-    private RunCamp WithEvents(ImmutableArray<Event> events)
+    private RunCamp WithEvents(ImmutableArray<CampEvent> events)
     {
         return new RunCamp(events: events, nextEventSequence: NextEventSequence, clock: Clock, territory: Territory,
                 sites: Sites, people: People, resources: Resources, guards: Guards);
     }
 
-    private RunCamp Copy(RunCampClock.State? clock = null, RunCampTerritory.State? territory = null,
+    private RunCamp Copy(CampClockState? clock = null, CampTerritoryState? territory = null,
             CampSitesState? sites = null, CampPeopleState? people = null,
-            CampResourcesState? resources = null, RunCampGuards.State? guards = null)
+            CampResourcesState? resources = null, CampGuardsState? guards = null)
     {
         clock ??= Clock;
         territory ??= Territory;
@@ -238,127 +239,5 @@ internal sealed class RunCamp
                 && ReferenceEquals(objA: resources, objB: Resources) && ReferenceEquals(objA: guards, objB: Guards);
         return same ? this : new RunCamp(events: Events, nextEventSequence: NextEventSequence, clock: clock,
                 territory: territory, sites: sites, people: people, resources: resources, guards: guards);
-    }
-
-
-    internal enum EventKind
-    {
-        Dawn, Nightfall, Payment, SaleProceeds, Recruited, JobAssigned, OrderAccepted, OrderCompleted, OrderEnded,
-        InterruptedDanger, InterruptedNightfall,
-    }
-
-    internal enum Status
-    {
-        Accepted, AccessLost, StaleRequest, InvalidAction, Unavailable, Rejected, OutOfReach, SurvivorGone,
-        InsufficientMoney, FiresideFull, PopulationLimit, NotAtMainBuilding, Controlled, StaleQuote, InvalidQuantity,
-        TierRequired, TreesBlock, PortalBlocks, OrderInProgress, FullHealth, HighestTier, Destroyed, NotEligible,
-    }
-
-    internal sealed record Event
-    {
-        internal Event(long sequence, EventKind kind, long at, string subject)
-        {
-            Sequence = sequence;
-            Kind = kind;
-            At = at;
-            Subject = subject;
-        }
-
-        internal long Sequence { get; }
-        internal EventKind Kind { get; }
-        internal long At { get; }
-        internal string Subject { get; }
-    }
-
-    internal sealed record Candidate
-    {
-        internal Candidate(RunCamp camp, RunPopulation? population = null, RunInventory? inventory = null,
-                RunWorld? world = null)
-        {
-            Camp = camp;
-            Population = population;
-            Inventory = inventory;
-            World = world;
-        }
-
-        internal RunCamp Camp { get; }
-        internal RunPopulation? Population { get; }
-        internal RunInventory? Inventory { get; }
-        internal RunWorld? World { get; }
-    }
-
-    internal sealed record Prepared
-    {
-        internal Prepared(Status status, Candidate? candidate)
-        {
-            Status = status;
-            Candidate = candidate;
-        }
-
-        internal Status Status { get; }
-        internal Candidate? Candidate { get; }
-    }
-
-    internal sealed record Interval
-    {
-        internal Interval(long previous, long now, RunDefinitions definitions)
-        {
-            Previous = previous;
-            Now = now;
-            Definitions = definitions;
-        }
-
-        internal long Previous { get; }
-        internal long Now { get; }
-        internal RunDefinitions Definitions { get; }
-    }
-
-    internal sealed record Bundle
-    {
-        internal Bundle(RunCamp camp, RunPopulation population, RunInventory inventory, RunWorld world,
-                RunCombat.State combat)
-        {
-            Camp = camp;
-            Population = population;
-            Inventory = inventory;
-            World = world;
-            Combat = combat;
-        }
-
-        internal RunCamp Camp { get; }
-        internal RunPopulation Population { get; }
-        internal RunInventory Inventory { get; }
-        internal RunWorld World { get; }
-        internal RunCombat.State Combat { get; }
-
-        internal Bundle WithCamp(RunCamp camp)
-        {
-            return new Bundle(camp: camp, population: Population, inventory: Inventory, world: World, combat: Combat);
-        }
-
-        internal Bundle WithInventory(RunInventory inventory)
-        {
-            return new Bundle(camp: Camp, population: Population, inventory: inventory, world: World, combat: Combat);
-        }
-    }
-
-    internal sealed class Data
-    {
-        public required EventData[] Events { get; init; }
-        public required long NextEventSequence { get; init; }
-        public required RunCampClock.Data Clock { get; init; }
-        public required RunCampTerritory.Data Territory { get; init; }
-        public required CampSitesData Sites { get; init; }
-        public required CampPeopleData People { get; init; }
-        public required CampResourcesData Resources { get; init; }
-        public required RunCampGuards.Data Guards { get; init; }
-    }
-
-    internal sealed class EventData
-    {
-        public required long Sequence { get; init; }
-        public required EventKind Kind { get; init; }
-        public required long At { get; init; }
-        public required string Subject { get; init; }
     }
 }

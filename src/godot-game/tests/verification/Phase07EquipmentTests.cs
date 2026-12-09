@@ -479,7 +479,7 @@ public sealed class Phase07EquipmentTests
     }
 
     /// <summary>Plans the worker's changes over the current publication.</summary>
-    internal static ImmutableArray<RunCampEquipment.Change> PlanOf(FoundationSession session, bool stash)
+    internal static ImmutableArray<EquipmentChange> PlanOf(FoundationSession session, bool stash)
     {
         return Phase07RefillTests.Under(session: session, action: root => RunCampEquipment.Plan(
                 inventory: root.Inventory, definitions: root.Definitions,
@@ -487,7 +487,7 @@ public sealed class Phase07EquipmentTests
     }
 
     /// <summary>Lists the slots of a plan in order.</summary>
-    internal static string[] Slots(ImmutableArray<RunCampEquipment.Change> plan)
+    internal static string[] Slots(ImmutableArray<EquipmentChange> plan)
     {
         return [.. plan.Select(selector: change => change.Slot)];
     }
@@ -573,7 +573,7 @@ public sealed class Phase07EquipmentTests
         Record(session: session, survivorId: Worker, kind: CampActivityKind.CollectingEquipment,
                 decidedAt: Phase07ReservesTests.Now(session: session), targetId: RunWorld.StashId);
         FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
-        RunCamp.Bundle acted = UpkeepDuty.Act(root: root, interval: Phase07ReservesTests.Interval(root: root));
+        CampBundle acted = UpkeepDuty.Act(root: root, interval: Phase07ReservesTests.Interval(root: root));
         bool swapped = !ReferenceEquals(objA: acted.Inventory, objB: root.Inventory);
         decided.ShouldBe(expected: swapped);
         return !swapped;

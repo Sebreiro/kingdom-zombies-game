@@ -47,7 +47,7 @@ internal static class CampWildlifeResources
     /// stay, and each admitted animal owns its real meat from admission. A camp without the authored map, or a day
     /// already applied, is returned unchanged.
     /// </summary>
-    internal static RunCamp.Bundle AdmitWildlife(RunCamp.Bundle candidate, int day, RunDefinitions definitions)
+    internal static CampBundle AdmitWildlife(CampBundle candidate, int day, RunDefinitions definitions)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         CampResourcesState state = candidate.Camp.Resources;
@@ -89,7 +89,7 @@ internal static class CampWildlifeResources
     /// previous step's impacts), then moves animals away from camp characters. It never touches population or combat
     /// and changes the world only to add a carcass pile; an unchanged camp keeps its instance.
     /// </summary>
-    internal static RunCamp.Bundle AdvanceWildlife(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    internal static CampBundle AdvanceWildlife(CampBundle candidate, CampInterval interval)
     {
         bool hit = candidate.Combat.Impacts.Any(predicate: impact => impact.Kind == RunProjectiles.Kind.Wildlife);
         if (candidate.Camp.Resources.Animals.IsEmpty && !hit)
@@ -97,7 +97,7 @@ internal static class CampWildlifeResources
             return candidate;
         }
 
-        RunCamp.Bundle result = hit && interval.Now > interval.Previous ? ApplyWildlifeHits(candidate: candidate)
+        CampBundle result = hit && interval.Now > interval.Previous ? ApplyWildlifeHits(candidate: candidate)
                 : candidate;
         return MoveWildlife(candidate: result, interval: interval);
     }
@@ -106,7 +106,7 @@ internal static class CampWildlifeResources
     /// Lowers each struck animal's health by its impacts in (At, ArrowId) order; an animal at 0 leaves the
     /// collection and its own items move unchanged to the pile <c>carcass.{id}</c> at its ground contact.
     /// </summary>
-    private static RunCamp.Bundle ApplyWildlifeHits(RunCamp.Bundle candidate)
+    private static CampBundle ApplyWildlifeHits(CampBundle candidate)
     {
         CampResourcesState state = candidate.Camp.Resources;
         var health = state.Animals.ToDictionary(keySelector: animal => animal.Id, elementSelector: animal =>
@@ -141,7 +141,7 @@ internal static class CampWildlifeResources
             (world, inventory) = Carcass(world: world, inventory: inventory, animal: animal);
         }
 
-        return new RunCamp.Bundle(camp: candidate.Camp.WithResources(resources: state.WithAnimals(
+        return new CampBundle(camp: candidate.Camp.WithResources(resources: state.WithAnimals(
                 animals: living.ToImmutable(), wildlifeDraw: state.WildlifeDraw)), population: candidate.Population,
                 inventory: inventory, world: world, combat: candidate.Combat);
     }
@@ -169,7 +169,7 @@ internal static class CampWildlifeResources
     /// at its species speed over the part of the interval after its admission dawn, until one subunit past
     /// detection and never beyond the travel limit. Portal barriers are ignored.
     /// </summary>
-    private static RunCamp.Bundle MoveWildlife(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    private static CampBundle MoveWildlife(CampBundle candidate, CampInterval interval)
     {
         CampResourcesState state = candidate.Camp.Resources;
         if (state.Animals.IsEmpty || interval.Now <= interval.Previous)
@@ -180,7 +180,7 @@ internal static class CampWildlifeResources
         RunPopulation.Survivor[] characters = [.. candidate.Population.Survivors.Where(predicate: survivor =>
                 survivor.Health > 0 && !survivor.Hostile).OrderBy(keySelector: survivor => survivor.Id,
                         comparer: StringComparer.Ordinal)];
-        ImmutableArray<RunCampClock.Segment> segments = RunCampClock.Segments(state: candidate.Camp.Clock,
+        ImmutableArray<ClockSegment> segments = RunCampClock.Segments(state: candidate.Camp.Clock,
                 interval: interval);
         ImmutableArray<CampAnimal> animals = [.. state.Animals.Select(selector: animal => Flee(animal: animal,
                 world: candidate.World, characters: characters, segments: segments, interval: interval))];
@@ -190,7 +190,7 @@ internal static class CampWildlifeResources
     }
 
     private static CampAnimal Flee(CampAnimal animal, RunWorld world, RunPopulation.Survivor[] characters,
-            ImmutableArray<RunCampClock.Segment> segments, RunCamp.Interval interval)
+            ImmutableArray<ClockSegment> segments, CampInterval interval)
     {
         WildlifeSettings wildlife = interval.Definitions.Camp.Wildlife;
         RunPopulation.Survivor? nearest = null;
@@ -232,7 +232,7 @@ internal static class CampWildlifeResources
     /// <summary>Collects one dawn's admissions over a lazily created wildlife replay stream.</summary>
     private sealed class Admission
     {
-        internal Admission(RunCamp.Bundle candidate, RunDefinitions definitions, int day)
+        internal Admission(CampBundle candidate, RunDefinitions definitions, int day)
         {
             _candidate = candidate;
             _definitions = definitions;
@@ -277,7 +277,7 @@ internal static class CampWildlifeResources
         }
 
         /// <summary>Writes back the animals, stream position and applied day with the minted inventory.</summary>
-        internal RunCamp.Bundle Finish()
+        internal CampBundle Finish()
         {
             CampResourcesState state = _candidate.Camp.Resources;
             CampResourcesState admitted = state.WithAnimals(animals: _animals.ToImmutable(),
@@ -286,7 +286,7 @@ internal static class CampWildlifeResources
                     .WithInventory(inventory: _inventory);
         }
 
-        private readonly RunCamp.Bundle _candidate;
+        private readonly CampBundle _candidate;
         private readonly RunDefinitions _definitions;
         private readonly int _day;
         private readonly ImmutableArray<CampAnimal>.Builder _animals;

@@ -450,7 +450,7 @@ public sealed class Phase07ConvergenceTests
                 selector: id => "dawn.2." + id)], ignoreOrder: true);
         camp.Clock.Processed.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(
                 expected: camp.Clock.Processed.Length);
-        camp.Events.Count(predicate: row => row.Kind == RunCamp.EventKind.Dawn).ShouldBe(expected: 1);
+        camp.Events.Count(predicate: row => row.Kind == CampEventKind.Dawn).ShouldBe(expected: 1);
         SameWorld(guest: guest, host: host);
     }
 
@@ -470,7 +470,7 @@ public sealed class Phase07ConvergenceTests
         RunPopulation.Survivor actor = Root(session: host).Population.Survivors.Single(predicate: row =>
                 Same(left: row.Id, right: survivor));
         RunCampActions.Eligibilities(root: Root(session: host), actor: actor).Single(predicate: row =>
-                Same(left: row.Kind, right: "camp-recruit")).Status.ShouldBe(expected: RunCamp.Status.Accepted);
+                Same(left: row.Kind, right: "camp-recruit")).Status.ShouldBe(expected: CampActionStatus.Accepted);
         Phase07PaymentTests.Carried(session: host, survivorId: survivor).ShouldBeGreaterThanOrEqualTo(
                 expected: price);
         RunInventory.Item[] money = Money(session: host);
@@ -481,7 +481,7 @@ public sealed class Phase07ConvergenceTests
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldBe(expected: (sequence, "camp-recruit", "AccessLost", false));
         Root(session: host).Camp.Events.ShouldNotContain(elementPredicate: row => row.Sequence >= next
-                && row.Kind == RunCamp.EventKind.Payment);
+                && row.Kind == CampEventKind.Payment);
         Money(session: host).Select(selector: item => (item.Id, item.Quantity)).ShouldBe(
                 expected: money.Select(selector: item => (item.Id, item.Quantity)));
     }
@@ -546,7 +546,7 @@ public sealed class Phase07ConvergenceTests
     private static bool Eligible(FoundationSession session, long x, string kind, string site)
     {
         return Rows(session: session, x: x).Any(predicate: row => Same(left: row.Kind, right: kind)
-                && Same(left: row.TargetId, right: site) && row.Status != RunCamp.Status.OutOfReach);
+                && Same(left: row.TargetId, right: site) && row.Status != CampActionStatus.OutOfReach);
     }
 
     /// <summary>Reads the committed publication.</summary>

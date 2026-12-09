@@ -76,7 +76,7 @@ internal static class RunCampSafety
     /// Finds the flight toward the main building: the nearest clear interior whole subunit in that direction, within
     /// the travel limit and reached by a route clear of hostiles ahead; null when none exists.
     /// </summary>
-    internal static Flight? Home(RunWorld world, decimal x)
+    internal static SafetyFlight? Home(RunWorld world, decimal x)
     {
         int direction = x > world.MainBuilding.X ? -1 : 1;
         (long left, long right) = world.CampBorders;
@@ -89,9 +89,9 @@ internal static class RunCampSafety
     /// Finds the escape: <see cref="Home"/> when it exists, otherwise the nearest clear whole subunit away from the
     /// main building reached by a route clear of hostiles ahead; null means escape is blocked.
     /// </summary>
-    internal static Flight? Escape(RunWorld world, decimal x)
+    internal static SafetyFlight? Escape(RunWorld world, decimal x)
     {
-        Flight? home = Home(world: world, x: x);
+        SafetyFlight? home = Home(world: world, x: x);
         if (home is not null)
         {
             return home;
@@ -125,7 +125,7 @@ internal static class RunCampSafety
 
     private const long CoordinateLimit = 1_000_000_000;
 
-    private static Flight? Toward(RunWorld world, decimal x, int direction, long low, long high)
+    private static SafetyFlight? Toward(RunWorld world, decimal x, int direction, long low, long high)
     {
         decimal start = direction > 0 ? Math.Max(val1: Math.Ceiling(d: x), val2: low)
                 : Math.Min(val1: Math.Floor(d: x), val2: high);
@@ -137,7 +137,7 @@ internal static class RunCampSafety
             return null;
         }
 
-        return new Flight(direction: direction, destination: found);
+        return new SafetyFlight(direction: direction, destination: found);
     }
 
     private static long? NearestClear(RunWorld world, decimal start, int direction)
@@ -204,22 +204,5 @@ internal static class RunCampSafety
     private static decimal Range(RunWorld world)
     {
         return world.Settings.DangerUnits * RunWorld.SubunitsPerUnit;
-    }
-
-    /// <summary>A flight direction (−1 or +1) and its whole-subunit destination.</summary>
-    internal sealed record Flight
-    {
-        /// <summary>Creates a flight.</summary>
-        internal Flight(int direction, decimal destination)
-        {
-            Direction = direction;
-            Destination = destination;
-        }
-
-        /// <summary>Gets the walking direction.</summary>
-        internal int Direction { get; }
-
-        /// <summary>Gets the whole-subunit destination.</summary>
-        internal decimal Destination { get; }
     }
 }

@@ -23,9 +23,9 @@ namespace KingdomZombies.Core.Camp;
 internal static class RunCampPolicy
 {
     /// <summary>Bundles the root's camp, population, inventory, world and combat.</summary>
-    internal static RunCamp.Bundle Of(FoundationSession.RunPublication root)
+    internal static CampBundle Of(FoundationSession.RunPublication root)
     {
-        return new RunCamp.Bundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
+        return new CampBundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat);
     }
 
@@ -33,7 +33,7 @@ internal static class RunCampPolicy
     /// Decides every living, unleased, ordinary survivor in ordinal ID order; an unauthored territory keeps
     /// stationary NPCs and returns the candidate itself.
     /// </summary>
-    internal static RunCamp.Bundle Decide(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    internal static CampBundle Decide(CampBundle candidate, CampInterval interval)
     {
         if (!RunCampTerritory.Authored(state: candidate.Camp.Territory))
         {
@@ -43,7 +43,7 @@ internal static class RunCampPolicy
         bool night = candidate.Camp.Clock.Night;
         long? nightfall = RunCampClock.Segments(state: candidate.Camp.Clock, interval: interval)
                 .FirstOrDefault(predicate: segment => segment.Night && segment.From > interval.Previous)?.From;
-        RunCamp.Bundle bundle = candidate;
+        CampBundle bundle = candidate;
         foreach (RunPopulation.Survivor survivor in candidate.Population.Ordinary())
         {
             if (candidate.Population.Leased(survivorId: survivor.Id))
@@ -78,7 +78,7 @@ internal static class RunCampPolicy
     /// in ascending ID order, a deposited or no-longer-carried ID leaves the cargo and an unfit item stays carried
     /// and listed. The same instances come back when nothing changes.
     /// </summary>
-    internal static (RunCamp.Bundle candidate, CampActivity activity) Deposit(RunCamp.Bundle candidate,
+    internal static (CampBundle candidate, CampActivity activity) Deposit(CampBundle candidate,
             RunDefinitions definitions, CampActivity activity)
     {
         RunPopulation.Survivor? survivor = candidate.Population.Survivors.FirstOrDefault(predicate: row =>
@@ -122,10 +122,10 @@ internal static class RunCampPolicy
     /// Guarding and Defending is gated by <see cref="RunCampSafety.Permit"/>: a refusal gives Idle with the outcome's
     /// cargo, no intent and released reservations. Duties also call Permit before committing effects at a spot.
     /// </summary>
-    internal static RunCamp.Bundle Apply(CampPolicyContext context, RunPopulation.Survivor survivor,
+    internal static CampBundle Apply(CampPolicyContext context, RunPopulation.Survivor survivor,
             CampPolicyOutcome outcome)
     {
-        RunCamp.Bundle bundle = outcome.Candidate;
+        CampBundle bundle = outcome.Candidate;
         CampActivity activity = outcome.Activity;
         CampPeopleState people = bundle.Camp.People;
         int direction = 0;
@@ -157,7 +157,7 @@ internal static class RunCampPolicy
     /// Builds a read root from the bundle plus the root's snapshot, elapsed time, definitions, loot and succession;
     /// it serves pure Prepare calls inside the step and is never published.
     /// </summary>
-    internal static FoundationSession.RunPublication Frame(FoundationSession.RunPublication root, RunCamp.Bundle bundle)
+    internal static FoundationSession.RunPublication Frame(FoundationSession.RunPublication root, CampBundle bundle)
     {
         if (ReferenceEquals(objA: bundle.Camp, objB: root.Camp)
                 && ReferenceEquals(objA: bundle.Population, objB: root.Population)
@@ -178,7 +178,7 @@ internal static class RunCampPolicy
     /// Gets the nearest living hostile to the survivor by squared contact distance, ties by ordinal ID: the one
     /// defend-target rule of the policy and the guard role (07-29 1B-IN-03).
     /// </summary>
-    internal static RunPopulation.Survivor? NearestHostile(RunCamp.Bundle bundle, RunPopulation.Survivor survivor)
+    internal static RunPopulation.Survivor? NearestHostile(CampBundle bundle, RunPopulation.Survivor survivor)
     {
         (decimal x, decimal y) origin = RunCombat.Contact(world: bundle.World, survivor: survivor);
         return bundle.Population.Survivors.Where(predicate: target => target.Hostile && target.Health > 0)
@@ -192,7 +192,7 @@ internal static class RunCampPolicy
                 .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal).FirstOrDefault();
     }
 
-    private static RunCamp.Bundle DecideOne(CampPolicyContext context, RunPopulation.Survivor survivor)
+    private static CampBundle DecideOne(CampPolicyContext context, RunPopulation.Survivor survivor)
     {
         CampActivity activity = context.Candidate.Camp.People.ActivityOf(survivorId: survivor.Id)
                 ?? new CampActivity(survivorId: survivor.Id, kind: CampActivityKind.Idle,
@@ -294,7 +294,7 @@ internal static class RunCampPolicy
             return turn;
         }
 
-        RunCamp.Bundle applied = Apply(context: At(context: context, turn: turn), survivor: survivor,
+        CampBundle applied = Apply(context: At(context: context, turn: turn), survivor: survivor,
                 outcome: outcome);
         return new Turn(candidate: applied, activity: applied.Camp.People.ActivityOf(survivorId: survivor.Id)
                 ?? outcome.Activity, original: turn.Original, done: true);
@@ -321,7 +321,7 @@ internal static class RunCampPolicy
             return turn;
         }
 
-        RunCampSafety.Flight? home = RunCampSafety.Home(world: world, x: x);
+        SafetyFlight? home = RunCampSafety.Home(world: world, x: x);
         return RunCampSafety.Interior(world: world, x: x) || home is null
                 ? Change(context: context, survivor: survivor, turn: turn, kind: CampActivityKind.Idle,
                         targetId: null, reason: null, direction: 0, done: false)
@@ -388,9 +388,9 @@ internal static class RunCampPolicy
             if (RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role))
             {
                 camp = kind == CampActivityKind.Retreating
-                        ? camp.WithEvent(kind: RunCamp.EventKind.InterruptedNightfall,
+                        ? camp.WithEvent(kind: CampEventKind.InterruptedNightfall,
                                 at: context.NightfallAt ?? context.Interval.Now, subject: survivor.Id)
-                        : camp.WithEvent(kind: RunCamp.EventKind.InterruptedDanger, at: context.Interval.Now,
+                        : camp.WithEvent(kind: CampEventKind.InterruptedDanger, at: context.Interval.Now,
                                 subject: survivor.Id);
             }
         }
@@ -405,7 +405,7 @@ internal static class RunCampPolicy
 
         people = people.WithIntent(survivorId: survivor.Id, direction: direction);
         camp = camp.WithPeople(people: people);
-        RunCamp.Bundle candidate = ReferenceEquals(objA: camp, objB: turn.Candidate.Camp) ? turn.Candidate
+        CampBundle candidate = ReferenceEquals(objA: camp, objB: turn.Candidate.Camp) ? turn.Candidate
                 : turn.Candidate.WithCamp(camp: camp);
         return new Turn(candidate: candidate, activity: activity, original: turn.Original, done: done);
     }
@@ -425,7 +425,7 @@ internal static class RunCampPolicy
 
     private sealed record Turn
     {
-        internal Turn(RunCamp.Bundle candidate, CampActivity activity, CampActivityKind original,
+        internal Turn(CampBundle candidate, CampActivity activity, CampActivityKind original,
                 bool done)
         {
             Candidate = candidate;
@@ -434,7 +434,7 @@ internal static class RunCampPolicy
             Done = done;
         }
 
-        internal RunCamp.Bundle Candidate { get; }
+        internal CampBundle Candidate { get; }
         internal CampActivity Activity { get; }
         internal CampActivityKind Original { get; }
         internal bool Done { get; }

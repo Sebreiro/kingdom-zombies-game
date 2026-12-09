@@ -226,7 +226,7 @@ public sealed class Phase07SafetyTests
         _ = SeedWorker(session: open, x: 30_000);
         Threat(session: open, id: "hostile-2", x: 20_000);
         RunCampSafety.Escape(world: Root(session: open).World, x: 30_000).ShouldBe(
-                expected: new RunCampSafety.Flight(direction: 1, destination: 32_001));
+                expected: new SafetyFlight(direction: 1, destination: 32_001));
         open.Step(elapsedMilliseconds: 1000);
         Root(session: open).Camp.People.ActivityOf(survivorId: Worker).ShouldNotBeNull().Kind.ShouldBe(
                 expected: CampActivityKind.Fleeing);
@@ -350,7 +350,7 @@ public sealed class Phase07SafetyTests
         Root(session: session).Camp.Clock.Night.ShouldBeTrue();
         Threat(session: session, id: "hostile-1", x: 2000);
         RunCampSafety.Escape(world: Root(session: session).World, x: -8000)
-                .ShouldBe(expected: new RunCampSafety.Flight(direction: -1, destination: -10_001));
+                .ShouldBe(expected: new SafetyFlight(direction: -1, destination: -10_001));
         session.Step(elapsedMilliseconds: 1000);
         CampActivity fleeing = Root(session: session).Camp.People.ActivityOf(survivorId: Worker)
                 .ShouldNotBeNull();
@@ -407,7 +407,7 @@ public sealed class Phase07SafetyTests
         FoundationSession session = Seated();
         session.Step(elapsedMilliseconds: 1000);
         FoundationSession.RunPublication root = Root(session: session);
-        RunCamp.Bundle acted = CampActionPhase.Act(root: root, interval: new RunCamp.Interval(
+        CampBundle acted = CampActionPhase.Act(root: root, interval: new CampInterval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions));
         acted.Camp.ShouldBeSameAs(expected: root.Camp);
         acted.Population.ShouldBeSameAs(expected: root.Population);
@@ -588,7 +588,7 @@ public sealed class Phase07SafetyTests
         RunCampSafety.Clear(world: origin, x: 12_000.0001m).ShouldBeTrue();
         RunWorld breach = Root(session: Camp()).World.WithHostiles(hostiles: [Stand(x: 2000)]);
         RunCampSafety.Escape(world: breach, x: -8000)
-                .ShouldBe(expected: new RunCampSafety.Flight(direction: -1, destination: -10_001));
+                .ShouldBe(expected: new SafetyFlight(direction: -1, destination: -10_001));
         FoundationSession span = Gatherer(threat: null);
         StepTo(session: span, elapsed: 599_500);
         span.Step(elapsedMilliseconds: 1000);
@@ -606,7 +606,7 @@ public sealed class Phase07SafetyTests
         FoundationSession session = Gatherer(threat: 40_000, neighbourReservation: true);
         session.Step(elapsedMilliseconds: 1000);
         CampPeopleState people = Root(session: session).Camp.People;
-        ImmutableArray<RunCamp.Event> events = Root(session: session).Camp.Events;
+        ImmutableArray<CampEvent> events = Root(session: session).Camp.Events;
         session.Step(elapsedMilliseconds: 0);
         session.TryUpdateVitals(survivorId: Owner, health: 50, stamina: 50).ShouldBeTrue();
         Root(session: session).Camp.People.ShouldBeSameAs(expected: people);
@@ -1046,7 +1046,7 @@ public sealed class Phase07SafetyTests
 
     internal static RunCamp Night(RunCamp camp)
     {
-        return camp.WithClock(clock: new RunCampClock.State(day: 1, night: true, phaseStartedAt: 0, phaseEndsAt: null,
+        return camp.WithClock(clock: new CampClockState(day: 1, night: true, phaseStartedAt: 0, phaseEndsAt: null,
                 processed: []));
     }
 
@@ -1124,14 +1124,14 @@ public sealed class Phase07SafetyTests
     {
         session.Step(elapsedMilliseconds: 1000);
         Activity(session: session).Kind.ShouldBe(expected: kind);
-        RunCamp.Event[] first = [.. Root(session: session).Camp.Events.Where(predicate: item =>
-                item.Kind is RunCamp.EventKind.InterruptedDanger or RunCamp.EventKind.InterruptedNightfall)];
+        CampEvent[] first = [.. Root(session: session).Camp.Events.Where(predicate: item =>
+                item.Kind is CampEventKind.InterruptedDanger or CampEventKind.InterruptedNightfall)];
         first.Length.ShouldBe(expected: 1);
         for (int step = 0; step < 3; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
             Root(session: session).Camp.Events.Count(predicate: item => item.Kind
-                    is RunCamp.EventKind.InterruptedDanger or RunCamp.EventKind.InterruptedNightfall)
+                    is CampEventKind.InterruptedDanger or CampEventKind.InterruptedNightfall)
                     .ShouldBe(expected: 1);
         }
     }

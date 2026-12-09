@@ -20,31 +20,31 @@ internal static class CampClearActions
     /// and the payment commit in one candidate, and every block charges nothing. No action kind cancels or refunds the
     /// order (AC-29), and clearing mints no item.
     /// </summary>
-    internal static RunCamp.Prepared Clear(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Clear(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
         ClearData terms = Parse<ClearData>(request: request);
         if (!RunCamp.ValidId(id: terms.Site))
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null);
         }
 
         if (RunCampTerritory.Find(state: current.Camp.Territory, id: terms.Site) is not { } clearing
                 || RunCampTerritory.Definition(definitions: current.Definitions, id: clearing.Id) is not { } site)
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.NotEligible, candidate: null);
         }
 
-        RunCamp.Status status = ClearBlock(root: current, actor: actor, clearing: clearing, site: site);
+        CampActionStatus status = ClearBlock(root: current, actor: actor, clearing: clearing, site: site);
         ClearingPrice price = RunCampTerritory.Terms(definitions: current.Definitions, site: site);
-        if (status == RunCamp.Status.Accepted && terms.Price != price.Price)
+        if (status == CampActionStatus.Accepted && terms.Price != price.Price)
         {
-            status = RunCamp.Status.StaleQuote;
+            status = CampActionStatus.StaleQuote;
         }
 
-        if (status != RunCamp.Status.Accepted)
+        if (status != CampActionStatus.Accepted)
         {
-            return new RunCamp.Prepared(status: status, candidate: null);
+            return new PreparedCampAction(status: status, candidate: null);
         }
 
         var order = new SiteOrder(kind: SiteOrderKind.Clearing, targetTier: site.Ordinal,
@@ -52,11 +52,11 @@ internal static class CampClearActions
                 acceptedAt: current.ElapsedMilliseconds);
         RunCamp camp = current.Camp.WithTerritory(territory: RunCampTerritory.WithClearing(
                 state: current.Camp.Territory, clearing: clearing.WithOrder(order: order)))
-                .WithEvent(kind: RunCamp.EventKind.OrderAccepted, at: current.ElapsedMilliseconds,
+                .WithEvent(kind: CampEventKind.OrderAccepted, at: current.ElapsedMilliseconds,
                         subject: clearing.Id);
         return RunCampPayment.Charge(current: current, payer: actor, price: price.Price,
-                prepared: new RunCamp.Prepared(status: RunCamp.Status.Accepted,
-                        candidate: new RunCamp.Candidate(camp: camp)));
+                prepared: new PreparedCampAction(status: CampActionStatus.Accepted,
+                        candidate: new CampCandidate(camp: camp)));
     }
 
     /// <summary>
@@ -68,7 +68,7 @@ internal static class CampClearActions
             RunPopulation.Survivor actor)
     {
         ImmutableArray<CampActionEligibility>.Builder rows = ImmutableArray.CreateBuilder<CampActionEligibility>();
-        foreach (RunCampTerritory.Clearing clearing in root.Camp.Territory.Clearings
+        foreach (TerritoryClearing clearing in root.Camp.Territory.Clearings
                 .Where(predicate: clearing => !clearing.Cleared)
                 .OrderBy(keySelector: clearing => clearing.Id, comparer: StringComparer.Ordinal))
         {
@@ -78,7 +78,7 @@ internal static class CampClearActions
             }
 
             int price = RunCampTerritory.Terms(definitions: root.Definitions, site: site).Price;
-            RunCamp.Status status = ClearBlock(root: root, actor: actor, clearing: clearing, site: site);
+            CampActionStatus status = ClearBlock(root: root, actor: actor, clearing: clearing, site: site);
             rows.Add(item: new CampActionEligibility(kind: "camp-clear", targetId: clearing.Id, price: price,
                     status: Funded(root: root, actor: actor, status: status, price: price)));
         }
@@ -92,27 +92,27 @@ internal static class CampClearActions
     /// route from the main building that passes an active portal face (workers could never reach the trees). The site
     /// unlocks stay with <see cref="RunCampSites.Access"/>.
     /// </summary>
-    private static RunCamp.Status ClearBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
-            RunCampTerritory.Clearing clearing, MapClearing site)
+    private static CampActionStatus ClearBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+            TerritoryClearing clearing, MapClearing site)
     {
         if (!RunCampTerritory.InReach(world: root.World, clearing: clearing,
                 reachSubunits: RunCampTerritory.ReachSubunits(site: site), survivor: actor))
         {
-            return RunCamp.Status.OutOfReach;
+            return CampActionStatus.OutOfReach;
         }
 
         if (clearing.Order is not null)
         {
-            return RunCamp.Status.OrderInProgress;
+            return CampActionStatus.OrderInProgress;
         }
 
         if (clearing.Cleared)
         {
-            return RunCamp.Status.NotEligible;
+            return CampActionStatus.NotEligible;
         }
 
         return RunCampTerritory.Passable(world: root.World, fromX: root.World.MainBuilding.X, toX: clearing.X)
-                ? RunCamp.Status.Accepted : RunCamp.Status.PortalBlocks;
+                ? CampActionStatus.Accepted : CampActionStatus.PortalBlocks;
     }
 
     /// <summary>The camp-clear wire request: the clearing ID and the visible clearing price.</summary>

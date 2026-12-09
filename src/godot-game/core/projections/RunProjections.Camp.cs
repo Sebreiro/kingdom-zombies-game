@@ -26,7 +26,7 @@ internal static partial class RunProjections
 {
     internal static JsonElement CampClock(FoundationSession.RunPublication root)
     {
-        RunCampClock.HeaderRow clock = RunCampClock.Header(camp: root.Camp);
+        ClockHeaderRow clock = RunCampClock.Header(camp: root.Camp);
         return JsonSerializer.SerializeToElement(value: new
         {
             clock.Day,
@@ -151,7 +151,7 @@ internal static partial class RunProjections
             PopulationCap = limits?.PopulationCap,
         });
         ImmutableArray<JsonElement> rows = [.. RunCampActions.Eligibilities(root: root, actor: actor)
-                .Where(predicate: row => row.Status != RunCamp.Status.OutOfReach)
+                .Where(predicate: row => row.Status != CampActionStatus.OutOfReach)
                 .Select(selector: row => JsonSerializer.SerializeToElement(value: new
                 {
                     row.Kind,

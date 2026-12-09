@@ -39,7 +39,7 @@ public sealed class Phase07GuardTests
         RunInventory inventory = Root(session: session).Inventory;
         string items = Items(session: session);
         session.Step(elapsedMilliseconds: 1000);
-        RunCampGuards.Slot slot = Slots(session: session).ShouldHaveSingleItem();
+        GuardSlot slot = Slots(session: session).ShouldHaveSingleItem();
         (slot.Id, slot.StructureId, slot.TargetId, slot.ReadyAt).ShouldBe(
                 expected: (Slot0, TowerId, "hostile-a", 2400m));
         RunProjectiles.Arrow arrow = Arrows(session: session).ShouldHaveSingleItem();
@@ -92,13 +92,13 @@ public sealed class Phase07GuardTests
             FoundationSession session = Phase07OrderTests.Plain();
             Tower(session: session, id: TowerId, x: TowerX, tier: tier);
             FoundationSession.RunPublication root = Root(session: session);
-            ImmutableArray<RunCampGuards.Mount> mounts = Mounts(session: session);
+            ImmutableArray<GuardMount> mounts = Mounts(session: session);
             mounts.Select(selector: mount => mount.SlotId).ShouldBe(expected: [.. Enumerable.Range(start: 0,
                     count: tier).Select(selector: index => TowerId + ".guard-" + index.ToString(
                             provider: System.Globalization.CultureInfo.InvariantCulture))]);
             for (int index = 0; index < tier; index++)
             {
-                RunCampGuards.Mount mount = mounts[index];
+                GuardMount mount = mounts[index];
                 (mount.PostX, mount.BodyX, mount.StructureId).ShouldBe(expected: (TowerX, bodies[index], TowerId));
                 mount.Profile.ShouldBe(expected: root.Definitions.Camp.Guards.Profile(tier: tier));
                 RunCampGuards.Release(mount: mount, world: root.World, targetX: TowerX - 1).ShouldBe(
@@ -366,7 +366,7 @@ public sealed class Phase07GuardTests
         for (int step = 0; step < 3; step++)
         {
             idle.Step(elapsedMilliseconds: 1000);
-            RunCampGuards.Slot slot = Slots(session: idle).ShouldHaveSingleItem();
+            GuardSlot slot = Slots(session: idle).ShouldHaveSingleItem();
             (slot.TargetId, slot.ReadyAt).ShouldBe(expected: ((string?)null, 1000m));
             Arrows(session: idle).ShouldBeEmpty();
             Root(session: idle).Combat.LastArrowId.ShouldBe(expected: 0);
@@ -376,9 +376,9 @@ public sealed class Phase07GuardTests
         FoundationSession plain = Phase07OrderTests.Plain();
         plain.Step(elapsedMilliseconds: 1000);
         FoundationSession.RunPublication root = Root(session: plain);
-        var bundle = new RunCamp.Bundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
+        var bundle = new CampBundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat);
-        RunCampGuards.Advance(candidate: bundle, interval: new RunCamp.Interval(previous: 1000, now: 2000,
+        RunCampGuards.Advance(candidate: bundle, interval: new CampInterval(previous: 1000, now: 2000,
                 definitions: root.Definitions)).ShouldBeSameAs(expected: bundle);
         RunCampGuards.Rows(root: root).ShouldBeEmpty();
         root.Camp.Guards.Attackers.ShouldBeEmpty();
@@ -557,7 +557,7 @@ public sealed class Phase07GuardTests
     public void GuardAttackers_DefenseImpacts_RecordAndPrune()
     {
         FoundationSession dying = Besieged(archerHealth: 14);
-        RunCampGuards.Attacker pair = Root(session: dying).Camp.Guards.Attackers.ShouldHaveSingleItem();
+        GuardAttacker pair = Root(session: dying).Camp.Guards.Attackers.ShouldHaveSingleItem();
         RunProjectiles.Impact impact = Impacts(session: dying).ShouldHaveSingleItem();
         (pair.StructureId, pair.SurvivorId, pair.At).ShouldBe(expected: (TowerId, "archer", impact.At));
         dying.Step(elapsedMilliseconds: 1000);
@@ -681,7 +681,7 @@ public sealed class Phase07GuardTests
         ];
         named.Intersect(second: slots, comparer: StringComparer.Ordinal).ShouldBeEmpty();
         Phase07RoleChangeTests.Role(session: session, sequence: 1, survivor: Slot0, role: "gatherer", price: 8)
-                .ShouldBe(expected: (RunCamp.Status.SurvivorGone, false));
+                .ShouldBe(expected: (CampActionStatus.SurvivorGone, false));
         Root(session: session).ShouldBeSameAs(expected: root);
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 50);
         CheckLifecycleCounts();
@@ -755,7 +755,7 @@ public sealed class Phase07GuardTests
     }
 
     /// <summary>Reads the committed guard slots.</summary>
-    internal static ImmutableArray<RunCampGuards.Slot> Slots(FoundationSession session)
+    internal static ImmutableArray<GuardSlot> Slots(FoundationSession session)
     {
         return Root(session: session).Camp.Guards.Slots;
     }
@@ -773,7 +773,7 @@ public sealed class Phase07GuardTests
     }
 
     /// <summary>Derives the guard mounts of the committed camp.</summary>
-    internal static ImmutableArray<RunCampGuards.Mount> Mounts(FoundationSession session)
+    internal static ImmutableArray<GuardMount> Mounts(FoundationSession session)
     {
         FoundationSession.RunPublication root = Root(session: session);
         return RunCampGuards.Mounts(sites: root.Camp.Sites, world: root.World, definitions: root.Definitions);

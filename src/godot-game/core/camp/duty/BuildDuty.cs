@@ -38,7 +38,7 @@ internal static class BuildDuty
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
-        RunCamp.Bundle bundle = context.Candidate;
+        CampBundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
         if (!Worker(definitions: definitions, survivor: survivor)
                 || RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id)
@@ -77,7 +77,7 @@ internal static class BuildDuty
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
-        RunCamp.Bundle bundle = context.Candidate;
+        CampBundle bundle = context.Candidate;
         return activity.Kind != CampActivityKind.Idle
                 || !Worker(definitions: context.Interval.Definitions, survivor: survivor)
                 || RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id)
@@ -91,11 +91,11 @@ internal static class BuildDuty
     /// becomes Idle with its cargo kept and its camp intent removed, so its new role's duty decides it next. A
     /// leased survivor keeps its record for resumption. The same instances come back when nothing changes.
     /// </summary>
-    internal static RunCamp.Bundle Act(FoundationSession.RunPublication root, RunCamp.Interval interval)
+    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         ArgumentNullException.ThrowIfNull(argument: interval);
-        RunCamp.Bundle bundle = RunCampPolicy.Of(root: root);
+        CampBundle bundle = RunCampPolicy.Of(root: root);
         if (!RunCampTerritory.Authored(state: root.Camp.Territory))
         {
             return bundle;
@@ -134,7 +134,7 @@ internal static class BuildDuty
     /// Clearing order with a work total gives a Clearing task within the DT-09 extent
     /// (<see cref="RunCampTerritory.ReachSubunits"/>). Ranks come from DT-07 <c>unassignedPriority</c>.
     /// </summary>
-    internal static ImmutableArray<PaidWork> Tasks(RunCamp.Bundle candidate, RunDefinitions definitions)
+    internal static ImmutableArray<PaidWork> Tasks(CampBundle candidate, RunDefinitions definitions)
     {
         ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: definitions);
@@ -165,7 +165,7 @@ internal static class BuildDuty
     /// the task's kind on its target. An incumbent, whose own record already holds the claim, counts only holders
     /// with an ordinally smaller ID, so workers keep their slots and an over-subscribed task keeps the lowest IDs.
     /// </summary>
-    internal static int Claims(RunCamp.Bundle candidate, RunDefinitions definitions, PaidWork work,
+    internal static int Claims(CampBundle candidate, RunDefinitions definitions, PaidWork work,
             RunPopulation.Survivor survivor)
     {
         ArgumentNullException.ThrowIfNull(argument: candidate);
@@ -212,7 +212,7 @@ internal static class BuildDuty
                 or CampActivityKind.Clearing;
     }
 
-    private static PaidWork? Choose(RunCamp.Bundle candidate, RunDefinitions definitions,
+    private static PaidWork? Choose(CampBundle candidate, RunDefinitions definitions,
             RunPopulation.Survivor survivor, decimal x)
     {
         int maximum = definitions.Camp.Jobs.Work.MaximumWorkers;
@@ -226,7 +226,7 @@ internal static class BuildDuty
                 .FirstOrDefault();
     }
 
-    private static PaidWork? StructureWork(RunCamp.Bundle candidate, RunDefinitions definitions,
+    private static PaidWork? StructureWork(CampBundle candidate, RunDefinitions definitions,
             CampStructure structure)
     {
         RunWorld world = candidate.World;
@@ -252,7 +252,7 @@ internal static class BuildDuty
                         defense: defense)));
     }
 
-    private static PaidWork? ClearingWork(RunDefinitions definitions, RunCampTerritory.Clearing clearing)
+    private static PaidWork? ClearingWork(RunDefinitions definitions, TerritoryClearing clearing)
     {
         if (clearing is not { Cleared: false, Order: { WorkTotal: not null } order }
                 || order.Kind != SiteOrderKind.Clearing
@@ -271,7 +271,7 @@ internal static class BuildDuty
     /// whose contact is the camp border on its side (the single border authority, so a lost outer wall promotes
     /// the next inner wall); every other repair; construction, upgrade and rebuild.
     /// </summary>
-    private static string Category(RunCamp.Bundle candidate, CampStructure structure,
+    private static string Category(CampBundle candidate, CampStructure structure,
             RunWorld.Defense defense)
     {
         if (structure.Order?.Kind != SiteOrderKind.Repair)
@@ -298,7 +298,7 @@ internal static class BuildDuty
     /// Returning toward the stash anchor. Decide yields Idle and Hauling records to 07-19's Haul hook before this
     /// runs, and <see cref="Fireside"/> brings Idle records here after it (D-25).
     /// </summary>
-    private static CampPolicyOutcome? Home(RunCamp.Bundle candidate, RunPopulation.Survivor survivor,
+    private static CampPolicyOutcome? Home(CampBundle candidate, RunPopulation.Survivor survivor,
             CampActivity activity, decimal x)
     {
         RunWorld world = candidate.World;

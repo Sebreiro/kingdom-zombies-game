@@ -922,7 +922,7 @@ public sealed class Phase07CampTabTests
     private static int Sales(FoundationSession session)
     {
         return Phase07SaleTests.Events(session: session).Count(predicate: item =>
-                item.Kind == RunCamp.EventKind.SaleProceeds);
+                item.Kind == CampEventKind.SaleProceeds);
     }
 
     private static Model.Terms Terms(string food)

@@ -32,11 +32,11 @@ public sealed class Phase07AttachmentTests
         FoundationSession session = Phase07OrderTests.Plain();
         Building(session: session, tier: 3);
         FoundationSession.RunPublication root = Phase07GuardTests.Root(session: session);
-        ImmutableArray<RunCampGuards.Mount> mounts = Phase07GuardTests.Mounts(session: session);
+        ImmutableArray<GuardMount> mounts = Phase07GuardTests.Mounts(session: session);
         mounts.Select(selector: mount => (mount.SlotId, mount.StructureId, mount.PostX, mount.BodyX)).ShouldBe(
                 expected: [(Left, RunCampSites.MainId, MainX - 11_000m, 0m), (Right, RunCampSites.MainId,
                         MainX + 11_000m, 0m)]);
-        foreach (RunCampGuards.Mount mount in mounts)
+        foreach (GuardMount mount in mounts)
         {
             mount.Profile.ShouldBe(expected: root.Definitions.Camp.Guards.Profile(
                     tier: root.Definitions.Camp.Guards.MainAttachments.ProfileTier));
@@ -160,10 +160,10 @@ public sealed class Phase07AttachmentTests
         RunCampActions.Eligibilities(root: root, actor: Phase06MeleeTests.Survivor(session: idle)).Where(
                 predicate: row => row.TargetId is Left or Right).ShouldBeEmpty();
         Phase07OrderTests.Build(session: idle, sequence: 1, site: Left, price: 40).ShouldBe(
-                expected: (RunCamp.Status.NotEligible, false));
+                expected: (CampActionStatus.NotEligible, false));
         Phase07GuardTests.Root(session: idle).ShouldBeSameAs(expected: root);
         Phase07RoleChangeTests.Role(session: idle, sequence: 2, survivor: Left, role: "gatherer", price: 8)
-                .ShouldBe(expected: (RunCamp.Status.SurvivorGone, false));
+                .ShouldBe(expected: (CampActionStatus.SurvivorGone, false));
         Phase07GuardTests.Root(session: idle).ShouldBeSameAs(expected: root);
         Phase07PaymentTests.Carried(session: idle).ShouldBe(expected: 50);
         RunCamp.ActionKinds.Length.ShouldBe(expected: 8);
@@ -274,7 +274,7 @@ public sealed class Phase07AttachmentTests
         Phase07GuardTests.Hostile(session: session, id: "hostile-a", contactX: MainX - 25_000);
         session.Step(elapsedMilliseconds: 1000);
         string[] ids = [Left, Right];
-        (RunCamp.Status status, bool replayed) first = Phase07RoleChangeTests.Role(session: session, sequence: 1,
+        (CampActionStatus status, bool replayed) first = Phase07RoleChangeTests.Role(session: session, sequence: 1,
                 survivor: "survivor-05", role: "gatherer", price: 8);
         Phase07RoleChangeTests.Role(session: session, sequence: 1, survivor: "survivor-05", role: "gatherer",
                 price: 8).ShouldBe(expected: (first.status, true));
@@ -288,7 +288,7 @@ public sealed class Phase07AttachmentTests
 
         Phase07GuardTests.Arrows(session: session).Any(predicate: arrow => Same(left: arrow.SourceId, right: Left))
                 .ShouldBeTrue();
-        ImmutableArray<RunCampGuards.Slot> slots = Phase07GuardTests.Slots(session: session);
+        ImmutableArray<GuardSlot> slots = Phase07GuardTests.Slots(session: session);
         long arrows = Phase07GuardTests.Root(session: session).Combat.LastArrowId;
         Phase07OrderTests.RoundTrip(session: session);
         Phase07GuardTests.Slots(session: session).ShouldBe(expected: slots);
@@ -457,7 +457,7 @@ public sealed class Phase07AttachmentTests
         }
 
         session.Step(elapsedMilliseconds: 1000);
-        ImmutableArray<RunCampGuards.Slot> slots = Phase07GuardTests.Slots(session: session);
+        ImmutableArray<GuardSlot> slots = Phase07GuardTests.Slots(session: session);
         return (slots[0].TargetId.ShouldNotBeNull(), slots[1].TargetId.ShouldNotBeNull());
     }
 

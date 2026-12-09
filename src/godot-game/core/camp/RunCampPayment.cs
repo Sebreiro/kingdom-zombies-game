@@ -28,16 +28,16 @@ internal static class RunCampPayment
     }
 
     /// <summary>Reports whether the survivor's carried money covers a positive integer price.</summary>
-    internal static RunCamp.Status Funds(RunInventory inventory, RunDefinitions definitions, string survivorId,
+    internal static CampActionStatus Funds(RunInventory inventory, RunDefinitions definitions, string survivorId,
             int price)
     {
         if (price < 1)
         {
-            return RunCamp.Status.InvalidAction;
+            return CampActionStatus.InvalidAction;
         }
 
         return CarriedMoney(inventory: inventory, definitions: definitions, survivorId: survivorId) < price
-                ? RunCamp.Status.InsufficientMoney : RunCamp.Status.Accepted;
+                ? CampActionStatus.InsufficientMoney : CampActionStatus.Accepted;
     }
 
     /// <summary>Takes exactly the price from the survivor's carried money stacks in ascending ID order.</summary>
@@ -45,16 +45,16 @@ internal static class RunCampPayment
             int price)
     {
         return Funds(inventory: inventory, definitions: definitions, survivorId: survivorId, price: price)
-                != RunCamp.Status.Accepted ? null : RunStash.TakeInIdOrder(inventory: inventory,
+                != CampActionStatus.Accepted ? null : RunStash.TakeInIdOrder(inventory: inventory,
                         sources: Money(inventory: inventory, definitions: definitions, survivorId: survivorId),
                         quantity: price);
     }
 
     /// <summary>Charges the lease-resolved payer for an accepted preparation; anything else is never charged.</summary>
-    internal static RunCamp.Prepared Charge(FoundationSession.RunPublication current, RunPopulation.Survivor payer,
-            int price, RunCamp.Prepared prepared)
+    internal static PreparedCampAction Charge(FoundationSession.RunPublication current, RunPopulation.Survivor payer,
+            int price, PreparedCampAction prepared)
     {
-        if (prepared.Status != RunCamp.Status.Accepted || prepared.Candidate is not { } candidate)
+        if (prepared.Status != CampActionStatus.Accepted || prepared.Candidate is not { } candidate)
         {
             return prepared;
         }
@@ -64,15 +64,16 @@ internal static class RunCampPayment
                 price: price);
         if (paid is null)
         {
-            RunCamp.Status status = Funds(inventory: inventory, definitions: current.Definitions,
+            CampActionStatus status = Funds(inventory: inventory, definitions: current.Definitions,
                     survivorId: payer.Id, price: price);
-            return new RunCamp.Prepared(status: status == RunCamp.Status.Accepted ? RunCamp.Status.Rejected : status,
+            return new PreparedCampAction(
+                    status: status == CampActionStatus.Accepted ? CampActionStatus.Rejected : status,
                     candidate: null);
         }
 
-        RunCamp camp = candidate.Camp.WithEvent(kind: RunCamp.EventKind.Payment, at: current.ElapsedMilliseconds,
+        RunCamp camp = candidate.Camp.WithEvent(kind: CampEventKind.Payment, at: current.ElapsedMilliseconds,
                 subject: payer.Id);
-        return new RunCamp.Prepared(status: RunCamp.Status.Accepted, candidate: new RunCamp.Candidate(camp: camp,
+        return new PreparedCampAction(status: CampActionStatus.Accepted, candidate: new CampCandidate(camp: camp,
                 population: candidate.Population, inventory: paid, world: candidate.World));
     }
 

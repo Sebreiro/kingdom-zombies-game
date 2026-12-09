@@ -57,11 +57,11 @@ internal static class CampSiteOrders
     /// worker-seconds and an order that reaches its work total completes once at full destination health, and paid
     /// repairs restore health until they close at full health.
     /// </summary>
-    internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    internal static CampBundle Advance(CampBundle candidate, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: interval);
-        RunCamp.Bundle result = candidate;
+        CampBundle result = candidate;
         foreach (string id in candidate.Camp.Sites.Structures.Select(selector: structure => structure.Id)
                 .Order(comparer: StringComparer.Ordinal))
         {
@@ -78,7 +78,7 @@ internal static class CampSiteOrders
     /// 0 and the last completed tier stays. A dead frame that never completed loses its row, so the site is unbuilt
     /// again; any other dead row stays as Destroyed.
     /// </summary>
-    internal static RunCamp.Bundle Destroy(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
+    internal static CampBundle Destroy(CampBundle candidate, CampInterval interval, string id)
     {
         if (Find(state: candidate.Camp.Sites, id: id) is not { } structure
                 || DefenseOf(world: candidate.World, id: id) is not { Living: false } defense)
@@ -97,12 +97,12 @@ internal static class CampSiteOrders
         RunCamp camp = candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites, structure: ended));
         if (structure.Order is not null)
         {
-            camp = camp.WithEvent(kind: RunCamp.EventKind.OrderEnded, at: interval.Now, subject: id);
+            camp = camp.WithEvent(kind: CampEventKind.OrderEnded, at: interval.Now, subject: id);
         }
 
         RunWorld world = !lost ? candidate.World : candidate.World.WithDefenses(defenses: [.. candidate.World.Defenses
                 .Where(predicate: row => !StringComparer.Ordinal.Equals(x: row.Id, y: id))]);
-        return new RunCamp.Bundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
+        return new CampBundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
                 world: world, combat: candidate.Combat);
     }
 
@@ -110,7 +110,7 @@ internal static class CampSiteOrders
     /// Accrues a living structure's Construction, Upgrade or Rebuild order from its counted workers, capped at the
     /// work total, and completes it when the total is reached (an upgrade only on a completed structure).
     /// </summary>
-    private static RunCamp.Bundle Accrue(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
+    private static CampBundle Accrue(CampBundle candidate, CampInterval interval, string id)
     {
         if (Find(state: candidate.Camp.Sites, id: id) is not { Order: { WorkTotal: { } total } order } structure
                 || order.Kind is not (SiteOrderKind.Construction or SiteOrderKind.Upgrade or SiteOrderKind.Rebuild)
@@ -149,7 +149,7 @@ internal static class CampSiteOrders
     /// worker-seconds and Contributors the counted workers. Damage already applied in this step is covered by the
     /// same fee, and the order closes once at full health with one OrderCompleted. The tick has no money path.
     /// </summary>
-    private static RunCamp.Bundle AccrueRepair(RunCamp.Bundle candidate, RunCamp.Interval interval, string id)
+    private static CampBundle AccrueRepair(CampBundle candidate, CampInterval interval, string id)
     {
         if (Find(state: candidate.Camp.Sites, id: id) is not { Order: { Kind: SiteOrderKind.Repair } order } structure
                 || DefenseOf(world: candidate.World, id: id) is not { Living: true, Completed: true } defense
@@ -183,7 +183,7 @@ internal static class CampSiteOrders
         RunWorld world = health == defense.Health ? candidate.World : candidate.World.WithDefenses(defenses: [..
                 candidate.World.Defenses.Select(selector: row => StringComparer.Ordinal.Equals(x: row.Id, y: id)
                         ? defense with { Health = health } : row)]);
-        return new RunCamp.Bundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
+        return new CampBundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
                 world: world, combat: candidate.Combat);
     }
 
@@ -192,7 +192,7 @@ internal static class CampSiteOrders
     /// order clears with the completed tiers unchanged and one OrderCompleted is appended; later damage needs a new
     /// purchase.
     /// </summary>
-    private static RunCamp.Bundle CloseRepair(RunCamp.Bundle candidate, RunCamp.Interval interval,
+    private static CampBundle CloseRepair(CampBundle candidate, CampInterval interval,
             CampStructure structure, RunWorld.Defense defense)
     {
         decimal maximum = defense.Maximum ?? throw new InvalidDataException(message: "RUN_CAMP_REPAIR");
@@ -201,8 +201,8 @@ internal static class CampSiteOrders
                         y: defense.Id) ? defense with { Health = maximum } : row)]);
         RunCamp camp = candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites,
                 structure: structure.WithOrder(order: null)))
-                .WithEvent(kind: RunCamp.EventKind.OrderCompleted, at: interval.Now, subject: structure.Id);
-        return new RunCamp.Bundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
+                .WithEvent(kind: CampEventKind.OrderCompleted, at: interval.Now, subject: structure.Id);
+        return new CampBundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
                 world: world, combat: candidate.Combat);
     }
 
@@ -210,7 +210,7 @@ internal static class CampSiteOrders
     /// Completes an order once: the Defense becomes completed at the destination tier's full health and maximum, the
     /// structure takes the target tier as its completed and last completed tier, and OrderCompleted is appended.
     /// </summary>
-    private static RunCamp.Bundle Complete(RunCamp.Bundle candidate, RunCamp.Interval interval, CampStructure structure,
+    private static CampBundle Complete(CampBundle candidate, CampInterval interval, CampStructure structure,
             RunWorld.Defense defense)
     {
         SiteOrder order = structure.Order ?? throw new InvalidDataException(message: "RUN_CAMP_ORDER");
@@ -223,8 +223,8 @@ internal static class CampSiteOrders
         var finished = new CampStructure(id: structure.Id, kind: structure.Kind, side: structure.Side, x: structure.X,
                 completedTier: order.TargetTier, lastCompletedTier: order.TargetTier, order: null);
         RunCamp camp = candidate.Camp.WithSites(sites: WithStructure(state: candidate.Camp.Sites, structure: finished))
-                .WithEvent(kind: RunCamp.EventKind.OrderCompleted, at: interval.Now, subject: structure.Id);
-        return new RunCamp.Bundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
+                .WithEvent(kind: CampEventKind.OrderCompleted, at: interval.Now, subject: structure.Id);
+        return new CampBundle(camp: camp, population: candidate.Population, inventory: candidate.Inventory,
                 world: world, combat: candidate.Combat);
     }
 }

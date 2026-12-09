@@ -150,7 +150,7 @@ internal static class RunCampLoot
     /// that breaks the inventory rules is dropped while a valid merge is kept. Null when nothing moved; nothing is
     /// minted or deleted.
     /// </summary>
-    internal static Pickup? Take(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
+    internal static LootPickup? Take(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
             string survivorId, long itemId, ImmutableHashSet<long> cargo)
     {
         if (inventory.PathTo(itemId: itemId) is not { } path
@@ -164,7 +164,7 @@ internal static class RunCampLoot
                 cargo: cargo);
         if (merged.Find(itemId: itemId) is null)
         {
-            return new Pickup(inventory: merged, received: received, whole: true);
+            return new LootPickup(inventory: merged, received: received, whole: true);
         }
 
         RunInventory? moved = RunCombatRefill.FreeCarriedCell(inventory: merged, definitions: definitions,
@@ -173,10 +173,10 @@ internal static class RunCampLoot
         if (moved is not null && RunInventoryRules.IsValid(inventory: moved, definitions: definitions,
                 population: population))
         {
-            return new Pickup(inventory: moved, received: received.Add(item: itemId), whole: true);
+            return new LootPickup(inventory: moved, received: received.Add(item: itemId), whole: true);
         }
 
-        return received.IsEmpty ? null : new Pickup(inventory: merged, received: received, whole: false);
+        return received.IsEmpty ? null : new LootPickup(inventory: merged, received: received, whole: false);
     }
 
     /// <summary>
@@ -184,7 +184,7 @@ internal static class RunCampLoot
     /// full, keeps each candidate that would leave its source whole and skips one that does not fit. The kept items
     /// are what the survivor would actually carry (AC-25).
     /// </summary>
-    internal static ImmutableArray<RunInventory.Item> Plan(RunCamp.Bundle bundle, RunDefinitions definitions,
+    internal static ImmutableArray<RunInventory.Item> Plan(CampBundle bundle, RunDefinitions definitions,
             string survivorId, ImmutableArray<RunInventory.Item> candidates, ImmutableHashSet<long> cargo)
     {
         RunInventory inventory = bundle.Inventory;
@@ -214,7 +214,7 @@ internal static class RunCampLoot
     /// stays where it is, and every reservation the survivor holds is released afterwards. The same bundle comes back
     /// when nothing changes.
     /// </summary>
-    internal static (RunCamp.Bundle bundle, ImmutableArray<long> cargo) Collect(RunCamp.Bundle bundle,
+    internal static (CampBundle bundle, ImmutableArray<long> cargo) Collect(CampBundle bundle,
             RunDefinitions definitions, string survivorId, IEnumerable<long> itemIds, ImmutableArray<long> cargo)
     {
         RunInventory inventory = bundle.Inventory;
@@ -236,7 +236,7 @@ internal static class RunCampLoot
         }
 
         CampPeopleState people = bundle.Camp.People.Release(survivorId: survivorId);
-        RunCamp.Bundle result = ReferenceEquals(objA: inventory, objB: bundle.Inventory) ? bundle
+        CampBundle result = ReferenceEquals(objA: inventory, objB: bundle.Inventory) ? bundle
                 : bundle.WithInventory(inventory: inventory);
         result = ReferenceEquals(objA: people, objB: bundle.Camp.People) ? result
                 : result.WithCamp(camp: result.Camp.WithPeople(people: people));
@@ -277,26 +277,5 @@ internal static class RunCampLoot
 
         return received.Count == 0 || !RunInventoryRules.IsValid(inventory: merged, definitions: definitions,
                 population: population) ? (inventory, []) : (merged, received.ToImmutable());
-    }
-
-    /// <summary>One pickup's result: the inventory, the carried IDs that received units, and whether it left.</summary>
-    internal sealed record Pickup
-    {
-        /// <summary>Creates a pickup result.</summary>
-        internal Pickup(RunInventory inventory, ImmutableArray<long> received, bool whole)
-        {
-            Inventory = inventory;
-            Received = received;
-            Whole = whole;
-        }
-
-        /// <summary>Gets the inventory after the pickup.</summary>
-        internal RunInventory Inventory { get; }
-
-        /// <summary>Gets the cargo stacks merged into, then the moved item ID when it moved.</summary>
-        internal ImmutableArray<long> Received { get; }
-
-        /// <summary>Gets whether the item left its source.</summary>
-        internal bool Whole { get; }
     }
 }

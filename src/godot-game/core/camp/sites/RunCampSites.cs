@@ -179,47 +179,47 @@ internal static class RunCampSites
     /// Checks the completed-main prerequisite of a structure tier (DT-10 unlockTier completed-main-only): only the
     /// completed Main record counts, never a pending order, so payment alone unlocks nothing.
     /// </summary>
-    internal static RunCamp.Status TierRequirement(FoundationSession.RunPublication root, SiteKind kind, int tier)
+    internal static CampActionStatus TierRequirement(FoundationSession.RunPublication root, SiteKind kind, int tier)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         if (tier > HighestTier)
         {
-            return RunCamp.Status.HighestTier;
+            return CampActionStatus.HighestTier;
         }
 
         if (tier < 1 || kind == SiteKind.Clearing)
         {
-            return RunCamp.Status.NotEligible;
+            return CampActionStatus.NotEligible;
         }
 
         int required = TierOf(definitions: root.Definitions, kind: kind, tier: tier).RequiredCompletedMainTier;
-        return RunCampPeople.CompletedMainTier(root: root) < required ? RunCamp.Status.TierRequired
-                : RunCamp.Status.Accepted;
+        return RunCampPeople.CompletedMainTier(root: root) < required ? CampActionStatus.TierRequired
+                : CampActionStatus.Accepted;
     }
 
     /// <summary>
     /// Checks the DT-09 unlock pair of a wall or tower site: its clearing must be cleared, then every required portal
     /// destroyed. The main building and unauthored sites are always accessible.
     /// </summary>
-    internal static RunCamp.Status Access(FoundationSession.RunPublication root, CampStructure structure)
+    internal static CampActionStatus Access(FoundationSession.RunPublication root, CampStructure structure)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         ArgumentNullException.ThrowIfNull(argument: structure);
         if (structure.Kind == SiteKind.Main || SiteOf(definitions: root.Definitions, id: structure.Id) is not { } site)
         {
-            return RunCamp.Status.Accepted;
+            return CampActionStatus.Accepted;
         }
 
-        RunCampTerritory.State territory = root.Camp.Territory;
+        CampTerritoryState territory = root.Camp.Territory;
         if (site.ClearingId is { } clearing && !territory.Clearings.Any(predicate: item =>
                 StringComparer.Ordinal.Equals(x: item.Id, y: clearing) && item.Cleared))
         {
-            return RunCamp.Status.TreesBlock;
+            return CampActionStatus.TreesBlock;
         }
 
         return site.RequiredDestroyedPortals.All(predicate: portal => territory.Portals.Any(predicate: item =>
                 StringComparer.Ordinal.Equals(x: item.Id, y: portal) && !item.Active))
-                ? RunCamp.Status.Accepted : RunCamp.Status.PortalBlocks;
+                ? CampActionStatus.Accepted : CampActionStatus.PortalBlocks;
     }
 
     /// <summary>
@@ -227,7 +227,7 @@ internal static class RunCampSites
     /// from living, non-hostile, unleased survivors in the initial role whose contact lies within reach of the ground
     /// point at x and who are not threatened, in ordinal ID order and at most the configured maximum workers.
     /// </summary>
-    internal static ImmutableArray<string> Contributors(RunCamp.Bundle candidate, RunDefinitions definitions,
+    internal static ImmutableArray<string> Contributors(CampBundle candidate, RunDefinitions definitions,
             string targetId, CampActivityKind kind, long x, long reachSubunits)
     {
         ArgumentNullException.ThrowIfNull(argument: candidate);
@@ -254,7 +254,7 @@ internal static class RunCampSites
     /// Gets the working milliseconds of the step at x: the summed clock segments, where night segments count only
     /// inside the live camp borders, so exterior work stops at the nightfall instant (AC-22).
     /// </summary>
-    internal static decimal WorkMilliseconds(RunCamp.Bundle candidate, RunCamp.Interval interval, long x)
+    internal static decimal WorkMilliseconds(CampBundle candidate, CampInterval interval, long x)
     {
         ArgumentNullException.ThrowIfNull(argument: candidate);
         bool interior = RunCampSafety.Interior(world: candidate.World, x: x);

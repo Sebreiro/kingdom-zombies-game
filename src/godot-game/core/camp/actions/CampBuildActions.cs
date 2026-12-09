@@ -20,43 +20,43 @@ internal static class CampBuildActions
     /// Construction order, its event and the payment commit in one candidate, and every block charges nothing. No
     /// action kind cancels or refunds the order (BUILD-03).
     /// </summary>
-    internal static RunCamp.Prepared Build(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Build(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
         BuildData terms = Parse<BuildData>(request: request);
         if (!RunCamp.ValidId(id: terms.Site))
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null);
         }
 
         CampStructure? structure = RunCampSites.Find(state: current.Camp.Sites, id: terms.Site);
         if (structure is not { Kind: SiteKind.Wall or SiteKind.Tower })
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.NotEligible, candidate: null);
         }
 
-        RunCamp.Status status = BuildBlock(root: current, actor: actor, structure: structure);
+        CampActionStatus status = BuildBlock(root: current, actor: actor, structure: structure);
         StructureTier tier = RunCampSites.TierOf(definitions: current.Definitions,
                 kind: structure.Kind, tier: 1);
-        if (status == RunCamp.Status.Accepted && terms.Price != tier.Price)
+        if (status == CampActionStatus.Accepted && terms.Price != tier.Price)
         {
-            status = RunCamp.Status.StaleQuote;
+            status = CampActionStatus.StaleQuote;
         }
 
-        if (status != RunCamp.Status.Accepted)
+        if (status != CampActionStatus.Accepted)
         {
-            return new RunCamp.Prepared(status: status, candidate: null);
+            return new PreparedCampAction(status: status, candidate: null);
         }
 
         (RunWorld world, CampSitesState sites) = CampSiteOrders.StartFrame(world: current.World,
                 state: current.Camp.Sites, structure: structure, definitions: current.Definitions,
                 kind: SiteOrderKind.Construction, tier: 1, paid: tier.Price,
                 workTotal: tier.WorkerMilliseconds / 1000, now: current.ElapsedMilliseconds);
-        RunCamp camp = current.Camp.WithSites(sites: sites).WithEvent(kind: RunCamp.EventKind.OrderAccepted,
+        RunCamp camp = current.Camp.WithSites(sites: sites).WithEvent(kind: CampEventKind.OrderAccepted,
                 at: current.ElapsedMilliseconds, subject: structure.Id);
         return RunCampPayment.Charge(current: current, payer: actor, price: tier.Price,
-                prepared: new RunCamp.Prepared(status: RunCamp.Status.Accepted,
-                        candidate: new RunCamp.Candidate(camp: camp, world: world)));
+                prepared: new PreparedCampAction(status: CampActionStatus.Accepted,
+                        candidate: new CampCandidate(camp: camp, world: world)));
     }
 
     /// <summary>
@@ -64,24 +64,24 @@ internal static class CampBuildActions
     /// target tier's price and work, and the Defense keeps its old tier, benefits and actual health until the sites
     /// tick completes the order at full destination health; every block charges nothing.
     /// </summary>
-    internal static RunCamp.Prepared Upgrade(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Upgrade(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
         BuildData terms = Parse<BuildData>(request: request);
         if (!RunCamp.ValidId(id: terms.Site))
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null);
         }
 
         if (RunCampSites.Find(state: current.Camp.Sites, id: terms.Site) is not { } structure)
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.NotEligible, candidate: null);
         }
 
-        RunCamp.Status status = UpgradeBlock(root: current, actor: actor, structure: structure);
-        if (status != RunCamp.Status.Accepted)
+        CampActionStatus status = UpgradeBlock(root: current, actor: actor, structure: structure);
+        if (status != CampActionStatus.Accepted)
         {
-            return new RunCamp.Prepared(status: status, candidate: null);
+            return new PreparedCampAction(status: status, candidate: null);
         }
 
         int target = structure.CompletedTier + 1;
@@ -89,7 +89,7 @@ internal static class CampBuildActions
                 kind: structure.Kind, tier: target);
         if (terms.Price != tier.Price)
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.StaleQuote, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.StaleQuote, candidate: null);
         }
 
         var order = new SiteOrder(kind: SiteOrderKind.Upgrade, targetTier: target, paid: tier.Price,
@@ -105,31 +105,31 @@ internal static class CampBuildActions
     /// event and the payment commit in one candidate. The fee never depends on missing health, and workers restore
     /// the health later in the tick; every block charges nothing.
     /// </summary>
-    internal static RunCamp.Prepared Repair(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Repair(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
         BuildData terms = Parse<BuildData>(request: request);
         if (!RunCamp.ValidId(id: terms.Site))
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null);
         }
 
         if (RunCampSites.Find(state: current.Camp.Sites, id: terms.Site) is not { } structure)
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.NotEligible, candidate: null);
         }
 
-        RunCamp.Status status = RepairBlock(root: current, actor: actor, structure: structure);
-        if (status != RunCamp.Status.Accepted)
+        CampActionStatus status = RepairBlock(root: current, actor: actor, structure: structure);
+        if (status != CampActionStatus.Accepted)
         {
-            return new RunCamp.Prepared(status: status, candidate: null);
+            return new PreparedCampAction(status: status, candidate: null);
         }
 
         int fee = RunCampSites.TierOf(definitions: current.Definitions, kind: structure.Kind,
                 tier: structure.CompletedTier).RepairFee;
         if (terms.Price != fee)
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.StaleQuote, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.StaleQuote, candidate: null);
         }
 
         var order = new SiteOrder(kind: SiteOrderKind.Repair, targetTier: structure.CompletedTier,
@@ -143,24 +143,24 @@ internal static class CampBuildActions
     /// living frame at the unfinished fraction of that tier's maximum replaces the dead row, and the paid Rebuild
     /// order, its event and the payment commit in one candidate; every block charges nothing.
     /// </summary>
-    internal static RunCamp.Prepared Rebuild(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Rebuild(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
         BuildData terms = Parse<BuildData>(request: request);
         if (!RunCamp.ValidId(id: terms.Site))
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null);
         }
 
         if (RunCampSites.Find(state: current.Camp.Sites, id: terms.Site) is not { } structure)
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.NotEligible, candidate: null);
         }
 
-        RunCamp.Status status = RebuildBlock(root: current, actor: actor, structure: structure);
-        if (status != RunCamp.Status.Accepted)
+        CampActionStatus status = RebuildBlock(root: current, actor: actor, structure: structure);
+        if (status != CampActionStatus.Accepted)
         {
-            return new RunCamp.Prepared(status: status, candidate: null);
+            return new PreparedCampAction(status: status, candidate: null);
         }
 
         int last = structure.LastCompletedTier;
@@ -168,12 +168,12 @@ internal static class CampBuildActions
                 kind: structure.Kind, tier: last);
         if (tier.RebuildPrice is not { } price || tier.RebuildWorkerMilliseconds is not { } work)
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.NotEligible, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.NotEligible, candidate: null);
         }
 
         if (terms.Price != price)
         {
-            return new RunCamp.Prepared(status: RunCamp.Status.StaleQuote, candidate: null);
+            return new PreparedCampAction(status: CampActionStatus.StaleQuote, candidate: null);
         }
 
         (RunWorld world, CampSitesState sites) = CampSiteOrders.StartFrame(world: current.World,
@@ -206,10 +206,10 @@ internal static class CampBuildActions
     }
 
     /// <summary>Checks the actor's carried money for an accepted row with a price; other statuses stay.</summary>
-    internal static RunCamp.Status Funded(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
-            RunCamp.Status status, int? price)
+    internal static CampActionStatus Funded(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+            CampActionStatus status, int? price)
     {
-        return status == RunCamp.Status.Accepted && price is { } value ? RunCampPayment.Funds(
+        return status == CampActionStatus.Accepted && price is { } value ? RunCampPayment.Funds(
                 inventory: root.Inventory, definitions: root.Definitions, survivorId: actor.Id, price: value) : status;
     }
 
@@ -218,27 +218,27 @@ internal static class CampBuildActions
     /// drops out-of-reach rows), then one order per site, a destroyed row, any living row, the completed-main tier
     /// prerequisite and the clearing and portal unlocks.
     /// </summary>
-    private static RunCamp.Status BuildBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+    private static CampActionStatus BuildBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
             CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
                 structure: structure))
         {
-            return RunCamp.Status.OutOfReach;
+            return CampActionStatus.OutOfReach;
         }
 
         if (structure.Order is not null)
         {
-            return RunCamp.Status.OrderInProgress;
+            return CampActionStatus.OrderInProgress;
         }
 
         if (RunCampSites.DefenseOf(world: root.World, id: structure.Id) is { } defense)
         {
-            return defense.Living ? RunCamp.Status.NotEligible : RunCamp.Status.Destroyed;
+            return defense.Living ? CampActionStatus.NotEligible : CampActionStatus.Destroyed;
         }
 
-        RunCamp.Status tier = RunCampSites.TierRequirement(root: root, kind: structure.Kind, tier: 1);
-        return tier != RunCamp.Status.Accepted ? tier : RunCampSites.Access(root: root, structure: structure);
+        CampActionStatus tier = RunCampSites.TierRequirement(root: root, kind: structure.Kind, tier: 1);
+        return tier != CampActionStatus.Accepted ? tier : RunCampSites.Access(root: root, structure: structure);
     }
 
     /// <summary>
@@ -246,31 +246,31 @@ internal static class CampBuildActions
     /// structure, a missing Defense, a destroyed structure, an unfinished or untiered structure, and the next tier's
     /// rule (HighestTier above tier 3, TierRequired below the completed main tier; a pending order unlocks nothing).
     /// </summary>
-    private static RunCamp.Status UpgradeBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+    private static CampActionStatus UpgradeBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
             CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
                 structure: structure))
         {
-            return RunCamp.Status.OutOfReach;
+            return CampActionStatus.OutOfReach;
         }
 
         if (structure.Order is not null)
         {
-            return RunCamp.Status.OrderInProgress;
+            return CampActionStatus.OrderInProgress;
         }
 
         if (RunCampSites.DefenseOf(world: root.World, id: structure.Id) is not { } defense)
         {
-            return RunCamp.Status.NotEligible;
+            return CampActionStatus.NotEligible;
         }
 
         if (!defense.Living)
         {
-            return RunCamp.Status.Destroyed;
+            return CampActionStatus.Destroyed;
         }
 
-        return !defense.Completed || structure.CompletedTier < 1 ? RunCamp.Status.NotEligible
+        return !defense.Completed || structure.CompletedTier < 1 ? CampActionStatus.NotEligible
                 : RunCampSites.TierRequirement(root: root, kind: structure.Kind, tier: structure.CompletedTier + 1);
     }
 
@@ -279,50 +279,50 @@ internal static class CampBuildActions
     /// structure (repair and upgrade never run together), a missing Defense, a destroyed structure (never repaired,
     /// the main building included), an unfinished or untiered structure without a maximum, and full health.
     /// </summary>
-    private static RunCamp.Status RepairBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+    private static CampActionStatus RepairBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
             CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
                 structure: structure))
         {
-            return RunCamp.Status.OutOfReach;
+            return CampActionStatus.OutOfReach;
         }
 
         if (structure.Order is not null)
         {
-            return RunCamp.Status.OrderInProgress;
+            return CampActionStatus.OrderInProgress;
         }
 
         if (RunCampSites.DefenseOf(world: root.World, id: structure.Id) is not { } defense)
         {
-            return RunCamp.Status.NotEligible;
+            return CampActionStatus.NotEligible;
         }
 
         if (!defense.Living)
         {
-            return RunCamp.Status.Destroyed;
+            return CampActionStatus.Destroyed;
         }
 
         if (!defense.Completed || structure.CompletedTier < 1 || defense.Maximum is not { } maximum)
         {
-            return RunCamp.Status.NotEligible;
+            return CampActionStatus.NotEligible;
         }
 
-        return defense.Health >= maximum ? RunCamp.Status.FullHealth : RunCamp.Status.Accepted;
+        return defense.Health >= maximum ? CampActionStatus.FullHealth : CampActionStatus.Accepted;
     }
 
     /// <summary>
     /// Commits a purchase that holds an accepted order: the new sites section and the OrderAccepted event join the
     /// current camp, with an optional world change, and the payment charges the configured price last.
     /// </summary>
-    private static RunCamp.Prepared Purchase(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+    private static PreparedCampAction Purchase(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             CampSitesState sites, RunWorld? world, string structureId, int price)
     {
-        RunCamp camp = current.Camp.WithSites(sites: sites).WithEvent(kind: RunCamp.EventKind.OrderAccepted,
+        RunCamp camp = current.Camp.WithSites(sites: sites).WithEvent(kind: CampEventKind.OrderAccepted,
                 at: current.ElapsedMilliseconds, subject: structureId);
         return RunCampPayment.Charge(current: current, payer: actor, price: price,
-                prepared: new RunCamp.Prepared(status: RunCamp.Status.Accepted,
-                        candidate: new RunCamp.Candidate(camp: camp, world: world)));
+                prepared: new PreparedCampAction(status: CampActionStatus.Accepted,
+                        candidate: new CampCandidate(camp: camp, world: world)));
     }
 
     /// <summary>
@@ -330,30 +330,30 @@ internal static class CampBuildActions
     /// site, the main building (never rebuilt), an unbuilt site, a living structure, no completed tier to restore, the
     /// completed-main prerequisite of the last completed tier and the clearing and portal unlocks of the site.
     /// </summary>
-    private static RunCamp.Status RebuildBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+    private static CampActionStatus RebuildBlock(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
             CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
                 structure: structure))
         {
-            return RunCamp.Status.OutOfReach;
+            return CampActionStatus.OutOfReach;
         }
 
         if (structure.Order is not null)
         {
-            return RunCamp.Status.OrderInProgress;
+            return CampActionStatus.OrderInProgress;
         }
 
         if (structure.Kind == SiteKind.Main
                 || RunCampSites.DefenseOf(world: root.World, id: structure.Id) is not { Living: false }
                 || structure.CompletedTier > 0 || structure.LastCompletedTier < 1)
         {
-            return RunCamp.Status.NotEligible;
+            return CampActionStatus.NotEligible;
         }
 
-        RunCamp.Status tier = RunCampSites.TierRequirement(root: root, kind: structure.Kind,
+        CampActionStatus tier = RunCampSites.TierRequirement(root: root, kind: structure.Kind,
                 tier: structure.LastCompletedTier);
-        return tier != RunCamp.Status.Accepted ? tier : RunCampSites.Access(root: root, structure: structure);
+        return tier != CampActionStatus.Accepted ? tier : RunCampSites.Access(root: root, structure: structure);
     }
 
     /// <summary>
@@ -372,7 +372,7 @@ internal static class CampBuildActions
                 {
                     int? price = RunCampSites.TierOf(definitions: root.Definitions, kind: structure.Kind,
                             tier: structure.LastCompletedTier).RebuildPrice;
-                    RunCamp.Status status = RebuildBlock(root: root, actor: actor, structure: structure);
+                    CampActionStatus status = RebuildBlock(root: root, actor: actor, structure: structure);
                     return new CampActionEligibility(kind: "camp-rebuild", targetId: structure.Id, price: price,
                             status: Funded(root: root, actor: actor, status: status, price: price));
                 })];
@@ -389,7 +389,7 @@ internal static class CampBuildActions
         {
             int? price = structure.CompletedTier >= RunCampSites.HighestTier ? null : RunCampSites.TierOf(
                     definitions: root.Definitions, kind: structure.Kind, tier: structure.CompletedTier + 1).Price;
-            RunCamp.Status status = UpgradeBlock(root: root, actor: actor, structure: structure);
+            CampActionStatus status = UpgradeBlock(root: root, actor: actor, structure: structure);
             return new CampActionEligibility(kind: "camp-upgrade", targetId: structure.Id, price: price,
                     status: Funded(root: root, actor: actor, status: status, price: price));
         })];
@@ -406,7 +406,7 @@ internal static class CampBuildActions
         {
             int fee = RunCampSites.TierOf(definitions: root.Definitions, kind: structure.Kind,
                     tier: structure.CompletedTier).RepairFee;
-            RunCamp.Status status = RepairBlock(root: root, actor: actor, structure: structure);
+            CampActionStatus status = RepairBlock(root: root, actor: actor, structure: structure);
             return new CampActionEligibility(kind: "camp-repair", targetId: structure.Id, price: fee,
                     status: Funded(root: root, actor: actor, status: status, price: fee));
         })];
@@ -426,8 +426,8 @@ internal static class CampBuildActions
             CampStructure structure)
     {
         int price = RunCampSites.TierOf(definitions: root.Definitions, kind: structure.Kind, tier: 1).Price;
-        RunCamp.Status status = BuildBlock(root: root, actor: actor, structure: structure);
-        if (status == RunCamp.Status.Accepted)
+        CampActionStatus status = BuildBlock(root: root, actor: actor, structure: structure);
+        if (status == CampActionStatus.Accepted)
         {
             status = RunCampPayment.Funds(inventory: root.Inventory, definitions: root.Definitions,
                     survivorId: actor.Id, price: price);

@@ -15,12 +15,12 @@ namespace KingdomZombies.Core.Camp.Actions;
 internal static class RunCampActions
 {
     /// <summary>Submits one camp command; the wire dispatcher calls this entry.</summary>
-    internal static (RunCamp.Status status, bool replayed) Submit(FoundationSession session,
+    internal static (CampActionStatus status, bool replayed) Submit(FoundationSession session,
             RunItemActions.Controller controller, long sequence, string kind, JsonElement request)
     {
         if (request.ValueKind != JsonValueKind.Object)
         {
-            return (RunCamp.Status.InvalidAction, false);
+            return (CampActionStatus.InvalidAction, false);
         }
 
         return session.ApplyCampAction(controller: controller, sequence: sequence, kind: kind,
@@ -51,7 +51,7 @@ internal static class RunCampActions
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
-    private static RunCamp.Prepared Dispatch(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+    private static PreparedCampAction Dispatch(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             string kind, JsonElement request)
     {
         return kind switch
@@ -64,7 +64,7 @@ internal static class RunCampActions
             "camp-repair" => Repair(current: current, actor: actor, request: request),
             "camp-rebuild" => Rebuild(current: current, actor: actor, request: request),
             "camp-clear" => Clear(current: current, actor: actor, request: request),
-            _ => new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null),
+            _ => new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null),
         };
     }
 }

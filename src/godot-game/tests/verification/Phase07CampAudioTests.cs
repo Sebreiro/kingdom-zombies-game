@@ -45,7 +45,7 @@ public sealed class Phase07CampAudioTests
             ["JobAssigned"] = "job",
             ["OrderAccepted"] = "order-begin",
         };
-        foreach (string kind in Enum.GetNames<RunCamp.EventKind>())
+        foreach (string kind in Enum.GetNames<CampEventKind>())
         {
             CampAudio.EventCue(eventKind: kind)
                     .ShouldBe(expected: bound.GetValueOrDefault(key: kind), customMessage: kind);

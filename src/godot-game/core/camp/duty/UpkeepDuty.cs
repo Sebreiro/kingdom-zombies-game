@@ -34,7 +34,7 @@ internal static class UpkeepDuty
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
-        RunCamp.Bundle bundle = context.Candidate;
+        CampBundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
         bool hungry = RunCampSupplies.Hungry(survivor: survivor, definitions: definitions);
         RunInventory.Item? meal = hungry ? RunCampSupplies.MealItem(inventory: bundle.Inventory,
@@ -72,7 +72,7 @@ internal static class UpkeepDuty
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
-        RunCamp.Bundle bundle = context.Candidate;
+        CampBundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
         if (activity.Kind is CampActivityKind.RestockingFood
                 or CampActivityKind.RestockingArrows)
@@ -116,7 +116,7 @@ internal static class UpkeepDuty
             return null;
         }
 
-        RunCamp.Bundle bundle = context.Candidate;
+        CampBundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
         bool here = RunCampSupplies.AtStash(world: bundle.World, survivor: survivor);
         ImmutableArray<ImmutableArray<string>> missing = RunCampEquipment.MissingEssentials(
@@ -180,7 +180,7 @@ internal static class UpkeepDuty
     /// is tended in ordinal ID order over one running frame root. The same instances come back when nothing
     /// changes, and an unauthored territory acts on nothing.
     /// </summary>
-    internal static RunCamp.Bundle Act(FoundationSession.RunPublication root, RunCamp.Interval interval)
+    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         if (!RunCampTerritory.Authored(state: root.Camp.Territory))
@@ -361,7 +361,7 @@ internal static class UpkeepDuty
         return !changed && people is null ? frame : Update(frame: frame, inventory: inventory, people: people);
     }
 
-    private static bool Worth(RunCamp.Bundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
+    private static bool Worth(CampBundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
             CampActivity activity, bool stash)
     {
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
@@ -376,7 +376,7 @@ internal static class UpkeepDuty
         return activity is { Kind: CampActivityKind.RestockingFood, Stage: 1 };
     }
 
-    private static CampPolicyOutcome Collect(RunCamp.Bundle bundle, CampActivity activity, bool here,
+    private static CampPolicyOutcome Collect(CampBundle bundle, CampActivity activity, bool here,
             decimal? decidedAt)
     {
         return here ? Become(bundle: bundle, activity: activity,
@@ -391,7 +391,7 @@ internal static class UpkeepDuty
                 || now - decided >= definitions.Camp.Jobs.Equipment.DecisionIntervalMilliseconds;
     }
 
-    private static bool Purpose(RunCamp.Bundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
+    private static bool Purpose(CampBundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
             CampActivity activity)
     {
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
@@ -407,7 +407,7 @@ internal static class UpkeepDuty
                                 definitionId: RunCombatRefill.ArrowItem) > 0;
     }
 
-    private static CampPolicyOutcome Trip(RunCamp.Bundle bundle, CampActivity activity,
+    private static CampPolicyOutcome Trip(CampBundle bundle, CampActivity activity,
             CampActivityKind kind, int stage = 0, decimal? decidedAt = null)
     {
         return Become(bundle: bundle, activity: activity, kind: kind, targetId: RunWorld.StashId, stage: stage,
@@ -415,7 +415,7 @@ internal static class UpkeepDuty
                 reachSubunits: RunCampSupplies.TripReach(world: bundle.World), decidedAt: decidedAt);
     }
 
-    private static CampPolicyOutcome Become(RunCamp.Bundle bundle, CampActivity activity,
+    private static CampPolicyOutcome Become(CampBundle bundle, CampActivity activity,
             CampActivityKind kind, string? targetId, int stage = 0, long? targetX = null,
             long reachSubunits = 0, decimal? decidedAt = null)
     {
@@ -437,7 +437,7 @@ internal static class UpkeepDuty
             CampPeopleState? people = null)
     {
         RunCamp camp = people is null ? frame.Camp : frame.Camp.WithPeople(people: people);
-        return RunCampPolicy.Frame(root: frame, bundle: new RunCamp.Bundle(camp: camp,
+        return RunCampPolicy.Frame(root: frame, bundle: new CampBundle(camp: camp,
                 population: population ?? frame.Population, inventory: inventory ?? frame.Inventory,
                 world: world ?? frame.World, combat: frame.Combat));
     }

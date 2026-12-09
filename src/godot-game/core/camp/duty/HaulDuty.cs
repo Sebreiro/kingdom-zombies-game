@@ -45,7 +45,7 @@ internal static class HaulDuty
     /// Applies hauling in the post-tick action phase and returns the frame unchanged: reservations, pickups and
     /// deposits need only the step candidate bundle, so they commit in the people slot instead.
     /// </summary>
-    internal static RunCamp.Bundle Act(FoundationSession.RunPublication root, RunCamp.Interval interval)
+    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         return RunCampPolicy.Of(root: root);
@@ -164,7 +164,7 @@ internal static class HaulDuty
 
             if (RunCampSupplies.AtStash(world: _bundle.World, survivor: _survivor))
             {
-                (RunCamp.Bundle deposited, CampActivity left) = RunCampPolicy.Deposit(
+                (CampBundle deposited, CampActivity left) = RunCampPolicy.Deposit(
                         candidate: _bundle, definitions: _definitions, activity: activity);
                 _bundle = deposited;
                 return Idle(activity: left);
@@ -177,7 +177,7 @@ internal static class HaulDuty
         private readonly RunPopulation.Survivor _survivor;
         private readonly RunDefinitions _definitions;
         private readonly decimal _x;
-        private RunCamp.Bundle _bundle;
+        private CampBundle _bundle;
 
         /// <summary>
         /// Lists the permitted sources with unclaimed items, by best category rank, then distance, then ordinal ID,

@@ -4,7 +4,7 @@ namespace KingdomZombies.Core.Camp;
 internal sealed record CampPolicyContext
 {
     /// <summary>Creates a context.</summary>
-    internal CampPolicyContext(RunCamp.Bundle candidate, RunCamp.Interval interval, bool night, long? nightfallAt)
+    internal CampPolicyContext(CampBundle candidate, CampInterval interval, bool night, long? nightfallAt)
     {
         Candidate = candidate;
         Interval = interval;
@@ -13,10 +13,10 @@ internal sealed record CampPolicyContext
     }
 
     /// <summary>Gets the step's candidate bundle.</summary>
-    internal RunCamp.Bundle Candidate { get; init; }
+    internal CampBundle Candidate { get; init; }
 
     /// <summary>Gets the step interval (Previous, Now].</summary>
-    internal RunCamp.Interval Interval { get; }
+    internal CampInterval Interval { get; }
 
     /// <summary>Gets whether the clock is in the night after the clock slot.</summary>
     internal bool Night { get; }

@@ -496,9 +496,9 @@ public sealed class Phase07WildlifeTests
         var lethal = new RunProjectiles.Impact(arrowId: 1, targetId: FirstDeer, kind: RunProjectiles.Kind.Wildlife,
                 at: root.ElapsedMilliseconds, damage: 18, hit: null, sourceId: Phase06MeleeTests.Owner,
                 sourceKind: RunDamage.SourceKind.Survivor);
-        var candidate = new RunCamp.Bundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
+        var candidate = new CampBundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat.WithFlight(arrows: [], impacts: [lethal]));
-        RunCampResources.Advance(candidate: candidate, interval: new RunCamp.Interval(
+        RunCampResources.Advance(candidate: candidate, interval: new CampInterval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions))
                 .ShouldBeSameAs(expected: candidate);
     }
@@ -510,15 +510,15 @@ public sealed class Phase07WildlifeTests
         FoundationSession session = Authored();
         session.Step(elapsedMilliseconds: 0);
         FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        var clock = new RunCampClock.State(day: 2, night: false, phaseStartedAt: 900_000, phaseEndsAt: 1_500_000,
+        var clock = new CampClockState(day: 2, night: false, phaseStartedAt: 900_000, phaseEndsAt: 1_500_000,
                 processed: []);
         CampAnimal fresh = Prey(id: "left.wildlife.1.d2.rabbit.1", species: "rabbit", day: 2,
                 x: -10_000);
         CampAnimal older = Prey(id: "right.wildlife.1.d1.rabbit.1", species: "rabbit", day: 1,
                 x: -6_000);
-        RunCamp.Bundle candidate = Flight(root: root, animals: [fresh, older], characterX: -8_000);
+        CampBundle candidate = Flight(root: root, animals: [fresh, older], characterX: -8_000);
         candidate = candidate.WithCamp(camp: candidate.Camp.WithClock(clock: clock));
-        RunCamp.Bundle result = RunCampResources.Advance(candidate: candidate, interval: new RunCamp.Interval(
+        CampBundle result = RunCampResources.Advance(candidate: candidate, interval: new CampInterval(
                 previous: 899_750, now: 900_250, definitions: root.Definitions));
         result.Camp.Resources.Animals.Select(selector: animal => (animal.Id, animal.X, animal.Facing))
                 .ShouldBe(expected: [(fresh.Id, -11_000m, -1), (older.Id, -4_000m, 1)]);
@@ -793,7 +793,7 @@ public sealed class Phase07WildlifeTests
                 facing: 1, health: species is "rabbit" ? 15 : 40);
     }
 
-    private static RunCamp.Bundle Flight(FoundationSession.RunPublication root, CampAnimal[] animals,
+    private static CampBundle Flight(FoundationSession.RunPublication root, CampAnimal[] animals,
             decimal characterX)
     {
         RunPopulation population = root.Population;
@@ -806,7 +806,7 @@ public sealed class Phase07WildlifeTests
         }
 
         CampResourcesState resources = root.Camp.Resources;
-        return new RunCamp.Bundle(camp: root.Camp.WithResources(resources: resources.WithAnimals(animals: [.. animals],
+        return new CampBundle(camp: root.Camp.WithResources(resources: resources.WithAnimals(animals: [.. animals],
                 wildlifeDraw: resources.WildlifeDraw)), population: population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat);
     }
@@ -815,12 +815,12 @@ public sealed class Phase07WildlifeTests
             long[] milliseconds)
     {
         const decimal Character = -8_000;
-        RunCamp.Bundle bundle = Flight(root: root, animals: [Prey(id: FirstRabbit, species: species, day: 1,
+        CampBundle bundle = Flight(root: root, animals: [Prey(id: FirstRabbit, species: species, day: 1,
                 x: Character - gap)], characterX: Character);
         long now = root.ElapsedMilliseconds;
         foreach (long step in milliseconds)
         {
-            bundle = RunCampResources.Advance(candidate: bundle, interval: new RunCamp.Interval(previous: now,
+            bundle = RunCampResources.Advance(candidate: bundle, interval: new CampInterval(previous: now,
                     now: now + step, definitions: root.Definitions));
             now += step;
         }

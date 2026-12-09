@@ -6,7 +6,7 @@ namespace KingdomZombies.Core.Camp;
 internal sealed record CampPolicyOutcome
 {
     /// <summary>Creates an outcome.</summary>
-    internal CampPolicyOutcome(RunCamp.Bundle candidate, CampActivity activity, long? targetX, long reachSubunits)
+    internal CampPolicyOutcome(CampBundle candidate, CampActivity activity, long? targetX, long reachSubunits)
     {
         Candidate = candidate;
         Activity = activity;
@@ -15,7 +15,7 @@ internal sealed record CampPolicyOutcome
     }
 
     /// <summary>Gets the bundle the duty prepared.</summary>
-    internal RunCamp.Bundle Candidate { get; }
+    internal CampBundle Candidate { get; }
 
     /// <summary>Gets the survivor's new activity record.</summary>
     internal CampActivity Activity { get; }

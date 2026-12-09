@@ -246,7 +246,7 @@ public sealed class Phase07CampWireTests
         ViewScope view = RunProjections.CampView(root: root, actor: owner, generation: 1);
         (view.scope, view.generation, view.token).ShouldBe(expected: ("camp", 1L, 0L));
         view.rows.Select(selector: Eligibility).ShouldBe(expected: [.. RunCampActions.Eligibilities(root: root,
-                actor: owner).Where(predicate: row => row.Status != RunCamp.Status.OutOfReach).Select(
+                actor: owner).Where(predicate: row => row.Status != CampActionStatus.OutOfReach).Select(
                         selector: row => (row.Kind, row.TargetId, row.Price, row.Status.ToString()))]);
         view.rows.Select(selector: Eligibility).Select(selector: row => (row.kind, row.target)).Distinct().Count()
                 .ShouldBe(expected: view.rows.Length);
@@ -275,8 +275,8 @@ public sealed class Phase07CampWireTests
         Same(actual: FoundationCampProtocol.WaitingReasons, expected: Enum.GetNames<SiteWaiting>());
         Same(actual: FoundationCampProtocol.Activities, expected: Enum.GetNames<CampActivityKind>());
         Same(actual: FoundationCampProtocol.Interruptions, expected: Enum.GetNames<CampInterruption>());
-        Same(actual: FoundationCampProtocol.EventKinds, expected: Enum.GetNames<RunCamp.EventKind>());
-        Same(actual: FoundationCampProtocol.Statuses, expected: Enum.GetNames<RunCamp.Status>());
+        Same(actual: FoundationCampProtocol.EventKinds, expected: Enum.GetNames<CampEventKind>());
+        Same(actual: FoundationCampProtocol.Statuses, expected: Enum.GetNames<CampActionStatus>());
         Same(actual: FoundationCampProtocol.ActionKinds, expected: [.. RunCamp.ActionKinds]);
         FoundationCampProtocol.IsCollection(name: "CampEvents").ShouldBeTrue();
         FoundationCampProtocol.IsCollection(name: "Actors").ShouldBeFalse();

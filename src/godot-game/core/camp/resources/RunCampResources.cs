@@ -34,7 +34,7 @@ internal static class RunCampResources
     /// Runs the resources slot of the camp tick: the opening plants, gathering work and collection, then this step's
     /// wildlife hits and wildlife flight.
     /// </summary>
-    internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    internal static CampBundle Advance(CampBundle candidate, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         return AdvanceWildlife(candidate: AdvanceGathering(candidate: SeedPlants(candidate: candidate,
@@ -51,14 +51,14 @@ internal static class RunCampResources
     }
 
     /// <summary>Refills every plant to its dawn stock once at dawn of the given day through the plant refill.</summary>
-    internal static RunCamp.Bundle RefillPlants(RunCamp.Bundle candidate, int day, RunDefinitions definitions)
+    internal static CampBundle RefillPlants(CampBundle candidate, int day, RunDefinitions definitions)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(value: day, other: 1);
         return RefillToLimit(candidate: candidate, day: day, definitions: definitions);
     }
 
     /// <summary>Introduces the day's wildlife batch at dawn through the wildlife admission.</summary>
-    internal static RunCamp.Bundle IntroduceWildlife(RunCamp.Bundle candidate, int day, RunDefinitions definitions)
+    internal static CampBundle IntroduceWildlife(CampBundle candidate, int day, RunDefinitions definitions)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(value: day, other: 1);
         return AdmitWildlife(candidate: candidate, day: day, definitions: definitions);
@@ -241,7 +241,7 @@ internal static class RunCampResources
             RunCamp.Require(valid: Canonical(animal: animal), problem: "WILDLIFE_ID");
         }
 
-        RunCampClock.State clock = root.Camp.Clock;
+        CampClockState clock = root.Camp.Clock;
         RunCamp.Require(valid: !Processed(clock: clock, dawnEvent: RefillPlantsEvent) || state.PlantDay == clock.Day,
                 problem: "PLANT_REFILL_DAY");
         RunCamp.Require(valid: !Processed(clock: clock, dawnEvent: IntroduceWildlifeEvent)
@@ -261,7 +261,7 @@ internal static class RunCampResources
     }
 
     /// <summary>Is true when the clock holds the current day's identity of the dawn event.</summary>
-    private static bool Processed(RunCampClock.State clock, string dawnEvent)
+    private static bool Processed(CampClockState clock, string dawnEvent)
     {
         return clock.Processed.Contains(value: RunCampClock.DawnEventId(day: clock.Day, dawnEvent: dawnEvent),
                 comparer: StringComparer.Ordinal);

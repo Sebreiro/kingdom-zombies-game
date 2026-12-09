@@ -27,13 +27,13 @@ internal static class RunCampEquipment
     /// container only while it holds nothing); a change is planned only when strictly better than the slot's item, and
     /// a candidate used by an earlier change is not reused.
     /// </summary>
-    internal static ImmutableArray<Change> Plan(RunInventory inventory, RunDefinitions definitions,
+    internal static ImmutableArray<EquipmentChange> Plan(RunInventory inventory, RunDefinitions definitions,
             RunPopulation.Survivor survivor, ImmutableHashSet<long> cargo, bool includeStash)
     {
         RunInventory.Item[] candidates = Candidates(inventory: inventory, survivorId: survivor.Id, cargo: cargo,
                 includeStash: includeStash);
         var used = new HashSet<long>();
-        ImmutableArray<Change>.Builder changes = ImmutableArray.CreateBuilder<Change>();
+        ImmutableArray<EquipmentChange>.Builder changes = ImmutableArray.CreateBuilder<EquipmentChange>();
         changes.AddRange(items: Hands(inventory: inventory, definitions: definitions, survivor: survivor,
                 candidates: candidates, used: used));
         foreach (bool protection in new[] { true, false })
@@ -60,9 +60,10 @@ internal static class RunCampEquipment
     /// below the Severe load; a step that fails IsValid leaves the slot as it was.
     /// </summary>
     internal static RunInventory Execute(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
-            RunPopulation.Survivor survivor, ImmutableArray<Change> plan, ImmutableHashSet<long> cargo, bool atStash)
+            RunPopulation.Survivor survivor, ImmutableArray<EquipmentChange> plan, ImmutableHashSet<long> cargo,
+            bool atStash)
     {
-        foreach (Change change in plan)
+        foreach (EquipmentChange change in plan)
         {
             if (Valid(inventory: inventory, survivorId: survivor.Id, change: change, cargo: cargo, atStash: atStash)
                     && Apply(inventory: inventory, definitions: definitions, population: population,
@@ -136,7 +137,7 @@ internal static class RunCampEquipment
         return [.. carried.Concat(second: stash).OrderBy(keySelector: item => item.Id)];
     }
 
-    private static IEnumerable<Change> Hands(RunInventory inventory, RunDefinitions definitions,
+    private static IEnumerable<EquipmentChange> Hands(RunInventory inventory, RunDefinitions definitions,
             RunPopulation.Survivor survivor, RunInventory.Item[] candidates, HashSet<long> used)
     {
         EquipmentPolicy equipment = definitions.Camp.Jobs.Equipment;
@@ -152,7 +153,7 @@ internal static class RunCampEquipment
                 : [];
     }
 
-    private static IEnumerable<Change> BowHand(RunInventory inventory, string survivorId,
+    private static IEnumerable<EquipmentChange> BowHand(RunInventory inventory, string survivorId,
             ImmutableArray<string> preference, RunInventory.Item[] candidates, HashSet<long> used)
     {
         RunInventory.Item? best = Ranked(items: candidates.Where(predicate: item => RunCombatRefill.IsBow(item: item)
@@ -175,15 +176,15 @@ internal static class RunCampEquipment
         }
 
         used.Add(item: best.Id);
-        return [new Change(slot: RunCombatRefill.Hands[index], itemId: best.Id)];
+        return [new EquipmentChange(slot: RunCombatRefill.Hands[index], itemId: best.Id)];
     }
 
-    private static List<Change> MeleeHands(RunInventory inventory, RunDefinitions definitions, string survivorId,
-            ImmutableArray<string> preference, RunInventory.Item[] candidates, HashSet<long> used)
+    private static List<EquipmentChange> MeleeHands(RunInventory inventory, RunDefinitions definitions,
+            string survivorId, ImmutableArray<string> preference, RunInventory.Item[] candidates, HashSet<long> used)
     {
         RunInventory.Item[] desired = [.. Ranked(items: candidates.Where(predicate: item => Suitable(item: item,
                 definitions: definitions, preference: preference)), preference: preference).Take(count: 2)];
-        var changes = new List<Change>();
+        var changes = new List<EquipmentChange>();
         var taken = desired.Where(predicate: item => RunCombatRefill.InHand(item: item)
                 && item.Location is RunInventory.Equipment held
                 && StringComparer.Ordinal.Equals(x: held.SurvivorId, y: survivorId)).Select(selector: item => item.Id)
@@ -204,15 +205,15 @@ internal static class RunCampEquipment
             if (!suitable || Better(candidate: next, current: current, preference: preference))
             {
                 used.Add(item: next.Id);
-                changes.Add(item: new Change(slot: hand, itemId: next.Id));
+                changes.Add(item: new EquipmentChange(slot: hand, itemId: next.Id));
             }
         }
 
         return changes;
     }
 
-    private static Change? Body(RunInventory inventory, RunDefinitions definitions, string survivorId, string slot,
-            RunInventory.Item[] candidates, HashSet<long> used, bool protection)
+    private static EquipmentChange? Body(RunInventory inventory, RunDefinitions definitions, string survivorId,
+            string slot, RunInventory.Item[] candidates, HashSet<long> used, bool protection)
     {
         RunInventory.Item[] fitting = [.. candidates.Where(predicate: item => !used.Contains(item: item.Id)
                 && StringComparer.Ordinal.Equals(x: definitions.Items[item.DefinitionId].Slot, y: slot))];
@@ -244,7 +245,7 @@ internal static class RunCampEquipment
         }
 
         used.Add(item: best.Id);
-        return new Change(slot: slot, itemId: best.Id);
+        return new EquipmentChange(slot: slot, itemId: best.Id);
     }
 
     private static decimal Score(RunInventory.Item item, RunDefinitions definitions, bool protection)
@@ -295,8 +296,8 @@ internal static class RunCampEquipment
         return index < 0 ? int.MaxValue : index;
     }
 
-    private static bool Valid(RunInventory inventory, string survivorId, Change change, ImmutableHashSet<long> cargo,
-            bool atStash)
+    private static bool Valid(RunInventory inventory, string survivorId, EquipmentChange change,
+            ImmutableHashSet<long> cargo, bool atStash)
     {
         if (inventory.Find(itemId: change.ItemId) is not { } item || cargo.Contains(item: item.Id)
                 || inventory.PathTo(itemId: item.Id) is not { } path)
@@ -314,7 +315,7 @@ internal static class RunCampEquipment
     }
 
     private static RunInventory? Apply(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
-            string survivorId, Change change, bool atStash)
+            string survivorId, EquipmentChange change, bool atStash)
     {
         if (inventory.Find(itemId: change.ItemId) is not { } item)
         {
@@ -395,22 +396,5 @@ internal static class RunCampEquipment
     {
         return inventory is not null && RunInventoryRules.IsValid(inventory: inventory, definitions: definitions,
                 population: population) ? inventory : null;
-    }
-
-    /// <summary>One planned equipment change: the slot and the item that moves into it.</summary>
-    internal sealed record Change
-    {
-        /// <summary>Creates a change.</summary>
-        internal Change(string slot, long itemId)
-        {
-            Slot = slot;
-            ItemId = itemId;
-        }
-
-        /// <summary>Gets the equipment slot.</summary>
-        internal string Slot { get; }
-
-        /// <summary>Gets the item that moves into the slot.</summary>
-        internal long ItemId { get; }
     }
 }

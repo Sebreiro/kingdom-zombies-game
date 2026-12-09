@@ -21,7 +21,7 @@ internal static class RunCampPeople
     }
 
     /// <summary>The people slot, last in the tick: the camp policy decides every unleased ordinary survivor.</summary>
-    internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    internal static CampBundle Advance(CampBundle candidate, CampInterval interval)
     {
         return RunCampPolicy.Decide(candidate: candidate, interval: interval);
     }

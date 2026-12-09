@@ -213,13 +213,13 @@ public sealed class Phase07MovementTests
         var activity = new CampActivity(survivorId: Phase07SafetyTests.Worker,
                 kind: CampActivityKind.Depositing, targetId: null, stage: 0, reason: null,
                 cargo: [food.Id, stack.Id, boots.Id], decidedAt: null);
-        RunCamp.Bundle away = RunCampPolicy.Of(root: root);
-        (RunCamp.Bundle unchanged, CampActivity same) = RunCampPolicy.Deposit(candidate: away,
+        CampBundle away = RunCampPolicy.Of(root: root);
+        (CampBundle unchanged, CampActivity same) = RunCampPolicy.Deposit(candidate: away,
                 definitions: root.Definitions, activity: activity);
         unchanged.ShouldBeSameAs(expected: away);
         same.ShouldBeSameAs(expected: activity);
-        RunCamp.Bundle near = Placed(root: root, x: 0, grid: new GridSize(width: 1, height: 1));
-        (RunCamp.Bundle deposited, CampActivity left) = RunCampPolicy.Deposit(candidate: near,
+        CampBundle near = Placed(root: root, x: 0, grid: new GridSize(width: 1, height: 1));
+        (CampBundle deposited, CampActivity left) = RunCampPolicy.Deposit(candidate: near,
                 definitions: root.Definitions, activity: activity);
         left.Cargo.ShouldBe(expected: [boots.Id]);
         deposited.Inventory.Find(itemId: food.Id).ShouldBeNull();
@@ -237,8 +237,8 @@ public sealed class Phase07MovementTests
         FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
         RunPopulation.Survivor worker = root.Population.Survivors.Single(predicate: row =>
                 Phase07SafetyTests.Same(left: row.Id, right: Phase07SafetyTests.Worker));
-        RunCamp.Bundle day = RunCampPolicy.Of(root: root);
-        RunCamp.Bundle night = day.WithCamp(camp: Night(camp: day.Camp));
+        CampBundle day = RunCampPolicy.Of(root: root);
+        CampBundle night = day.WithCamp(camp: Night(camp: day.Camp));
         Applied(root: root, bundle: day, worker: worker, kind: CampActivityKind.Gathering, target: 30_000)
                 .ShouldBe(expected: (CampActivityKind.Gathering, 1, 1));
         Applied(root: root, bundle: night, worker: worker, kind: CampActivityKind.Gathering,
@@ -250,7 +250,7 @@ public sealed class Phase07MovementTests
     }
 
     private static (CampActivityKind kind, int intent, int reservations) Applied(
-            FoundationSession.RunPublication root, RunCamp.Bundle bundle, RunPopulation.Survivor worker,
+            FoundationSession.RunPublication root, CampBundle bundle, RunPopulation.Survivor worker,
             CampActivityKind kind, long target)
     {
         CampActivity current = bundle.Camp.People.ActivityOf(survivorId: worker.Id).ShouldNotBeNull();
@@ -258,7 +258,7 @@ public sealed class Phase07MovementTests
                 reason: null, cargo: current.Cargo, decidedAt: null);
         var outcome = new CampPolicyOutcome(candidate: bundle, activity: activity, targetX: target,
                 reachSubunits: 3000);
-        RunCamp.Bundle applied = RunCampPolicy.Apply(context: Context(bundle: bundle, root: root), survivor: worker,
+        CampBundle applied = RunCampPolicy.Apply(context: Context(bundle: bundle, root: root), survivor: worker,
                 outcome: outcome);
         CampActivity result = applied.Camp.People.ActivityOf(survivorId: worker.Id).ShouldNotBeNull();
         result.Cargo.ShouldBe(expected: current.Cargo);
@@ -266,27 +266,27 @@ public sealed class Phase07MovementTests
                 applied.Camp.People.Reservations.Length);
     }
 
-    private static CampPolicyContext Context(RunCamp.Bundle bundle, FoundationSession.RunPublication root)
+    private static CampPolicyContext Context(CampBundle bundle, FoundationSession.RunPublication root)
     {
-        return new CampPolicyContext(candidate: bundle, interval: new RunCamp.Interval(
+        return new CampPolicyContext(candidate: bundle, interval: new CampInterval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions),
                 night: bundle.Camp.Clock.Night, nightfallAt: null);
     }
 
-    private static RunCamp.Bundle Placed(FoundationSession.RunPublication root, decimal x, GridSize grid)
+    private static CampBundle Placed(FoundationSession.RunPublication root, decimal x, GridSize grid)
     {
         RunPopulation.Survivor worker = root.Population.Survivors.Single(predicate: row =>
                 Phase07SafetyTests.Same(left: row.Id, right: Phase07SafetyTests.Worker));
         var inventory = new RunInventory(items: root.Inventory.Items, stashGrid: grid,
                 stashPageCount: root.Inventory.StashPageCount, nextItemId: root.Inventory.NextItemId);
-        return new RunCamp.Bundle(camp: root.Camp, population: root.Population.Replace(previous: worker,
+        return new CampBundle(camp: root.Camp, population: root.Population.Replace(previous: worker,
                 current: worker with { PositionSubunitsExact = x }), inventory: inventory, world: root.World,
                 combat: root.Combat);
     }
 
     private static RunCamp Night(RunCamp camp)
     {
-        return camp.WithClock(clock: new RunCampClock.State(day: 1, night: true, phaseStartedAt: 0, phaseEndsAt: null,
+        return camp.WithClock(clock: new CampClockState(day: 1, night: true, phaseStartedAt: 0, phaseEndsAt: null,
                 processed: []));
     }
 

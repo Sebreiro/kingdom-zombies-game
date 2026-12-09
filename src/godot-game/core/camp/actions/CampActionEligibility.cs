@@ -2,7 +2,7 @@ namespace KingdomZombies.Core.Camp.Actions;
 
 internal sealed record CampActionEligibility
 {
-    internal CampActionEligibility(string kind, string? targetId, int? price, RunCamp.Status status)
+    internal CampActionEligibility(string kind, string? targetId, int? price, CampActionStatus status)
     {
         Kind = kind;
         TargetId = targetId;
@@ -13,5 +13,5 @@ internal sealed record CampActionEligibility
     internal string Kind { get; }
     internal string? TargetId { get; }
     internal int? Price { get; }
-    internal RunCamp.Status Status { get; }
+    internal CampActionStatus Status { get; }
 }

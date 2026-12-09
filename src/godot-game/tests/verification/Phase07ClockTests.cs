@@ -99,7 +99,7 @@ public sealed class Phase07ClockTests
         FoundationSession session = Phase06InventoryTests.Start();
         Clock(session: session).Processed.ShouldBeEmpty();
         session.Step(elapsedMilliseconds: 0);
-        RunCampClock.State opened = Clock(session: session);
+        CampClockState opened = Clock(session: session);
         opened.Processed.ToArray().ShouldBe(expected: DawnIds(day: 1));
         (opened.Day, opened.Night).ShouldBe(expected: (1, false));
         Events(session: session).ShouldBeEmpty();
@@ -171,7 +171,7 @@ public sealed class Phase07ClockTests
         expected.ShouldBe(expected: "2|False|900000|1500000|" + string.Join(separator: ",", value: DawnIds(day: 2)));
         State(session: even).ShouldBe(expected: expected);
         State(session: uneven).ShouldBe(expected: expected);
-        RunCampClock.State clock = Clock(session: whole);
+        CampClockState clock = Clock(session: whole);
         (1_000_000 - clock.PhaseStartedAt, clock.PhaseEndsAt - clock.PhaseStartedAt).ShouldBe(
                 expected: (100_000L, (long?)600_000));
         FoundationSession fractional = Phase06InventoryTests.Configured(oldValue: "\"daylightSeconds\": 600",
@@ -202,7 +202,7 @@ public sealed class Phase07ClockTests
         Dawns(session: again).ShouldBe(expected: [900_000L]);
         Clock(session: again).Processed.ToArray().ShouldBe(expected: DawnIds(day: 2));
         Clock(session: again).Day.ShouldBe(expected: 2);
-        RunCampClock.State clock = Clock(session: again);
+        CampClockState clock = Clock(session: again);
         (string kind, long at, string subject)[] events = Events(session: again);
         again.TryReplaceRunWorld(candidate: Phase07CampSeamTests.Root(session: again).World).ShouldBeTrue();
         Clock(session: again).ShouldBeSameAs(expected: clock);
@@ -268,15 +268,15 @@ public sealed class Phase07ClockTests
         FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
         long elapsed = root.ElapsedMilliseconds;
         RunCamp camp = root.Camp.WithResources(resources: root.Camp.Resources.WithPlants(plants: []))
-                .WithClock(clock: new RunCampClock.State(day: 1, night: true, phaseStartedAt: elapsed,
+                .WithClock(clock: new CampClockState(day: 1, night: true, phaseStartedAt: elapsed,
                         phaseEndsAt: elapsed + 1, processed: root.Camp.Clock.Processed));
-        RunCamp.Bundle result = RunCampClock.Advance(candidate: new RunCamp.Bundle(camp: camp,
+        CampBundle result = RunCampClock.Advance(candidate: new CampBundle(camp: camp,
                 population: root.Population, inventory: root.Inventory, world: root.World, combat: root.Combat),
-                interval: new RunCamp.Interval(previous: elapsed, now: elapsed + 1, definitions: root.Definitions));
+                interval: new CampInterval(previous: elapsed, now: elapsed + 1, definitions: root.Definitions));
         result.Camp.Clock.Processed.ToArray().ShouldBe(expected: DawnIds(day: 2));
         (result.Camp.Clock.Day, result.Camp.Clock.Night).ShouldBe(expected: (2, false));
         result.Camp.Events.Skip(count: camp.Events.Length).Select(selector: item => (item.Kind, item.At, item.Subject))
-                .ShouldBe(expected: [(RunCamp.EventKind.Dawn, elapsed + 1, "dawn.2")]);
+                .ShouldBe(expected: [(CampEventKind.Dawn, elapsed + 1, "dawn.2")]);
         result.Inventory.Items.Select(selector: item => (item.Id, item.Quantity)).ShouldBe(
                 expected: root.Inventory.Items.Select(selector: item => (item.Id, item.Quantity)));
         result.Population.Survivors.Select(selector: item => item.Id).ShouldBe(
@@ -361,7 +361,7 @@ public sealed class Phase07ClockTests
                         row.GetProperty(propertyName: "Subject").GetString() ?? ""))];
     }
 
-    internal static RunCampClock.State Clock(FoundationSession session)
+    internal static CampClockState Clock(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session).Camp.Clock;
     }
@@ -397,7 +397,7 @@ public sealed class Phase07ClockTests
     private static void Turned(FoundationSession session, (int day, bool night, long started, long? ends) expected)
     {
         Header(session: session).ShouldBe(expected: expected);
-        RunCampClock.HeaderRow header = RunCampClock.Header(camp: Phase07CampSeamTests.Root(session: session).Camp);
+        ClockHeaderRow header = RunCampClock.Header(camp: Phase07CampSeamTests.Root(session: session).Camp);
         (header.Day, header.Night, header.PhaseStartedAt, header.PhaseEndsAt).ShouldBe(expected: expected);
     }
 
@@ -409,7 +409,7 @@ public sealed class Phase07ClockTests
 
     private static string State(FoundationSession session)
     {
-        RunCampClock.State clock = Clock(session: session);
+        CampClockState clock = Clock(session: session);
         return string.Join(separator: "|", values: [clock.Day.ToString(provider: CultureInfo.InvariantCulture),
             clock.Night ? "True" : "False", clock.PhaseStartedAt.ToString(provider: CultureInfo.InvariantCulture),
             clock.PhaseEndsAt?.ToString(provider: CultureInfo.InvariantCulture) ?? "null",
@@ -419,7 +419,7 @@ public sealed class Phase07ClockTests
     private static (long from, long to, int day, bool night)[] Split(FoundationSession session, long previous,
             long now)
     {
-        return [.. RunCampClock.Segments(state: Clock(session: session), interval: new RunCamp.Interval(
+        return [.. RunCampClock.Segments(state: Clock(session: session), interval: new CampInterval(
                 previous: previous, now: now, definitions: session.Definitions)).Select(selector: item =>
                         (item.From, item.To, item.Day, item.Night))];
     }

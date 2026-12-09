@@ -982,7 +982,7 @@ public sealed class Phase07GatherTests
 
     private static CampPolicyContext Context(FoundationSession.RunPublication root, bool night)
     {
-        return new CampPolicyContext(candidate: RunCampPolicy.Of(root: root), interval: new RunCamp.Interval(
+        return new CampPolicyContext(candidate: RunCampPolicy.Of(root: root), interval: new CampInterval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions),
                 night: night, nightfallAt: null);
     }

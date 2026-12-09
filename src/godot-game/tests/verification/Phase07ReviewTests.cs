@@ -100,10 +100,10 @@ public sealed class Phase07ReviewTests
         byte[] full = Filled(data: Phase07SaleTests.Start().CaptureRunSnapshot(), count: RunCamp.MaximumEvents);
         restored.TryRestoreRunSnapshot(data: full, error: out string? error).ShouldBeTrue(customMessage: error);
         Phase07SaleTests.Sell(session: restored, sequence: 1, food: "IT-08", quantity: 1, unitPrice: 1)
-                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
-        ImmutableArray<RunCamp.Event> events = Phase07SaleTests.Events(session: restored);
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
+        ImmutableArray<CampEvent> events = Phase07SaleTests.Events(session: restored);
         events.Length.ShouldBe(expected: RunCamp.MaximumEvents);
-        events[^1].Kind.ShouldBe(expected: RunCamp.EventKind.SaleProceeds);
+        events[^1].Kind.ShouldBe(expected: CampEventKind.SaleProceeds);
         Phase07SaleTests.Start().TryRestoreRunSnapshot(data: restored.CaptureRunSnapshot(), error: out string? again)
                 .ShouldBeTrue(customMessage: again);
     }
@@ -465,7 +465,7 @@ public sealed class Phase07ReviewTests
             events.Add(item: new JsonObject
             {
                 ["Sequence"] = next,
-                ["Kind"] = (int)RunCamp.EventKind.Payment,
+                ["Kind"] = (int)CampEventKind.Payment,
                 ["At"] = at,
                 ["Subject"] = Phase06MeleeTests.Owner,
             });

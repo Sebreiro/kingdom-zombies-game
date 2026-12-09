@@ -67,7 +67,7 @@ internal static class HuntDuty
     /// its living target and fires at the centre of the target's contact box through RunCombat.Prepare. A refused
     /// shot keeps only the turn; the arrow resolves in the next Step's sweep. A zero-length Step shoots nothing.
     /// </summary>
-    internal static RunCamp.Bundle Act(FoundationSession.RunPublication root, RunCamp.Interval interval)
+    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         if (!RunCampTerritory.Authored(state: root.Camp.Territory) || interval.Now <= interval.Previous)
@@ -108,7 +108,7 @@ internal static class HuntDuty
         RunPopulation.Survivor turned = facing == shooter.Facing ? shooter : shooter with { Facing = facing };
         if (!ReferenceEquals(objA: turned, objB: shooter))
         {
-            frame = RunCampPolicy.Frame(root: frame, bundle: new RunCamp.Bundle(camp: frame.Camp,
+            frame = RunCampPolicy.Frame(root: frame, bundle: new CampBundle(camp: frame.Camp,
                     population: frame.Population.Replace(previous: shooter, current: turned),
                     inventory: frame.Inventory, world: frame.World, combat: frame.Combat));
         }
@@ -119,7 +119,7 @@ internal static class HuntDuty
                 attacker: turned, aim: new RunCombat.Aim(x: (double)((box.left + box.right) / 2),
                         y: (double)((box.bottom + box.top) / 2)));
         return status != RunCombat.Status.Accepted || candidate is null ? frame : RunCampPolicy.Frame(root: frame,
-                bundle: new RunCamp.Bundle(camp: frame.Camp, population: candidate.Population,
+                bundle: new CampBundle(camp: frame.Camp, population: candidate.Population,
                         inventory: candidate.Inventory, world: frame.World, combat: candidate.Combat));
     }
 
@@ -195,7 +195,7 @@ internal static class HuntDuty
 
             if (RunCampSupplies.AtStash(world: _bundle.World, survivor: _survivor))
             {
-                (RunCamp.Bundle deposited, CampActivity left) = RunCampPolicy.Deposit(
+                (CampBundle deposited, CampActivity left) = RunCampPolicy.Deposit(
                         candidate: _bundle, definitions: _definitions, activity: activity);
                 _bundle = deposited;
                 return left.Cargo.IsEmpty ? Next(activity: left, continuing: false) ?? Idle(activity: left)
@@ -295,7 +295,7 @@ internal static class HuntDuty
         private readonly RunPopulation.Survivor _survivor;
         private readonly RunDefinitions _definitions;
         private readonly decimal _x;
-        private RunCamp.Bundle _bundle;
+        private CampBundle _bundle;
 
         private CampPolicyOutcome? Carcass(CampActivity activity)
         {

@@ -625,7 +625,7 @@ internal static partial class RunProjections
     private static (string status, bool replayed) CampAction(FoundationSession session,
             RunItemActions.Controller controller, long sequence, string kind, JsonElement request)
     {
-        (RunCamp.Status status, bool replayed) outcome = RunCampActions.Submit(session: session,
+        (CampActionStatus status, bool replayed) outcome = RunCampActions.Submit(session: session,
                 controller: controller, sequence: sequence, kind: kind, request: request);
         return (outcome.status.ToString(), outcome.replayed);
     }

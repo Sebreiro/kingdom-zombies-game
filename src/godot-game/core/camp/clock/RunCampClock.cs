@@ -25,10 +25,10 @@ internal static class RunCampClock
     /// Starts the clock at the DT-01 opening day (pinned to 1: "a new run starts at dawn on day 1", 07-29 1A-IN-02),
     /// in daylight with no processed events.
     /// </summary>
-    internal static State Initial(RunDefinitions definitions)
+    internal static CampClockState Initial(RunDefinitions definitions)
     {
-        return new State(day: definitions.Camp.Opening.InitialDay, night: false, phaseStartedAt: 0, phaseEndsAt: null,
-                processed: []);
+        return new CampClockState(day: definitions.Camp.Opening.InitialDay, night: false, phaseStartedAt: 0,
+                phaseEndsAt: null, processed: []);
     }
 
     /// <summary>Returns a DT-02 phase length in whole milliseconds; a fractional millisecond rounds up.</summary>
@@ -43,10 +43,10 @@ internal static class RunCampClock
     /// first step, or the remainder after a partial restore), then turns the phase at every boundary inside
     /// (previous, now]. Restoring runs none of this; only a step does, so loading is never a dawn.
     /// </summary>
-    internal static RunCamp.Bundle Advance(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    internal static CampBundle Advance(CampBundle candidate, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
-        State clock = candidate.Camp.Clock;
+        CampClockState clock = candidate.Camp.Clock;
         if (clock.PhaseEndsAt is null)
         {
             clock = clock.WithPhase(day: clock.Day, night: clock.Night, phaseStartedAt: clock.PhaseStartedAt,
@@ -54,7 +54,7 @@ internal static class RunCampClock
                             duration: Duration(definitions: interval.Definitions, night: clock.Night)));
         }
 
-        RunCamp.Bundle result = Dawn(candidate: Store(candidate: candidate, clock: clock),
+        CampBundle result = Dawn(candidate: Store(candidate: candidate, clock: clock),
                 definitions: interval.Definitions);
         return Turn(candidate: result, interval: interval);
     }
@@ -66,7 +66,7 @@ internal static class RunCampClock
     }
 
     /// <summary>Lists the current day's dawn identities that are not processed yet, in authored DT-02 order.</summary>
-    internal static ImmutableArray<string> Outstanding(State state, RunDefinitions definitions)
+    internal static ImmutableArray<string> Outstanding(CampClockState state, RunDefinitions definitions)
     {
         return [.. definitions.Camp.Time.DawnEvents.Select(selector: item => DawnEventId(day: state.Day,
                 dawnEvent: item)).Where(predicate: id => !state.Processed.Contains(value: id,
@@ -78,9 +78,9 @@ internal static class RunCampClock
     /// walking back from the post-tick state with this tick's durations. When a step crossed more boundaries than
     /// the segment limit, the oldest returned segment starts at previous.
     /// </summary>
-    internal static ImmutableArray<Segment> Segments(State state, RunCamp.Interval interval)
+    internal static ImmutableArray<ClockSegment> Segments(CampClockState state, CampInterval interval)
     {
-        List<Segment> segments = [];
+        List<ClockSegment> segments = [];
         long to = interval.Now;
         long from = state.PhaseStartedAt;
         int day = state.Day;
@@ -92,7 +92,7 @@ internal static class RunCampClock
             long start = oldest ? interval.Previous : from;
             if (start < to)
             {
-                segments.Add(item: new Segment(from: start, to: to, day: day, night: night));
+                segments.Add(item: new ClockSegment(from: start, to: to, day: day, night: night));
             }
 
             if (oldest)
@@ -110,7 +110,8 @@ internal static class RunCampClock
         return [.. segments];
     }
 
-    internal static State Reconcile(State state, RunPopulation population, RunInventory inventory, RunWorld world)
+    internal static CampClockState Reconcile(CampClockState state, RunPopulation population, RunInventory inventory,
+            RunWorld world)
     {
         ArgumentNullException.ThrowIfNull(argument: population);
         ArgumentNullException.ThrowIfNull(argument: inventory);
@@ -118,9 +119,9 @@ internal static class RunCampClock
         return state;
     }
 
-    internal static Data Capture(State state)
+    internal static CampClockData Capture(CampClockState state)
     {
-        return new Data
+        return new CampClockData
         {
             Day = state.Day,
             Night = state.Night,
@@ -130,9 +131,9 @@ internal static class RunCampClock
         };
     }
 
-    internal static State Restore(Data data)
+    internal static CampClockState Restore(CampClockData data)
     {
-        return new State(day: data.Day, night: data.Night, phaseStartedAt: data.PhaseStartedAt,
+        return new CampClockState(day: data.Day, night: data.Night, phaseStartedAt: data.PhaseStartedAt,
                 phaseEndsAt: data.PhaseEndsAt, processed: [.. data.Processed]);
     }
 
@@ -143,7 +144,7 @@ internal static class RunCampClock
     /// <c>dawn.{Day}.{event}</c> identity of a statically known DT-02 dawn event, so a configuration change never
     /// invalidates one.
     /// </summary>
-    internal static void Validate(FoundationSession.RunPublication root, State state)
+    internal static void Validate(FoundationSession.RunPublication root, CampClockState state)
     {
         RunCamp.Require(valid: state.Day >= 1 && state.PhaseStartedAt >= 0
                 && state.PhaseStartedAt <= root.ElapsedMilliseconds
@@ -162,10 +163,10 @@ internal static class RunCampClock
         }
     }
 
-    internal static HeaderRow Header(RunCamp camp)
+    internal static ClockHeaderRow Header(RunCamp camp)
     {
-        State clock = camp.Clock;
-        return new HeaderRow(day: clock.Day, night: clock.Night, phaseStartedAt: clock.PhaseStartedAt,
+        CampClockState clock = camp.Clock;
+        return new ClockHeaderRow(day: clock.Day, night: clock.Night, phaseStartedAt: clock.PhaseStartedAt,
                 phaseEndsAt: clock.PhaseEndsAt);
     }
 
@@ -179,14 +180,14 @@ internal static class RunCampClock
     /// Completes the current day's outstanding dawn events in authored DT-02 order. Each identity joins the
     /// processed list in the same candidate as its effect. Only refill-plants and introduce-wildlife act here.
     /// </summary>
-    private static RunCamp.Bundle Dawn(RunCamp.Bundle candidate, RunDefinitions definitions)
+    private static CampBundle Dawn(CampBundle candidate, RunDefinitions definitions)
     {
-        RunCamp.Bundle result = candidate;
+        CampBundle result = candidate;
         int day = candidate.Camp.Clock.Day;
         foreach (string dawnEvent in definitions.Camp.Time.DawnEvents)
         {
             string id = DawnEventId(day: day, dawnEvent: dawnEvent);
-            State clock = result.Camp.Clock;
+            CampClockState clock = result.Camp.Clock;
             if (clock.Processed.Contains(value: id, comparer: StringComparer.Ordinal))
             {
                 continue;
@@ -207,11 +208,11 @@ internal static class RunCampClock
     }
 
     /// <summary>Crosses every boundary up to now in order and commits the newest transition events.</summary>
-    private static RunCamp.Bundle Turn(RunCamp.Bundle candidate, RunCamp.Interval interval)
+    private static CampBundle Turn(CampBundle candidate, CampInterval interval)
     {
-        State clock = Skip(state: candidate.Camp.Clock, interval: interval);
-        RunCamp.Bundle result = Store(candidate: candidate, clock: clock);
-        List<(RunCamp.EventKind kind, long at, string subject)> turns = [];
+        CampClockState clock = Skip(state: candidate.Camp.Clock, interval: interval);
+        CampBundle result = Store(candidate: candidate, clock: clock);
+        List<(CampEventKind kind, long at, string subject)> turns = [];
         while (clock.PhaseEndsAt is long at && at <= interval.Now && at != long.MaxValue)
         {
             if (clock.Night && clock.Day == int.MaxValue)
@@ -238,12 +239,12 @@ internal static class RunCampClock
                 clock = result.Camp.Clock;
             }
 
-            turns.Add(item: night ? (RunCamp.EventKind.Nightfall, at, "night." + Digits(value: day))
-                    : (RunCamp.EventKind.Dawn, at, "dawn." + Digits(value: day)));
+            turns.Add(item: night ? (CampEventKind.Nightfall, at, "night." + Digits(value: day))
+                    : (CampEventKind.Dawn, at, "dawn." + Digits(value: day)));
         }
 
         RunCamp camp = result.Camp;
-        foreach ((RunCamp.EventKind kind, long at, string subject) in turns.Skip(
+        foreach ((CampEventKind kind, long at, string subject) in turns.Skip(
                 count: Math.Max(val1: 0, val2: turns.Count - RunCamp.MaximumEvents)))
         {
             camp = camp.WithEvent(kind: kind, at: at, subject: subject);
@@ -253,7 +254,7 @@ internal static class RunCampClock
     }
 
     /// <summary>Jumps whole day-night cycles arithmetically, so a long step replays only its newest turns.</summary>
-    private static State Skip(State state, RunCamp.Interval interval)
+    private static CampClockState Skip(CampClockState state, CampInterval interval)
     {
         if (state.PhaseEndsAt is not long at || at > interval.Now || at == long.MaxValue)
         {
@@ -270,7 +271,7 @@ internal static class RunCampClock
         }
 
         long end = checked(at + (skip * cycle));
-        return new State(day: checked((int)(state.Day + skip)), night: state.Night,
+        return new CampClockState(day: checked((int)(state.Day + skip)), night: state.Night,
                 phaseStartedAt: checked(end - Duration(definitions: interval.Definitions, night: state.Night)),
                 phaseEndsAt: end, processed: []);
     }
@@ -282,7 +283,7 @@ internal static class RunCampClock
                 DawnEventId(day: day, dawnEvent: item)), comparer: StringComparer.Ordinal);
     }
 
-    private static RunCamp.Bundle Store(RunCamp.Bundle candidate, State clock)
+    private static CampBundle Store(CampBundle candidate, CampClockState clock)
     {
         return ReferenceEquals(objA: clock, objB: candidate.Camp.Clock) ? candidate
                 : candidate.WithCamp(camp: candidate.Camp.WithClock(clock: clock));
@@ -296,77 +297,5 @@ internal static class RunCampClock
     private static string Digits(int value)
     {
         return value.ToString(provider: CultureInfo.InvariantCulture);
-    }
-
-    internal sealed record State
-    {
-        internal State(int day, bool night, long phaseStartedAt, long? phaseEndsAt, ImmutableArray<string> processed)
-        {
-            Day = day;
-            Night = night;
-            PhaseStartedAt = phaseStartedAt;
-            PhaseEndsAt = phaseEndsAt;
-            Processed = processed;
-        }
-
-        internal int Day { get; }
-        internal bool Night { get; }
-        internal long PhaseStartedAt { get; }
-        internal long? PhaseEndsAt { get; }
-        internal ImmutableArray<string> Processed { get; }
-
-        internal State WithPhase(int day, bool night, long phaseStartedAt, long? phaseEndsAt)
-        {
-            return new State(day: day, night: night, phaseStartedAt: phaseStartedAt, phaseEndsAt: phaseEndsAt,
-                    processed: Processed);
-        }
-
-        internal State WithProcessed(ImmutableArray<string> processed)
-        {
-            return new State(day: Day, night: Night, phaseStartedAt: PhaseStartedAt, phaseEndsAt: PhaseEndsAt,
-                    processed: processed);
-        }
-    }
-
-    internal sealed record HeaderRow
-    {
-        internal HeaderRow(int day, bool night, long phaseStartedAt, long? phaseEndsAt)
-        {
-            Day = day;
-            Night = night;
-            PhaseStartedAt = phaseStartedAt;
-            PhaseEndsAt = phaseEndsAt;
-        }
-
-        internal int Day { get; }
-        internal bool Night { get; }
-        internal long PhaseStartedAt { get; }
-        internal long? PhaseEndsAt { get; }
-    }
-
-    /// <summary>One part (From, To] of a tick's interval that lies inside a single phase of one day.</summary>
-    internal sealed record Segment
-    {
-        internal Segment(long from, long to, int day, bool night)
-        {
-            From = from;
-            To = to;
-            Day = day;
-            Night = night;
-        }
-
-        internal long From { get; }
-        internal long To { get; }
-        internal int Day { get; }
-        internal bool Night { get; }
-    }
-
-    internal sealed class Data
-    {
-        public required int Day { get; init; }
-        public required bool Night { get; init; }
-        public required long PhaseStartedAt { get; init; }
-        public required long? PhaseEndsAt { get; init; }
-        public required string[] Processed { get; init; }
     }
 }

@@ -432,7 +432,7 @@ public sealed class Phase07HuntTests
     internal static CampPolicyContext Context(FoundationSession session, bool night = false)
     {
         FoundationSession.RunPublication root = Root(session: session);
-        var interval = new RunCamp.Interval(previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds + 1000,
+        var interval = new CampInterval(previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds + 1000,
                 definitions: root.Definitions);
         return new CampPolicyContext(candidate: RunCampPolicy.Of(root: root), interval: interval, night: night,
                 nightfallAt: null);
@@ -922,17 +922,17 @@ public sealed class Phase07HuntTests
         Arrows(session: session, survivorId: Worker).ShouldBe(expected: 1);
         FoundationSession.RunPublication root = Root(session: session);
         RunPopulation.Survivor hunter = Survivor(session: session);
-        FoundationSession.RunPublication ready = RunCampPolicy.Frame(root: root, bundle: new RunCamp.Bundle(
+        FoundationSession.RunPublication ready = RunCampPolicy.Frame(root: root, bundle: new CampBundle(
                 camp: root.Camp, population: root.Population.Replace(previous: hunter,
                         current: hunter with { AttackAvailableAt = null }), inventory: root.Inventory,
                 world: root.World, combat: root.Combat));
-        var interval = new RunCamp.Interval(previous: root.ElapsedMilliseconds,
+        var interval = new CampInterval(previous: root.ElapsedMilliseconds,
                 now: root.ElapsedMilliseconds + 200, definitions: root.Definitions);
         HuntDuty.Act(root: ready, interval: interval).Combat.LastArrowId
                 .ShouldBe(expected: root.Combat.LastArrowId);
         var empty = new RunCombat.State(fatalHits: root.Combat.FatalHits, arrows: [], impacts: root.Combat.Impacts,
                 lastArrowId: root.Combat.LastArrowId);
-        FoundationSession.RunPublication cleared = RunCampPolicy.Frame(root: ready, bundle: new RunCamp.Bundle(
+        FoundationSession.RunPublication cleared = RunCampPolicy.Frame(root: ready, bundle: new CampBundle(
                 camp: ready.Camp, population: ready.Population, inventory: ready.Inventory, world: ready.World,
                 combat: empty));
         HuntDuty.Act(root: cleared, interval: interval).Combat.LastArrowId

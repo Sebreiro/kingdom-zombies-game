@@ -46,7 +46,7 @@ internal static class GatherDuty
     /// Applies gathering in the post-tick action phase and returns the frame unchanged: collection needs only the
     /// step candidate's inventory, population and definitions, so it runs in the resources slot instead.
     /// </summary>
-    internal static RunCamp.Bundle Act(FoundationSession.RunPublication root, RunCamp.Interval interval)
+    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         return RunCampPolicy.Of(root: root);
@@ -75,7 +75,7 @@ internal static class GatherDuty
 
             if (RunCampSupplies.AtStash(world: _bundle.World, survivor: _survivor))
             {
-                (RunCamp.Bundle deposited, CampActivity left) = RunCampPolicy.Deposit(candidate: _bundle,
+                (CampBundle deposited, CampActivity left) = RunCampPolicy.Deposit(candidate: _bundle,
                         definitions: _context.Interval.Definitions, activity: activity);
                 Use(bundle: deposited);
                 return left.Cargo.IsEmpty
@@ -128,9 +128,9 @@ internal static class GatherDuty
         private readonly RunPopulation.Survivor _survivor;
         private readonly decimal _x;
         private readonly Dictionary<(string Food, ImmutableArray<long> Cargo), bool> _fits = [];
-        private RunCamp.Bundle _bundle;
+        private CampBundle _bundle;
 
-        private void Use(RunCamp.Bundle bundle)
+        private void Use(CampBundle bundle)
         {
             if (!ReferenceEquals(objA: bundle, objB: _bundle))
             {
