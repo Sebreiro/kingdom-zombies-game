@@ -59,7 +59,7 @@ public sealed class Phase06UiStateTests
     public void Phase06_E127_RepeatedReadbackAndCancelPreserveTheCurrentPreview()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        RunInventory.Item held = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
+        InventoryItem held = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         Phase06MeleeTests.Enemy(session: session, id: "panel-attacker", x: -7350);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "left-hand", owner: "panel-attacker");
         InventoryModel.Item item = InventoryModel.ReadItem(row: Scope(session: session, scope: "own").Rows.Single(
@@ -85,8 +85,8 @@ public sealed class Phase06UiStateTests
     public void Hud_ReservesPresent_ReadsOnlyCarriedFoodAndReadyArrows()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        RunInventory.Item berries = Carried(session: session, definitionId: "IT-08", bag: bag.Id, x: 0, quantity: 4);
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        InventoryItem berries = Carried(session: session, definitionId: "IT-08", bag: bag.Id, x: 0, quantity: 4);
         _ = Carried(session: session, definitionId: "IT-02", bag: bag.Id, x: 1, quantity: 9);
         _ = Carried(session: session, definitionId: "IT-01", bag: bag.Id, x: 3, quantity: 7);
         Live(session: session).Ammo.ShouldBeNull();
@@ -308,7 +308,7 @@ public sealed class Phase06UiStateTests
         return new FoundationRunView(revision: revision, epoch: generation, token: token, header: header, rows: rows);
     }
 
-    private static void AssignFood(FoundationSession session, RunInventory.Item item)
+    private static void AssignFood(FoundationSession session, InventoryItem item)
     {
         session.TryEditInventory(edit: (inventory, definitions, _) =>
         {
@@ -319,11 +319,11 @@ public sealed class Phase06UiStateTests
         }).ShouldBeTrue();
     }
 
-    private static RunInventory.Item Carried(FoundationSession session, string definitionId, long bag, int x,
+    private static InventoryItem Carried(FoundationSession session, string definitionId, long bag, int x,
             int quantity)
     {
         ItemDefinition definition = session.Definitions.Items[definitionId];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: definition.MaximumCondition, location: RunItemTransfer.Container(
                         definition: definition, containerId: bag, x: x, y: 0), storageGrid: definition.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items:

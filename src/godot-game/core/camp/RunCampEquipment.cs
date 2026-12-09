@@ -29,7 +29,7 @@ internal static class RunCampEquipment
     internal static ImmutableArray<EquipmentChange> Plan(RunInventory inventory, RunDefinitions definitions,
             RunPopulation.Survivor survivor, ImmutableHashSet<long> cargo, bool includeStash)
     {
-        RunInventory.Item[] candidates = Candidates(inventory: inventory, survivorId: survivor.Id, cargo: cargo,
+        InventoryItem[] candidates = Candidates(inventory: inventory, survivorId: survivor.Id, cargo: cargo,
                 includeStash: includeStash);
         var used = new HashSet<long>();
         ImmutableArray<EquipmentChange>.Builder changes = ImmutableArray.CreateBuilder<EquipmentChange>();
@@ -71,20 +71,20 @@ internal static class RunCampEquipment
         return RoleEssentials.Supplies(inventory: inventory, missing: missing);
     }
 
-    private static RunInventory.Item[] Candidates(RunInventory inventory, string survivorId,
+    private static InventoryItem[] Candidates(RunInventory inventory, string survivorId,
             ImmutableHashSet<long> cargo, bool includeStash)
     {
-        var filled = inventory.Items.Select(selector: item => item.Location).OfType<RunInventory.ContainerCell>()
+        var filled = inventory.Items.Select(selector: item => item.Location).OfType<ContainerCell>()
                 .Select(selector: cell => cell.ContainerId).ToHashSet();
-        IEnumerable<RunInventory.Item> carried = inventory.CarriedBy(survivorId: survivorId).Where(predicate: item =>
+        IEnumerable<InventoryItem> carried = inventory.CarriedBy(survivorId: survivorId).Where(predicate: item =>
                 item.Location is Equipment || !cargo.Contains(item: item.Id));
-        IEnumerable<RunInventory.Item> stash = includeStash ? inventory.Items.Where(predicate: item =>
+        IEnumerable<InventoryItem> stash = includeStash ? inventory.Items.Where(predicate: item =>
                 item.Location is StashCell && !filled.Contains(item: item.Id)) : [];
         return [.. carried.Concat(second: stash).OrderBy(keySelector: item => item.Id)];
     }
 
     private static IEnumerable<EquipmentChange> Hands(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation.Survivor survivor, RunInventory.Item[] candidates, HashSet<long> used)
+            RunPopulation.Survivor survivor, InventoryItem[] candidates, HashSet<long> used)
     {
         EquipmentPolicy equipment = definitions.Camp.Jobs.Equipment;
         if (RunCampSupplies.BowRole(definitions: definitions, role: survivor.Role))
@@ -100,12 +100,12 @@ internal static class RunCampEquipment
     }
 
     private static IEnumerable<EquipmentChange> BowHand(RunInventory inventory, string survivorId,
-            ImmutableArray<string> preference, RunInventory.Item[] candidates, HashSet<long> used)
+            ImmutableArray<string> preference, InventoryItem[] candidates, HashSet<long> used)
     {
-        RunInventory.Item? best = Ranked(items: candidates.Where(predicate: item => RunCombatRefill.IsBow(item: item)
+        InventoryItem? best = Ranked(items: candidates.Where(predicate: item => RunCombatRefill.IsBow(item: item)
                 && RunCombatRefill.Usable(item: item) && Ranks(preference: preference, item: item)),
                 preference: preference).FirstOrDefault();
-        RunInventory.Item?[] held = [.. RunCombatRefill.Hands.Select(selector: hand => inventory.Equipped(
+        InventoryItem?[] held = [.. RunCombatRefill.Hands.Select(selector: hand => inventory.Equipped(
                 survivorId: survivorId, slot: hand))];
         int index = Array.FindIndex(array: held, match: item => item is not null && RunCombatRefill.IsBow(item: item));
         if (index < 0)
@@ -126,26 +126,26 @@ internal static class RunCampEquipment
     }
 
     private static List<EquipmentChange> MeleeHands(RunInventory inventory, RunDefinitions definitions,
-            string survivorId, ImmutableArray<string> preference, RunInventory.Item[] candidates, HashSet<long> used)
+            string survivorId, ImmutableArray<string> preference, InventoryItem[] candidates, HashSet<long> used)
     {
-        RunInventory.Item[] desired = [.. Ranked(items: candidates.Where(predicate: item => Suitable(item: item,
+        InventoryItem[] desired = [.. Ranked(items: candidates.Where(predicate: item => Suitable(item: item,
                 definitions: definitions, preference: preference)), preference: preference).Take(count: 2)];
         var changes = new List<EquipmentChange>();
         var taken = desired.Where(predicate: item => RunCombatRefill.InHand(item: item)
                 && item.Location is Equipment held
                 && StringComparer.Ordinal.Equals(x: held.SurvivorId, y: survivorId)).Select(selector: item => item.Id)
                 .ToHashSet();
-        var remaining = new Queue<RunInventory.Item>(collection: desired.Where(predicate: item =>
+        var remaining = new Queue<InventoryItem>(collection: desired.Where(predicate: item =>
                 !taken.Contains(item: item.Id)));
         foreach (string hand in RunCombatRefill.Hands)
         {
-            RunInventory.Item? current = inventory.Equipped(survivorId: survivorId, slot: hand);
+            InventoryItem? current = inventory.Equipped(survivorId: survivorId, slot: hand);
             if (current is not null && taken.Contains(item: current.Id) || remaining.Count == 0)
             {
                 continue;
             }
 
-            RunInventory.Item next = remaining.Dequeue();
+            InventoryItem next = remaining.Dequeue();
             bool suitable = current is not null && Suitable(item: current, definitions: definitions,
                     preference: preference);
             if (!suitable || Better(candidate: next, current: current, preference: preference))
@@ -159,9 +159,9 @@ internal static class RunCampEquipment
     }
 
     private static EquipmentChange? Body(RunInventory inventory, RunDefinitions definitions, string survivorId,
-            string slot, RunInventory.Item[] candidates, HashSet<long> used, bool protection)
+            string slot, InventoryItem[] candidates, HashSet<long> used, bool protection)
     {
-        RunInventory.Item[] fitting = [.. candidates.Where(predicate: item => !used.Contains(item: item.Id)
+        InventoryItem[] fitting = [.. candidates.Where(predicate: item => !used.Contains(item: item.Id)
                 && StringComparer.Ordinal.Equals(x: definitions.Items[item.DefinitionId].Slot, y: slot))];
         bool armored = fitting.Any(predicate: item => definitions.Combat.ArmorByItem.ContainsKey(
                 key: item.DefinitionId));
@@ -170,8 +170,8 @@ internal static class RunCampEquipment
             return null;
         }
 
-        RunInventory.Item? current = inventory.Equipped(survivorId: survivorId, slot: slot);
-        RunInventory.Item? best = fitting.OrderByDescending(keySelector: item => Score(item: item,
+        InventoryItem? current = inventory.Equipped(survivorId: survivorId, slot: slot);
+        InventoryItem? best = fitting.OrderByDescending(keySelector: item => Score(item: item,
                 definitions: definitions, protection: protection))
                 .ThenByDescending(keySelector: item => item.Condition ?? 0).ThenBy(keySelector: item => item.Id)
                 .FirstOrDefault();
@@ -194,7 +194,7 @@ internal static class RunCampEquipment
         return new EquipmentChange(slot: slot, itemId: best.Id);
     }
 
-    private static decimal Score(RunInventory.Item item, RunDefinitions definitions, bool protection)
+    private static decimal Score(InventoryItem item, RunDefinitions definitions, bool protection)
     {
         if (protection)
         {
@@ -205,14 +205,14 @@ internal static class RunCampEquipment
         return item.StorageGrid is { } grid ? (decimal)grid.Width * grid.Height : 0;
     }
 
-    private static IEnumerable<RunInventory.Item> Ranked(IEnumerable<RunInventory.Item> items,
+    private static IEnumerable<InventoryItem> Ranked(IEnumerable<InventoryItem> items,
             ImmutableArray<string> preference)
     {
         return items.OrderBy(keySelector: item => Rank(preference: preference, definitionId: item.DefinitionId))
                 .ThenByDescending(keySelector: item => item.Condition ?? 0).ThenBy(keySelector: item => item.Id);
     }
 
-    private static bool Better(RunInventory.Item candidate, RunInventory.Item? current,
+    private static bool Better(InventoryItem candidate, InventoryItem? current,
             ImmutableArray<string> preference)
     {
         if (current is null || !RunCombatRefill.Usable(item: current) || !Ranks(preference: preference, item: current))
@@ -225,12 +225,12 @@ internal static class RunCampEquipment
         return rank < held || rank == held && (candidate.Condition ?? 0) > (current.Condition ?? 0);
     }
 
-    private static bool Suitable(RunInventory.Item item, RunDefinitions definitions, ImmutableArray<string> preference)
+    private static bool Suitable(InventoryItem item, RunDefinitions definitions, ImmutableArray<string> preference)
     {
         return RunCombatRefill.Melee(item: item, definitions: definitions) && Ranks(preference: preference, item: item);
     }
 
-    private static bool Ranks(ImmutableArray<string> preference, RunInventory.Item item)
+    private static bool Ranks(ImmutableArray<string> preference, InventoryItem item)
     {
         return preference.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal);
     }

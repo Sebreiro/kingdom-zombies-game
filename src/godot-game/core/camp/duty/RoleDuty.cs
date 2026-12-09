@@ -107,7 +107,7 @@ internal static class RoleDuty
     {
         RunCombatDefinitions.Attack[] held = [.. _hands
                 .Select(selector: slot => inventory.Equipped(survivorId: survivor.Id, slot: slot))
-                .OfType<RunInventory.Item>().Where(predicate: RunCombatRefill.Usable)
+                .OfType<InventoryItem>().Where(predicate: RunCombatRefill.Usable)
                 .Select(selector: item => definitions.Combat.Weapons.GetValueOrDefault(key: item.DefinitionId))
                 .OfType<RunCombatDefinitions.Attack>()];
         if (held.Any(predicate: attack => attack.Reach is null))

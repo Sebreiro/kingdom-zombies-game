@@ -37,7 +37,7 @@ internal static class UpkeepDuty
         CampBundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
         bool hungry = RunCampSupplies.Hungry(survivor: survivor, definitions: definitions);
-        RunInventory.Item? meal = hungry ? RunCampSupplies.MealItem(inventory: bundle.Inventory,
+        InventoryItem? meal = hungry ? RunCampSupplies.MealItem(inventory: bundle.Inventory,
                 definitions: definitions, survivorId: survivor.Id, cargo: RunCampSupplies.Cargo(activity: activity))
                 : null;
         if (meal is not null)

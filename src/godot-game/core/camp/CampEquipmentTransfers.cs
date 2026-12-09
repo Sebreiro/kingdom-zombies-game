@@ -45,7 +45,7 @@ internal static class CampEquipmentTransfers
             ImmutableHashSet<long> cargo)
     {
         return [.. inventory.CarriedBy(survivorId: survivorId).Where(predicate: item =>
-                item.Location is RunInventory.ContainerCell && item.Condition == 0 && !cargo.Contains(item: item.Id))
+                item.Location is ContainerCell && item.Condition == 0 && !cargo.Contains(item: item.Id))
                 .Select(selector: item => item.Id).Order()];
     }
 
@@ -84,7 +84,7 @@ internal static class CampEquipmentTransfers
         }
 
         return atStash && item.Location is StashCell && !inventory.Items.Any(predicate: other =>
-                other.Location is RunInventory.ContainerCell cell && cell.ContainerId == item.Id);
+                other.Location is ContainerCell cell && cell.ContainerId == item.Id);
     }
 
     private static RunInventory? Apply(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
@@ -107,7 +107,7 @@ internal static class CampEquipmentTransfers
                     survivorId: survivorId, itemId: other.Id, atStash: atStash);
         }
 
-        RunInventory.Item? old = work?.Equipped(survivorId: survivorId, slot: change.Slot);
+        InventoryItem? old = work?.Equipped(survivorId: survivorId, slot: change.Slot);
         if (work is not null && old is not null)
         {
             work = Remove(inventory: work, definitions: definitions, population: population, survivorId: survivorId,
@@ -145,11 +145,11 @@ internal static class CampEquipmentTransfers
     private static RunInventory Unpack(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
             string survivorId, long containerId, long into)
     {
-        long[] contents = [.. inventory.Items.Where(predicate: item => item.Location is RunInventory.ContainerCell cell
+        long[] contents = [.. inventory.Items.Where(predicate: item => item.Location is ContainerCell cell
                 && cell.ContainerId == containerId).Select(selector: item => item.Id).Order()];
         foreach (long id in contents)
         {
-            RunInventory.ContainerCell? cell = inventory.Find(itemId: into) is { } target
+            ContainerCell? cell = inventory.Find(itemId: into) is { } target
                     && inventory.Find(itemId: id) is { } content ? RunCombatRefill.CellIn(inventory: inventory,
                             definitions: definitions, container: target, item: content) : null;
             cell ??= RunCombatRefill.FreeCarriedCell(inventory: inventory, definitions: definitions,

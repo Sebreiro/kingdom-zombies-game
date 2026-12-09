@@ -30,7 +30,7 @@ internal static class RunStash
     {
         StashCell cell = FindStashCell(inventory: inventory, definition: definition)
                 ?? throw new InvalidOperationException(message: "RUN_STARTING_STASH_FIT");
-        var item = new RunInventory.Item(id: inventory.NextItemId, definitionId: definition.Id, quantity: quantity,
+        var item = new InventoryItem(id: inventory.NextItemId, definitionId: definition.Id, quantity: quantity,
                 condition: definition.MaximumCondition, location: cell, storageGrid: definition.Storage);
         return Store(inventory: inventory, items: inventory.Items.Add(item: item), cell: cell,
                 nextItemId: checked(inventory.NextItemId + 1));
@@ -39,13 +39,13 @@ internal static class RunStash
     internal static RunInventory? Deposit(RunInventory inventory, RunDefinitions definitions,
             ItemPath expected)
     {
-        RunInventory.Item? source = RunItemTransfer.Current(inventory: inventory, expected: expected);
+        InventoryItem? source = RunItemTransfer.Current(inventory: inventory, expected: expected);
         if (source is null || expected.Root is StashCell)
         {
             return null;
         }
 
-        IEnumerable<RunInventory.Item> placements = inventory.Items
+        IEnumerable<InventoryItem> placements = inventory.Items
                 .Where(predicate: item => item.Location is StashCell)
                 .OrderBy(keySelector: item =>
                 {
@@ -54,7 +54,7 @@ internal static class RunStash
                 });
         RunInventory merged = MergeInto(inventory: inventory, definitions: definitions, source: source,
                 targets: placements);
-        RunInventory.Item? remainder = merged.Find(itemId: source.Id);
+        InventoryItem? remainder = merged.Find(itemId: source.Id);
         if (remainder is null)
         {
             return merged;
@@ -69,16 +69,16 @@ internal static class RunStash
     internal static RunInventory? WithdrawToCarried(RunInventory inventory, RunDefinitions definitions,
             RunPopulation population, ItemPath expected, string survivorId)
     {
-        RunInventory.Item? source = RunItemTransfer.Current(inventory: inventory, expected: expected);
+        InventoryItem? source = RunItemTransfer.Current(inventory: inventory, expected: expected);
         if (source is null || expected.IsCarriedBy(survivorId: survivorId))
         {
             return null;
         }
 
-        RunInventory.Item[] carried = [.. inventory.CarriedBy(survivorId: survivorId)
+        InventoryItem[] carried = [.. inventory.CarriedBy(survivorId: survivorId)
                 .OrderBy(keySelector: item => item.Id)];
         RunInventory merged = MergeInto(inventory: inventory, definitions: definitions, source: source,
-                targets: carried.Where(predicate: item => item.Location is RunInventory.ContainerCell));
+                targets: carried.Where(predicate: item => item.Location is ContainerCell));
         ItemPath? remainder = merged.PathTo(itemId: source.Id);
         return remainder is null ? merged : PlaceInStorage(inventory: merged, definitions: definitions,
                 population: population, expected: remainder, carried: carried);
@@ -104,7 +104,7 @@ internal static class RunStash
     internal static int StashQuantity(RunInventory inventory, string definitionId)
     {
         int total = 0;
-        foreach (RunInventory.Item item in DirectStash(inventory: inventory, definitionId: definitionId))
+        foreach (InventoryItem item in DirectStash(inventory: inventory, definitionId: definitionId))
         {
             total = checked(total + item.Quantity);
         }
@@ -121,12 +121,12 @@ internal static class RunStash
     }
 
     /// <summary>Takes an exact quantity from stacks in ascending ID order, reducing the last in place.</summary>
-    internal static RunInventory? TakeInIdOrder(RunInventory inventory, IEnumerable<RunInventory.Item> sources,
+    internal static RunInventory? TakeInIdOrder(RunInventory inventory, IEnumerable<InventoryItem> sources,
             int quantity)
     {
-        ImmutableArray<RunInventory.Item> items = inventory.Items;
+        ImmutableArray<InventoryItem> items = inventory.Items;
         int remaining = quantity;
-        foreach (RunInventory.Item source in sources.OrderBy(keySelector: item => item.Id))
+        foreach (InventoryItem source in sources.OrderBy(keySelector: item => item.Id))
         {
             if (remaining <= 0)
             {
@@ -151,7 +151,7 @@ internal static class RunStash
             return null;
         }
 
-        IEnumerable<RunInventory.Item> targets = DirectStash(inventory: inventory, definitionId: definitionId)
+        IEnumerable<InventoryItem> targets = DirectStash(inventory: inventory, definitionId: definitionId)
                 .OrderBy(keySelector: item =>
                 {
                     var cell = (StashCell)item.Location;
@@ -192,16 +192,16 @@ internal static class RunStash
             return null;
         }
 
-        RunInventory.Item[] carried = [.. inventory.CarriedBy(survivorId: survivorId)
+        InventoryItem[] carried = [.. inventory.CarriedBy(survivorId: survivorId)
                 .OrderBy(keySelector: item => item.Id)];
         (RunInventory current, int remainder) = TopUp(inventory: inventory, rule: rule,
-                targets: carried.Where(predicate: item => item.Location is RunInventory.ContainerCell
+                targets: carried.Where(predicate: item => item.Location is ContainerCell
                         && (topUp is not { } listed || listed.Contains(item: item.Id))),
                 quantity: quantity);
-        RunInventory.Item[] containers = [.. carried.Where(predicate: item => item.StorageGrid.HasValue)];
+        InventoryItem[] containers = [.. carried.Where(predicate: item => item.StorageGrid.HasValue)];
         while (remainder > 0)
         {
-            RunInventory.ContainerCell? cell = FindCarriedCell(inventory: current, containers: containers,
+            ContainerCell? cell = FindCarriedCell(inventory: current, containers: containers,
                     definition: rule);
             if (cell is null || current.NextItemId == long.MaxValue)
             {
@@ -243,18 +243,18 @@ internal static class RunStash
                 && StringComparer.Ordinal.Equals(x: survivor.Id, y: survivorId));
     }
 
-    private static IEnumerable<RunInventory.Item> DirectStash(RunInventory inventory, string definitionId)
+    private static IEnumerable<InventoryItem> DirectStash(RunInventory inventory, string definitionId)
     {
         return inventory.Items.Where(predicate: item => item.Location is StashCell
                 && StringComparer.Ordinal.Equals(x: item.DefinitionId, y: definitionId));
     }
 
     private static (RunInventory inventory, int remainder) TopUp(RunInventory inventory, ItemDefinition rule,
-            IEnumerable<RunInventory.Item> targets, int quantity)
+            IEnumerable<InventoryItem> targets, int quantity)
     {
-        ImmutableArray<RunInventory.Item> items = inventory.Items;
+        ImmutableArray<InventoryItem> items = inventory.Items;
         int remainder = quantity;
-        foreach (RunInventory.Item target in targets)
+        foreach (InventoryItem target in targets)
         {
             if (remainder <= 0)
             {
@@ -276,15 +276,15 @@ internal static class RunStash
         return (remainder == quantity ? inventory : inventory.WithItems(items: items), remainder);
     }
 
-    private static RunInventory.Item Mint(ItemDefinition rule, long id, int quantity,
+    private static InventoryItem Mint(ItemDefinition rule, long id, int quantity,
             InventoryLocation location)
     {
-        return new RunInventory.Item(id: id, definitionId: rule.Id, quantity: quantity,
+        return new InventoryItem(id: id, definitionId: rule.Id, quantity: quantity,
                 condition: rule.MaximumCondition, location: location, storageGrid: rule.Storage);
     }
 
     private static RunInventory MergeInto(RunInventory inventory, RunDefinitions definitions,
-            RunInventory.Item source, IEnumerable<RunInventory.Item> targets)
+            InventoryItem source, IEnumerable<InventoryItem> targets)
     {
         ItemDefinition rule = definitions.Items[source.DefinitionId];
         if (source.StorageGrid.HasValue || rule.MaxStack <= 1)
@@ -292,7 +292,7 @@ internal static class RunStash
             return inventory;
         }
 
-        foreach (RunInventory.Item target in targets)
+        foreach (InventoryItem target in targets)
         {
             if (target.Id == source.Id || target.StorageGrid.HasValue || target.Condition != source.Condition
                     || !StringComparer.Ordinal.Equals(x: target.DefinitionId, y: source.DefinitionId)
@@ -316,20 +316,20 @@ internal static class RunStash
     }
 
     private static RunInventory? PlaceInStorage(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation population, ItemPath expected, RunInventory.Item[] carried)
+            RunPopulation population, ItemPath expected, InventoryItem[] carried)
     {
-        ILookup<long, RunInventory.ContainerCell> grids = inventory.Items
-                .Select(selector: item => item.Location).OfType<RunInventory.ContainerCell>()
+        ILookup<long, ContainerCell> grids = inventory.Items
+                .Select(selector: item => item.Location).OfType<ContainerCell>()
                 .ToLookup(keySelector: cell => cell.ContainerId);
         ItemDefinition definition = definitions.Items[expected.Item.DefinitionId];
-        foreach (RunInventory.Item container in carried)
+        foreach (InventoryItem container in carried)
         {
             if (container.StorageGrid is not { } bounds)
             {
                 continue;
             }
 
-            var cell = (RunInventory.ContainerCell?)FindCell(bounds: bounds, occupied: grids[container.Id],
+            var cell = (ContainerCell?)FindCell(bounds: bounds, occupied: grids[container.Id],
                     definition: definition, cellAt: (x, y, rotated) => RunItemTransfer.Container(
                             definition: definition, containerId: container.Id, x: x, y: y, rotated: rotated));
             RunInventory? moved = cell is null ? null : RunItemTransfer.Move(inventory: inventory,
@@ -344,7 +344,7 @@ internal static class RunStash
         return null;
     }
 
-    private static RunInventory Store(RunInventory inventory, ImmutableArray<RunInventory.Item> items,
+    private static RunInventory Store(RunInventory inventory, ImmutableArray<InventoryItem> items,
             StashCell cell, long nextItemId)
     {
         return new RunInventory(items: items, stashGrid: inventory.StashGrid,

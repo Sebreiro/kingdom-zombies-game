@@ -21,7 +21,7 @@ internal sealed class RunSavedLayout
     internal bool LegacyStash { get; }
     internal ImmutableDictionary<long, (ItemDefinition definition, bool legacy)> Items { get; }
 
-    internal ItemDefinition RuleFor(RunInventory.Item item, ItemDefinition current)
+    internal ItemDefinition RuleFor(InventoryItem item, ItemDefinition current)
     {
         return Items.TryGetValue(key: item.Id, value: out (ItemDefinition definition, bool legacy) saved)
                 && saved.legacy
@@ -64,9 +64,9 @@ internal sealed class RunSavedLayout
         }
 
         var oldItems = before.Items.ToDictionary(keySelector: item => item.Id);
-        foreach (RunInventory.Item item in after.Items)
+        foreach (InventoryItem item in after.Items)
         {
-            _ = oldItems.TryGetValue(key: item.Id, value: out RunInventory.Item? old);
+            _ = oldItems.TryGetValue(key: item.Id, value: out InventoryItem? old);
             ItemDefinition rule = definitions.Items[item.DefinitionId];
             if (item.Quantity > rule.MaxStack && item.Quantity > (old?.Quantity ?? 0)
                     || item.Location is GridCell cell && old?.Location != item.Location
@@ -101,7 +101,7 @@ internal sealed class RunSavedLayout
             return RunInventoryRules.InBounds(cell: cell, bounds: definitions.StashGrid);
         }
 
-        var nested = (RunInventory.ContainerCell)cell;
+        var nested = (ContainerCell)cell;
         ItemPath? parent = inventory.PathTo(itemId: nested.ContainerId);
         return parent is not null && definitions.Items[parent.Item.DefinitionId].Storage is { } storage
                 && RunInventoryRules.InBounds(cell: cell, bounds: storage)

@@ -24,7 +24,7 @@ public sealed class Phase07SaleTests
     public void Sell_VisibleQuote_CommitsFoodAndProceedsOnce()
     {
         FoundationSession session = Start();
-        RunInventory.Item[] carried = NonStash(session: session);
+        InventoryItem[] carried = NonStash(session: session);
         long revision = session.Snapshot.Revision;
         Sell(session: session, sequence: 1, food: "IT-08", quantity: 4, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
@@ -66,7 +66,7 @@ public sealed class Phase07SaleTests
         Sell(session: full, sequence: 1, food: "IT-08", quantity: 1, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         full.Inventory.StashPageCount.ShouldBe(expected: pages + 1);
-        RunInventory.Item minted = full.Inventory.Items.Single(predicate: item =>
+        InventoryItem minted = full.Inventory.Items.Single(predicate: item =>
                 item.Location is StashCell { Page: var page } && page == pages);
         minted.DefinitionId.ShouldBe(expected: "IT-01");
         minted.Quantity.ShouldBe(expected: 1);
@@ -90,14 +90,14 @@ public sealed class Phase07SaleTests
                 kind: "camp-sell", request: empty.RootElement)
                 .ShouldBe(expected: (CampActionStatus.InvalidAction, false));
         session.Inventory.ShouldBeSameAs(expected: inventory);
-        RunInventory.Item[] stashMoney = DirectStash(session: session, definitionId: "IT-01");
+        InventoryItem[] stashMoney = DirectStash(session: session, definitionId: "IT-01");
         session.TryEditInventory(edit: (current, _, _) => current.WithItems(items: current.Items.RemoveRange(
                 items: stashMoney))).ShouldBeTrue();
         StashMoney(session: session).ShouldBe(expected: 0);
         long next = session.Inventory.NextItemId;
         Sell(session: session, sequence: 4, food: "IT-09", quantity: 3, unitPrice: 2)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        RunInventory.Item money = DirectStash(session: session, definitionId: "IT-01").Single();
+        InventoryItem money = DirectStash(session: session, definitionId: "IT-01").Single();
         (money.Id, money.Quantity).ShouldBe(expected: (next, 6));
     }
 
@@ -106,23 +106,23 @@ public sealed class Phase07SaleTests
     public void Phase07_E022_SaleDrawsStacksInIdOrderAndTopsUpFirst()
     {
         FoundationSession session = Start();
-        RunInventory.Item[] berries = [.. DirectStash(session: session, definitionId: "IT-08")
+        InventoryItem[] berries = [.. DirectStash(session: session, definitionId: "IT-08")
                 .OrderBy(keySelector: item => item.Id)];
         berries.Length.ShouldBe(expected: 2);
         Phase06InventoryTests.Reverse(session: session);
         Sell(session: session, sequence: 1, food: "IT-08", quantity: 12, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         session.Inventory.Find(itemId: berries[0].Id).ShouldBeNull();
-        RunInventory.Item rest = session.Inventory.Find(itemId: berries[1].Id).ShouldNotBeNull();
+        InventoryItem rest = session.Inventory.Find(itemId: berries[1].Id).ShouldNotBeNull();
         (rest.Quantity, rest.Location).ShouldBe(expected: (8, berries[1].Location));
         FoundationSession topped = Start();
-        RunInventory.Item partial = Phase06InventoryTests.Seed(session: topped, definitionId: "IT-01", quantity: 95);
+        InventoryItem partial = Phase06InventoryTests.Seed(session: topped, definitionId: "IT-01", quantity: 95);
         StashCell free = FirstFreeCell(session: topped, definitionId: "IT-01");
         long next = topped.Inventory.NextItemId;
         Sell(session: topped, sequence: 1, food: "IT-08", quantity: 7, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         topped.Inventory.Find(itemId: partial.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 100);
-        RunInventory.Item change = topped.Inventory.Find(itemId: next).ShouldNotBeNull();
+        InventoryItem change = topped.Inventory.Find(itemId: next).ShouldNotBeNull();
         (change.DefinitionId, change.Quantity, change.Location).ShouldBe(expected: ("IT-01", 2, free));
         StashMoney(session: topped).ShouldBe(expected: 302);
     }
@@ -165,8 +165,8 @@ public sealed class Phase07SaleTests
         _ = Carry(session: session, definitionId: "IT-08", quantity: 5);
         _ = Carry(session: session, definitionId: "IT-01", quantity: 9, x: 1);
         _ = Carry(session: session, definitionId: "IT-08", quantity: 6, owner: "survivor-03");
-        RunInventory.Item[] carried = NonStash(session: session);
-        RunInventory.Item[] others = OtherStash(session: session);
+        InventoryItem[] carried = NonStash(session: session);
+        InventoryItem[] others = OtherStash(session: session);
         int money = StashMoney(session: session);
         Sell(session: session, sequence: 1, food: "IT-08", quantity: 3, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
@@ -301,12 +301,12 @@ public sealed class Phase07SaleTests
     }
 
     /// <summary>Stores a new item in a cell of the owner's equipped container.</summary>
-    internal static RunInventory.Item Carry(FoundationSession session, string definitionId, int quantity,
+    internal static InventoryItem Carry(FoundationSession session, string definitionId, int quantity,
             string owner = Phase06MeleeTests.Owner, string slot = "torso-clothing", int x = 0, int y = 0)
     {
-        RunInventory.Item container = session.Inventory.Equipped(survivorId: owner, slot: slot).ShouldNotBeNull();
+        InventoryItem container = session.Inventory.Equipped(survivorId: owner, slot: slot).ShouldNotBeNull();
         ItemDefinition rule = session.Definitions.Items[definitionId];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: rule.MaximumCondition, location: RunItemTransfer.Container(
                         definition: rule, containerId: container.Id, x: x, y: y), storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: item),
@@ -348,14 +348,14 @@ public sealed class Phase07SaleTests
     }
 
     /// <summary>Lists the items of one definition held directly in stash cells.</summary>
-    internal static RunInventory.Item[] DirectStash(FoundationSession session, string definitionId)
+    internal static InventoryItem[] DirectStash(FoundationSession session, string definitionId)
     {
         return [.. session.Inventory.Items.Where(predicate: item => item.Location is StashCell
                 && StringComparer.Ordinal.Equals(x: item.DefinitionId, y: definitionId))];
     }
 
     /// <summary>Lists every item outside stash cells in ID order.</summary>
-    internal static RunInventory.Item[] NonStash(FoundationSession session)
+    internal static InventoryItem[] NonStash(FoundationSession session)
     {
         return [.. session.Inventory.Items.Where(predicate: item => item.Location is not StashCell)
                 .OrderBy(keySelector: item => item.Id)];
@@ -368,7 +368,7 @@ public sealed class Phase07SaleTests
                 kind: "camp-sell", request: request.RootElement);
     }
 
-    private static RunInventory.Item[] OtherStash(FoundationSession session)
+    private static InventoryItem[] OtherStash(FoundationSession session)
     {
         return [.. session.Inventory.Items.Where(predicate: item => item.Location is StashCell
                 && item.DefinitionId is not "IT-08" and not "IT-01").OrderBy(keySelector: item => item.Id)];

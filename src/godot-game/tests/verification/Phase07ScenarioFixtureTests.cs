@@ -193,7 +193,7 @@ public sealed class Phase07ScenarioFixtureTests
                 RunStash.StashQuantity(inventory: plain.Inventory, definitionId: "IT-01") + 10 * stack);
         root.Inventory.Items.Where(predicate: item => item.Id < plain.Inventory.NextItemId)
                 .ShouldBe(expected: plain.Inventory.Items);
-        RunInventory.Item[] minted = [.. root.Inventory.Items.Where(predicate: item =>
+        InventoryItem[] minted = [.. root.Inventory.Items.Where(predicate: item =>
                 item.Id >= plain.Inventory.NextItemId)];
         minted.Length.ShouldBe(expected: 10);
         minted.ShouldAllBe(elementPredicate: item =>

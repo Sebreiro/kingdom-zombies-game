@@ -32,7 +32,7 @@ public sealed class Phase07OrderTests
     public void BuildTracer_UnlockedWallSite_StartsPaidFrame()
     {
         FoundationSession session = Authored(contactX: -25_000);
-        RunInventory.Item money = Phase07RecruitTests.Fund(session: session, amount: 25);
+        InventoryItem money = Phase07RecruitTests.Fund(session: session, amount: 25);
         FoundationSession.RunPublication before = Root(session: session);
         CampActionEligibility[] rows = BuildRows(session: session);
         rows.Single(predicate: row => Same(left: row.TargetId, right: Wall))

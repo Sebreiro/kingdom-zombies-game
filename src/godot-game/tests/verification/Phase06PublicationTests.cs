@@ -227,7 +227,7 @@ public sealed class Phase06PublicationTests
         FoundationCoordinator guest = room.Join(sender: 2);
         FoundationSession session = Session(coordinator: room.Host);
         string owner = guest.LocalRunControl.ShouldNotBeNull().survivorId;
-        RunInventory.Item sword = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand",
+        InventoryItem sword = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand",
                 owner: owner);
         ReachStash(room: room, guest: guest, sender: 2);
         FoundationRunView external = ExternalView(coordinator: guest);
@@ -729,7 +729,7 @@ public sealed class Phase06PublicationTests
         return markers;
     }
 
-    private static RunInventory.Item[] Pack(RunDefinitions definitions, int sender, long secret)
+    private static InventoryItem[] Pack(RunDefinitions definitions, int sender, long secret)
     {
         string owner = FormattableString.Invariant(formattable: $"survivor-{Math.Max(val1: sender, val2: 1):D2}");
         ItemDefinition pack = definitions.Items["IT-23"];
@@ -737,13 +737,13 @@ public sealed class Phase06PublicationTests
         ItemDefinition coins = definitions.Items["IT-01"];
         return
         [
-            new RunInventory.Item(id: secret - 2, definitionId: pack.Id, quantity: 1, condition: null,
+            new InventoryItem(id: secret - 2, definitionId: pack.Id, quantity: 1, condition: null,
                     location: new Equipment(survivorId: owner, slot: "backpack"),
                     storageGrid: pack.Storage),
-            new RunInventory.Item(id: secret - 1, definitionId: pouch.Id, quantity: 1, condition: null,
+            new InventoryItem(id: secret - 1, definitionId: pouch.Id, quantity: 1, condition: null,
                     location: RunItemTransfer.Container(definition: pouch, containerId: secret - 2, x: 0, y: 0),
                     storageGrid: pouch.Storage),
-            new RunInventory.Item(id: secret, definitionId: coins.Id, quantity: 40 + sender, condition: null,
+            new InventoryItem(id: secret, definitionId: coins.Id, quantity: 40 + sender, condition: null,
                     location: RunItemTransfer.Container(definition: coins, containerId: secret - 1, x: 0, y: 0),
                     storageGrid: null),
         ];
@@ -813,7 +813,7 @@ public sealed class Phase06PublicationTests
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Applied");
         session.Inventory.Find(itemId: chosen.Id).ShouldNotBeNull().Location
-                .ShouldBeOfType<RunInventory.ContainerCell>();
+                .ShouldBeOfType<ContainerCell>();
         guest.RequestExternalItemsPage(token: second.Token, page: int.MaxValue).ShouldBeTrue();
         room.Exchange(sender: 2, guest: guest);
         ExternalView(coordinator: guest).Rows.Length.ShouldBe(expected: 1);
@@ -871,8 +871,8 @@ public sealed class Phase06PublicationTests
         RunInventory before = session.Inventory;
         ItemDefinition rule = session.Definitions.Items["IT-01"];
         int index = before.StashPageCount;
-        ImmutableArray<RunInventory.Item> filled = [.. before.Items, .. Enumerable.Range(start: 0, count: 4096)
-                .Select(selector: cell => new RunInventory.Item(id: before.NextItemId + cell,
+        ImmutableArray<InventoryItem> filled = [.. before.Items, .. Enumerable.Range(start: 0, count: 4096)
+                .Select(selector: cell => new InventoryItem(id: before.NextItemId + cell,
                         definitionId: rule.Id, quantity: 1, condition: null, location: RunItemTransfer.Stash(
                                 definition: rule, page: index, x: cell % 64, y: cell / 64), storageGrid: null))];
         session.TryEditInventory(edit: (inventory, _, _) => new RunInventory(items: filled,
@@ -986,10 +986,10 @@ public sealed class Phase06PublicationTests
     private static void CheckGuestFood(Room room, FoundationCoordinator guest, FoundationSession session,
             string survivor)
     {
-        RunInventory.Item pocket = session.Inventory.Equipped(survivorId: survivor, slot: "legs").ShouldNotBeNull();
+        InventoryItem pocket = session.Inventory.Equipped(survivorId: survivor, slot: "legs").ShouldNotBeNull();
         ItemDefinition rule = session.Definitions.Items["IT-10"];
         long id = session.Inventory.NextItemId;
-        var food = new RunInventory.Item(id: id, definitionId: rule.Id, quantity: 2, condition: null,
+        var food = new InventoryItem(id: id, definitionId: rule.Id, quantity: 2, condition: null,
                 location: RunItemTransfer.Container(definition: rule, containerId: pocket.Id, x: 0, y: 0),
                 storageGrid: null);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(

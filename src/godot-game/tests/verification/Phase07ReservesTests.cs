@@ -137,8 +137,8 @@ public sealed class Phase07ReservesTests
     {
         FoundationSession session = Start();
         _ = Wear(session: session, survivorId: Worker, slot: "left-hand", definitionId: Bow);
-        RunInventory.Item arrows = Lowest(session: session, definitionId: Arrows);
-        RunInventory.Item berries = Lowest(session: session, definitionId: Berries);
+        InventoryItem arrows = Lowest(session: session, definitionId: Arrows);
+        InventoryItem berries = Lowest(session: session, definitionId: Berries);
         int food = StashFood(session: session);
         int quiver = RunStash.StashQuantity(inventory: session.Inventory, definitionId: Arrows);
         AtStash(session: session, survivorId: Worker, role: "hunter");
@@ -203,7 +203,7 @@ public sealed class Phase07ReservesTests
         FoundationSession session = Start();
         Place(session: session, survivorId: Worker, x: 6000, role: "warrior-archer");
         _ = Wear(session: session, survivorId: Worker, slot: "left-hand", definitionId: Bow);
-        RunInventory.Item lowest = Lowest(session: session, definitionId: Arrows);
+        InventoryItem lowest = Lowest(session: session, definitionId: Arrows);
         session.Step(elapsedMilliseconds: 1000);
         Activity(session: session, survivorId: Worker).Kind
                 .ShouldBe(expected: CampActivityKind.RestockingArrows);
@@ -249,7 +249,7 @@ public sealed class Phase07ReservesTests
         Activity(session: session, survivorId: Worker).Kind
                 .ShouldBe(expected: CampActivityKind.RestockingFood);
         Phase07RolesTests.Withdraw(session: session, definitions: session.Definitions.Food.Keys);
-        ImmutableArray<RunInventory.Item> carried = session.Inventory.CarriedBy(survivorId: Worker);
+        ImmutableArray<InventoryItem> carried = session.Inventory.CarriedBy(survivorId: Worker);
         session.Step(elapsedMilliseconds: 1000);
         Activity(session: session, survivorId: Worker).Kind.ShouldBe(expected: CampActivityKind.Idle);
         Phase07SafetyTests.Intent(session: session, id: Worker).ShouldBe(expected: 0);
@@ -264,7 +264,7 @@ public sealed class Phase07ReservesTests
     public void Restock_StartPosition_ChangesNothing()
     {
         FoundationSession session = Start();
-        RunInventory.Item[] stash = Stashed(session: session);
+        InventoryItem[] stash = Stashed(session: session);
         for (int step = 0; step < 30; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
@@ -436,7 +436,7 @@ public sealed class Phase07ReservesTests
         _ = Wear(session: refill, survivorId: Worker, slot: "left-hand", definitionId: Bow);
         long stack = Phase07RefillTests.Put(session: refill, definitionId: Arrows, quantity: 17, slot: "legs", x: 0);
         refill.Step(elapsedMilliseconds: 1000);
-        RunInventory.Item hand = refill.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull();
+        InventoryItem hand = refill.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull();
         hand.Id.ShouldBe(expected: stack);
         hand.Quantity.ShouldBe(expected: 17);
     }
@@ -687,14 +687,14 @@ public sealed class Phase07ReservesTests
     }
 
     /// <summary>Gets the direct stash stack of the definition with the lowest item ID.</summary>
-    internal static RunInventory.Item Lowest(FoundationSession session, string definitionId)
+    internal static InventoryItem Lowest(FoundationSession session, string definitionId)
     {
         return Phase07SaleTests.DirectStash(session: session, definitionId: definitionId)
                 .OrderBy(keySelector: item => item.Id).First();
     }
 
     /// <summary>Lists the items in direct stash cells in their stored order.</summary>
-    internal static RunInventory.Item[] Stashed(FoundationSession session)
+    internal static InventoryItem[] Stashed(FoundationSession session)
     {
         return [.. session.Inventory.Items.Where(predicate: item => item.Location is StashCell)];
     }
@@ -867,7 +867,7 @@ public sealed class Phase07ReservesTests
         FoundationSession session = Start();
         long carried = Phase07RefillTests.Put(session: session, definitionId: Berries, quantity: 1, slot: "legs",
                 x: 0);
-        RunInventory.Item lowest = Lowest(session: session, definitionId: Berries);
+        InventoryItem lowest = Lowest(session: session, definitionId: Berries);
         (RunInventory inventory, int moved) = Phase07RefillTests.Under(session: session, action: root =>
                 RunCampSupplies.Withdraw(inventory: root.Inventory, definitions: root.Definitions,
                         population: root.Population, survivorId: Worker, definitionIds: [Berries], quantity: 2,
@@ -882,7 +882,7 @@ public sealed class Phase07ReservesTests
     {
         FoundationSession session = Start();
         _ = Wear(session: session, survivorId: Worker, slot: "left-hand", definitionId: Bow);
-        RunInventory.Item lowest = Lowest(session: session, definitionId: Arrows);
+        InventoryItem lowest = Lowest(session: session, definitionId: Arrows);
         (RunInventory inventory, int moved) = Phase07RefillTests.Under(session: session, action: root =>
                 RunCampSupplies.Withdraw(inventory: root.Inventory, definitions: root.Definitions,
                         population: root.Population, survivorId: Worker, definitionIds: [Arrows], quantity: 30,
@@ -920,21 +920,21 @@ public sealed class Phase07ReservesTests
                 meleePreference: root.Definitions.Camp.Jobs.Equipment.MeleePreference, excluded: []))
                 .ShouldNotBeNull().Inventory;
         swapped.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id.ShouldBe(expected: best);
-        swapped.Find(itemId: bat).ShouldNotBeNull().Location.ShouldBe(expected: new RunInventory.ContainerCell(
+        swapped.Find(itemId: bat).ShouldNotBeNull().Location.ShouldBe(expected: new ContainerCell(
                 containerId: swapped.Equipped(survivorId: Worker, slot: "backpack").ShouldNotBeNull().Id, x: 0, y: 3,
                 rotated: true, footprint: new GridSize(width: 4, height: 1)));
         foreach (long kept in new[] { low, twin, knife })
         {
-            swapped.Find(itemId: kept).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>();
+            swapped.Find(itemId: kept).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>();
         }
     }
 
     private static long PutAt(FoundationSession session, string definitionId, int x, decimal condition)
     {
-        RunInventory.Item container = session.Inventory.Equipped(survivorId: Worker, slot: "backpack")
+        InventoryItem container = session.Inventory.Equipped(survivorId: Worker, slot: "backpack")
                 .ShouldNotBeNull();
         ItemDefinition rule = session.Definitions.Items[definitionId];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId, quantity: 1,
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: definitionId, quantity: 1,
                 condition: condition, location: RunItemTransfer.Container(definition: rule,
                         containerId: container.Id, x: x, y: 0), storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: item),
@@ -953,7 +953,7 @@ public sealed class Phase07ReservesTests
             _ = Phase07RefillTests.Put(session: session, definitionId: "IT-01", quantity: 1, slot: slot, x: x, y: y);
         }
 
-        RunInventory.Item lowest = Lowest(session: session, definitionId: Berries);
+        InventoryItem lowest = Lowest(session: session, definitionId: Berries);
         (RunInventory inventory, int moved) = Phase07RefillTests.Under(session: session, action: root =>
                 RunCampSupplies.Withdraw(inventory: root.Inventory, definitions: root.Definitions,
                         population: root.Population, survivorId: Worker, definitionIds: [Berries], quantity: 3,
@@ -969,7 +969,7 @@ public sealed class Phase07ReservesTests
         _ = Wear(session: session, survivorId: Worker, slot: "left-hand", definitionId: Bow);
         long hand = Phase06MeleeTests.Equip(session: session, id: Arrows, slot: "right-hand", owner: Worker,
                 quantity: 18).Id;
-        RunInventory.Item lowest = Lowest(session: session, definitionId: Arrows);
+        InventoryItem lowest = Lowest(session: session, definitionId: Arrows);
         AtStash(session: session, survivorId: Worker, role: "hunter");
         session.Step(elapsedMilliseconds: 1000);
         session.Inventory.Find(itemId: hand).ShouldNotBeNull().Quantity.ShouldBe(expected: 30);
@@ -1068,7 +1068,7 @@ public sealed class Phase07ReservesTests
     {
         FoundationSession session = LastBerries();
         AtStash(session: session, survivorId: Worker, role: "gatherer", restAge: 4999);
-        RunInventory.Item berries = Lowest(session: session, definitionId: Berries);
+        InventoryItem berries = Lowest(session: session, definitionId: Berries);
         session.ItemActions.Submit(controller: Control(), sequence: 2, request: new QuickTransferRequest(
                 expected: session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull(), token: 1,
                 direction: QuickTransferDirection.Withdraw)).Status
@@ -1082,7 +1082,7 @@ public sealed class Phase07ReservesTests
     {
         FoundationSession session = LastBerries();
         AtStash(session: session, survivorId: Worker, role: "gatherer");
-        RunInventory.Item berries = Lowest(session: session, definitionId: Berries);
+        InventoryItem berries = Lowest(session: session, definitionId: Berries);
         ItemPath stale = session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull();
         session.Step(elapsedMilliseconds: 1000);
         session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull().IsCarriedBy(survivorId: Worker).ShouldBeTrue();

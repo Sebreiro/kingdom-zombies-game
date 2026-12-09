@@ -19,9 +19,9 @@ internal sealed class ItemTransferChange
     {
         var cells = new HashSet<(GridKind kind, long id, int x, int y)>();
         var live = After.Items.ToDictionary(keySelector: item => item.Id);
-        foreach (RunInventory.Item previous in Before.Items)
+        foreach (InventoryItem previous in Before.Items)
         {
-            _ = live.Remove(key: previous.Id, value: out RunInventory.Item? next);
+            _ = live.Remove(key: previous.Id, value: out InventoryItem? next);
             if (previous == next)
             {
                 continue;
@@ -31,7 +31,7 @@ internal sealed class ItemTransferChange
             AddCells(location: next?.Location, cells: cells);
         }
 
-        foreach (RunInventory.Item added in live.Values)
+        foreach (InventoryItem added in live.Values)
         {
             AddCells(location: added.Location, cells: cells);
         }

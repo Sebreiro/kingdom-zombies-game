@@ -201,11 +201,11 @@ public sealed class Phase07MovementTests
     {
         FoundationSession session = Phase07SafetyTests.Camp();
         session.Step(elapsedMilliseconds: 1000);
-        RunInventory.Item stack = Phase06InventoryTests.Seed(session: session, definitionId: "IT-09");
-        RunInventory.Item food = Phase06InventoryTests.Seed(session: session, definitionId: "IT-09");
-        RunInventory.Item shirt = session.Inventory.Equipped(survivorId: Phase07SafetyTests.Worker,
+        InventoryItem stack = Phase06InventoryTests.Seed(session: session, definitionId: "IT-09");
+        InventoryItem food = Phase06InventoryTests.Seed(session: session, definitionId: "IT-09");
+        InventoryItem shirt = session.Inventory.Equipped(survivorId: Phase07SafetyTests.Worker,
                 slot: "torso-clothing").ShouldNotBeNull();
-        RunInventory.Item boots = session.Inventory.Equipped(survivorId: Phase07SafetyTests.Worker, slot: "boots")
+        InventoryItem boots = session.Inventory.Equipped(survivorId: Phase07SafetyTests.Worker, slot: "boots")
                 .ShouldNotBeNull();
         Phase06InventoryTests.Move(session: session, source: food, target: RunItemTransfer.Container(
                 definition: session.Definitions.Items["IT-09"], containerId: shirt.Id, x: 0, y: 0)).ShouldBeTrue();

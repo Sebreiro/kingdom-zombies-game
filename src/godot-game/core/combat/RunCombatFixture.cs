@@ -182,7 +182,7 @@ internal static partial class RunCombatFixture
         IEnumerable<string> targets = Enumerable.Repeat(element: Remains, count: WireExtraLooseItems)
                 .Concat(second: WireTargets().Select(selector: pile => pile.Id));
         return inventory.WithItems(items: [.. inventory.Items, .. targets.Select(selector: (target, index) =>
-                new RunInventory.Item(id: inventory.NextItemId + index, definitionId: definition.Id,
+                new InventoryItem(id: inventory.NextItemId + index, definitionId: definition.Id,
                         quantity: 1, condition: null, location: new Ground(pileId: target),
                         storageGrid: null))], nextItemId: inventory.NextItemId + WireExtraLooseItems + WirePiles);
     }
@@ -206,7 +206,7 @@ internal static partial class RunCombatFixture
             decimal? condition, InventoryLocation location)
     {
         long id = inventory.NextItemId;
-        var item = new RunInventory.Item(id: id, definitionId: definition.Id, quantity: quantity,
+        var item = new InventoryItem(id: id, definitionId: definition.Id, quantity: quantity,
                 condition: condition ?? definition.MaximumCondition, location: location,
                 storageGrid: definition.Storage);
         inventory = inventory.WithItems(items: inventory.Items.Add(item: item), nextItemId: id + 1);

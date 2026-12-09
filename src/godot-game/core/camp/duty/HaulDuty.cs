@@ -85,15 +85,15 @@ internal static class HaulDuty
                 return null;
             }
 
-            foreach ((RunWorld.Anchor anchor, ImmutableArray<RunInventory.Item> available) in Choices())
+            foreach ((RunWorld.Anchor anchor, ImmutableArray<InventoryItem> available) in Choices())
             {
-                ImmutableArray<RunInventory.Item> kept = RunCampLoot.Plan(bundle: _bundle,
+                ImmutableArray<InventoryItem> kept = RunCampLoot.Plan(bundle: _bundle,
                         definitions: _definitions, survivorId: _survivor.Id, candidates: available,
                         cargo: RunCampSupplies.Cargo(activity: activity));
                 if (!kept.IsEmpty)
                 {
                     CampPeopleState people = _bundle.Camp.People;
-                    foreach (RunInventory.Item item in kept)
+                    foreach (InventoryItem item in kept)
                     {
                         people = people.Reserve(itemId: item.Id, survivorId: _survivor.Id,
                                 quantity: item.Quantity);
@@ -119,10 +119,10 @@ internal static class HaulDuty
             string source = activity.TargetId ?? string.Empty;
             RunInventory inventory = _bundle.Inventory;
             CampPeopleState people = _bundle.Camp.People;
-            ImmutableArray<RunInventory.Item> mine = [.. people.ReservedBy(survivorId: _survivor.Id)
+            ImmutableArray<InventoryItem> mine = [.. people.ReservedBy(survivorId: _survivor.Id)
                     .Where(predicate: row => RunCampLoot.InSource(inventory: inventory, itemId: row.ItemId,
                             sourceId: source))
-                    .Select(selector: row => inventory.Find(itemId: row.ItemId)).OfType<RunInventory.Item>()
+                    .Select(selector: row => inventory.Find(itemId: row.ItemId)).OfType<InventoryItem>()
                     .OrderBy(keySelector: item => RunCampLoot.Rank(definitions: _definitions, item: item))
                     .ThenBy(keySelector: item => item.Id)];
             foreach (CampReservation row in people.ReservedBy(survivorId: _survivor.Id)
@@ -183,7 +183,7 @@ internal static class HaulDuty
         /// Lists the permitted sources with unclaimed items, by best category rank, then distance, then ordinal ID,
         /// each with its available items in (rank, ID) order.
         /// </summary>
-        private (RunWorld.Anchor anchor, ImmutableArray<RunInventory.Item> available)[] Choices()
+        private (RunWorld.Anchor anchor, ImmutableArray<InventoryItem> available)[] Choices()
         {
             RunInventory inventory = _bundle.Inventory;
             CampPeopleState people = _bundle.Camp.People;
@@ -203,12 +203,12 @@ internal static class HaulDuty
         /// appends its received IDs to the cargo, and every visited item is unreserved whether it moved whole, in
         /// part or not at all, so unfit loot stays at its source for others (AC-25). Returns the new cargo.
         /// </summary>
-        private ImmutableArray<long> PickUp(ImmutableArray<RunInventory.Item> items, ImmutableArray<long> cargo)
+        private ImmutableArray<long> PickUp(ImmutableArray<InventoryItem> items, ImmutableArray<long> cargo)
         {
             RunInventory inventory = _bundle.Inventory;
             CampPeopleState people = _bundle.Camp.People;
             var carried = cargo.ToBuilder();
-            foreach (RunInventory.Item item in items)
+            foreach (InventoryItem item in items)
             {
                 if (RunCampLoot.Full(inventory: inventory, definitions: _definitions, survivorId: _survivor.Id))
                 {

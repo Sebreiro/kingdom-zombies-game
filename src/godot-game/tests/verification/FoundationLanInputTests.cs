@@ -142,8 +142,8 @@ public sealed class FoundationLanInputTests
     public void Input_QuickFood_UsesPermittedReferenceWithoutOpenGrid()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        var berries = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: "IT-08", quantity: 2,
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        var berries = new InventoryItem(id: session.Inventory.NextItemId, definitionId: "IT-08", quantity: 2,
                 condition: null, location: RunItemTransfer.Container(definition: session.Definitions.Items["IT-08"],
                         containerId: bag.Id, x: 0, y: 0), storageGrid: null);
         const string Owner = Phase06MeleeTests.Owner;

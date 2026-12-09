@@ -614,11 +614,11 @@ public sealed class Phase07CampFixtureTests
 
     private static (string? id, int quantity) Held(FoundationSession.RunPublication root, string owner, string slot)
     {
-        RunInventory.Item? item = root.Inventory.Equipped(survivorId: owner, slot: slot);
+        InventoryItem? item = root.Inventory.Equipped(survivorId: owner, slot: slot);
         return (item?.DefinitionId, item?.Quantity ?? 0);
     }
 
-    private static bool StandInItem(RunInventory.Item item)
+    private static bool StandInItem(InventoryItem item)
     {
         return item.Location is Equipment equipment
                 && _standIns.Contains(value: equipment.SurvivorId, comparer: StringComparer.Ordinal);

@@ -165,7 +165,7 @@ public sealed class Phase07PopulationTests
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: capped);
         root.Population.Survivors.Length.ShouldBe(expected: 20);
         string[] ids = [.. root.Population.Survivors.Select(selector: survivor => survivor.Id)];
-        RunInventory.Item[] items = [.. root.Inventory.Items];
+        InventoryItem[] items = [.. root.Inventory.Items];
         FoundationSession restored = Phase07RecruitTests.Capped(cap: 16);
         restored.TryRestoreRunSnapshot(data: capped.CaptureRunSnapshot(), error: out string? error)
                 .ShouldBeTrue(customMessage: error);
@@ -227,7 +227,7 @@ public sealed class Phase07PopulationTests
     {
         FoundationSession session = LastPlace();
         RunPopulation.Survivor guest = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
-        RunInventory.Item[] belongings = [.. session.Inventory.CarriedBy(survivorId: guest.Id)];
+        InventoryItem[] belongings = [.. session.Inventory.CarriedBy(survivorId: guest.Id)];
         int people = session.Population.Survivors.Length;
         Task<(CampActionStatus, bool)> purchase = Task.Run(function: () =>
                 Phase07RecruitTests.Recruit(session: session, sequence: 1));

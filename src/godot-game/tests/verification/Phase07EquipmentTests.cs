@@ -40,9 +40,9 @@ public sealed class Phase07EquipmentTests
         Slot(session: session, slot: "backpack").ShouldBe(expected: field);
         Slot(session: session, slot: "body-armor").ShouldBe(expected: plated);
         session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
-        RunInventory.Item moved = session.Inventory.Find(itemId: berries).ShouldNotBeNull();
+        InventoryItem moved = session.Inventory.Find(itemId: berries).ShouldNotBeNull();
         moved.Quantity.ShouldBe(expected: 2);
-        moved.Location.ShouldBeOfType<RunInventory.ContainerCell>().ContainerId.ShouldBe(expected: field);
+        moved.Location.ShouldBeOfType<ContainerCell>().ContainerId.ShouldBe(expected: field);
         Phase07ReservesTests.Activity(session: session, survivorId: Worker).DecidedAt.ShouldBe(expected: decided);
         session.Step(elapsedMilliseconds: 5000);
         long helmet = Fresh(session: session, definitionId: Helmet);
@@ -68,12 +68,12 @@ public sealed class Phase07EquipmentTests
         session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
         foreach (long id in kept)
         {
-            session.Inventory.Find(itemId: id).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>()
+            session.Inventory.Find(itemId: id).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>()
                     .ContainerId.ShouldBe(expected: small);
         }
 
         Identities(inventory: session.Inventory).ShouldBe(expected: Identities(inventory: before));
-        foreach (RunInventory.Item item in before.Items)
+        foreach (InventoryItem item in before.Items)
         {
             session.Inventory.Find(itemId: item.Id).ShouldNotBeNull().Condition.ShouldBe(expected: item.Condition);
         }
@@ -129,7 +129,7 @@ public sealed class Phase07EquipmentTests
                 owner: Worker, condition: 0).Id;
         Phase07ReservesTests.AtStash(session: broken, survivorId: Worker, role: "hunter");
         broken.Step(elapsedMilliseconds: 1000);
-        RunInventory.Item deposited = broken.Inventory.Find(itemId: old).ShouldNotBeNull();
+        InventoryItem deposited = broken.Inventory.Find(itemId: old).ShouldNotBeNull();
         deposited.Location.ShouldBeOfType<StashCell>();
         deposited.Condition.ShouldBe(expected: 0m);
         RunCombatRefill.Usable(item: broken.Inventory.Equipped(survivorId: Worker, slot: "left-hand"))
@@ -158,7 +158,7 @@ public sealed class Phase07EquipmentTests
         session.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id.ShouldBe(expected: bow);
         session.Inventory.Equipped(survivorId: Worker, slot: "left-hand").ShouldNotBeNull().DefinitionId
                 .ShouldBe(expected: Phase07ReservesTests.Arrows);
-        session.Inventory.Find(itemId: machete).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>();
+        session.Inventory.Find(itemId: machete).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>();
         session.Inventory.PathTo(itemId: machete).ShouldNotBeNull().IsCarriedBy(survivorId: Worker).ShouldBeTrue();
         Phase07SafetyTests.Position(session: session, id: Worker).ShouldBe(expected: x);
     }
@@ -177,7 +177,7 @@ public sealed class Phase07EquipmentTests
         session.Step(elapsedMilliseconds: 1000);
         foreach (long id in new[] { club, armor })
         {
-            RunInventory.Item item = session.Inventory.Find(itemId: id).ShouldNotBeNull();
+            InventoryItem item = session.Inventory.Find(itemId: id).ShouldNotBeNull();
             item.Location.ShouldBeOfType<StashCell>();
             item.Condition.ShouldBe(expected: 0m);
         }
@@ -418,7 +418,7 @@ public sealed class Phase07EquipmentTests
             bool rotated = false, int quantity = 1, decimal? condition = null)
     {
         ItemDefinition rule = session.Definitions.Items[definitionId];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: condition ?? rule.MaximumCondition, location: RunItemTransfer.Container(
                         definition: rule, containerId: containerId, x: x, y: y, rotated: rotated),
                 storageGrid: rule.Storage);
@@ -503,7 +503,7 @@ public sealed class Phase07EquipmentTests
 
     private static (long containerId, int x, int y) Cell(FoundationSession session, long itemId)
     {
-        var cell = (RunInventory.ContainerCell)session.Inventory.Find(itemId: itemId).ShouldNotBeNull().Location;
+        var cell = (ContainerCell)session.Inventory.Find(itemId: itemId).ShouldNotBeNull().Location;
         return (cell.ContainerId, cell.X, cell.Y);
     }
 
@@ -640,10 +640,10 @@ public sealed class Phase07EquipmentTests
         RunInventory before = session.Inventory;
         session.Step(elapsedMilliseconds: 1);
         session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
-        session.Inventory.Items.Select(selector: item => item.Location).OfType<RunInventory.ContainerCell>()
+        session.Inventory.Items.Select(selector: item => item.Location).OfType<ContainerCell>()
                 .Select(selector: cell => cell.ContainerId).ShouldNotContain(expected: small);
-        foreach (RunInventory.Item item in before.Items.Where(predicate: item => item.Id != small
-                && item.Location is RunInventory.ContainerCell))
+        foreach (InventoryItem item in before.Items.Where(predicate: item => item.Id != small
+                && item.Location is ContainerCell))
         {
             session.Inventory.Find(itemId: item.Id).ShouldNotBeNull().Location.ShouldBe(expected: item.Location);
         }
@@ -671,7 +671,7 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.Activity(session: session, survivorId: Worker).Kind
                 .ShouldBe(expected: CampActivityKind.CollectingEquipment);
         _ = Phase07ReservesTests.Join(session: session);
-        ImmutableArray<RunInventory.Item> carried = session.Inventory.CarriedBy(survivorId: Worker);
+        ImmutableArray<InventoryItem> carried = session.Inventory.CarriedBy(survivorId: Worker);
         for (int step = 0; step < 15; step++)
         {
             session.Step(elapsedMilliseconds: 1000);

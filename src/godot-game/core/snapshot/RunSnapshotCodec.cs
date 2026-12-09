@@ -260,7 +260,7 @@ internal static class RunSnapshotCodec
             ValidateTarget(root: root, target: target, corpses: corpses, serials: serials);
         }
 
-        foreach (RunInventory.Item item in root.Inventory.Items)
+        foreach (InventoryItem item in root.Inventory.Items)
         {
             Require(valid: item.Location switch
             {
@@ -582,8 +582,8 @@ internal static class RunSnapshotCodec
 
     private static RunInventory RestoreInventory(InventoryData row, RunDefinitions definitions)
     {
-        ImmutableArray<RunInventory.Item>.Builder items =
-                ImmutableArray.CreateBuilder<RunInventory.Item>(initialCapacity: row.Items.Length);
+        ImmutableArray<InventoryItem>.Builder items =
+                ImmutableArray.CreateBuilder<InventoryItem>(initialCapacity: row.Items.Length);
         ImmutableDictionary<long, (ItemDefinition definition, bool legacy)>.Builder layouts =
                 ImmutableDictionary.CreateBuilder<long, (ItemDefinition definition, bool legacy)>();
         foreach (ItemData item in row.Items.OrderBy(keySelector: item => item.Id))
@@ -597,7 +597,7 @@ internal static class RunSnapshotCodec
             RunSavedLayout.Validate(item: original);
             layouts.Add(key: item.Id, value: (original, item.Layout.Legacy
                     || RunSavedLayout.IsDifferent(saved: original, current: current)));
-            items.Add(item: new RunInventory.Item(id: item.Id, definitionId: item.DefinitionId, quantity: item.Quantity,
+            items.Add(item: new InventoryItem(id: item.Id, definitionId: item.DefinitionId, quantity: item.Quantity,
                     condition: item.Condition, location: Restore(row: item.Location), storageGrid:
                     item.Storage is { } storage ? Restore(row: storage) : null));
         }
@@ -618,7 +618,7 @@ internal static class RunSnapshotCodec
                         elementSelector: reference => reference.ItemId));
     }
 
-    private static ItemData CaptureItem(RunInventory.Item item, RunSavedLayout? saved, RunDefinitions definitions)
+    private static ItemData CaptureItem(InventoryItem item, RunSavedLayout? saved, RunDefinitions definitions)
     {
         ItemDefinition rule = definitions.Items[item.DefinitionId];
         bool legacy = false;
@@ -677,7 +677,7 @@ internal static class RunSnapshotCodec
             Ground pile => (LocationKind.Ground, pile.PileId, null),
             AnimalBody body => (LocationKind.AnimalBody, body.AnimalId, null),
             StashCell => (LocationKind.Stash, null, null),
-            RunInventory.ContainerCell => (LocationKind.Container, null, null),
+            ContainerCell => (LocationKind.Container, null, null),
             _ => throw new InvalidDataException(message: "RUN_SNAPSHOT_LOCATION"),
         };
         var cell = row as GridCell;
@@ -707,7 +707,7 @@ internal static class RunSnapshotCodec
 
             if (row.Kind is LocationKind.Container)
             {
-                return new RunInventory.ContainerCell(containerId: grid, x: x, y: y, rotated: rotated, footprint: size);
+                return new ContainerCell(containerId: grid, x: x, y: y, rotated: rotated, footprint: size);
             }
         }
 

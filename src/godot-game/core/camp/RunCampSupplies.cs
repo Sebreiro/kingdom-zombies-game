@@ -38,7 +38,7 @@ internal static class RunCampSupplies
     /// Chooses the carried food item the survivor eats next: a reserve stack outside its cargo before a cargo stack,
     /// then the lowest item ID; null when it carries no food.
     /// </summary>
-    internal static RunInventory.Item? MealItem(RunInventory inventory, RunDefinitions definitions, string survivorId,
+    internal static InventoryItem? MealItem(RunInventory inventory, RunDefinitions definitions, string survivorId,
             ImmutableHashSet<long> cargo)
     {
         return inventory.CarriedBy(survivorId: survivorId)
@@ -202,7 +202,7 @@ internal static class RunCampSupplies
     }
 
     private static (RunInventory placed, int count)? Place(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation population, string survivorId, RunInventory.Item source, int take,
+            RunPopulation population, string survivorId, InventoryItem source, int take,
             ImmutableHashSet<long> cargo)
     {
         if (RunCombatRefill.IsArrow(item: source) && ArrowHand(inventory: inventory, survivorId: survivorId)
@@ -213,10 +213,10 @@ internal static class RunCampSupplies
             return (held, take);
         }
 
-        RunInventory.Item[] targets = [.. inventory.CarriedBy(survivorId: survivorId)
+        InventoryItem[] targets = [.. inventory.CarriedBy(survivorId: survivorId)
                 .Where(predicate: item => Mergeable(item: item, source: source, definitions: definitions, cargo: cargo))
                 .OrderBy(keySelector: item => item.Id)];
-        foreach (RunInventory.Item target in targets)
+        foreach (InventoryItem target in targets)
         {
             RunInventory? merged = RunItemTransfer.Merge(inventory: inventory, definitions: definitions,
                     expectedSource: inventory.PathTo(itemId: source.Id),
@@ -234,7 +234,7 @@ internal static class RunCampSupplies
                 && Valid(inventory: stored, definitions: definitions, population: population) ? (stored, take) : null;
     }
 
-    private static bool Mergeable(RunInventory.Item item, RunInventory.Item source, RunDefinitions definitions,
+    private static bool Mergeable(InventoryItem item, InventoryItem source, RunDefinitions definitions,
             ImmutableHashSet<long> cargo)
     {
         return !cargo.Contains(item: item.Id) && !item.StorageGrid.HasValue && item.Condition == source.Condition
@@ -258,7 +258,7 @@ internal static class RunCampSupplies
         return null;
     }
 
-    private static RunInventory? Transfer(RunInventory inventory, RunInventory.Item source, int take,
+    private static RunInventory? Transfer(RunInventory inventory, InventoryItem source, int take,
             InventoryLocation destination)
     {
         ItemPath? path = inventory.PathTo(itemId: source.Id);

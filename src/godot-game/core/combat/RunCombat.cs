@@ -15,8 +15,8 @@ internal static class RunCombat
     internal static (Status status, Candidate? candidate) Prepare(FoundationSession.RunPublication current,
             RunPopulation.Survivor attacker, Aim? aim)
     {
-        RunInventory.Item? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
-        RunInventory.Item? right = current.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand");
+        InventoryItem? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
+        InventoryItem? right = current.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand");
         if (left is { DefinitionId: "IT-07" })
         {
             return PrepareBow(current: current, attacker: attacker, bow: left, ammo: right, aim: aim);
@@ -69,17 +69,17 @@ internal static class RunCombat
             return null;
         }
 
-        RunInventory.Item? left = inventory.Equipped(survivorId: survivor.Id, slot: "left-hand");
-        RunInventory.Item? right = inventory.Equipped(survivorId: survivor.Id, slot: "right-hand");
-        RunInventory.Item? bow = left is { DefinitionId: "IT-07" } ? left
+        InventoryItem? left = inventory.Equipped(survivorId: survivor.Id, slot: "left-hand");
+        InventoryItem? right = inventory.Equipped(survivorId: survivor.Id, slot: "right-hand");
+        InventoryItem? bow = left is { DefinitionId: "IT-07" } ? left
                 : right is { DefinitionId: "IT-07" } ? right : null;
-        RunInventory.Item? ammo = ReferenceEquals(objA: left, objB: bow) ? right : left;
+        InventoryItem? ammo = ReferenceEquals(objA: left, objB: bow) ? right : left;
         return bow is null ? null : new BowView(aim: aim, bowId: bow.Id,
                 readyArrows: ammo is { DefinitionId: "IT-02" } ? ammo.Quantity : 0, usable: bow.Condition > 0);
     }
 
     private static (Status status, Candidate? candidate) PrepareBow(FoundationSession.RunPublication current,
-            RunPopulation.Survivor attacker, RunInventory.Item bow, RunInventory.Item? ammo, Aim? aim)
+            RunPopulation.Survivor attacker, InventoryItem bow, InventoryItem? ammo, Aim? aim)
     {
         if (bow.Condition is not > 0)
         {
@@ -154,11 +154,11 @@ internal static class RunCombat
         };
     }
 
-    private static ImmutableArray<Strike> Strikes(RunCombatDefinitions definitions, RunInventory.Item? left,
-            RunInventory.Item? right)
+    private static ImmutableArray<Strike> Strikes(RunCombatDefinitions definitions, InventoryItem? left,
+            InventoryItem? right)
     {
         ImmutableArray<Strike>.Builder result = ImmutableArray.CreateBuilder<Strike>();
-        foreach (RunInventory.Item? hand in new[] { left, right })
+        foreach (InventoryItem? hand in new[] { left, right })
         {
             if (hand is { Condition: > 0 } && definitions.Weapons.TryGetValue(key: hand.DefinitionId,
                     value: out RunCombatDefinitions.Attack? weapon) && weapon.Reach.HasValue)
@@ -354,13 +354,13 @@ internal static class RunCombat
 
     private sealed class Strike
     {
-        internal Strike(RunCombatDefinitions.Attack rule, RunInventory.Item? item)
+        internal Strike(RunCombatDefinitions.Attack rule, InventoryItem? item)
         {
             Rule = rule;
             Item = item;
         }
 
         internal RunCombatDefinitions.Attack Rule { get; }
-        internal RunInventory.Item? Item { get; }
+        internal InventoryItem? Item { get; }
     }
 }

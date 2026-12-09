@@ -49,7 +49,7 @@ public sealed class Phase07WildlifeTests
         string before = PublicWorld(session: session);
         long money = Hud(session: session).Money;
         long meat = Mint(session: session);
-        RunInventory.Item item = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
+        InventoryItem item = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
         (item.DefinitionId, item.Quantity, item.Condition).ShouldBe(expected: ("IT-10", 2, (decimal?)null));
         item.Location.ShouldBe(expected: new AnimalBody(animalId: Rabbit));
         session.Population.Survivors.SelectMany(selector: survivor => session.Inventory.CarriedBy(
@@ -74,7 +74,7 @@ public sealed class Phase07WildlifeTests
                 id: Remains, contact: ground, kind: RunWorld.Access.Pile)))).ShouldBeTrue();
         session.TryEditInventory(edit: (inventory, _, _) => inventory.MoveAnimalRemains(animalId: Rabbit,
                 pileId: Remains)).ShouldBeTrue();
-        RunInventory.Item moved = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
+        InventoryItem moved = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
         (moved.Quantity, moved.Location).ShouldBe(expected: (2, (InventoryLocation)new Ground(
                 pileId: Remains)));
         Model.Nearby(rows: Scope(session: session, scope: "nearby").rows).ShouldContain(expected: ("Pile", Remains));
@@ -172,7 +172,7 @@ public sealed class Phase07WildlifeTests
         Dawned(session: session, day: 1);
         foreach (CampAnimal animal in resources.Animals)
         {
-            RunInventory.Item meat = Meat(session: session, animalId: animal.Id).ShouldHaveSingleItem();
+            InventoryItem meat = Meat(session: session, animalId: animal.Id).ShouldHaveSingleItem();
             (meat.DefinitionId, meat.Quantity).ShouldBe(expected: ("IT-10", animal.Species is "rabbit" ? 2 : 5));
             animal.Facing.ShouldBe(expected: animal.Zone.StartsWith(value: "left.", comparisonType:
                     StringComparison.Ordinal) ? 1 : -1);
@@ -436,7 +436,7 @@ public sealed class Phase07WildlifeTests
     {
         FoundationSession session = Hunting();
         Place(session: session, animalId: FirstRabbit, x: -11_000);
-        RunInventory.Item meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
+        InventoryItem meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
         Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
         session.Step(elapsedMilliseconds: 200);
         FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
@@ -448,7 +448,7 @@ public sealed class Phase07WildlifeTests
         WildlifeRows(session: session).Any(predicate: row => StringComparer.Ordinal.Equals(x: row.id,
                 y: FirstRabbit)).ShouldBeFalse();
         string carcass = CampWildlifeResources.CarcassId(animalId: FirstRabbit);
-        RunInventory.Item moved = session.Inventory.Find(itemId: meat.Id).ShouldNotBeNull();
+        InventoryItem moved = session.Inventory.Find(itemId: meat.Id).ShouldNotBeNull();
         (moved.Quantity, moved.Location).ShouldBe(expected: (2, (InventoryLocation)new Ground(
                 pileId: carcass)));
         RunWorld world = root.World;
@@ -541,7 +541,7 @@ public sealed class Phase07WildlifeTests
             animal.X.ShouldBeInRange(from: zone.CenterSubunits - 7_500m, to: zone.CenterSubunits + 7_500m);
             decimal.Truncate(d: animal.X).ShouldBe(expected: animal.X);
             animal.Health.ShouldBe(expected: animal.Species is "rabbit" ? 15m : 40m);
-            RunInventory.Item meat = Meat(session: session, animalId: animal.Id).ShouldHaveSingleItem();
+            InventoryItem meat = Meat(session: session, animalId: animal.Id).ShouldHaveSingleItem();
             (meat.DefinitionId, meat.Quantity).ShouldBe(expected: ("IT-10", animal.Species is "rabbit" ? 2 : 5));
         }
 
@@ -668,7 +668,7 @@ public sealed class Phase07WildlifeTests
         return Phase07CampSeamTests.Root(session: session).Camp.Resources.Animals;
     }
 
-    internal static RunInventory.Item[] Meat(FoundationSession session, string animalId)
+    internal static InventoryItem[] Meat(FoundationSession session, string animalId)
     {
         var body = new AnimalBody(animalId: animalId);
         return [.. session.Inventory.Items.Where(predicate: item => item.Location == body)];
@@ -700,7 +700,7 @@ public sealed class Phase07WildlifeTests
         RunPopulation.Lease lease = session.Population.FindLease(bindingId: "binding-2").ShouldNotBeNull();
         ArmBow(session: session, owner: lease.SurvivorId, count: 1);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
-        RunInventory.Item meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
+        InventoryItem meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
         Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
         var second = new ItemActionController(sessionId: "combat", bindingId: "binding-2",
                 generation: lease.Generation);
@@ -714,7 +714,7 @@ public sealed class Phase07WildlifeTests
         combat.Arrows.ShouldHaveSingleItem().Id.ShouldBeGreaterThan(expected: impact.ArrowId);
         InventoryLocation pile = new Ground(
                 pileId: CampWildlifeResources.CarcassId(animalId: FirstRabbit));
-        RunInventory.Item moved = session.Inventory.Items.Single(predicate: item => item.Location == pile);
+        InventoryItem moved = session.Inventory.Items.Single(predicate: item => item.Location == pile);
         (moved.Id, moved.Quantity).ShouldBe(expected: (meat.Id, 2));
     }
 

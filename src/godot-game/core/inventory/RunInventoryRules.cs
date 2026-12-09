@@ -18,8 +18,8 @@ internal static class RunInventoryRules
             return false;
         }
 
-        var items = new Dictionary<long, RunInventory.Item>();
-        foreach (RunInventory.Item item in inventory.Items)
+        var items = new Dictionary<long, InventoryItem>();
+        foreach (InventoryItem item in inventory.Items)
         {
             if (item.Id <= 0 || item.Id >= inventory.NextItemId || !items.TryAdd(key: item.Id, value: item))
             {
@@ -30,7 +30,7 @@ internal static class RunInventoryRules
         var equipment = new Dictionary<Equipment, string>();
         var corpses = new Dictionary<Equipment, string>();
         var occupied = new HashSet<(GridKind kind, long id, int x, int y)>();
-        foreach (RunInventory.Item item in inventory.Items)
+        foreach (InventoryItem item in inventory.Items)
         {
             if (!definitions.Items.TryGetValue(key: item.DefinitionId, value: out ItemDefinition? current))
             {
@@ -89,9 +89,9 @@ internal static class RunInventoryRules
         }
 
         var known = current.Items.ToDictionary(keySelector: item => item.Id);
-        foreach (RunInventory.Item item in candidate.Items)
+        foreach (InventoryItem item in candidate.Items)
         {
-            if (item.Id < current.NextItemId && (!known.TryGetValue(key: item.Id, value: out RunInventory.Item? old)
+            if (item.Id < current.NextItemId && (!known.TryGetValue(key: item.Id, value: out InventoryItem? old)
                     || !StringComparer.Ordinal.Equals(x: old.DefinitionId, y: item.DefinitionId)
                     || old.StorageGrid != item.StorageGrid))
             {
@@ -122,7 +122,7 @@ internal static class RunInventoryRules
                         || definition.Slot is "either-logical-hand" && slot is "left-hand" or "right-hand");
     }
 
-    private static bool MatchesDefinition(RunInventory.Item item, ItemDefinition definition)
+    private static bool MatchesDefinition(InventoryItem item, ItemDefinition definition)
     {
         return item.Quantity > 0 && item.Quantity <= definition.MaxStack && item.StorageGrid == definition.Storage
                 && (definition.MaximumCondition is { } maximum
@@ -130,13 +130,13 @@ internal static class RunInventoryRules
     }
 
     private static GridSize? GridBounds(RunInventory inventory, GridCell cell,
-            Dictionary<long, RunInventory.Item> items)
+            Dictionary<long, InventoryItem> items)
     {
         return cell switch
         {
             StashCell stash when stash.Page >= 0 && stash.Page < inventory.StashPageCount =>
                     inventory.StashGrid,
-            RunInventory.ContainerCell container => items.GetValueOrDefault(key: container.ContainerId)?.StorageGrid,
+            ContainerCell container => items.GetValueOrDefault(key: container.ContainerId)?.StorageGrid,
             _ => null,
         };
     }
@@ -185,10 +185,10 @@ internal static class RunInventoryRules
         }
     }
 
-    private static bool ValidContainerDepth(Dictionary<long, RunInventory.Item> items, int maximum)
+    private static bool ValidContainerDepth(Dictionary<long, InventoryItem> items, int maximum)
     {
         var depths = new Dictionary<long, int>();
-        foreach (RunInventory.Item item in items.Values)
+        foreach (InventoryItem item in items.Values)
         {
             if (item.StorageGrid.HasValue
                     && !SaveDepth(item: item, items: items, depths: depths, maximum: maximum))
@@ -200,13 +200,13 @@ internal static class RunInventoryRules
         return true;
     }
 
-    private static bool SaveDepth(RunInventory.Item item, Dictionary<long, RunInventory.Item> items,
+    private static bool SaveDepth(InventoryItem item, Dictionary<long, InventoryItem> items,
             Dictionary<long, int> depths, int maximum)
     {
         var pending = new List<long>();
         var visited = new HashSet<long>();
-        RunInventory.Item current = item;
-        while (!depths.ContainsKey(key: current.Id) && current.Location is RunInventory.ContainerCell cell)
+        InventoryItem current = item;
+        while (!depths.ContainsKey(key: current.Id) && current.Location is ContainerCell cell)
         {
             if (!visited.Add(item: current.Id) || pending.Count >= maximum)
             {

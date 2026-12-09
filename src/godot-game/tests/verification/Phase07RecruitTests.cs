@@ -59,7 +59,7 @@ public sealed class Phase07RecruitTests
         Recruit(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
         session.Inventory.NextItemId.ShouldBe(expected: next + 3);
-        RunInventory.Item[] owned = [.. session.Inventory.CarriedBy(survivorId: "survivor-09")];
+        InventoryItem[] owned = [.. session.Inventory.CarriedBy(survivorId: "survivor-09")];
         owned.Select(selector: item => item.DefinitionId).Order(comparer: StringComparer.Ordinal)
                 .ShouldBe(expected: ["IT-11", "IT-12", "IT-17"]);
         owned.All(predicate: item => item.Location is Equipment).ShouldBeTrue();
@@ -76,7 +76,7 @@ public sealed class Phase07RecruitTests
     public void Phase07_E048_RecruitTouchesOnlyBuyerMoneyAndNewSurvivor()
     {
         FoundationSession session = Start();
-        RunInventory.Item money = Fund(session: session, amount: 12);
+        InventoryItem money = Fund(session: session, amount: 12);
         _ = Fund(session: session, amount: 50, owner: "survivor-03");
         FoundationSession.RunPublication before = Root(session: session);
         Recruit(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted, false));
@@ -172,7 +172,7 @@ public sealed class Phase07RecruitTests
         RunPopulation.Survivor recruit = Phase06MeleeTests.Survivor(session: session, id: "survivor-09");
         (recruit.Health, recruit.Stamina).ShouldBe(expected: (session.Definitions.MaximumHealth,
                 session.Definitions.MaximumStamina));
-        foreach (RunInventory.Item item in session.Inventory.CarriedBy(survivorId: "survivor-09"))
+        foreach (InventoryItem item in session.Inventory.CarriedBy(survivorId: "survivor-09"))
         {
             item.Condition.ShouldBe(expected: session.Definitions.Items[item.DefinitionId].MaximumCondition);
         }
@@ -333,7 +333,7 @@ public sealed class Phase07RecruitTests
     }
 
     /// <summary>Gives the owner one carried money stack of at most one hundred in its shirt.</summary>
-    internal static RunInventory.Item Fund(FoundationSession session, int amount,
+    internal static InventoryItem Fund(FoundationSession session, int amount,
             string owner = Phase06MeleeTests.Owner, int x = 0)
     {
         amount.ShouldBeInRange(from: 1, to: 100);

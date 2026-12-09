@@ -78,7 +78,7 @@ public sealed class Phase07HaulTests
         Phase07HuntTests.Until(session: session, done: () => Phase07HuntTests.Activity(session: session,
                 survivorId: Worker).Kind == CampActivityKind.Idle);
         Stored(session: session, definitionId: Money).ShouldBe(expected: coins + 25);
-        RunInventory.Item own = session.Inventory.Find(itemId: personal).ShouldNotBeNull();
+        InventoryItem own = session.Inventory.Find(itemId: personal).ShouldNotBeNull();
         own.Quantity.ShouldBe(expected: 5);
         session.Inventory.PathTo(itemId: personal).ShouldNotBeNull().IsCarriedBy(survivorId: Worker).ShouldBeTrue();
         session.Inventory.PathTo(itemId: hauled)?.IsCarriedBy(survivorId: Worker).ShouldNotBe(expected: true);
@@ -467,7 +467,7 @@ public sealed class Phase07HaulTests
     internal static long Pocket(FoundationSession session, long containerId, string definitionId, int quantity)
     {
         ItemDefinition rule = session.Definitions.Items[definitionId];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: rule.MaximumCondition, location: RunItemTransfer.Container(
                         definition: rule, containerId: containerId, x: 0, y: 0), storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: item),
@@ -912,7 +912,7 @@ public sealed class Phase07HaulTests
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07SafetyTests.Move(root: root,
                 id: Phase07SafetyTests.Owner, x: 30_000));
         Open(session: session, pileId: TestPile, sequence: 1);
-        RunInventory.ContainerCell cell = RunCombatRefill.FreeCarriedCell(inventory: session.Inventory,
+        ContainerCell cell = RunCombatRefill.FreeCarriedCell(inventory: session.Inventory,
                 definitions: session.Definitions, survivorId: Phase07SafetyTests.Owner, itemId: money)
                 .ShouldNotBeNull();
         session.ItemActions.Submit(controller: Phase07SafetyTests.Control(), sequence: 2, request: new PlaceItemRequest(

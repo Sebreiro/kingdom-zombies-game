@@ -224,12 +224,12 @@ public sealed class Phase07CampWireTests
             ("IT-10", Direct(session: near, definitionId: "IT-10")),
         ]);
         Foods(header: header)[0].stock.ShouldBe(expected: 20);
-        RunInventory.Item bag = near.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-23"
+        InventoryItem bag = near.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-23"
                 && item.Location is StashCell);
         ItemDefinition rule = near.Definitions.Items["IT-08"];
         long id = near.Inventory.NextItemId;
         near.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(
-                item: new RunInventory.Item(id: id, definitionId: rule.Id, quantity: 3, condition: null,
+                item: new InventoryItem(id: id, definitionId: rule.Id, quantity: 3, condition: null,
                         location: RunItemTransfer.Container(definition: rule, containerId: bag.Id, x: 0, y: 0),
                         storageGrid: null)), nextItemId: id + 1)).ShouldBeTrue();
         near.Inventory.Find(itemId: id).ShouldNotBeNull();

@@ -33,7 +33,7 @@ public sealed class Phase06PopulationTests
         long next = 1;
         foreach (RunPopulation.Survivor survivor in session.Population.Survivors)
         {
-            RunInventory.Item[] items = Outfit(session: session, survivorId: survivor.Id);
+            InventoryItem[] items = Outfit(session: session, survivorId: survivor.Id);
             items.Select(selector: item => item.Id).ShouldBe(expected: [next, next + 1, next + 2]);
             items.Select(selector: item => item.DefinitionId).ShouldBe(expected: ["IT-11", "IT-12", "IT-17"]);
             items.Select(selector: item => ((Equipment)item.Location).Slot)
@@ -134,7 +134,7 @@ public sealed class Phase06PopulationTests
                     "left-hand", "right-hand"]);
         foreach (RunPopulation.Survivor survivor in session.Population.Survivors)
         {
-            RunInventory.Item[] items = Outfit(session: session, survivorId: survivor.Id);
+            InventoryItem[] items = Outfit(session: session, survivorId: survivor.Id);
             items.Select(selector: item => (item.Quantity, item.Condition)).Distinct().ShouldBe(expected:
                     [(1, (decimal?)null)]);
             items.Select(selector: item => session.Definitions.Items[item.DefinitionId].Storage).ShouldBe(expected:
@@ -206,7 +206,7 @@ public sealed class Phase06PopulationTests
         session.Inventory.StashPageCount.ShouldBe(expected: 2);
         session.Inventory.NextItemId.ShouldBe(expected: 57);
         var occupied = new HashSet<(int page, int x, int y)>();
-        foreach (RunInventory.Item item in session.Inventory.Items.Where(predicate: item =>
+        foreach (InventoryItem item in session.Inventory.Items.Where(predicate: item =>
                 item.Location is StashCell))
         {
             var cell = (StashCell)item.Location;
@@ -326,7 +326,7 @@ public sealed class Phase06PopulationTests
         session.Inventory.ShouldBeSameAs(expected: inventory);
     }
 
-    private static RunInventory.Item[] Outfit(FoundationSession session, string survivorId)
+    private static InventoryItem[] Outfit(FoundationSession session, string survivorId)
     {
         return [.. session.Inventory.Items.Where(predicate: item =>
                 item.Location is Equipment location && StringComparer.Ordinal.Equals(
@@ -335,7 +335,7 @@ public sealed class Phase06PopulationTests
 
     private static void CheckKit(FoundationSession session)
     {
-        RunInventory.Item[] stash = [.. session.Inventory.Items.Where(predicate: item =>
+        InventoryItem[] stash = [.. session.Inventory.Items.Where(predicate: item =>
                 item.Location is StashCell)];
         (string id, int quantity, int stacks, decimal? condition)[] expected =
         [

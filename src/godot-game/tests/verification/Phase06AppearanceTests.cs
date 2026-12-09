@@ -76,7 +76,7 @@ public sealed class Phase06AppearanceTests
         Owner(frame: fresh).Layers.ShouldBeEmpty();
         fresh.Arrows.ShouldBeEmpty();
         fresh.Corpses.ShouldBeEmpty();
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
         AddPouch(session: session, bag: bag);
         FoundationEquipmentProjection.Subject worn = Owner(frame: Read(session: session));
         worn.Layers.Single().Slot.ShouldBe(expected: "backpack");
@@ -157,12 +157,12 @@ public sealed class Phase06AppearanceTests
         return frame.Actors.Single(predicate: actor => actor.Id is Phase06MeleeTests.Owner);
     }
 
-    private static void AddPouch(FoundationSession session, RunInventory.Item bag)
+    private static void AddPouch(FoundationSession session, InventoryItem bag)
     {
         ItemDefinition rule = session.Definitions.Items["IT-22"];
-        RunInventory.ContainerCell location = RunItemTransfer.Container(definition: rule, containerId: bag.Id,
+        ContainerCell location = RunItemTransfer.Container(definition: rule, containerId: bag.Id,
                 x: 0, y: 0);
-        var pouch = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: rule.Id, quantity: 1,
+        var pouch = new InventoryItem(id: session.Inventory.NextItemId, definitionId: rule.Id, quantity: 1,
                 condition: rule.MaximumCondition, location: location, storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: pouch),
                 nextItemId: checked(pouch.Id + 1))).ShouldBeTrue();

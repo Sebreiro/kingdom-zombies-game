@@ -90,7 +90,7 @@ public sealed class Phase06RecoveryTests
     {
         FoundationSession session = Start();
         ItemPath source = AddFood(session: session, id: "IT-08", quantity: 2);
-        RunInventory.Item external = session.Inventory.Items.First(predicate: item =>
+        InventoryItem external = session.Inventory.Items.First(predicate: item =>
                 item.DefinitionId is "IT-09" && item.Location is StashCell);
         FoundationSnapshot before = session.Snapshot;
         Consume(session: session, source: Path(session: session, id: external.Id), sequence: 1).Status
@@ -236,12 +236,12 @@ public sealed class Phase06RecoveryTests
 
     private static ItemPath AddFood(FoundationSession session, string id, int quantity)
     {
-        RunInventory.Item pocket = session.Inventory.Equipped(survivorId: "survivor-01", slot: "legs")
+        InventoryItem pocket = session.Inventory.Equipped(survivorId: "survivor-01", slot: "legs")
                 .ShouldNotBeNull();
         ItemDefinition definition = session.Definitions.Items[id];
-        RunInventory.ContainerCell location = RunItemTransfer.Container(definition: definition, containerId:
+        ContainerCell location = RunItemTransfer.Container(definition: definition, containerId:
                 pocket.Id, x: 0, y: 0);
-        var food = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
+        var food = new InventoryItem(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
                 condition: null, location: location, storageGrid: null);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items:
                 inventory.Items.Add(item: food), nextItemId: food.Id + 1)).ShouldBeTrue();

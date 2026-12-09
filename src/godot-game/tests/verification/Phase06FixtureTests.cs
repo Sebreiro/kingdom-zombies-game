@@ -98,7 +98,7 @@ public sealed class Phase06FixtureTests
     public void Phase06_E133_BowTriggerAndWorldStepHaveDistinctOrderedEffects()
     {
         FoundationSession session = Start(mode: "bow");
-        RunInventory.Item ammo = session.Inventory.Equipped(survivorId: RunCombatFixture.Bowman,
+        InventoryItem ammo = session.Inventory.Equipped(survivorId: RunCombatFixture.Bowman,
                 slot: "right-hand").ShouldNotBeNull();
         session.CanReach(bindingId: "local", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
         Trigger(session: session, id: RunCombatFixture.Bowman, sequence: 1).status.ShouldBe(expected: "Accepted");
@@ -135,7 +135,7 @@ public sealed class Phase06FixtureTests
         FoundationSession session = Start(mode: "life");
         session.TryUpdateVitals(survivorId: RunCombatFixture.First, health: 1, stamina: 100).ShouldBeTrue();
         session.TryUpdateVitals(survivorId: RunCombatFixture.Second, health: 1, stamina: 100).ShouldBeTrue();
-        RunInventory.Item bat = session.Inventory.Equipped(survivorId: RunCombatFixture.First,
+        InventoryItem bat = session.Inventory.Equipped(survivorId: RunCombatFixture.First,
                 slot: "left-hand").ShouldNotBeNull();
         RunCombat.Outcome first = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1);
         first.Hits.Single().TargetId.ShouldBe(expected: RunCombatFixture.First);

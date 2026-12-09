@@ -45,7 +45,7 @@ internal static partial class RunProjections
         }
 
         RunWorld world = root.World;
-        RunInventory.Item[] gear = [.. root.Inventory.Items.Where(predicate: item =>
+        InventoryItem[] gear = [.. root.Inventory.Items.Where(predicate: item =>
                 item.Location is Equipment or CorpseEquipment)];
         var data = new
         {
@@ -288,10 +288,10 @@ internal static partial class RunProjections
             return;
         }
 
-        ImmutableArray<RunInventory.Item> available = external ? view.External : view.Personal;
+        ImmutableArray<InventoryItem> available = external ? view.External : view.Personal;
         for (int index = 0; index < Math.Min(val1: requested.Length, val2: 16); index++)
         {
-            RunInventory.Item? container = Container(items: available, requested: requested[index]);
+            InventoryItem? container = Container(items: available, requested: requested[index]);
             if (container?.StorageGrid is not { } dimensions)
             {
                 continue;
@@ -307,21 +307,21 @@ internal static partial class RunProjections
                 Ground = external && container.Location is Ground,
             });
             result.Add(item: (scope, generation, external ? view.Selection?.Token ?? 0 : 0, header,
-                    Rows(root: root, items: available, scope: item => item.Location is RunInventory.ContainerCell
+                    Rows(root: root, items: available, scope: item => item.Location is ContainerCell
                             cell && cell.ContainerId == container.Id)));
         }
     }
 
     private static JsonElement Actor(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
-            RunInventory.Item[] gear)
+            InventoryItem[] gear)
     {
         (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: actor);
         string? binding = root.Population.Leases.FirstOrDefault(predicate: lease =>
                 StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: actor.Id))?.BindingId;
-        RunInventory.Item[] worn = [.. gear.Where(predicate: item => item.Location is Equipment slot
+        InventoryItem[] worn = [.. gear.Where(predicate: item => item.Location is Equipment slot
                 && StringComparer.Ordinal.Equals(x: slot.SurvivorId, y: actor.Id))];
-        RunInventory.Item? left = AtHand(items: worn, hand: "left-hand");
-        RunInventory.Item? right = AtHand(items: worn, hand: "right-hand");
+        InventoryItem? left = AtHand(items: worn, hand: "left-hand");
+        InventoryItem? right = AtHand(items: worn, hand: "right-hand");
         bool striking = actor.StrikeAt.HasValue && actor.AttackAvailableAt > root.ElapsedMilliseconds;
         return JsonSerializer.SerializeToElement(value: new
         {
@@ -345,7 +345,7 @@ internal static partial class RunProjections
     }
 
     private static JsonElement Corpse(FoundationSession.RunPublication root, RunDeathAndLoot.Death death,
-            RunInventory.Item[] gear)
+            InventoryItem[] gear)
     {
         RunPopulation.Survivor actor = root.Population.Survivors.First(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: death.SurvivorId));
@@ -364,13 +364,13 @@ internal static partial class RunProjections
         });
     }
 
-    private static RunInventory.Item? AtHand(RunInventory.Item[] items, string hand)
+    private static InventoryItem? AtHand(InventoryItem[] items, string hand)
     {
         return items.FirstOrDefault(predicate: item => item.Location is Equipment slot
                 && StringComparer.Ordinal.Equals(x: slot.Slot, y: hand));
     }
 
-    private static JsonElement VisibleEquipment(IEnumerable<RunInventory.Item> items)
+    private static JsonElement VisibleEquipment(IEnumerable<InventoryItem> items)
     {
         return JsonSerializer.SerializeToElement(value: items.Select(selector: item => new
         {
@@ -388,7 +388,7 @@ internal static partial class RunProjections
     private static (JsonElement header, ImmutableArray<JsonElement> rows) Own(
             FoundationSession.RunPublication root, ItemActionView view, long? requested)
     {
-        RunInventory.Item? container = Container(items: view.Personal, requested: requested);
+        InventoryItem? container = Container(items: view.Personal, requested: requested);
         GridSize? bounds = container?.StorageGrid;
         var info = new
         {
@@ -406,7 +406,7 @@ internal static partial class RunProjections
         };
         return (JsonSerializer.SerializeToElement(value: info), Rows(root: root, items: view.Personal,
                 scope: item => container is null ? item.Location is Equipment
-                        : item.Location is RunInventory.ContainerCell cell && cell.ContainerId == container.Id));
+                        : item.Location is ContainerCell cell && cell.ContainerId == container.Id));
     }
 
     private static (JsonElement header, ImmutableArray<JsonElement> rows)? External(
@@ -418,12 +418,12 @@ internal static partial class RunProjections
             return null;
         }
 
-        RunInventory.Item? container = Container(items: view.External, requested: requested);
+        InventoryItem? container = Container(items: view.External, requested: requested);
         GridSize? bounds = container?.StorageGrid
                 ?? (selection.Target.Kind == RunWorld.Access.Stash ? root.Inventory.StashGrid : null);
-        RunInventory.Item[] direct = [.. view.External.Where(predicate: item => container is null
+        InventoryItem[] direct = [.. view.External.Where(predicate: item => container is null
                 ? RunExternalAccess.Contains(selection: selection, location: item.Location)
-                : item.Location is RunInventory.ContainerCell cell && cell.ContainerId == container.Id)];
+                : item.Location is ContainerCell cell && cell.ContainerId == container.Id)];
         (int current, int count, int gear)? itemsPage = null;
         if (container is null && selection.Target.Kind is RunWorld.Access.Pile or RunWorld.Access.Corpse)
         {
@@ -455,12 +455,12 @@ internal static partial class RunProjections
                 selected: direct));
     }
 
-    private static (RunInventory.Item[] rows, (int current, int count, int gear) page) LooseItems(
-            RunInventory.Item[] rows, int requested)
+    private static (InventoryItem[] rows, (int current, int count, int gear) page) LooseItems(
+            InventoryItem[] rows, int requested)
     {
         const int Size = FoundationSession.ExternalItemsPageSize;
-        RunInventory.Item[] loose = [.. rows.Where(predicate: item => item.Location is Ground)];
-        RunInventory.Item[] gear = [.. rows.Where(predicate: item => item.Location is not Ground)];
+        InventoryItem[] loose = [.. rows.Where(predicate: item => item.Location is Ground)];
+        InventoryItem[] gear = [.. rows.Where(predicate: item => item.Location is not Ground)];
         int pages = loose.Length == 0 ? 1 : 1 + (loose.Length - 1) / Size;
         int current = Math.Clamp(value: requested, min: 1, max: pages);
         int start = (current - 1) * Size;
@@ -480,28 +480,28 @@ internal static partial class RunProjections
         return Convert.ToBase64String(inArray: mask);
     }
 
-    private static RunInventory.Item? Container(ImmutableArray<RunInventory.Item> items, long? requested)
+    private static InventoryItem? Container(ImmutableArray<InventoryItem> items, long? requested)
     {
         return requested is { } id ? items.FirstOrDefault(predicate: item => item.Id == id
                 && item.StorageGrid.HasValue) : null;
     }
 
     private static ImmutableArray<JsonElement> Rows(FoundationSession.RunPublication root,
-            ImmutableArray<RunInventory.Item> items, Func<RunInventory.Item, bool> scope)
+            ImmutableArray<InventoryItem> items, Func<InventoryItem, bool> scope)
     {
         return EncodeRows(root: root, available: items, selected: items.Where(predicate: scope));
     }
 
     private static ImmutableArray<JsonElement> EncodeRows(FoundationSession.RunPublication root,
-            ImmutableArray<RunInventory.Item> available, IEnumerable<RunInventory.Item> selected)
+            ImmutableArray<InventoryItem> available, IEnumerable<InventoryItem> selected)
     {
         var lookup = available.ToDictionary(keySelector: item => item.Id);
         return [.. selected.OrderBy(keySelector: item => item.Id)
                 .Select(selector: item => PrivateItem(root: root, item: item, lookup: lookup))];
     }
 
-    private static JsonElement PrivateItem(FoundationSession.RunPublication root, RunInventory.Item item,
-            Dictionary<long, RunInventory.Item> lookup)
+    private static JsonElement PrivateItem(FoundationSession.RunPublication root, InventoryItem item,
+            Dictionary<long, InventoryItem> lookup)
     {
         ItemDefinition rule = root.Definitions.Items[item.DefinitionId];
         bool legacy = root.Inventory.SavedLayout?.Items.TryGetValue(key: item.Id,
@@ -530,13 +530,13 @@ internal static partial class RunProjections
         });
     }
 
-    private static ImmutableArray<RunInventory.Item> VisiblePath(RunInventory.Item item,
-            Dictionary<long, RunInventory.Item> lookup)
+    private static ImmutableArray<InventoryItem> VisiblePath(InventoryItem item,
+            Dictionary<long, InventoryItem> lookup)
     {
-        ImmutableArray<RunInventory.Item>.Builder path = ImmutableArray.CreateBuilder<RunInventory.Item>();
+        ImmutableArray<InventoryItem>.Builder path = ImmutableArray.CreateBuilder<InventoryItem>();
         path.Add(item: item);
-        while (item.Location is RunInventory.ContainerCell cell
-                && lookup.TryGetValue(key: cell.ContainerId, value: out RunInventory.Item? parent))
+        while (item.Location is ContainerCell cell
+                && lookup.TryGetValue(key: cell.ContainerId, value: out InventoryItem? parent))
         {
             path.Add(item: parent);
             item = parent;
@@ -545,7 +545,7 @@ internal static partial class RunProjections
         return path.ToImmutable();
     }
 
-    private static JsonElement Location(RunInventory.Item item)
+    private static JsonElement Location(InventoryItem item)
     {
         return item.Location switch
         {
@@ -569,7 +569,7 @@ internal static partial class RunProjections
         };
     }
 
-    private static string Stamp(ImmutableArray<RunInventory.Item> path)
+    private static string Stamp(ImmutableArray<InventoryItem> path)
     {
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(value: path.Select(selector: item => new
         {
@@ -737,7 +737,7 @@ internal static partial class RunProjections
         {
             "stash" when id is >= 0 and <= int.MaxValue => new StashCell(page: (int)id, x: x, y: y,
                     rotated: rotated, footprint: size),
-            "container" when id > 0 => new RunInventory.ContainerCell(containerId: id, x: x, y: y,
+            "container" when id > 0 => new ContainerCell(containerId: id, x: x, y: y,
                     rotated: rotated, footprint: size),
             _ => throw new InvalidDataException(message: "RUN_ACTION_DESTINATION"),
         };

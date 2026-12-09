@@ -669,7 +669,7 @@ public sealed class Phase07HuntTests
             Stepped(session: session);
         }
 
-        RunInventory.Item carried = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
+        InventoryItem carried = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
         carried.Quantity.ShouldBe(expected: 2);
         session.Inventory.PathTo(itemId: meat).ShouldNotBeNull().IsCarriedBy(survivorId: Worker).ShouldBeTrue();
         Activity(session: session, survivorId: Worker).Cargo.ToArray().ShouldBe(expected: [meat]);
@@ -863,7 +863,7 @@ public sealed class Phase07HuntTests
                 inventory: inventory, definitions: definitions, survivorId: Phase07SafetyTests.Owner, itemId: meat)
                 is { } cell ? RunItemTransfer.Move(inventory: inventory, expected: inventory.PathTo(itemId: meat),
                         destination: cell) : null).ShouldBeTrue();
-        ImmutableArray<RunInventory.Item> before = session.Inventory.Items;
+        ImmutableArray<InventoryItem> before = session.Inventory.Items;
         long next = session.Inventory.NextItemId;
         Untargeted(session: session);
         session.Inventory.Items.ShouldBe(expected: before);
@@ -908,7 +908,7 @@ public sealed class Phase07HuntTests
                 definitionId: RunCombatRefill.ArrowItem, quantity: 5);
         _ = Animal(session: session, id: Rabbit, species: "rabbit", x: 40_000);
         Stepped(session: session);
-        RunInventory.Item hand = session.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull();
+        InventoryItem hand = session.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull();
         (hand.Id, hand.Quantity).ShouldBe(expected: (reserve, 4));
         Arrows(session: session, survivorId: Worker).ShouldBe(expected: 1);
     }
@@ -1065,7 +1065,7 @@ public sealed class Phase07HuntTests
         session.ItemActions.Submit(controller: host, sequence: 1, request: new SelectTargetRequest(
                 target: new ExternalAccessTarget(kind: RunWorld.Access.Pile, id: Carcass))).Status
                 .ShouldBe(expected: ItemActionStatus.Ready);
-        RunInventory.ContainerCell cell = RunCombatRefill.FreeCarriedCell(inventory: session.Inventory,
+        ContainerCell cell = RunCombatRefill.FreeCarriedCell(inventory: session.Inventory,
                 definitions: session.Definitions, survivorId: Phase07SafetyTests.Owner, itemId: meat).ShouldNotBeNull();
         session.ItemActions.Submit(controller: host, sequence: 2, request: new PlaceItemRequest(
                 expected: session.Inventory.PathTo(itemId: meat).ShouldNotBeNull(), token: 1, destination: cell,

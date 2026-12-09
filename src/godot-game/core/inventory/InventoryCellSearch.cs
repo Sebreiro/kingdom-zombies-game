@@ -30,18 +30,18 @@ internal static class InventoryCellSearch
                 definition: definition, page: inventory.StashPageCount) : null;
     }
 
-    internal static RunInventory.ContainerCell? FindCarriedCell(RunInventory inventory,
-            IEnumerable<RunInventory.Item> containers, ItemDefinition definition)
+    internal static ContainerCell? FindCarriedCell(RunInventory inventory,
+            IEnumerable<InventoryItem> containers, ItemDefinition definition)
     {
-        ILookup<long, RunInventory.ContainerCell> grids = inventory.Items
-                .Select(selector: item => item.Location).OfType<RunInventory.ContainerCell>()
+        ILookup<long, ContainerCell> grids = inventory.Items
+                .Select(selector: item => item.Location).OfType<ContainerCell>()
                 .ToLookup(keySelector: cell => cell.ContainerId);
-        foreach (RunInventory.Item container in containers)
+        foreach (InventoryItem container in containers)
         {
             if (container.StorageGrid is { } bounds && FindCell(bounds: bounds, occupied: grids[container.Id],
                     definition: definition, cellAt: (x, y, rotated) => RunItemTransfer.Container(
                             definition: definition, containerId: container.Id, x: x, y: y, rotated: rotated))
-                    is RunInventory.ContainerCell cell)
+                    is ContainerCell cell)
             {
                 return cell;
             }

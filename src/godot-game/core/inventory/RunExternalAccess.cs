@@ -66,13 +66,13 @@ internal static class RunExternalAccess
         };
     }
 
-    internal static ImmutableArray<RunInventory.Item> Contents(RunInventory inventory,
+    internal static ImmutableArray<InventoryItem> Contents(RunInventory inventory,
             ExternalAccessSelection selection)
     {
-        ILookup<long, RunInventory.Item> children = inventory.Items
-                .Where(predicate: item => item.Location is RunInventory.ContainerCell)
-                .ToLookup(keySelector: item => ((RunInventory.ContainerCell)item.Location).ContainerId);
-        var visible = new List<RunInventory.Item>(collection: inventory.Items.Where(predicate: item =>
+        ILookup<long, InventoryItem> children = inventory.Items
+                .Where(predicate: item => item.Location is ContainerCell)
+                .ToLookup(keySelector: item => ((ContainerCell)item.Location).ContainerId);
+        var visible = new List<InventoryItem>(collection: inventory.Items.Where(predicate: item =>
                 Contains(selection: selection, location: item.Location)));
         for (int index = 0; index < visible.Count; index++)
         {

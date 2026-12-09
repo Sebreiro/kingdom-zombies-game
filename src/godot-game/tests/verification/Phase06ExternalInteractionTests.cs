@@ -82,7 +82,7 @@ public sealed class Phase06ExternalInteractionTests
     public void ExternalRevocation_AccessLost_KeepsIndependentOwnWindows()
     {
         FoundationSession session = Start();
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
         Model.Item personal = Model.ReadItem(row: Scope(session: session, scope: "own").rows.Single(predicate: row =>
                 row.GetProperty(propertyName: "Id").GetInt64() == bag.Id));
         Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: _stash))
@@ -112,7 +112,7 @@ public sealed class Phase06ExternalInteractionTests
     public void WindowSelectors_ProtocolLimit_KeepExistingBags()
     {
         FoundationSession session = Start();
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
         Model.Item personal = Scope(session: session, scope: "own").rows.Select(selector: Model.ReadItem)
                 .Single(predicate: item => item.Id == bag.Id);
         var workspace = new Model();
@@ -142,7 +142,7 @@ public sealed class Phase06ExternalInteractionTests
     public void DepositEffect_SelectedStashPage_UsesExactAction()
     {
         FoundationSession session = Start();
-        RunInventory.Item item = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
+        InventoryItem item = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         Model.Item personal = Model.ReadItem(row: Scope(session: session, scope: "own").rows.Single(predicate: row =>
                 row.GetProperty(propertyName: "Id").GetInt64() == item.Id));
         Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: _stash))
@@ -169,9 +169,9 @@ public sealed class Phase06ExternalInteractionTests
     public void QuickWithdraw_ActualCarry_MergesWithoutEquipping(string kind, string targetId)
     {
         FoundationSession session = Start();
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
         ItemDefinition definition = session.Definitions.Items["IT-08"];
-        var carried = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definition.Id,
+        var carried = new InventoryItem(id: session.Inventory.NextItemId, definitionId: definition.Id,
                 quantity: 1, condition: null, location: RunItemTransfer.Container(definition: definition,
                         containerId: bag.Id, x: 0, y: 0), storageGrid: null);
         session.TryEditInventory(edit: (inventory, _, _) =>
@@ -218,14 +218,14 @@ public sealed class Phase06ExternalInteractionTests
             return null;
         }
 
-        RunInventory.Item from = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-08"
+        InventoryItem from = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-08"
                 && item.Location is StashCell);
         ItemPath source = session.Inventory.PathTo(itemId: from.Id).ShouldNotBeNull();
         if (kind is "Npc")
         {
-            RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack",
+            InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack",
                     owner: targetId);
-            RunInventory.ContainerCell cell = RunItemTransfer.Container(definition: session.Definitions.Items["IT-08"],
+            ContainerCell cell = RunItemTransfer.Container(definition: session.Definitions.Items["IT-08"],
                     containerId: bag.Id, x: 0, y: 0);
             session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Move(inventory: inventory,
                     expected: source, destination: cell)).ShouldBeTrue();

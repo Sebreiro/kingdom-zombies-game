@@ -49,7 +49,7 @@ public sealed class Phase06AccessTests
         ItemActionController local = Controller(session: session);
         ItemActionView before = Select(session: session, controller: local, sequence: 1,
                 kind: RunWorld.Access.Npc, id: "survivor-02");
-        RunInventory.Item boots = before.External.Single(predicate: item => item.DefinitionId is "IT-17");
+        InventoryItem boots = before.External.Single(predicate: item => item.DefinitionId is "IT-17");
         ItemPath source = Path(session: session, item: boots);
         ReserveGuest(session: session);
         FoundationSnapshot snapshot = session.Snapshot;
@@ -267,14 +267,14 @@ public sealed class Phase06AccessTests
         return result.View.ShouldNotBeNull();
     }
 
-    private static ItemPath Path(FoundationSession session, RunInventory.Item item)
+    private static ItemPath Path(FoundationSession session, InventoryItem item)
     {
         return session.Inventory.PathTo(itemId: item.Id).ShouldNotBeNull();
     }
 
     private static ItemPath GroundMoney(FoundationSession session, string pile)
     {
-        RunInventory.Item item = session.Inventory.Items.First(predicate: candidate => candidate.DefinitionId
+        InventoryItem item = session.Inventory.Items.First(predicate: candidate => candidate.DefinitionId
                 is "IT-01" && candidate.Location is StashCell);
         ItemPath source = Path(session: session, item: item);
         session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Drop(inventory: inventory,
@@ -285,7 +285,7 @@ public sealed class Phase06AccessTests
     private static PlaceItemRequest PickUp(FoundationSession session, ItemPath source, string owner,
             long token)
     {
-        RunInventory.Item shirt = session.Inventory.Equipped(survivorId: owner, slot: "torso-clothing")
+        InventoryItem shirt = session.Inventory.Equipped(survivorId: owner, slot: "torso-clothing")
                 .ShouldNotBeNull();
         return new PlaceItemRequest(expected: source, destination: RunItemTransfer.Container(
                 definition: session.Definitions.Items[source.Item.DefinitionId], containerId: shirt.Id, x: 0, y: 0),

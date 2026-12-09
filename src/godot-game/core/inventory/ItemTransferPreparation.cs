@@ -25,7 +25,7 @@ internal static class ItemTransferPreparation
             return ItemActionStatus.AccessLost;
         }
 
-        RunInventory.Item? source = RunItemTransfer.Current(inventory: inventory, expected: transfer.Expected);
+        InventoryItem? source = RunItemTransfer.Current(inventory: inventory, expected: transfer.Expected);
         if (source is null)
         {
             return ItemActionStatus.StaleItem;
@@ -52,7 +52,7 @@ internal static class ItemTransferPreparation
         return ItemActionStatus.Incompatible;
     }
 
-    private static ItemActionStatus PlaceItem(ItemActionAccess access, PlaceItemRequest place, RunInventory.Item source,
+    private static ItemActionStatus PlaceItem(ItemActionAccess access, PlaceItemRequest place, InventoryItem source,
             out RunInventory? candidate)
     {
         candidate = null;
@@ -63,7 +63,7 @@ internal static class ItemTransferPreparation
         }
 
         InventoryLocation root = place.Destination;
-        if (place.Destination is RunInventory.ContainerCell cell)
+        if (place.Destination is ContainerCell cell)
         {
             if (place.Container is not { Items.IsDefaultOrEmpty: false } container
                     || container.Item.Id != cell.ContainerId
@@ -132,7 +132,7 @@ internal static class ItemTransferPreparation
     }
 
     private static ItemActionStatus MergeStacks(ItemActionAccess access, MergeItemRequest merge,
-            RunInventory.Item source, out RunInventory? candidate)
+            InventoryItem source, out RunInventory? candidate)
     {
         candidate = null;
         if (merge.Target.Items.IsDefaultOrEmpty || !Permits(access: access, token: merge.Token,
@@ -142,7 +142,7 @@ internal static class ItemTransferPreparation
         }
 
         RunInventory inventory = access.Root.Inventory;
-        RunInventory.Item? target = RunItemTransfer.Current(inventory: inventory, expected: merge.Target);
+        InventoryItem? target = RunItemTransfer.Current(inventory: inventory, expected: merge.Target);
         if (target is null)
         {
             return ItemActionStatus.StaleItem;

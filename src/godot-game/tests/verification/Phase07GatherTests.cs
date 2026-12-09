@@ -52,7 +52,7 @@ public sealed class Phase07GatherTests
         Carried(session: session, food: Berry).ShouldBe(expected: 0);
         Resources(session: session).Harvests.Single().WorkMilliseconds.ShouldBe(expected: 2999m);
         Stepped(session: session, elapsed: 1);
-        RunInventory.Item berry = session.Inventory.Find(itemId: next).ShouldNotBeNull();
+        InventoryItem berry = session.Inventory.Find(itemId: next).ShouldNotBeNull();
         (berry.DefinitionId, berry.Quantity).ShouldBe(expected: (Berry, 1));
         Carried(session: session, food: Berry).ShouldBe(expected: 1);
         Phase07SafetyTests.Activity(session: session).Cargo.ToArray().ShouldBe(expected: [next]);
@@ -176,7 +176,7 @@ public sealed class Phase07GatherTests
         Resources(session: session).Harvests.ToArray().ShouldBe(expected: [new CampHarvest(
                 survivorId: Worker, plantId: RightBerry, workMilliseconds: 2999)]);
         session.Step(elapsedMilliseconds: 1);
-        RunInventory.Item berry = session.Inventory.Find(itemId: next).ShouldNotBeNull();
+        InventoryItem berry = session.Inventory.Find(itemId: next).ShouldNotBeNull();
         (berry.DefinitionId, berry.Quantity, Carried(session: session, food: Berry)).ShouldBe(expected: (Berry, 1, 1));
         Stock(session: session, plantId: RightBerry).ShouldBe(expected: 7);
         Resources(session: session).Harvests.ShouldBeEmpty();
@@ -831,7 +831,7 @@ public sealed class Phase07GatherTests
             activities.Add(item: Phase07SafetyTests.ActivityRow(id: Worker,
                     kind: CampActivityKind.Delivering, target: RunWorld.StashId, cargo: []));
         });
-        RunInventory.Item[] stash = Stash(session: session);
+        InventoryItem[] stash = Stash(session: session);
         session.Step(elapsedMilliseconds: 1000);
         Stash(session: session).ShouldBe(expected: stash);
         Phase07SafetyTests.Activity(session: session).Kind.ShouldNotBe(expected: CampActivityKind.Delivering);
@@ -903,7 +903,7 @@ public sealed class Phase07GatherTests
         session.Step(elapsedMilliseconds: 1000);
         StashStock(session: session, food: Berry).ShouldBe(expected: stash + 2);
         session.Inventory.Find(itemId: first).ShouldBeNull();
-        RunInventory.Item kept = session.Inventory.Find(itemId: second).ShouldNotBeNull();
+        InventoryItem kept = session.Inventory.Find(itemId: second).ShouldNotBeNull();
         (kept.Quantity, kept.Location is StashCell).ShouldBe(expected: (1, true));
     }
 
@@ -963,19 +963,19 @@ public sealed class Phase07GatherTests
     private static void Untouched(RunInventory before, RunInventory after, IEnumerable<string> gatherers)
     {
         string[] owners = [.. gatherers];
-        RunInventory.Item[] kept = [.. before.Items.Where(predicate: item => Outside(inventory: before, item: item,
+        InventoryItem[] kept = [.. before.Items.Where(predicate: item => Outside(inventory: before, item: item,
                 owners: owners))];
         after.Items.Where(predicate: item => Outside(inventory: after, item: item, owners: owners)).ShouldBe(
                 expected: kept);
     }
 
-    private static bool Outside(RunInventory inventory, RunInventory.Item item, string[] owners)
+    private static bool Outside(RunInventory inventory, InventoryItem item, string[] owners)
     {
         return !owners.Any(predicate: owner => inventory.PathTo(itemId: item.Id)?.IsCarriedBy(survivorId: owner)
                 == true);
     }
 
-    private static RunInventory.Item[] Stash(FoundationSession session)
+    private static InventoryItem[] Stash(FoundationSession session)
     {
         return [.. session.Inventory.Items.Where(predicate: item => item.Location is StashCell)];
     }

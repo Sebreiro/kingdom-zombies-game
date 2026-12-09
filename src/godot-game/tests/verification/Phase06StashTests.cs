@@ -23,10 +23,10 @@ public sealed class Phase06StashTests
         FoundationSession session = Start(stacks:
                 [Stack(id: "IT-01", quantity: 4, count: 9), Stack(id: "IT-07"),
                     Stack(id: "IT-04")]);
-        RunInventory.Item sword = session.Inventory.Items.Single(predicate: item => item.DefinitionId is "IT-04");
+        InventoryItem sword = session.Inventory.Items.Single(predicate: item => item.DefinitionId is "IT-04");
         var cell = (StashCell)sword.Location;
         (cell.Page, cell.X, cell.Y, cell.Rotated).ShouldBe(expected: (0, 1, 2, true));
-        RunInventory.Item[] stacks = [.. session.Inventory.Items.Where(predicate: item => item.DefinitionId
+        InventoryItem[] stacks = [.. session.Inventory.Items.Where(predicate: item => item.DefinitionId
                 is "IT-01")];
         stacks.Select(selector: item => item.Id).ShouldBe(expected: Enumerable.Range(start: 25, count: 9)
                 .Select(selector: id => (long)id));
@@ -83,7 +83,7 @@ public sealed class Phase06StashTests
         results.All(predicate: result => result.Status == ItemActionStatus.Applied).ShouldBeTrue();
         session.Snapshot.Revision.ShouldBe(expected: revision + 2);
         session.Inventory.StashPageCount.ShouldBe(expected: 2);
-        RunInventory.Item[] deposits = [.. session.Inventory.Items.Where(predicate: item =>
+        InventoryItem[] deposits = [.. session.Inventory.Items.Where(predicate: item =>
                 item.Location is StashCell { Page: 1 }).OrderBy(keySelector: item =>
                         ((StashCell)item.Location).X)];
         deposits.Select(selector: item => ((StashCell)item.Location).X).ShouldBe(expected: [0, 1]);
@@ -124,7 +124,7 @@ public sealed class Phase06StashTests
         ItemActionOutcome withdrawal = Quick(session: session, source: first, sequence: 2,
                 direction: QuickTransferDirection.Withdraw);
         withdrawal.Status.ShouldBe(expected: ItemActionStatus.Applied);
-        RunInventory.Item moved = session.Inventory.Find(itemId: first.Item.Id).ShouldNotBeNull();
+        InventoryItem moved = session.Inventory.Find(itemId: first.Item.Id).ShouldNotBeNull();
         moved.Quantity.ShouldBe(expected: 2);
         moved.Location.ShouldBe(expected: Pocket(session: session, id: "IT-02", rotated: true));
         session.Inventory.Find(itemId: carried.Item.Id)?.Quantity.ShouldBe(expected: 30);
@@ -300,7 +300,7 @@ public sealed class Phase06StashTests
     {
         long itemId = session.Inventory.NextItemId;
         ItemDefinition rule = session.Definitions.Items[id];
-        var item = new RunInventory.Item(id: itemId, definitionId: id, quantity: quantity,
+        var item = new InventoryItem(id: itemId, definitionId: id, quantity: quantity,
                 condition: rule.MaximumCondition, location: location, storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => new RunInventory(items: inventory.Items.Add(item: item),
                 stashGrid: inventory.StashGrid, stashPageCount: pageCount ?? inventory.StashPageCount,
@@ -313,10 +313,10 @@ public sealed class Phase06StashTests
         return session.Inventory.PathTo(itemId: id).ShouldNotBeNull();
     }
 
-    private static RunInventory.ContainerCell Pocket(FoundationSession session, string id,
+    private static ContainerCell Pocket(FoundationSession session, string id,
             string owner = "survivor-01", string slot = "torso-clothing", bool rotated = false)
     {
-        RunInventory.Item container = session.Inventory.Equipped(survivorId: owner, slot: slot).ShouldNotBeNull();
+        InventoryItem container = session.Inventory.Equipped(survivorId: owner, slot: slot).ShouldNotBeNull();
         return RunItemTransfer.Container(definition: session.Definitions.Items[id], containerId: container.Id,
                 x: 0, y: 0, rotated: rotated);
     }

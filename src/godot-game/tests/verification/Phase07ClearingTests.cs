@@ -32,7 +32,7 @@ public sealed class Phase07ClearingTests
     public void ClearTracer_FirstClearing_StartsPaidOrder()
     {
         FoundationSession session = Camp(contactX: -50_000);
-        RunInventory.Item money = Phase07RecruitTests.Fund(session: session, amount: 40);
+        InventoryItem money = Phase07RecruitTests.Fund(session: session, amount: 40);
         FoundationSession.RunPublication before = Root(session: session);
         CampActionEligibility[] rows = ClearRows(session: session);
         rows.Single(predicate: row => Same(left: row.TargetId, right: First)).ShouldBe(expected:

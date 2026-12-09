@@ -41,7 +41,7 @@ internal static class RunCombatRefill
             return null;
         }
 
-        RunInventory.Item? reserve = inventory.CarriedBy(survivorId: survivorId)
+        InventoryItem? reserve = inventory.CarriedBy(survivorId: survivorId)
                 .Where(predicate: item => IsArrow(item: item) && item.Quantity >= 1 && !InHand(item: item)
                         && !excluded.Contains(item: item.Id))
                 .OrderBy(keySelector: item => item.Id).FirstOrDefault();
@@ -65,7 +65,7 @@ internal static class RunCombatRefill
                     && ammo.Quantity >= 1;
         }
 
-        RunInventory.Item?[] held = [.. Hands.Select(selector: hand => inventory.Equipped(survivorId: survivorId,
+        InventoryItem?[] held = [.. Hands.Select(selector: hand => inventory.Equipped(survivorId: survivorId,
                 slot: hand))];
         if (held.Any(predicate: item => item is not null && Melee(item: item, definitions: definitions)))
         {
@@ -80,7 +80,7 @@ internal static class RunCombatRefill
     /// Finds the first free cell for the item in the survivor's carried containers, excluding the item itself and its
     /// descendants: containers by ascending ID, then row, then column, unrotated before rotated.
     /// </summary>
-    internal static RunInventory.ContainerCell? FreeCarriedCell(RunInventory inventory, RunDefinitions definitions,
+    internal static ContainerCell? FreeCarriedCell(RunInventory inventory, RunDefinitions definitions,
             string survivorId, long itemId)
     {
         if (inventory.Find(itemId: itemId) is not { } item)
@@ -88,7 +88,7 @@ internal static class RunCombatRefill
             return null;
         }
 
-        foreach (RunInventory.Item container in inventory.CarriedBy(survivorId: survivorId)
+        foreach (InventoryItem container in inventory.CarriedBy(survivorId: survivorId)
                 .Where(predicate: candidate => candidate.StorageGrid.HasValue
                         && inventory.PathTo(itemId: candidate.Id)?.Items.Any(predicate: step => step.Id == itemId)
                                 == false)
@@ -108,8 +108,8 @@ internal static class RunCombatRefill
     /// Finds the first free cell for the item inside one container (row, then column, unrotated before rotated),
     /// ignoring the item's own current cell; null when nothing fits.
     /// </summary>
-    internal static RunInventory.ContainerCell? CellIn(RunInventory inventory, RunDefinitions definitions,
-            RunInventory.Item container, RunInventory.Item item)
+    internal static ContainerCell? CellIn(RunInventory inventory, RunDefinitions definitions,
+            InventoryItem container, InventoryItem item)
     {
         if (container.StorageGrid is not { } bounds || container.Id == item.Id)
         {
@@ -117,8 +117,8 @@ internal static class RunCombatRefill
         }
 
         ItemDefinition rule = definitions.Items[item.DefinitionId];
-        RunInventory.ContainerCell[] occupied = [.. inventory.Items.Where(predicate: other => other.Id != item.Id)
-                .Select(selector: other => other.Location).OfType<RunInventory.ContainerCell>()
+        ContainerCell[] occupied = [.. inventory.Items.Where(predicate: other => other.Id != item.Id)
+                .Select(selector: other => other.Location).OfType<ContainerCell>()
                 .Where(predicate: cell => cell.ContainerId == container.Id)];
         bool[] rotations = rule.Rotatable && rule.Footprint.Width != rule.Footprint.Height ? [false, true] : [false];
         for (int y = 0; y < bounds.Height; y++)
@@ -127,7 +127,7 @@ internal static class RunCombatRefill
             {
                 foreach (bool rotated in rotations)
                 {
-                    RunInventory.ContainerCell cell = RunItemTransfer.Container(definition: rule,
+                    ContainerCell cell = RunItemTransfer.Container(definition: rule,
                             containerId: container.Id, x: x, y: y, rotated: rotated);
                     if (RunInventoryRules.InBounds(cell: cell, bounds: bounds) && !occupied.Any(predicate: other =>
                             RunItemTransfer.Overlaps(first: cell, second: other)))
@@ -148,7 +148,7 @@ internal static class RunCombatRefill
     internal static RunInventory? Stow(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
             string survivorId, long itemId)
     {
-        RunInventory.ContainerCell? cell = FreeCarriedCell(inventory: inventory, definitions: definitions,
+        ContainerCell? cell = FreeCarriedCell(inventory: inventory, definitions: definitions,
                 survivorId: survivorId, itemId: itemId);
         return cell is null ? null : Checked(inventory: RunItemTransfer.Move(inventory: inventory,
                 expected: inventory.PathTo(itemId: itemId), destination: cell), definitions: definitions,
@@ -204,7 +204,7 @@ internal static class RunCombatRefill
             return null;
         }
 
-        RunInventory.Item? replacement = Replacement(inventory: inventory, definitions: definitions,
+        InventoryItem? replacement = Replacement(inventory: inventory, definitions: definitions,
                 survivorId: survivor.Id, meleePreference: meleePreference, excluded: excluded);
         string? free = FreedHand(inventory: inventory, definitions: definitions, survivorId: survivor.Id,
                 replace: replacement is not null);
@@ -242,32 +242,32 @@ internal static class RunCombatRefill
     }
 
     /// <summary>Is true for an item with Quantity at least 1 and a null or positive Condition.</summary>
-    internal static bool Usable(RunInventory.Item? item)
+    internal static bool Usable(InventoryItem? item)
     {
         return item is not null && item.Quantity >= 1 && (item.Condition is not { } condition || condition > 0);
     }
 
     /// <summary>Is true for a usable combat weapon with a melee reach.</summary>
-    internal static bool Melee(RunInventory.Item item, RunDefinitions definitions)
+    internal static bool Melee(InventoryItem item, RunDefinitions definitions)
     {
         return Usable(item: item) && definitions.Combat.Weapons.TryGetValue(key: item.DefinitionId,
                 value: out RunCombatDefinitions.Attack? attack) && attack.Reach.HasValue;
     }
 
     /// <summary>Is true for an item held in either hand.</summary>
-    internal static bool InHand(RunInventory.Item item)
+    internal static bool InHand(InventoryItem item)
     {
         return item.Location is Equipment { Slot: "left-hand" or "right-hand" };
     }
 
     /// <summary>Is true for an arrow item.</summary>
-    internal static bool IsArrow(RunInventory.Item item)
+    internal static bool IsArrow(InventoryItem item)
     {
         return StringComparer.Ordinal.Equals(x: item.DefinitionId, y: ArrowItem);
     }
 
     /// <summary>Is true for a bow item.</summary>
-    internal static bool IsBow(RunInventory.Item item)
+    internal static bool IsBow(InventoryItem item)
     {
         return StringComparer.Ordinal.Equals(x: item.DefinitionId, y: BowItem);
     }
@@ -285,7 +285,7 @@ internal static class RunCombatRefill
         return (null, null);
     }
 
-    private static RunInventory.Item? Replacement(RunInventory inventory, RunDefinitions definitions,
+    private static InventoryItem? Replacement(RunInventory inventory, RunDefinitions definitions,
             string survivorId, ImmutableArray<string> meleePreference, ImmutableHashSet<long> excluded)
     {
         return inventory.CarriedBy(survivorId: survivorId)

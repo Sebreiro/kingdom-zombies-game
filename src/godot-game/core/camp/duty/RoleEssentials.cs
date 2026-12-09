@@ -63,7 +63,7 @@ internal static class RoleEssentials
             return [];
         }
 
-        ImmutableArray<RunInventory.Item> carried = inventory.CarriedBy(survivorId: survivor.Id);
+        ImmutableArray<InventoryItem> carried = inventory.CarriedBy(survivorId: survivor.Id);
         return [.. essentials.Where(predicate: group => !carried.Any(predicate: item =>
                 RunCombatRefill.Usable(item: item)
                         && group.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal)))];

@@ -40,14 +40,14 @@ public sealed class Phase06BowTests
     public void Phase06_E088_QuietEmptyAndExactBowBoundariesUseTheOppositeHand()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        RunInventory.Item bow = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
-        RunInventory.Item reserve = CarryReserve(session: session);
+        InventoryItem bow = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
+        InventoryItem reserve = CarryReserve(session: session);
         var firstAim = new RunCombat.Aim(x: 500, y: 25);
         var nextAim = new RunCombat.Aim(x: 500, y: 40);
         CheckReadback(session: session, aim: firstAim, bow: bow, ready: 0);
         CheckReadback(session: session, aim: nextAim, bow: bow, ready: 0);
         Fire(session: session, aim: nextAim).Status.ShouldBe(expected: RunCombat.Status.EmptyAmmo);
-        RunInventory.Item ammo = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand",
+        InventoryItem ammo = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand",
                 quantity: 2);
         session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 100, stamina: 5.999m).ShouldBeTrue();
         Fire(session: session, sequence: 2).Status.ShouldBe(expected: RunCombat.Status.InsufficientStamina);
@@ -73,7 +73,7 @@ public sealed class Phase06BowTests
     public async Task Phase06_E089_ConcurrentBowRequestsCommitOneRelease()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        (RunInventory.Item bow, RunInventory.Item ammo) = ArmBow(session: session, count: 2);
+        (InventoryItem bow, InventoryItem ammo) = ArmBow(session: session, count: 2);
         long revision = session.Snapshot.Revision;
         Task<RunCombat.Outcome> first = Task.Run(function: () => Fire(session: session),
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -93,7 +93,7 @@ public sealed class Phase06BowTests
     public void Phase06_E090_AnExpiredArrowNeverCreatesLootOrRefillsTheHand()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        (RunInventory.Item bow, RunInventory.Item ammo) = ArmBow(session: session);
+        (InventoryItem bow, InventoryItem ammo) = ArmBow(session: session);
         Fire(session: session).Status.ShouldBe(expected: RunCombat.Status.Accepted);
         session.Step(elapsedMilliseconds: 1999);
         RunProjectiles.Arrow arrow = Combat(session: session).Arrows.Single();
@@ -112,7 +112,7 @@ public sealed class Phase06BowTests
     public void Phase06_E091_APreviouslyFiredArrowSurvivesShooterDeath()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        (RunInventory.Item bow, RunInventory.Item ammo) = ArmBow(session: session);
+        (InventoryItem bow, InventoryItem ammo) = ArmBow(session: session);
         Phase06MeleeTests.Enemy(session: session, id: "target", x: -2500);
         session.TryAddHostile(id: "killer", position: -8500, facing: 1, health: 100).ShouldBeTrue();
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-06", slot: "left-hand", owner: "killer");
@@ -302,14 +302,14 @@ public sealed class Phase06BowTests
     private static void CheckBrokenAndIncompatible()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        RunInventory.Item bow = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand",
+        InventoryItem bow = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand",
                 condition: 0);
-        RunInventory.Item weapon = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-04");
+        InventoryItem weapon = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-04");
         ItemPath path = session.Inventory.PathTo(itemId: weapon.Id).ShouldNotBeNull();
         var left = new Equipment(survivorId: Phase06MeleeTests.Owner, slot: "left-hand");
         session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Move(inventory: inventory,
                 expected: path, destination: left)).ShouldBeFalse();
-        RunInventory.Item ammo = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand");
+        InventoryItem ammo = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand");
         Fire(session: session).Status.ShouldBe(expected: RunCombat.Status.BrokenWeapon);
         session.Inventory.Find(itemId: ammo.Id).ShouldBeSameAs(expected: ammo);
         session.Inventory.Find(itemId: bow.Id).ShouldBeSameAs(expected: bow);
@@ -347,26 +347,26 @@ public sealed class Phase06BowTests
                 aim: aim ?? new RunCombat.Aim(x: 10000, y: 0));
     }
 
-    private static (RunInventory.Item bow, RunInventory.Item ammo) ArmBow(FoundationSession session, int count = 1)
+    private static (InventoryItem bow, InventoryItem ammo) ArmBow(FoundationSession session, int count = 1)
     {
         return (Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand"),
                 Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", quantity: count));
     }
 
-    private static RunInventory.Item CarryReserve(FoundationSession session)
+    private static InventoryItem CarryReserve(FoundationSession session)
     {
-        RunInventory.Item arrows = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-02");
-        RunInventory.Item shirt = session.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner,
+        InventoryItem arrows = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-02");
+        InventoryItem shirt = session.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner,
                 slot: "torso-clothing").ShouldNotBeNull();
         ItemPath path = session.Inventory.PathTo(itemId: arrows.Id).ShouldNotBeNull();
-        RunInventory.ContainerCell storage = RunItemTransfer.Container(definition:
+        ContainerCell storage = RunItemTransfer.Container(definition:
                 session.Definitions.Items[arrows.DefinitionId], containerId: shirt.Id, x: 0, y: 0, rotated: true);
         session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Move(inventory: inventory,
                 expected: path, destination: storage)).ShouldBeTrue();
         return session.Inventory.Find(itemId: arrows.Id).ShouldNotBeNull();
     }
 
-    private static void CheckReadback(FoundationSession session, RunCombat.Aim aim, RunInventory.Item bow, int ready)
+    private static void CheckReadback(FoundationSession session, RunCombat.Aim aim, InventoryItem bow, int ready)
     {
         RunCombat.BowView view = session.ReadBow(controller: Phase06MeleeTests.Control(), aim: aim).ShouldNotBeNull();
         (view.BowId, view.ReadyArrows, view.Usable).ShouldBe(expected: (bow.Id, ready, true));

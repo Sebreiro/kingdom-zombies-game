@@ -53,7 +53,7 @@ internal static class RunCampLoot
     /// Condition 0, money, ammunition, usable combat gear (a weapon or armor), food, containers (a storage item worn on
     /// the belt or backpack slot or carried with no slot) and clothing otherwise.
     /// </summary>
-    internal static string Category(RunDefinitions definitions, RunInventory.Item item)
+    internal static string Category(RunDefinitions definitions, InventoryItem item)
     {
         string id = item.DefinitionId;
         if (item.Condition == 0)
@@ -86,7 +86,7 @@ internal static class RunCampLoot
     }
 
     /// <summary>Gets the index of the item's category in the configured priority, or its length when absent.</summary>
-    internal static int Rank(RunDefinitions definitions, RunInventory.Item item)
+    internal static int Rank(RunDefinitions definitions, InventoryItem item)
     {
         ImmutableArray<string> priority = definitions.Camp.Jobs.Hauling.Priority;
         int index = priority.IndexOf(item: Category(definitions: definitions, item: item),
@@ -95,7 +95,7 @@ internal static class RunCampLoot
     }
 
     /// <summary>Gets the source's unclaimed items at any depth, ordered by category rank, then ID.</summary>
-    internal static ImmutableArray<RunInventory.Item> Available(RunInventory inventory, RunDefinitions definitions,
+    internal static ImmutableArray<InventoryItem> Available(RunInventory inventory, RunDefinitions definitions,
             CampPeopleState people, string sourceId)
     {
         return [.. At(inventory: inventory, sourceId: sourceId)
@@ -105,7 +105,7 @@ internal static class RunCampLoot
     }
 
     /// <summary>Gets every item at any depth of the source, in ascending ID.</summary>
-    internal static ImmutableArray<RunInventory.Item> At(RunInventory inventory, string sourceId)
+    internal static ImmutableArray<InventoryItem> At(RunInventory inventory, string sourceId)
     {
         return [.. inventory.Items.Where(predicate: item => InSource(inventory: inventory, itemId: item.Id,
                 sourceId: sourceId)).OrderBy(keySelector: item => item.Id)];
@@ -184,12 +184,12 @@ internal static class RunCampLoot
     /// full, keeps each candidate that would leave its source whole and skips one that does not fit. The kept items
     /// are what the survivor would actually carry (AC-25).
     /// </summary>
-    internal static ImmutableArray<RunInventory.Item> Plan(CampBundle bundle, RunDefinitions definitions,
-            string survivorId, ImmutableArray<RunInventory.Item> candidates, ImmutableHashSet<long> cargo)
+    internal static ImmutableArray<InventoryItem> Plan(CampBundle bundle, RunDefinitions definitions,
+            string survivorId, ImmutableArray<InventoryItem> candidates, ImmutableHashSet<long> cargo)
     {
         RunInventory inventory = bundle.Inventory;
-        ImmutableArray<RunInventory.Item>.Builder kept = ImmutableArray.CreateBuilder<RunInventory.Item>();
-        foreach (RunInventory.Item candidate in candidates)
+        ImmutableArray<InventoryItem>.Builder kept = ImmutableArray.CreateBuilder<InventoryItem>();
+        foreach (InventoryItem candidate in candidates)
         {
             if (Full(inventory: inventory, definitions: definitions, survivorId: survivorId))
             {
@@ -244,7 +244,7 @@ internal static class RunCampLoot
     }
 
     private static (RunInventory inventory, ImmutableArray<long> received) MergeIntoCargo(RunInventory inventory,
-            RunDefinitions definitions, RunPopulation population, string survivorId, RunInventory.Item item,
+            RunDefinitions definitions, RunPopulation population, string survivorId, InventoryItem item,
             ImmutableHashSet<long> cargo)
     {
         ItemDefinition rule = definitions.Items[item.DefinitionId];
@@ -255,7 +255,7 @@ internal static class RunCampLoot
 
         RunInventory merged = inventory;
         ImmutableArray<long>.Builder received = ImmutableArray.CreateBuilder<long>();
-        foreach (RunInventory.Item stack in inventory.CarriedBy(survivorId: survivorId)
+        foreach (InventoryItem stack in inventory.CarriedBy(survivorId: survivorId)
                 .Where(predicate: stack => cargo.Contains(item: stack.Id) && stack.Id != item.Id
                         && StringComparer.Ordinal.Equals(x: stack.DefinitionId, y: item.DefinitionId)
                         && stack.Condition == item.Condition && stack.Quantity < rule.MaxStack)

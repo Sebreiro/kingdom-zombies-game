@@ -23,12 +23,12 @@ public sealed class Phase06LoadTests
     public void Phase06_E022_AdjacentNestedStacksCountTheirOwnWeights()
     {
         FoundationSession session = Start();
-        RunInventory.Item bag = Bag(session: session);
-        RunInventory.Item pouch = Seed(session: session, id: "IT-22", location:
+        InventoryItem bag = Bag(session: session);
+        InventoryItem pouch = Seed(session: session, id: "IT-22", location:
                 Pocket(session: session, id: "IT-22", container: bag));
-        RunInventory.Item first = Seed(session: session, id: "IT-01", quantity: 100, location:
+        InventoryItem first = Seed(session: session, id: "IT-01", quantity: 100, location:
                 Pocket(session: session, id: "IT-01", container: pouch));
-        RunInventory.Item second = Seed(session: session, id: "IT-01", quantity: 80, location:
+        InventoryItem second = Seed(session: session, id: "IT-01", quantity: 80, location:
                 Pocket(session: session, id: "IT-01", container: pouch, x: 1));
         (first.Id != second.Id).ShouldBeTrue();
         Load(session: session).Weight.ShouldBe(expected: 2.83m);
@@ -59,7 +59,7 @@ public sealed class Phase06LoadTests
     public async Task Phase06_E024_StepAndDroppingALoadedBagSeeOneOwner()
     {
         FoundationSession session = Start(heavyMoney: true);
-        RunInventory.Item bag = Bag(session: session);
+        InventoryItem bag = Bag(session: session);
         _ = Seed(session: session, id: "IT-01", quantity: 400, location:
                 Pocket(session: session, id: "IT-01", container: bag));
         ItemPath original = session.Inventory.PathTo(itemId: bag.Id).ShouldNotBeNull();
@@ -83,7 +83,7 @@ public sealed class Phase06LoadTests
     public void Phase06_E025_EmptyAndSingleStorageAreExact()
     {
         FoundationSession session = Start();
-        RunInventory.Item bag = Bag(session: session);
+        InventoryItem bag = Bag(session: session);
         Load(session: session).Weight.ShouldBe(expected: 2.5m);
         _ = Seed(session: session, id: "IT-02", quantity: 30, location:
                 Pocket(session: session, id: "IT-02", container: bag));
@@ -95,9 +95,9 @@ public sealed class Phase06LoadTests
     public void Phase06_E026_RejectedCyclesAndRepeatedReadsPreserveMass()
     {
         FoundationSession session = Start();
-        RunInventory.Item bag = Bag(session: session);
+        InventoryItem bag = Bag(session: session);
         ItemPath expected = session.Inventory.PathTo(itemId: bag.Id).ShouldNotBeNull();
-        RunInventory.ContainerCell self = Pocket(session: session, id: bag.DefinitionId, container: bag);
+        ContainerCell self = Pocket(session: session, id: bag.DefinitionId, container: bag);
         FoundationSnapshot before = session.Snapshot;
         RunLocomotion.Burden load = Load(session: session);
         for (int attempt = 0; attempt < 2; attempt++)
@@ -169,7 +169,7 @@ public sealed class Phase06LoadTests
     private static FoundationSession Loaded(int quantity)
     {
         FoundationSession session = Start(heavyMoney: true);
-        RunInventory.Item shirt = session.Inventory.Equipped(survivorId: "survivor-01", slot: "torso-clothing")
+        InventoryItem shirt = session.Inventory.Equipped(survivorId: "survivor-01", slot: "torso-clothing")
                 .ShouldNotBeNull();
         _ = Seed(session: session, id: "IT-01", quantity: quantity, location:
                 Pocket(session: session, id: "IT-01", container: shirt));
@@ -213,24 +213,24 @@ public sealed class Phase06LoadTests
                 new RunLocomotion.Input(right: true, sprint: sprint, jump: jump));
     }
 
-    private static RunInventory.Item Bag(FoundationSession session)
+    private static InventoryItem Bag(FoundationSession session)
     {
         return Seed(session: session, id: "IT-23", location: new Equipment(survivorId: "survivor-01",
                 slot: "backpack"));
     }
 
-    private static RunInventory.Item Seed(FoundationSession session, string id, InventoryLocation location,
+    private static InventoryItem Seed(FoundationSession session, string id, InventoryLocation location,
             int quantity = 1)
     {
         ItemDefinition rule = session.Definitions.Items[id];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
                 condition: rule.MaximumCondition, location: location, storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items:
                 inventory.Items.Add(item: item), nextItemId: checked(item.Id + 1))).ShouldBeTrue();
         return item;
     }
 
-    private static RunInventory.ContainerCell Pocket(FoundationSession session, string id, RunInventory.Item container,
+    private static ContainerCell Pocket(FoundationSession session, string id, InventoryItem container,
             int x = 0)
     {
         return RunItemTransfer.Container(definition: session.Definitions.Items[id], containerId: container.Id,

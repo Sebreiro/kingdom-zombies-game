@@ -645,7 +645,7 @@ public sealed class Phase07WorkerTests
             Phase07SafetyTests.Find(root: start, id: id).Role.ShouldBe(expected: start.Definitions.InitialRole);
         }
 
-        ImmutableArray<RunInventory.Item> items = Items(session: session);
+        ImmutableArray<InventoryItem> items = Items(session: session);
         int food = Phase07ReservesTests.StashFood(session: session);
         for (int step = 0; step < 30; step++)
         {
@@ -685,7 +685,7 @@ public sealed class Phase07WorkerTests
         }
 
         session.TryUpdateVitals(survivorId: Hurt, health: 20, stamina: 100).ShouldBeTrue();
-        ImmutableArray<RunInventory.Item> gear = Items(session: session, food: false);
+        ImmutableArray<InventoryItem> gear = Items(session: session, food: false);
         int food = Phase07ReservesTests.StashFood(session: session);
         decimal health = 20;
         bool ate = false;
@@ -956,7 +956,7 @@ public sealed class Phase07WorkerTests
     /// <paramref name="food"/> is false; record equality compares every field (definition, quantity, condition,
     /// location). Wildlife bodies, which move with their animals, are not upkeep and stay out.
     /// </summary>
-    private static ImmutableArray<RunInventory.Item> Items(FoundationSession session, bool food = true)
+    private static ImmutableArray<InventoryItem> Items(FoundationSession session, bool food = true)
     {
         RunInventory inventory = session.Inventory;
         return [.. inventory.Items.Where(predicate: item => item.Location is StashCell)
@@ -967,7 +967,7 @@ public sealed class Phase07WorkerTests
     }
 
     /// <summary>Lists the ID, definition and quantity of every item added, removed or changed in between.</summary>
-    private static string Changed(ImmutableArray<RunInventory.Item> before, ImmutableArray<RunInventory.Item> after)
+    private static string Changed(ImmutableArray<InventoryItem> before, ImmutableArray<InventoryItem> after)
     {
         return string.Join(separator: ' ', values: before.Except(second: after).Concat(second: after.Except(
                 second: before)).Select(selector: item => FormattableString.Invariant(

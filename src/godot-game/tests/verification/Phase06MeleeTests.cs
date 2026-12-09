@@ -25,8 +25,8 @@ public sealed class Phase06MeleeTests
         FoundationSession session = Start();
         Enemy(session: session, id: "first", x: -7500);
         Enemy(session: session, id: "adjacent", x: -7400);
-        RunInventory.Item knife = Equip(session: session, id: "IT-03", slot: "left-hand");
-        RunInventory.Item club = Equip(session: session, id: "IT-04", slot: "right-hand");
+        InventoryItem knife = Equip(session: session, id: "IT-03", slot: "left-hand");
+        InventoryItem club = Equip(session: session, id: "IT-04", slot: "right-hand");
         RunCombat.Outcome strike = Attack(session: session);
         strike.Status.ShouldBe(expected: RunCombat.Status.Accepted);
         strike.Hits.Select(selector: hit => hit.TargetId).ShouldBe(expected: ["first", "first"]);
@@ -65,7 +65,7 @@ public sealed class Phase06MeleeTests
     {
         FoundationSession session = Start();
         Enemy(session: session, id: "enemy", x: -7500);
-        RunInventory.Item knife = Equip(session: session, id: "IT-03", slot: "left-hand");
+        InventoryItem knife = Equip(session: session, id: "IT-03", slot: "left-hand");
         long revision = session.Snapshot.Revision;
         Task<RunCombat.Outcome> first = Task.Run(function: () => Attack(session: session),
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -88,8 +88,8 @@ public sealed class Phase06MeleeTests
         Attack(session: session).Hits.ShouldBeEmpty();
         Survivor(session: session).Stamina.ShouldBe(expected: 97);
         FoundationSession broken = Start();
-        RunInventory.Item knife = Equip(session: broken, id: "IT-03", slot: "left-hand", condition: 0);
-        RunInventory.Item club = Equip(session: broken, id: "IT-04", slot: "right-hand", condition: 0);
+        InventoryItem knife = Equip(session: broken, id: "IT-03", slot: "left-hand", condition: 0);
+        InventoryItem club = Equip(session: broken, id: "IT-04", slot: "right-hand", condition: 0);
         Attack(session: broken).Status.ShouldBe(expected: RunCombat.Status.BrokenWeapon);
         Survivor(session: broken).AttackAvailableAt.ShouldBeNull();
         Drop(session: broken, item: club);
@@ -125,7 +125,7 @@ public sealed class Phase06MeleeTests
         FoundationSession session = Start();
         Enemy(session: session, id: "zebra", x: -7500);
         Enemy(session: session, id: "alpha", x: -7500);
-        RunInventory.Item broken = Equip(session: session, id: "IT-04", slot: "left-hand", condition: 0);
+        InventoryItem broken = Equip(session: session, id: "IT-04", slot: "left-hand", condition: 0);
         _ = Equip(session: session, id: "IT-03", slot: "right-hand");
         Attack(session: session).Hits.Single().TargetId.ShouldBe(expected: "alpha");
         Survivor(session: session, id: "zebra").Health.ShouldBe(expected: 100);
@@ -140,7 +140,7 @@ public sealed class Phase06MeleeTests
     {
         FoundationSession outside = Start();
         Enemy(session: outside, id: "enemy", x: -6899.999m);
-        RunInventory.Item knife = Equip(session: outside, id: "IT-03", slot: "left-hand");
+        InventoryItem knife = Equip(session: outside, id: "IT-03", slot: "left-hand");
         Attack(session: outside).Hits.ShouldBeEmpty();
         outside.Inventory.Find(itemId: knife.Id).ShouldBeSameAs(expected: knife);
         FoundationSession inside = Start();
@@ -154,7 +154,7 @@ public sealed class Phase06MeleeTests
     public void Phase06_E094_ExactArmorReductionAndRawWear()
     {
         FoundationSession session = Start();
-        (RunInventory.Item body, RunInventory.Item helmet) = Armor(session: session, body: 200, helmet: 100);
+        (InventoryItem body, InventoryItem helmet) = Armor(session: session, body: 200, helmet: 100);
         BatEnemy(session: session, id: "enemy");
         RunDamage.Hit hit = session.AttackUncontrolled(survivorId: "enemy", sequence: 1).Hits.Single();
         (hit.Raw, hit.Damage, hit.HealthAfter).ShouldBe(expected: (32m, 17.28m, 82.72m));
@@ -186,7 +186,7 @@ public sealed class Phase06MeleeTests
     {
         FoundationSession session = Start();
         Enemy(session: session, id: "enemy", x: -7500, health: 1);
-        RunInventory.Item knife = Equip(session: session, id: "IT-03", slot: "left-hand");
+        InventoryItem knife = Equip(session: session, id: "IT-03", slot: "left-hand");
         RunDamage.Hit hit = Attack(session: session).Hits.Single();
         hit.Lethal.ShouldBeTrue();
         Attack(session: session).Replayed.ShouldBeTrue();
@@ -201,7 +201,7 @@ public sealed class Phase06MeleeTests
     public void Phase06_E097_DualHitsApplyFullProtectionThenNoProtection()
     {
         FoundationSession session = Start();
-        (RunInventory.Item body, RunInventory.Item helmet) = Armor(session: session, body: 1, helmet: 1);
+        (InventoryItem body, InventoryItem helmet) = Armor(session: session, body: 1, helmet: 1);
         BatEnemy(session: session, id: "enemy");
         _ = Equip(session: session, id: "IT-06", slot: "right-hand", owner: "enemy");
         RunCombat.Outcome attack = session.AttackUncontrolled(survivorId: "enemy", sequence: 1);
@@ -217,7 +217,7 @@ public sealed class Phase06MeleeTests
     public void Phase06_E098_ZeroAndFractionalRawHitsKeepExactCondition()
     {
         FoundationSession session = Start();
-        (RunInventory.Item body, RunInventory.Item helmet) = Armor(session: session, body: 0.03m, helmet: 0.02m);
+        (InventoryItem body, InventoryItem helmet) = Armor(session: session, body: 0.03m, helmet: 0.02m);
         RunInventory original = session.Inventory;
         RunPopulation.Survivor survivor = Survivor(session: session);
         (RunInventory inventory, RunPopulation.Survivor survivor, RunDamage.Hit? receipt) zero =
@@ -292,11 +292,11 @@ public sealed class Phase06MeleeTests
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: id));
     }
 
-    internal static RunInventory.Item Equip(FoundationSession session, string id, string slot, string owner = Owner,
+    internal static InventoryItem Equip(FoundationSession session, string id, string slot, string owner = Owner,
             decimal? condition = null, int quantity = 1)
     {
         ItemDefinition rule = session.Definitions.Items[id];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
                 condition: condition ?? rule.MaximumCondition, location: new Equipment(
                         survivorId: owner, slot: slot), storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items:
@@ -334,7 +334,7 @@ public sealed class Phase06MeleeTests
         return session.Attack(controller: Control(), sequence: sequence);
     }
 
-    private static (RunInventory.Item body, RunInventory.Item helmet) Armor(FoundationSession session, decimal body,
+    private static (InventoryItem body, InventoryItem helmet) Armor(FoundationSession session, decimal body,
             decimal helmet)
     {
         return (Equip(session: session, id: "IT-20", slot: "body-armor", condition: body),
@@ -347,7 +347,7 @@ public sealed class Phase06MeleeTests
         _ = Equip(session: session, id: "IT-06", slot: "left-hand", owner: id);
     }
 
-    private static void Drop(FoundationSession session, RunInventory.Item item)
+    private static void Drop(FoundationSession session, InventoryItem item)
     {
         ItemPath path = session.Inventory.PathTo(itemId: item.Id).ShouldNotBeNull();
         session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Drop(inventory: inventory,

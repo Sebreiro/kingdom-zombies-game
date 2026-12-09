@@ -148,7 +148,7 @@ internal static class HuntDuty
                 - RunCampSafety.ContactX(world: world, survivor: survivor)) <= StanceReachSubunits;
     }
 
-    private static bool Bow(RunInventory.Item? item)
+    private static bool Bow(InventoryItem? item)
     {
         return item is not null && RunCombatRefill.IsBow(item: item) && RunCombatRefill.Usable(item: item);
     }
@@ -331,11 +331,11 @@ internal static class HuntDuty
 
             RunInventory inventory = _bundle.Inventory;
             CampPeopleState people = _bundle.Camp.People;
-            ImmutableArray<RunInventory.Item> meat = [.. RunCampLoot.At(inventory: inventory, sourceId: pileId)
+            ImmutableArray<InventoryItem> meat = [.. RunCampLoot.At(inventory: inventory, sourceId: pileId)
                     .Where(predicate: item => StringComparer.Ordinal.Equals(x: item.DefinitionId,
                             y: _definitions.Camp.Wildlife.MeatItemId)
                             && !RunCampLoot.Claimed(inventory: inventory, people: people, itemId: item.Id))];
-            ImmutableArray<RunInventory.Item> kept = meat.IsEmpty ? [] : RunCampLoot.Plan(bundle: _bundle,
+            ImmutableArray<InventoryItem> kept = meat.IsEmpty ? [] : RunCampLoot.Plan(bundle: _bundle,
                     definitions: _definitions, survivorId: _survivor.Id, candidates: meat,
                     cargo: RunCampSupplies.Cargo(activity: activity));
             if (kept.IsEmpty)
@@ -343,7 +343,7 @@ internal static class HuntDuty
                 return null;
             }
 
-            foreach (RunInventory.Item item in kept)
+            foreach (InventoryItem item in kept)
             {
                 people = people.Reserve(itemId: item.Id, survivorId: _survivor.Id, quantity: item.Quantity);
             }

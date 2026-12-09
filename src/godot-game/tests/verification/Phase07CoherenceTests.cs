@@ -144,7 +144,7 @@ public sealed class Phase07CoherenceTests
         Follow(source: source, followers: followers, steps: [1000]);
         Root(session: source).Camp.People.Reservations.ShouldNotContain(elementPredicate: row =>
                 Same(left: row.SurvivorId, right: carrier));
-        RunInventory.Item?[] kept = [.. cargo.Select(selector: id => source.Inventory.Find(itemId: id))];
+        InventoryItem?[] kept = [.. cargo.Select(selector: id => source.Inventory.Find(itemId: id))];
         kept.ShouldAllBe(elementPredicate: item => item != null
                 && item.Location.GetType() != typeof(StashCell));
         Root(session: source).Camp.Sites.Structures.Single(predicate: row => Same(left: row.Id,
@@ -818,7 +818,7 @@ public sealed class Phase07CoherenceTests
     }
 
     /// <summary>Stores one stack of the item on a new stash page, keeping the saved layout; returns it.</summary>
-    internal static RunInventory.Item Store(FoundationSession session, string definitionId, int quantity)
+    internal static InventoryItem Store(FoundationSession session, string definitionId, int quantity)
     {
         return Paged(session: session, definitionId: definitionId, quantity: quantity, count: 1);
     }
@@ -1098,9 +1098,9 @@ public sealed class Phase07CoherenceTests
     /// <summary>Stores a small backpack holding a small pouch on a new stash page, and berries on two more.</summary>
     private static void Nested(FoundationSession session)
     {
-        RunInventory.Item bag = Paged(session: session, definitionId: "IT-23", quantity: 1, count: 1);
+        InventoryItem bag = Paged(session: session, definitionId: "IT-23", quantity: 1, count: 1);
         ItemDefinition pouch = session.Definitions.Items["IT-22"];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: pouch.Id, quantity: 1,
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: pouch.Id, quantity: 1,
                 condition: pouch.MaximumCondition, location: RunItemTransfer.Container(definition: pouch,
                         containerId: bag.Id, x: 0, y: 0), storageGrid: pouch.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: item),
@@ -1300,13 +1300,13 @@ public sealed class Phase07CoherenceTests
     /// Adds one stash page holding the given number of equal stacks in adjacent cells of its first row, keeping the
     /// saved stash layout; returns the first stack.
     /// </summary>
-    private static RunInventory.Item Paged(FoundationSession session, string definitionId, int quantity, int count)
+    private static InventoryItem Paged(FoundationSession session, string definitionId, int quantity, int count)
     {
         ItemDefinition rule = session.Definitions.Items[definitionId];
         long next = session.Inventory.NextItemId;
         int page = session.Inventory.StashPageCount;
-        RunInventory.Item[] stacks = [.. Enumerable.Range(start: 0, count: count).Select(selector: index =>
-                new RunInventory.Item(id: next + index, definitionId: rule.Id, quantity: quantity,
+        InventoryItem[] stacks = [.. Enumerable.Range(start: 0, count: count).Select(selector: index =>
+                new InventoryItem(id: next + index, definitionId: rule.Id, quantity: quantity,
                         condition: rule.MaximumCondition, location: RunItemTransfer.Stash(definition: rule, page: page,
                                 x: index * rule.Footprint.Width, y: 0), storageGrid: rule.Storage))];
         session.TryEditInventory(edit: (current, _, _) => new RunInventory(items: current.Items.AddRange(

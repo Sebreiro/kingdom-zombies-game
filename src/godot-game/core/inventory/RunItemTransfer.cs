@@ -16,10 +16,10 @@ internal static class RunItemTransfer
                 footprint: RunInventoryRules.Footprint(definition: definition, rotated: rotated));
     }
 
-    internal static RunInventory.ContainerCell Container(ItemDefinition definition, long containerId,
+    internal static ContainerCell Container(ItemDefinition definition, long containerId,
             int x, int y, bool rotated = false)
     {
-        return new RunInventory.ContainerCell(containerId: containerId, x: x, y: y, rotated: rotated,
+        return new ContainerCell(containerId: containerId, x: x, y: y, rotated: rotated,
                 footprint: RunInventoryRules.Footprint(definition: definition, rotated: rotated));
     }
 
@@ -38,7 +38,7 @@ internal static class RunItemTransfer
     internal static RunInventory? Split(RunInventory inventory, ItemPath? expected, decimal quantity,
             InventoryLocation destination)
     {
-        RunInventory.Item? source = Current(inventory: inventory, expected: expected);
+        InventoryItem? source = Current(inventory: inventory, expected: expected);
         if (source is null || destination is Ground || quantity <= 0 || quantity >= source.Quantity
                 || quantity != decimal.Truncate(d: quantity) || inventory.NextItemId == long.MaxValue)
         {
@@ -46,9 +46,9 @@ internal static class RunItemTransfer
         }
 
         int count = (int)quantity;
-        var extracted = new RunInventory.Item(id: inventory.NextItemId, definitionId: source.DefinitionId,
+        var extracted = new InventoryItem(id: inventory.NextItemId, definitionId: source.DefinitionId,
                 quantity: count, condition: source.Condition, location: destination, storageGrid: source.StorageGrid);
-        ImmutableArray<RunInventory.Item> items = inventory.Items.Replace(oldValue: source,
+        ImmutableArray<InventoryItem> items = inventory.Items.Replace(oldValue: source,
                 newValue: source with { Quantity = source.Quantity - count });
         return inventory.WithItems(items: items.Add(item: extracted), nextItemId: inventory.NextItemId + 1);
     }
@@ -56,8 +56,8 @@ internal static class RunItemTransfer
     internal static RunInventory? Merge(RunInventory inventory, RunDefinitions definitions,
             ItemPath? expectedSource, ItemPath? expectedDestination, int? amount = null)
     {
-        RunInventory.Item? source = Current(inventory: inventory, expected: expectedSource);
-        RunInventory.Item? destination = Current(inventory: inventory, expected: expectedDestination);
+        InventoryItem? source = Current(inventory: inventory, expected: expectedSource);
+        InventoryItem? destination = Current(inventory: inventory, expected: expectedDestination);
         if (source is null || destination is null || source.Id == destination.Id
                 || !StringComparer.Ordinal.Equals(x: source.DefinitionId, y: destination.DefinitionId)
                 || source.Condition != destination.Condition || amount is { } count
@@ -73,7 +73,7 @@ internal static class RunItemTransfer
             return null;
         }
 
-        ImmutableArray<RunInventory.Item> items = inventory.Items.Replace(oldValue: destination,
+        ImmutableArray<InventoryItem> items = inventory.Items.Replace(oldValue: destination,
                 newValue: destination with { Quantity = destination.Quantity + transferred });
         return inventory.WithItems(items: transferred == source.Quantity ? items.Remove(item: source)
                 : items.Replace(oldValue: source, newValue: source with { Quantity = source.Quantity - transferred }));
@@ -81,7 +81,7 @@ internal static class RunItemTransfer
 
     internal static RunInventory? RemoveOne(RunInventory inventory, ItemPath? expected)
     {
-        RunInventory.Item? source = Current(inventory: inventory, expected: expected);
+        InventoryItem? source = Current(inventory: inventory, expected: expected);
         if (source is null)
         {
             return null;
@@ -92,7 +92,7 @@ internal static class RunItemTransfer
     }
 
     internal static ItemActionStatus CheckPlacement(RunInventory inventory, ItemDefinition definition,
-            RunPopulation population, RunInventory.Item source, InventoryLocation destination, bool split)
+            RunPopulation population, InventoryItem source, InventoryLocation destination, bool split)
     {
         if (destination is Equipment equipment)
         {
@@ -127,7 +127,7 @@ internal static class RunItemTransfer
         {
             StashCell stash when stash.Page >= 0 && stash.Page < inventory.StashPageCount =>
                     inventory.StashGrid,
-            RunInventory.ContainerCell container => inventory.Find(itemId: container.ContainerId)?.StorageGrid,
+            ContainerCell container => inventory.Find(itemId: container.ContainerId)?.StorageGrid,
             _ => null,
         };
         if (bounds is not { } grid)
@@ -148,7 +148,7 @@ internal static class RunItemTransfer
                 && second.Y < first.Y + first.Footprint.Height;
     }
 
-    internal static RunInventory.Item? Current(RunInventory inventory, ItemPath? expected)
+    internal static InventoryItem? Current(RunInventory inventory, ItemPath? expected)
     {
         if (expected is null || expected.Items.IsDefaultOrEmpty)
         {
@@ -163,7 +163,7 @@ internal static class RunItemTransfer
     private static RunInventory? MoveTo(RunInventory inventory, ItemPath? expected,
             InventoryLocation destination)
     {
-        RunInventory.Item? source = Current(inventory: inventory, expected: expected);
+        InventoryItem? source = Current(inventory: inventory, expected: expected);
         return source is null || source.Location == destination ? null
                 : inventory.WithItems(items: inventory.Items.Replace(oldValue: source,
                         newValue: source with { Location = destination }));

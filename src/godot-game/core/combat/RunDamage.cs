@@ -23,7 +23,7 @@ internal static class RunDamage
         decimal remaining = 1;
         foreach (string slot in _armorSlots)
         {
-            RunInventory.Item? gear = inventory.Equipped(survivorId: survivor.Id, slot: slot);
+            InventoryItem? gear = inventory.Equipped(survivorId: survivor.Id, slot: slot);
             if (gear is { Condition: > 0 } && definitions.ArmorByItem.TryGetValue(key: gear.DefinitionId,
                     value: out RunCombatDefinitions.Armor? rule))
             {
@@ -44,7 +44,7 @@ internal static class RunDamage
         return (inventory, next, hit);
     }
 
-    internal static RunInventory Wear(RunInventory inventory, RunInventory.Item item, decimal amount)
+    internal static RunInventory Wear(RunInventory inventory, InventoryItem item, decimal amount)
     {
         return item.Condition is not { } condition || condition <= 0 || amount <= 0 ? inventory
                 : inventory.WithItems(items: inventory.Items.Replace(oldValue: item,

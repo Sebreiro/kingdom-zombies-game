@@ -18,7 +18,7 @@ internal static class RunCampPayment
     internal static long CarriedMoney(RunInventory inventory, RunDefinitions definitions, string survivorId)
     {
         long total = 0;
-        foreach (RunInventory.Item item in Money(inventory: inventory, definitions: definitions,
+        foreach (InventoryItem item in Money(inventory: inventory, definitions: definitions,
                 survivorId: survivorId))
         {
             total = checked(total + item.Quantity);
@@ -77,7 +77,7 @@ internal static class RunCampPayment
                 population: candidate.Population, inventory: paid, world: candidate.World));
     }
 
-    private static IEnumerable<RunInventory.Item> Money(RunInventory inventory, RunDefinitions definitions,
+    private static IEnumerable<InventoryItem> Money(RunInventory inventory, RunDefinitions definitions,
             string survivorId)
     {
         string money = definitions.Camp.Jobs.MoneyItemId;

@@ -32,7 +32,7 @@ public sealed class Phase07RefillTests
         RunInventory refilled = Under(session: session, action: root => RunCombatRefill.Refill(
                 inventory: root.Inventory, definitions: root.Definitions, population: root.Population,
                 survivorId: Worker, excluded: [])).ShouldNotBeNull();
-        RunInventory.Item hand = refilled.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull();
+        InventoryItem hand = refilled.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull();
         hand.Id.ShouldBe(expected: twelve);
         hand.Quantity.ShouldBe(expected: 12);
         refilled.Equipped(survivorId: Worker, slot: "left-hand").ShouldNotBeNull().Id.ShouldBe(expected: bow);
@@ -80,13 +80,13 @@ public sealed class Phase07RefillTests
                 definitionId: "IT-23");
         long shirt = session.Inventory.Equipped(survivorId: Worker, slot: "torso-clothing").ShouldNotBeNull().Id;
         RunInventory clubbed = Stowed(session: session, itemId: club).ShouldNotBeNull();
-        clubbed.Find(itemId: club).ShouldNotBeNull().Location.ShouldBe(expected: new RunInventory.ContainerCell(
+        clubbed.Find(itemId: club).ShouldNotBeNull().Location.ShouldBe(expected: new ContainerCell(
                 containerId: backpack, x: 0, y: 0, rotated: false,
                 footprint: new GridSize(width: 1, height: 3)));
         clubbed.Find(itemId: club).ShouldNotBeNull().Condition.ShouldBe(expected: 12.25m);
         RunInventory knifed = Stowed(session: session, itemId: knife).ShouldNotBeNull();
-        RunInventory.Item stowed = knifed.Find(itemId: knife).ShouldNotBeNull();
-        stowed.Location.ShouldBe(expected: new RunInventory.ContainerCell(containerId: shirt, x: 0, y: 0,
+        InventoryItem stowed = knifed.Find(itemId: knife).ShouldNotBeNull();
+        stowed.Location.ShouldBe(expected: new ContainerCell(containerId: shirt, x: 0, y: 0,
                 rotated: true, footprint: new GridSize(width: 2, height: 1)));
         stowed.Condition.ShouldBe(expected: 77.5m);
         knifed.NextItemId.ShouldBe(expected: session.Inventory.NextItemId);
@@ -105,10 +105,10 @@ public sealed class Phase07RefillTests
                 definitionId: Phase07ReservesTests.Bow);
         RunCombatRefill.Result result = FallbackOf(session: session).ShouldNotBeNull();
         RunInventory inventory = result.Inventory;
-        inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>()
+        inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>()
                 .ContainerId.ShouldBe(expected: backpack);
         inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id.ShouldBe(expected: machete);
-        inventory.Find(itemId: knife).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>();
+        inventory.Find(itemId: knife).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>();
         result.World.ShouldBeSameAs(expected: Phase07ReservesTests.Root(session: session).World);
         RunCombatRefill.Ready(inventory: inventory, definitions: session.Definitions, survivorId: Worker)
                 .ShouldBeTrue();
@@ -151,7 +151,7 @@ public sealed class Phase07RefillTests
         long bat = Phase06MeleeTests.Equip(session: session, id: "IT-06", slot: "right-hand", owner: Worker,
                 condition: 0).Id;
         RunInventory swapped = FallbackOf(session: session).ShouldNotBeNull().Inventory;
-        swapped.Find(itemId: bat).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>();
+        swapped.Find(itemId: bat).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>();
         swapped.Find(itemId: bat).ShouldNotBeNull().Condition.ShouldBe(expected: 0m);
         swapped.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id.ShouldBe(expected: club);
         FoundationSession bare = Phase07ReservesTests.Start();
@@ -161,7 +161,7 @@ public sealed class Phase07RefillTests
                 condition: 0).Id;
         RunInventory fists = FallbackOf(session: bare).ShouldNotBeNull().Inventory;
         fists.Equipped(survivorId: Worker, slot: "left-hand").ShouldBeNull();
-        fists.Find(itemId: knife).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>();
+        fists.Find(itemId: knife).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>();
         fists.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id.ShouldBe(expected: broken);
         RunCombatRefill.Ready(inventory: fists, definitions: bare.Definitions, survivorId: Worker).ShouldBeTrue();
     }
@@ -210,7 +210,7 @@ public sealed class Phase07RefillTests
                 .ShouldBe(expected: second);
         session.Inventory.Equipped(survivorId: Owner, slot: "right-hand").ShouldBeNull();
         session.Inventory.Find(itemId: owned).ShouldNotBeNull().Location
-                .ShouldBeOfType<RunInventory.ContainerCell>();
+                .ShouldBeOfType<ContainerCell>();
         var plain = new FoundationSession(sessionId: Phase07ReservesTests.SessionId, playerId: "host",
                 actorId: "actor", world: RunWorld.Foundation);
         plain.Step(elapsedMilliseconds: 1000);

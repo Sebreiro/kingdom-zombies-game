@@ -5,13 +5,13 @@ namespace KingdomZombies.Core.Inventory;
 
 internal sealed class ItemPath
 {
-    internal ItemPath(ImmutableArray<RunInventory.Item> items)
+    internal ItemPath(ImmutableArray<InventoryItem> items)
     {
         Items = items;
     }
 
-    internal ImmutableArray<RunInventory.Item> Items { get; }
-    internal RunInventory.Item Item => Items[0];
+    internal ImmutableArray<InventoryItem> Items { get; }
+    internal InventoryItem Item => Items[0];
     internal InventoryLocation Root => Items[^1].Location;
 
     internal bool IsCarriedBy(string survivorId)

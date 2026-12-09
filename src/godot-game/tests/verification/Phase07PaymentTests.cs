@@ -48,12 +48,12 @@ public sealed class Phase07PaymentTests
         string guestSurvivor = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         session.Population.Leases.Where(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
                 y: "survivor-03")).ShouldBeEmpty();
-        RunInventory.Item corpseMoney = CorpseMoney(session: session, quantity: 30);
+        InventoryItem corpseMoney = CorpseMoney(session: session, quantity: 30);
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 7);
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 4, slot: "legs");
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 50, owner: "survivor-03");
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 40, owner: guestSurvivor);
-        RunInventory.Item[] holdings = Holdings(session: session, guestSurvivor: guestSurvivor,
+        InventoryItem[] holdings = Holdings(session: session, guestSurvivor: guestSurvivor,
                 corpseMoney: corpseMoney.Id);
         holdings.Sum(selector: item => item.Quantity).ShouldBe(expected: 320);
         Pay(session: session, sequence: 1, price: 12).ShouldBe(expected: (CampActionStatus.InsufficientMoney, false));
@@ -88,7 +88,7 @@ public sealed class Phase07PaymentTests
     public void Phase07_E015_StacksSpendInIdOrderWithChangeInPlace()
     {
         FoundationSession session = Phase07SaleTests.Start();
-        RunInventory.Item[] stacks = ThreeStacks(session: session);
+        InventoryItem[] stacks = ThreeStacks(session: session);
         Phase06InventoryTests.Reverse(session: session);
         long next = session.Inventory.NextItemId;
         Pay(session: session, sequence: 1, price: 150).ShouldBe(expected: (CampActionStatus.Accepted, false));
@@ -104,14 +104,14 @@ public sealed class Phase07PaymentTests
     public void Phase07_E016_ChargesAreExactIntegers()
     {
         FoundationSession session = Phase07SaleTests.Start();
-        RunInventory.Item[] stacks = ThreeStacks(session: session);
+        InventoryItem[] stacks = ThreeStacks(session: session);
         (Carried(session: session), HudMoney(session: session)).ShouldBe(expected: (237L, 237L));
         foreach (int price in new[] { 1, 37, 100, 101, 236, 237 })
         {
             RunInventory spent = RunCampPayment.Spend(inventory: session.Inventory,
                     definitions: session.Definitions, survivorId: Phase06MeleeTests.Owner, price: price)
                     .ShouldNotBeNull();
-            RunInventory.Item[] left = [.. spent.CarriedBy(survivorId: Phase06MeleeTests.Owner)
+            InventoryItem[] left = [.. spent.CarriedBy(survivorId: Phase06MeleeTests.Owner)
                     .Where(predicate: item => item.DefinitionId is "IT-01")];
             left.Where(predicate: item => item.Quantity <= 0).ShouldBeEmpty();
             left.Sum(selector: item => (long)item.Quantity).ShouldBe(expected: 237 - price);
@@ -263,7 +263,7 @@ public sealed class Phase07PaymentTests
     private static async Task PaymentRacesDeposit()
     {
         FoundationSession session = Phase07SaleTests.Start();
-        RunInventory.Item money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 12);
+        InventoryItem money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 12);
         ItemActionController control = Phase06MeleeTests.Control();
         var stash = new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
         session.ItemActions.Submit(controller: control, sequence: 1, request: new SelectTargetRequest(target: stash))
@@ -285,7 +285,7 @@ public sealed class Phase07PaymentTests
                 .ShouldBe(expected: paid ? 200 : 212);
     }
 
-    private static RunInventory.Item[] ThreeStacks(FoundationSession session)
+    private static InventoryItem[] ThreeStacks(FoundationSession session)
     {
         return
         [
@@ -295,11 +295,11 @@ public sealed class Phase07PaymentTests
         ];
     }
 
-    private static RunInventory.Item CorpseMoney(FoundationSession session, int quantity)
+    private static InventoryItem CorpseMoney(FoundationSession session, int quantity)
     {
         Phase06MeleeTests.Enemy(session: session, id: "victim", x: -7500, health: 1);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack", owner: "victim");
-        RunInventory.Item money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: quantity,
+        InventoryItem money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: quantity,
                 owner: "victim", slot: "backpack");
         RunDamage.Hit hit = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1).Hits.Single();
         (hit.TargetId, hit.Lethal).ShouldBe(expected: ("victim", true));
@@ -308,7 +308,7 @@ public sealed class Phase07PaymentTests
         return money;
     }
 
-    private static RunInventory.Item[] Holdings(FoundationSession session, string guestSurvivor, long corpseMoney)
+    private static InventoryItem[] Holdings(FoundationSession session, string guestSurvivor, long corpseMoney)
     {
         return
         [

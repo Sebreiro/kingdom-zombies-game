@@ -10,7 +10,7 @@ namespace KingdomZombies.Core.Inventory;
 /// <summary>Owns each item instance and its one location within the run.</summary>
 internal sealed class RunInventory
 {
-    internal RunInventory(ImmutableArray<Item> items, GridSize stashGrid, int stashPageCount,
+    internal RunInventory(ImmutableArray<InventoryItem> items, GridSize stashGrid, int stashPageCount,
             long nextItemId, ImmutableDictionary<(string survivor, int slot), long>? quickReferences = null,
             RunSavedLayout? savedLayout = null)
     {
@@ -22,7 +22,7 @@ internal sealed class RunInventory
         SavedLayout = savedLayout;
     }
 
-    internal ImmutableArray<Item> Items { get; }
+    internal ImmutableArray<InventoryItem> Items { get; }
     internal GridSize StashGrid { get; }
     internal int StashPageCount { get; }
     internal long NextItemId { get; }
@@ -34,12 +34,12 @@ internal sealed class RunInventory
         return population.CreateInitialInventory(definitions: definitions);
     }
 
-    internal Item? Find(long itemId)
+    internal InventoryItem? Find(long itemId)
     {
         return Items.FirstOrDefault(predicate: item => item.Id == itemId);
     }
 
-    internal Item? Equipped(string survivorId, string slot)
+    internal InventoryItem? Equipped(string survivorId, string slot)
     {
         var location = new Equipment(survivorId: survivorId, slot: slot);
         return Items.FirstOrDefault(predicate: item => item.Location == location);
@@ -47,18 +47,18 @@ internal sealed class RunInventory
 
     internal ItemPath? PathTo(long itemId)
     {
-        Item? item = Find(itemId: itemId);
+        InventoryItem? item = Find(itemId: itemId);
         return item is null ? null : Trace(item: item, lookup: Find);
     }
 
-    internal ImmutableArray<Item> CarriedBy(string survivorId)
+    internal ImmutableArray<InventoryItem> CarriedBy(string survivorId)
     {
         var itemsById = Items.ToDictionary(keySelector: item => item.Id);
         return [.. Items.Where(predicate: item => Trace(item: item,
                 lookup: id => itemsById.GetValueOrDefault(key: id))?.IsCarriedBy(survivorId: survivorId) == true)];
     }
 
-    internal RunInventory WithItems(ImmutableArray<Item> items, long? nextItemId = null)
+    internal RunInventory WithItems(ImmutableArray<InventoryItem> items, long? nextItemId = null)
     {
         return new RunInventory(items: items, stashGrid: StashGrid, stashPageCount: StashPageCount,
                 nextItemId: nextItemId ?? NextItemId, quickReferences: QuickReferences, savedLayout: SavedLayout);
@@ -72,7 +72,7 @@ internal sealed class RunInventory
 
     internal RunInventory MoveToCorpse(string survivorId, string corpseId)
     {
-        ImmutableArray<Item> items = [.. Items.Select(selector: item =>
+        ImmutableArray<InventoryItem> items = [.. Items.Select(selector: item =>
                 item.Location is Equipment equipment && StringComparer.Ordinal.Equals(
                         x: equipment.SurvivorId, y: survivorId)
                         ? item with { Location = new CorpseEquipment(corpseId: corpseId, slot: equipment.Slot) }
@@ -99,7 +99,7 @@ internal sealed class RunInventory
         var items = Items.ToBuilder();
         for (int index = 0; index < stacks; index++)
         {
-            items.Add(item: new Item(id: NextItemId + index, definitionId: definition.Id,
+            items.Add(item: new InventoryItem(id: NextItemId + index, definitionId: definition.Id,
                     quantity: Math.Min(val1: definition.MaxStack, val2: quantity - (index * definition.MaxStack)),
                     condition: definition.MaximumCondition, location: location, storageGrid: definition.Storage));
         }
@@ -110,7 +110,7 @@ internal sealed class RunInventory
     /// <summary>Moves every item a dead animal owned, unchanged, to the ground pile that marks its remains.</summary>
     internal RunInventory MoveAnimalRemains(string animalId, string pileId)
     {
-        ImmutableArray<Item> items = [.. Items.Select(selector: item =>
+        ImmutableArray<InventoryItem> items = [.. Items.Select(selector: item =>
                 item.Location is AnimalBody body && StringComparer.Ordinal.Equals(x: body.AnimalId, y: animalId)
                         ? item with { Location = new Ground(pileId: pileId) }
                         : item)];
@@ -127,11 +127,11 @@ internal sealed class RunInventory
         });
     }
 
-    private static ItemPath? Trace(Item item, Func<long, Item?> lookup)
+    private static ItemPath? Trace(InventoryItem item, Func<long, InventoryItem?> lookup)
     {
-        ImmutableArray<Item>.Builder ancestors = ImmutableArray.CreateBuilder<Item>();
+        ImmutableArray<InventoryItem>.Builder ancestors = ImmutableArray.CreateBuilder<InventoryItem>();
         var seen = new HashSet<long>();
-        Item? current = item;
+        InventoryItem? current = item;
         while (current is not null && seen.Add(item: current.Id))
         {
             ancestors.Add(item: current);
@@ -144,38 +144,5 @@ internal sealed class RunInventory
         }
 
         return null;
-    }
-
-    internal sealed record Item
-    {
-        internal Item(long id, string definitionId, int quantity, decimal? condition, InventoryLocation location,
-                GridSize? storageGrid)
-        {
-            Id = id;
-            DefinitionId = definitionId;
-            Quantity = quantity;
-            Condition = condition;
-            Location = location;
-            StorageGrid = storageGrid;
-        }
-
-        internal long Id { get; }
-        internal string DefinitionId { get; }
-        internal int Quantity { get; init; }
-        internal decimal? Condition { get; init; }
-        internal InventoryLocation Location { get; init; }
-        internal GridSize? StorageGrid { get; }
-    }
-
-    internal sealed record ContainerCell : GridCell
-    {
-        internal ContainerCell(long containerId, int x, int y, bool rotated, GridSize footprint)
-                : base(x: x, y: y, rotated: rotated, footprint: footprint)
-        {
-            ContainerId = containerId;
-        }
-
-        internal long ContainerId { get; }
-        internal override (GridKind kind, long id) Grid => (GridKind.Container, ContainerId);
     }
 }

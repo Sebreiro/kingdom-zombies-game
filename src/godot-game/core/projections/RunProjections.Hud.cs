@@ -17,8 +17,8 @@ internal static partial class RunProjections
         RunDefinitions definitions = root.Definitions;
         RunLocomotion.Burden load = RunLocomotion.Load(inventory: inventory, definitions: definitions,
                 survivorId: owner.Id);
-        RunInventory.Item? left = inventory.Equipped(survivorId: owner.Id, slot: "left-hand");
-        RunInventory.Item? right = inventory.Equipped(survivorId: owner.Id, slot: "right-hand");
+        InventoryItem? left = inventory.Equipped(survivorId: owner.Id, slot: "left-hand");
+        InventoryItem? right = inventory.Equipped(survivorId: owner.Id, slot: "right-hand");
         RunCombat.BowView? bow = RunCombat.ViewBow(inventory: inventory, survivor: owner,
                 aim: new RunCombat.Aim(x: 0, y: 0));
         (bool left, bool right) hands = TimedHands(definitions: definitions.Combat, left: left, right: right,
@@ -52,7 +52,7 @@ internal static partial class RunProjections
         });
     }
 
-    private static JsonElement? HudItem(FoundationSession.RunPublication root, RunInventory.Item? item)
+    private static JsonElement? HudItem(FoundationSession.RunPublication root, InventoryItem? item)
     {
         if (item is null)
         {
@@ -71,8 +71,8 @@ internal static partial class RunProjections
         });
     }
 
-    private static (bool left, bool right) TimedHands(RunCombatDefinitions definitions, RunInventory.Item? left,
-            RunInventory.Item? right, RunCombat.BowView? bow)
+    private static (bool left, bool right) TimedHands(RunCombatDefinitions definitions, InventoryItem? left,
+            InventoryItem? right, RunCombat.BowView? bow)
     {
         if (bow is not null)
         {
@@ -84,7 +84,7 @@ internal static partial class RunProjections
         return leftWeapon || rightWeapon ? (leftWeapon, rightWeapon) : (left is null, right is null);
     }
 
-    private static bool MeleeIcon(RunCombatDefinitions definitions, RunInventory.Item? item)
+    private static bool MeleeIcon(RunCombatDefinitions definitions, InventoryItem? item)
     {
         return item is { Condition: > 0 } && definitions.Weapons.TryGetValue(key: item.DefinitionId,
                 value: out RunCombatDefinitions.Attack? rule) && rule.Reach.HasValue;

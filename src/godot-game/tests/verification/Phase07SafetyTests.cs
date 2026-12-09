@@ -153,8 +153,8 @@ public sealed class Phase07SafetyTests
     {
         FoundationSession session = Camp();
         session.Step(elapsedMilliseconds: 1000);
-        RunInventory.Item first = Phase06InventoryTests.Seed(session: session, definitionId: "IT-10");
-        RunInventory.Item second = Phase06InventoryTests.Seed(session: session, definitionId: "IT-10");
+        InventoryItem first = Phase06InventoryTests.Seed(session: session, definitionId: "IT-10");
+        InventoryItem second = Phase06InventoryTests.Seed(session: session, definitionId: "IT-10");
         long reserved = StashItem(session: session);
         AtFire(session: session);
         Seed(session: session, edit: root =>
@@ -865,7 +865,7 @@ public sealed class Phase07SafetyTests
 
     internal static long StashItem(FoundationSession session)
     {
-        RunInventory.Item? stash = session.Inventory.Items.FirstOrDefault(predicate: item =>
+        InventoryItem? stash = session.Inventory.Items.FirstOrDefault(predicate: item =>
                 item.Location is StashCell);
         return (stash ?? Phase06InventoryTests.Seed(session: session, definitionId: "IT-10", quantity: 3)).Id;
     }

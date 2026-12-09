@@ -24,8 +24,8 @@ public sealed class Phase06SnapshotTests
     {
         FoundationSession session = Phase06InventoryTests.Start();
         session.Step(elapsedMilliseconds: 123);
-        RunInventory.Item left = Phase06InventoryTests.Item(session: session, definitionId: "IT-01");
-        RunInventory.Item right = Phase06InventoryTests.Item(session: session, definitionId: "IT-01", ordinal: 1);
+        InventoryItem left = Phase06InventoryTests.Item(session: session, definitionId: "IT-01");
+        InventoryItem right = Phase06InventoryTests.Item(session: session, definitionId: "IT-01", ordinal: 1);
         byte[] data = session.CaptureRunSnapshot();
         session.Step(elapsedMilliseconds: 1);
         FoundationSession restored = Load(data: data);
@@ -40,12 +40,12 @@ public sealed class Phase06SnapshotTests
     public void Phase06_E119_RestorePreservesSavedExtentsAndLegalExtrema()
     {
         FoundationSession source = Phase06InventoryTests.Start();
-        RunInventory.Item sourceItem = Phase06InventoryTests.Seed(session: source, definitionId: "IT-01");
+        InventoryItem sourceItem = Phase06InventoryTests.Seed(session: source, definitionId: "IT-01");
         var cell = (StashCell)sourceItem.Location;
         StashCell outer = Phase06InventoryTests.Cell(session: source, item: sourceItem, page: cell.Page,
                 x: 9, y: 9);
         Phase06InventoryTests.Move(session: source, source: sourceItem, target: outer).ShouldBeTrue();
-        RunInventory.Item bow = Phase06InventoryTests.Seed(session: source, definitionId: "IT-07");
+        InventoryItem bow = Phase06InventoryTests.Seed(session: source, definitionId: "IT-07");
         var bowCell = (StashCell)bow.Location;
         StashCell rotated = Phase06InventoryTests.Cell(session: source, item: bow,
                 page: bowCell.Page, x: 6, y: 8, rotated: true);
@@ -74,7 +74,7 @@ public sealed class Phase06SnapshotTests
     public void Phase06_E121_RestoresEmptyAndSingleCollections()
     {
         FoundationSession source = Phase06InventoryTests.Start();
-        RunInventory.Item item = Phase06InventoryTests.Item(session: source, definitionId: "IT-01");
+        InventoryItem item = Phase06InventoryTests.Item(session: source, definitionId: "IT-01");
         long next = source.Inventory.NextItemId;
         source.TryEditInventory(edit: (current, _, _) => current.WithItems(items: [item])).ShouldBeTrue();
         FoundationSession single = Load(data: source.CaptureRunSnapshot());
@@ -92,7 +92,7 @@ public sealed class Phase06SnapshotTests
     public void Phase06_E120_ConcurrentCaptureMatchesExactlyOneCommittedTransferRevision()
     {
         FoundationSession source = Phase06InventoryTests.Start();
-        RunInventory.Item item = Phase06InventoryTests.Seed(session: source, definitionId: "IT-01");
+        InventoryItem item = Phase06InventoryTests.Seed(session: source, definitionId: "IT-01");
         var before = (StashCell)item.Location;
         StashCell after = Phase06InventoryTests.Cell(session: source, item: item, page: before.Page, x: 2);
         long revision = source.Snapshot.Revision;
@@ -136,9 +136,9 @@ public sealed class Phase06SnapshotTests
     public void Phase06_E124_KeepsFractionalConditionAndVitalsWithIntegralCounts()
     {
         FoundationSession source = Phase06InventoryTests.Start();
-        RunInventory.Item weapon = Phase06InventoryTests.Seed(session: source, definitionId: "IT-07",
+        InventoryItem weapon = Phase06InventoryTests.Seed(session: source, definitionId: "IT-07",
                 condition: 17.123456789m);
-        RunInventory.Item coins = Phase06InventoryTests.Item(session: source, definitionId: "IT-01");
+        InventoryItem coins = Phase06InventoryTests.Item(session: source, definitionId: "IT-01");
         source.TryUpdateVitals(survivorId: Phase06InventoryTests.Survivor, health: 88.123456789m,
                 stamina: 62.123456789m).ShouldBeTrue();
         FoundationSession restored = Load(data: source.CaptureRunSnapshot());
@@ -273,8 +273,8 @@ public sealed class Phase06SnapshotTests
         ItemActionController controller = Phase06MeleeTests.Control();
         FoodRequest food = ConsumeOne(source: source, controller: controller);
         Phase06MeleeTests.Enemy(session: source, id: "arrow-target", x: 1000.123m, health: 1);
-        RunInventory.Item bow = Phase06MeleeTests.Equip(session: source, id: "IT-07", slot: "left-hand");
-        RunInventory.Item ammo = Phase06MeleeTests.Equip(session: source, id: "IT-02", slot: "right-hand");
+        InventoryItem bow = Phase06MeleeTests.Equip(session: source, id: "IT-07", slot: "left-hand");
+        InventoryItem ammo = Phase06MeleeTests.Equip(session: source, id: "IT-02", slot: "right-hand");
         var aim = new RunCombat.Aim(x: 2000, y: 0);
         source.Attack(controller: controller, sequence: 8, aim: aim).Status
                 .ShouldBe(expected: RunCombat.Status.Accepted);
@@ -306,10 +306,10 @@ public sealed class Phase06SnapshotTests
 
     private static FoodRequest ConsumeOne(FoundationSession source, ItemActionController controller)
     {
-        RunInventory.Item pocket = source.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner, slot: "legs")
+        InventoryItem pocket = source.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner, slot: "legs")
                 .ShouldNotBeNull();
-        RunInventory.Item food = Phase06InventoryTests.Seed(session: source, definitionId: "IT-10", quantity: 2);
-        RunInventory.ContainerCell cell = RunItemTransfer.Container(definition: source.Definitions.Items["IT-10"],
+        InventoryItem food = Phase06InventoryTests.Seed(session: source, definitionId: "IT-10", quantity: 2);
+        ContainerCell cell = RunItemTransfer.Container(definition: source.Definitions.Items["IT-10"],
                 containerId: pocket.Id, x: 0, y: 0);
         Phase06InventoryTests.Move(session: source, source: food, target: cell).ShouldBeTrue();
         var request = new FoodRequest(expected: source.Inventory.PathTo(itemId: food.Id).ShouldNotBeNull());

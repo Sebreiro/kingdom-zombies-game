@@ -107,7 +107,7 @@ public sealed class Phase07RolesTests
         Change(session: session, survivor: Fourth, role: "gatherer", price: 8, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Marked(session: session).ShouldBe(expected: [Fourth]);
-        ImmutableArray<RunInventory.Item> items = session.Inventory.Items;
+        ImmutableArray<InventoryItem> items = session.Inventory.Items;
         session.Step(elapsedMilliseconds: 1000);
         Marked(session: session).ShouldBeEmpty();
         Activity(session: session, id: Fourth).Kind.ShouldBe(expected: CampActivityKind.Idle);
@@ -175,7 +175,7 @@ public sealed class Phase07RolesTests
         Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Marked(session: session).ShouldBe(expected: [Third]);
-        ImmutableArray<RunInventory.Item> items = session.Inventory.Items;
+        ImmutableArray<InventoryItem> items = session.Inventory.Items;
         for (int step = 0; step < 5; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
@@ -235,8 +235,8 @@ public sealed class Phase07RolesTests
                 .ShouldBe(expected: [["IT-07"]]);
         Phase06MeleeTests.Survivor(session: session, id: Third).Role.ShouldBe(expected: "hunter");
         long next = session.Inventory.NextItemId;
-        RunInventory.Item[] stash = Phase07SaleTests.DirectStash(session: session, definitionId: "IT-02");
-        ImmutableArray<RunInventory.Item> carried = session.Inventory.CarriedBy(survivorId: Third);
+        InventoryItem[] stash = Phase07SaleTests.DirectStash(session: session, definitionId: "IT-02");
+        ImmutableArray<InventoryItem> carried = session.Inventory.CarriedBy(survivorId: Third);
         int count = session.Inventory.Items.Length;
         for (int step = 0; step < 5; step++)
         {
@@ -585,7 +585,7 @@ public sealed class Phase07RolesTests
         _ = Phase07RecruitTests.Fund(session: session, amount: 8);
         Change(session: session, survivor: Fourth, role: "gatherer", price: 8, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        RunInventory.Item[] stash = [.. session.Inventory.Items.Where(predicate: item =>
+        InventoryItem[] stash = [.. session.Inventory.Items.Where(predicate: item =>
                 item.Location is StashCell)];
         session.Step(elapsedMilliseconds: 1000);
         Marked(session: session).ShouldBeEmpty();
@@ -708,7 +708,7 @@ public sealed class Phase07RolesTests
             Location(session: twin, itemId: id).ShouldBe(expected: Location(session: session, itemId: id));
         }
 
-        ImmutableArray<RunInventory.Item> items = session.Inventory.Items;
+        ImmutableArray<InventoryItem> items = session.Inventory.Items;
         events = Root(session: session).Camp.Events.Length;
         for (int step = 0; step < 3; step++)
         {
@@ -738,7 +738,7 @@ public sealed class Phase07RolesTests
         _ = Phase07RecruitTests.Fund(session: taken, amount: 15);
         Change(session: taken, survivor: Third, role: "hunter", price: 15, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        RunInventory.Item shirt = taken.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner,
+        InventoryItem shirt = taken.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner,
                 slot: "torso-clothing").ShouldNotBeNull();
         Phase06InventoryTests.Move(session: taken, source: taken.Inventory.Find(itemId: berries).ShouldNotBeNull(),
                 target: RunItemTransfer.Container(definition: taken.Definitions.Items["IT-08"],
@@ -1063,7 +1063,7 @@ public sealed class Phase07RolesTests
             int y)
     {
         ItemDefinition rule = session.Definitions.Items[definitionId];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: rule.MaximumCondition, location: RunItemTransfer.Container(
                         definition: rule, containerId: containerId, x: x, y: y), storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: item),
@@ -1145,7 +1145,7 @@ public sealed class Phase07RolesTests
             Outfit(session: session, survivorId: id).ShouldBe(expected: ["IT-11", "IT-12", "IT-17"]);
             Location(session: session, itemId: gear[id].pack).ShouldBe(expected: new Equipment(
                     survivorId: id, slot: "backpack"));
-            Location(session: session, itemId: gear[id].food).ShouldBeOfType<RunInventory.ContainerCell>()
+            Location(session: session, itemId: gear[id].food).ShouldBeOfType<ContainerCell>()
                     .ContainerId.ShouldBe(expected: gear[id].pack);
         }
 
@@ -1162,9 +1162,9 @@ public sealed class Phase07RolesTests
         Change(session: session, survivor: Third, role: role, price: 15, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         long next = session.Inventory.NextItemId;
-        RunInventory.Item[] stash = [.. session.Inventory.Items.Where(predicate: item =>
+        InventoryItem[] stash = [.. session.Inventory.Items.Where(predicate: item =>
                 item.Location is StashCell)];
-        ImmutableArray<RunInventory.Item> carried = session.Inventory.CarriedBy(survivorId: Third);
+        ImmutableArray<InventoryItem> carried = session.Inventory.CarriedBy(survivorId: Third);
         for (int step = 0; step < 3; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
@@ -1190,7 +1190,7 @@ public sealed class Phase07RolesTests
         Phase07RecruitTests.Edit(session: session, edit: root =>
                 Phase07CampSeamTests.Section(root: root, name: "People")["JobChanges"] = new JsonArray(Third));
         Marked(session: session).ShouldBe(expected: [Third]);
-        ImmutableArray<RunInventory.Item> items = session.Inventory.Items;
+        ImmutableArray<InventoryItem> items = session.Inventory.Items;
         session.Step(elapsedMilliseconds: 1000);
         Marked(session: session).ShouldBeEmpty();
         CampActivity activity = Activity(session: session, id: Third);
@@ -1353,9 +1353,9 @@ public sealed class Phase07RolesTests
         Location(session: session, itemId: berries).ShouldBe(expected: before[berries].Location);
         session.Inventory.NextItemId.ShouldBe(expected: next);
         session.Inventory.Items.Length.ShouldBe(expected: before.Count);
-        foreach (RunInventory.Item item in session.Inventory.Items)
+        foreach (InventoryItem item in session.Inventory.Items)
         {
-            RunInventory.Item old = before[item.Id];
+            InventoryItem old = before[item.Id];
             (item.DefinitionId, item.Quantity, item.Condition).ShouldBe(expected: (old.DefinitionId, old.Quantity,
                     old.Condition));
         }

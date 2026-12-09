@@ -20,13 +20,13 @@ public sealed class Phase06DeathTests
     {
         FoundationSession session = Phase06MeleeTests.Start();
         ItemActionController guest = Join(session: session);
-        RunInventory.Item bow = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
-        RunInventory.Item ammo = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand",
+        InventoryItem bow = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
+        InventoryItem ammo = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand",
                 quantity: 3);
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        RunInventory.Item pouch = Store(session: session, id: "IT-22", container: bag, quantity: 1, x: 0);
-        RunInventory.Item money = Store(session: session, id: "IT-01", container: pouch, quantity: 47, x: 0);
-        RunInventory.Item berries = Store(session: session, id: "IT-08", container: pouch, quantity: 4, x: 1);
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        InventoryItem pouch = Store(session: session, id: "IT-22", container: bag, quantity: 1, x: 0);
+        InventoryItem money = Store(session: session, id: "IT-01", container: pouch, quantity: 47, x: 0);
+        InventoryItem berries = Store(session: session, id: "IT-08", container: pouch, quantity: 4, x: 1);
         session.TryEditInventory(edit: (inventory, definitions, _) => RunQuickReferences.Assign(inventory: inventory,
                 definitions: definitions, survivorId: Phase06MeleeTests.Owner, slot: 1, itemId: berries.Id))
                 .ShouldBeTrue();
@@ -64,7 +64,7 @@ public sealed class Phase06DeathTests
         FoundationSession session = Phase06MeleeTests.Start();
         Phase06MeleeTests.Enemy(session: session, id: "empty", x: -7500, health: 1);
         Phase06MeleeTests.Enemy(session: session, id: "full", x: -7400, health: 1);
-        RunInventory.Item broken = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand",
+        InventoryItem broken = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand",
                 owner: "full", condition: 0);
         Kill(session: session, victim: "empty");
         session.Step(elapsedMilliseconds: 700);
@@ -90,7 +90,7 @@ public sealed class Phase06DeathTests
         ItemActionController guest = Join(session: session);
         ItemActionController host = Phase06MeleeTests.Control();
         Phase06MeleeTests.Enemy(session: session, id: "enemy", x: -7500, health: 1);
-        RunInventory.Item item = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand",
+        InventoryItem item = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand",
                 owner: "enemy", condition: 12.5m);
         Kill(session: session, victim: "enemy");
         string corpse = Loot(session: session).Deaths["enemy"].CorpseId;
@@ -119,8 +119,8 @@ public sealed class Phase06DeathTests
         FoundationSession session = Phase06MeleeTests.Start();
         ItemActionController controller = Phase06MeleeTests.Control();
         Loot(session: session).Targets.ShouldBeEmpty();
-        RunInventory.Item shirt = session.Inventory.Items[0];
-        RunInventory.Item pants = session.Inventory.Items[1];
+        InventoryItem shirt = session.Inventory.Items[0];
+        InventoryItem pants = session.Inventory.Items[1];
         Drop(session: session, source: Path(session: session, itemId: shirt.Id), sequence: 1);
         string pile = Loot(session: session).Targets.Single().Key;
         Loot(session: session).Targets[pile].EmptySince.ShouldBeNull();
@@ -160,7 +160,7 @@ public sealed class Phase06DeathTests
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [], anchors: [anchor]);
         FoundationSession session = Phase06MeleeTests.Start(world: world);
         ItemActionController host = Phase06MeleeTests.Control();
-        RunInventory.Item shirt = session.Inventory.Items[0];
+        InventoryItem shirt = session.Inventory.Items[0];
         session.Step(elapsedMilliseconds: 179999);
         Drop(session: session, source: Path(session: session, itemId: shirt.Id), sequence: 1, pile: "old-pile");
         session.Step(elapsedMilliseconds: 1);
@@ -254,13 +254,13 @@ public sealed class Phase06DeathTests
                 .ShouldBe(expected: ItemActionStatus.Applied);
     }
 
-    private static RunInventory.Item Store(FoundationSession session, string id, RunInventory.Item container,
+    private static InventoryItem Store(FoundationSession session, string id, InventoryItem container,
             int quantity, int x)
     {
         ItemDefinition rule = session.Definitions.Items[id];
-        RunInventory.ContainerCell pocket = RunItemTransfer.Container(definition: rule,
+        ContainerCell pocket = RunItemTransfer.Container(definition: rule,
                 containerId: container.Id, x: x, y: 0);
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
                 condition: rule.MaximumCondition, location: pocket, storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: item),
                 nextItemId: checked(item.Id + 1))).ShouldBeTrue();

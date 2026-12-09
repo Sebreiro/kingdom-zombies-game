@@ -650,8 +650,8 @@ public sealed class Phase07RepairTests
         foreach ((string slot, int x, int y) in Cells.TakeWhile(predicate: _ => left > 0))
         {
             int quantity = Math.Min(val1: left, val2: 100);
-            RunInventory.Item container = session.Inventory.Equipped(survivorId: owner, slot: slot).ShouldNotBeNull();
-            var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: rule.Id,
+            InventoryItem container = session.Inventory.Equipped(survivorId: owner, slot: slot).ShouldNotBeNull();
+            var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: rule.Id,
                     quantity: quantity, condition: rule.MaximumCondition, location: RunItemTransfer.Container(
                             definition: rule, containerId: container.Id, x: x, y: y), storageGrid: rule.Storage);
             if (session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(

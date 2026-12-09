@@ -5,8 +5,8 @@ namespace KingdomZombies.Core.Inventory;
 internal sealed class ItemActionView
 {
     internal ItemActionView(long revision, string survivorId, ImmutableArray<ExternalAccessTarget> nearby,
-            ExternalAccessSelection? selection, ImmutableArray<RunInventory.Item> personal,
-            ImmutableArray<RunInventory.Item> external, ImmutableArray<(int slot, long itemId)> quickReferences,
+            ExternalAccessSelection? selection, ImmutableArray<InventoryItem> personal,
+            ImmutableArray<InventoryItem> external, ImmutableArray<(int slot, long itemId)> quickReferences,
             ItemActionStatus availability, int? stashPageCount, long sequence, StashPageEffect? stashEffect)
     {
         Revision = revision;
@@ -26,8 +26,8 @@ internal sealed class ItemActionView
     internal string SurvivorId { get; }
     internal ImmutableArray<ExternalAccessTarget> Nearby { get; }
     internal ExternalAccessSelection? Selection { get; }
-    internal ImmutableArray<RunInventory.Item> Personal { get; }
-    internal ImmutableArray<RunInventory.Item> External { get; }
+    internal ImmutableArray<InventoryItem> Personal { get; }
+    internal ImmutableArray<InventoryItem> External { get; }
     internal ImmutableArray<(int slot, long itemId)> QuickReferences { get; }
     internal ItemActionStatus Availability { get; }
     internal int? StashPageCount { get; }

@@ -245,9 +245,9 @@ public sealed class Phase07ConvergenceTests
     {
         FoundationSession session = Phase07CoherenceTests.Source(read: Phase07CoherenceTests.Packaged);
         session.Step(elapsedMilliseconds: 1000);
-        RunInventory.Item bag = Phase07CoherenceTests.Store(session: session, definitionId: "IT-23", quantity: 1);
+        InventoryItem bag = Phase07CoherenceTests.Store(session: session, definitionId: "IT-23", quantity: 1);
         ItemDefinition berry = session.Definitions.Items["IT-08"];
-        var inner = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: berry.Id, quantity: 7,
+        var inner = new InventoryItem(id: session.Inventory.NextItemId, definitionId: berry.Id, quantity: 7,
                 condition: berry.MaximumCondition, location: RunItemTransfer.Container(definition: berry,
                         containerId: bag.Id, x: 0, y: 0), storageGrid: berry.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(
@@ -419,7 +419,7 @@ public sealed class Phase07ConvergenceTests
     /// <summary>Leaves exactly one berry in the stash: one direct stack of quantity 1.</summary>
     private static void LastBerry(FoundationSession session)
     {
-        RunInventory.Item[] stacks = Phase07SaleTests.DirectStash(session: session, definitionId: "IT-08");
+        InventoryItem[] stacks = Phase07SaleTests.DirectStash(session: session, definitionId: "IT-08");
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: [.. inventory.Items
                 .Where(predicate: item => !stacks.Skip(count: 1).Any(predicate: other => other.Id == item.Id))
                 .Select(selector: item => item.Id == stacks[0].Id ? item with { Quantity = 1 } : item)]))
@@ -473,7 +473,7 @@ public sealed class Phase07ConvergenceTests
                 Same(left: row.Kind, right: "camp-recruit")).Status.ShouldBe(expected: CampActionStatus.Accepted);
         Phase07PaymentTests.Carried(session: host, survivorId: survivor).ShouldBeGreaterThanOrEqualTo(
                 expected: price);
-        RunInventory.Item[] money = Money(session: host);
+        InventoryItem[] money = Money(session: host);
         (long sequence, _) = guest.SubmitRunAction(kind: "camp-recruit", request: JsonSerializer.SerializeToElement(
                 value: new { Price = price })).ShouldNotBeNull();
         Phase07RecruitTests.Kill(session: host, victims: survivor);
@@ -487,7 +487,7 @@ public sealed class Phase07ConvergenceTests
     }
 
     /// <summary>Lists every IT-01 money stack of the session in ID order.</summary>
-    private static RunInventory.Item[] Money(FoundationSession session)
+    private static InventoryItem[] Money(FoundationSession session)
     {
         return [.. session.Inventory.Items.Where(predicate: item => Same(left: item.DefinitionId, right: "IT-01"))
                 .OrderBy(keySelector: item => item.Id)];

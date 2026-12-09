@@ -21,7 +21,7 @@ public sealed class Phase07RoleChangeTests
     public void RoleChange_AssignedAtMainBuilding_ChargesDestinationPriceOnce()
     {
         FoundationSession session = Phase07RecruitTests.Start();
-        RunInventory.Item money = Phase07RecruitTests.Fund(session: session, amount: 8);
+        InventoryItem money = Phase07RecruitTests.Fund(session: session, amount: 8);
         FoundationSession.RunPublication before = Phase07RecruitTests.Root(session: session);
         Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer", price: 8)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
