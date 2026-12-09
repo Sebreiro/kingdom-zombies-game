@@ -14,7 +14,7 @@ using KingdomZombies.Core.World;
 namespace KingdomZombies.Core.Camp.Resources;
 
 /// <summary>Daily wildlife admission, animal-owned meat, friendly-arrow hits and flight from camp characters.</summary>
-internal static partial class RunCampResources
+internal static class CampWildlifeResources
 {
     /// <summary>Half the width of an animal's arrow contact box; DT-08 authors no size, so a character's.</summary>
     internal const long AnimalHalfWidthSubunits = 250;

@@ -239,7 +239,7 @@ internal static class RunProjectiles
 
         foreach (CampAnimal animal in animals)
         {
-            if (span.Against(bounds: RunCampResources.Box(world: world, animal: animal), id: animal.Id,
+            if (span.Against(bounds: CampWildlifeResources.Box(world: world, animal: animal), id: animal.Id,
                     kind: Kind.Wildlife) is { } contact)
             {
                 yield return contact;

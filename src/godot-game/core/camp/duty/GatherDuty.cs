@@ -204,7 +204,7 @@ internal static class GatherDuty
 
         private CampPolicyOutcome Gathering(CampActivity activity, CampPlant plant)
         {
-            long reach = RunCampResources.Site(definitions: _context.Interval.Definitions, plantId: plant.Id)
+            long reach = CampPlantResources.Site(definitions: _context.Interval.Definitions, plantId: plant.Id)
                     ?.InteractionRadiusSubunits ?? 0;
             int stage = Math.Abs(value: plant.X - _x) <= reach ? 1 : 0;
             return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,

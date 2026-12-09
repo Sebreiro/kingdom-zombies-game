@@ -447,7 +447,7 @@ public sealed class Phase07WildlifeTests
                 y: FirstRabbit)).ShouldBeFalse();
         WildlifeRows(session: session).Any(predicate: row => StringComparer.Ordinal.Equals(x: row.id,
                 y: FirstRabbit)).ShouldBeFalse();
-        string carcass = RunCampResources.CarcassId(animalId: FirstRabbit);
+        string carcass = CampWildlifeResources.CarcassId(animalId: FirstRabbit);
         RunInventory.Item moved = session.Inventory.Find(itemId: meat.Id).ShouldNotBeNull();
         (moved.Quantity, moved.Location).ShouldBe(expected: (2, (RunInventory.Location)new RunInventory.Ground(
                 pileId: carcass)));
@@ -712,7 +712,8 @@ public sealed class Phase07WildlifeTests
         (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (RunProjectiles.Kind.Wildlife, FirstRabbit,
                 15m));
         combat.Arrows.ShouldHaveSingleItem().Id.ShouldBeGreaterThan(expected: impact.ArrowId);
-        RunInventory.Location pile = new RunInventory.Ground(pileId: RunCampResources.CarcassId(animalId: FirstRabbit));
+        RunInventory.Location pile = new RunInventory.Ground(
+                pileId: CampWildlifeResources.CarcassId(animalId: FirstRabbit));
         RunInventory.Item moved = session.Inventory.Items.Single(predicate: item => item.Location == pile);
         (moved.Id, moved.Quantity).ShouldBe(expected: (meat.Id, 2));
     }
@@ -836,7 +837,7 @@ public sealed class Phase07WildlifeTests
     private static string[] Batch(string zone, int day)
     {
         return [.. new[] { ("rabbit", 1), ("rabbit", 2), ("deer", 1) }.Select(selector: entry =>
-                RunCampResources.AnimalId(zone: zone, day: day, species: entry.Item1, ordinal: entry.Item2))];
+                CampWildlifeResources.AnimalId(zone: zone, day: day, species: entry.Item1, ordinal: entry.Item2))];
     }
 
     private static void Dawned(FoundationSession session, int day)

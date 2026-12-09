@@ -126,7 +126,7 @@ internal static class RunCampPeople
                 && (state.JobChanges.IsDefault || !state.JobChanges.Any(predicate: hostile.Contains)),
                 problem: "PEOPLE_HOSTILE");
         ValidateJobChanges(root: root, state: state);
-        RunCamp.Require(valid: !RunCampResources.AuthoredMap(camp: root.Camp) || root.Population.Survivors.All(
+        RunCamp.Require(valid: !CampWildlifeResources.AuthoredMap(camp: root.Camp) || root.Population.Survivors.All(
                 predicate: survivor => survivor.Hostile || root.Definitions.Camp.Jobs.TryGetRole(id: survivor.Role,
                         role: out _)), problem: "PEOPLE_ROLE");
         RunCamp.Require(valid: root.Population.Ordinary().All(predicate: survivor => RunPopulation.Ordinal(
@@ -167,7 +167,7 @@ internal static class RunCampPeople
                             StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivor.Id));
                     RunPopulation.Lease? lease = root.Population.Leases.FirstOrDefault(predicate: row =>
                             StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivor.Id));
-                    bool atMain = RunCampActions.AtMainBuilding(root: root, survivor: survivor);
+                    bool atMain = CampEconomyActions.AtMainBuilding(root: root, survivor: survivor);
                     return new CampPeopleRow(survivorId: survivor.Id, role: survivor.Role,
                             activity: activity?.Kind ?? CampActivityKind.Idle, targetId: activity?.TargetId,
                             reason: activity?.Reason, atMainBuilding: atMain, controllerSlot: lease?.Slot);

@@ -113,7 +113,7 @@ internal static class HuntDuty
                     inventory: frame.Inventory, world: frame.World, combat: frame.Combat));
         }
 
-        (decimal left, decimal bottom, decimal right, decimal top) box = RunCampResources.Box(world: frame.World,
+        (decimal left, decimal bottom, decimal right, decimal top) box = CampWildlifeResources.Box(world: frame.World,
                 animal: target);
         (RunCombat.Status status, RunCombat.Candidate? candidate) = RunCombat.Prepare(current: frame,
                 attacker: turned, aim: new RunCombat.Aim(x: (double)((box.left + box.right) / 2),
@@ -213,7 +213,7 @@ internal static class HuntDuty
         {
             if (Living(state: _bundle.Camp.Resources, id: activity.TargetId) is not { } target)
             {
-                return Claim(activity: activity, pileId: RunCampResources.CarcassId(
+                return Claim(activity: activity, pileId: CampWildlifeResources.CarcassId(
                         animalId: activity.TargetId ?? string.Empty)) ?? Next(activity: activity, continuing: true);
             }
 
@@ -299,7 +299,7 @@ internal static class HuntDuty
 
         private CampPolicyOutcome? Carcass(CampActivity activity)
         {
-            string prefix = RunCampResources.CarcassId(animalId: string.Empty);
+            string prefix = CampWildlifeResources.CarcassId(animalId: string.Empty);
             foreach (RunWorld.Anchor anchor in _bundle.World.Anchors
                     .Where(predicate: anchor => anchor.Kind == RunWorld.Access.Pile
                             && anchor.Id.StartsWith(value: prefix, comparisonType: StringComparison.Ordinal))

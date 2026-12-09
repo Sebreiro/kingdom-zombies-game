@@ -7,18 +7,20 @@ using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using static KingdomZombies.Core.Camp.Actions.CampBuildActions;
+using static KingdomZombies.Core.Camp.Actions.RunCampActions;
 
 namespace KingdomZombies.Core.Camp.Actions;
 
 /// <summary>Holds the tree clearing camp handler.</summary>
-internal static partial class RunCampActions
+internal static class CampClearActions
 {
     /// <summary>
     /// Buys a tree clearing with the visible price (D-12): the paid Clearing order with the captured terms, its event
     /// and the payment commit in one candidate, and every block charges nothing. No action kind cancels or refunds the
     /// order (AC-29), and clearing mints no item.
     /// </summary>
-    private static RunCamp.Prepared Clear(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+    internal static RunCamp.Prepared Clear(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
         ClearData terms = Parse<ClearData>(request: request);
@@ -58,6 +60,33 @@ internal static partial class RunCampActions
     }
 
     /// <summary>
+    /// Lists one camp-clear row per uncleared territory clearing with a DT-09 definition, in ordinal ID order, with
+    /// the configured price of its ordinal and the handler's status (the actor's carried money last); a cleared
+    /// clearing has no row.
+    /// </summary>
+    internal static ImmutableArray<CampActionEligibility> ClearEligibility(FoundationSession.RunPublication root,
+            RunPopulation.Survivor actor)
+    {
+        ImmutableArray<CampActionEligibility>.Builder rows = ImmutableArray.CreateBuilder<CampActionEligibility>();
+        foreach (RunCampTerritory.Clearing clearing in root.Camp.Territory.Clearings
+                .Where(predicate: clearing => !clearing.Cleared)
+                .OrderBy(keySelector: clearing => clearing.Id, comparer: StringComparer.Ordinal))
+        {
+            if (RunCampTerritory.Definition(definitions: root.Definitions, id: clearing.Id) is not { } site)
+            {
+                continue;
+            }
+
+            int price = RunCampTerritory.Terms(definitions: root.Definitions, site: site).Price;
+            RunCamp.Status status = ClearBlock(root: root, actor: actor, clearing: clearing, site: site);
+            rows.Add(item: new CampActionEligibility(kind: "camp-clear", targetId: clearing.Id, price: price,
+                    status: Funded(root: root, actor: actor, status: status, price: price)));
+        }
+
+        return rows.ToImmutable();
+    }
+
+    /// <summary>
     /// Checks a clearing purchase in the handler's order, shared with the eligibility rows: reach within the clearing
     /// extent first (so the camp view drops out-of-reach rows), then one order per clearing, a cleared clearing, and a
     /// route from the main building that passes an active portal face (workers could never reach the trees). The site
@@ -84,33 +113,6 @@ internal static partial class RunCampActions
 
         return RunCampTerritory.Passable(world: root.World, fromX: root.World.MainBuilding.X, toX: clearing.X)
                 ? RunCamp.Status.Accepted : RunCamp.Status.PortalBlocks;
-    }
-
-    /// <summary>
-    /// Lists one camp-clear row per uncleared territory clearing with a DT-09 definition, in ordinal ID order, with
-    /// the configured price of its ordinal and the handler's status (the actor's carried money last); a cleared
-    /// clearing has no row.
-    /// </summary>
-    private static ImmutableArray<CampActionEligibility> ClearEligibility(FoundationSession.RunPublication root,
-            RunPopulation.Survivor actor)
-    {
-        ImmutableArray<CampActionEligibility>.Builder rows = ImmutableArray.CreateBuilder<CampActionEligibility>();
-        foreach (RunCampTerritory.Clearing clearing in root.Camp.Territory.Clearings
-                .Where(predicate: clearing => !clearing.Cleared)
-                .OrderBy(keySelector: clearing => clearing.Id, comparer: StringComparer.Ordinal))
-        {
-            if (RunCampTerritory.Definition(definitions: root.Definitions, id: clearing.Id) is not { } site)
-            {
-                continue;
-            }
-
-            int price = RunCampTerritory.Terms(definitions: root.Definitions, site: site).Price;
-            RunCamp.Status status = ClearBlock(root: root, actor: actor, clearing: clearing, site: site);
-            rows.Add(item: new CampActionEligibility(kind: "camp-clear", targetId: clearing.Id, price: price,
-                    status: Funded(root: root, actor: actor, status: status, price: price)));
-        }
-
-        return rows.ToImmutable();
     }
 
     /// <summary>The camp-clear wire request: the clearing ID and the visible clearing price.</summary>

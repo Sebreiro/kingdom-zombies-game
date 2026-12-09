@@ -286,7 +286,7 @@ public sealed class Phase07SaleTests
     {
         FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
         RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
-        if (!RunCampActions.AtMainBuilding(root: root, survivor: owner))
+        if (!CampEconomyActions.AtMainBuilding(root: root, survivor: owner))
         {
             MoveStash(session: session, contact: root.World.ActorContact(survivor: owner));
         }

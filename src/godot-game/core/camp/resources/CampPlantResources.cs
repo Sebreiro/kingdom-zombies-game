@@ -10,6 +10,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.World;
+using static KingdomZombies.Core.Camp.Resources.CampWildlifeResources;
 
 namespace KingdomZombies.Core.Camp.Resources;
 
@@ -17,7 +18,7 @@ namespace KingdomZombies.Core.Camp.Resources;
 /// Finite camp plants, their daily refill to the limit, and gathering work and collection into real carried storage
 /// (spec R05; game spec 6.3).
 /// </summary>
-internal static partial class RunCampResources
+internal static class CampPlantResources
 {
     /// <summary>Gets the DT-09 plant site with the given ID (ordinal), or null.</summary>
     internal static PlantSite? Site(RunDefinitions definitions, string plantId)

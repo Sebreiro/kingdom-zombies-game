@@ -795,7 +795,8 @@ public sealed class Phase07CampWireTests
             resources["PlantDay"] = 1;
             var animals = new JsonArray(Phase07CampSeamTests.SeededDeer());
             foreach (int ordinal in Enumerable.Range(start: 1, count: extraAnimals).OrderBy(keySelector: ordinal =>
-                    RunCampResources.AnimalId(zone: "left.wildlife.1", day: 1, species: "rabbit", ordinal: ordinal),
+                    CampWildlifeResources.AnimalId(zone: "left.wildlife.1", day: 1, species: "rabbit",
+                            ordinal: ordinal),
                     comparer: StringComparer.Ordinal))
             {
                 animals.Add(value: JsonNode.Parse(json: FormattableString.Invariant(formattable: $$"""

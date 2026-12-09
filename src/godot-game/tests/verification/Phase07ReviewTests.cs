@@ -307,7 +307,7 @@ public sealed class Phase07ReviewTests
                     StringComparer.Ordinal.Equals(x: row.Id, y: animal.Zone));
             Math.Abs(value: animal.X - zone.CenterSubunits).ShouldBeLessThanOrEqualTo(
                     expected: (decimal)zone.WidthSubunits / 2, customMessage: animal.Id);
-            (decimal left, _, decimal right, _) = RunCampResources.Box(world: root.World, animal: animal);
+            (decimal left, _, decimal right, _) = CampWildlifeResources.Box(world: root.World, animal: animal);
             ((left + right) / 2).ShouldBe(expected: animal.X, customMessage: animal.Id);
         }
     }

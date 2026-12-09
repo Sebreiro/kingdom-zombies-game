@@ -10,11 +10,13 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
+using static KingdomZombies.Core.Camp.Resources.CampPlantResources;
+using static KingdomZombies.Core.Camp.Resources.CampWildlifeResources;
 
 namespace KingdomZombies.Core.Camp.Resources;
 
 /// <summary>Holds the camp food plants, the living wildlife and the wildlife replay stream.</summary>
-internal static partial class RunCampResources
+internal static class RunCampResources
 {
     internal static CampResourcesState Initial(string sessionKey)
     {

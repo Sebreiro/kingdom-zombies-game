@@ -131,7 +131,7 @@ internal static partial class RunProjections
     internal static (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows)
             CampView(FoundationSession.RunPublication root, RunPopulation.Survivor actor, long generation)
     {
-        bool atMain = RunCampActions.AtMainBuilding(root: root, survivor: actor);
+        bool atMain = CampEconomyActions.AtMainBuilding(root: root, survivor: actor);
         CampPeopleLimits? limits = RunCampPeople.Capacity(root: root);
         JsonElement? foods = atMain ? JsonSerializer.SerializeToElement(value: root.Definitions.Camp.Food.SalePrices
                 .Keys.Order(comparer: StringComparer.Ordinal).Select(selector: id => new

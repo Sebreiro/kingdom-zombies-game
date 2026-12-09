@@ -101,7 +101,8 @@ public sealed class Phase07HuntTests
         Park(session: deer, keep: Worker);
         long deerMeat = Animal(session: deer, id: Deer, species: "deer", x: 40_000);
         Kill(session: deer).ShouldBe(expected: [(22m, 18m), (18m, 0m)]);
-        Pile(session: deer, pileId: RunCampResources.CarcassId(animalId: Deer)).ShouldBe(expected: [(deerMeat, 5)]);
+        Pile(session: deer, pileId: CampWildlifeResources.CarcassId(animalId: Deer))
+                .ShouldBe(expected: [(deerMeat, 5)]);
         OneArrowHunter();
     }
 
@@ -194,7 +195,7 @@ public sealed class Phase07HuntTests
         _ = Animal(session: carcass, id: Rabbit, species: "rabbit", x: 30_000);
         long left = CarcassPile(session: carcass, animalId: SecondRabbit, x: 60_000, quantity: 2);
         Stepped(session: carcass);
-        ExpectRow(session: carcass, kind: "Hunting", target: RunCampResources.CarcassId(animalId: SecondRabbit));
+        ExpectRow(session: carcass, kind: "Hunting", target: CampWildlifeResources.CarcassId(animalId: SecondRabbit));
         Reservations(session: carcass).ShouldBe(expected: [(left, Worker, 2)]);
         FoundationSession holding = Hunting();
         _ = Hunter(session: holding, survivorId: Worker, x: 10_000);
@@ -418,7 +419,7 @@ public sealed class Phase07HuntTests
     /// <summary>Adds the animal's carcass pile at x with newly minted meat; returns the first meat item ID.</summary>
     internal static long CarcassPile(FoundationSession session, string animalId, long x, int quantity)
     {
-        string pileId = RunCampResources.CarcassId(animalId: animalId);
+        string pileId = CampWildlifeResources.CarcassId(animalId: animalId);
         AddPile(session: session, pileId: pileId, x: x);
         long first = session.Inventory.NextItemId;
         session.TryEditInventory(edit: (inventory, definitions, _) => inventory.MintStacks(

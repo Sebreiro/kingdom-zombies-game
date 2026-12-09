@@ -5,11 +5,14 @@ using System.Text.Json.Serialization;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using static KingdomZombies.Core.Camp.Actions.CampBuildActions;
+using static KingdomZombies.Core.Camp.Actions.CampClearActions;
+using static KingdomZombies.Core.Camp.Actions.CampEconomyActions;
 
 namespace KingdomZombies.Core.Camp.Actions;
 
 /// <summary>Routes each camp command kind to its owning handler through the receipt-fenced session commit.</summary>
-internal static partial class RunCampActions
+internal static class RunCampActions
 {
     /// <summary>Submits one camp command; the wire dispatcher calls this entry.</summary>
     internal static (RunCamp.Status status, bool replayed) Submit(FoundationSession session,

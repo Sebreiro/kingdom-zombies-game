@@ -366,11 +366,11 @@ internal static class RunCampSites
                 RunCamp.Require(valid: ValidKind(structure: structure, order: order), problem: "ORDER_KIND");
             }
 
-            RunCamp.Require(valid: !RunCampResources.AuthoredMap(camp: root.Camp)
+            RunCamp.Require(valid: !CampWildlifeResources.AuthoredMap(camp: root.Camp)
                     || Sited(definitions: root.Definitions, structure: structure), problem: "STRUCTURE_SITE");
             RunCamp.Require(valid: DefenseOf(world: root.World, id: structure.Id) is not { } defense
                     || defense.IsWall == (structure.Kind == SiteKind.Wall), problem: "STRUCTURE_DEFENSE");
-            RunCamp.Require(valid: !RunCampResources.AuthoredMap(camp: root.Camp) || Bodied(structure: structure,
+            RunCamp.Require(valid: !CampWildlifeResources.AuthoredMap(camp: root.Camp) || Bodied(structure: structure,
                     defense: DefenseOf(world: root.World, id: structure.Id)), problem: "STRUCTURE_STATE");
         }
     }

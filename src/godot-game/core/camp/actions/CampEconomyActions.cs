@@ -9,11 +9,12 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
+using static KingdomZombies.Core.Camp.Actions.RunCampActions;
 
 namespace KingdomZombies.Core.Camp.Actions;
 
 /// <summary>Holds the recruitment, job change and food sale camp handlers.</summary>
-internal static partial class RunCampActions
+internal static class CampEconomyActions
 {
     /// <summary>
     /// Reports whether the survivor stands within the main building's stash range: the one main-building reach rule
@@ -32,7 +33,7 @@ internal static partial class RunCampActions
     }
 
     /// <summary>Buys one basic recruit at the visible price with the buyer's carried money (R08, D-12).</summary>
-    private static RunCamp.Prepared Recruit(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+    internal static RunCamp.Prepared Recruit(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             JsonElement request)
     {
         RecruitData terms = Parse<RecruitData>(request: request);
@@ -42,6 +43,64 @@ internal static partial class RunCampActions
                         price: current.Definitions.Camp.Jobs.Recruitment.Price,
                         prepared: RecruitCandidate(current: current))
                 : new RunCamp.Prepared(status: status, candidate: null);
+    }
+
+    /// <summary>
+    /// Changes the job of a survivor who stands at the main building with the actor, charging the destination
+    /// role's price once; the current job is free and has no effect (AC-14, D-08, D-12). The accepted change also
+    /// marks the survivor's job change in the same commit, so that Roles deposits its cargo and obsolete role gear
+    /// before any new duty (AC-15).
+    /// </summary>
+    internal static RunCamp.Prepared ChangeRole(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+            JsonElement request)
+    {
+        RoleData terms = Parse<RoleData>(request: request);
+        if (!RunCamp.ValidId(id: terms.Survivor) || !RunCamp.ValidId(id: terms.Role))
+        {
+            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
+        }
+
+        RunCamp.Status status = RoleTerms(current: current, actor: actor, terms: terms);
+        if (status != RunCamp.Status.Accepted || !current.Definitions.Camp.Jobs.TryGetRole(id: terms.Role,
+                role: out JobRole? role))
+        {
+            return new RunCamp.Prepared(status: status, candidate: null);
+        }
+
+        RunPopulation.Survivor target = current.Population.Survivors.First(predicate: survivor =>
+                StringComparer.Ordinal.Equals(x: survivor.Id, y: terms.Survivor));
+        CampPeopleState people = RunCampPeople.WithJobChange(state: current.Camp.People, survivorId: target.Id);
+        RunCamp camp = current.Camp.WithPeople(people: people).WithEvent(kind: RunCamp.EventKind.JobAssigned,
+                at: current.ElapsedMilliseconds, subject: target.Id);
+        RunPopulation population = current.Population.Replace(previous: target, current: target with
+        {
+            Role = role.Id,
+        });
+        return RunCampPayment.Charge(current: current, payer: actor, price: role.Price,
+                prepared: new RunCamp.Prepared(status: RunCamp.Status.Accepted,
+                        candidate: new RunCamp.Candidate(camp: camp, population: population)));
+    }
+
+    /// <summary>Sells direct stash food at the seller's quantity and unit price; proceeds go to the stash.</summary>
+    internal static RunCamp.Prepared Sell(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
+            JsonElement request)
+    {
+        SellData terms = Parse<SellData>(request: request);
+        RunCamp.Status status = SaleTerms(current: current, actor: actor, terms: terms);
+        return status == RunCamp.Status.Accepted
+                ? SaleCandidate(current: current, actor: actor, food: terms.Food, quantity: (int)terms.Quantity,
+                        unitPrice: terms.UnitPrice)
+                : new RunCamp.Prepared(status: status, candidate: null);
+    }
+
+    internal static ImmutableArray<CampActionEligibility> EconomyEligibility(FoundationSession.RunPublication root,
+            RunPopulation.Survivor actor)
+    {
+        return
+        [
+            RecruitEligibility(root: root, actor: actor), .. RoleEligibility(root: root, actor: actor),
+            .. SaleEligibility(root: root, actor: actor),
+        ];
     }
 
     /// <summary>Checks reach, the visible price and both limits before any effect, so a block never charges.</summary>
@@ -110,42 +169,6 @@ internal static partial class RunCampActions
                 health: definitions.MaximumHealth, stamina: definitions.MaximumStamina, role: definitions.InitialRole);
     }
 
-    /// <summary>
-    /// Changes the job of a survivor who stands at the main building with the actor, charging the destination
-    /// role's price once; the current job is free and has no effect (AC-14, D-08, D-12). The accepted change also
-    /// marks the survivor's job change in the same commit, so that Roles deposits its cargo and obsolete role gear
-    /// before any new duty (AC-15).
-    /// </summary>
-    private static RunCamp.Prepared ChangeRole(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
-            JsonElement request)
-    {
-        RoleData terms = Parse<RoleData>(request: request);
-        if (!RunCamp.ValidId(id: terms.Survivor) || !RunCamp.ValidId(id: terms.Role))
-        {
-            return new RunCamp.Prepared(status: RunCamp.Status.InvalidAction, candidate: null);
-        }
-
-        RunCamp.Status status = RoleTerms(current: current, actor: actor, terms: terms);
-        if (status != RunCamp.Status.Accepted || !current.Definitions.Camp.Jobs.TryGetRole(id: terms.Role,
-                role: out JobRole? role))
-        {
-            return new RunCamp.Prepared(status: status, candidate: null);
-        }
-
-        RunPopulation.Survivor target = current.Population.Survivors.First(predicate: survivor =>
-                StringComparer.Ordinal.Equals(x: survivor.Id, y: terms.Survivor));
-        CampPeopleState people = RunCampPeople.WithJobChange(state: current.Camp.People, survivorId: target.Id);
-        RunCamp camp = current.Camp.WithPeople(people: people).WithEvent(kind: RunCamp.EventKind.JobAssigned,
-                at: current.ElapsedMilliseconds, subject: target.Id);
-        RunPopulation population = current.Population.Replace(previous: target, current: target with
-        {
-            Role = role.Id,
-        });
-        return RunCampPayment.Charge(current: current, payer: actor, price: role.Price,
-                prepared: new RunCamp.Prepared(status: RunCamp.Status.Accepted,
-                        candidate: new RunCamp.Candidate(camp: camp, population: population)));
-    }
-
     /// <summary>Checks the job change in the handler's fixed order; the price is checked before the fireside.</summary>
     private static RunCamp.Status RoleTerms(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             RoleData terms)
@@ -208,18 +231,6 @@ internal static partial class RunCampActions
         return counts.Fireside >= counts.FiresideLimit ? RunCamp.Status.FiresideFull : RunCamp.Status.Accepted;
     }
 
-    /// <summary>Sells direct stash food at the seller's quantity and unit price; proceeds go to the stash.</summary>
-    private static RunCamp.Prepared Sell(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
-            JsonElement request)
-    {
-        SellData terms = Parse<SellData>(request: request);
-        RunCamp.Status status = SaleTerms(current: current, actor: actor, terms: terms);
-        return status == RunCamp.Status.Accepted
-                ? SaleCandidate(current: current, actor: actor, food: terms.Food, quantity: (int)terms.Quantity,
-                        unitPrice: terms.UnitPrice)
-                : new RunCamp.Prepared(status: status, candidate: null);
-    }
-
     /// <summary>Checks submitted terms against current reach, configured price and stash stock (D-14).</summary>
     private static RunCamp.Status SaleTerms(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
             SellData terms)
@@ -269,16 +280,6 @@ internal static partial class RunCampActions
                 subject: actor.Id);
         return new RunCamp.Prepared(status: RunCamp.Status.Accepted,
                 candidate: new RunCamp.Candidate(camp: camp, inventory: minted));
-    }
-
-    private static ImmutableArray<CampActionEligibility> EconomyEligibility(FoundationSession.RunPublication root,
-            RunPopulation.Survivor actor)
-    {
-        return
-        [
-            RecruitEligibility(root: root, actor: actor), .. RoleEligibility(root: root, actor: actor),
-            .. SaleEligibility(root: root, actor: actor),
-        ];
     }
 
     /// <summary>
