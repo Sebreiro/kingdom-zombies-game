@@ -347,8 +347,8 @@ public sealed class Phase07RolesTests
         ];
         Walls(session: session, defenses: defenses);
         _ = Warrior(session: session, id: Third);
-        RunCampDuty.Roles.GuardPost(sites: Root(session: session).Camp.Sites, world: Root(session: session).World,
-                x: RunPopulation.StartingPosition).ShouldBe(expected: new RunCampDuty.Roles.Post(id: LeftWall,
+        RoleDuty.GuardPost(sites: Root(session: session).Camp.Sites, world: Root(session: session).World,
+                x: RunPopulation.StartingPosition).ShouldBe(expected: new WarriorPost(id: LeftWall,
                         x: left + 3000));
         session.Step(elapsedMilliseconds: 1000);
         ExpectGuarding(session: session, id: Third, target: LeftWall);
@@ -568,7 +568,7 @@ public sealed class Phase07RolesTests
             Wall(id: "left.tower.1", x: -9000, isWall: false), Wall(id: "camp.fixture.wall", x: -9000),
         ];
         Walls(session: walls, defenses: defenses);
-        RunCampDuty.Roles.GuardPost(sites: Root(session: walls).Camp.Sites, world: Root(session: walls).World,
+        RoleDuty.GuardPost(sites: Root(session: walls).Camp.Sites, world: Root(session: walls).World,
                 x: RunPopulation.StartingPosition).Id.ShouldBe(expected: LeftWall);
         _ = Warrior(session: walls, id: Third);
         walls.Step(elapsedMilliseconds: 1000);
@@ -598,8 +598,8 @@ public sealed class Phase07RolesTests
         Withdraw(session: quiet, definitions: ["IT-02", "IT-03", "IT-04", "IT-05", "IT-06", "IT-07"]);
         Phase07RecruitTests.Assign(session: quiet, role: "gatherer", ids: Fourth);
         _ = Warrior(session: quiet, id: Third);
-        RunCampDuty.Roles.GuardPost(sites: Root(session: quiet).Camp.Sites, world: Root(session: quiet).World,
-                x: RunPopulation.StartingPosition).ShouldBe(expected: new RunCampDuty.Roles.Post(id: null,
+        RoleDuty.GuardPost(sites: Root(session: quiet).Camp.Sites, world: Root(session: quiet).World,
+                x: RunPopulation.StartingPosition).ShouldBe(expected: new WarriorPost(id: null,
                         x: Root(session: quiet).World.MainBuilding.X));
         for (int step = 0; step < 4; step++)
         {
@@ -634,7 +634,7 @@ public sealed class Phase07RolesTests
         ExpectWaiting(session: waiting, id: Third);
         FoundationSession tie = Camp();
         Walls(session: tie, defenses: [Wall(id: RightWall, x: 2000), Wall(id: LeftWall, x: -18_000)]);
-        RunCampDuty.Roles.GuardPost(sites: Root(session: tie).Camp.Sites, world: Root(session: tie).World,
+        RoleDuty.GuardPost(sites: Root(session: tie).Camp.Sites, world: Root(session: tie).World,
                 x: RunPopulation.StartingPosition).Id.ShouldBe(expected: LeftWall);
         DepositorsInOrdinalOrder();
     }
@@ -1026,14 +1026,14 @@ public sealed class Phase07RolesTests
     /// <summary>Lists one role's essential groups as plain arrays.</summary>
     internal static string[][] Essentials(RunDefinitions definitions, string role)
     {
-        return [.. RunCampDuty.Roles.Essentials(definitions: definitions, role: role)
+        return [.. RoleDuty.Essentials(definitions: definitions, role: role)
                 .Select(selector: group => group.ToArray())];
     }
 
     /// <summary>Lists the survivor's missing essential groups in the current publication.</summary>
     internal static string[][] Missing(FoundationSession session, RunPopulation.Survivor survivor)
     {
-        return [.. RunCampDuty.Roles.Missing(inventory: session.Inventory, definitions: session.Definitions,
+        return [.. RoleDuty.Missing(inventory: session.Inventory, definitions: session.Definitions,
                 survivor: survivor).Select(selector: group => group.ToArray())];
     }
 
@@ -1044,7 +1044,7 @@ public sealed class Phase07RolesTests
         var context = new RunCampPolicy.Context(candidate: RunCampPolicy.Of(root: root), interval: new RunCamp.Interval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions),
                 night: root.Camp.Clock.Night, nightfallAt: null);
-        return RunCampDuty.Roles.Decide(context: context, survivor: Phase07SafetyTests.Find(root: root, id: id),
+        return RoleDuty.Decide(context: context, survivor: Phase07SafetyTests.Find(root: root, id: id),
                 activity: Activity(session: session, id: id));
     }
 

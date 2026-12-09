@@ -447,14 +447,14 @@ public sealed class Phase07GatherTests
                     RunCampPeople.ActivityKind.Retreating,
                 })
         {
-            RunCampDuty.Gather.Decide(context: Context(root: root, night: false), survivor: survivor,
+            GatherDuty.Decide(context: Context(root: root, night: false), survivor: survivor,
                     activity: Record(kind: kind)).ShouldBeNull(customMessage: kind.ToString());
         }
 
-        RunCampDuty.Gather.Decide(context: Context(root: root, night: true), survivor: survivor,
+        GatherDuty.Decide(context: Context(root: root, night: true), survivor: survivor,
                 activity: Record(kind: RunCampPeople.ActivityKind.Idle)).ShouldBeNull();
         RunCampPolicy.Context daylight = Context(root: root, night: false);
-        RunCampPolicy.Outcome day = RunCampDuty.Gather.Decide(context: daylight, survivor: survivor,
+        RunCampPolicy.Outcome day = GatherDuty.Decide(context: daylight, survivor: survivor,
                 activity: Record(kind: RunCampPeople.ActivityKind.Idle)).ShouldNotBeNull();
         (day.Activity.Kind, day.Activity.TargetId, day.TargetX, day.ReachSubunits).ShouldBe(
                 expected: (RunCampPeople.ActivityKind.Gathering, RightBerry, (long?)10_000, 3000L));

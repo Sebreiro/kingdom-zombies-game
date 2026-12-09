@@ -276,12 +276,12 @@ internal static class RunCampTerritory
     /// <summary>
     /// Builds the public clearing rows in ordinal ID order: Kind Clearing, State Completed or Unbuilt, the order
     /// fields and counted workers while ordered, and the waiting reason of an ordered clearing nobody works, which
-    /// comes from the single site waiting rule <see cref="RunCampDuty.Build.Waiting"/> (D-18).
+    /// comes from the single site waiting rule <see cref="BuildDuty.Waiting"/> (D-18).
     /// </summary>
     internal static ImmutableArray<RunCampSites.Row> ClearingRows(FoundationSession.RunPublication root)
     {
         return [.. root.Camp.Territory.Clearings.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
-                .Select(selector: item => ClearingRow(clearing: item, waiting: RunCampDuty.Build.Waiting(root: root,
+                .Select(selector: item => ClearingRow(clearing: item, waiting: BuildDuty.Waiting(root: root,
                         row: ClearingRow(clearing: item, waiting: null))))];
     }
 

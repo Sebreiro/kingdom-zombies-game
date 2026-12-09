@@ -531,7 +531,7 @@ test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {
   assert(!core.some(row => hub.includes(row.id)));
   // 07-29 1E-IN-03: each Phase 7 path selects every required Phase 7 row except the inspection hub rows, and the
   // text-data case module selects none of them (it is not a Phase 7 input).
-  for (const file of ['core/camp/duty/RunCampDuty.Build.cs', 'game/foundation/camp/tabs/FoundationCampWindow.cs',
+  for (const file of ['core/camp/duty/BuildDuty.cs', 'game/foundation/camp/tabs/FoundationCampWindow.cs',
     'tests/verification/Phase07CampSeamTests.cs', 'tests/scenarios/phase07-headless-lan.cjs', 'game/content/text/en.json']) {
     const chosen = ids(pick(['src/godot-game/' + file]).filter(row => row.tags.includes('phase07')));
     assert.deepEqual(chosen, stored, file);

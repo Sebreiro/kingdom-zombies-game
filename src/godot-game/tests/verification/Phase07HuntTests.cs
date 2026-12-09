@@ -140,7 +140,7 @@ public sealed class Phase07HuntTests
         FoundationSession empty = Hunting();
         _ = Hunter(session: empty, survivorId: Worker, x: 10_000);
         Park(session: empty, keep: Worker);
-        RunCampDuty.Hunt.Decide(context: Context(session: empty), survivor: Survivor(session: empty),
+        HuntDuty.Decide(context: Context(session: empty), survivor: Survivor(session: empty),
                 activity: Activity(session: empty, survivorId: Worker)).ShouldBeNull();
         int events = Phase07SafetyTests.Events(session: empty).Length;
         Untargeted(session: empty);
@@ -163,7 +163,7 @@ public sealed class Phase07HuntTests
         FoundationSession night = Hunting();
         _ = Hunter(session: night, survivorId: Worker, x: 10_000);
         _ = Animal(session: night, id: Rabbit, species: "rabbit", x: 40_000);
-        RunCampDuty.Hunt.Decide(context: Context(session: night, night: true), survivor: Survivor(session: night),
+        HuntDuty.Decide(context: Context(session: night, night: true), survivor: Survivor(session: night),
                 activity: Activity(session: night, survivorId: Worker)).ShouldBeNull();
         PlainHunter();
     }
@@ -349,11 +349,11 @@ public sealed class Phase07HuntTests
             RunCampPeople.ActivityKind.Retreating,
         })
         {
-            RunCampDuty.Hunt.Decide(context: context, survivor: Survivor(session: session), activity: Row(kind: kind))
+            HuntDuty.Decide(context: context, survivor: Survivor(session: session), activity: Row(kind: kind))
                     .ShouldBeNull(customMessage: kind.ToString());
         }
 
-        RunCampPolicy.Outcome hunt = RunCampDuty.Hunt.Decide(context: context, survivor: Survivor(session: session),
+        RunCampPolicy.Outcome hunt = HuntDuty.Decide(context: context, survivor: Survivor(session: session),
                 activity: Row(kind: RunCampPeople.ActivityKind.Idle)).ShouldNotBeNull();
         (hunt.Activity.Kind, hunt.Activity.TargetId).ShouldBe(expected: (RunCampPeople.ActivityKind.Hunting, Rabbit));
     }
@@ -927,14 +927,14 @@ public sealed class Phase07HuntTests
                 world: root.World, combat: root.Combat));
         var interval = new RunCamp.Interval(previous: root.ElapsedMilliseconds,
                 now: root.ElapsedMilliseconds + 200, definitions: root.Definitions);
-        RunCampDuty.Hunt.Act(root: ready, interval: interval).Combat.LastArrowId
+        HuntDuty.Act(root: ready, interval: interval).Combat.LastArrowId
                 .ShouldBe(expected: root.Combat.LastArrowId);
         var empty = new RunCombat.State(fatalHits: root.Combat.FatalHits, arrows: [], impacts: root.Combat.Impacts,
                 lastArrowId: root.Combat.LastArrowId);
         FoundationSession.RunPublication cleared = RunCampPolicy.Frame(root: ready, bundle: new RunCamp.Bundle(
                 camp: ready.Camp, population: ready.Population, inventory: ready.Inventory, world: ready.World,
                 combat: empty));
-        RunCampDuty.Hunt.Act(root: cleared, interval: interval).Combat.LastArrowId
+        HuntDuty.Act(root: cleared, interval: interval).Combat.LastArrowId
                 .ShouldBe(expected: root.Combat.LastArrowId + 1);
     }
 

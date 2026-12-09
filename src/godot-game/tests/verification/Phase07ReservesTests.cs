@@ -121,7 +121,7 @@ public sealed class Phase07ReservesTests
         FoundationSession session = Start();
         long berries = Carry(session: session, survivorId: Worker, definitionId: Berries, quantity: 2);
         FoundationSession.RunPublication root = Root(session: session);
-        RunCamp.Bundle acted = RunCampDuty.Upkeep.Act(root: root, interval: Interval(root: root));
+        RunCamp.Bundle acted = UpkeepDuty.Act(root: root, interval: Interval(root: root));
         acted.Inventory.ShouldBeSameAs(expected: root.Inventory);
         acted.Population.ShouldBeSameAs(expected: root.Population);
         acted.Camp.ShouldBeSameAs(expected: root.Camp);
@@ -840,7 +840,7 @@ public sealed class Phase07ReservesTests
         FoundationSession.RunPublication root = Root(session: session);
         RunCampSupplies.Calm(survivor: Phase07SafetyTests.Find(root: root, id: Worker), definitions: root.Definitions,
                 now: root.ElapsedMilliseconds).ShouldBeTrue();
-        RunCamp.Bundle acted = RunCampDuty.Upkeep.Act(root: root, interval: Interval(root: root));
+        RunCamp.Bundle acted = UpkeepDuty.Act(root: root, interval: Interval(root: root));
         acted.Inventory.ShouldBeSameAs(expected: root.Inventory);
         acted.Population.ShouldBeSameAs(expected: root.Population);
         acted.Camp.ShouldBeSameAs(expected: root.Camp);

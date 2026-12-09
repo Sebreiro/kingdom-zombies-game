@@ -173,12 +173,12 @@ internal static class RunCampPolicy
             }
         }
 
-        frame = Frame(root: frame, bundle: RunCampDuty.Upkeep.Act(root: frame, interval: interval));
-        frame = Frame(root: frame, bundle: RunCampDuty.Roles.Act(root: frame, interval: interval));
-        frame = Frame(root: frame, bundle: RunCampDuty.Gather.Act(root: frame, interval: interval));
-        frame = Frame(root: frame, bundle: RunCampDuty.Hunt.Act(root: frame, interval: interval));
-        frame = Frame(root: frame, bundle: RunCampDuty.Haul.Act(root: frame, interval: interval));
-        frame = Frame(root: frame, bundle: RunCampDuty.Build.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: UpkeepDuty.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: RoleDuty.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: GatherDuty.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: HuntDuty.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: HaulDuty.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: BuildDuty.Act(root: frame, interval: interval));
         return Of(root: frame);
     }
 
@@ -273,10 +273,10 @@ internal static class RunCampPolicy
             "safety-escape" => EscapeSlot(context: context, survivor: survivor, turn: turn),
             "immediate-self-defense" => DefendThenRetreat(context: context, survivor: survivor, turn: turn),
             "necessary-food" => Hook(context: context, survivor: survivor, turn: turn,
-                    outcome: RunCampDuty.Upkeep.NecessaryFood(context: At(context: context, turn: turn),
+                    outcome: UpkeepDuty.NecessaryFood(context: At(context: context, turn: turn),
                             survivor: survivor, activity: turn.Activity)),
             "essential-restocking" => Hook(context: context, survivor: survivor, turn: turn,
-                    outcome: RunCampDuty.Upkeep.EssentialRestocking(context: At(context: context, turn: turn),
+                    outcome: UpkeepDuty.EssentialRestocking(context: At(context: context, turn: turn),
                             survivor: survivor, activity: turn.Activity)),
             _ => throw new InvalidDataException(message: "RUN_CAMP_OVERRIDE"),
         };
@@ -292,43 +292,43 @@ internal static class RunCampPolicy
     {
         if (!turn.Done)
         {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Roles.Decide(
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RoleDuty.Decide(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
         if (!turn.Done)
         {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Upkeep.Equipment(
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: UpkeepDuty.Equipment(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
         if (!turn.Done && Works(context: context, survivor: survivor, work: "gather-food"))
         {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Gather.Decide(
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: GatherDuty.Decide(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
         if (!turn.Done && Works(context: context, survivor: survivor, work: "hunt"))
         {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Hunt.Decide(
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: HuntDuty.Decide(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
         if (!turn.Done && Works(context: context, survivor: survivor, work: "construction"))
         {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Build.Decide(
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: BuildDuty.Decide(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
         if (!turn.Done)
         {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Haul.Decide(
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: HaulDuty.Decide(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
         if (!turn.Done && Works(context: context, survivor: survivor, work: "construction"))
         {
-            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RunCampDuty.Build.Fireside(
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: BuildDuty.Fireside(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 

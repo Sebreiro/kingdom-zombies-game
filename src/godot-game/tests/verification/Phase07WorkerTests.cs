@@ -894,7 +894,7 @@ public sealed class Phase07WorkerTests
         var context = new RunCampPolicy.Context(candidate: RunCampPolicy.Of(root: root),
                 interval: new RunCamp.Interval(previous: now, now: checked(now + 1000), definitions: root.Definitions),
                 night: root.Camp.Clock.Night, nightfallAt: null);
-        return RunCampDuty.Build.Decide(context: context, survivor: Phase07SafetyTests.Find(root: root, id: id),
+        return BuildDuty.Decide(context: context, survivor: Phase07SafetyTests.Find(root: root, id: id),
                 activity: root.Camp.People.ActivityOf(survivorId: id).ShouldNotBeNull());
     }
 
@@ -906,7 +906,7 @@ public sealed class Phase07WorkerTests
         var context = new RunCampPolicy.Context(candidate: RunCampPolicy.Of(root: root),
                 interval: new RunCamp.Interval(previous: now, now: checked(now + 1000), definitions: root.Definitions),
                 night: root.Camp.Clock.Night, nightfallAt: null);
-        return RunCampDuty.Build.Fireside(context: context, survivor: Phase07SafetyTests.Find(root: root, id: id),
+        return BuildDuty.Fireside(context: context, survivor: Phase07SafetyTests.Find(root: root, id: id),
                 activity: root.Camp.People.ActivityOf(survivorId: id) ?? new RunCampPeople.Activity(survivorId: id,
                         kind: RunCampPeople.ActivityKind.Idle, targetId: null, stage: 0, reason: null, cargo: [],
                         decidedAt: null));

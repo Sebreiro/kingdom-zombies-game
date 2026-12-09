@@ -497,7 +497,7 @@ public sealed class Phase07EquipmentTests
         FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
         var context = new RunCampPolicy.Context(candidate: RunCampPolicy.Of(root: root),
                 interval: Phase07ReservesTests.Interval(root: root), night: false, nightfallAt: null);
-        return RunCampDuty.Upkeep.Equipment(context: context, survivor: Phase07SafetyTests.Find(root: root,
+        return UpkeepDuty.Equipment(context: context, survivor: Phase07SafetyTests.Find(root: root,
                 id: Worker), activity: Phase07ReservesTests.Activity(session: session, survivorId: Worker));
     }
 
@@ -573,7 +573,7 @@ public sealed class Phase07EquipmentTests
         Record(session: session, survivorId: Worker, kind: RunCampPeople.ActivityKind.CollectingEquipment,
                 decidedAt: Phase07ReservesTests.Now(session: session), targetId: RunWorld.StashId);
         FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
-        RunCamp.Bundle acted = RunCampDuty.Upkeep.Act(root: root, interval: Phase07ReservesTests.Interval(root: root));
+        RunCamp.Bundle acted = UpkeepDuty.Act(root: root, interval: Phase07ReservesTests.Interval(root: root));
         bool swapped = !ReferenceEquals(objA: acted.Inventory, objB: root.Inventory);
         decided.ShouldBe(expected: swapped);
         return !swapped;
