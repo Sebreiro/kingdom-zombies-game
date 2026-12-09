@@ -253,7 +253,7 @@ internal static partial class RunCampResources
                     || !_definitions.Camp.Wildlife.Prey.TryGetValue(key: species,
                             value: out RunCampDefinitions.Prey? prey)
                     || !_definitions.Items.TryGetValue(key: _definitions.Camp.Wildlife.MeatItemId,
-                            value: out RunDefinitions.Item? meat))
+                            value: out ItemDefinition? meat))
             {
                 return false;
             }

@@ -32,12 +32,12 @@ internal static class RunInventoryRules
         var occupied = new HashSet<(RunInventory.GridKind kind, long id, int x, int y)>();
         foreach (RunInventory.Item item in inventory.Items)
         {
-            if (!definitions.Items.TryGetValue(key: item.DefinitionId, value: out RunDefinitions.Item? current))
+            if (!definitions.Items.TryGetValue(key: item.DefinitionId, value: out ItemDefinition? current))
             {
                 return false;
             }
 
-            RunDefinitions.Item rule = inventory.SavedLayout?.RuleFor(item: item, current: current) ?? current;
+            ItemDefinition rule = inventory.SavedLayout?.RuleFor(item: item, current: current) ?? current;
             if (!MatchesDefinition(item: item, definition: rule))
             {
                 return false;
@@ -68,14 +68,14 @@ internal static class RunInventoryRules
                         ?? definitions.MaximumContainerLevels);
     }
 
-    internal static RunDefinitions.Size Footprint(RunDefinitions.Item definition, bool rotated)
+    internal static GridSize Footprint(ItemDefinition definition, bool rotated)
     {
         return rotated
-                ? new RunDefinitions.Size(width: definition.Footprint.Height, height: definition.Footprint.Width)
+                ? new GridSize(width: definition.Footprint.Height, height: definition.Footprint.Width)
                 : definition.Footprint;
     }
 
-    internal static bool InBounds(RunInventory.GridCell cell, RunDefinitions.Size bounds)
+    internal static bool InBounds(RunInventory.GridCell cell, GridSize bounds)
     {
         return cell.X >= 0 && cell.Y >= 0 && cell.X <= bounds.Width - cell.Footprint.Width
                 && cell.Y <= bounds.Height - cell.Footprint.Height;
@@ -102,7 +102,7 @@ internal static class RunInventoryRules
         return true;
     }
 
-    internal static bool SlotAccepts(RunInventory.Equipment location, RunDefinitions.Item definition,
+    internal static bool SlotAccepts(RunInventory.Equipment location, ItemDefinition definition,
             RunPopulation population)
     {
         return AcceptsDefinition(slot: location.Slot, definition: definition)
@@ -110,26 +110,26 @@ internal static class RunInventoryRules
                         && StringComparer.Ordinal.Equals(x: survivor.Id, y: location.SurvivorId));
     }
 
-    internal static bool CorpseSlotAccepts(RunInventory.CorpseEquipment location, RunDefinitions.Item definition)
+    internal static bool CorpseSlotAccepts(RunInventory.CorpseEquipment location, ItemDefinition definition)
     {
         return IsPileId(pileId: location.CorpseId) && AcceptsDefinition(slot: location.Slot, definition: definition);
     }
 
-    private static bool AcceptsDefinition(string slot, RunDefinitions.Item definition)
+    private static bool AcceptsDefinition(string slot, ItemDefinition definition)
     {
         return RunDefinitions.EquipmentSlots.Contains(value: slot, comparer: StringComparer.Ordinal)
                 && (StringComparer.Ordinal.Equals(x: definition.Slot, y: slot)
                         || definition.Slot is "either-logical-hand" && slot is "left-hand" or "right-hand");
     }
 
-    private static bool MatchesDefinition(RunInventory.Item item, RunDefinitions.Item definition)
+    private static bool MatchesDefinition(RunInventory.Item item, ItemDefinition definition)
     {
         return item.Quantity > 0 && item.Quantity <= definition.MaxStack && item.StorageGrid == definition.Storage
                 && (definition.MaximumCondition is { } maximum
                         ? item.Condition >= 0 && item.Condition <= maximum : item.Condition is null);
     }
 
-    private static RunDefinitions.Size? GridBounds(RunInventory inventory, RunInventory.GridCell cell,
+    private static GridSize? GridBounds(RunInventory inventory, RunInventory.GridCell cell,
             Dictionary<long, RunInventory.Item> items)
     {
         return cell switch
@@ -141,10 +141,10 @@ internal static class RunInventoryRules
         };
     }
 
-    private static bool AddGridPlacement(RunInventory.GridCell cell, RunDefinitions.Item definition,
-            RunDefinitions.Size? bounds, HashSet<(RunInventory.GridKind kind, long id, int x, int y)> occupied)
+    private static bool AddGridPlacement(RunInventory.GridCell cell, ItemDefinition definition,
+            GridSize? bounds, HashSet<(RunInventory.GridKind kind, long id, int x, int y)> occupied)
     {
-        RunDefinitions.Size size = cell.Footprint;
+        GridSize size = cell.Footprint;
         if (bounds is not { } grid || cell.Rotated && !definition.Rotatable
                 || size != Footprint(definition: definition, rotated: cell.Rotated)
                 || !InBounds(cell: cell, bounds: grid))

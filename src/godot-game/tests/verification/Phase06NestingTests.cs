@@ -89,7 +89,7 @@ public sealed class Phase06NestingTests
         RunInventory.Item trousers = Item(session: session, definitionId: "IT-12");
         RunInventory.Item boots = Item(session: session, definitionId: "IT-17");
         RunInventory.Item pouch = Seed(session: session, definitionId: "IT-22");
-        pouch.StorageGrid.ShouldBe(expected: new RunDefinitions.Size(width: 2, height: 2));
+        pouch.StorageGrid.ShouldBe(expected: new GridSize(width: 2, height: 2));
         Reject(session: session, edit: () => Move(session: session, source: pouch,
                 target: In(session: session, item: pouch, container: boots)));
         Move(session: session, source: pouch, target: In(session: session, item: pouch, container: trousers))

@@ -31,7 +31,7 @@ public sealed class Phase06InventoryTests
         long[] shirts = [.. session.Population.Survivors.Select(selector: survivor =>
                 session.Inventory.Equipped(survivorId: survivor.Id, slot: "torso-clothing")?.Id ?? 0)];
         shirts.ShouldBe(expected: [1L, 4L, 7L, 10L, 13L, 16L, 19L, 22L]);
-        session.Inventory.StashGrid.ShouldBe(expected: new RunDefinitions.Size(width: 10, height: 10));
+        session.Inventory.StashGrid.ShouldBe(expected: new GridSize(width: 10, height: 10));
     }
 
     /// <summary>All 24 authored configurations resolve and contradictory or oversized rows reject.</summary>
@@ -42,7 +42,7 @@ public sealed class Phase06InventoryTests
         session.Definitions.Items.Keys.Order(comparer: StringComparer.Ordinal).ShouldBe(expected:
                 Enumerable.Range(start: 1, count: 24).Select(selector: number =>
                         FormattableString.Invariant(formattable: $"IT-{number:D2}")));
-        foreach (RunDefinitions.Item rule in session.Definitions.Items.Values)
+        foreach (ItemDefinition rule in session.Definitions.Items.Values)
         {
             RunInventory.Item item = Seed(session: session, definitionId: rule.Id);
             ((RunInventory.StashCell)item.Location).Footprint.ShouldBe(expected: rule.Footprint);
@@ -91,9 +91,9 @@ public sealed class Phase06InventoryTests
         occupied.ShouldBe(expected: ["torso-clothing", "legs", "boots"]);
         session.Inventory.Equipped(survivorId: Survivor, slot: "backpack").ShouldBeNull();
         session.Inventory.Equipped(survivorId: Survivor, slot: "torso-clothing")?.StorageGrid
-                .ShouldBe(expected: new RunDefinitions.Size(width: 2, height: 1));
+                .ShouldBe(expected: new GridSize(width: 2, height: 1));
         session.Inventory.Equipped(survivorId: Survivor, slot: "legs")?.StorageGrid
-                .ShouldBe(expected: new RunDefinitions.Size(width: 2, height: 2));
+                .ShouldBe(expected: new GridSize(width: 2, height: 2));
     }
 
     /// <summary>A committed equip cannot be applied again from the old source.</summary>
@@ -222,7 +222,7 @@ public sealed class Phase06InventoryTests
         Move(session: session, source: club, target: rotated).ShouldBeTrue();
         RunInventory.Item live = Find(session: session, id: club.Id);
         ((RunInventory.StashCell)live.Location).Footprint
-                .ShouldBe(expected: new RunDefinitions.Size(width: 3, height: 1));
+                .ShouldBe(expected: new GridSize(width: 3, height: 1));
         Reject(session: session, edit: () => Move(session: session, source: club, target: rotated));
         Move(session: session, source: live, target: club.Location).ShouldBeTrue();
         Find(session: session, id: club.Id).ShouldBe(expected: club);
@@ -265,7 +265,7 @@ public sealed class Phase06InventoryTests
         }
 
         var forged = new RunInventory.StashCell(page: page, x: 9, y: 9, rotated: false,
-                footprint: new RunDefinitions.Size(width: 1, height: 1));
+                footprint: new GridSize(width: 1, height: 1));
         Reject(session: session, edit: () => Move(session: session, source: club, target: forged));
         Find(session: session, id: club.Id).ShouldBeSameAs(expected: club);
     }
@@ -447,7 +447,7 @@ public sealed class Phase06InventoryTests
             decimal? condition = null)
     {
         RunInventory root = session.Inventory;
-        RunDefinitions.Item definition = session.Definitions.Items[definitionId];
+        ItemDefinition definition = session.Definitions.Items[definitionId];
         var item = new RunInventory.Item(id: root.NextItemId, definitionId: definitionId, quantity: quantity,
                 condition: condition ?? definition.MaximumCondition,
                 location: RunItemTransfer.Stash(definition: definition, page: root.StashPageCount, x: 0, y: 0),
@@ -532,16 +532,16 @@ public sealed class Phase06InventoryTests
     private static void CheckConditionCompatibility()
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        RunDefinitions.Item arrows = baseline.Items["IT-02"];
-        var conditional = new RunDefinitions.Item(id: arrows.Id, footprint: arrows.Footprint,
+        ItemDefinition arrows = baseline.Items["IT-02"];
+        var conditional = new ItemDefinition(id: arrows.Id, footprint: arrows.Footprint,
                 maxStack: arrows.MaxStack, weightKilograms: arrows.WeightKilograms, rotatable: arrows.Rotatable,
                 slot: arrows.Slot, storage: arrows.Storage, maximumCondition: 2m, appearance: arrows.Appearance);
-        var definitions = new RunDefinitions(start: new RunDefinitions.Start(survivorCount: baseline.SurvivorCount,
+        var definitions = new RunDefinitions(start: new StartSettings(survivorCount: baseline.SurvivorCount,
                 playerLimit: baseline.PlayerLimit, role: baseline.InitialRole, outfit: baseline.StartingOutfit,
-                stash: baseline.StartingStash), survivors: new RunDefinitions.SurvivorSettings(
+                stash: baseline.StartingStash), survivors: new SurvivorSettings(
                         maximumHealth: baseline.MaximumHealth, maximumStamina: baseline.MaximumStamina,
                         refugeUnits: 12, dangerUnits: 12),
-                inventory: new RunDefinitions.InventorySettings(stashGrid: baseline.StashGrid,
+                inventory: new InventorySettings(stashGrid: baseline.StashGrid,
                         maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4),
                 items: baseline.Items.SetItem(key: arrows.Id, value: conditional));
         var session = new FoundationSession(sessionId: "run", playerId: "host", actorId: "host-wire",

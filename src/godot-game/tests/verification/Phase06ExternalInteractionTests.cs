@@ -170,7 +170,7 @@ public sealed class Phase06ExternalInteractionTests
     {
         FoundationSession session = Start();
         RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        RunDefinitions.Item definition = session.Definitions.Items["IT-08"];
+        ItemDefinition definition = session.Definitions.Items["IT-08"];
         var carried = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definition.Id,
                 quantity: 1, condition: null, location: RunItemTransfer.Container(definition: definition,
                         containerId: bag.Id, x: 0, y: 0), storageGrid: null);

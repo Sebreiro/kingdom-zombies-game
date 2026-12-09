@@ -59,7 +59,7 @@ internal static partial class RunProjections
             return null;
         }
 
-        RunDefinitions.Item definition = root.Definitions.Items[item.DefinitionId];
+        ItemDefinition definition = root.Definitions.Items[item.DefinitionId];
         return JsonSerializer.SerializeToElement(value: new
         {
             item.Id,

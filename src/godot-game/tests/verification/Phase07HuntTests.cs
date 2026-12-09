@@ -483,11 +483,11 @@ public sealed class Phase07HuntTests
     internal static FoundationSession Pair()
     {
         RunDefinitions baseline = Phase07WildlifeTests.Configured(edits: Phase07WildlifeTests.Cap(cap: 0));
-        var start = new RunDefinitions.Start(survivorCount: 2, playerLimit: 4, role: baseline.InitialRole,
+        var start = new StartSettings(survivorCount: 2, playerLimit: 4, role: baseline.InitialRole,
                 outfit: baseline.StartingOutfit, stash: []);
-        var vitals = new RunDefinitions.SurvivorSettings(maximumHealth: 100, maximumStamina: 100, refugeUnits: 12,
+        var vitals = new SurvivorSettings(maximumHealth: 100, maximumStamina: 100, refugeUnits: 12,
                 dangerUnits: 12);
-        var inventory = new RunDefinitions.InventorySettings(stashGrid: baseline.StashGrid,
+        var inventory = new InventorySettings(stashGrid: baseline.StashGrid,
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
         var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
                 items: baseline.Items, food: baseline.Food, combat: baseline.Combat, camp: baseline.Camp);

@@ -81,7 +81,7 @@ internal static class RunCampLoot
             return "food";
         }
 
-        RunDefinitions.Item rule = definitions.Items[id];
+        ItemDefinition rule = definitions.Items[id];
         return rule.Storage.HasValue && rule.Slot is null or "belt" or "backpack" ? "containers" : "clothing";
     }
 
@@ -247,7 +247,7 @@ internal static class RunCampLoot
             RunDefinitions definitions, RunPopulation population, string survivorId, RunInventory.Item item,
             ImmutableHashSet<long> cargo)
     {
-        RunDefinitions.Item rule = definitions.Items[item.DefinitionId];
+        ItemDefinition rule = definitions.Items[item.DefinitionId];
         if (rule.MaxStack <= 1 || item.StorageGrid.HasValue || cargo.IsEmpty)
         {
             return (inventory, []);

@@ -10,7 +10,7 @@ namespace KingdomZombies.Core.Inventory;
 internal sealed class RunSavedLayout
 {
     internal RunSavedLayout(int maximumContainerLevels, bool legacyStash,
-            ImmutableDictionary<long, (RunDefinitions.Item definition, bool legacy)> items)
+            ImmutableDictionary<long, (ItemDefinition definition, bool legacy)> items)
     {
         MaximumContainerLevels = maximumContainerLevels;
         LegacyStash = legacyStash;
@@ -19,16 +19,16 @@ internal sealed class RunSavedLayout
 
     internal int MaximumContainerLevels { get; }
     internal bool LegacyStash { get; }
-    internal ImmutableDictionary<long, (RunDefinitions.Item definition, bool legacy)> Items { get; }
+    internal ImmutableDictionary<long, (ItemDefinition definition, bool legacy)> Items { get; }
 
-    internal RunDefinitions.Item RuleFor(RunInventory.Item item, RunDefinitions.Item current)
+    internal ItemDefinition RuleFor(RunInventory.Item item, ItemDefinition current)
     {
-        return Items.TryGetValue(key: item.Id, value: out (RunDefinitions.Item definition, bool legacy) saved)
+        return Items.TryGetValue(key: item.Id, value: out (ItemDefinition definition, bool legacy) saved)
                 && saved.legacy
                 ? saved.definition : current;
     }
 
-    internal static bool IsDifferent(RunDefinitions.Item saved, RunDefinitions.Item current)
+    internal static bool IsDifferent(ItemDefinition saved, ItemDefinition current)
     {
         return saved.Footprint != current.Footprint || saved.Rotatable != current.Rotatable
                 || saved.MaxStack != current.MaxStack || saved.Storage != current.Storage
@@ -37,7 +37,7 @@ internal sealed class RunSavedLayout
                 || saved.Appearance != current.Appearance;
     }
 
-    internal static void Validate(RunDefinitions.Item item)
+    internal static void Validate(ItemDefinition item)
     {
         if (!ValidSize(size: item.Footprint) || item.Storage is { } storage && !ValidSize(size: storage)
                 || item.MaxStack is < 1 or > 10000 || item.MaximumCondition is < 1 or > 10000
@@ -51,7 +51,7 @@ internal sealed class RunSavedLayout
         }
     }
 
-    internal static bool ValidSize(RunDefinitions.Size size)
+    internal static bool ValidSize(GridSize size)
     {
         return size.Width is >= 1 and <= 64 && size.Height is >= 1 and <= 64;
     }
@@ -67,7 +67,7 @@ internal sealed class RunSavedLayout
         foreach (RunInventory.Item item in after.Items)
         {
             _ = oldItems.TryGetValue(key: item.Id, value: out RunInventory.Item? old);
-            RunDefinitions.Item rule = definitions.Items[item.DefinitionId];
+            ItemDefinition rule = definitions.Items[item.DefinitionId];
             if (item.Quantity > rule.MaxStack && item.Quantity > (old?.Quantity ?? 0)
                     || item.Location is RunInventory.GridCell cell && old?.Location != item.Location
                             && !FitsCurrent(inventory: after, rule: rule, cell: cell, definitions: definitions))
@@ -87,7 +87,7 @@ internal sealed class RunSavedLayout
         return true;
     }
 
-    private static bool FitsCurrent(RunInventory inventory, RunDefinitions.Item rule, RunInventory.GridCell cell,
+    private static bool FitsCurrent(RunInventory inventory, ItemDefinition rule, RunInventory.GridCell cell,
             RunDefinitions definitions)
     {
         if (cell.Rotated && !rule.Rotatable

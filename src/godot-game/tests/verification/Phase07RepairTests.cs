@@ -645,7 +645,7 @@ public sealed class Phase07RepairTests
     /// </summary>
     internal static void Purse(FoundationSession session, int amount, string owner = Phase06MeleeTests.Owner)
     {
-        RunDefinitions.Item rule = session.Definitions.Items["IT-01"];
+        ItemDefinition rule = session.Definitions.Items["IT-01"];
         int left = amount;
         foreach ((string slot, int x, int y) in Cells.TakeWhile(predicate: _ => left > 0))
         {

@@ -138,7 +138,7 @@ public sealed class Phase06PopulationTests
             items.Select(selector: item => (item.Quantity, item.Condition)).Distinct().ShouldBe(expected:
                     [(1, (decimal?)null)]);
             items.Select(selector: item => session.Definitions.Items[item.DefinitionId].Storage).ShouldBe(expected:
-                    [new RunDefinitions.Size(width: 2, height: 1), new RunDefinitions.Size(width: 2, height: 2), null]);
+                    [new GridSize(width: 2, height: 1), new GridSize(width: 2, height: 2), null]);
         }
 
         session.Inventory.Items.Count(predicate: item => item.Location is RunInventory.Equipment)
@@ -201,8 +201,8 @@ public sealed class Phase06PopulationTests
         session.Definitions.Items.Count.ShouldBe(expected: 24);
         session.Definitions.Items["IT-01"].WeightKilograms.ShouldBe(expected: 0.001m);
         session.Definitions.Items["IT-02"].WeightKilograms.ShouldBe(expected: 0.03m);
-        session.Definitions.Items["IT-21"].Storage.ShouldBe(expected: new RunDefinitions.Size(width: 4, height: 2));
-        session.Definitions.Items["IT-23"].Storage.ShouldBe(expected: new RunDefinitions.Size(width: 4, height: 4));
+        session.Definitions.Items["IT-21"].Storage.ShouldBe(expected: new GridSize(width: 4, height: 2));
+        session.Definitions.Items["IT-23"].Storage.ShouldBe(expected: new GridSize(width: 4, height: 4));
         session.Inventory.StashPageCount.ShouldBe(expected: 2);
         session.Inventory.NextItemId.ShouldBe(expected: 57);
         var occupied = new HashSet<(int page, int x, int y)>();
@@ -210,9 +210,9 @@ public sealed class Phase06PopulationTests
                 item.Location is RunInventory.StashCell))
         {
             var cell = (RunInventory.StashCell)item.Location;
-            RunDefinitions.Size footprint = session.Definitions.Items[item.DefinitionId].Footprint;
+            GridSize footprint = session.Definitions.Items[item.DefinitionId].Footprint;
             cell.Footprint.ShouldBe(expected: cell.Rotated
-                    ? new RunDefinitions.Size(width: footprint.Height, height: footprint.Width) : footprint);
+                    ? new GridSize(width: footprint.Height, height: footprint.Width) : footprint);
             cell.Page.ShouldBeInRange(from: 0, to: 1);
             for (int y = cell.Y; y < cell.Y + cell.Footprint.Height; y++)
             {

@@ -1099,7 +1099,7 @@ public sealed class Phase07CoherenceTests
     private static void Nested(FoundationSession session)
     {
         RunInventory.Item bag = Paged(session: session, definitionId: "IT-23", quantity: 1, count: 1);
-        RunDefinitions.Item pouch = session.Definitions.Items["IT-22"];
+        ItemDefinition pouch = session.Definitions.Items["IT-22"];
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: pouch.Id, quantity: 1,
                 condition: pouch.MaximumCondition, location: RunItemTransfer.Container(definition: pouch,
                         containerId: bag.Id, x: 0, y: 0), storageGrid: pouch.Storage);
@@ -1302,7 +1302,7 @@ public sealed class Phase07CoherenceTests
     /// </summary>
     private static RunInventory.Item Paged(FoundationSession session, string definitionId, int quantity, int count)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
+        ItemDefinition rule = session.Definitions.Items[definitionId];
         long next = session.Inventory.NextItemId;
         int page = session.Inventory.StashPageCount;
         RunInventory.Item[] stacks = [.. Enumerable.Range(start: 0, count: count).Select(selector: index =>

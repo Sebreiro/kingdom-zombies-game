@@ -159,7 +159,7 @@ public sealed class Phase06AppearanceTests
 
     private static void AddPouch(FoundationSession session, RunInventory.Item bag)
     {
-        RunDefinitions.Item rule = session.Definitions.Items["IT-22"];
+        ItemDefinition rule = session.Definitions.Items["IT-22"];
         RunInventory.ContainerCell location = RunItemTransfer.Container(definition: rule, containerId: bag.Id,
                 x: 0, y: 0);
         var pouch = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: rule.Id, quantity: 1,

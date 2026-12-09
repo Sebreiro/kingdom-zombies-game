@@ -732,9 +732,9 @@ public sealed class Phase06PublicationTests
     private static RunInventory.Item[] Pack(RunDefinitions definitions, int sender, long secret)
     {
         string owner = FormattableString.Invariant(formattable: $"survivor-{Math.Max(val1: sender, val2: 1):D2}");
-        RunDefinitions.Item pack = definitions.Items["IT-23"];
-        RunDefinitions.Item pouch = definitions.Items["IT-22"];
-        RunDefinitions.Item coins = definitions.Items["IT-01"];
+        ItemDefinition pack = definitions.Items["IT-23"];
+        ItemDefinition pouch = definitions.Items["IT-22"];
+        ItemDefinition coins = definitions.Items["IT-01"];
         return
         [
             new RunInventory.Item(id: secret - 2, definitionId: pack.Id, quantity: 1, condition: null,
@@ -869,7 +869,7 @@ public sealed class Phase06PublicationTests
     private static int FillLargePage(FoundationSession session)
     {
         RunInventory before = session.Inventory;
-        RunDefinitions.Item rule = session.Definitions.Items["IT-01"];
+        ItemDefinition rule = session.Definitions.Items["IT-01"];
         int index = before.StashPageCount;
         ImmutableArray<RunInventory.Item> filled = [.. before.Items, .. Enumerable.Range(start: 0, count: 4096)
                 .Select(selector: cell => new RunInventory.Item(id: before.NextItemId + cell,
@@ -987,7 +987,7 @@ public sealed class Phase06PublicationTests
             string survivor)
     {
         RunInventory.Item pocket = session.Inventory.Equipped(survivorId: survivor, slot: "legs").ShouldNotBeNull();
-        RunDefinitions.Item rule = session.Definitions.Items["IT-10"];
+        ItemDefinition rule = session.Definitions.Items["IT-10"];
         long id = session.Inventory.NextItemId;
         var food = new RunInventory.Item(id: id, definitionId: rule.Id, quantity: 2, condition: null,
                 location: RunItemTransfer.Container(definition: rule, containerId: pocket.Id, x: 0, y: 0),

@@ -401,9 +401,9 @@ public sealed class Phase07EquipmentTests
     internal const string Field = "IT-24";
 
     /// <summary>Builds a starting stash of one item per listed definition.</summary>
-    internal static ImmutableArray<RunDefinitions.StartingStack> Stash(params string[] definitions)
+    internal static ImmutableArray<StartingStack> Stash(params string[] definitions)
     {
-        return [.. definitions.Select(selector: id => new RunDefinitions.StartingStack(itemId: id, quantity: 1,
+        return [.. definitions.Select(selector: id => new StartingStack(itemId: id, quantity: 1,
                 count: 1))];
     }
 
@@ -417,7 +417,7 @@ public sealed class Phase07EquipmentTests
     internal static long Into(FoundationSession session, long containerId, string definitionId, int x, int y,
             bool rotated = false, int quantity = 1, decimal? condition = null)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
+        ItemDefinition rule = session.Definitions.Items[definitionId];
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: condition ?? rule.MaximumCondition, location: RunItemTransfer.Container(
                         definition: rule, containerId: containerId, x: x, y: y, rotated: rotated),
@@ -507,7 +507,7 @@ public sealed class Phase07EquipmentTests
         return (cell.ContainerId, cell.X, cell.Y);
     }
 
-    private static FoundationSession Role(string role, ImmutableArray<RunDefinitions.StartingStack> stash)
+    private static FoundationSession Role(string role, ImmutableArray<StartingStack> stash)
     {
         FoundationSession session = Phase07ReservesTests.Start(stash: stash);
         if (Phase07SafetyTests.Same(left: role, right: Local))
@@ -519,7 +519,7 @@ public sealed class Phase07EquipmentTests
         return session;
     }
 
-    private static FoundationSession Warrior(ImmutableArray<RunDefinitions.StartingStack> stash, string? left,
+    private static FoundationSession Warrior(ImmutableArray<StartingStack> stash, string? left,
             string? right)
     {
         FoundationSession session = Role(role: Melee, stash: stash);

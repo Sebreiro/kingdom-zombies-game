@@ -58,7 +58,7 @@ public sealed class Phase06SnapshotTests
         current.Definitions.StashGrid.Width.ShouldBe(expected: 7);
         current.TryRestoreRunSnapshot(data: source.CaptureRunSnapshot(), error: out string? error)
                 .ShouldBeTrue(customMessage: error);
-        current.Inventory.StashGrid.ShouldBe(expected: new RunDefinitions.Size(width: 10, height: 10));
+        current.Inventory.StashGrid.ShouldBe(expected: new GridSize(width: 10, height: 10));
         RunSavedLayout layout = current.Inventory.SavedLayout.ShouldNotBeNull();
         layout.LegacyStash.ShouldBeTrue();
         layout.Items[bow.Id].legacy.ShouldBeTrue();
@@ -376,11 +376,11 @@ public sealed class Phase06SnapshotTests
     private static FoundationSession StartPopulation(int count)
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var start = new RunDefinitions.Start(survivorCount: count, playerLimit: 4, role: "woodcutter",
+        var start = new StartSettings(survivorCount: count, playerLimit: 4, role: "woodcutter",
                 outfit: baseline.StartingOutfit, stash: []);
-        var vitals = new RunDefinitions.SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
+        var vitals = new SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
                 refugeUnits: 12, dangerUnits: 12);
-        var inventory = new RunDefinitions.InventorySettings(stashGrid: baseline.StashGrid,
+        var inventory = new InventorySettings(stashGrid: baseline.StashGrid,
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
         var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
                 items: baseline.Items, food: baseline.Food, combat: baseline.Combat);
@@ -391,15 +391,15 @@ public sealed class Phase06SnapshotTests
     private static FoundationSession StartWithChangedGeometry()
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var start = new RunDefinitions.Start(survivorCount: baseline.SurvivorCount, playerLimit: 4,
+        var start = new StartSettings(survivorCount: baseline.SurvivorCount, playerLimit: 4,
                 role: baseline.InitialRole, outfit: baseline.StartingOutfit, stash: []);
-        var vitals = new RunDefinitions.SurvivorSettings(maximumHealth: baseline.MaximumHealth,
+        var vitals = new SurvivorSettings(maximumHealth: baseline.MaximumHealth,
                 maximumStamina: baseline.MaximumStamina, refugeUnits: baseline.Ranges.RefugeUnits,
                 dangerUnits: baseline.Ranges.DangerUnits);
-        var inventory = new RunDefinitions.InventorySettings(stashGrid: new RunDefinitions.Size(width: 7, height: 10),
+        var inventory = new InventorySettings(stashGrid: new GridSize(width: 7, height: 10),
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
-        RunDefinitions.Item old = baseline.Items["IT-07"];
-        var bow = new RunDefinitions.Item(id: old.Id, footprint: new RunDefinitions.Size(width: 1, height: 3),
+        ItemDefinition old = baseline.Items["IT-07"];
+        var bow = new ItemDefinition(id: old.Id, footprint: new GridSize(width: 1, height: 3),
                 maxStack: old.MaxStack, weightKilograms: old.WeightKilograms, rotatable: old.Rotatable,
                 slot: old.Slot, storage: old.Storage, maximumCondition: old.MaximumCondition,
                 appearance: old.Appearance);

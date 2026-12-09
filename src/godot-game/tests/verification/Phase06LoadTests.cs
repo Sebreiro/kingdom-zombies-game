@@ -222,7 +222,7 @@ public sealed class Phase06LoadTests
     private static RunInventory.Item Seed(FoundationSession session, string id, RunInventory.Location location,
             int quantity = 1)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[id];
+        ItemDefinition rule = session.Definitions.Items[id];
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
                 condition: rule.MaximumCondition, location: location, storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items:

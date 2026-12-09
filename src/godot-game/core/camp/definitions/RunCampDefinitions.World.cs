@@ -16,14 +16,15 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// </summary>
 internal sealed partial class RunCampDefinitions
 {
-    internal static FoodSettings ReadFood(JsonElement root, ImmutableDictionary<string, Item> items)
+    internal static FoodSettings ReadFood(JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
     {
         ImmutableDictionary<string, int>.Builder prices = ImmutableDictionary.CreateBuilder<string, int>(
                 keyComparer: StringComparer.Ordinal);
         foreach ((string id, JsonElement row) in IndexById(rows: RunDefinitions.Array(parent: root, field: "food"),
                 field: "itemRef"))
         {
-            Require(condition: items.TryGetValue(key: id, value: out Item? item) && item.IsFood, field: "itemRef");
+            Require(condition: items.TryGetValue(key: id, value: out ItemDefinition? item) && item.IsFood,
+                    field: "itemRef");
             prices.Add(key: id, value: Integer(parent: row, field: "salePrice", minimum: 1, maximum: 10000));
         }
 
@@ -128,14 +129,14 @@ internal sealed partial class RunCampDefinitions
     }
 
     private static ImmutableDictionary<string, Plant> ReadPlants(JsonElement rows,
-            ImmutableDictionary<string, Item> items)
+            ImmutableDictionary<string, ItemDefinition> items)
     {
         ImmutableDictionary<string, Plant>.Builder plants = ImmutableDictionary.CreateBuilder<string, Plant>(
                 keyComparer: StringComparer.Ordinal);
         foreach ((string id, JsonElement row) in IndexById(rows: rows, field: "plantId"))
         {
             string item = Text(parent: row, field: "itemRef");
-            Require(condition: items.TryGetValue(key: item, value: out Item? definition) && definition.IsFood,
+            Require(condition: items.TryGetValue(key: item, value: out ItemDefinition? definition) && definition.IsFood,
                     field: "itemRef");
             plants.Add(key: id, value: new Plant(id: id, itemId: item,
                     dawnStock: Integer(parent: row, field: "dawnStock", minimum: 1, maximum: 10000)));

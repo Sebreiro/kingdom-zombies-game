@@ -82,12 +82,12 @@ public sealed class Phase07RefillTests
         RunInventory clubbed = Stowed(session: session, itemId: club).ShouldNotBeNull();
         clubbed.Find(itemId: club).ShouldNotBeNull().Location.ShouldBe(expected: new RunInventory.ContainerCell(
                 containerId: backpack, x: 0, y: 0, rotated: false,
-                footprint: new RunDefinitions.Size(width: 1, height: 3)));
+                footprint: new GridSize(width: 1, height: 3)));
         clubbed.Find(itemId: club).ShouldNotBeNull().Condition.ShouldBe(expected: 12.25m);
         RunInventory knifed = Stowed(session: session, itemId: knife).ShouldNotBeNull();
         RunInventory.Item stowed = knifed.Find(itemId: knife).ShouldNotBeNull();
         stowed.Location.ShouldBe(expected: new RunInventory.ContainerCell(containerId: shirt, x: 0, y: 0,
-                rotated: true, footprint: new RunDefinitions.Size(width: 2, height: 1)));
+                rotated: true, footprint: new GridSize(width: 2, height: 1)));
         stowed.Condition.ShouldBe(expected: 77.5m);
         knifed.NextItemId.ShouldBe(expected: session.Inventory.NextItemId);
     }

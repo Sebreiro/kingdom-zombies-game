@@ -68,7 +68,7 @@ internal sealed class RunPopulation
         {
             foreach (string id in definitions.StartingOutfit)
             {
-                RunDefinitions.Item definition = definitions.Items[id];
+                ItemDefinition definition = definitions.Items[id];
                 string slot = definition.Slot ?? throw new InvalidOperationException(message: "RUN_OUTFIT_SLOT");
                 items.Add(item: new RunInventory.Item(id: items.Count + 1L, definitionId: id, quantity: 1,
                         condition: definition.MaximumCondition, location: new RunInventory.Equipment(
@@ -78,9 +78,9 @@ internal sealed class RunPopulation
 
         var inventory = new RunInventory(items: items.ToImmutable(), stashGrid: definitions.StashGrid,
                 stashPageCount: 1, nextItemId: items.Count + 1L);
-        foreach (RunDefinitions.StartingStack stack in definitions.StartingStash)
+        foreach (StartingStack stack in definitions.StartingStash)
         {
-            RunDefinitions.Item definition = definitions.Items[stack.ItemId];
+            ItemDefinition definition = definitions.Items[stack.ItemId];
             for (int index = 0; index < stack.Count; index++)
             {
                 inventory = RunStash.AddStartingStack(inventory: inventory, definition: definition,

@@ -295,7 +295,7 @@ public sealed class Phase06MeleeTests
     internal static RunInventory.Item Equip(FoundationSession session, string id, string slot, string owner = Owner,
             decimal? condition = null, int quantity = 1)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[id];
+        ItemDefinition rule = session.Definitions.Items[id];
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,
                 condition: condition ?? rule.MaximumCondition, location: new RunInventory.Equipment(
                         survivorId: owner, slot: slot), storageGrid: rule.Storage);

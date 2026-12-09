@@ -92,7 +92,7 @@ public sealed class Phase07WildlifeTests
     {
         FoundationSession session = Phase06InventoryTests.Start();
         RunInventory inventory = session.Inventory;
-        RunDefinitions.Item meat = session.Definitions.Items["IT-10"];
+        ItemDefinition meat = session.Definitions.Items["IT-10"];
         meat.MaxStack.ShouldBe(expected: 5);
         var body = new RunInventory.AnimalBody(animalId: Rabbit);
         RunInventory minted = inventory.MintStacks(definition: meat, quantity: 12, location: body);

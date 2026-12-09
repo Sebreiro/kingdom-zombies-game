@@ -305,7 +305,7 @@ public sealed class Phase07SaleTests
             string owner = Phase06MeleeTests.Owner, string slot = "torso-clothing", int x = 0, int y = 0)
     {
         RunInventory.Item container = session.Inventory.Equipped(survivorId: owner, slot: slot).ShouldNotBeNull();
-        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
+        ItemDefinition rule = session.Definitions.Items[definitionId];
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: rule.MaximumCondition, location: RunItemTransfer.Container(
                         definition: rule, containerId: container.Id, x: x, y: y), storageGrid: rule.Storage);
@@ -464,7 +464,7 @@ public sealed class Phase07SaleTests
 
     private static RunInventory.StashCell FirstFreeCell(FoundationSession session, string definitionId)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
+        ItemDefinition rule = session.Definitions.Items[definitionId];
         RunInventory.GridCell[] occupied = [.. session.Inventory.Items.Select(selector: item => item.Location)
                 .OfType<RunInventory.StashCell>()];
         for (int page = 0; page < session.Inventory.StashPageCount; page++)

@@ -37,7 +37,7 @@ public sealed class Phase07MintingTests
         FoundationSession session = Phase07SaleTests.Start();
         RunDefinitions definitions = session.Definitions;
         int cells = session.Inventory.CarriedBy(survivorId: Phase06MeleeTests.Owner)
-                .Select(selector: item => item.StorageGrid).OfType<RunDefinitions.Size>()
+                .Select(selector: item => item.StorageGrid).OfType<GridSize>()
                 .Sum(selector: grid => grid.Width * grid.Height);
         int capacity = cells * definitions.Items["IT-08"].MaxStack;
         Place(session: session, survivorId: Phase06MeleeTests.Owner, quantity: capacity).ShouldNotBeNull();
@@ -59,7 +59,7 @@ public sealed class Phase07MintingTests
         session.TryEditInventory(edit: (inventory, definitions, population) => RunStash.EquipNew(
                 inventory: inventory, definitions: definitions, population: population, survivorId: "survivor-02",
                 slot: "backpack", definitionId: "IT-23")).ShouldBeTrue();
-        RunDefinitions.Item rule = session.Definitions.Items["IT-23"];
+        ItemDefinition rule = session.Definitions.Items["IT-23"];
         session.Inventory.Equipped(survivorId: "survivor-02", slot: "backpack").ShouldBe(expected:
                 new RunInventory.Item(id: next, definitionId: "IT-23", quantity: 1, condition: rule.MaximumCondition,
                         location: new RunInventory.Equipment(survivorId: "survivor-02", slot: "backpack"),
@@ -129,10 +129,10 @@ public sealed class Phase07MintingTests
 
     private static RunInventory.ContainerCell FirstCarriedCell(FoundationSession session, string definitionId)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
+        ItemDefinition rule = session.Definitions.Items[definitionId];
         RunInventory.Item container = session.Inventory.CarriedBy(survivorId: Phase06MeleeTests.Owner)
                 .Where(predicate: item => item.StorageGrid.HasValue).OrderBy(keySelector: item => item.Id).First();
-        RunDefinitions.Size bounds = container.StorageGrid.ShouldNotBeNull();
+        GridSize bounds = container.StorageGrid.ShouldNotBeNull();
         RunInventory.GridCell[] occupied = [.. session.Inventory.Items.Select(selector: item => item.Location)
                 .OfType<RunInventory.ContainerCell>()];
         for (int y = 0; y < bounds.Height; y++)

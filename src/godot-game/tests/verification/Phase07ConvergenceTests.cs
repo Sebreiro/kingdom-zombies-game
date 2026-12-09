@@ -246,7 +246,7 @@ public sealed class Phase07ConvergenceTests
         FoundationSession session = Phase07CoherenceTests.Source(read: Phase07CoherenceTests.Packaged);
         session.Step(elapsedMilliseconds: 1000);
         RunInventory.Item bag = Phase07CoherenceTests.Store(session: session, definitionId: "IT-23", quantity: 1);
-        RunDefinitions.Item berry = session.Definitions.Items["IT-08"];
+        ItemDefinition berry = session.Definitions.Items["IT-08"];
         var inner = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: berry.Id, quantity: 7,
                 condition: berry.MaximumCondition, location: RunItemTransfer.Container(definition: berry,
                         containerId: bag.Id, x: 0, y: 0), storageGrid: berry.Storage);

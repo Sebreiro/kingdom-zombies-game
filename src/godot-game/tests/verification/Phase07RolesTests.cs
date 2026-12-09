@@ -1062,7 +1062,7 @@ public sealed class Phase07RolesTests
     private static long Store(FoundationSession session, string definitionId, int quantity, long containerId, int x,
             int y)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
+        ItemDefinition rule = session.Definitions.Items[definitionId];
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: rule.MaximumCondition, location: RunItemTransfer.Container(
                         definition: rule, containerId: containerId, x: x, y: y), storageGrid: rule.Storage);

@@ -295,7 +295,7 @@ public sealed class Phase07StructureTests
             FoundationSession stash = Phase07OrderTests.Plain();
             Phase07RecruitTests.MainTier(session: stash, tier: tier);
             RunInventory inventory = stash.Inventory;
-            RunDefinitions.Size grid = inventory.StashGrid;
+            GridSize grid = inventory.StashGrid;
             RunStash.DepositNew(inventory: inventory, definitions: stash.Definitions, definitionId: "IT-01",
                     quantity: ((grid.Width * grid.Height) + 1) * 100).ShouldNotBeNull().StashPageCount
                     .ShouldBeGreaterThan(expected: inventory.StashPageCount);

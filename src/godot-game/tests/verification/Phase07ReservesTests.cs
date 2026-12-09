@@ -471,7 +471,7 @@ public sealed class Phase07ReservesTests
         LeaseWaitsForTheNpcCooldown();
         PlayerWithdrawalFirst();
         NpcTopUpFirst();
-        FoundationSession session = Start(stash: [new RunDefinitions.StartingStack(itemId: Berries, quantity: 4,
+        FoundationSession session = Start(stash: [new StartingStack(itemId: Berries, quantity: 4,
                 count: 1)]);
         AtStash(session: session, survivorId: Worker, role: "gatherer");
         AtStash(session: session, survivorId: Third, role: "gatherer");
@@ -494,19 +494,19 @@ public sealed class Phase07ReservesTests
     /// Starts an authored "upkeep" camp whose definitions copy the defaults with the given starting stash (the
     /// default stash when null), steps it once past its opening and returns it.
     /// </summary>
-    internal static FoundationSession Start(ImmutableArray<RunDefinitions.StartingStack>? stash = null)
+    internal static FoundationSession Start(ImmutableArray<StartingStack>? stash = null)
     {
         RunDefinitions definitions = RunDefinitions.Default;
         if (stash is { } stacks)
         {
             RunDefinitions baseline = RunDefinitions.Default;
-            definitions = new RunDefinitions(start: new RunDefinitions.Start(survivorCount: baseline.SurvivorCount,
+            definitions = new RunDefinitions(start: new StartSettings(survivorCount: baseline.SurvivorCount,
                     playerLimit: baseline.PlayerLimit, role: baseline.InitialRole, outfit: baseline.StartingOutfit,
-                    stash: stacks, respawnDelay: baseline.RespawnDelay), survivors: new RunDefinitions.SurvivorSettings(
+                    stash: stacks, respawnDelay: baseline.RespawnDelay), survivors: new SurvivorSettings(
                             maximumHealth: baseline.MaximumHealth, maximumStamina: baseline.MaximumStamina,
                             refugeUnits: 12, dangerUnits: 12, locomotion: baseline.Locomotion,
                             vitals: baseline.Vitals),
-                    inventory: new RunDefinitions.InventorySettings(stashGrid: baseline.StashGrid,
+                    inventory: new InventorySettings(stashGrid: baseline.StashGrid,
                             maximumContainerLevels: baseline.MaximumContainerLevels,
                             quickSlotCount: baseline.QuickSlotCount, localUnits: 3, stashUnits: 4,
                             lootEmptyDelay: baseline.LootEmptyDelay),
@@ -833,7 +833,7 @@ public sealed class Phase07ReservesTests
 
     private static void NothingToRestockKeepsInstances()
     {
-        FoundationSession session = Start(stash: [new RunDefinitions.StartingStack(itemId: Berries, quantity: 10,
+        FoundationSession session = Start(stash: [new StartingStack(itemId: Berries, quantity: 10,
                 count: 1)]);
         _ = Carry(session: session, survivorId: Worker, definitionId: Berries, quantity: 3);
         AtStash(session: session, survivorId: Worker, role: "gatherer");
@@ -922,7 +922,7 @@ public sealed class Phase07ReservesTests
         swapped.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id.ShouldBe(expected: best);
         swapped.Find(itemId: bat).ShouldNotBeNull().Location.ShouldBe(expected: new RunInventory.ContainerCell(
                 containerId: swapped.Equipped(survivorId: Worker, slot: "backpack").ShouldNotBeNull().Id, x: 0, y: 3,
-                rotated: true, footprint: new RunDefinitions.Size(width: 4, height: 1)));
+                rotated: true, footprint: new GridSize(width: 4, height: 1)));
         foreach (long kept in new[] { low, twin, knife })
         {
             swapped.Find(itemId: kept).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>();
@@ -933,7 +933,7 @@ public sealed class Phase07ReservesTests
     {
         RunInventory.Item container = session.Inventory.Equipped(survivorId: Worker, slot: "backpack")
                 .ShouldNotBeNull();
-        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
+        ItemDefinition rule = session.Definitions.Items[definitionId];
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId, quantity: 1,
                 condition: condition, location: RunItemTransfer.Container(definition: rule,
                         containerId: container.Id, x: x, y: 0), storageGrid: rule.Storage);
@@ -1055,7 +1055,7 @@ public sealed class Phase07ReservesTests
 
     private static FoundationSession LastBerries()
     {
-        FoundationSession session = Start(stash: [new RunDefinitions.StartingStack(itemId: Berries, quantity: 3,
+        FoundationSession session = Start(stash: [new StartingStack(itemId: Berries, quantity: 3,
                 count: 1)]);
         Place(session: session, survivorId: Owner, x: 0);
         var stash = new RunExternalAccess.Target(kind: RunWorld.Access.Stash, id: RunWorld.StashId);

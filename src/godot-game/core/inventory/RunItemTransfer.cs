@@ -10,14 +10,14 @@ namespace KingdomZombies.Core.Inventory;
 /// <summary>Proposes one detached item edit from exact current source and destination state.</summary>
 internal static class RunItemTransfer
 {
-    internal static RunInventory.StashCell Stash(RunDefinitions.Item definition, int page, int x, int y,
+    internal static RunInventory.StashCell Stash(ItemDefinition definition, int page, int x, int y,
             bool rotated = false)
     {
         return new RunInventory.StashCell(page: page, x: x, y: y, rotated: rotated,
                 footprint: RunInventoryRules.Footprint(definition: definition, rotated: rotated));
     }
 
-    internal static RunInventory.ContainerCell Container(RunDefinitions.Item definition, long containerId,
+    internal static RunInventory.ContainerCell Container(ItemDefinition definition, long containerId,
             int x, int y, bool rotated = false)
     {
         return new RunInventory.ContainerCell(containerId: containerId, x: x, y: y, rotated: rotated,
@@ -92,7 +92,7 @@ internal static class RunItemTransfer
                 : inventory.Items.Replace(oldValue: source, newValue: source with { Quantity = source.Quantity - 1 }));
     }
 
-    internal static RunItemActions.Status CheckPlacement(RunInventory inventory, RunDefinitions.Item definition,
+    internal static RunItemActions.Status CheckPlacement(RunInventory inventory, ItemDefinition definition,
             RunPopulation population, RunInventory.Item source, RunInventory.Location destination, bool split)
     {
         if (destination is RunInventory.Equipment equipment)
@@ -124,7 +124,7 @@ internal static class RunItemTransfer
             return RunItemActions.Status.Incompatible;
         }
 
-        RunDefinitions.Size? bounds = cell switch
+        GridSize? bounds = cell switch
         {
             RunInventory.StashCell stash when stash.Page >= 0 && stash.Page < inventory.StashPageCount =>
                     inventory.StashGrid,

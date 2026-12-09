@@ -238,7 +238,7 @@ public sealed class Phase06RecoveryTests
     {
         RunInventory.Item pocket = session.Inventory.Equipped(survivorId: "survivor-01", slot: "legs")
                 .ShouldNotBeNull();
-        RunDefinitions.Item definition = session.Definitions.Items[id];
+        ItemDefinition definition = session.Definitions.Items[id];
         RunInventory.ContainerCell location = RunItemTransfer.Container(definition: definition, containerId:
                 pocket.Id, x: 0, y: 0);
         var food = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,

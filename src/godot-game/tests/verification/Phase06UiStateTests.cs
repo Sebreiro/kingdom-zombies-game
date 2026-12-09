@@ -322,7 +322,7 @@ public sealed class Phase06UiStateTests
     private static RunInventory.Item Carried(FoundationSession session, string definitionId, long bag, int x,
             int quantity)
     {
-        RunDefinitions.Item definition = session.Definitions.Items[definitionId];
+        ItemDefinition definition = session.Definitions.Items[definitionId];
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: definition.MaximumCondition, location: RunItemTransfer.Container(
                         definition: definition, containerId: bag, x: x, y: 0), storageGrid: definition.Storage);

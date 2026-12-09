@@ -250,14 +250,14 @@ public sealed class Phase06StashTests
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
     }
 
-    private static FoundationSession Start(ImmutableArray<RunDefinitions.StartingStack> stacks)
+    private static FoundationSession Start(ImmutableArray<StartingStack> stacks)
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var settings = new RunDefinitions.InventorySettings(stashGrid: new RunDefinitions.Size(width: 4, height: 4),
+        var settings = new InventorySettings(stashGrid: new GridSize(width: 4, height: 4),
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
-        var start = new RunDefinitions.Start(survivorCount: 8, playerLimit: 4, role: "unassigned",
+        var start = new StartSettings(survivorCount: 8, playerLimit: 4, role: "unassigned",
                 outfit: baseline.StartingOutfit, stash: stacks);
-        var survivors = new RunDefinitions.SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
+        var survivors = new SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
                 refugeUnits: 12, dangerUnits: 12);
         var definitions = new RunDefinitions(start: start, survivors: survivors, inventory: settings,
                 items: baseline.Items);
@@ -299,7 +299,7 @@ public sealed class Phase06StashTests
             RunInventory.Location location, int? pageCount = null)
     {
         long itemId = session.Inventory.NextItemId;
-        RunDefinitions.Item rule = session.Definitions.Items[id];
+        ItemDefinition rule = session.Definitions.Items[id];
         var item = new RunInventory.Item(id: itemId, definitionId: id, quantity: quantity,
                 condition: rule.MaximumCondition, location: location, storageGrid: rule.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => new RunInventory(items: inventory.Items.Add(item: item),
@@ -326,8 +326,8 @@ public sealed class Phase06StashTests
         return RunItemTransfer.Stash(definition: session.Definitions.Items[id], page: page, x: x, y: 0);
     }
 
-    private static RunDefinitions.StartingStack Stack(string id, int quantity = 1, int count = 1)
+    private static StartingStack Stack(string id, int quantity = 1, int count = 1)
     {
-        return new RunDefinitions.StartingStack(itemId: id, quantity: quantity, count: count);
+        return new StartingStack(itemId: id, quantity: quantity, count: count);
     }
 }

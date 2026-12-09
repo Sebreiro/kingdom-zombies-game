@@ -177,7 +177,7 @@ internal static partial class RunCombatFixture
         return inventory;
     }
 
-    private static RunInventory SeedWireLoot(RunInventory inventory, RunDefinitions.Item definition)
+    private static RunInventory SeedWireLoot(RunInventory inventory, ItemDefinition definition)
     {
         IEnumerable<string> targets = Enumerable.Repeat(element: Remains, count: WireExtraLooseItems)
                 .Concat(second: WireTargets().Select(selector: pile => pile.Id));
@@ -197,12 +197,12 @@ internal static partial class RunCombatFixture
     private static long Store(ref RunInventory inventory, RunDefinitions definitions, string id, long grid, int x,
             int y, int quantity = 1)
     {
-        RunDefinitions.Item definition = definitions.Items[id];
+        ItemDefinition definition = definitions.Items[id];
         return Add(inventory: ref inventory, definition: definition, quantity: quantity, condition: null,
                 location: RunItemTransfer.Container(definition: definition, containerId: grid, x: x, y: y));
     }
 
-    private static long Add(ref RunInventory inventory, RunDefinitions.Item definition, int quantity,
+    private static long Add(ref RunInventory inventory, ItemDefinition definition, int quantity,
             decimal? condition, RunInventory.Location location)
     {
         long id = inventory.NextItemId;

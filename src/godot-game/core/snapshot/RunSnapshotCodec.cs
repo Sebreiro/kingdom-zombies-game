@@ -485,7 +485,7 @@ internal static class RunSnapshotCodec
 
     private static bool ValidItemReceipt(FoundationSession.RunPublication root, ItemReceiptData row)
     {
-        RunDefinitions.Size stash = root.Inventory.StashGrid;
+        GridSize stash = root.Inventory.StashGrid;
         return ValidFence(population: root.Population, binding: row.BindingId, generation: row.Generation)
                 && row.Sequence >= 0 && Enum.IsDefined(value: row.Status)
                 && (row.Selection is not { } selection || !row.SelectionLost && ValidId(id: selection.Id)
@@ -584,16 +584,16 @@ internal static class RunSnapshotCodec
     {
         ImmutableArray<RunInventory.Item>.Builder items =
                 ImmutableArray.CreateBuilder<RunInventory.Item>(initialCapacity: row.Items.Length);
-        ImmutableDictionary<long, (RunDefinitions.Item definition, bool legacy)>.Builder layouts =
-                ImmutableDictionary.CreateBuilder<long, (RunDefinitions.Item definition, bool legacy)>();
+        ImmutableDictionary<long, (ItemDefinition definition, bool legacy)>.Builder layouts =
+                ImmutableDictionary.CreateBuilder<long, (ItemDefinition definition, bool legacy)>();
         foreach (ItemData item in row.Items.OrderBy(keySelector: item => item.Id))
         {
-            if (!definitions.Items.TryGetValue(key: item.DefinitionId, value: out RunDefinitions.Item? current))
+            if (!definitions.Items.TryGetValue(key: item.DefinitionId, value: out ItemDefinition? current))
             {
                 throw new InvalidDataException(message: $"RUN_SNAPSHOT_DEFINITION {item.DefinitionId}");
             }
 
-            RunDefinitions.Item original = RestoreLayout(row: item.Layout, current: current);
+            ItemDefinition original = RestoreLayout(row: item.Layout, current: current);
             RunSavedLayout.Validate(item: original);
             layouts.Add(key: item.Id, value: (original, item.Layout.Legacy
                     || RunSavedLayout.IsDifferent(saved: original, current: current)));
@@ -607,7 +607,7 @@ internal static class RunSnapshotCodec
             throw new InvalidDataException(message: "RUN_SNAPSHOT_CONTAINER_LIMIT");
         }
 
-        RunDefinitions.Size stash = Restore(row: row.StashGrid);
+        GridSize stash = Restore(row: row.StashGrid);
         var saved = new RunSavedLayout(maximumContainerLevels: row.MaximumContainerLevels,
                 legacyStash: row.LegacyStash || stash != definitions.StashGrid,
                 items: layouts.ToImmutable());
@@ -620,10 +620,10 @@ internal static class RunSnapshotCodec
 
     private static ItemData CaptureItem(RunInventory.Item item, RunSavedLayout? saved, RunDefinitions definitions)
     {
-        RunDefinitions.Item rule = definitions.Items[item.DefinitionId];
+        ItemDefinition rule = definitions.Items[item.DefinitionId];
         bool legacy = false;
         if (saved is not null && saved.Items.TryGetValue(key: item.Id,
-                value: out (RunDefinitions.Item definition, bool legacy) original))
+                value: out (ItemDefinition definition, bool legacy) original))
         {
             (rule, legacy) = original;
         }
@@ -640,7 +640,7 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static ItemLayoutData CaptureLayout(RunDefinitions.Item rule, bool legacy)
+    private static ItemLayoutData CaptureLayout(ItemDefinition rule, bool legacy)
     {
         return new ItemLayoutData
         {
@@ -658,11 +658,11 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunDefinitions.Item RestoreLayout(ItemLayoutData row, RunDefinitions.Item current)
+    private static ItemDefinition RestoreLayout(ItemLayoutData row, ItemDefinition current)
     {
-        var appearance = new RunDefinitions.Appearance(pack: row.Pack, canonicalIcon: row.Icon,
+        var appearance = new ItemAppearance(pack: row.Pack, canonicalIcon: row.Icon,
                 fitFile: row.FitFile, fitItem: row.FitItem);
-        return new RunDefinitions.Item(id: current.Id, footprint: Restore(row: row.Footprint),
+        return new ItemDefinition(id: current.Id, footprint: Restore(row: row.Footprint),
                 maxStack: row.MaximumStack, weightKilograms: current.WeightKilograms, rotatable: row.Rotatable,
                 slot: row.Slot, storage: row.Storage is { } storage ? Restore(row: storage) : null,
                 maximumCondition: row.MaximumCondition, appearance: appearance);
@@ -699,7 +699,7 @@ internal static class RunSnapshotCodec
         if (row.TargetId is null && row.Slot is null && row.GridId is { } grid && row.X is { } x
                 && row.Y is { } y && row.Rotated is { } rotated && row.Footprint is { } footprint)
         {
-            RunDefinitions.Size size = Restore(row: footprint);
+            GridSize size = Restore(row: footprint);
             if (row.Kind is LocationKind.Stash && grid is >= 0 and <= int.MaxValue)
             {
                 return new RunInventory.StashCell(page: (int)grid, x: x, y: y, rotated: rotated, footprint: size);
@@ -776,7 +776,7 @@ internal static class RunSnapshotCodec
         return (row.X, row.Y);
     }
 
-    private static SizeData Capture(RunDefinitions.Size row)
+    private static SizeData Capture(GridSize row)
     {
         return new SizeData
         {
@@ -785,9 +785,9 @@ internal static class RunSnapshotCodec
         };
     }
 
-    private static RunDefinitions.Size Restore(SizeData row)
+    private static GridSize Restore(SizeData row)
     {
-        return new RunDefinitions.Size(width: row.Width, height: row.Height);
+        return new GridSize(width: row.Width, height: row.Height);
     }
 
     private static RangesData Capture(RunWorld.Ranges row)

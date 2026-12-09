@@ -116,7 +116,7 @@ internal static class RunCombatRefill
             return null;
         }
 
-        RunDefinitions.Item rule = definitions.Items[item.DefinitionId];
+        ItemDefinition rule = definitions.Items[item.DefinitionId];
         RunInventory.ContainerCell[] occupied = [.. inventory.Items.Where(predicate: other => other.Id != item.Id)
                 .Select(selector: other => other.Location).OfType<RunInventory.ContainerCell>()
                 .Where(predicate: cell => cell.ContainerId == container.Id)];

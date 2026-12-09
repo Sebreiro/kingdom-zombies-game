@@ -34,8 +34,8 @@ internal sealed partial class RunCampDefinitions
         "route-clear-of-zombies-at-or-within-clearance", "work-location-clear-of-zombies-at-or-within-clearance",
     ];
 
-    internal static JobSettings ReadJobs(JsonElement root, OpeningSettings opening, Start start,
-            SurvivorSettings survivors, InventorySettings inventory, ImmutableDictionary<string, Item> items,
+    internal static JobSettings ReadJobs(JsonElement root, OpeningSettings opening, StartSettings start,
+            SurvivorSettings survivors, InventorySettings inventory, ImmutableDictionary<string, ItemDefinition> items,
             RunCombatDefinitions combat)
     {
         string money = ReadMoney(money: Field(parent: root, field: "money"), items: items);
@@ -53,7 +53,7 @@ internal sealed partial class RunCampDefinitions
                         inventory: inventory));
     }
 
-    private static string ReadMoney(JsonElement money, ImmutableDictionary<string, Item> items)
+    private static string ReadMoney(JsonElement money, ImmutableDictionary<string, ItemDefinition> items)
     {
         string item = Text(parent: money, field: "itemRef");
         Require(condition: item is "IT-01" && items.ContainsKey(key: item), field: "itemRef");
@@ -70,7 +70,7 @@ internal sealed partial class RunCampDefinitions
         return item;
     }
 
-    private static Recruitment ReadRecruitment(JsonElement value, OpeningSettings opening, Start start)
+    private static Recruitment ReadRecruitment(JsonElement value, OpeningSettings opening, StartSettings start)
     {
         int price = Integer(parent: value, field: "price", minimum: 1, maximum: 10000);
         JsonElement caps = RunDefinitions.Array(parent: value, field: "unassignedCapByMainTier");
@@ -152,7 +152,7 @@ internal sealed partial class RunCampDefinitions
                         minimum: 0.001m));
     }
 
-    private static ImmutableArray<Role> ReadRoles(JsonElement rows, ImmutableDictionary<string, Item> items,
+    private static ImmutableArray<Role> ReadRoles(JsonElement rows, ImmutableDictionary<string, ItemDefinition> items,
             Equipment equipment)
     {
         ImmutableArray<Role> roles = [.. rows.EnumerateArray().Select(selector: row => ReadRole(row: row,
@@ -177,7 +177,7 @@ internal sealed partial class RunCampDefinitions
         return roles;
     }
 
-    private static Role ReadRole(JsonElement row, ImmutableDictionary<string, Item> items)
+    private static Role ReadRole(JsonElement row, ImmutableDictionary<string, ItemDefinition> items)
     {
         ImmutableArray<string> required = ReadOutfit(parent: row, field: "requiredItems");
         Require(condition: required.All(predicate: items.ContainsKey) && required.Distinct(

@@ -389,7 +389,7 @@ internal static partial class RunProjections
             FoundationSession.RunPublication root, RunItemActions.View view, long? requested)
     {
         RunInventory.Item? container = Container(items: view.Personal, requested: requested);
-        RunDefinitions.Size? bounds = container?.StorageGrid;
+        GridSize? bounds = container?.StorageGrid;
         var info = new
         {
             view.SurvivorId,
@@ -419,7 +419,7 @@ internal static partial class RunProjections
         }
 
         RunInventory.Item? container = Container(items: view.External, requested: requested);
-        RunDefinitions.Size? bounds = container?.StorageGrid
+        GridSize? bounds = container?.StorageGrid
                 ?? (selection.Target.Kind == RunWorld.Access.Stash ? root.Inventory.StashGrid : null);
         RunInventory.Item[] direct = [.. view.External.Where(predicate: item => container is null
                 ? RunExternalAccess.Contains(selection: selection, location: item.Location)
@@ -468,7 +468,7 @@ internal static partial class RunProjections
                 (current, loose.Length, gear.Length));
     }
 
-    private static string StashEffectMask(RunStash.PageEffect effect, RunDefinitions.Size bounds)
+    private static string StashEffectMask(RunStash.PageEffect effect, GridSize bounds)
     {
         byte[] mask = new byte[(bounds.Width * bounds.Height + 7) / 8];
         foreach ((int x, int y) in effect.ChangedCells)
@@ -503,10 +503,10 @@ internal static partial class RunProjections
     private static JsonElement PrivateItem(FoundationSession.RunPublication root, RunInventory.Item item,
             Dictionary<long, RunInventory.Item> lookup)
     {
-        RunDefinitions.Item rule = root.Definitions.Items[item.DefinitionId];
+        ItemDefinition rule = root.Definitions.Items[item.DefinitionId];
         bool legacy = root.Inventory.SavedLayout?.Items.TryGetValue(key: item.Id,
-                value: out (RunDefinitions.Item definition, bool legacy) original) == true && original.legacy;
-        RunDefinitions.Item display = root.Inventory.SavedLayout?.RuleFor(item: item, current: rule) ?? rule;
+                value: out (ItemDefinition definition, bool legacy) original) == true && original.legacy;
+        ItemDefinition display = root.Inventory.SavedLayout?.RuleFor(item: item, current: rule) ?? rule;
         return JsonSerializer.SerializeToElement(value: new
         {
             item.Id,
@@ -730,7 +730,7 @@ internal static partial class RunProjections
             throw new InvalidDataException(message: "RUN_ACTION_DESTINATION");
         }
 
-        RunDefinitions.Size size = expected.Items.IsEmpty ? new RunDefinitions.Size(width: 1, height: 1)
+        GridSize size = expected.Items.IsEmpty ? new GridSize(width: 1, height: 1)
                 : RunInventoryRules.Footprint(definition: root.Definitions.Items[expected.Item.DefinitionId],
                         rotated: rotated);
         return input.Kind switch

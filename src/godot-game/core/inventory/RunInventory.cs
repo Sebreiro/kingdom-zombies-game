@@ -10,7 +10,7 @@ namespace KingdomZombies.Core.Inventory;
 /// <summary>Owns each item instance and its one location within the run.</summary>
 internal sealed class RunInventory
 {
-    internal RunInventory(ImmutableArray<Item> items, RunDefinitions.Size stashGrid, int stashPageCount,
+    internal RunInventory(ImmutableArray<Item> items, GridSize stashGrid, int stashPageCount,
             long nextItemId, ImmutableDictionary<(string survivor, int slot), long>? quickReferences = null,
             RunSavedLayout? savedLayout = null)
     {
@@ -23,7 +23,7 @@ internal sealed class RunInventory
     }
 
     internal ImmutableArray<Item> Items { get; }
-    internal RunDefinitions.Size StashGrid { get; }
+    internal GridSize StashGrid { get; }
     internal int StashPageCount { get; }
     internal long NextItemId { get; }
     internal ImmutableDictionary<(string survivor, int slot), long> QuickReferences { get; }
@@ -84,7 +84,7 @@ internal sealed class RunInventory
     /// Mints new items of one definition at one location that is not a grid cell: full stacks and a final remainder,
     /// numbered from <see cref="NextItemId"/>. It throws before building anything, so this instance never changes.
     /// </summary>
-    internal RunInventory MintStacks(RunDefinitions.Item definition, int quantity, Location location)
+    internal RunInventory MintStacks(ItemDefinition definition, int quantity, Location location)
     {
         ArgumentNullException.ThrowIfNull(argument: definition);
         ArgumentNullException.ThrowIfNull(argument: location);
@@ -149,7 +149,7 @@ internal sealed class RunInventory
     internal sealed record Item
     {
         internal Item(long id, string definitionId, int quantity, decimal? condition, Location location,
-                RunDefinitions.Size? storageGrid)
+                GridSize? storageGrid)
         {
             Id = id;
             DefinitionId = definitionId;
@@ -164,7 +164,7 @@ internal sealed class RunInventory
         internal int Quantity { get; init; }
         internal decimal? Condition { get; init; }
         internal Location Location { get; init; }
-        internal RunDefinitions.Size? StorageGrid { get; }
+        internal GridSize? StorageGrid { get; }
     }
     internal sealed class ItemPath
     {
@@ -219,10 +219,10 @@ internal sealed class RunInventory
         internal int X { get; }
         internal int Y { get; }
         internal bool Rotated { get; }
-        internal RunDefinitions.Size Footprint { get; }
+        internal GridSize Footprint { get; }
         internal abstract (GridKind kind, long id) Grid { get; }
 
-        protected GridCell(int x, int y, bool rotated, RunDefinitions.Size footprint)
+        protected GridCell(int x, int y, bool rotated, GridSize footprint)
         {
             X = x;
             Y = y;
@@ -233,7 +233,7 @@ internal sealed class RunInventory
 
     internal sealed record StashCell : GridCell
     {
-        internal StashCell(int page, int x, int y, bool rotated, RunDefinitions.Size footprint)
+        internal StashCell(int page, int x, int y, bool rotated, GridSize footprint)
                 : base(x: x, y: y, rotated: rotated, footprint: footprint)
         {
             Page = page;
@@ -245,7 +245,7 @@ internal sealed class RunInventory
 
     internal sealed record ContainerCell : GridCell
     {
-        internal ContainerCell(long containerId, int x, int y, bool rotated, RunDefinitions.Size footprint)
+        internal ContainerCell(long containerId, int x, int y, bool rotated, GridSize footprint)
                 : base(x: x, y: y, rotated: rotated, footprint: footprint)
         {
             ContainerId = containerId;

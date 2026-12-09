@@ -218,7 +218,7 @@ public sealed class Phase07MovementTests
                 definitions: root.Definitions, activity: activity);
         unchanged.ShouldBeSameAs(expected: away);
         same.ShouldBeSameAs(expected: activity);
-        RunCamp.Bundle near = Placed(root: root, x: 0, grid: new RunDefinitions.Size(width: 1, height: 1));
+        RunCamp.Bundle near = Placed(root: root, x: 0, grid: new GridSize(width: 1, height: 1));
         (RunCamp.Bundle deposited, RunCampPeople.Activity left) = RunCampPolicy.Deposit(candidate: near,
                 definitions: root.Definitions, activity: activity);
         left.Cargo.ShouldBe(expected: [boots.Id]);
@@ -273,7 +273,7 @@ public sealed class Phase07MovementTests
                 night: bundle.Camp.Clock.Night, nightfallAt: null);
     }
 
-    private static RunCamp.Bundle Placed(FoundationSession.RunPublication root, decimal x, RunDefinitions.Size grid)
+    private static RunCamp.Bundle Placed(FoundationSession.RunPublication root, decimal x, GridSize grid)
     {
         RunPopulation.Survivor worker = root.Population.Survivors.Single(predicate: row =>
                 Phase07SafetyTests.Same(left: row.Id, right: Phase07SafetyTests.Worker));

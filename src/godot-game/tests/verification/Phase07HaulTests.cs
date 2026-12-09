@@ -466,7 +466,7 @@ public sealed class Phase07HaulTests
     /// <summary>Creates one stack at the first cell of the container's grid; returns its item ID.</summary>
     internal static long Pocket(FoundationSession session, long containerId, string definitionId, int quantity)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
+        ItemDefinition rule = session.Definitions.Items[definitionId];
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: rule.MaximumCondition, location: RunItemTransfer.Container(
                         definition: rule, containerId: containerId, x: 0, y: 0), storageGrid: rule.Storage);

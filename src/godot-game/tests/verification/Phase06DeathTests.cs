@@ -257,7 +257,7 @@ public sealed class Phase06DeathTests
     private static RunInventory.Item Store(FoundationSession session, string id, RunInventory.Item container,
             int quantity, int x)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[id];
+        ItemDefinition rule = session.Definitions.Items[id];
         RunInventory.ContainerCell pocket = RunItemTransfer.Container(definition: rule,
                 containerId: container.Id, x: x, y: 0);
         var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: id, quantity: quantity,

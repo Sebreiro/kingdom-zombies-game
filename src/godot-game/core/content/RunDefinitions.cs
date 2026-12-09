@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using KingdomZombies.Core.Camp.Definitions;
@@ -23,8 +22,9 @@ internal sealed class RunDefinitions
     internal const int MaximumDocumentBytes = 65536;
     internal const int MaximumStartingStacks = 512;
 
-    internal RunDefinitions(Start start, SurvivorSettings survivors, InventorySettings inventory,
-            ImmutableDictionary<string, Item> items, ImmutableDictionary<string, RunFood.Nutrition>? food = null,
+    internal RunDefinitions(StartSettings start, SurvivorSettings survivors, InventorySettings inventory,
+            ImmutableDictionary<string, ItemDefinition> items,
+            ImmutableDictionary<string, RunFood.Nutrition>? food = null,
             RunCombatDefinitions? combat = null, RunCampDefinitions? camp = null)
     {
         SurvivorCount = start.SurvivorCount;
@@ -70,11 +70,11 @@ internal sealed class RunDefinitions
     internal decimal MaximumStamina { get; }
     internal RunLocomotion.Settings Locomotion { get; }
     internal RunVitals.Settings Vitals { get; }
-    internal ImmutableDictionary<string, Item> Items { get; }
+    internal ImmutableDictionary<string, ItemDefinition> Items { get; }
     internal ImmutableDictionary<string, RunFood.Nutrition> Food { get; }
     internal RunCombatDefinitions Combat { get; }
     internal RunCampDefinitions Camp { get; }
-    internal Size StashGrid { get; }
+    internal GridSize StashGrid { get; }
     internal int MaximumContainerLevels { get; }
     internal int QuickSlotCount { get; }
     internal decimal LootEmptyDelay { get; }
@@ -85,9 +85,9 @@ internal sealed class RunDefinitions
         ArgumentNullException.ThrowIfNull(argument: read);
         InventorySettings inventory = Read(path: InventoryPath, id: "DT-06", read: read, parse: ReadInventory);
         SurvivorSettings survivors = Read(path: SurvivorsPath, id: "DT-03", read: read, parse: ReadSurvivors);
-        ImmutableDictionary<string, Item> items = Read(path: ItemsPath, id: "DT-04", read: read,
+        ImmutableDictionary<string, ItemDefinition> items = Read(path: ItemsPath, id: "DT-04", read: read,
                 parse: root => ReadItems(root: root, stash: inventory.StashGrid));
-        (Start start, RunCampDefinitions.OpeningSettings opening) = Read(path: RunPath, id: "DT-01", read: read,
+        (StartSettings start, RunCampDefinitions.OpeningSettings opening) = Read(path: RunPath, id: "DT-01", read: read,
                 parse: root => ReadRun(root: root, items: items));
         RunCombatDefinitions combat = Read(path: CombatPath, id: "DT-05", read: read,
                 parse: root => ReadCombat(root: root, items: items));
@@ -300,7 +300,7 @@ internal sealed class RunDefinitions
         JsonElement quickSlots = Field(parent: root, field: "quickSlots");
         JsonElement ranges = Field(parent: root, field: "ranges");
         JsonElement cleanup = Field(parent: root, field: "cleanup");
-        Size grid = ReadSize(value: Field(parent: stash, field: "pageGrid"), field: "stash.pageGrid");
+        GridSize grid = ReadSize(value: Field(parent: stash, field: "pageGrid"), field: "stash.pageGrid");
         Require(condition: Text(parent: stash, field: "pageLimit") is "unlimited"
                 && Flag(parent: stash, field: "tierIndependent")
                 && !Flag(parent: stash, field: "remoteAccess"), field: "stash");
@@ -385,13 +385,13 @@ internal sealed class RunDefinitions
                 foodCooldown: Milliseconds(root: root, name: "foodCooldownSeconds", minimum: 0.001m));
     }
 
-    private static ImmutableDictionary<string, Item> ReadItems(JsonElement root, Size stash)
+    private static ImmutableDictionary<string, ItemDefinition> ReadItems(JsonElement root, GridSize stash)
     {
         JsonElement definitions = Array(parent: root, field: "definitions");
         Require(condition: definitions.GetArrayLength() == _itemSlots.Length, field: "definitions");
         Dictionary<string, JsonElement> rows = IndexById(rows: definitions, field: "id");
-        ImmutableDictionary<string, Item>.Builder items = ImmutableDictionary.CreateBuilder<string, Item>(
-                keyComparer: StringComparer.Ordinal);
+        ImmutableDictionary<string, ItemDefinition>.Builder items =
+                ImmutableDictionary.CreateBuilder<string, ItemDefinition>(keyComparer: StringComparer.Ordinal);
         for (int index = 0; index < _itemSlots.Length; index++)
         {
             string id = FormattableString.Invariant(formattable: $"IT-{index + 1:D2}");
@@ -414,7 +414,7 @@ internal sealed class RunDefinitions
     }
 
     private static ImmutableDictionary<string, RunFood.Nutrition> ReadFood(JsonElement root,
-            ImmutableDictionary<string, Item> items)
+            ImmutableDictionary<string, ItemDefinition> items)
     {
         Dictionary<string, JsonElement> rows = IndexById(rows: Array(parent: root, field: "food"), field: "itemRef");
         Require(condition: rows.Count == 3, field: "food");
@@ -422,7 +422,7 @@ internal sealed class RunDefinitions
                 ImmutableDictionary.CreateBuilder<string, RunFood.Nutrition>(keyComparer: StringComparer.Ordinal);
         foreach ((string id, JsonElement row) in rows)
         {
-            Require(condition: items.TryGetValue(key: id, value: out Item? item) && item.IsFood,
+            Require(condition: items.TryGetValue(key: id, value: out ItemDefinition? item) && item.IsFood,
                     field: "food." + id);
             food.Add(key: id, value: new RunFood.Nutrition(
                     health: Number(parent: row, field: "health", minimum: 0, maximum: 10000),
@@ -432,9 +432,9 @@ internal sealed class RunDefinitions
         return food.ToImmutable();
     }
 
-    private static Item ReadItem(JsonElement row, string id, string? slot, Size stash)
+    private static ItemDefinition ReadItem(JsonElement row, string id, string? slot, GridSize stash)
     {
-        Size footprint = ReadSize(value: Field(parent: row, field: "footprint"), field: "footprint");
+        GridSize footprint = ReadSize(value: Field(parent: row, field: "footprint"), field: "footprint");
         bool rotatable = Flag(parent: row, field: "rotatable");
         Require(condition: footprint.Width <= stash.Width && footprint.Height <= stash.Height
                 || rotatable && footprint.Height <= stash.Width && footprint.Width <= stash.Height,
@@ -444,18 +444,18 @@ internal sealed class RunDefinitions
         int maxStack = Integer(parent: row, field: "maxStack", minimum: 1, maximum: 10000);
         decimal kilograms = Number(parent: row, field: "weightKilograms", minimum: 0.000001m, maximum: 1000);
         JsonElement storageValue = Field(parent: row, field: "storage");
-        Size? storage = storageValue.ValueKind is JsonValueKind.Null
+        GridSize? storage = storageValue.ValueKind is JsonValueKind.Null
                 ? null : ReadSize(value: storageValue, field: "storage");
         decimal? maximumCondition = OptionalCondition(row: row, id: id);
         Require(condition: storage.HasValue == (id is "IT-11" or "IT-12" or "IT-13" or "IT-21" or "IT-22" or
                 "IT-23" or "IT-24"), field: "storage");
         Require(condition: maxStack == 1 || slot is null && storage is null || id is "IT-02", field: "maxStack");
-        return new Item(id: id, footprint: footprint, maxStack: maxStack, weightKilograms: kilograms,
+        return new ItemDefinition(id: id, footprint: footprint, maxStack: maxStack, weightKilograms: kilograms,
                 rotatable: rotatable, slot: slot, storage: storage, maximumCondition: maximumCondition,
                 appearance: ReadAppearance(row: row, id: id));
     }
 
-    private static Appearance ReadAppearance(JsonElement row, string id)
+    private static ItemAppearance ReadAppearance(JsonElement row, string id)
     {
         JsonElement value = Field(parent: row, field: "appearance");
         string? fitFile = NullableText(parent: value, field: "fitFile");
@@ -463,7 +463,7 @@ internal sealed class RunDefinitions
         Require(condition: StringComparer.Ordinal.Equals(x: Text(parent: value, field: "item"), y: id)
                 && (fitFile is null && fitItem is null || fitFile is not null
                         && StringComparer.Ordinal.Equals(x: fitItem, y: id)), field: "appearance");
-        return new Appearance(pack: Text(parent: value, field: "pack"),
+        return new ItemAppearance(pack: Text(parent: value, field: "pack"),
                 canonicalIcon: Text(parent: value, field: "canonicalIcon"), fitFile: fitFile, fitItem: fitItem);
     }
 
@@ -479,7 +479,7 @@ internal sealed class RunDefinitions
         return null;
     }
 
-    private static Start ReadStart(JsonElement root, ImmutableDictionary<string, Item> items)
+    private static StartSettings ReadStart(JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
     {
         int survivors = Integer(parent: root, field: "startingSurvivors", minimum: 8, maximum: 8);
         int players = Integer(parent: root, field: "playerLimit", minimum: 4, maximum: 4);
@@ -497,20 +497,20 @@ internal sealed class RunDefinitions
                 ReadStartingStack(row: row, items: items, seen: seen))];
         Require(condition: stacks.Sum(selector: stack => stack.Count) <= MaximumStartingStacks,
                 field: "initialStash.stacks");
-        return new Start(survivorCount: survivors, playerLimit: players, role: role, outfit: outfit,
+        return new StartSettings(survivorCount: survivors, playerLimit: players, role: role, outfit: outfit,
                 stash: stacks, respawnDelay: ReadRespawnDelay(root: root));
     }
 
-    private static (Start start, RunCampDefinitions.OpeningSettings opening) ReadRun(JsonElement root,
-            ImmutableDictionary<string, Item> items)
+    private static (StartSettings start, RunCampDefinitions.OpeningSettings opening) ReadRun(JsonElement root,
+            ImmutableDictionary<string, ItemDefinition> items)
     {
-        Start start = ReadStart(root: root, items: items);
+        StartSettings start = ReadStart(root: root, items: items);
         return (start, RunCampDefinitions.ReadOpening(root: root, survivorCount: start.SurvivorCount));
     }
 
     private static (ImmutableDictionary<string, RunFood.Nutrition> nutrition, RunCampDefinitions.FoodSettings food,
             RunCampDefinitions.WildlifeSettings wildlife) ReadFoodAndWildlife(JsonElement root,
-                    ImmutableDictionary<string, Item> items, RunCampDefinitions.OpeningSettings opening)
+                    ImmutableDictionary<string, ItemDefinition> items, RunCampDefinitions.OpeningSettings opening)
     {
         ImmutableDictionary<string, RunFood.Nutrition> nutrition = ReadFood(root: root, items: items);
         RunCampDefinitions.FoodSettings food = RunCampDefinitions.ReadFood(root: root, items: items);
@@ -527,11 +527,11 @@ internal sealed class RunDefinitions
         return Milliseconds(root: rule, name: "delaySeconds", minimum: 0.001m);
     }
 
-    private static StartingStack ReadStartingStack(JsonElement row, ImmutableDictionary<string, Item> items,
+    private static StartingStack ReadStartingStack(JsonElement row, ImmutableDictionary<string, ItemDefinition> items,
             HashSet<string> seen)
     {
         string id = Text(parent: row, field: "item");
-        if (!seen.Add(item: id) || !items.TryGetValue(key: id, value: out Item? definition))
+        if (!seen.Add(item: id) || !items.TryGetValue(key: id, value: out ItemDefinition? definition))
         {
             throw Invalid(field: "initialStash." + id);
         }
@@ -546,7 +546,7 @@ internal sealed class RunDefinitions
         return new StartingStack(itemId: id, quantity: quantity, count: count);
     }
 
-    private static RunCombatDefinitions ReadCombat(JsonElement root, ImmutableDictionary<string, Item> items)
+    private static RunCombatDefinitions ReadCombat(JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
     {
         Dictionary<string, JsonElement> rows = IndexById(rows: Array(parent: root, field: "attacks"),
                 field: "attackId");
@@ -605,7 +605,7 @@ internal sealed class RunDefinitions
     }
 
     private static ImmutableDictionary<string, RunCombatDefinitions.Armor> ReadArmor(JsonElement root,
-            ImmutableDictionary<string, Item> items)
+            ImmutableDictionary<string, ItemDefinition> items)
     {
         ImmutableDictionary<string, RunCombatDefinitions.Armor>.Builder rules =
                 ImmutableDictionary.CreateBuilder<string, RunCombatDefinitions.Armor>(
@@ -652,138 +652,10 @@ internal sealed class RunDefinitions
                 field: "handRules");
     }
 
-    private static Size ReadSize(JsonElement value, string field)
+    private static GridSize ReadSize(JsonElement value, string field)
     {
         Require(condition: value.ValueKind is JsonValueKind.Array && value.GetArrayLength() == 2, field: field);
-        return new Size(width: ReadInteger(value: value[0], field: field, minimum: 1, maximum: 64),
+        return new GridSize(width: ReadInteger(value: value[0], field: field, minimum: 1, maximum: 64),
                 height: ReadInteger(value: value[1], field: field, minimum: 1, maximum: 64));
-    }
-
-    [StructLayout(layoutKind: LayoutKind.Auto)]
-    internal readonly record struct Size
-    {
-        internal Size(int width, int height)
-        {
-            Width = width;
-            Height = height;
-        }
-
-        internal int Width { get; }
-        internal int Height { get; }
-    }
-    internal sealed record Item
-    {
-        internal Item(string id, Size footprint, int maxStack, decimal weightKilograms, bool rotatable,
-                string? slot, Size? storage, decimal? maximumCondition, Appearance appearance)
-        {
-            Id = id;
-            Footprint = footprint;
-            MaxStack = maxStack;
-            WeightKilograms = weightKilograms;
-            Rotatable = rotatable;
-            Slot = slot;
-            Storage = storage;
-            MaximumCondition = maximumCondition;
-            Appearance = appearance;
-        }
-
-        internal string Id { get; }
-        internal Size Footprint { get; }
-        internal int MaxStack { get; }
-        internal decimal WeightKilograms { get; }
-        internal bool Rotatable { get; }
-        internal string? Slot { get; }
-        internal Size? Storage { get; }
-        internal decimal? MaximumCondition { get; }
-        internal Appearance Appearance { get; }
-        internal bool IsFood => Id is "IT-08" or "IT-09" or "IT-10";
-    }
-    internal sealed record Appearance
-    {
-        internal Appearance(string pack, string canonicalIcon, string? fitFile, string? fitItem)
-        {
-            Pack = pack;
-            CanonicalIcon = canonicalIcon;
-            FitFile = fitFile;
-            FitItem = fitItem;
-        }
-
-        internal string Pack { get; }
-        internal string CanonicalIcon { get; }
-        internal string? FitFile { get; }
-        internal string? FitItem { get; }
-    }
-    internal sealed record StartingStack
-    {
-        internal StartingStack(string itemId, int quantity, int count)
-        {
-            ItemId = itemId;
-            Quantity = quantity;
-            Count = count;
-        }
-
-        internal string ItemId { get; }
-        internal int Quantity { get; }
-        internal int Count { get; }
-    }
-    internal sealed record Start
-    {
-        internal Start(int survivorCount, int playerLimit, string role, ImmutableArray<string> outfit,
-                ImmutableArray<StartingStack> stash, decimal respawnDelay = 1000)
-        {
-            SurvivorCount = survivorCount;
-            PlayerLimit = playerLimit;
-            Role = role;
-            Outfit = outfit;
-            Stash = stash;
-            RespawnDelay = respawnDelay;
-        }
-
-        internal int SurvivorCount { get; }
-        internal int PlayerLimit { get; }
-        internal string Role { get; }
-        internal ImmutableArray<string> Outfit { get; }
-        internal ImmutableArray<StartingStack> Stash { get; }
-        internal decimal RespawnDelay { get; }
-    }
-    internal sealed record SurvivorSettings
-    {
-        internal SurvivorSettings(decimal maximumHealth, decimal maximumStamina, int refugeUnits, int dangerUnits,
-                RunLocomotion.Settings? locomotion = null, RunVitals.Settings? vitals = null)
-        {
-            MaximumHealth = maximumHealth;
-            MaximumStamina = maximumStamina;
-            RefugeUnits = refugeUnits;
-            DangerUnits = dangerUnits;
-            Locomotion = locomotion ?? RunLocomotion.Settings.Default;
-            Vitals = vitals ?? RunVitals.Settings.Default;
-        }
-
-        internal decimal MaximumHealth { get; }
-        internal decimal MaximumStamina { get; }
-        internal int RefugeUnits { get; }
-        internal int DangerUnits { get; }
-        internal RunLocomotion.Settings Locomotion { get; }
-        internal RunVitals.Settings Vitals { get; }
-    }
-    internal sealed record InventorySettings
-    {
-        internal InventorySettings(Size stashGrid, int maximumContainerLevels, int quickSlotCount,
-                int localUnits, int stashUnits, decimal lootEmptyDelay = 180000)
-        {
-            StashGrid = stashGrid;
-            MaximumContainerLevels = maximumContainerLevels;
-            QuickSlotCount = quickSlotCount;
-            LocalUnits = localUnits;
-            StashUnits = stashUnits;
-            LootEmptyDelay = lootEmptyDelay;
-        }
-
-        internal Size StashGrid { get; }
-        internal int MaximumContainerLevels { get; }
-        internal int QuickSlotCount { get; }
-        internal int LocalUnits { get; }
-        internal int StashUnits { get; }
-        internal decimal LootEmptyDelay { get; }
     }
 }

@@ -36,7 +36,7 @@ internal static class RunQuickReferences
             string survivorId, RunInventory.ItemPath? expected)
     {
         return expected is not null && !expected.Items.IsDefaultOrEmpty && expected.IsCarriedBy(survivorId: survivorId)
-                && definitions.Items.TryGetValue(key: expected.Item.DefinitionId, value: out RunDefinitions.Item? rule)
+                && definitions.Items.TryGetValue(key: expected.Item.DefinitionId, value: out ItemDefinition? rule)
                 && rule.IsFood ? RunItemTransfer.RemoveOne(inventory: inventory, expected: expected) : null;
     }
 
@@ -62,7 +62,7 @@ internal static class RunQuickReferences
     {
         RunInventory.ItemPath? path = inventory.PathTo(itemId: itemId);
         return path is not null && path.IsCarriedBy(survivorId: survivorId)
-                && definitions.Items.TryGetValue(key: path.Item.DefinitionId, value: out RunDefinitions.Item? rule)
+                && definitions.Items.TryGetValue(key: path.Item.DefinitionId, value: out ItemDefinition? rule)
                 && rule.IsFood ? path : null;
     }
 }
