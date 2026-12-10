@@ -221,7 +221,7 @@ internal sealed partial class FoundationCampWindow
             order.Add(item: heading);
             foreach (Roster.Row row in group.Rows)
             {
-                if (!people.Survivors.TryGetValue(key: row.Id, value: out SurvivorRow? control))
+                if (!people.Survivors.TryGetValue(key: row.Id, value: out CampSurvivorRow? control))
                 {
                     control = SurvivorRowControls(people: people, id: row.Id);
                     people.Survivors.Add(key: row.Id, value: control);
@@ -253,7 +253,7 @@ internal sealed partial class FoundationCampWindow
     /// Builds one 64 px toggle row with the SelectedButton variation: the name at 20 px, ellipsized with the full
     /// label as tooltip (UIC-21), the activity at 16 px below it, and the hidden 4 px accent highlight border.
     /// </summary>
-    private SurvivorRow SurvivorRowControls(PeopleControls people, string id)
+    private CampSurvivorRow SurvivorRowControls(PeopleControls people, string id)
     {
         _gateway.RequireThread();
         var button = new Button
@@ -282,7 +282,7 @@ internal sealed partial class FoundationCampWindow
         highlight.AddThemeStyleboxOverride(name: "panel", stylebox: border);
         button.AddChild(node: highlight);
         highlight.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
-        return new SurvivorRow(button: button, name: name, activity: activity, highlight: highlight);
+        return new CampSurvivorRow(button: button, name: name, activity: activity, highlight: highlight);
     }
 
     private Label RowLabel(Button button, int top, int height, int size)
@@ -402,23 +402,6 @@ internal sealed partial class FoundationCampWindow
         }
     }
 
-    /// <summary>Holds one roster row's persistent controls.</summary>
-    private sealed class SurvivorRow
-    {
-        internal SurvivorRow(Button button, Label name, Label activity, Panel highlight)
-        {
-            Button = button;
-            Name = name;
-            Activity = activity;
-            Highlight = highlight;
-        }
-
-        internal Button Button { get; }
-        internal Label Name { get; }
-        internal Label Activity { get; }
-        internal Panel Highlight { get; }
-    }
-
     /// <summary>Holds one job row's button and requirement text.</summary>
     private sealed class JobControls
     {
@@ -448,7 +431,7 @@ internal sealed partial class FoundationCampWindow
     /// <summary>Holds the People tab's persistent controls for one content build.</summary>
     private sealed class PeopleControls
     {
-        internal Dictionary<string, SurvivorRow> Survivors { get; } = new(comparer: StringComparer.Ordinal);
+        internal Dictionary<string, CampSurvivorRow> Survivors { get; } = new(comparer: StringComparer.Ordinal);
         internal required Button Recruit { get; init; }
         internal required Label Fireside { get; init; }
         internal required Label Population { get; init; }
