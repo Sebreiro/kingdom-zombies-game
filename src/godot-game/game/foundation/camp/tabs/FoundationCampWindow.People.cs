@@ -48,7 +48,7 @@ internal sealed partial class FoundationCampWindow
             Fireside = HeaderCaption(content: content, name: "FiresideCount"),
             Population = HeaderCaption(content: content, name: "PopulationCount"),
             Money = HeaderCaption(content: content, name: "CarriedMoney"),
-            Reason = TextAt(content: content, name: "RecruitReason", at: new Rect(x: PeopleLeft, y: ReasonTop,
+            Reason = _layout.TextAt(content: content, name: "RecruitReason", at: new Rect(x: PeopleLeft, y: ReasonTop,
                     width: ColumnWidth, height: RowHeight), heading: false),
             RosterScroll = roster,
             Rows = rows,
@@ -120,19 +120,19 @@ internal sealed partial class FoundationCampWindow
         var detail = new DetailControls
         {
             Body = body,
-            Name = TextAt(content: body, name: "DetailName", at: new Rect(x: 0, y: 0, width: DetailWidth,
+            Name = _layout.TextAt(content: body, name: "DetailName", at: new Rect(x: 0, y: 0, width: DetailWidth,
                     height: 36), heading: true),
-            Status = TextAt(content: body, name: "DetailStatus", at: new Rect(x: 0, y: 40, width: DetailWidth,
+            Status = _layout.TextAt(content: body, name: "DetailStatus", at: new Rect(x: 0, y: 40, width: DetailWidth,
                     height: 24), heading: false),
-            Activity = TextAt(content: body, name: "DetailActivity", at: new Rect(x: 0, y: 64, width: DetailWidth,
-                    height: 24), heading: false),
-            Reason = TextAt(content: body, name: "JobReason", at: new Rect(x: 0, y: 92, width: DetailWidth,
+            Activity = _layout.TextAt(content: body, name: "DetailActivity", at: new Rect(x: 0, y: 64,
+                    width: DetailWidth, height: 24), heading: false),
+            Reason = _layout.TextAt(content: body, name: "JobReason", at: new Rect(x: 0, y: 92, width: DetailWidth,
                     height: RowHeight), heading: false),
             Jobs = jobs,
-            EmptyHeading = TextAt(content: body, name: "DetailEmptyHeading", at: new Rect(x: 0, y: 0,
+            EmptyHeading = _layout.TextAt(content: body, name: "DetailEmptyHeading", at: new Rect(x: 0, y: 0,
                     width: DetailWidth, height: 36), heading: true),
-            EmptyBody = TextAt(content: body, name: "DetailEmptyBody", at: new Rect(x: 0, y: 40, width: DetailWidth,
-                    height: RowHeight), heading: false),
+            EmptyBody = _layout.TextAt(content: body, name: "DetailEmptyBody", at: new Rect(x: 0, y: 40,
+                    width: DetailWidth, height: RowHeight), heading: false),
         };
         foreach (Roster.Role role in Roster.Roles)
         {
@@ -148,8 +148,8 @@ internal sealed partial class FoundationCampWindow
         Button button = _layout.ButtonAt(parent: body, name: "Job_" + role, text: "", at: new Rect(x: 0, y: JobTop,
                 width: 320, height: RowHeight), action: () => ChangeJob(role: role));
         button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        Label requirement = TextAt(content: body, name: "JobRequirement_" + role, at: new Rect(x: 336, y: JobTop,
-                width: 368, height: RowHeight), heading: false);
+        Label requirement = _layout.TextAt(content: body, name: "JobRequirement_" + role, at: new Rect(x: 336,
+                y: JobTop, width: 368, height: RowHeight), heading: false);
         return new JobControls(button: button, requirement: requirement);
     }
 

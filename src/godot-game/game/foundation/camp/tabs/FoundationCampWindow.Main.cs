@@ -34,31 +34,31 @@ internal sealed partial class FoundationCampWindow
         _main.Open(watermark: FoundationCampRoster.LastEvent(world: _readback?.World));
         Rect status = Sites.MainStatus;
         Rect orders = Sites.MainOrders;
-        Label heading = TextAt(content: content, name: "MainHeading", at: In(column: status, y: 0, height: 36),
+        Label heading = _layout.TextAt(content: content, name: "MainHeading", at: In(column: status, y: 0, height: 36),
                 heading: true);
         heading.Text = _copy.Text(id: "camp.structure.main");
-        Label workHeading = TextAt(content: content, name: "MainWorkHeading", at: In(column: status, y: 196,
+        Label workHeading = _layout.TextAt(content: content, name: "MainWorkHeading", at: In(column: status, y: 196,
                 height: 32), heading: false);
         workHeading.Text = _copy.Text(id: "camp.work.heading");
         workHeading.AddThemeFontSizeOverride(name: "font_size", fontSize: 20);
-        Label ordersHeading = TextAt(content: content, name: "MainOrdersHeading", at: In(column: orders, y: 0,
+        Label ordersHeading = _layout.TextAt(content: content, name: "MainOrdersHeading", at: In(column: orders, y: 0,
                 height: 36), heading: true);
         ordersHeading.Text = _copy.Text(id: "camp.orders.heading");
         _mainControls = new MainControls(content: content,
-                tier: TextAt(content: content, name: "MainTier", at: In(column: status, y: 40, height: LineHeight),
-                        heading: false),
-                health: TextAt(content: content, name: "MainHealth", at: In(column: status, y: 64,
+                tier: _layout.TextAt(content: content, name: "MainTier", at: In(column: status, y: 40,
+                        height: LineHeight), heading: false),
+                health: _layout.TextAt(content: content, name: "MainHealth", at: In(column: status, y: 64,
                         height: LineHeight), heading: false),
                 healthBar: MainBar(content: content, name: "MainHealthBar", at: In(column: status, y: 92,
                         height: BarHeight)),
-                benefits: [.. Enumerable.Range(start: 0, count: 3).Select(selector: index => TextAt(content: content,
-                        name: "MainBenefit_" + index, at: In(column: status, y: 116 + (index * LineHeight),
-                                height: LineHeight), heading: false))],
-                line: TextAt(content: content, name: "MainWorkLine", at: In(column: status, y: 232,
+                benefits: [.. Enumerable.Range(start: 0, count: 3).Select(selector: index => _layout.TextAt(
+                        content: content, name: "MainBenefit_" + index, at: In(column: status,
+                                y: 116 + (index * LineHeight), height: LineHeight), heading: false))],
+                line: _layout.TextAt(content: content, name: "MainWorkLine", at: In(column: status, y: 232,
                         height: LineHeight), heading: false),
-                empty: TextAt(content: content, name: "MainOrdersEmpty", at: In(column: orders,
+                empty: _layout.TextAt(content: content, name: "MainOrdersEmpty", at: In(column: orders,
                         frame: Sites.MainEmpty), heading: false),
-                feedback: TextAt(content: content, name: "MainFeedback", at: In(column: orders,
+                feedback: _layout.TextAt(content: content, name: "MainFeedback", at: In(column: orders,
                         frame: Sites.MainFeedback), heading: false));
         UpdateMain();
     }
@@ -145,7 +145,7 @@ internal sealed partial class FoundationCampWindow
                 Button button = _layout.ButtonAt(parent: controls.Content, name: "MainOrder_" + kind, text: "",
                         at: In(column: orders, y: top, height: 48), action: () => PlaceMainOrder(kind: kind));
                 button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                row = (button, TextAt(content: controls.Content, name: "MainOrderNote_" + kind,
+                row = (button, _layout.TextAt(content: controls.Content, name: "MainOrderNote_" + kind,
                         at: In(column: orders, y: top + NoteOffset, height: 48), heading: false));
                 controls.Orders[kind] = row;
             }
@@ -209,7 +209,7 @@ internal sealed partial class FoundationCampWindow
             return null;
         }
 
-        Label line = label ?? TextAt(content: controls.Content, name: name, at: at, heading: false);
+        Label line = label ?? _layout.TextAt(content: controls.Content, name: name, at: at, heading: false);
         line.Text = text;
         return line;
     }

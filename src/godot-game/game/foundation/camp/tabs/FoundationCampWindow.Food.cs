@@ -36,31 +36,35 @@ internal sealed partial class FoundationCampWindow
         _gateway.RequireThread();
         _food = new FoodControls
         {
-            Heading = TextAt(content: content, name: "FoodHeading", at: new Rect(x: FoodLeft, y: 0,
+            Heading = _layout.TextAt(content: content, name: "FoodHeading", at: new Rect(x: FoodLeft, y: 0,
                     width: ColumnWidth, height: 36), heading: true),
-            StashMoney = TextAt(content: content, name: "StashMoney", at: new Rect(x: FoodLeft, y: 40,
+            StashMoney = _layout.TextAt(content: content, name: "StashMoney", at: new Rect(x: FoodLeft, y: 40,
                     width: ColumnWidth, height: 24), heading: false),
             Rows = DrawFoodRows(content: content),
-            EmptyHeading = TextAt(content: content, name: "FoodEmptyHeading", at: new Rect(x: FoodLeft, y: 256,
+            EmptyHeading = _layout.TextAt(content: content, name: "FoodEmptyHeading", at: new Rect(x: FoodLeft, y: 256,
                     width: ColumnWidth, height: 36), heading: true),
-            EmptyBody = TextAt(content: content, name: "FoodEmptyBody", at: new Rect(x: FoodLeft, y: 296,
+            EmptyBody = _layout.TextAt(content: content, name: "FoodEmptyBody", at: new Rect(x: FoodLeft, y: 296,
                     width: ColumnWidth, height: 48), heading: false),
-            SellHeading = TextAt(content: content, name: "SellHeading", at: QuoteAt(top: 0, height: 36),
+            SellHeading = _layout.TextAt(content: content, name: "SellHeading", at: QuoteAt(top: 0, height: 36),
                     heading: true),
-            InStash = TextAt(content: content, name: "InStash", at: QuoteAt(top: 40, height: 24), heading: false),
+            InStash = _layout.TextAt(content: content, name: "InStash", at: QuoteAt(top: 40, height: 24),
+                    heading: false),
             Caption = QuantityCaption(content: content),
             Decrease = Stepper(content: content, name: "QuantityDecrease", action: DecreaseQuantity),
             Field = QuantityField(content: content),
             Increase = Stepper(content: content, name: "QuantityIncrease", action: IncreaseQuantity),
             Max = Stepper(content: content, name: "QuantityMax", action: MaxQuantity),
-            UnitPrice = TextAt(content: content, name: "UnitPrice", at: QuoteAt(top: 136, height: 24),
+            UnitPrice = _layout.TextAt(content: content, name: "UnitPrice", at: QuoteAt(top: 136, height: 24),
                     heading: false),
-            Proceeds = TextAt(content: content, name: "Proceeds", at: QuoteAt(top: 160, height: 24), heading: false),
-            After = TextAt(content: content, name: "StashAfter", at: QuoteAt(top: 184, height: 24), heading: false),
+            Proceeds = _layout.TextAt(content: content, name: "Proceeds", at: QuoteAt(top: 160, height: 24),
+                    heading: false),
+            After = _layout.TextAt(content: content, name: "StashAfter", at: QuoteAt(top: 184, height: 24),
+                    heading: false),
             Sell = _layout.ButtonAt(parent: content, name: "SellButton", text: "", at: new Rect(x: QuoteLeft,
                     y: SellTop, width: 0, height: RowHeight), action: SellQuote),
-            Note = TextAt(content: content, name: "ProceedsNote", at: QuoteAt(top: 280, height: 24), heading: false),
-            Feedback = TextAt(content: content, name: "SaleFeedback", at: QuoteAt(top: 312, height: 72),
+            Note = _layout.TextAt(content: content, name: "ProceedsNote", at: QuoteAt(top: 280, height: 24),
+                    heading: false),
+            Feedback = _layout.TextAt(content: content, name: "SaleFeedback", at: QuoteAt(top: 312, height: 72),
                     heading: false),
         };
         UpdateFood();
@@ -111,14 +115,6 @@ internal sealed partial class FoundationCampWindow
         }
 
         return rows.ToImmutable();
-    }
-
-    private Label TextAt(Control content, string name, Rect at, bool heading)
-    {
-        _gateway.RequireThread();
-        Label label = _layout.LabelAt(parent: content, text: "", at: at, heading: heading);
-        label.Name = name;
-        return label;
     }
 
     private Label QuantityCaption(Control content)

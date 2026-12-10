@@ -209,6 +209,15 @@ internal sealed class FoundationCampLayout
         return label;
     }
 
+    /// <summary>Places an empty label named for the caller at a frame; the camp tabs set its text later.</summary>
+    internal Label TextAt(Control content, string name, Model.Rect at, bool heading)
+    {
+        _gateway.RequireThread();
+        Label label = LabelAt(parent: content, text: "", at: at, heading: heading);
+        label.Name = name;
+        return label;
+    }
+
     internal Label TextLine(Control parent, string text)
     {
         _gateway.RequireThread();
