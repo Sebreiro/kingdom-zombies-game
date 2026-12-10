@@ -31,7 +31,7 @@ public sealed class Phase06PopulationTests
                 (survivor.Health, survivor.Stamina, survivor.Role)).Distinct()
                 .ShouldBe(expected: [(100m, 100m, "unassigned")]);
         long next = 1;
-        foreach (RunPopulation.Survivor survivor in session.Population.Survivors)
+        foreach (RunSurvivor survivor in session.Population.Survivors)
         {
             InventoryItem[] items = Outfit(session: session, survivorId: survivor.Id);
             items.Select(selector: item => item.Id).ShouldBe(expected: [next, next + 1, next + 2]);
@@ -53,7 +53,7 @@ public sealed class Phase06PopulationTests
         {
             var session = FoundationSession.CreateFromResources(sessionId: "run", playerId: "host",
                     actorId: "host-wire", read: ReadFixture);
-            RunPopulation.Survivor[] survivors = [.. session.Population.Survivors];
+            RunSurvivor[] survivors = [.. session.Population.Survivors];
             RunInventory inventory = session.Inventory;
             for (int player = 2; player <= players; player++)
             {
@@ -93,7 +93,7 @@ public sealed class Phase06PopulationTests
         session.TryAccept(command: command, trustedBinding: "binding-2", trustedPlayer: "player-2",
                 trustedActor: "wire-2").ShouldBeTrue();
         session.Step(elapsedMilliseconds: 100);
-        RunPopulation.Survivor moved = session.Population.ForLease(lease: before);
+        RunSurvivor moved = session.Population.ForLease(lease: before);
         session.RemoveParticipant(bindingId: "binding-2").ShouldBeTrue();
 
         session.Population.Survivors[1].PositionSubunits.ShouldBe(expected: -7700);
@@ -132,7 +132,7 @@ public sealed class Phase06PopulationTests
         RunDefinitions.EquipmentSlots.AsEnumerable().ShouldBe(expected:
                 ["headwear", "face", "torso-clothing", "legs", "body-armor", "gloves", "boots", "backpack", "belt",
                     "left-hand", "right-hand"]);
-        foreach (RunPopulation.Survivor survivor in session.Population.Survivors)
+        foreach (RunSurvivor survivor in session.Population.Survivors)
         {
             InventoryItem[] items = Outfit(session: session, survivorId: survivor.Id);
             items.Select(selector: item => (item.Quantity, item.Condition)).Distinct().ShouldBe(expected:

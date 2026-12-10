@@ -14,8 +14,8 @@ internal static class RunFood
     /// <paramref name="cooldownMilliseconds"/>, a controlled meal passes nothing and keeps the player cooldown, and a
     /// control change never rewrites the stored value.
     /// </summary>
-    internal static FoodStatus Prepare(RunPublication current, RunPopulation.Survivor survivor,
-            FoodRequest request, out RunInventory? inventory, out RunPopulation.Survivor? fed,
+    internal static FoodStatus Prepare(RunPublication current, RunSurvivor survivor,
+            FoodRequest request, out RunInventory? inventory, out RunSurvivor? fed,
             decimal? cooldownMilliseconds = null)
     {
         inventory = null;

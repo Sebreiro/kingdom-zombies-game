@@ -29,7 +29,7 @@ internal static class CampActionPhase
         }
 
         RunPublication frame = root;
-        foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
+        foreach (RunSurvivor survivor in root.Population.Ordinary())
         {
             if (!root.Population.Leased(survivorId: survivor.Id)
                     && frame.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind
@@ -50,7 +50,7 @@ internal static class CampActionPhase
 
     private static RunPublication Strike(RunPublication frame, string survivorId)
     {
-        RunPopulation.Survivor? attacker = frame.Population.Survivors.FirstOrDefault(predicate: row =>
+        RunSurvivor? attacker = frame.Population.Survivors.FirstOrDefault(predicate: row =>
                 row.Health > 0 && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));
         CampBundle bundle = Of(root: frame);
         if (attacker is null || NearestHostile(bundle: bundle, survivor: attacker) is not { } target)
@@ -60,7 +60,7 @@ internal static class CampActionPhase
 
         (decimal x, decimal y) from = RunCombat.Contact(world: frame.World, survivor: attacker);
         (decimal x, decimal y) to = RunCombat.Contact(world: frame.World, survivor: target);
-        RunPopulation.Survivor turned = attacker with
+        RunSurvivor turned = attacker with
         {
             Facing = to.x > from.x ? 1 : to.x < from.x ? -1 : attacker.Facing,
         };

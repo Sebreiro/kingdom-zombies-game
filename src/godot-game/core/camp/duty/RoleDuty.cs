@@ -30,7 +30,7 @@ internal static class RoleDuty
     /// missing essentials the stash cannot supply give WaitingForEquipment, and when the stash can supply them
     /// Roles yields to 07-15's Equipment hook. Every activity it writes carries TargetId null.
     /// </summary>
-    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunPopulation.Survivor survivor,
+    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
@@ -103,7 +103,7 @@ internal static class RoleDuty
     /// otherwise the fists' reach; reach values are already subunits.
     /// </summary>
     internal static decimal? StrikeReach(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation.Survivor survivor)
+            RunSurvivor survivor)
     {
         RunCombatDefinitions.Attack[] held = [.. _hands
                 .Select(selector: slot => inventory.Equipped(survivorId: survivor.Id, slot: slot))
@@ -130,7 +130,7 @@ internal static class RoleDuty
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         CampBundle bundle = RunCampPolicy.Of(root: root);
-        foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
+        foreach (RunSurvivor survivor in root.Population.Ordinary())
         {
             if (!root.Population.Leased(survivorId: survivor.Id)
                     && RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id))
@@ -139,7 +139,7 @@ internal static class RoleDuty
             }
         }
 
-        foreach (RunPopulation.Survivor survivor in bundle.Population.Ordinary())
+        foreach (RunSurvivor survivor in bundle.Population.Ordinary())
         {
             if (!bundle.Population.Leased(survivorId: survivor.Id)
                     && !RunCampSafety.IsCivilian(definitions: root.Definitions, role: survivor.Role)
@@ -161,7 +161,7 @@ internal static class RoleDuty
     /// is personal equipment or an applicable reserve and never moves (DT-07 <c>assignment.preserve</c>).
     /// </summary>
     internal static ImmutableArray<long> Obsolete(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation.Survivor survivor, CampActivity activity)
+            RunSurvivor survivor, CampActivity activity)
     {
         JobSettings jobs = definitions.Camp.Jobs;
         var gear = jobs.Roles.SelectMany(selector: role => role.RequiredItems)
@@ -176,7 +176,7 @@ internal static class RoleDuty
     }
 
     /// <summary>Is true when the survivor still carries a listed cargo item or any obsolete role gear.</summary>
-    internal static bool Owes(RunInventory inventory, RunDefinitions definitions, RunPopulation.Survivor survivor,
+    internal static bool Owes(RunInventory inventory, RunDefinitions definitions, RunSurvivor survivor,
             CampActivity activity)
     {
         return activity.Cargo.Any(predicate: id => inventory.PathTo(itemId: id)?.IsCarriedBy(
@@ -186,7 +186,7 @@ internal static class RoleDuty
 
     private static readonly ImmutableArray<string> _hands = ["left-hand", "right-hand"];
 
-    private static CampPolicyOutcome CargoFirst(CampBundle bundle, RunPopulation.Survivor survivor,
+    private static CampPolicyOutcome CargoFirst(CampBundle bundle, RunSurvivor survivor,
             CampActivity activity)
     {
         bool here = RunCampSupplies.AtStash(world: bundle.World, survivor: survivor);
@@ -204,7 +204,7 @@ internal static class RoleDuty
     /// while essentials are missing and the stash cannot supply them; no substitute is created
     /// (<c>createMissingGear</c> false, <c>missingEquipment</c>, AC-15).
     /// </summary>
-    private static CampPolicyOutcome Waiting(CampBundle bundle, RunPopulation.Survivor survivor,
+    private static CampPolicyOutcome Waiting(CampBundle bundle, RunSurvivor survivor,
             CampActivity activity)
     {
         bool here = RunCampSupplies.AtStash(world: bundle.World, survivor: survivor);
@@ -221,7 +221,7 @@ internal static class RoleDuty
     /// Guarding, so walls are followed day and night; at its post with no intent the warrior is left free for
     /// later hooks (DT-07 <c>warriorPriority</c>).
     /// </summary>
-    private static CampPolicyOutcome? Guard(CampBundle bundle, RunPopulation.Survivor survivor,
+    private static CampPolicyOutcome? Guard(CampBundle bundle, RunSurvivor survivor,
             CampActivity activity)
     {
         decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
@@ -247,7 +247,7 @@ internal static class RoleDuty
     /// survivors and so never targets (Pitfall 9).
     /// </summary>
     private static CampBundle Engage(CampBundle bundle, RunDefinitions definitions,
-            RunPopulation.Survivor survivor)
+            RunSurvivor survivor)
     {
         int direction = 0;
         if (RunCampPolicy.NearestHostile(bundle: bundle, survivor: survivor) is { } target
@@ -274,7 +274,7 @@ internal static class RoleDuty
     }
 
     private static CampBundle Settle(CampBundle bundle, RunDefinitions definitions,
-            RunPopulation.Survivor survivor)
+            RunSurvivor survivor)
     {
         CampActivity? recorded = bundle.Camp.People.ActivityOf(survivorId: survivor.Id);
         CampActivity activity = recorded ?? Idle(survivorId: survivor.Id);
@@ -307,7 +307,7 @@ internal static class RoleDuty
     }
 
     private static CampBundle DepositGear(CampBundle bundle, RunDefinitions definitions,
-            RunPopulation.Survivor survivor, CampActivity activity)
+            RunSurvivor survivor, CampActivity activity)
     {
         RunInventory inventory = bundle.Inventory;
         foreach (long id in Obsolete(inventory: inventory, definitions: definitions, survivor: survivor,

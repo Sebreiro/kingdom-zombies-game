@@ -161,7 +161,7 @@ internal static class RunCombatRefill
     /// adopts a new anchor as a loot target in the same Step, and non-empty loot never ages out; no item is deleted.
     /// </summary>
     internal static Result? DropToPile(RunInventory inventory, RunWorld world, RunDeathAndLoot.State loot,
-            RunPopulation.Survivor owner, long itemId)
+            RunSurvivor owner, long itemId)
     {
         var point = new RunWorld.Point(x: world.ActorContact(survivor: owner).X,
                 y: world.Origin.Y + world.GroundContactSubunits);
@@ -194,7 +194,7 @@ internal static class RunCombatRefill
     /// into a persistent pile when no cell fits. The replacement (melee preference index, unlisted after listed, then
     /// higher Condition, then lower ID; excluded IDs never) then moves into the free hand.
     /// </summary>
-    internal static Result? Fallback(RunPublication current, RunPopulation.Survivor survivor,
+    internal static Result? Fallback(RunPublication current, RunSurvivor survivor,
             ImmutableArray<string> meleePreference, ImmutableHashSet<long> excluded)
     {
         RunInventory inventory = current.Inventory;

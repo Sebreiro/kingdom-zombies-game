@@ -226,7 +226,7 @@ public sealed class Phase07PopulationTests
     public async Task Phase07_E060_InvoluntaryReturnOverflowsWithoutDeletion()
     {
         FoundationSession session = LastPlace();
-        RunPopulation.Survivor guest = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
+        RunSurvivor guest = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
         InventoryItem[] belongings = [.. session.Inventory.CarriedBy(survivorId: guest.Id)];
         int people = session.Population.Survivors.Length;
         Task<(CampActionStatus, bool)> purchase = Task.Run(function: () =>

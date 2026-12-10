@@ -36,14 +36,14 @@ internal static class RunCampGuards
     /// range of the post (inclusive, exact decimal): the smallest distance, then an attacker of the mount's defended
     /// structure, then the ordinal survivor ID (DT-11 equalDistancePriority). It reads only the population.
     /// </summary>
-    internal static RunPopulation.Survivor? Target(GuardMount mount, RunPopulation population, RunWorld world,
+    internal static RunSurvivor? Target(GuardMount mount, RunPopulation population, RunWorld world,
             ImmutableArray<GuardAttacker> attackers)
     {
         ArgumentNullException.ThrowIfNull(argument: mount);
         ArgumentNullException.ThrowIfNull(argument: population);
-        RunPopulation.Survivor? best = null;
+        RunSurvivor? best = null;
         (decimal distance, int attacker) nearest = (0, 0);
-        foreach (RunPopulation.Survivor survivor in population.Survivors)
+        foreach (RunSurvivor survivor in population.Survivors)
         {
             if (!survivor.Hostile || survivor.Health <= 0)
             {
@@ -307,7 +307,7 @@ internal static class RunCampGuards
     private static (GuardSlot slot, RunCombat.State combat) Fire(GuardSlot slot, GuardMount mount, CampBundle candidate,
             RunCombat.State combat, CampInterval interval, ImmutableArray<GuardAttacker> attackers)
     {
-        RunPopulation.Survivor? target = Target(mount: mount, population: candidate.Population,
+        RunSurvivor? target = Target(mount: mount, population: candidate.Population,
                 world: candidate.World, attackers: attackers);
         if (target is null || slot.ReadyAt > interval.Now || combat.LastArrowId == long.MaxValue)
         {

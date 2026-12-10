@@ -177,7 +177,7 @@ internal static class CampWildlifeResources
             return candidate;
         }
 
-        RunPopulation.Survivor[] characters = [.. candidate.Population.Survivors.Where(predicate: survivor =>
+        RunSurvivor[] characters = [.. candidate.Population.Survivors.Where(predicate: survivor =>
                 survivor.Health > 0 && !survivor.Hostile).OrderBy(keySelector: survivor => survivor.Id,
                         comparer: StringComparer.Ordinal)];
         ImmutableArray<ClockSegment> segments = RunCampClock.Segments(state: candidate.Camp.Clock,
@@ -189,13 +189,13 @@ internal static class CampWildlifeResources
                         wildlifeDraw: state.WildlifeDraw)));
     }
 
-    private static CampAnimal Flee(CampAnimal animal, RunWorld world, RunPopulation.Survivor[] characters,
+    private static CampAnimal Flee(CampAnimal animal, RunWorld world, RunSurvivor[] characters,
             ImmutableArray<ClockSegment> segments, CampInterval interval)
     {
         WildlifeSettings wildlife = interval.Definitions.Camp.Wildlife;
-        RunPopulation.Survivor? nearest = null;
+        RunSurvivor? nearest = null;
         decimal distance = 0;
-        foreach (RunPopulation.Survivor character in characters)
+        foreach (RunSurvivor character in characters)
         {
             decimal gap = Math.Abs(value: animal.X - RunCampSafety.ContactX(world: world, survivor: character));
             if (nearest is null || gap < distance)

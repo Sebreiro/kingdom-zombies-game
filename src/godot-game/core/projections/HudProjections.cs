@@ -15,7 +15,7 @@ namespace KingdomZombies.Core.Projections;
 /// </summary>
 internal static class HudProjections
 {
-    internal static JsonElement LivingHud(RunPublication root, RunPopulation.Survivor owner)
+    internal static JsonElement LivingHud(RunPublication root, RunSurvivor owner)
     {
         RunInventory inventory = root.Inventory;
         RunDefinitions definitions = root.Definitions;
@@ -67,7 +67,7 @@ internal static class HudProjections
         }
 
         const string Attacker = "spectator-proof-hostile";
-        RunPopulation.Survivor owner = root.Population.ForLease(lease: lease);
+        RunSurvivor owner = root.Population.ForLease(lease: lease);
         decimal position = owner.PositionSubunitsExact;
         int facing = position < 58650 ? -1 : 1;
         bool applied = session.TryAddHostile(id: Attacker, position: position - facing * 350,

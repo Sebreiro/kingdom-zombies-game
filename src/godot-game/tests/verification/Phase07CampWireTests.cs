@@ -242,7 +242,7 @@ public sealed class Phase07CampWireTests
     {
         FoundationSession session = Phase06MeleeTests.Start(world: NearStash());
         RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
+        RunSurvivor owner = Phase06MeleeTests.Survivor(session: session);
         ViewScope view = CampProjections.CampView(root: root, actor: owner, generation: 1);
         (view.scope, view.generation, view.token).ShouldBe(expected: ("camp", 1L, 0L));
         view.rows.Select(selector: Eligibility).ShouldBe(expected: [.. RunCampActions.Eligibilities(root: root,

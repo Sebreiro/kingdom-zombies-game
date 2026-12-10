@@ -1542,7 +1542,7 @@ public sealed class Phase07WorkerTests
     /// <summary>Predicts the survivor the next Respawn draw assigns (the Phase06SuccessionTests pattern).</summary>
     private static string Drawn(FoundationSession session)
     {
-        ImmutableArray<RunPopulation.Survivor> candidates = session.Population.Candidates();
+        ImmutableArray<RunSurvivor> candidates = session.Population.Candidates();
         SuccessionState state = session.UnderInventoryAuthority(action: current => current?.Succession)
                 .ShouldNotBeNull();
         var random = new ReplayRandom(seed: state.Seed, runtimeContract: ReplayRandom.PinnedRuntimeContract,

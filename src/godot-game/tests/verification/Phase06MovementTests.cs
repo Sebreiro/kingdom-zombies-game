@@ -59,7 +59,7 @@ public sealed class Phase06MovementTests
         Motion(session: session, sequence: 2, input: clear, binding: "guest").accepted.ShouldBeTrue();
         Motion(session: session, sequence: 1, input: jump, binding: "guest").accepted.ShouldBeFalse();
         session.Step(elapsedMilliseconds: 1);
-        RunPopulation.Survivor guest = Survivor(session: session, index: 1);
+        RunSurvivor guest = Survivor(session: session, index: 1);
         guest.PositionSubunits.ShouldBe(expected: -8000);
         guest.Stamina.ShouldBe(expected: 88);
         ItemActionController former = Controller(session: session, binding: "guest");
@@ -139,7 +139,7 @@ public sealed class Phase06MovementTests
         session.Actor.PositionSubunits.ShouldBe(expected: 48500);
     }
 
-    private static RunPopulation.Survivor Survivor(FoundationSession session, int index = 0)
+    private static RunSurvivor Survivor(FoundationSession session, int index = 0)
     {
         return session.Population.Survivors[index];
     }

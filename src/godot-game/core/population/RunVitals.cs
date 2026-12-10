@@ -8,7 +8,7 @@ namespace KingdomZombies.Core.Population;
 /// <summary>Applies bounded resources at exact points and intervals on the shared clock.</summary>
 internal static class RunVitals
 {
-    internal static RunPopulation.Survivor? Spend(RunPopulation.Survivor survivor, decimal amount, decimal now)
+    internal static RunSurvivor? Spend(RunSurvivor survivor, decimal amount, decimal now)
     {
         return amount <= 0 || survivor.Stamina < amount ? null : ResetRest(survivor: survivor) with
         {
@@ -17,7 +17,7 @@ internal static class RunVitals
         };
     }
 
-    internal static RunPopulation.Survivor RegenerateStamina(RunPopulation.Survivor survivor,
+    internal static RunSurvivor RegenerateStamina(RunSurvivor survivor,
             RunDefinitions definitions, decimal previous, decimal current)
     {
         VitalsSettings settings = definitions.Vitals;
@@ -36,19 +36,19 @@ internal static class RunVitals
         };
     }
 
-    internal static RunPopulation.Survivor ResetRest(RunPopulation.Survivor survivor)
+    internal static RunSurvivor ResetRest(RunSurvivor survivor)
     {
         return survivor.RestStartedAt.HasValue ? survivor with { RestStartedAt = null } : survivor;
     }
 
-    internal static RunPopulation.Survivor RecheckRest(RunPopulation.Survivor survivor, RunWorld world)
+    internal static RunSurvivor RecheckRest(RunSurvivor survivor, RunWorld world)
     {
         decimal x = world.Origin.X + survivor.PositionSubunitsExact;
         return survivor.Health > 0 && !survivor.JumpStartedAt.HasValue && world.SafeGroundRest(x: x)
                 ? survivor : ResetRest(survivor: survivor);
     }
 
-    internal static VitalsRestMode RestState(RunPopulation.Survivor survivor, RunDefinitions definitions, long now)
+    internal static VitalsRestMode RestState(RunSurvivor survivor, RunDefinitions definitions, long now)
     {
         if (survivor.RestStartedAt is not { } started)
         {
@@ -60,7 +60,7 @@ internal static class RunVitals
         return recovering ? VitalsRestMode.Recovering : VitalsRestMode.Resting;
     }
 
-    internal static RunPopulation.Survivor RestAfterWalk(RunPopulation.Survivor survivor, RunDefinitions definitions,
+    internal static RunSurvivor RestAfterWalk(RunSurvivor survivor, RunDefinitions definitions,
             RunWorld world, decimal from, decimal velocity, decimal previous, decimal moving, decimal current)
     {
         decimal start = world.Origin.X + from;
@@ -75,7 +75,7 @@ internal static class RunVitals
                 safe: world.SafeGroundRest(x: end));
     }
 
-    private static RunPopulation.Survivor WalkIntervals(RunPopulation.Survivor survivor, RunDefinitions definitions,
+    private static RunSurvivor WalkIntervals(RunSurvivor survivor, RunDefinitions definitions,
             RunWorld world, decimal start, decimal velocity, decimal previous, decimal duration)
     {
         var stops = new SortedDictionary<decimal, bool>();
@@ -85,7 +85,7 @@ internal static class RunVitals
         AddDangerStops(stops: stops, world: world, start: start, velocity: velocity, duration: duration);
         stops[duration] = false;
 
-        RunPopulation.Survivor rested = world.SafeGroundRest(x: start) ? survivor : ResetRest(survivor: survivor);
+        RunSurvivor rested = world.SafeGroundRest(x: start) ? survivor : ResetRest(survivor: survivor);
         decimal last = 0;
         foreach ((decimal at, bool dangerous) in stops)
         {
@@ -137,7 +137,7 @@ internal static class RunVitals
         }
     }
 
-    private static RunPopulation.Survivor RestFor(RunPopulation.Survivor survivor, RunDefinitions definitions,
+    private static RunSurvivor RestFor(RunSurvivor survivor, RunDefinitions definitions,
             decimal previous, decimal current, bool safe)
     {
         if (!safe || survivor.Hostile)

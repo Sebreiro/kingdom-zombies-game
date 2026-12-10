@@ -109,7 +109,7 @@ internal static class CampPlantResources
         }
 
         var collection = new Collection(candidate: candidate, interval: interval);
-        foreach (RunPopulation.Survivor survivor in candidate.Population.Ordinary())
+        foreach (RunSurvivor survivor in candidate.Population.Ordinary())
         {
             collection.Work(survivor: survivor);
         }
@@ -132,7 +132,7 @@ internal static class CampPlantResources
         }
 
         /// <summary>Credits one survivor's work and collects every unit it completes.</summary>
-        internal void Work(RunPopulation.Survivor survivor)
+        internal void Work(RunSurvivor survivor)
         {
             CampActivity? activity = _people.ActivityOf(survivorId: survivor.Id);
             int index = activity is { Kind: CampActivityKind.Gathering, Stage: 1, TargetId: { } target }

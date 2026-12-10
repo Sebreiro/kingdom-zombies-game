@@ -173,7 +173,7 @@ internal static class RunCampTerritory
     /// most the reach, in checked long arithmetic (the reach rule of <see cref="RunCampSites.InReach"/>).
     /// </summary>
     internal static bool InReach(RunWorld world, TerritoryClearing clearing, long reachSubunits,
-            RunPopulation.Survivor survivor)
+            RunSurvivor survivor)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
         ArgumentNullException.ThrowIfNull(argument: clearing);

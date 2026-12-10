@@ -27,7 +27,7 @@ public sealed record FoundationParticipantState
     /// <summary>Gets its distinct owned actor.</summary>
     public FoundationActorState Actor { get; }
 
-    internal FoundationParticipantState FollowControl(RunPopulation.Survivor survivor)
+    internal FoundationParticipantState FollowControl(RunSurvivor survivor)
     {
         var projected = new FoundationActorState(sessionId: Actor.SessionId, playerId: Actor.PlayerId,
                 actorId: Actor.ActorId, positionSubunits: survivor.PositionSubunits, facing: survivor.Facing,

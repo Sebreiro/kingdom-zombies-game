@@ -24,7 +24,7 @@ internal static class HaulDuty
     /// Decides the survivor's hauling; null keeps its current activity, and a zero-length Step decides nothing, so
     /// it reserves, releases and moves nothing.
     /// </summary>
-    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunPopulation.Survivor survivor,
+    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
@@ -54,7 +54,7 @@ internal static class HaulDuty
     /// <summary>One hauler's decision over the step candidate.</summary>
     private sealed class Trip
     {
-        internal Trip(CampPolicyContext context, RunPopulation.Survivor survivor)
+        internal Trip(CampPolicyContext context, RunSurvivor survivor)
         {
             _context = context;
             _survivor = survivor;
@@ -174,7 +174,7 @@ internal static class HaulDuty
         }
 
         private readonly CampPolicyContext _context;
-        private readonly RunPopulation.Survivor _survivor;
+        private readonly RunSurvivor _survivor;
         private readonly RunDefinitions _definitions;
         private readonly decimal _x;
         private CampBundle _bundle;

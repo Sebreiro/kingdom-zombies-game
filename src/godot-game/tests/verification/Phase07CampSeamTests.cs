@@ -88,7 +88,7 @@ public sealed class Phase07CampSeamTests
     {
         FoundationSession session = Phase06MeleeTests.Start();
         int calls = 0;
-        PreparedCampAction Prepare(RunPublication current, RunPopulation.Survivor actor)
+        PreparedCampAction Prepare(RunPublication current, RunSurvivor actor)
         {
             calls++;
             actor.Id.ShouldBe(expected: Phase06MeleeTests.Owner);
@@ -120,7 +120,7 @@ public sealed class Phase07CampSeamTests
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         RunPublication before = Root(session: session);
         int calls = 0;
-        PreparedCampAction Prepare(RunPublication current, RunPopulation.Survivor actor)
+        PreparedCampAction Prepare(RunPublication current, RunSurvivor actor)
         {
             calls++;
             return Accepted(current: current, subject: actor.Id);
@@ -243,7 +243,7 @@ public sealed class Phase07CampSeamTests
                 input: new RunLocomotion.Input(right: true)).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
         session.Step(elapsedMilliseconds: 1000);
-        foreach (RunPopulation.Survivor survivor in session.Population.Survivors)
+        foreach (RunSurvivor survivor in session.Population.Survivors)
         {
             bool leased = StringComparer.Ordinal.Equals(x: survivor.Id, y: Phase06MeleeTests.Owner);
             (survivor.PositionSubunitsExact != before[survivor.Id]).ShouldBe(expected: leased,
@@ -391,12 +391,12 @@ public sealed class Phase07CampSeamTests
                 JsonNode.Parse(json: """
                         [{"SurvivorId":"survivor-01","Direction":-1},{"SurvivorId":"survivor-02","Direction":1}]
                         """));
-        RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
-        RunPopulation.Survivor walker = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
+        RunSurvivor owner = Phase06MeleeTests.Survivor(session: session);
+        RunSurvivor walker = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
         session.TryAcceptMotion(controller: Phase06MeleeTests.Control(), sequence: 1,
                 input: new RunLocomotion.Input(right: true)).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
-        RunPopulation.Survivor walked = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
+        RunSurvivor walked = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
         walked.PositionSubunitsExact.ShouldBeGreaterThan(expected: walker.PositionSubunitsExact);
         walked.SprintFence.ShouldBeNull();
         walked.MovementPose.ShouldBe(expected: "walk");
@@ -949,7 +949,7 @@ public sealed class Phase07CampSeamTests
     }
 
     internal static (CampActionStatus, bool) Apply(FoundationSession session, long sequence, string kind,
-            Func<RunPublication, RunPopulation.Survivor, PreparedCampAction> prepare)
+            Func<RunPublication, RunSurvivor, PreparedCampAction> prepare)
     {
         return session.ApplyCampAction(controller: Phase06MeleeTests.Control(), sequence: sequence, kind: kind,
                 prepare: prepare);

@@ -24,13 +24,13 @@ internal static class RunCampSafety
     }
 
     /// <summary>Is true when a hostile lies at or within the danger range of the survivor's contact.</summary>
-    internal static bool Threatened(RunWorld world, RunPopulation.Survivor survivor)
+    internal static bool Threatened(RunWorld world, RunSurvivor survivor)
     {
         return !world.Safety(actor: world.ActorContact(survivor: survivor)).safeDistance;
     }
 
     /// <summary>Gets the survivor's exact contact x in world subunits.</summary>
-    internal static decimal ContactX(RunWorld world, RunPopulation.Survivor survivor)
+    internal static decimal ContactX(RunWorld world, RunSurvivor survivor)
     {
         return world.Origin.X + survivor.PositionSubunitsExact;
     }

@@ -23,7 +23,7 @@ internal static class RunLocomotion
                 actionCost: 1 + (curve.MaximumCost - 1) * fraction);
     }
 
-    internal static (RunPopulation.Survivor? survivor, Block reason) Jump(RunPopulation.Survivor survivor,
+    internal static (RunSurvivor? survivor, Block reason) Jump(RunSurvivor survivor,
             RunDefinitions definitions, Burden load, long now)
     {
         if (survivor.JumpStartedAt.HasValue)
@@ -36,13 +36,13 @@ internal static class RunLocomotion
             return (null, Block.Overloaded);
         }
 
-        RunPopulation.Survivor? paid = RunVitals.Spend(survivor: survivor,
+        RunSurvivor? paid = RunVitals.Spend(survivor: survivor,
                 amount: definitions.Locomotion.JumpCost * load.ActionCost, now: now);
         return paid is null ? (null, Block.InsufficientStamina)
                 : (paid with { JumpStartedAt = now }, Block.None);
     }
 
-    internal static RunPopulation.Survivor Advance(RunPopulation.Survivor survivor, RunDefinitions definitions,
+    internal static RunSurvivor Advance(RunSurvivor survivor, RunDefinitions definitions,
             RunInventory inventory, RunWorld world, FoundationHeldIntent? intent, long generation, decimal previous,
             decimal current)
     {
@@ -93,7 +93,7 @@ internal static class RunLocomotion
     /// Traces the motion slices Advance would take; given the world, every slice stops at the same survivor barrier
     /// face, and without it the delivered travel-limit motion is unchanged.
     /// </summary>
-    internal static IEnumerable<Motion> Trace(RunPopulation.Survivor survivor, RunDefinitions definitions,
+    internal static IEnumerable<Motion> Trace(RunSurvivor survivor, RunDefinitions definitions,
             RunInventory inventory, FoundationHeldIntent? intent, long generation, long previous, decimal until,
             RunWorld? world = null)
     {
@@ -124,7 +124,7 @@ internal static class RunLocomotion
 
         if (intent is { Sprint: true } && direction != 0)
         {
-            (RunPopulation.Survivor sprinted, decimal end) = Sprint(survivor: survivor, tuning: tuning,
+            (RunSurvivor sprinted, decimal end) = Sprint(survivor: survivor, tuning: tuning,
                     intent: intent, generation: generation, load: load, previous: from, current: until, bound: bound);
             if (end > from)
             {
@@ -145,7 +145,7 @@ internal static class RunLocomotion
         }
     }
 
-    private static decimal Bound(RunPopulation.Survivor survivor, RunWorld? world, int direction)
+    private static decimal Bound(RunSurvivor survivor, RunWorld? world, int direction)
     {
         decimal limit = direction < 0 ? -RunWorld.TravelLimitSubunits : RunWorld.TravelLimitSubunits;
         if (world is null || direction == 0 || survivor.Hostile || survivor.Health <= 0
@@ -181,12 +181,12 @@ internal static class RunLocomotion
         yield return new Motion(from: from, to: to, x: x, velocity: velocity, jump: jump);
     }
 
-    private static RunPopulation.Survivor AdvanceAir(RunPopulation.Survivor survivor, RunDefinitions definitions,
+    private static RunSurvivor AdvanceAir(RunSurvivor survivor, RunDefinitions definitions,
             int direction, decimal speedScale, long start, decimal previous, decimal current, decimal bound)
     {
         Settings tuning = definitions.Locomotion;
         decimal progress = Math.Clamp(value: (current - start) / tuning.JumpDuration, min: 0, max: 1);
-        RunPopulation.Survivor airborne = Move(survivor: survivor, direction: direction,
+        RunSurvivor airborne = Move(survivor: survivor, direction: direction,
                 speed: tuning.WalkSpeed * tuning.AirControl * speedScale, duration: current - previous, bound: bound);
         return RunVitals.RegenerateStamina(survivor: RunVitals.ResetRest(survivor: airborne) with
         {
@@ -195,7 +195,7 @@ internal static class RunLocomotion
         }, definitions: definitions, previous: previous, current: current);
     }
 
-    private static RunPopulation.Survivor AdvanceGround(RunPopulation.Survivor survivor, RunDefinitions definitions,
+    private static RunSurvivor AdvanceGround(RunSurvivor survivor, RunDefinitions definitions,
             FoundationHeldIntent? intent, long generation, RunWorld world, Burden load, decimal previous,
             decimal current, decimal bound)
     {
@@ -218,7 +218,7 @@ internal static class RunLocomotion
                     : survivor with { MovementPose = "faster", MovementAt = current };
         }
 
-        RunPopulation.Survivor walked = Walk(survivor: survivor, definitions: definitions, world: world,
+        RunSurvivor walked = Walk(survivor: survivor, definitions: definitions, world: world,
                 direction: direction, speed: definitions.Locomotion.WalkSpeed * load.Speed, previous: walkedFrom,
                 current: current, bound: bound);
         if (walked.PositionSubunitsExact != before)
@@ -230,20 +230,20 @@ internal static class RunLocomotion
                 current: current);
     }
 
-    private static RunPopulation.Survivor Walk(RunPopulation.Survivor survivor, RunDefinitions definitions,
+    private static RunSurvivor Walk(RunSurvivor survivor, RunDefinitions definitions,
             RunWorld world, int direction, decimal speed, decimal previous, decimal current, decimal bound)
     {
         decimal duration = current - previous;
         decimal from = survivor.PositionSubunitsExact;
         decimal limit = Math.Max(val1: 0, val2: direction > 0 ? bound - from : from - bound);
         decimal moving = direction == 0 ? 0 : Math.Min(val1: duration, val2: limit / speed);
-        RunPopulation.Survivor next = Move(survivor: survivor, direction: direction, speed: speed, duration: duration,
+        RunSurvivor next = Move(survivor: survivor, direction: direction, speed: speed, duration: duration,
                 bound: bound);
         return RunVitals.RestAfterWalk(survivor: next, definitions: definitions, world: world, from: from,
                 velocity: direction * speed, previous: previous, moving: moving, current: current);
     }
 
-    private static (RunPopulation.Survivor survivor, decimal end) Sprint(RunPopulation.Survivor survivor,
+    private static (RunSurvivor survivor, decimal end) Sprint(RunSurvivor survivor,
             Settings tuning, FoundationHeldIntent intent, long generation, Burden load, decimal previous,
             decimal current, decimal bound)
     {
@@ -266,10 +266,10 @@ internal static class RunLocomotion
         decimal affordable = survivor.Stamina / perMillisecond;
         decimal duration = Math.Min(val1: current - previous, val2: affordable);
         decimal end = previous + duration;
-        RunPopulation.Survivor moved = Move(survivor: survivor, direction: intent.Direction,
+        RunSurvivor moved = Move(survivor: survivor, direction: intent.Direction,
                 speed: tuning.SprintSpeed * load.Speed, duration: duration, bound: bound);
         decimal cost = duration == affordable ? survivor.Stamina : duration * perMillisecond;
-        RunPopulation.Survivor paid = RunVitals.Spend(survivor: moved, amount: cost, now: end) ?? moved;
+        RunSurvivor paid = RunVitals.Spend(survivor: moved, amount: cost, now: end) ?? moved;
         return (paid with
         {
             SprintFence = paid.Stamina == 0 ? fence : null,
@@ -277,7 +277,7 @@ internal static class RunLocomotion
         }, end);
     }
 
-    private static RunPopulation.Survivor Move(RunPopulation.Survivor survivor, int direction, decimal speed,
+    private static RunSurvivor Move(RunSurvivor survivor, int direction, decimal speed,
             decimal duration, decimal bound)
     {
         decimal target = survivor.PositionSubunitsExact + direction * speed * duration;

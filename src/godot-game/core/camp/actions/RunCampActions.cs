@@ -28,7 +28,7 @@ internal static class RunCampActions
     }
 
     internal static ImmutableArray<CampActionEligibility> Eligibilities(RunPublication root,
-            RunPopulation.Survivor actor)
+            RunSurvivor actor)
     {
         return
         [
@@ -51,7 +51,7 @@ internal static class RunCampActions
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
-    private static PreparedCampAction Dispatch(RunPublication current, RunPopulation.Survivor actor,
+    private static PreparedCampAction Dispatch(RunPublication current, RunSurvivor actor,
             string kind, JsonElement request)
     {
         return kind switch

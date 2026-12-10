@@ -27,7 +27,7 @@ internal static class RunCampEquipment
     /// a candidate used by an earlier change is not reused.
     /// </summary>
     internal static ImmutableArray<EquipmentChange> Plan(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation.Survivor survivor, ImmutableHashSet<long> cargo, bool includeStash)
+            RunSurvivor survivor, ImmutableHashSet<long> cargo, bool includeStash)
     {
         InventoryItem[] candidates = Candidates(inventory: inventory, survivorId: survivor.Id, cargo: cargo,
                 includeStash: includeStash);
@@ -57,7 +57,7 @@ internal static class RunCampEquipment
     /// the same groups.
     /// </summary>
     internal static ImmutableArray<ImmutableArray<string>> MissingEssentials(RunInventory inventory,
-            RunDefinitions definitions, RunPopulation.Survivor survivor)
+            RunDefinitions definitions, RunSurvivor survivor)
     {
         return RoleEssentials.Missing(inventory: inventory, definitions: definitions, survivor: survivor);
     }
@@ -84,7 +84,7 @@ internal static class RunCampEquipment
     }
 
     private static IEnumerable<EquipmentChange> Hands(RunInventory inventory, RunDefinitions definitions,
-            RunPopulation.Survivor survivor, InventoryItem[] candidates, HashSet<long> used)
+            RunSurvivor survivor, InventoryItem[] candidates, HashSet<long> used)
     {
         EquipmentPolicy equipment = definitions.Camp.Jobs.Equipment;
         if (RunCampSupplies.BowRole(definitions: definitions, role: survivor.Role))

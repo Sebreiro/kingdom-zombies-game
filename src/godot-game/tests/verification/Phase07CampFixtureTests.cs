@@ -40,10 +40,10 @@ public sealed class Phase07CampFixtureTests
         Structures(root: root).Select(selector: row => row.State).ShouldAllBe(
                 elementPredicate: state => state == SiteState.Unbuilt);
         Structures(root: root).Length.ShouldBe(expected: 16);
-        RunPopulation.Survivor[] hostiles = [.. root.Population.Survivors.Where(predicate: row => row.Hostile)];
+        RunSurvivor[] hostiles = [.. root.Population.Survivors.Where(predicate: row => row.Hostile)];
         hostiles.Select(selector: row => row.Id).ShouldBe(expected: _standIns, ignoreOrder: true);
         hostiles.Select(selector: row => row.PositionSubunitsExact).Distinct().Count().ShouldBe(expected: 1);
-        foreach (RunPopulation.Survivor hostile in hostiles)
+        foreach (RunSurvivor hostile in hostiles)
         {
             Point(root: root, id: hostile.Id).ShouldBe(expected: root.World.ActorContact(survivor: hostile));
         }
@@ -118,7 +118,7 @@ public sealed class Phase07CampFixtureTests
         long expected = ExpectedX(mode: mode, definitions: definitions);
         expected.ShouldBe(expected: packaged);
         RunPublication root = Root(session: Camp(mode: mode));
-        foreach (RunPopulation.Survivor standIn in StandIns(root: root))
+        foreach (RunSurvivor standIn in StandIns(root: root))
         {
             standIn.PositionSubunitsExact.ShouldBe(expected: expected);
             standIn.Facing.ShouldBe(expected: facing);
@@ -203,7 +203,7 @@ public sealed class Phase07CampFixtureTests
         RunPublication root = Root(session: session);
         root.ElapsedMilliseconds.ShouldBe(expected: 905_000);
         Stations(root: root).ShouldBe(expected: before);
-        foreach (RunPopulation.Survivor standIn in StandIns(root: root))
+        foreach (RunSurvivor standIn in StandIns(root: root))
         {
             standIn.Health.ShouldBeGreaterThan(expected: 0);
             Point(root: root, id: standIn.Id).ShouldBe(expected: root.World.ActorContact(survivor: standIn));
@@ -506,9 +506,9 @@ public sealed class Phase07CampFixtureTests
                 : Site(sites: definitions.Camp.Sites.Towers, side: MapSide.Right, ordinal: 1) + inside;
     }
 
-    private static RunPopulation.Survivor[] StandIns(RunPublication root)
+    private static RunSurvivor[] StandIns(RunPublication root)
     {
-        RunPopulation.Survivor[] rows = [.. root.Population.Survivors.Where(predicate: row => row.Hostile)
+        RunSurvivor[] rows = [.. root.Population.Survivors.Where(predicate: row => row.Hostile)
                 .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)];
         rows.Select(selector: row => row.Id).ShouldBe(expected: _standIns);
         return rows;
@@ -523,7 +523,7 @@ public sealed class Phase07CampFixtureTests
 
     private static void Shoot(FoundationSession session)
     {
-        RunPopulation.Survivor ranged = Phase06MeleeTests.Survivor(session: session, id: RunCombatFixture.CampRanged);
+        RunSurvivor ranged = Phase06MeleeTests.Survivor(session: session, id: RunCombatFixture.CampRanged);
         long x = decimal.ToInt64(d: ranged.PositionSubunitsExact);
         long away = x > RunPopulation.StartingPosition ? 40_000 : -40_000;
         AddDefense(session: session, id: TargetWall, x: x + away, isWall: true,

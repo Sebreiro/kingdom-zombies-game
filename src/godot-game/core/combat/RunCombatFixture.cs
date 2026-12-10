@@ -238,7 +238,7 @@ internal static partial class RunCombatFixture
         }
 
         string? id = member.ValueKind is JsonValueKind.String ? member.GetString() : null;
-        RunPopulation.Survivor? survivor = id is null ? null : root.Population.Survivors.FirstOrDefault(
+        RunSurvivor? survivor = id is null ? null : root.Population.Survivors.FirstOrDefault(
                 predicate: row => string.Equals(a: row.Id, b: id, comparisonType: StringComparison.Ordinal));
         if (survivor is not { Hostile: false, Health: > 0 })
         {

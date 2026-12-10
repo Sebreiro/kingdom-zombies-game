@@ -123,7 +123,7 @@ public sealed class Phase07MintingTests
 
     private static RunPopulation Dead(FoundationSession session, string survivorId)
     {
-        RunPopulation.Survivor survivor = Phase06MeleeTests.Survivor(session: session, id: survivorId);
+        RunSurvivor survivor = Phase06MeleeTests.Survivor(session: session, id: survivorId);
         return session.Population.Replace(previous: survivor, current: survivor with { Health = 0 });
     }
 

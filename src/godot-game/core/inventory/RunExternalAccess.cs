@@ -108,7 +108,7 @@ internal static class RunExternalAccess
     private static bool ReachRecruit(RunPublication current, RunWorld.Point actor, string id)
     {
         RunPopulation population = current.Population;
-        RunPopulation.Survivor? survivor = population.Survivors.FirstOrDefault(predicate: item =>
+        RunSurvivor? survivor = population.Survivors.FirstOrDefault(predicate: item =>
                 StringComparer.Ordinal.Equals(x: item.Id, y: id));
         if (survivor is null || survivor.Hostile || survivor.Health <= 0 || population.Leases.Any(predicate: lease =>
                 StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: id)))

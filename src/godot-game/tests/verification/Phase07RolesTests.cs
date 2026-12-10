@@ -198,7 +198,7 @@ public sealed class Phase07RolesTests
         Essentials(definitions: definitions, role: "unassigned").ShouldBeEmpty();
         Essentials(definitions: definitions, role: "gatherer").ShouldBeEmpty();
         Essentials(definitions: definitions, role: "nobody").ShouldBeEmpty();
-        RunPopulation.Survivor warrior = Phase06MeleeTests.Survivor(session: session, id: Third) with
+        RunSurvivor warrior = Phase06MeleeTests.Survivor(session: session, id: Third) with
         {
             Role = "melee-warrior",
         };
@@ -209,7 +209,7 @@ public sealed class Phase07RolesTests
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-04", quantity: 1, owner: Third,
                 slot: "backpack");
         Missing(session: session, survivor: warrior).ShouldBeEmpty();
-        RunPopulation.Survivor hunter = Phase06MeleeTests.Survivor(session: session, id: Fourth) with
+        RunSurvivor hunter = Phase06MeleeTests.Survivor(session: session, id: Fourth) with
         {
             Role = "hunter",
         };
@@ -607,7 +607,7 @@ public sealed class Phase07RolesTests
             ExpectGuarding(session: quiet, id: Third, target: null);
             Root(session: quiet).Camp.People.Activities.ShouldNotContain(elementPredicate: row =>
                     row.Kind == CampActivityKind.WaitingForEquipment);
-            RunPopulation.Survivor guard = Phase06MeleeTests.Survivor(session: quiet, id: Third);
+            RunSurvivor guard = Phase06MeleeTests.Survivor(session: quiet, id: Third);
             (guard.StrikeAt, guard.AttackAvailableAt).ShouldBe(expected: (null, null));
         }
 
@@ -996,7 +996,7 @@ public sealed class Phase07RolesTests
         for (int step = 0; step < 300; step++)
         {
             Moved(session: session, id: id, milliseconds: 100);
-            RunPopulation.Survivor target = Phase07SafetyTests.Find(root: Root(session: session), id: hostile);
+            RunSurvivor target = Phase07SafetyTests.Find(root: Root(session: session), id: hostile);
             if (target.Health < health)
             {
                 return (Math.Abs(value: target.PositionSubunitsExact
@@ -1017,7 +1017,7 @@ public sealed class Phase07RolesTests
         decimal speed = before.Definitions.Locomotion.WalkSpeed * RunLocomotion.Load(inventory: before.Inventory,
                 definitions: before.Definitions, survivorId: id).Speed;
         session.Step(elapsedMilliseconds: milliseconds);
-        RunPopulation.Survivor after = Phase07SafetyTests.Find(root: Root(session: session), id: id);
+        RunSurvivor after = Phase07SafetyTests.Find(root: Root(session: session), id: id);
         (after.PositionSubunitsExact - Phase07SafetyTests.Find(root: before, id: id).PositionSubunitsExact)
                 .ShouldBe(expected: direction * speed * milliseconds);
         after.SprintFence.ShouldBeNull();
@@ -1031,7 +1031,7 @@ public sealed class Phase07RolesTests
     }
 
     /// <summary>Lists the survivor's missing essential groups in the current publication.</summary>
-    internal static string[][] Missing(FoundationSession session, RunPopulation.Survivor survivor)
+    internal static string[][] Missing(FoundationSession session, RunSurvivor survivor)
     {
         return [.. RoleEssentials.Missing(inventory: session.Inventory, definitions: session.Definitions,
                 survivor: survivor).Select(selector: group => group.ToArray())];

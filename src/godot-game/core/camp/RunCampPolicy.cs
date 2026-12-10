@@ -44,7 +44,7 @@ internal static class RunCampPolicy
         long? nightfall = RunCampClock.Segments(state: candidate.Camp.Clock, interval: interval)
                 .FirstOrDefault(predicate: segment => segment.Night && segment.From > interval.Previous)?.From;
         CampBundle bundle = candidate;
-        foreach (RunPopulation.Survivor survivor in candidate.Population.Ordinary())
+        foreach (RunSurvivor survivor in candidate.Population.Ordinary())
         {
             if (candidate.Population.Leased(survivorId: survivor.Id))
             {
@@ -63,7 +63,7 @@ internal static class RunCampPolicy
     /// Gives the walking direction toward targetX: 0 within reach or when the route is not passable, otherwise its
     /// sign. Duties pass a reach of at least one step's walk so that an NPC never oscillates around its target.
     /// </summary>
-    internal static int Walk(CampPolicyContext context, RunPopulation.Survivor survivor, long targetX,
+    internal static int Walk(CampPolicyContext context, RunSurvivor survivor, long targetX,
             long reachSubunits)
     {
         RunWorld world = context.Candidate.World;
@@ -81,7 +81,7 @@ internal static class RunCampPolicy
     internal static (CampBundle candidate, CampActivity activity) Deposit(CampBundle candidate,
             RunDefinitions definitions, CampActivity activity)
     {
-        RunPopulation.Survivor? survivor = candidate.Population.Survivors.FirstOrDefault(predicate: row =>
+        RunSurvivor? survivor = candidate.Population.Survivors.FirstOrDefault(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.Id, y: activity.SurvivorId));
         if (survivor is null || !RunCampSupplies.AtStash(world: candidate.World, survivor: survivor))
         {
@@ -122,7 +122,7 @@ internal static class RunCampPolicy
     /// Guarding and Defending is gated by <see cref="RunCampSafety.Permit"/>: a refusal gives Idle with the outcome's
     /// cargo, no intent and released reservations. Duties also call Permit before committing effects at a spot.
     /// </summary>
-    internal static CampBundle Apply(CampPolicyContext context, RunPopulation.Survivor survivor,
+    internal static CampBundle Apply(CampPolicyContext context, RunSurvivor survivor,
             CampPolicyOutcome outcome)
     {
         CampBundle bundle = outcome.Candidate;
@@ -178,7 +178,7 @@ internal static class RunCampPolicy
     /// Gets the nearest living hostile to the survivor by squared contact distance, ties by ordinal ID: the one
     /// defend-target rule of the policy and the guard role (07-29 1B-IN-03).
     /// </summary>
-    internal static RunPopulation.Survivor? NearestHostile(CampBundle bundle, RunPopulation.Survivor survivor)
+    internal static RunSurvivor? NearestHostile(CampBundle bundle, RunSurvivor survivor)
     {
         (decimal x, decimal y) origin = RunCombat.Contact(world: bundle.World, survivor: survivor);
         return bundle.Population.Survivors.Where(predicate: target => target.Hostile && target.Health > 0)
@@ -192,7 +192,7 @@ internal static class RunCampPolicy
                 .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal).FirstOrDefault();
     }
 
-    private static CampBundle DecideOne(CampPolicyContext context, RunPopulation.Survivor survivor)
+    private static CampBundle DecideOne(CampPolicyContext context, RunSurvivor survivor)
     {
         CampActivity activity = context.Candidate.Camp.People.ActivityOf(survivorId: survivor.Id)
                 ?? new CampActivity(survivorId: survivor.Id, kind: CampActivityKind.Idle,
@@ -211,7 +211,7 @@ internal static class RunCampPolicy
         return Duties(context: context, survivor: survivor, turn: turn).Candidate;
     }
 
-    private static Turn Override(CampPolicyContext context, RunPopulation.Survivor survivor, Turn turn, string slot)
+    private static Turn Override(CampPolicyContext context, RunSurvivor survivor, Turn turn, string slot)
     {
         return slot switch
         {
@@ -227,13 +227,13 @@ internal static class RunCampPolicy
         };
     }
 
-    private static Turn DefendThenRetreat(CampPolicyContext context, RunPopulation.Survivor survivor, Turn turn)
+    private static Turn DefendThenRetreat(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
         Turn defended = DefenseSlot(context: context, survivor: survivor, turn: turn);
         return defended.Done ? defended : NightfallSlot(context: context, survivor: survivor, turn: defended);
     }
 
-    private static Turn Duties(CampPolicyContext context, RunPopulation.Survivor survivor, Turn turn)
+    private static Turn Duties(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
         if (!turn.Done)
         {
@@ -286,7 +286,7 @@ internal static class RunCampPolicy
                 : context with { Candidate = turn.Candidate };
     }
 
-    private static Turn Hook(CampPolicyContext context, RunPopulation.Survivor survivor, Turn turn,
+    private static Turn Hook(CampPolicyContext context, RunSurvivor survivor, Turn turn,
             CampPolicyOutcome? outcome)
     {
         if (outcome is null)
@@ -300,7 +300,7 @@ internal static class RunCampPolicy
                 ?? outcome.Activity, original: turn.Original, done: true);
     }
 
-    private static Turn EscapeSlot(CampPolicyContext context, RunPopulation.Survivor survivor, Turn turn)
+    private static Turn EscapeSlot(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
         RunWorld world = turn.Candidate.World;
         if (!RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role))
@@ -329,7 +329,7 @@ internal static class RunCampPolicy
                         targetId: null, reason: CampInterruption.Danger, direction: home.Direction);
     }
 
-    private static Turn DefenseSlot(CampPolicyContext context, RunPopulation.Survivor survivor, Turn turn)
+    private static Turn DefenseSlot(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
         RunWorld world = turn.Candidate.World;
         bool civilian = RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role);
@@ -347,7 +347,7 @@ internal static class RunCampPolicy
                 : turn;
     }
 
-    private static Turn NightfallSlot(CampPolicyContext context, RunPopulation.Survivor survivor, Turn turn)
+    private static Turn NightfallSlot(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
         RunWorld world = turn.Candidate.World;
         decimal x = RunCampSafety.ContactX(world: world, survivor: survivor);
@@ -376,7 +376,7 @@ internal static class RunCampPolicy
                 : turn;
     }
 
-    private static Turn Change(CampPolicyContext context, RunPopulation.Survivor survivor, Turn turn,
+    private static Turn Change(CampPolicyContext context, RunSurvivor survivor, Turn turn,
             CampActivityKind kind, string? targetId, CampInterruption? reason, int direction,
             bool done = true, bool release = false)
     {
@@ -410,7 +410,7 @@ internal static class RunCampPolicy
         return new Turn(candidate: candidate, activity: activity, original: turn.Original, done: done);
     }
 
-    private static bool Works(CampPolicyContext context, RunPopulation.Survivor survivor, string work)
+    private static bool Works(CampPolicyContext context, RunSurvivor survivor, string work)
     {
         return context.Interval.Definitions.Camp.Jobs.TryGetRole(id: survivor.Role,
                 role: out JobRole? role)

@@ -39,7 +39,7 @@ internal static class HuntDuty
     /// Decides the survivor's hunt; null keeps its current activity, and a zero-length Step decides nothing, so it
     /// reserves, releases and moves nothing.
     /// </summary>
-    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunPopulation.Survivor survivor,
+    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
@@ -76,7 +76,7 @@ internal static class HuntDuty
         }
 
         RunPublication frame = root;
-        foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
+        foreach (RunSurvivor survivor in root.Population.Ordinary())
         {
             frame = Shoot(frame: frame, survivorId: survivor.Id);
         }
@@ -87,7 +87,7 @@ internal static class HuntDuty
     private static RunPublication Shoot(RunPublication frame,
             string survivorId)
     {
-        RunPopulation.Survivor? shooter = frame.Population.Survivors.FirstOrDefault(predicate: row =>
+        RunSurvivor? shooter = frame.Population.Survivors.FirstOrDefault(predicate: row =>
                 row.Health > 0 && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));
         CampActivity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
         if (shooter is null || activity is not { Kind: CampActivityKind.Hunting, Stage: 1 }
@@ -105,7 +105,7 @@ internal static class HuntDuty
         decimal x = RunCampSafety.ContactX(world: frame.World, survivor: shooter);
         decimal animalX = target.X;
         int facing = animalX > x ? 1 : animalX < x ? -1 : shooter.Facing;
-        RunPopulation.Survivor turned = facing == shooter.Facing ? shooter : shooter with { Facing = facing };
+        RunSurvivor turned = facing == shooter.Facing ? shooter : shooter with { Facing = facing };
         if (!ReferenceEquals(objA: turned, objB: shooter))
         {
             frame = RunCampPolicy.Frame(root: frame, bundle: new CampBundle(camp: frame.Camp,
@@ -141,7 +141,7 @@ internal static class HuntDuty
                 : decimal.ToInt64(d: decimal.Floor(d: animalX + Stance(definitions: definitions)));
     }
 
-    private static bool InStance(RunWorld world, RunDefinitions definitions, RunPopulation.Survivor survivor,
+    private static bool InStance(RunWorld world, RunDefinitions definitions, RunSurvivor survivor,
             CampAnimal animal)
     {
         return Math.Abs(value: StanceX(world: world, definitions: definitions, animal: animal)
@@ -176,7 +176,7 @@ internal static class HuntDuty
     /// <summary>One hunter's decision over the step candidate.</summary>
     private sealed class Trip
     {
-        internal Trip(CampPolicyContext context, RunPopulation.Survivor survivor)
+        internal Trip(CampPolicyContext context, RunSurvivor survivor)
         {
             _context = context;
             _survivor = survivor;
@@ -292,7 +292,7 @@ internal static class HuntDuty
         }
 
         private readonly CampPolicyContext _context;
-        private readonly RunPopulation.Survivor _survivor;
+        private readonly RunSurvivor _survivor;
         private readonly RunDefinitions _definitions;
         private readonly decimal _x;
         private CampBundle _bundle;

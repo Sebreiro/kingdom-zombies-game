@@ -909,7 +909,7 @@ public sealed class Phase07ClearingTests
         RunCampTerritory.Find(state: root.Camp.Territory, id: First).ShouldNotBeNull().Cleared.ShouldBeTrue();
         Phase07RecruitTests.NewEvents(before: working, after: root).ShouldContain(
                 expected: (CampEventKind.OrderCompleted, First));
-        RunPopulation.Survivor owner = Phase07SafetyTests.Find(root: root, id: Phase06MeleeTests.Owner);
+        RunSurvivor owner = Phase07SafetyTests.Find(root: root, id: Phase06MeleeTests.Owner);
         RunCampActions.Eligibilities(root: root, actor: owner)
                 .Single(predicate: row => Same(left: row.Kind, right: "camp-build")
                         && Same(left: row.TargetId, right: "left.wall.2")).Status

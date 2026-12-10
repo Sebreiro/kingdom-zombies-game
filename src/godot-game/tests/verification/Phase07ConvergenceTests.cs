@@ -467,7 +467,7 @@ public sealed class Phase07ConvergenceTests
         int price = host.Definitions.Camp.Jobs.Recruitment.Price;
         Phase07RepairTests.Purse(session: host, amount: price, owner: survivor);
         Sync(room: room, guest: guest, host: host);
-        RunPopulation.Survivor actor = Root(session: host).Population.Survivors.Single(predicate: row =>
+        RunSurvivor actor = Root(session: host).Population.Survivors.Single(predicate: row =>
                 Same(left: row.Id, right: survivor));
         RunCampActions.Eligibilities(root: Root(session: host), actor: actor).Single(predicate: row =>
                 Same(left: row.Kind, right: "camp-recruit")).Status.ShouldBe(expected: CampActionStatus.Accepted);

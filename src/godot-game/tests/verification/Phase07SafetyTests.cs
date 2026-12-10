@@ -1050,7 +1050,7 @@ public sealed class Phase07SafetyTests
                 processed: []));
     }
 
-    internal static RunPopulation.Survivor Find(RunPublication root, string id)
+    internal static RunSurvivor Find(RunPublication root, string id)
     {
         return root.Population.Survivors.Single(predicate: row => Same(left: row.Id, right: id));
     }
@@ -1086,7 +1086,7 @@ public sealed class Phase07SafetyTests
 
     private static void FaceStop(RunPublication root, decimal from, int direction, decimal expected)
     {
-        var walker = new RunPopulation.Survivor(id: "walker", positionSubunits: 0, facing: direction, health: 100,
+        var walker = new RunSurvivor(id: "walker", positionSubunits: 0, facing: direction, health: 100,
                 stamina: 100, role: "unassigned")
         {
             PositionSubunitsExact = from,
@@ -1112,7 +1112,7 @@ public sealed class Phase07SafetyTests
             decimal speed = before.Definitions.Locomotion.WalkSpeed * RunLocomotion.Load(inventory: before.Inventory,
                     definitions: before.Definitions, survivorId: Worker).Speed;
             session.Step(elapsedMilliseconds: 1000);
-            RunPopulation.Survivor after = Find(root: Root(session: session), id: Worker);
+            RunSurvivor after = Find(root: Root(session: session), id: Worker);
             (Find(root: before, id: Worker).PositionSubunitsExact - after.PositionSubunitsExact)
                     .ShouldBe(expected: speed * 1000);
             after.SprintFence.ShouldBeNull();
@@ -1138,7 +1138,7 @@ public sealed class Phase07SafetyTests
 
     private static void Respawn(FoundationSession session)
     {
-        RunPopulation.Survivor owner = Find(root: Root(session: session), id: Owner);
+        RunSurvivor owner = Find(root: Root(session: session), id: Owner);
         Threat(session: session, id: "killer", x: owner.PositionSubunitsExact + 500);
         session.TryUpdateVitals(survivorId: Owner, health: 1, stamina: 100).ShouldBeTrue();
         session.AttackUncontrolled(survivorId: "killer", sequence: 1).Hits.Single().Lethal.ShouldBeTrue();

@@ -196,9 +196,9 @@ internal static partial class RunCombatFixture
                 && RunCamp.ValidId(id: attacker) && RunCamp.ValidId(id: target) ? (attacker, target) : null;
     }
 
-    private static RunPopulation.Survivor? StructureAttacker(RunPublication root, string id)
+    private static RunSurvivor? StructureAttacker(RunPublication root, string id)
     {
-        RunPopulation.Survivor? attacker = root.Population.Survivors.FirstOrDefault(predicate: survivor =>
+        RunSurvivor? attacker = root.Population.Survivors.FirstOrDefault(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: id));
         return attacker is { Hostile: true, Health: > 0 }
                 && (root.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand") is { DefinitionId: "IT-07" }

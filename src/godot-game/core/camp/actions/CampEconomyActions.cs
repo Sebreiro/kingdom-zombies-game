@@ -21,7 +21,7 @@ internal static class CampEconomyActions
     /// of purchases, the People row and the camp scope header, which is the duties' stash reach
     /// (<see cref="RunCampSupplies.AtStash"/>; 07-29 2R1-IN-02).
     /// </summary>
-    internal static bool AtMainBuilding(RunPublication root, RunPopulation.Survivor survivor)
+    internal static bool AtMainBuilding(RunPublication root, RunSurvivor survivor)
     {
         return RunCampSupplies.AtStash(world: root.World, survivor: survivor);
     }
@@ -33,7 +33,7 @@ internal static class CampEconomyActions
     }
 
     /// <summary>Buys one basic recruit at the visible price with the buyer's carried money (R08, D-12).</summary>
-    internal static PreparedCampAction Recruit(RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Recruit(RunPublication current, RunSurvivor actor,
             JsonElement request)
     {
         RecruitData terms = Parse<RecruitData>(request: request);
@@ -52,7 +52,7 @@ internal static class CampEconomyActions
     /// before any new duty (AC-15).
     /// </summary>
     internal static PreparedCampAction ChangeRole(RunPublication current,
-            RunPopulation.Survivor actor, JsonElement request)
+            RunSurvivor actor, JsonElement request)
     {
         RoleData terms = Parse<RoleData>(request: request);
         if (!RunCamp.ValidId(id: terms.Survivor) || !RunCamp.ValidId(id: terms.Role))
@@ -67,7 +67,7 @@ internal static class CampEconomyActions
             return new PreparedCampAction(status: status, candidate: null);
         }
 
-        RunPopulation.Survivor target = current.Population.Survivors.First(predicate: survivor =>
+        RunSurvivor target = current.Population.Survivors.First(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: terms.Survivor));
         CampPeopleState people = RunCampPeople.WithJobChange(state: current.Camp.People, survivorId: target.Id);
         RunCamp camp = current.Camp.WithPeople(people: people).WithEvent(kind: CampEventKind.JobAssigned,
@@ -82,7 +82,7 @@ internal static class CampEconomyActions
     }
 
     /// <summary>Sells direct stash food at the seller's quantity and unit price; proceeds go to the stash.</summary>
-    internal static PreparedCampAction Sell(RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Sell(RunPublication current, RunSurvivor actor,
             JsonElement request)
     {
         SellData terms = Parse<SellData>(request: request);
@@ -94,7 +94,7 @@ internal static class CampEconomyActions
     }
 
     internal static ImmutableArray<CampActionEligibility> EconomyEligibility(RunPublication root,
-            RunPopulation.Survivor actor)
+            RunSurvivor actor)
     {
         return
         [
@@ -104,7 +104,7 @@ internal static class CampEconomyActions
     }
 
     /// <summary>Checks reach, the visible price and both limits before any effect, so a block never charges.</summary>
-    private static CampActionStatus RecruitBlock(RunPublication current, RunPopulation.Survivor actor,
+    private static CampActionStatus RecruitBlock(RunPublication current, RunSurvivor actor,
             int price)
     {
         if (!AtMainBuilding(root: current, survivor: actor))
@@ -158,19 +158,19 @@ internal static class CampEconomyActions
     }
 
     /// <summary>Creates the unassigned recruit at full vitals on the main-building fire, the stash anchor.</summary>
-    private static RunPopulation.Survivor? NewRecruit(RunPublication current, string id)
+    private static RunSurvivor? NewRecruit(RunPublication current, string id)
     {
         RunWorld.Anchor? stash = current.World.Anchors.Where(predicate: anchor =>
                 anchor.Kind == RunWorld.Access.Stash && StringComparer.Ordinal.Equals(x: anchor.Id,
                         y: RunWorld.StashId)).Select(selector: anchor => (RunWorld.Anchor?)anchor).FirstOrDefault();
         RunDefinitions definitions = current.Definitions;
-        return stash is not { } fire ? null : new RunPopulation.Survivor(id: id,
+        return stash is not { } fire ? null : new RunSurvivor(id: id,
                 positionSubunits: checked(fire.Contact.X - current.World.Origin.X), facing: 1,
                 health: definitions.MaximumHealth, stamina: definitions.MaximumStamina, role: definitions.InitialRole);
     }
 
     /// <summary>Checks the job change in the handler's fixed order; the price is checked before the fireside.</summary>
-    private static CampActionStatus RoleTerms(RunPublication current, RunPopulation.Survivor actor,
+    private static CampActionStatus RoleTerms(RunPublication current, RunSurvivor actor,
             RoleData terms)
     {
         if (!AtMainBuilding(root: current, survivor: actor))
@@ -183,7 +183,7 @@ internal static class CampEconomyActions
             return CampActionStatus.NotEligible;
         }
 
-        RunPopulation.Survivor? target = current.Population.Survivors.FirstOrDefault(predicate: survivor =>
+        RunSurvivor? target = current.Population.Survivors.FirstOrDefault(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: terms.Survivor));
         if (target is null || target.Health <= 0)
         {
@@ -202,7 +202,7 @@ internal static class CampEconomyActions
     }
 
     /// <summary>Reports Controlled, NotAtMainBuilding or the free current job for one ordinary target.</summary>
-    private static CampActionStatus TargetStatus(RunPublication root, RunPopulation.Survivor target,
+    private static CampActionStatus TargetStatus(RunPublication root, RunSurvivor target,
             JobRole role)
     {
         if (root.Population.Leased(survivorId: target.Id))
@@ -232,7 +232,7 @@ internal static class CampEconomyActions
     }
 
     /// <summary>Checks submitted terms against current reach, configured price and stash stock (D-14).</summary>
-    private static CampActionStatus SaleTerms(RunPublication current, RunPopulation.Survivor actor,
+    private static CampActionStatus SaleTerms(RunPublication current, RunSurvivor actor,
             SellData terms)
     {
         if (!RunCamp.ValidId(id: terms.Food))
@@ -263,7 +263,7 @@ internal static class CampEconomyActions
 
     /// <summary>Removes the sold food and mints the exact proceeds into the stash inside one candidate.</summary>
     private static PreparedCampAction SaleCandidate(RunPublication current,
-            RunPopulation.Survivor actor, string food, int quantity, int unitPrice)
+            RunSurvivor actor, string food, int quantity, int unitPrice)
     {
         int proceeds = checked(quantity * unitPrice);
         RunInventory? removed = RunStash.RemoveFromStash(inventory: current.Inventory, definitionId: food,
@@ -287,7 +287,7 @@ internal static class CampEconomyActions
     /// carried money; it is the fixed People header's blocking reason (D-09).
     /// </summary>
     private static CampActionEligibility RecruitEligibility(RunPublication root,
-            RunPopulation.Survivor actor)
+            RunSurvivor actor)
     {
         int price = root.Definitions.Camp.Jobs.Recruitment.Price;
         CampActionStatus status = AtMainBuilding(root: root, survivor: actor) ? Admission(root: root)
@@ -306,7 +306,7 @@ internal static class CampEconomyActions
     /// with the destination price (0 for the current role) and the status the handler returns (D-08).
     /// </summary>
     private static ImmutableArray<CampActionEligibility> RoleEligibility(RunPublication root,
-            RunPopulation.Survivor actor)
+            RunSurvivor actor)
     {
         bool near = AtMainBuilding(root: root, survivor: actor);
         long money = RunCampPayment.CarriedMoney(inventory: root.Inventory, definitions: root.Definitions,
@@ -320,7 +320,7 @@ internal static class CampEconomyActions
         ];
     }
 
-    private static CampActionEligibility RoleRow(RunPublication root, RunPopulation.Survivor target,
+    private static CampActionEligibility RoleRow(RunPublication root, RunSurvivor target,
             JobRole role, (bool near, long money, CampPeopleLimits counts) terms)
     {
         int price = StringComparer.Ordinal.Equals(x: target.Role, y: role.Id) ? 0 : role.Price;
@@ -342,7 +342,7 @@ internal static class CampEconomyActions
 
     /// <summary>Lists one camp-sell row per sale food in ordinal order; reach is checked before stock.</summary>
     private static ImmutableArray<CampActionEligibility> SaleEligibility(RunPublication root,
-            RunPopulation.Survivor actor)
+            RunSurvivor actor)
     {
         bool near = AtMainBuilding(root: root, survivor: actor);
         return

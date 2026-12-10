@@ -11,8 +11,8 @@ internal static class RunDamage
     /// Applies one hit from the named source; <paramref name="sourceKind"/> tells a survivor source from an intrinsic
     /// structural guard slot and is carried into the receipt for death attribution.
     /// </summary>
-    internal static (RunInventory inventory, RunPopulation.Survivor survivor, Hit? receipt) Apply(
-            RunInventory inventory, RunCombatDefinitions definitions, RunPopulation.Survivor survivor,
+    internal static (RunInventory inventory, RunSurvivor survivor, Hit? receipt) Apply(
+            RunInventory inventory, RunCombatDefinitions definitions, RunSurvivor survivor,
             string sourceId, bool sourceHostile, decimal raw, decimal at, SourceKind sourceKind = SourceKind.Survivor)
     {
         if (raw < 0 || survivor.Health <= 0 || survivor.Hostile == sourceHostile)
@@ -34,7 +34,7 @@ internal static class RunDamage
 
         decimal harm = raw * Math.Max(val1: 1 - definitions.ArmorCap, val2: remaining);
         decimal health = Math.Max(val1: 0, val2: survivor.Health - harm);
-        RunPopulation.Survivor next = health == survivor.Health ? survivor : survivor with
+        RunSurvivor next = health == survivor.Health ? survivor : survivor with
         {
             Health = health,
             FlinchAt = at,

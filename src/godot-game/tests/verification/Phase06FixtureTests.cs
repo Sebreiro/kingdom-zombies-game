@@ -24,8 +24,8 @@ public sealed class Phase06FixtureTests
     public void Phase06_E129_FixtureHasDistinctStationaryTargets()
     {
         FoundationSession session = Start(mode: "field");
-        RunPopulation.Survivor a = Phase06MeleeTests.Survivor(session: session, id: RunCombatFixture.First);
-        RunPopulation.Survivor b = Phase06MeleeTests.Survivor(session: session, id: RunCombatFixture.Second);
+        RunSurvivor a = Phase06MeleeTests.Survivor(session: session, id: RunCombatFixture.First);
+        RunSurvivor b = Phase06MeleeTests.Survivor(session: session, id: RunCombatFixture.Second);
         a.PositionSubunitsExact.ShouldBe(expected: b.PositionSubunitsExact);
         StringComparer.Ordinal.Equals(x: a.Id, y: b.Id).ShouldBeFalse();
         session.Step(elapsedMilliseconds: 200);

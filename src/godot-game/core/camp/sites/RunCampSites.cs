@@ -165,7 +165,7 @@ internal static class RunCampSites
     }
 
     /// <summary>Is true when the survivor's contact lies within the structure's reach of its ground point.</summary>
-    internal static bool InReach(RunWorld world, RunDefinitions definitions, RunPopulation.Survivor survivor,
+    internal static bool InReach(RunWorld world, RunDefinitions definitions, RunSurvivor survivor,
             CampStructure structure)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
@@ -239,7 +239,7 @@ internal static class RunCampSites
                         && StringComparer.Ordinal.Equals(x: activity.TargetId, y: targetId))
                 .Select(selector: activity => population.Survivors.FirstOrDefault(predicate: survivor =>
                         StringComparer.Ordinal.Equals(x: survivor.Id, y: activity.SurvivorId)))
-                .OfType<RunPopulation.Survivor>()
+                .OfType<RunSurvivor>()
                 .Where(predicate: survivor => survivor.Health > 0 && !survivor.Hostile
                         && StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.InitialRole)
                         && !population.Leased(survivorId: survivor.Id)

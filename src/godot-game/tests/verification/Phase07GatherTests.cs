@@ -439,7 +439,7 @@ public sealed class Phase07GatherTests
         FoundationSession session = Opened();
         Gatherer(session: session, survivorId: Worker, x: 4000);
         RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunPopulation.Survivor survivor = Phase07SafetyTests.Find(root: root, id: Worker);
+        RunSurvivor survivor = Phase07SafetyTests.Find(root: root, id: Worker);
         foreach (CampActivityKind kind in new[]
                 {
                     CampActivityKind.Hauling, CampActivityKind.Eating,
@@ -935,7 +935,7 @@ public sealed class Phase07GatherTests
     /// <summary>Kills the local player's survivor and assigns its Respawn to survivor-02, the only candidate.</summary>
     private static void Respawn(FoundationSession session)
     {
-        RunPopulation.Survivor owner = Phase07SafetyTests.Find(root: Phase07CampSeamTests.Root(session: session),
+        RunSurvivor owner = Phase07SafetyTests.Find(root: Phase07CampSeamTests.Root(session: session),
                 id: Phase07SafetyTests.Owner);
         Phase07SafetyTests.Threat(session: session, id: "killer", x: owner.PositionSubunitsExact + 500);
         session.TryUpdateVitals(survivorId: Phase07SafetyTests.Owner, health: 1, stamina: 100).ShouldBeTrue();

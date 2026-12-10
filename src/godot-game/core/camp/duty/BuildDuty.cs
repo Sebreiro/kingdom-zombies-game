@@ -32,7 +32,7 @@ internal static class BuildDuty
     /// Building, Repairing and Clearing records of unmarked workers are decided: the best permitted task with a
     /// free claim gives its work record (Stage 1 within reach), otherwise the fireside return.
     /// </summary>
-    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunPopulation.Survivor survivor,
+    internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
@@ -71,7 +71,7 @@ internal static class BuildDuty
     /// null and the record stays as it is. Every other record, role or pending change returns null. Night,
     /// danger and portal rules stay with 07-10's overrides and <see cref="RunCampPolicy.Walk"/>.
     /// </summary>
-    internal static CampPolicyOutcome? Fireside(CampPolicyContext context, RunPopulation.Survivor survivor,
+    internal static CampPolicyOutcome? Fireside(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
@@ -102,7 +102,7 @@ internal static class BuildDuty
         }
 
         CampPeopleState people = root.Camp.People;
-        foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
+        foreach (RunSurvivor survivor in root.Population.Ordinary())
         {
             if (root.Population.Leased(survivorId: survivor.Id)
                     || Worker(definitions: root.Definitions, survivor: survivor)
@@ -120,7 +120,7 @@ internal static class BuildDuty
     }
 
     /// <summary>Is true when the survivor holds the initial role, the role the accrual counts (AC-23).</summary>
-    internal static bool Worker(RunDefinitions definitions, RunPopulation.Survivor survivor)
+    internal static bool Worker(RunDefinitions definitions, RunSurvivor survivor)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         ArgumentNullException.ThrowIfNull(argument: survivor);
@@ -166,7 +166,7 @@ internal static class BuildDuty
     /// with an ordinally smaller ID, so workers keep their slots and an over-subscribed task keeps the lowest IDs.
     /// </summary>
     internal static int Claims(CampBundle candidate, RunDefinitions definitions, PaidWork work,
-            RunPopulation.Survivor survivor)
+            RunSurvivor survivor)
     {
         ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: work);
@@ -213,7 +213,7 @@ internal static class BuildDuty
     }
 
     private static PaidWork? Choose(CampBundle candidate, RunDefinitions definitions,
-            RunPopulation.Survivor survivor, decimal x)
+            RunSurvivor survivor, decimal x)
     {
         int maximum = definitions.Camp.Jobs.Work.MaximumWorkers;
         return Tasks(candidate: candidate, definitions: definitions)
@@ -298,7 +298,7 @@ internal static class BuildDuty
     /// Returning toward the stash anchor. Decide yields Idle and Hauling records to 07-19's Haul hook before this
     /// runs, and <see cref="Fireside"/> brings Idle records here after it (D-25).
     /// </summary>
-    private static CampPolicyOutcome? Home(CampBundle candidate, RunPopulation.Survivor survivor,
+    private static CampPolicyOutcome? Home(CampBundle candidate, RunSurvivor survivor,
             CampActivity activity, decimal x)
     {
         RunWorld world = candidate.World;

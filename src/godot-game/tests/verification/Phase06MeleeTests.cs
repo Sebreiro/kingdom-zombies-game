@@ -219,13 +219,13 @@ public sealed class Phase06MeleeTests
         FoundationSession session = Start();
         (InventoryItem body, InventoryItem helmet) = Armor(session: session, body: 0.03m, helmet: 0.02m);
         RunInventory original = session.Inventory;
-        RunPopulation.Survivor survivor = Survivor(session: session);
-        (RunInventory inventory, RunPopulation.Survivor survivor, RunDamage.Hit? receipt) zero =
+        RunSurvivor survivor = Survivor(session: session);
+        (RunInventory inventory, RunSurvivor survivor, RunDamage.Hit? receipt) zero =
                 RunDamage.Apply(inventory: original, definitions: session.Definitions.Combat,
                         survivor: survivor, sourceId: "enemy", sourceHostile: true, raw: 0, at: 0);
         zero.inventory.ShouldBeSameAs(expected: original);
         zero.survivor.ShouldBeSameAs(expected: survivor);
-        (RunInventory inventory, RunPopulation.Survivor survivor, RunDamage.Hit? receipt) next =
+        (RunInventory inventory, RunSurvivor survivor, RunDamage.Hit? receipt) next =
                 RunDamage.Apply(inventory: original, definitions: session.Definitions.Combat,
                         survivor: survivor, sourceId: "enemy", sourceHostile: true, raw: 0.125m, at: 0);
         next.receipt.ShouldNotBeNull().Damage.ShouldBe(expected: 0.0675m);
@@ -286,7 +286,7 @@ public sealed class Phase06MeleeTests
         session.TryAddHostile(id: id, position: x, facing: -1, health: health).ShouldBeTrue();
     }
 
-    internal static RunPopulation.Survivor Survivor(FoundationSession session, string id = Owner)
+    internal static RunSurvivor Survivor(FoundationSession session, string id = Owner)
     {
         return session.Population.Survivors.Single(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: id));

@@ -797,7 +797,7 @@ public sealed class Phase07WildlifeTests
             decimal characterX)
     {
         RunPopulation population = root.Population;
-        foreach (RunPopulation.Survivor survivor in population.Survivors)
+        foreach (RunSurvivor survivor in population.Survivors)
         {
             population = population.Replace(previous: survivor, current: survivor with
             {

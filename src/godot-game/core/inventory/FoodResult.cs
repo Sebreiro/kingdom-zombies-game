@@ -4,7 +4,7 @@ namespace KingdomZombies.Core.Inventory;
 
 internal sealed record FoodResult
 {
-    internal FoodResult(FoodStatus status, RunPopulation.Survivor? survivor, bool replayed = false)
+    internal FoodResult(FoodStatus status, RunSurvivor? survivor, bool replayed = false)
     {
         Status = status;
         Survivor = survivor;
@@ -12,6 +12,6 @@ internal sealed record FoodResult
     }
 
     internal FoodStatus Status { get; }
-    internal RunPopulation.Survivor? Survivor { get; }
+    internal RunSurvivor? Survivor { get; }
     internal bool Replayed { get; }
 }

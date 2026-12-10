@@ -78,7 +78,7 @@ public sealed class Phase06RecoveryTests
         session.Inventory.Find(itemId: source.Item.Id).ShouldBeNull();
         session.Inventory.QuickReferences.ShouldBeEmpty();
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
-        RunPopulation.Survivor survivor = Current(session: session);
+        RunSurvivor survivor = Current(session: session);
         (survivor.Health, survivor.Stamina).ShouldBe(expected: (46.375m, 65.125m));
         survivor.FoodAvailableAt.ShouldBe(expected: 2000);
         session.LocalWorld.elapsedMilliseconds.ShouldBe(expected: 0);
@@ -172,7 +172,7 @@ public sealed class Phase06RecoveryTests
             Injure(session: session, health: 12.75m, stamina: 9.125m);
             ItemPath source = AddFood(session: session, id: id, quantity: 1);
             Consume(session: session, source: source, sequence: 1).Status.ShouldBe(expected: FoodStatus.Consumed);
-            RunPopulation.Survivor survivor = Current(session: session);
+            RunSurvivor survivor = Current(session: session);
             (survivor.Health, survivor.Stamina).ShouldBe(expected: (12.75m + health, 9.125m + stamina));
         }
 
@@ -211,7 +211,7 @@ public sealed class Phase06RecoveryTests
         session.TryUpdateVitals(survivorId: "survivor-01", health: health, stamina: stamina).ShouldBeTrue();
     }
 
-    private static RunPopulation.Survivor Current(FoundationSession session)
+    private static RunSurvivor Current(FoundationSession session)
     {
         return session.Population.Survivors[0];
     }

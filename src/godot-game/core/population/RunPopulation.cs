@@ -2,10 +2,8 @@ using System;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
-using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
-using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Population;
 
@@ -14,7 +12,7 @@ internal sealed class RunPopulation
 {
     internal const long StartingPosition = -8000;
 
-    internal RunPopulation(ImmutableArray<Survivor> survivors, ImmutableArray<ControlLease> leases,
+    internal RunPopulation(ImmutableArray<RunSurvivor> survivors, ImmutableArray<ControlLease> leases,
             ImmutableHashSet<string> issuedBindings, long lastControlGeneration)
     {
         Survivors = survivors;
@@ -23,15 +21,15 @@ internal sealed class RunPopulation
         LastControlGeneration = lastControlGeneration;
     }
 
-    internal ImmutableArray<Survivor> Survivors { get; }
+    internal ImmutableArray<RunSurvivor> Survivors { get; }
     internal ImmutableArray<ControlLease> Leases { get; }
     internal ImmutableHashSet<string> IssuedBindings { get; }
     internal long LastControlGeneration { get; }
 
     internal static RunPopulation Create(RunDefinitions definitions, string sessionId, string playerId)
     {
-        ImmutableArray<Survivor> survivors = [.. Enumerable.Range(start: 1, count: definitions.SurvivorCount)
-                .Select(selector: ordinal => new Survivor(id: SurvivorId(ordinal: ordinal),
+        ImmutableArray<RunSurvivor> survivors = [.. Enumerable.Range(start: 1, count: definitions.SurvivorCount)
+                .Select(selector: ordinal => new RunSurvivor(id: SurvivorId(ordinal: ordinal),
                         positionSubunits: StartingPosition, facing: 1, health: definitions.MaximumHealth,
                         stamina: definitions.MaximumStamina, role: definitions.InitialRole))];
         return new RunPopulation(survivors: survivors, leases: [new ControlLease(sessionId: sessionId,
@@ -64,7 +62,7 @@ internal sealed class RunPopulation
     internal RunInventory CreateInitialInventory(RunDefinitions definitions)
     {
         ImmutableArray<InventoryItem>.Builder items = ImmutableArray.CreateBuilder<InventoryItem>();
-        foreach (Survivor survivor in Survivors)
+        foreach (RunSurvivor survivor in Survivors)
         {
             foreach (string id in definitions.StartingOutfit)
             {
@@ -102,7 +100,7 @@ internal sealed class RunPopulation
             return null;
         }
 
-        Survivor? available = Candidates().FirstOrDefault();
+        RunSurvivor? available = Candidates().FirstOrDefault();
         if (available is null || LastControlGeneration == long.MaxValue)
         {
             return null;
@@ -128,7 +126,7 @@ internal sealed class RunPopulation
                 y: bindingId));
     }
 
-    internal Survivor ForLease(ControlLease lease)
+    internal RunSurvivor ForLease(ControlLease lease)
     {
         return Survivors.First(predicate: survivor => StringComparer.Ordinal.Equals(x: survivor.Id,
                 y: lease.SurvivorId));
@@ -140,21 +138,21 @@ internal sealed class RunPopulation
         return lease is not null && ForLease(lease: lease).Health > 0 ? lease : null;
     }
 
-    internal RunPopulation Replace(Survivor previous, Survivor current)
+    internal RunPopulation Replace(RunSurvivor previous, RunSurvivor current)
     {
         return previous == current ? this : new RunPopulation(
                 survivors: Survivors.Replace(oldValue: previous, newValue: current), leases: Leases,
                 issuedBindings: IssuedBindings, lastControlGeneration: LastControlGeneration);
     }
 
-    internal RunPopulation Add(Survivor survivor)
+    internal RunPopulation Add(RunSurvivor survivor)
     {
         return new RunPopulation(survivors: Survivors.Add(item: survivor), leases: Leases,
                 issuedBindings: IssuedBindings, lastControlGeneration: LastControlGeneration);
     }
 
     /// <summary>Admits a new survivor; every row is kept in the ordinal ID order snapshot restore produces.</summary>
-    internal RunPopulation? Admit(Survivor survivor)
+    internal RunPopulation? Admit(RunSurvivor survivor)
     {
         if (Survivors.Any(predicate: existing => StringComparer.Ordinal.Equals(x: existing.Id, y: survivor.Id)))
         {
@@ -176,20 +174,20 @@ internal sealed class RunPopulation
     }
 
     /// <summary>Lists living, non-hostile survivors in ordinal ID order; the single ordinary filter.</summary>
-    internal ImmutableArray<Survivor> Ordinary()
+    internal ImmutableArray<RunSurvivor> Ordinary()
     {
         return [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl)
                 .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)];
     }
 
-    internal ImmutableArray<Survivor> Candidates()
+    internal ImmutableArray<RunSurvivor> Candidates()
     {
         return [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl
                 && !Leased(survivorId: survivor.Id))
                 .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)];
     }
 
-    internal RunPopulation AssignSuccessor(ControlLease retired, Survivor successor)
+    internal RunPopulation AssignSuccessor(ControlLease retired, RunSurvivor successor)
     {
         long generation = checked(LastControlGeneration + 1);
         var lease = new ControlLease(sessionId: retired.SessionId, playerId: retired.PlayerId,
@@ -197,42 +195,5 @@ internal sealed class RunPopulation
                 reassigned: true);
         return new RunPopulation(survivors: Survivors, leases: Leases.Add(item: lease),
                 issuedBindings: IssuedBindings, lastControlGeneration: generation);
-    }
-
-    internal sealed record Survivor
-    {
-        internal Survivor(string id, long positionSubunits, int facing, decimal health, decimal stamina,
-                string role)
-        {
-            Id = id;
-            PositionSubunitsExact = positionSubunits;
-            Facing = facing;
-            Health = health;
-            Stamina = stamina;
-            Role = role;
-        }
-
-        internal string Id { get; init; }
-        internal long PositionSubunits => decimal.ToInt64(d: decimal.Round(d: PositionSubunitsExact));
-        internal decimal PositionSubunitsExact { get; init; }
-        internal decimal HeightSubunits { get; init; }
-        internal int Facing { get; init; }
-        internal decimal Health { get; init; }
-        internal decimal Stamina { get; init; }
-        internal string Role { get; init; }
-        internal decimal? LastStaminaSpend { get; init; }
-        internal long? JumpStartedAt { get; init; }
-        internal (long generation, long sequence)? SprintFence { get; init; }
-        internal RunLocomotion.Block SprintBlock { get; init; }
-        internal decimal? RestStartedAt { get; init; }
-        internal decimal? FoodAvailableAt { get; init; }
-        internal decimal? AttackAvailableAt { get; init; }
-        internal string MovementPose { get; init; } = "idle";
-        internal decimal? MovementAt { get; init; }
-        internal decimal? StrikeAt { get; init; }
-        internal RunCombat.Aim? StrikeAim { get; init; }
-        internal decimal? FlinchAt { get; init; }
-        internal bool Hostile { get; init; }
-        internal bool EligibleForControl => !Hostile && Health > 0;
     }
 }

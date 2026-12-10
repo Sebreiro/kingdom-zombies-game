@@ -138,7 +138,7 @@ internal sealed class RunWorld
                 y: Origin.Y + GroundContactSubunits + actor.GroundSubunits);
     }
 
-    internal Point ActorContact(RunPopulation.Survivor survivor)
+    internal Point ActorContact(RunSurvivor survivor)
     {
         return new Point(x: Origin.X + survivor.PositionSubunits,
                 y: Origin.Y + GroundContactSubunits + decimal.ToInt64(d: decimal.Round(d: survivor.HeightSubunits)));

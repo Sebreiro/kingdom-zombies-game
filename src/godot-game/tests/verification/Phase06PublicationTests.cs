@@ -939,7 +939,7 @@ public sealed class Phase06PublicationTests
         Phase06MeleeTests.Enemy(session: session, id: "wire-left", x: -7500);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand", owner: "wire-left");
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand", owner: "wire-left");
-        foreach (RunPopulation.Survivor candidate in session.Population.Candidates())
+        foreach (RunSurvivor candidate in session.Population.Candidates())
         {
             session.TryUpdateVitals(survivorId: candidate.Id, health: 1, stamina: 100).ShouldBeTrue();
         }

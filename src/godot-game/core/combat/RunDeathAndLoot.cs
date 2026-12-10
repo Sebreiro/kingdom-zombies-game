@@ -67,7 +67,7 @@ internal static class RunDeathAndLoot
                 new State(targets: targets.ToImmutable(), deaths: loot.Deaths, lastTargetId: loot.LastTargetId));
     }
 
-    internal static DropSite? PreparePile(RunPublication current, RunPopulation.Survivor owner)
+    internal static DropSite? PreparePile(RunPublication current, RunSurvivor owner)
     {
         RunWorld.Point contact = current.World.ActorContact(survivor: owner);
         var ground = new RunWorld.Point(x: contact.X, y: current.World.Origin.Y + current.World.GroundContactSubunits);
@@ -91,7 +91,7 @@ internal static class RunDeathAndLoot
 
     private static void ApplyDeath(Frame frame, RunDamage.Hit hit)
     {
-        RunPopulation.Survivor? victim = frame.Population.Survivors.FirstOrDefault(predicate: survivor =>
+        RunSurvivor? victim = frame.Population.Survivors.FirstOrDefault(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: hit.TargetId));
         if (victim is not { Health: 0 })
         {

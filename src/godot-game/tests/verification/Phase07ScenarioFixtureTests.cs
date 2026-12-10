@@ -177,8 +177,8 @@ public sealed class Phase07ScenarioFixtureTests
         RunPublication mirrored = Phase07RecruitTests.Root(session: portal);
         foreach (string id in new[] { RunCombatFixture.CampMelee, RunCombatFixture.CampRanged })
         {
-            RunPopulation.Survivor standIn = Phase06MeleeTests.Survivor(session: works, id: id);
-            RunPopulation.Survivor expected = Phase06MeleeTests.Survivor(session: portal, id: id);
+            RunSurvivor standIn = Phase06MeleeTests.Survivor(session: works, id: id);
+            RunSurvivor expected = Phase06MeleeTests.Survivor(session: portal, id: id);
             (standIn.PositionSubunitsExact, standIn.Facing, standIn.Health)
                     .ShouldBe(expected: (expected.PositionSubunitsExact, -1, expected.Health));
             standIn.Hostile.ShouldBeTrue();

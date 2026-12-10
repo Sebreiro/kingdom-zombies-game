@@ -157,7 +157,7 @@ internal static class RunCampPeople
     /// </summary>
     internal static CampPeopleLimits Counts(RunPublication root)
     {
-        ImmutableArray<RunPopulation.Survivor> ordinary = root.Population.Ordinary();
+        ImmutableArray<RunSurvivor> ordinary = root.Population.Ordinary();
         int fireside = ordinary.Count(predicate: survivor => StringComparer.Ordinal.Equals(x: survivor.Role,
                 y: root.Definitions.InitialRole) && !root.Population.Leased(survivorId: survivor.Id));
         int tier = CompletedMainTier(root: root);

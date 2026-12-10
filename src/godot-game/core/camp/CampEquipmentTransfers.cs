@@ -24,7 +24,7 @@ internal static class CampEquipmentTransfers
     /// below the Severe load; a step that fails IsValid leaves the slot as it was.
     /// </summary>
     internal static RunInventory Execute(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
-            RunPopulation.Survivor survivor, ImmutableArray<EquipmentChange> plan, ImmutableHashSet<long> cargo,
+            RunSurvivor survivor, ImmutableArray<EquipmentChange> plan, ImmutableHashSet<long> cargo,
             bool atStash)
     {
         foreach (EquipmentChange change in plan)

@@ -68,14 +68,14 @@ internal static class RunSuccession
                 continue;
             }
 
-            ImmutableArray<RunPopulation.Survivor> candidates = population.Candidates();
+            ImmutableArray<RunSurvivor> candidates = population.Candidates();
             if (candidates.IsEmpty || population.LastControlGeneration == long.MaxValue)
             {
                 waiting.Add(item: ticket);
                 continue;
             }
 
-            RunPopulation.Survivor chosen = Choose(candidates: candidates, state: state, random: ref random);
+            RunSurvivor chosen = Choose(candidates: candidates, state: state, random: ref random);
             population = population.AssignSuccessor(retired: retired, successor: chosen);
             participants = participants.Replace(oldValue: participant, newValue: participant.FollowControl(
                     survivor: chosen));
@@ -211,7 +211,7 @@ internal static class RunSuccession
                 ? SuccessionStatus.Early : SuccessionStatus.Ready;
     }
 
-    private static RunPopulation.Survivor Choose(ImmutableArray<RunPopulation.Survivor> candidates,
+    private static RunSurvivor Choose(ImmutableArray<RunSurvivor> candidates,
             SuccessionState state, ref IRandomInput? random)
     {
         if (candidates.Length == 1)

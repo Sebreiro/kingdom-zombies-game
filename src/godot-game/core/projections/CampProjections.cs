@@ -129,7 +129,7 @@ internal static class CampProjections
     /// while the stash is in reach, the population counts, and the actor's eligibility rows without OutOfReach.
     /// </summary>
     internal static (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows)
-            CampView(RunPublication root, RunPopulation.Survivor actor, long generation)
+            CampView(RunPublication root, RunSurvivor actor, long generation)
     {
         bool atMain = CampEconomyActions.AtMainBuilding(root: root, survivor: actor);
         CampPeopleLimits? limits = RunCampPeople.Capacity(root: root);

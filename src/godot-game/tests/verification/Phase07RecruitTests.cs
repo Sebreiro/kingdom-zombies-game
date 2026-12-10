@@ -33,7 +33,7 @@ public sealed class Phase07RecruitTests
         Recruit(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted, false));
         RunPublication after = Root(session: session);
         after.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision + 1);
-        RunPopulation.Survivor recruit = Phase06MeleeTests.Survivor(session: session, id: "survivor-09");
+        RunSurvivor recruit = Phase06MeleeTests.Survivor(session: session, id: "survivor-09");
         RunWorld.Anchor stash = after.World.Anchors.Single(predicate: anchor =>
                 StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId));
         recruit.PositionSubunits.ShouldBe(expected: stash.Contact.X - after.World.Origin.X);
@@ -132,7 +132,7 @@ public sealed class Phase07RecruitTests
         Receipts(session: session).ShouldBe(expected: receipts);
         Recruit(session: session, sequence: 1, controller: guest)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        RunPopulation.Survivor recruit = Phase06MeleeTests.Survivor(session: session, id: "survivor-09");
+        RunSurvivor recruit = Phase06MeleeTests.Survivor(session: session, id: "survivor-09");
         Unleased(session: session, survivorId: recruit.Id);
         session.UnderInventoryAuthority(action: current => current?.Succession).ShouldNotBeNull().Waiting
                 .ShouldBeEmpty();
@@ -169,7 +169,7 @@ public sealed class Phase07RecruitTests
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
         session.Inventory.CarriedBy(survivorId: Phase06MeleeTests.Owner).Any(predicate: item =>
                 item.DefinitionId is "IT-01").ShouldBeFalse();
-        RunPopulation.Survivor recruit = Phase06MeleeTests.Survivor(session: session, id: "survivor-09");
+        RunSurvivor recruit = Phase06MeleeTests.Survivor(session: session, id: "survivor-09");
         (recruit.Health, recruit.Stamina).ShouldBe(expected: (session.Definitions.MaximumHealth,
                 session.Definitions.MaximumStamina));
         foreach (InventoryItem item in session.Inventory.CarriedBy(survivorId: "survivor-09"))

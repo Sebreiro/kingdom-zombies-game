@@ -285,7 +285,7 @@ public sealed class Phase07SaleTests
     internal static void Near(FoundationSession session)
     {
         RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
+        RunSurvivor owner = Phase06MeleeTests.Survivor(session: session);
         if (!CampEconomyActions.AtMainBuilding(root: root, survivor: owner))
         {
             MoveStash(session: session, contact: root.World.ActorContact(survivor: owner));

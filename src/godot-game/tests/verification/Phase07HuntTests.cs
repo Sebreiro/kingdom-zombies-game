@@ -439,7 +439,7 @@ public sealed class Phase07HuntTests
     }
 
     /// <summary>Reads the survivor's population row.</summary>
-    internal static RunPopulation.Survivor Survivor(FoundationSession session, string survivorId = Worker)
+    internal static RunSurvivor Survivor(FoundationSession session, string survivorId = Worker)
     {
         return Phase07SafetyTests.Find(root: Root(session: session), id: survivorId);
     }
@@ -460,7 +460,7 @@ public sealed class Phase07HuntTests
     /// </summary>
     internal static void Respawn(FoundationSession session)
     {
-        RunPopulation.Survivor owner = Survivor(session: session, survivorId: Phase07SafetyTests.Owner);
+        RunSurvivor owner = Survivor(session: session, survivorId: Phase07SafetyTests.Owner);
         Phase07SafetyTests.Threat(session: session, id: "killer", x: owner.PositionSubunitsExact + 500);
         session.TryUpdateVitals(survivorId: Phase07SafetyTests.Owner, health: 1, stamina: 100).ShouldBeTrue();
         session.AttackUncontrolled(survivorId: "killer", sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
@@ -921,7 +921,7 @@ public sealed class Phase07HuntTests
         Stepped(session: session, elapsed: 200);
         Arrows(session: session, survivorId: Worker).ShouldBe(expected: 1);
         RunPublication root = Root(session: session);
-        RunPopulation.Survivor hunter = Survivor(session: session);
+        RunSurvivor hunter = Survivor(session: session);
         RunPublication ready = RunCampPolicy.Frame(root: root, bundle: new CampBundle(
                 camp: root.Camp, population: root.Population.Replace(previous: hunter,
                         current: hunter with { AttackAvailableAt = null }), inventory: root.Inventory,

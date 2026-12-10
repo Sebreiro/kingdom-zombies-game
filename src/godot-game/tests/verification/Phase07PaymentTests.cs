@@ -138,7 +138,7 @@ public sealed class Phase07PaymentTests
         FoundationSession session = Phase07SaleTests.Start();
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 30);
         int calls = 0;
-        Func<RunPublication, RunPopulation.Survivor, PreparedCampAction> prepare = (current, actor) =>
+        Func<RunPublication, RunSurvivor, PreparedCampAction> prepare = (current, actor) =>
         {
             calls++;
             return PaymentOnly(current: current, actor: actor, price: 12);
@@ -203,7 +203,7 @@ public sealed class Phase07PaymentTests
         FoundationSession session = Phase07SaleTests.Start();
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 20);
         RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
+        RunSurvivor owner = Phase06MeleeTests.Survivor(session: session);
         PreparedCampAction[] preparations =
         [
             new(status: CampActionStatus.NotEligible, candidate: null),
@@ -254,7 +254,7 @@ public sealed class Phase07PaymentTests
     }
 
     private static PreparedCampAction PaymentOnly(RunPublication current,
-            RunPopulation.Survivor actor, int price)
+            RunSurvivor actor, int price)
     {
         return RunCampPayment.Charge(current: current, payer: actor, price: price, prepared: new PreparedCampAction(
                 status: CampActionStatus.Accepted, candidate: new CampCandidate(camp: current.Camp)));

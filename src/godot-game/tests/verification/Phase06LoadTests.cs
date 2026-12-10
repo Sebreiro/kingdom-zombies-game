@@ -137,7 +137,7 @@ public sealed class Phase06LoadTests
                 cost: 1.25m);
         Hold(session: session).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1);
-        RunPopulation.Survivor survivor = session.Population.Survivors[0];
+        RunSurvivor survivor = session.Population.Survivors[0];
         survivor.PositionSubunitsExact.ShouldBe(expected: -7996.125m);
         survivor.Stamina.ShouldBe(expected: 99.9875m);
         Load(session: Loaded(quantity: 184)).Level.ShouldBe(expected: RunLocomotion.LoadLevel.Heavy);

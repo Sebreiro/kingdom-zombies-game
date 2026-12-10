@@ -105,7 +105,7 @@ internal static class RunProjections
             return null;
         }
 
-        RunPopulation.Survivor? owner = root.Population.Survivors.FirstOrDefault(predicate: actor =>
+        RunSurvivor? owner = root.Population.Survivors.FirstOrDefault(predicate: actor =>
                 StringComparer.Ordinal.Equals(x: actor.Id, y: control.survivorId));
         JsonElement status = StatusView(root: root, binding: identity.binding, control: control, owner: owner);
         if (control.generation == 0)

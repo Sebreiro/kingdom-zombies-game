@@ -21,7 +21,7 @@ namespace KingdomZombies.Core.Snapshot;
 internal static class SnapshotHistoryValidation
 {
     internal static void ValidateLoot(RunPublication root,
-            Dictionary<string, RunPopulation.Survivor> survivors)
+            Dictionary<string, RunSurvivor> survivors)
     {
         RunDeathAndLoot.State loot = root.Loot;
         var corpses = new HashSet<string>(comparer: StringComparer.Ordinal);
@@ -31,7 +31,7 @@ internal static class SnapshotHistoryValidation
         {
             Require(valid: corpses.Add(item: death.CorpseId) && ValidPast(time: death.At, now: root.ElapsedMilliseconds)
                     && ValidPoint(point: death.Contact)
-                    && survivors.TryGetValue(key: death.SurvivorId, value: out RunPopulation.Survivor? survivor)
+                    && survivors.TryGetValue(key: death.SurvivorId, value: out RunSurvivor? survivor)
                     && survivor.Health == 0 && (death.Lease is null || !survivor.Hostile), problem: "DEATH");
             CheckTargetSerial(id: death.CorpseId, kind: RunWorld.Access.Corpse, last: loot.LastTargetId,
                     serials: serials);
@@ -69,7 +69,7 @@ internal static class SnapshotHistoryValidation
     }
 
     internal static void ValidateCombat(RunPublication root,
-            Dictionary<string, RunPopulation.Survivor> survivors)
+            Dictionary<string, RunSurvivor> survivors)
     {
         RunCombat.State combat = root.Combat;
         Require(valid: combat.LastArrowId >= 0, problem: "ARROW_COUNTER");
@@ -131,7 +131,7 @@ internal static class SnapshotHistoryValidation
     }
 
     internal static void ValidateReceipts(RunPublication root, RunSnapshotDocument document,
-            Dictionary<string, RunPopulation.Survivor> survivors)
+            Dictionary<string, RunSurvivor> survivors)
     {
         RunPopulation population = root.Population;
         Require(valid: document.Intents.All(predicate: row => ValidFence(population: population,
@@ -203,12 +203,12 @@ internal static class SnapshotHistoryValidation
     /// source must be a friendly arrow named by a valid DT-11 tower socket or main attachment slot.
     /// </summary>
     private static bool ValidArrowSource(RunProjectiles.Arrow arrow, RunPublication root,
-            Dictionary<string, RunPopulation.Survivor> survivors)
+            Dictionary<string, RunSurvivor> survivors)
     {
         return arrow.SourceKind switch
         {
             RunDamage.SourceKind.Survivor => survivors.TryGetValue(key: arrow.SourceId,
-                    value: out RunPopulation.Survivor? shooter) && shooter.Hostile == arrow.Hostile,
+                    value: out RunSurvivor? shooter) && shooter.Hostile == arrow.Hostile,
             RunDamage.SourceKind.Structure => !arrow.Hostile
                     && RunCampGuards.ValidSource(root: root, sourceId: arrow.SourceId),
             _ => false,
@@ -220,7 +220,7 @@ internal static class SnapshotHistoryValidation
     /// Defense impact needs a hostile survivor source and a Wildlife impact a friendly survivor source.
     /// </summary>
     private static bool ValidImpact(RunProjectiles.Impact impact, RunPublication root,
-            Dictionary<string, RunPopulation.Survivor> survivors)
+            Dictionary<string, RunSurvivor> survivors)
     {
         if (!ValidId(id: impact.SourceId) || !Enum.IsDefined(value: impact.SourceKind))
         {
@@ -228,7 +228,7 @@ internal static class SnapshotHistoryValidation
         }
 
         bool survivor = impact.SourceKind == RunDamage.SourceKind.Survivor;
-        bool hostile = survivors.TryGetValue(key: impact.SourceId, value: out RunPopulation.Survivor? source)
+        bool hostile = survivors.TryGetValue(key: impact.SourceId, value: out RunSurvivor? source)
                 && source.Hostile;
         return impact.Kind switch
         {
@@ -252,16 +252,16 @@ internal static class SnapshotHistoryValidation
     /// that hits only a hostile survivor), then the delivered raw, damage, health and time rules.
     /// </summary>
     private static bool ValidHit(RunDamage.Hit hit, RunPublication root,
-            Dictionary<string, RunPopulation.Survivor> survivors)
+            Dictionary<string, RunSurvivor> survivors)
     {
         bool sourced = hit.SourceKind switch
         {
             RunDamage.SourceKind.Survivor => survivors.TryGetValue(key: hit.SourceId,
-                    value: out RunPopulation.Survivor? source)
-                    && survivors.TryGetValue(key: hit.TargetId, value: out RunPopulation.Survivor? target)
+                    value: out RunSurvivor? source)
+                    && survivors.TryGetValue(key: hit.TargetId, value: out RunSurvivor? target)
                     && source.Hostile != target.Hostile,
             RunDamage.SourceKind.Structure => RunCampGuards.ValidSource(root: root, sourceId: hit.SourceId)
-                    && survivors.TryGetValue(key: hit.TargetId, value: out RunPopulation.Survivor? struck)
+                    && survivors.TryGetValue(key: hit.TargetId, value: out RunSurvivor? struck)
                     && struck.Hostile,
             _ => false,
         };

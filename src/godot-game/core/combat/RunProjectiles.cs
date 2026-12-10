@@ -14,7 +14,7 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Sweeps spent arrows through the committed elapsed interval in first-contact order.</summary>
 internal static class RunProjectiles
 {
-    internal static Arrow? Launch(RunPublication current, RunPopulation.Survivor shooter,
+    internal static Arrow? Launch(RunPublication current, RunSurvivor shooter,
             RunCombat.Aim aim, decimal damage)
     {
         (decimal x, decimal y) origin = RunCombat.Contact(world: current.World, survivor: shooter);
@@ -52,7 +52,7 @@ internal static class RunProjectiles
 
     internal static Frame Advance(RunPublication current, long now,
             Func<Frame, decimal, decimal, RunPopulation> advance,
-            Func<RunPopulation.Survivor, (FoundationHeldIntent? intent, long generation)> control)
+            Func<RunSurvivor, (FoundationHeldIntent? intent, long generation)> control)
     {
         var frame = new Frame(world: current.World, population: current.Population, inventory: current.Inventory,
                 combat: current.Combat, loot: current.Loot);
@@ -156,7 +156,7 @@ internal static class RunProjectiles
     }
 
     private static IEnumerable<Contact> Contacts(RunPublication current, long now,
-            Func<RunPopulation.Survivor, (FoundationHeldIntent? intent, long generation)> control)
+            Func<RunSurvivor, (FoundationHeldIntent? intent, long generation)> control)
     {
         RunCombat.State state = current.Combat;
         if (state.Arrows.IsEmpty)
@@ -191,7 +191,7 @@ internal static class RunProjectiles
 
     private static IEnumerable<Contact> Trace(Arrow arrow, RunWorld world, RunPopulation population,
             ImmutableArray<CampAnimal> animals, long previous, long now,
-            Func<RunPopulation.Survivor, decimal?> survivor)
+            Func<RunSurvivor, decimal?> survivor)
     {
         decimal from = Math.Max(val1: previous, val2: arrow.LaunchedAt);
         decimal to = Math.Min(val1: now, val2: arrow.ExpiresAt);
@@ -223,7 +223,7 @@ internal static class RunProjectiles
             }
         }
 
-        foreach (RunPopulation.Survivor target in population.Survivors)
+        foreach (RunSurvivor target in population.Survivors)
         {
             if (target.Health > 0 && target.Hostile != arrow.Hostile
                     && survivor(arg: target) is { } at)
@@ -278,14 +278,14 @@ internal static class RunProjectiles
             return new Impact(contact: contact, damage: defense.Health - health);
         }
 
-        RunPopulation.Survivor? target = frame.Population.Survivors.FirstOrDefault(predicate: item =>
+        RunSurvivor? target = frame.Population.Survivors.FirstOrDefault(predicate: item =>
                 StringComparer.Ordinal.Equals(x: item.Id, y: contact.TargetId));
         if (target is null)
         {
             return null;
         }
 
-        (RunInventory inventory, RunPopulation.Survivor survivor, RunDamage.Hit? receipt) = RunDamage.Apply(
+        (RunInventory inventory, RunSurvivor survivor, RunDamage.Hit? receipt) = RunDamage.Apply(
                 inventory: frame.Inventory, definitions: rules, survivor: target, sourceId: contact.Arrow.SourceId,
                 sourceHostile: contact.Arrow.Hostile, raw: contact.Arrow.Damage, at: contact.At,
                 sourceKind: contact.Arrow.SourceKind);

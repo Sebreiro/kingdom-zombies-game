@@ -13,7 +13,7 @@ namespace KingdomZombies.Core.Combat;
 internal static class RunCombat
 {
     internal static (Status status, Candidate? candidate) Prepare(RunPublication current,
-            RunPopulation.Survivor attacker, Aim? aim)
+            RunSurvivor attacker, Aim? aim)
     {
         InventoryItem? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
         InventoryItem? right = current.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand");
@@ -47,7 +47,7 @@ internal static class RunCombat
 
         decimal cost = strikes.Sum(selector: strike => strike.Rule.Stamina);
         decimal interval = strikes.Max(selector: strike => strike.Rule.Interval);
-        RunPopulation.Survivor? paid = Pay(current: current, attacker: attacker, cost: cost, interval: interval);
+        RunSurvivor? paid = Pay(current: current, attacker: attacker, cost: cost, interval: interval);
         if (paid is null)
         {
             return (Status.InsufficientStamina, null);
@@ -56,13 +56,13 @@ internal static class RunCombat
         return (Status.Accepted, StrikeTargets(current: current, original: attacker, attacker: paid, strikes: strikes));
     }
 
-    internal static (decimal x, decimal y) Contact(RunWorld world, RunPopulation.Survivor survivor)
+    internal static (decimal x, decimal y) Contact(RunWorld world, RunSurvivor survivor)
     {
         return (world.Origin.X + survivor.PositionSubunitsExact,
                 world.Origin.Y + world.GroundContactSubunits + survivor.HeightSubunits);
     }
 
-    internal static BowView? ViewBow(RunInventory inventory, RunPopulation.Survivor survivor, Aim aim)
+    internal static BowView? ViewBow(RunInventory inventory, RunSurvivor survivor, Aim aim)
     {
         if (!aim.Valid)
         {
@@ -79,7 +79,7 @@ internal static class RunCombat
     }
 
     private static (Status status, Candidate? candidate) PrepareBow(RunPublication current,
-            RunPopulation.Survivor attacker, InventoryItem bow, InventoryItem? ammo, Aim? aim)
+            RunSurvivor attacker, InventoryItem bow, InventoryItem? ammo, Aim? aim)
     {
         if (bow.Condition is not > 0)
         {
@@ -119,7 +119,7 @@ internal static class RunCombat
             return (Status.InvalidAim, null);
         }
 
-        RunPopulation.Survivor? paid = Pay(current: current, attacker: attacker, cost: rule.Stamina,
+        RunSurvivor? paid = Pay(current: current, attacker: attacker, cost: rule.Stamina,
                 interval: rule.Interval, aim: aim);
         if (paid is null)
         {
@@ -134,17 +134,17 @@ internal static class RunCombat
                 state: current.Combat.WithArrow(arrow: arrow), hits: [], arrowId: arrow.Id));
     }
 
-    private static bool CoolingDown(RunPublication current, RunPopulation.Survivor attacker)
+    private static bool CoolingDown(RunPublication current, RunSurvivor attacker)
     {
         return attacker.AttackAvailableAt is { } ready && current.ElapsedMilliseconds < ready;
     }
 
-    private static RunPopulation.Survivor? Pay(RunPublication current,
-            RunPopulation.Survivor attacker, decimal cost, decimal interval, Aim? aim = null)
+    private static RunSurvivor? Pay(RunPublication current,
+            RunSurvivor attacker, decimal cost, decimal interval, Aim? aim = null)
     {
         RunLocomotion.Burden load = RunLocomotion.Load(inventory: current.Inventory, definitions: current.Definitions,
                 survivorId: attacker.Id);
-        RunPopulation.Survivor? paid = RunVitals.Spend(survivor: attacker, amount: cost * load.ActionCost,
+        RunSurvivor? paid = RunVitals.Spend(survivor: attacker, amount: cost * load.ActionCost,
                 now: current.ElapsedMilliseconds);
         return paid is null ? null : paid with
         {
@@ -175,8 +175,8 @@ internal static class RunCombat
         return result.ToImmutable();
     }
 
-    private static Candidate StrikeTargets(RunPublication current, RunPopulation.Survivor original,
-            RunPopulation.Survivor attacker, ImmutableArray<Strike> strikes)
+    private static Candidate StrikeTargets(RunPublication current, RunSurvivor original,
+            RunSurvivor attacker, ImmutableArray<Strike> strikes)
     {
         RunPopulation population = current.Population.Replace(previous: original, current: attacker);
         RunInventory inventory = current.Inventory;
@@ -184,14 +184,14 @@ internal static class RunCombat
         ImmutableArray<RunDamage.Hit>.Builder hits = ImmutableArray.CreateBuilder<RunDamage.Hit>();
         foreach (Strike strike in strikes)
         {
-            RunPopulation.Survivor? target = PickTarget(world: current.World, population: population,
+            RunSurvivor? target = PickTarget(world: current.World, population: population,
                     attacker: attacker, reach: strike.Rule.Reach.GetValueOrDefault());
             if (target is null)
             {
                 continue;
             }
 
-            (inventory, RunPopulation.Survivor wounded, RunDamage.Hit? receipt) = RunDamage.Apply(
+            (inventory, RunSurvivor wounded, RunDamage.Hit? receipt) = RunDamage.Apply(
                     inventory: inventory, definitions: rules, survivor: target, sourceId: attacker.Id,
                     sourceHostile: attacker.Hostile, raw: strike.Rule.Damage, at: current.ElapsedMilliseconds);
             if (receipt is not null)
@@ -210,8 +210,8 @@ internal static class RunCombat
                 state: current.Combat.WithHits(hits: applied), hits: applied);
     }
 
-    private static RunPopulation.Survivor? PickTarget(RunWorld world, RunPopulation population,
-            RunPopulation.Survivor attacker, decimal reach)
+    private static RunSurvivor? PickTarget(RunWorld world, RunPopulation population,
+            RunSurvivor attacker, decimal reach)
     {
         (decimal x, decimal y) origin = Contact(world: world, survivor: attacker);
         return population.Survivors.Where(predicate: target => target.Health > 0 && target.Hostile != attacker.Hostile)

@@ -29,7 +29,7 @@ internal static class UpkeepDuty
     /// survivor that is fed or out of food becomes Idle; otherwise null keeps the current activity.
     /// </summary>
     internal static CampPolicyOutcome? NecessaryFood(CampPolicyContext context,
-            RunPopulation.Survivor survivor, CampActivity activity)
+            RunSurvivor survivor, CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
@@ -67,7 +67,7 @@ internal static class UpkeepDuty
     /// missing bow stays with 07-14's Roles and the Equipment hook); otherwise null.
     /// </summary>
     internal static CampPolicyOutcome? EssentialRestocking(CampPolicyContext context,
-            RunPopulation.Survivor survivor, CampActivity activity)
+            RunSurvivor survivor, CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
@@ -104,7 +104,7 @@ internal static class UpkeepDuty
     /// A survivor that waits at the fire (<see cref="Waits"/>, D-26) gets no equipment decision.
     /// </summary>
     internal static CampPolicyOutcome? Equipment(CampPolicyContext context,
-            RunPopulation.Survivor survivor, CampActivity activity)
+            RunSurvivor survivor, CampActivity activity)
     {
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
@@ -165,7 +165,7 @@ internal static class UpkeepDuty
     /// equipment decision or upgrade, no food or arrow top-up); it still eats when hungry, through a meal trip
     /// that takes one food item at a time. Stash gear and food stay for the player and for working survivors.
     /// </summary>
-    internal static bool Waits(RunDefinitions definitions, RunPopulation.Survivor survivor,
+    internal static bool Waits(RunDefinitions definitions, RunSurvivor survivor,
             CampActivity? activity)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
@@ -189,7 +189,7 @@ internal static class UpkeepDuty
         }
 
         RunPublication frame = root;
-        foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
+        foreach (RunSurvivor survivor in root.Population.Ordinary())
         {
             if (!root.Population.Leased(survivorId: survivor.Id))
             {
@@ -252,7 +252,7 @@ internal static class UpkeepDuty
         if (RunCampSupplies.MealItem(inventory: frame.Inventory, definitions: definitions, survivorId: survivorId,
                 cargo: cargo) is not { } meal || frame.Inventory.PathTo(itemId: meal.Id) is not { } path
                 || RunFood.Prepare(current: frame, survivor: survivor, request: new FoodRequest(expected: path),
-                        inventory: out RunInventory? inventory, fed: out RunPopulation.Survivor? fed,
+                        inventory: out RunInventory? inventory, fed: out RunSurvivor? fed,
                         cooldownMilliseconds: definitions.Camp.Food.NpcCooldownMilliseconds)
                         != FoodStatus.Consumed || inventory is null || fed is null)
         {
@@ -361,7 +361,7 @@ internal static class UpkeepDuty
         return !changed && people is null ? frame : Update(frame: frame, inventory: inventory, people: people);
     }
 
-    private static bool Worth(CampBundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
+    private static bool Worth(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor,
             CampActivity activity, bool stash)
     {
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
@@ -391,7 +391,7 @@ internal static class UpkeepDuty
                 || now - decided >= definitions.Camp.Jobs.Equipment.DecisionIntervalMilliseconds;
     }
 
-    private static bool Purpose(CampBundle bundle, RunDefinitions definitions, RunPopulation.Survivor survivor,
+    private static bool Purpose(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor,
             CampActivity activity)
     {
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
@@ -442,7 +442,7 @@ internal static class UpkeepDuty
                 world: world ?? frame.World, combat: frame.Combat));
     }
 
-    private static RunPopulation.Survivor? Find(RunPublication frame, string survivorId)
+    private static RunSurvivor? Find(RunPublication frame, string survivorId)
     {
         return frame.Population.Survivors.FirstOrDefault(predicate: row => row.EligibleForControl
                 && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));

@@ -20,7 +20,7 @@ internal static class CampClearActions
     /// and the payment commit in one candidate, and every block charges nothing. No action kind cancels or refunds the
     /// order (AC-29), and clearing mints no item.
     /// </summary>
-    internal static PreparedCampAction Clear(RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Clear(RunPublication current, RunSurvivor actor,
             JsonElement request)
     {
         ClearData terms = Parse<ClearData>(request: request);
@@ -65,7 +65,7 @@ internal static class CampClearActions
     /// clearing has no row.
     /// </summary>
     internal static ImmutableArray<CampActionEligibility> ClearEligibility(RunPublication root,
-            RunPopulation.Survivor actor)
+            RunSurvivor actor)
     {
         ImmutableArray<CampActionEligibility>.Builder rows = ImmutableArray.CreateBuilder<CampActionEligibility>();
         foreach (TerritoryClearing clearing in root.Camp.Territory.Clearings
@@ -92,7 +92,7 @@ internal static class CampClearActions
     /// route from the main building that passes an active portal face (workers could never reach the trees). The site
     /// unlocks stay with <see cref="RunCampSites.Access"/>.
     /// </summary>
-    private static CampActionStatus ClearBlock(RunPublication root, RunPopulation.Survivor actor,
+    private static CampActionStatus ClearBlock(RunPublication root, RunSurvivor actor,
             TerritoryClearing clearing, MapClearing site)
     {
         if (!RunCampTerritory.InReach(world: root.World, clearing: clearing,

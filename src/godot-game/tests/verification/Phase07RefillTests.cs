@@ -122,7 +122,7 @@ public sealed class Phase07RefillTests
         long bow = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand",
                 definitionId: Phase07ReservesTests.Bow);
         RunPublication root = Phase07ReservesTests.Root(session: session);
-        RunPopulation.Survivor owner = Phase07SafetyTests.Find(root: root, id: Worker);
+        RunSurvivor owner = Phase07SafetyTests.Find(root: root, id: Worker);
         var point = new RunWorld.Point(x: root.World.ActorContact(survivor: owner).X, y: 0);
         RunCombatRefill.Result result = FallbackOf(session: session).ShouldNotBeNull();
         result.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
@@ -245,7 +245,7 @@ public sealed class Phase07RefillTests
         Phase07ReservesTests.Root(session: session).Loot.Targets.ShouldContainKey(key: Pile);
         LootIds(session: session).Contains(value: Pile, comparer: StringComparer.Ordinal).ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
-        RunPopulation.Survivor striker = Phase07ReservesTests.Survivor(session: session, id: Worker);
+        RunSurvivor striker = Phase07ReservesTests.Survivor(session: session, id: Worker);
         striker.StrikeAt.ShouldBe(expected: Phase07ReservesTests.Now(session: session));
         (striker.AttackAvailableAt - striker.StrikeAt).ShouldBe(expected: session.Definitions.Combat.Fists.Interval);
         Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [null, null]);

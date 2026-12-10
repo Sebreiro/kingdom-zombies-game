@@ -20,7 +20,7 @@ internal static class CampBuildActions
     /// Construction order, its event and the payment commit in one candidate, and every block charges nothing. No
     /// action kind cancels or refunds the order (BUILD-03).
     /// </summary>
-    internal static PreparedCampAction Build(RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Build(RunPublication current, RunSurvivor actor,
             JsonElement request)
     {
         BuildData terms = Parse<BuildData>(request: request);
@@ -64,7 +64,7 @@ internal static class CampBuildActions
     /// target tier's price and work, and the Defense keeps its old tier, benefits and actual health until the sites
     /// tick completes the order at full destination health; every block charges nothing.
     /// </summary>
-    internal static PreparedCampAction Upgrade(RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Upgrade(RunPublication current, RunSurvivor actor,
             JsonElement request)
     {
         BuildData terms = Parse<BuildData>(request: request);
@@ -105,7 +105,7 @@ internal static class CampBuildActions
     /// event and the payment commit in one candidate. The fee never depends on missing health, and workers restore
     /// the health later in the tick; every block charges nothing.
     /// </summary>
-    internal static PreparedCampAction Repair(RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Repair(RunPublication current, RunSurvivor actor,
             JsonElement request)
     {
         BuildData terms = Parse<BuildData>(request: request);
@@ -143,7 +143,7 @@ internal static class CampBuildActions
     /// living frame at the unfinished fraction of that tier's maximum replaces the dead row, and the paid Rebuild
     /// order, its event and the payment commit in one candidate; every block charges nothing.
     /// </summary>
-    internal static PreparedCampAction Rebuild(RunPublication current, RunPopulation.Survivor actor,
+    internal static PreparedCampAction Rebuild(RunPublication current, RunSurvivor actor,
             JsonElement request)
     {
         BuildData terms = Parse<BuildData>(request: request);
@@ -190,7 +190,7 @@ internal static class CampBuildActions
     /// repair and rebuild rows.
     /// </summary>
     internal static ImmutableArray<CampActionEligibility> BuildEligibility(RunPublication root,
-            RunPopulation.Survivor actor)
+            RunSurvivor actor)
     {
         return
         [
@@ -206,7 +206,7 @@ internal static class CampBuildActions
     }
 
     /// <summary>Checks the actor's carried money for an accepted row with a price; other statuses stay.</summary>
-    internal static CampActionStatus Funded(RunPublication root, RunPopulation.Survivor actor,
+    internal static CampActionStatus Funded(RunPublication root, RunSurvivor actor,
             CampActionStatus status, int? price)
     {
         return status == CampActionStatus.Accepted && price is { } value ? RunCampPayment.Funds(
@@ -218,7 +218,7 @@ internal static class CampBuildActions
     /// drops out-of-reach rows), then one order per site, a destroyed row, any living row, the completed-main tier
     /// prerequisite and the clearing and portal unlocks.
     /// </summary>
-    private static CampActionStatus BuildBlock(RunPublication root, RunPopulation.Survivor actor,
+    private static CampActionStatus BuildBlock(RunPublication root, RunSurvivor actor,
             CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
@@ -246,7 +246,7 @@ internal static class CampBuildActions
     /// structure, a missing Defense, a destroyed structure, an unfinished or untiered structure, and the next tier's
     /// rule (HighestTier above tier 3, TierRequired below the completed main tier; a pending order unlocks nothing).
     /// </summary>
-    private static CampActionStatus UpgradeBlock(RunPublication root, RunPopulation.Survivor actor,
+    private static CampActionStatus UpgradeBlock(RunPublication root, RunSurvivor actor,
             CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
@@ -279,7 +279,7 @@ internal static class CampBuildActions
     /// structure (repair and upgrade never run together), a missing Defense, a destroyed structure (never repaired,
     /// the main building included), an unfinished or untiered structure without a maximum, and full health.
     /// </summary>
-    private static CampActionStatus RepairBlock(RunPublication root, RunPopulation.Survivor actor,
+    private static CampActionStatus RepairBlock(RunPublication root, RunSurvivor actor,
             CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
@@ -315,7 +315,7 @@ internal static class CampBuildActions
     /// Commits a purchase that holds an accepted order: the new sites section and the OrderAccepted event join the
     /// current camp, with an optional world change, and the payment charges the configured price last.
     /// </summary>
-    private static PreparedCampAction Purchase(RunPublication current, RunPopulation.Survivor actor,
+    private static PreparedCampAction Purchase(RunPublication current, RunSurvivor actor,
             CampSitesState sites, RunWorld? world, string structureId, int price)
     {
         RunCamp camp = current.Camp.WithSites(sites: sites).WithEvent(kind: CampEventKind.OrderAccepted,
@@ -330,7 +330,7 @@ internal static class CampBuildActions
     /// site, the main building (never rebuilt), an unbuilt site, a living structure, no completed tier to restore, the
     /// completed-main prerequisite of the last completed tier and the clearing and portal unlocks of the site.
     /// </summary>
-    private static CampActionStatus RebuildBlock(RunPublication root, RunPopulation.Survivor actor,
+    private static CampActionStatus RebuildBlock(RunPublication root, RunSurvivor actor,
             CampStructure structure)
     {
         if (!RunCampSites.InReach(world: root.World, definitions: root.Definitions, survivor: actor,
@@ -361,7 +361,7 @@ internal static class CampBuildActions
     /// the configured rebuild price of that tier and the handler's status (carried money last).
     /// </summary>
     private static ImmutableArray<CampActionEligibility> RebuildRows(RunPublication root,
-            RunPopulation.Survivor actor)
+            RunSurvivor actor)
     {
         return [.. root.Camp.Sites.Structures
                 .Where(predicate: structure => structure.Kind is SiteKind.Wall
@@ -383,7 +383,7 @@ internal static class CampBuildActions
     /// ordinal ID order, with the next tier's configured price (null at the highest tier) and the handler's status.
     /// </summary>
     private static ImmutableArray<CampActionEligibility> UpgradeRows(RunPublication root,
-            RunPopulation.Survivor actor)
+            RunSurvivor actor)
     {
         return [.. Serviced(root: root).Select(selector: structure =>
         {
@@ -400,7 +400,7 @@ internal static class CampBuildActions
     /// ordinal ID order, with the configured fee of that tier and the handler's status (carried money last).
     /// </summary>
     private static ImmutableArray<CampActionEligibility> RepairRows(RunPublication root,
-            RunPopulation.Survivor actor)
+            RunSurvivor actor)
     {
         return [.. Serviced(root: root).Select(selector: structure =>
         {
@@ -422,7 +422,7 @@ internal static class CampBuildActions
                 .OrderBy(keySelector: structure => structure.Id, comparer: StringComparer.Ordinal);
     }
 
-    private static CampActionEligibility BuildRow(RunPublication root, RunPopulation.Survivor actor,
+    private static CampActionEligibility BuildRow(RunPublication root, RunSurvivor actor,
             CampStructure structure)
     {
         int price = RunCampSites.TierOf(definitions: root.Definitions, kind: structure.Kind, tier: 1).Price;

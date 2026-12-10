@@ -707,7 +707,7 @@ public sealed class Phase07CoherenceTests
     {
         RunPublication root = Root(session: session);
         RunCamp camp = root.Camp;
-        ImmutableArray<RunPopulation.Survivor> survivors = [.. root.Population.Ordinary()];
+        ImmutableArray<RunSurvivor> survivors = [.. root.Population.Ordinary()];
         survivors.Length.ShouldBe(expected: 100);
         survivors.ShouldContain(elementPredicate: row => Same(left: row.Id, right: "survivor-100"));
         camp.Guards.Slots.Length.ShouldBe(expected: 26);

@@ -180,7 +180,7 @@ public sealed class FoundationSession
                 return false;
             }
 
-            RunPopulation.Survivor survivor = population.ForLease(lease: population.Leases[^1]);
+            RunSurvivor survivor = population.ForLease(lease: population.Leases[^1]);
             var actor = new FoundationActorState(sessionId: sessionId, playerId: playerId, actorId: actorId,
                     positionSubunits: survivor.PositionSubunits, facing: survivor.Facing, elapsedMilliseconds: 0);
             var participant = new FoundationParticipantState(bindingId: bindingId, label: label, slot: slot,
@@ -420,7 +420,7 @@ public sealed class FoundationSession
 
             RunPublication current = _publication;
             RunPopulation population = current.Population;
-            foreach (RunPopulation.Survivor row in population.Candidates())
+            foreach (RunSurvivor row in population.Candidates())
             {
                 population = population.Replace(previous: row, current: row with { PositionSubunitsExact = position });
             }
@@ -517,7 +517,7 @@ public sealed class FoundationSession
         lock (_gate)
         {
             RunPublication current = _publication;
-            RunPopulation.Survivor? attacker = current.Population.Survivors.FirstOrDefault(predicate: survivor =>
+            RunSurvivor? attacker = current.Population.Survivors.FirstOrDefault(predicate: survivor =>
                     StringComparer.Ordinal.Equals(x: survivor.Id, y: survivorId));
             if (!_active || attacker is not { Health: > 0 } || current.Population.Leases.Any(predicate: lease =>
                     StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivorId)))
@@ -554,7 +554,7 @@ public sealed class FoundationSession
                 return false;
             }
 
-            var hostile = new RunPopulation.Survivor(id: id, positionSubunits: 0, facing: facing, health: health,
+            var hostile = new RunSurvivor(id: id, positionSubunits: 0, facing: facing, health: health,
                     stamina: current.Definitions.MaximumStamina, role: "hostile")
             {
                 Hostile = true,
@@ -582,10 +582,10 @@ public sealed class FoundationSession
             RunLocomotion.Block reason = RunLocomotion.Block.None;
             if (input.Jump)
             {
-                RunPopulation.Survivor survivor = current.Population.ForLease(lease: lease);
+                RunSurvivor survivor = current.Population.ForLease(lease: lease);
                 RunLocomotion.Burden load = RunLocomotion.Load(inventory: current.Inventory,
                         definitions: current.Definitions, survivorId: survivor.Id);
-                (RunPopulation.Survivor? jumped, reason) = RunLocomotion.Jump(survivor: survivor,
+                (RunSurvivor? jumped, reason) = RunLocomotion.Jump(survivor: survivor,
                         definitions: current.Definitions, load: load, now: current.ElapsedMilliseconds);
                 if (jumped is not null && !TryPublish(participants: current.Snapshot.Participants,
                         population: current.Population.Replace(previous: survivor, current: jumped)))
@@ -619,7 +619,7 @@ public sealed class FoundationSession
                 return new FoodResult(status: FoodStatus.AccessLost, survivor: null);
             }
 
-            RunPopulation.Survivor survivor = current.Population.ForLease(lease: lease);
+            RunSurvivor survivor = current.Population.ForLease(lease: lease);
             if (sequence <= 0)
             {
                 return new FoodResult(status: FoodStatus.StaleRequest, survivor: survivor);
@@ -635,7 +635,7 @@ public sealed class FoundationSession
             }
 
             FoodStatus status = RunFood.Prepare(current: current, survivor: survivor, request: request,
-                    inventory: out RunInventory? candidate, fed: out RunPopulation.Survivor? fed);
+                    inventory: out RunInventory? candidate, fed: out RunSurvivor? fed);
             if (candidate is not null && fed is not null)
             {
                 RunPopulation population = current.Population.Replace(previous: survivor, current: fed);
@@ -656,7 +656,7 @@ public sealed class FoundationSession
 
     /// <summary>Commits one camp command from the current living controller at most once per sequence.</summary>
     internal (CampActionStatus status, bool replayed) ApplyCampAction(ItemActionController controller,
-            long sequence, string kind, Func<RunPublication, RunPopulation.Survivor, PreparedCampAction> prepare)
+            long sequence, string kind, Func<RunPublication, RunSurvivor, PreparedCampAction> prepare)
     {
         lock (_gate)
         {
@@ -697,7 +697,7 @@ public sealed class FoundationSession
         lock (_gate)
         {
             RunPublication current = _publication;
-            RunPopulation.Survivor? survivor = current.Population.Survivors.FirstOrDefault(predicate: item =>
+            RunSurvivor? survivor = current.Population.Survivors.FirstOrDefault(predicate: item =>
                     StringComparer.Ordinal.Equals(x: item.Id, y: survivorId));
             if (!_active || survivor is null || survivor.Health <= 0 || health <= 0
                     || health > current.Definitions.MaximumHealth || stamina < 0
@@ -877,7 +877,7 @@ public sealed class FoundationSession
                 || previous.generation != lease.Generation || sequence > previous.intent.Sequence);
     }
 
-    private RunCombat.Outcome AcceptAttack(RunPublication current, RunPopulation.Survivor attacker, long generation,
+    private RunCombat.Outcome AcceptAttack(RunPublication current, RunSurvivor attacker, long generation,
             long sequence, RunCombat.Aim? aim)
     {
         if (sequence <= 0)
@@ -1039,7 +1039,7 @@ public sealed class FoundationSession
 
     private static RunPopulation RefreshRest(RunPopulation population, RunWorld world)
     {
-        foreach (RunPopulation.Survivor survivor in population.Survivors)
+        foreach (RunSurvivor survivor in population.Survivors)
         {
             population = population.Replace(previous: survivor, current:
                     RunVitals.RecheckRest(survivor: survivor, world: world));
@@ -1069,7 +1069,7 @@ public sealed class FoundationSession
             decimal elapsed)
     {
         RunPopulation population = frame.Population;
-        foreach (RunPopulation.Survivor survivor in frame.Population.Survivors)
+        foreach (RunSurvivor survivor in frame.Population.Survivors)
         {
             if (survivor.Health <= 0)
             {
@@ -1077,7 +1077,7 @@ public sealed class FoundationSession
             }
 
             (FoundationHeldIntent? intent, long generation) = MovementControl(current: current, survivor: survivor);
-            RunPopulation.Survivor next = RunLocomotion.Advance(survivor: survivor, definitions: current.Definitions,
+            RunSurvivor next = RunLocomotion.Advance(survivor: survivor, definitions: current.Definitions,
                     inventory: frame.Inventory, world: frame.World, intent: intent,
                     generation: generation, previous: previous, current: elapsed);
             population = population.Replace(previous: survivor, current: next);
@@ -1087,7 +1087,7 @@ public sealed class FoundationSession
     }
 
     private (FoundationHeldIntent? intent, long generation) MovementControl(RunPublication current,
-            RunPopulation.Survivor survivor)
+            RunSurvivor survivor)
     {
         ControlLease? lease = current.Population.Leases.FirstOrDefault(predicate: live =>
                 StringComparer.Ordinal.Equals(x: live.SurvivorId, y: survivor.Id));
@@ -1111,7 +1111,7 @@ public sealed class FoundationSession
             return participant;
         }
 
-        RunPopulation.Survivor survivor = population.ForLease(lease: lease);
+        RunSurvivor survivor = population.ForLease(lease: lease);
         FoundationActorState actor = participant.Actor;
         var moved = new FoundationActorState(sessionId: actor.SessionId, playerId: actor.PlayerId,
                 actorId: actor.ActorId, positionSubunits: survivor.PositionSubunits, facing: survivor.Facing,
@@ -1181,8 +1181,8 @@ public sealed class FoundationSession
         return true;
     }
 
-    private CampActionStatus CommitCamp(RunPublication current, RunPopulation.Survivor actor,
-            Func<RunPublication, RunPopulation.Survivor, PreparedCampAction> prepare)
+    private CampActionStatus CommitCamp(RunPublication current, RunSurvivor actor,
+            Func<RunPublication, RunSurvivor, PreparedCampAction> prepare)
     {
         PreparedCampAction prepared;
         try

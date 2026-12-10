@@ -24,7 +24,7 @@ namespace KingdomZombies.Core.Projections;
 internal static class ViewProjections
 {
     internal static JsonElement StatusView(RunPublication root, string binding,
-            (string survivorId, long generation, long deathGeneration) control, RunPopulation.Survivor? owner)
+            (string survivorId, long generation, long deathGeneration) control, RunSurvivor? owner)
     {
         SuccessionView? succession = RunSuccession.Read(current: root, binding: binding);
         return JsonSerializer.SerializeToElement(value: new
@@ -49,7 +49,7 @@ internal static class ViewProjections
 
     internal static ImmutableArray<(string scope, long generation, long token, JsonElement header,
             ImmutableArray<JsonElement> rows)> WithCamp(RunPublication root,
-                    RunPopulation.Survivor? owner, long generation, bool include,
+                    RunSurvivor? owner, long generation, bool include,
                     ImmutableArray<(string scope, long generation, long token, JsonElement header,
                             ImmutableArray<JsonElement> rows)> views)
     {
@@ -116,7 +116,7 @@ internal static class ViewProjections
                         JsonSerializer.SerializeToElement(value: new { Kind = target.Kind.ToString(), target.Id }))]);
     }
 
-    internal static JsonElement Actor(RunPublication root, RunPopulation.Survivor actor,
+    internal static JsonElement Actor(RunPublication root, RunSurvivor actor,
             InventoryItem[] gear)
     {
         (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: actor);
@@ -151,7 +151,7 @@ internal static class ViewProjections
     internal static JsonElement Corpse(RunPublication root, RunDeathAndLoot.Death death,
             InventoryItem[] gear)
     {
-        RunPopulation.Survivor actor = root.Population.Survivors.First(predicate: survivor =>
+        RunSurvivor actor = root.Population.Survivors.First(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: death.SurvivorId));
         return JsonSerializer.SerializeToElement(value: new
         {

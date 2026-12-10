@@ -39,7 +39,7 @@ public sealed class Phase07ReservesTests
         Phase07SafetyTests.Person(session: session, id: Worker).GetProperty(propertyName: "Activity").GetString()
                 .ShouldBe(expected: "Eating");
         session.Inventory.Find(itemId: berries).ShouldNotBeNull().Quantity.ShouldBe(expected: 1);
-        RunPopulation.Survivor fed = Survivor(session: session, id: Worker);
+        RunSurvivor fed = Survivor(session: session, id: Worker);
         fed.Health.ShouldBe(expected: 58m);
         fed.Stamina.ShouldBe(expected: 100m);
         fed.FoodAvailableAt.ShouldBe(expected: start + 7000m);
@@ -77,7 +77,7 @@ public sealed class Phase07ReservesTests
         RunPublication root = Root(session: session);
         RunFood.Prepare(current: root, survivor: Phase07SafetyTests.Find(root: root, id: Third),
                 request: new FoodRequest(expected: root.Inventory.PathTo(itemId: other).ShouldNotBeNull()),
-                inventory: out RunInventory? inventory, fed: out RunPopulation.Survivor? npc,
+                inventory: out RunInventory? inventory, fed: out RunSurvivor? npc,
                 cooldownMilliseconds: 6000).ShouldBe(expected: FoodStatus.Consumed);
         inventory.ShouldNotBeNull().Find(itemId: other).ShouldBeNull();
         npc.ShouldNotBeNull().FoodAvailableAt.ShouldBe(expected: now + 6000m);
@@ -299,13 +299,13 @@ public sealed class Phase07ReservesTests
         int stock = PlantStock(session: session, plantId: plant);
         Shot(session: session, sequence: 1);
         Shot(session: session, sequence: 2);
-        RunPopulation.Survivor twice = Survivor(session: session, id: Third);
+        RunSurvivor twice = Survivor(session: session, id: Third);
         (twice.Health > 60, twice.Health < 78, twice.RestStartedAt.HasValue).ShouldBe(expected: (true, true, true));
         Activity(session: session, survivorId: Third).Kind.ShouldBe(expected: CampActivityKind.Gathering);
         Shot(session: session, sequence: 3);
         CampActivity meal = Activity(session: session, survivorId: Third);
         meal.Kind.ShouldBe(expected: CampActivityKind.Eating);
-        RunPopulation.Survivor fed = Survivor(session: session, id: Third);
+        RunSurvivor fed = Survivor(session: session, id: Third);
         fed.Health.ShouldBeLessThanOrEqualTo(expected: 60m);
         fed.FoodAvailableAt.ShouldBe(expected: Now(session: session) + 6000m);
         long berry = long.Parse(s: meal.TargetId.ShouldNotBeNull(), provider: CultureInfo.InvariantCulture);
@@ -425,7 +425,7 @@ public sealed class Phase07ReservesTests
         Exhaust(session: session, survivorId: Worker, health: 95, stamina: 30);
         long now = Now(session: session);
         session.Step(elapsedMilliseconds: 1);
-        RunPopulation.Survivor fed = Survivor(session: session, id: Worker);
+        RunSurvivor fed = Survivor(session: session, id: Worker);
         fed.Health.ShouldBe(expected: 100m);
         fed.Stamina.ShouldBe(expected: 45m);
         fed.FoodAvailableAt.ShouldBe(expected: now + 1 + 6000m);
@@ -607,7 +607,7 @@ public sealed class Phase07ReservesTests
     }
 
     /// <summary>Reads one survivor row of the current publication.</summary>
-    internal static RunPopulation.Survivor Survivor(FoundationSession session, string id)
+    internal static RunSurvivor Survivor(FoundationSession session, string id)
     {
         return Phase07SafetyTests.Find(root: Root(session: session), id: id);
     }

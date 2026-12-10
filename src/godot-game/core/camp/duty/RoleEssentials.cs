@@ -54,7 +54,7 @@ internal static class RoleEssentials
     /// null or positive condition), wherever the item sits on it; moving one into a hand is 07-15's decision.
     /// </summary>
     internal static ImmutableArray<ImmutableArray<string>> Missing(RunInventory inventory,
-            RunDefinitions definitions, RunPopulation.Survivor survivor)
+            RunDefinitions definitions, RunSurvivor survivor)
     {
         ImmutableArray<ImmutableArray<string>> essentials = Essentials(definitions: definitions,
                 role: survivor.Role);

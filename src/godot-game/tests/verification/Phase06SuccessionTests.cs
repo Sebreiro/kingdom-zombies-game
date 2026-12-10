@@ -25,14 +25,14 @@ public sealed class Phase06SuccessionTests
         _ = Phase06DeathTests.Join(session: session);
         KillHost(session: session);
         session.Step(elapsedMilliseconds: 1000);
-        ImmutableArray<RunPopulation.Survivor> candidates = session.Population.Candidates();
+        ImmutableArray<RunSurvivor> candidates = session.Population.Candidates();
         candidates.Select(selector: survivor => survivor.Id).ShouldBe(expected:
                 ["survivor-03", "survivor-04", "survivor-05"]);
         SuccessionState old = State(session: session);
         var random = new ReplayRandom(seed: old.Seed, runtimeContract: ReplayRandom.PinnedRuntimeContract,
                 drawPosition: old.DrawPosition);
         long draw = random.Draw();
-        RunPopulation.Survivor expected = candidates[(int)(draw % candidates.Length)];
+        RunSurvivor expected = candidates[(int)(draw % candidates.Length)];
         RunInventory belongings = session.Inventory;
         SuccessionOutcome result = Send(session: session);
         result.Status.ShouldBe(expected: SuccessionStatus.Assigned);
@@ -165,7 +165,7 @@ public sealed class Phase06SuccessionTests
         session.Step(elapsedMilliseconds: 300);
         session.TryUpdateVitals(survivorId: "survivor-03", health: 51.25m, stamina: 62.125m).ShouldBeTrue();
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand", owner: "survivor-03");
-        RunPopulation.Survivor original = Phase06MeleeTests.Survivor(session: session, id: "survivor-03");
+        RunSurvivor original = Phase06MeleeTests.Survivor(session: session, id: "survivor-03");
         RunInventory items = session.Inventory;
         session.RemoveParticipant(bindingId: "leave").ShouldBeTrue();
         View(session: session, binding: "guest").SurvivorId.ShouldBe(expected: original.Id);

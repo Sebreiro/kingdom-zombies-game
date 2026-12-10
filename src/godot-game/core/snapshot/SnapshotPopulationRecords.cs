@@ -98,7 +98,7 @@ internal static class SnapshotPopulationRecords
                 drawPosition: row.DrawPosition);
     }
 
-    private static SnapshotSurvivorData Capture(RunPopulation.Survivor row)
+    private static SnapshotSurvivorData Capture(RunSurvivor row)
     {
         return new SnapshotSurvivorData
         {
@@ -126,9 +126,9 @@ internal static class SnapshotPopulationRecords
         };
     }
 
-    private static RunPopulation.Survivor Restore(SnapshotSurvivorData row)
+    private static RunSurvivor Restore(SnapshotSurvivorData row)
     {
-        return new RunPopulation.Survivor(id: row.Id, positionSubunits: 0, facing: row.Facing,
+        return new RunSurvivor(id: row.Id, positionSubunits: 0, facing: row.Facing,
                 health: row.Health, stamina: row.Stamina, role: row.Role)
         {
             PositionSubunitsExact = row.Position,

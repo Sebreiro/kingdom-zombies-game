@@ -21,7 +21,7 @@ internal static class RunCampSupplies
     /// Is true when Health is at or below the DT-08 health fraction of the maximum, or Stamina at or below the
     /// stamina fraction of the maximum (at-or-below-either, exact decimals).
     /// </summary>
-    internal static bool Hungry(RunPopulation.Survivor survivor, RunDefinitions definitions)
+    internal static bool Hungry(RunSurvivor survivor, RunDefinitions definitions)
     {
         FoodSettings food = definitions.Camp.Food;
         return survivor.Health <= food.NpcHealthThreshold * definitions.MaximumHealth
@@ -104,7 +104,7 @@ internal static class RunCampSupplies
     /// the restock interval old, and FlinchAt is null or at least as old. Rest restarts on any hostile within 12 u and
     /// any stamina spend, and FlinchAt marks hits from beyond 12 u; this is the single calm authority.
     /// </summary>
-    internal static bool Calm(RunPopulation.Survivor survivor, RunDefinitions definitions, long now)
+    internal static bool Calm(RunSurvivor survivor, RunDefinitions definitions, long now)
     {
         decimal calm = definitions.Camp.Jobs.Equipment.RestockCalmMilliseconds;
         return survivor.RestStartedAt is { } rest && now - rest >= calm
@@ -133,7 +133,7 @@ internal static class RunCampSupplies
     /// Is true when the survivor's contact reaches the stash anchor (the research A6 rule): the one stash-reach test
     /// of every duty (07-29 1B-IN-03).
     /// </summary>
-    internal static bool AtStash(RunWorld world, RunPopulation.Survivor survivor)
+    internal static bool AtStash(RunWorld world, RunSurvivor survivor)
     {
         return world.Reachable(actor: world.ActorContact(survivor: survivor), kind: RunWorld.Access.Stash,
                 id: RunWorld.StashId);
@@ -179,7 +179,7 @@ internal static class RunCampSupplies
     /// arrows up to <see cref="ArrowTarget"/>, both within capacity; the same instance comes back when nothing moves.
     /// </summary>
     internal static RunInventory TopUp(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
-            RunPopulation.Survivor survivor, ImmutableHashSet<long> cargo)
+            RunSurvivor survivor, ImmutableHashSet<long> cargo)
     {
         int food = definitions.Camp.Food.NpcReserveItems - ReserveFood(inventory: inventory, definitions: definitions,
                 survivorId: survivor.Id, cargo: cargo);
