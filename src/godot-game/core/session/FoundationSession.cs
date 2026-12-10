@@ -401,6 +401,7 @@ public sealed class FoundationSession
                 loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId), camp: camp);
         ItemActions = new RunItemActions(session: this);
         Persistence = new SessionPersistence(owner: this);
+        Commands = new SessionCommands(owner: this);
     }
 
     internal RunPopulation Population => _publication.Population;
@@ -434,6 +435,7 @@ public sealed class FoundationSession
     internal RunPublication Publication { get => _publication; set => _publication = value; }
     internal bool Active => _active;
     internal SessionPersistence Persistence { get; }
+    internal SessionCommands Commands { get; }
 
 #if DEBUG
     internal bool PlaceFixtureSuccessors(decimal position)
@@ -488,46 +490,6 @@ public sealed class FoundationSession
         }
     }
 
-    internal RunCombat.Outcome Attack(ItemActionController controller, long sequence, RunCombat.Aim? aim = null)
-    {
-        lock (_gate)
-        {
-            RunPublication current = _publication;
-            ControlLease? lease = CurrentControl(current: current, controller: controller);
-            return lease is null ? new RunCombat.Outcome(status: RunCombat.Status.AccessLost)
-                    : AcceptAttack(current: current, attacker: current.Population.ForLease(lease: lease),
-                            generation: lease.Generation, sequence: sequence, aim: aim);
-        }
-    }
-
-    internal RunCombat.Outcome AttackUncontrolled(string survivorId, long sequence, RunCombat.Aim? aim = null)
-    {
-        lock (_gate)
-        {
-            RunPublication current = _publication;
-            RunSurvivor? attacker = current.Population.Survivors.FirstOrDefault(predicate: survivor =>
-                    StringComparer.Ordinal.Equals(x: survivor.Id, y: survivorId));
-            if (!_active || attacker is not { Health: > 0 } || current.Population.Leases.Any(predicate: lease =>
-                    StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivorId)))
-            {
-                return new RunCombat.Outcome(status: RunCombat.Status.AccessLost);
-            }
-
-            return AcceptAttack(current: current, attacker: attacker, generation: 0, sequence: sequence, aim: aim);
-        }
-    }
-
-    internal RunCombat.BowView? ReadBow(ItemActionController controller, RunCombat.Aim aim)
-    {
-        lock (_gate)
-        {
-            RunPublication current = _publication;
-            ControlLease? lease = CurrentControl(current: current, controller: controller);
-            return lease is null ? null : RunCombat.ViewBow(inventory: current.Inventory,
-                    survivor: current.Population.ForLease(lease: lease), aim: aim);
-        }
-    }
-
     internal bool TryAddHostile(string id, decimal position, int facing, decimal health)
     {
         lock (_gate)
@@ -555,128 +517,11 @@ public sealed class FoundationSession
         }
     }
 
-    internal (bool accepted, RunLocomotion.Block reason) TryAcceptMotion(ItemActionController controller,
-            long sequence, RunLocomotion.Input input)
-    {
-        lock (_gate)
-        {
-            RunPublication current = _publication;
-            ControlLease? lease = CurrentControl(current: current, controller: controller);
-            if (lease is null || !FreshIntent(lease: lease, sequence: sequence))
-            {
-                return (false, RunLocomotion.Block.None);
-            }
-
-            RunLocomotion.Block reason = RunLocomotion.Block.None;
-            if (input.Jump)
-            {
-                RunSurvivor survivor = current.Population.ForLease(lease: lease);
-                RunLocomotion.Burden load = RunLocomotion.Load(inventory: current.Inventory,
-                        definitions: current.Definitions, survivorId: survivor.Id);
-                (RunSurvivor? jumped, reason) = RunLocomotion.Jump(survivor: survivor,
-                        definitions: current.Definitions, load: load, now: current.ElapsedMilliseconds);
-                if (jumped is not null && !TryPublish(participants: current.Snapshot.Participants,
-                        population: current.Population.Replace(previous: survivor, current: jumped)))
-                {
-                    return (false, RunLocomotion.Block.None);
-                }
-            }
-
-            _intents[lease.BindingId] = (lease.Generation, new FoundationHeldIntent(sequence: sequence,
-                    direction: input.Direction, sprint: input.Sprint));
-            return (true, reason);
-        }
-    }
-
     internal T UnderInventoryAuthority<T>(Func<RunPublication?, T> action)
     {
         lock (_gate)
         {
             return action(arg: _active ? _publication : null);
-        }
-    }
-
-    internal FoodResult ConsumeFood(ItemActionController controller, long sequence, FoodRequest request)
-    {
-        lock (_gate)
-        {
-            RunPublication current = _publication;
-            ControlLease? lease = CurrentControl(current: current, controller: controller);
-            if (lease is null)
-            {
-                return new FoodResult(status: FoodStatus.AccessLost, survivor: null);
-            }
-
-            RunSurvivor survivor = current.Population.ForLease(lease: lease);
-            if (sequence <= 0)
-            {
-                return new FoodResult(status: FoodStatus.StaleRequest, survivor: survivor);
-            }
-
-            if (_foodRequests.TryGetValue(key: lease.BindingId,
-                    value: out (long generation, long sequence, FoodStatus status) previous)
-                    && previous.generation == lease.Generation && sequence <= previous.sequence)
-            {
-                bool replayed = sequence == previous.sequence;
-                return new FoodResult(status: replayed ? previous.status : FoodStatus.StaleRequest,
-                        survivor: survivor, replayed: replayed);
-            }
-
-            FoodStatus status = RunFood.Prepare(current: current, survivor: survivor, request: request,
-                    inventory: out RunInventory? candidate, fed: out RunSurvivor? fed);
-            if (candidate is not null && fed is not null)
-            {
-                RunPopulation population = current.Population.Replace(previous: survivor, current: fed);
-                if (PublishInventory(current: current, candidate: candidate, population: population, change: out _))
-                {
-                    survivor = fed;
-                }
-                else
-                {
-                    status = FoodStatus.Rejected;
-                }
-            }
-
-            _foodRequests[lease.BindingId] = (lease.Generation, sequence, status);
-            return new FoodResult(status: status, survivor: survivor);
-        }
-    }
-
-    /// <summary>Commits one camp command from the current living controller at most once per sequence.</summary>
-    internal (CampActionStatus status, bool replayed) ApplyCampAction(ItemActionController controller,
-            long sequence, string kind, Func<RunPublication, RunSurvivor, PreparedCampAction> prepare)
-    {
-        lock (_gate)
-        {
-            RunPublication current = _publication;
-            ControlLease? lease = CurrentControl(current: current, controller: controller);
-            if (lease is null)
-            {
-                return (CampActionStatus.AccessLost, false);
-            }
-
-            if (!RunCamp.ActionKinds.Contains(item: kind, equalityComparer: StringComparer.Ordinal))
-            {
-                return (CampActionStatus.InvalidAction, false);
-            }
-
-            if (sequence <= 0)
-            {
-                return (CampActionStatus.StaleRequest, false);
-            }
-
-            if (_campRequests.TryGetValue(key: lease.BindingId, value: out (long generation, long sequence,
-                    string kind, CampActionStatus status) previous)
-                    && previous.generation == lease.Generation && sequence <= previous.sequence)
-            {
-                return sequence == previous.sequence && StringComparer.Ordinal.Equals(x: kind, y: previous.kind)
-                        ? (previous.status, true) : (CampActionStatus.StaleRequest, false);
-            }
-
-            CampActionStatus status = CommitCamp(current: current, actor: current.Population.ForLease(lease: lease),
-                    prepare: prepare);
-            _campRequests[lease.BindingId] = (lease.Generation, sequence, kind, status);
-            return (status, false);
         }
     }
 
@@ -729,28 +574,59 @@ public sealed class FoundationSession
         }
     }
 
-    internal bool TryEditInventory(Func<RunInventory, RunDefinitions, RunPopulation, RunInventory?> edit)
+    internal bool FreshIntent(ControlLease lease, long sequence)
     {
-        return TryEditInventory(edit: edit, change: out _);
+        return sequence > 0 && (!_intents.TryGetValue(key: lease.BindingId,
+                value: out (long generation, FoundationHeldIntent intent) previous)
+                || previous.generation != lease.Generation || sequence > previous.intent.Sequence);
     }
 
-    internal bool TryEditInventory(Func<RunInventory, RunDefinitions, RunPopulation, RunInventory?> edit,
-            out ItemTransferChange? change, RunDeathAndLoot.DropSite? drop = null)
+    internal bool TryPublish(IEnumerable<FoundationParticipantState> participants, RunWorld? world = null,
+            RunPopulation? population = null, RunInventory? inventory = null, RunCombat.State? combat = null,
+            RunDeathAndLoot.State? loot = null, SuccessionState? succession = null, RunCamp? camp = null)
     {
-        lock (_gate)
+        try
         {
-            change = null;
-            if (!_active)
+            world?.Validate();
+            RunPublication current = _publication;
+            RunInventory items = inventory ?? current.Inventory;
+            (RunWorld settledWorld, RunDeathAndLoot.State settledLoot) = RunDeathAndLoot.Reconcile(
+                    world: world ?? current.World, inventory: items, loot: loot ?? current.Loot,
+                    now: current.ElapsedMilliseconds, delay: current.Definitions.LootEmptyDelay);
+            if (!ReferenceEquals(objA: settledWorld, objB: world ?? current.World))
             {
-                return false;
+                settledWorld.Validate();
             }
 
-            RunPublication current = _publication;
-            RunInventory? candidate = edit(arg1: current.Inventory, arg2: current.Definitions,
-                    arg3: current.Population);
-            return candidate is not null && PublishInventory(current: current, candidate: candidate,
-                    population: current.Population, change: out change, drop: drop);
+            RunPopulation updated = population ?? current.Population;
+            updated = ReferenceEquals(objA: settledWorld, objB: current.World) ? updated
+                    : RefreshRest(population: updated, world: settledWorld);
+            SuccessionFrame assigned = RunSuccession.Settle(population: updated, participants: [.. participants],
+                    loot: settledLoot, state: succession ?? current.Succession);
+            var settledCamp = RunCamp.Reconcile(camp: camp ?? current.Camp, population: assigned.Population,
+                    inventory: items, world: settledWorld);
+
+            var snapshot = new FoundationSnapshot(sessionId: current.Snapshot.SessionId,
+                    revision: checked(current.Snapshot.Revision + 1), participants: assigned.Participants);
+            _publication = new RunPublication(snapshot: snapshot, world: settledWorld,
+                    elapsedMilliseconds: current.ElapsedMilliseconds, definitions: current.Definitions,
+                    population: assigned.Population, inventory: items, combat: combat ?? current.Combat,
+                    loot: settledLoot, succession: assigned.State, camp: settledCamp);
+            return true;
         }
+        catch (Exception error) when (error is InvalidDataException or OverflowException)
+        {
+            return false;
+        }
+    }
+
+    internal static bool ValidInventory(RunPublication current, RunInventory candidate, RunPopulation population)
+    {
+        return RunInventoryRules.KeepsIdentities(current: current.Inventory, candidate: candidate)
+                && RunInventoryRules.IsValid(inventory: candidate, definitions: current.Definitions,
+                        population: population)
+                && (current.Inventory.SavedLayout?.AllowsContinuation(before: current.Inventory, after: candidate,
+                        definitions: current.Definitions) ?? true);
     }
 
     internal void RequireActive()
@@ -788,68 +664,6 @@ public sealed class FoundationSession
         return current.Population.FindLease(bindingId: participant.BindingId) is { } lease
                 ? current.World.ActorContact(survivor: current.Population.ForLease(lease: lease))
                 : current.World.ActorContact(actor: participant.Actor);
-    }
-
-    private ControlLease? CurrentControl(RunPublication current, ItemActionController controller)
-    {
-        return _active && StringComparer.Ordinal.Equals(x: current.Snapshot.SessionId, y: controller.SessionId)
-                && current.Population.FindLivingControl(bindingId: controller.BindingId) is { } lease
-                && lease.Generation == controller.Generation
-                && RunExternalAccess.Controller(current: current, lease: lease) is not null ? lease : null;
-    }
-
-    private bool FreshIntent(ControlLease lease, long sequence)
-    {
-        return sequence > 0 && (!_intents.TryGetValue(key: lease.BindingId,
-                value: out (long generation, FoundationHeldIntent intent) previous)
-                || previous.generation != lease.Generation || sequence > previous.intent.Sequence);
-    }
-
-    private RunCombat.Outcome AcceptAttack(RunPublication current, RunSurvivor attacker, long generation,
-            long sequence, RunCombat.Aim? aim)
-    {
-        if (sequence <= 0)
-        {
-            return new RunCombat.Outcome(status: RunCombat.Status.StaleRequest);
-        }
-
-        (string id, long generation) key = (attacker.Id, generation);
-        if (_attackRequests.TryGetValue(key: key, value: out (long sequence, RunCombat.Status status) previous)
-                && sequence <= previous.sequence)
-        {
-            bool replayed = sequence == previous.sequence;
-            return new RunCombat.Outcome(status: replayed ? previous.status : RunCombat.Status.StaleRequest,
-                    replayed: replayed);
-        }
-
-        (RunCombat.Status status, RunCombat.Candidate? candidate) = RunCombat.Prepare(current: current,
-                attacker: attacker, aim: aim);
-        if (candidate is not null && !PublishAttack(current: current, candidate: candidate))
-        {
-            status = RunCombat.Status.Rejected;
-        }
-
-        _attackRequests[key] = (sequence, status);
-        return status == RunCombat.Status.Accepted && candidate is not null
-                ? new RunCombat.Outcome(status: status, hits: candidate.Hits, arrowId: candidate.ArrowId)
-                : new RunCombat.Outcome(status: status);
-    }
-
-    private bool PublishAttack(RunPublication current, RunCombat.Candidate candidate)
-    {
-        RunDeathAndLoot.Frame frame = RunDeathAndLoot.ApplyDeaths(world: current.World,
-                population: candidate.Population, inventory: candidate.Inventory, state: current.Loot,
-                hits: candidate.Hits);
-        if (!ReferenceEquals(objA: current.Inventory, objB: frame.Inventory)
-                && !ValidInventory(current: current, candidate: frame.Inventory, population: frame.Population))
-        {
-            return false;
-        }
-
-        RunInventory inventory = RunQuickReferences.Invalidate(inventory: frame.Inventory,
-                definitions: current.Definitions);
-        return TryPublish(participants: current.Snapshot.Participants, population: frame.Population,
-                inventory: inventory, world: frame.World, combat: candidate.Combat, loot: frame.Loot);
     }
 
     private static (RunWorld world, RunCamp camp) StartCamp(RunWorld world, RunDefinitions definitions,
@@ -1046,120 +860,5 @@ public sealed class FoundationSession
                 elapsedMilliseconds: checked(actor.ElapsedMilliseconds + elapsedMilliseconds));
         return new FoundationParticipantState(bindingId: participant.BindingId, label: participant.Label,
                 slot: participant.Slot, ready: participant.Ready, actor: moved);
-    }
-
-    private bool TryPublish(IEnumerable<FoundationParticipantState> participants, RunWorld? world = null,
-            RunPopulation? population = null, RunInventory? inventory = null, RunCombat.State? combat = null,
-            RunDeathAndLoot.State? loot = null, SuccessionState? succession = null, RunCamp? camp = null)
-    {
-        try
-        {
-            world?.Validate();
-            RunPublication current = _publication;
-            RunInventory items = inventory ?? current.Inventory;
-            (RunWorld settledWorld, RunDeathAndLoot.State settledLoot) = RunDeathAndLoot.Reconcile(
-                    world: world ?? current.World, inventory: items, loot: loot ?? current.Loot,
-                    now: current.ElapsedMilliseconds, delay: current.Definitions.LootEmptyDelay);
-            if (!ReferenceEquals(objA: settledWorld, objB: world ?? current.World))
-            {
-                settledWorld.Validate();
-            }
-
-            RunPopulation updated = population ?? current.Population;
-            updated = ReferenceEquals(objA: settledWorld, objB: current.World) ? updated
-                    : RefreshRest(population: updated, world: settledWorld);
-            SuccessionFrame assigned = RunSuccession.Settle(population: updated, participants: [.. participants],
-                    loot: settledLoot, state: succession ?? current.Succession);
-            var settledCamp = RunCamp.Reconcile(camp: camp ?? current.Camp, population: assigned.Population,
-                    inventory: items, world: settledWorld);
-
-            var snapshot = new FoundationSnapshot(sessionId: current.Snapshot.SessionId,
-                    revision: checked(current.Snapshot.Revision + 1), participants: assigned.Participants);
-            _publication = new RunPublication(snapshot: snapshot, world: settledWorld,
-                    elapsedMilliseconds: current.ElapsedMilliseconds, definitions: current.Definitions,
-                    population: assigned.Population, inventory: items, combat: combat ?? current.Combat,
-                    loot: settledLoot, succession: assigned.State, camp: settledCamp);
-            return true;
-        }
-        catch (Exception error) when (error is InvalidDataException or OverflowException)
-        {
-            return false;
-        }
-    }
-
-    private bool PublishInventory(RunPublication current, RunInventory candidate, RunPopulation population,
-            out ItemTransferChange? change, RunDeathAndLoot.DropSite? drop = null)
-    {
-        change = null;
-        if (!_active || !ReferenceEquals(objA: current, objB: _publication)
-                || ReferenceEquals(objA: candidate, objB: current.Inventory)
-                || !ValidInventory(current: current, candidate: candidate, population: population))
-        {
-            return false;
-        }
-
-        RunInventory updated = RunQuickReferences.Invalidate(inventory: candidate, definitions: current.Definitions);
-        if (!TryPublish(participants: current.Snapshot.Participants, population: population, inventory: updated,
-                world: drop?.World, loot: drop?.Loot))
-        {
-            return false;
-        }
-
-        change = new ItemTransferChange(before: current.Inventory, after: updated);
-        return true;
-    }
-
-    private CampActionStatus CommitCamp(RunPublication current, RunSurvivor actor,
-            Func<RunPublication, RunSurvivor, PreparedCampAction> prepare)
-    {
-        PreparedCampAction prepared;
-        try
-        {
-            prepared = prepare(arg1: current, arg2: actor);
-        }
-        catch (Exception error) when (error is InvalidDataException or OverflowException or JsonException)
-        {
-            return CampActionStatus.InvalidAction;
-        }
-
-        if (prepared.Status != CampActionStatus.Accepted)
-        {
-            return prepared.Status;
-        }
-
-        return prepared.Candidate is { } candidate && PublishCamp(current: current, candidate: candidate)
-                ? CampActionStatus.Accepted : CampActionStatus.Rejected;
-    }
-
-    private bool PublishCamp(RunPublication current, CampCandidate candidate)
-    {
-        if (!_active || !ReferenceEquals(objA: current, objB: _publication))
-        {
-            return false;
-        }
-
-        RunInventory? inventory = candidate.Inventory;
-        if (inventory is not null && !ReferenceEquals(objA: inventory, objB: current.Inventory))
-        {
-            if (!ValidInventory(current: current, candidate: inventory,
-                    population: candidate.Population ?? current.Population))
-            {
-                return false;
-            }
-
-            inventory = RunQuickReferences.Invalidate(inventory: inventory, definitions: current.Definitions);
-        }
-
-        return TryPublish(participants: current.Snapshot.Participants, world: candidate.World,
-                population: candidate.Population, inventory: inventory, camp: candidate.Camp);
-    }
-
-    private static bool ValidInventory(RunPublication current, RunInventory candidate, RunPopulation population)
-    {
-        return RunInventoryRules.KeepsIdentities(current: current.Inventory, candidate: candidate)
-                && RunInventoryRules.IsValid(inventory: candidate, definitions: current.Definitions,
-                        population: population)
-                && (current.Inventory.SavedLayout?.AllowsContinuation(before: current.Inventory, after: candidate,
-                        definitions: current.Definitions) ?? true);
     }
 }
