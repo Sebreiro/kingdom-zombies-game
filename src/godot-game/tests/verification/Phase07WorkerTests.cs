@@ -606,7 +606,7 @@ public sealed class Phase07WorkerTests
         }
 
         decimal owner = Position(session: session, id: Phase07SafetyTests.Owner);
-        RunWorld.Hostile hostile = Hostile(session: session);
+        WorldHostile hostile = Hostile(session: session);
         int steps = 0;
         while (!RunCampSupplies.AtStash(world: Phase07SafetyTests.Root(session: session).World,
                 survivor: Phase07SafetyTests.Find(root: Phase07SafetyTests.Root(session: session), id: "survivor-05"))
@@ -839,7 +839,7 @@ public sealed class Phase07WorkerTests
     /// <summary>Checks the completed frame and that only one OrderCompleted followed the purchase.</summary>
     private static void Completed(FoundationSession session, RunPublication bought)
     {
-        RunWorld.Defense wall = Phase07OrderTests.Defense(session: session, id: Wall).ShouldNotBeNull();
+        WorldDefense wall = Phase07OrderTests.Defense(session: session, id: Wall).ShouldNotBeNull();
         (wall.Completed, wall.Health, wall.Maximum).ShouldBe(expected: (true, 250m, (decimal?)250m));
         Phase07OrderTests.Structure(session: session, id: Wall).Order.ShouldBeNull();
         Phase07RecruitTests.NewEvents(before: bought, after: Phase07SafetyTests.Root(session: session))
@@ -913,7 +913,7 @@ public sealed class Phase07WorkerTests
     }
 
     /// <summary>Reads the single hostile stand-in.</summary>
-    private static RunWorld.Hostile Hostile(FoundationSession session)
+    private static WorldHostile Hostile(FoundationSession session)
     {
         return Phase07SafetyTests.Root(session: session).World.Hostiles.Single();
     }

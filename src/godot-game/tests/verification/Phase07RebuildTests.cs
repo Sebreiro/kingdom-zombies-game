@@ -93,7 +93,7 @@ public sealed class Phase07RebuildTests
             (Phase07RepairTests.Wall, 20, CampActionStatus.Accepted), (RightWall, 20, CampActionStatus.OutOfReach),
         ]);
         Phase07RepairTests.Mirror(session: session, kind: Kind, rows: rows);
-        RunWorld.Defense frame = Phase07OrderTests.Defense(session: session, id: Phase07RepairTests.Wall)
+        WorldDefense frame = Phase07OrderTests.Defense(session: session, id: Phase07RepairTests.Wall)
                 .ShouldNotBeNull();
         (frame.Living, frame.Completed, frame.Health).ShouldBe(expected: (true, false, 62.5m));
         CampActionEligibility[] all = [.. RunCampActions.Eligibilities(root: Phase07OrderTests.Root(
@@ -145,7 +145,7 @@ public sealed class Phase07RebuildTests
                     .ShouldNotBeNull())
                     .ShouldBe(expected: (SiteOrderKind.Rebuild, tier, price, (decimal?)work, 0m, string.Empty,
                             Phase07OrderTests.Root(session: session).ElapsedMilliseconds), customMessage: id);
-            RunWorld.Defense frame = Phase07OrderTests.Defense(session: session, id: id).ShouldNotBeNull();
+            WorldDefense frame = Phase07OrderTests.Defense(session: session, id: id).ShouldNotBeNull();
             (frame.Living, frame.Completed, frame.Health, frame.Maximum).ShouldBe(expected: (true, false,
                     maximum / 4, (decimal?)maximum), customMessage: id);
             Near(session: session, done: work - 0.002m, id: id);
@@ -156,7 +156,7 @@ public sealed class Phase07RebuildTests
             CampStructure done = Phase07OrderTests.Structure(session: session, id: id);
             (done.CompletedTier, done.LastCompletedTier, done.Order).ShouldBe(expected: (tier, tier, null),
                     customMessage: id);
-            RunWorld.Defense body = Phase07OrderTests.Defense(session: session, id: id).ShouldNotBeNull();
+            WorldDefense body = Phase07OrderTests.Defense(session: session, id: id).ShouldNotBeNull();
             (body.Completed, body.Health, body.Maximum).ShouldBe(expected: (true, maximum, (decimal?)maximum),
                     customMessage: id);
         }

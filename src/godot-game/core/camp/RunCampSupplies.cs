@@ -117,7 +117,7 @@ internal static class RunCampSupplies
     /// </summary>
     internal static long StashX(RunWorld world)
     {
-        foreach (RunWorld.Anchor anchor in world.Anchors)
+        foreach (WorldAnchor anchor in world.Anchors)
         {
             if (anchor.Kind == WorldAccess.Stash && StringComparer.Ordinal.Equals(x: anchor.Id,
                     y: RunWorld.StashId))

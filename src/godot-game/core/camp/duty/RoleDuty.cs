@@ -72,7 +72,7 @@ internal static class RoleDuty
     }
 
     /// <summary>
-    /// Finds a guard's post: the nearest completed living camp wall (a <see cref="RunWorld.Defense"/> with IsWall,
+    /// Finds a guard's post: the nearest completed living camp wall (a <see cref="WorldDefense"/> with IsWall,
     /// Completed and Living, the Borders predicate, whose ID names a <see cref="SiteKind.Wall"/>
     /// site), ties broken by ordinal ID, with its spot moved toward the main building by at most the local
     /// reach so that the guard stands inside it; with no such wall, the main refuge (Id null, MainBuilding.X).
@@ -81,11 +81,11 @@ internal static class RoleDuty
     {
         var walls = sites.Structures.Where(predicate: site => site.Kind == SiteKind.Wall)
                 .Select(selector: site => site.Id).ToHashSet(comparer: StringComparer.Ordinal);
-        RunWorld.Defense? wall = world.Defenses
+        WorldDefense? wall = world.Defenses
                 .Where(predicate: defense => Guardable(defense: defense, walls: walls))
                 .OrderBy(keySelector: defense => Math.Abs(value: defense.Contact.X - x))
                 .ThenBy(keySelector: defense => defense.Id, comparer: StringComparer.Ordinal)
-                .Cast<RunWorld.Defense?>().FirstOrDefault();
+                .Cast<WorldDefense?>().FirstOrDefault();
         long main = world.MainBuilding.X;
         if (wall is not { } found)
         {
@@ -345,7 +345,7 @@ internal static class RoleDuty
     }
 
     /// <summary>Is true for a completed living camp wall: the Borders predicate on a camp wall site row.</summary>
-    private static bool Guardable(RunWorld.Defense defense, HashSet<string> walls)
+    private static bool Guardable(WorldDefense defense, HashSet<string> walls)
     {
         return defense.IsWall && defense.Completed && defense.Living && walls.Contains(item: defense.Id);
     }

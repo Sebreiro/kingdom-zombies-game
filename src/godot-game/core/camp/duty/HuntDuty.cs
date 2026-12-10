@@ -161,10 +161,10 @@ internal static class HuntDuty
         return x >= left - beyond && x <= right + beyond;
     }
 
-    private static RunWorld.Anchor? Pile(RunWorld world, string id)
+    private static WorldAnchor? Pile(RunWorld world, string id)
     {
         return world.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
-                && StringComparer.Ordinal.Equals(x: anchor.Id, y: id)).Cast<RunWorld.Anchor?>()
+                && StringComparer.Ordinal.Equals(x: anchor.Id, y: id)).Cast<WorldAnchor?>()
                 .FirstOrDefault();
     }
 
@@ -300,7 +300,7 @@ internal static class HuntDuty
         private CampPolicyOutcome? Carcass(CampActivity activity)
         {
             string prefix = CampWildlifeResources.CarcassId(animalId: string.Empty);
-            foreach (RunWorld.Anchor anchor in _bundle.World.Anchors
+            foreach (WorldAnchor anchor in _bundle.World.Anchors
                     .Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
                             && anchor.Id.StartsWith(value: prefix, comparisonType: StringComparison.Ordinal))
                     .OrderBy(keySelector: anchor => Math.Abs(value: anchor.Contact.X - _x))

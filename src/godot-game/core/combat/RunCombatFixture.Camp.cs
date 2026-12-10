@@ -19,7 +19,7 @@ namespace KingdomZombies.Core.Combat;
 /// destroys the first left portal, keeps the left side clear and mirrors the threats on the right. camp-works is the
 /// paid-works camp: every portal stays active, the threats stand at the camp-portal station beyond the right wall
 /// site and the stash holds extra money for purchases. All four keep every authored wall and tower site unbuilt.
-/// Structures come from production construction or a test-added RunWorld.Defense, and fixture-structure-attack
+/// Structures come from production construction or a test-added WorldDefense, and fixture-structure-attack
 /// targets any living defense through a production hostile arrow.
 /// </summary>
 internal static partial class RunCombatFixture
@@ -46,7 +46,7 @@ internal static partial class RunCombatFixture
     /// is AccessLost, and a Phase 6 mode is Unavailable. The request must be an object with exactly one string
     /// Attacker and one string Target that pass RunCamp.ValidId; other members, such as the automation envelope's
     /// action, sequence and nonce, are ignored. The attacker must be a living hostile holding IT-07 in either hand and
-    /// the target a living RunWorld.Defense, both matched ordinally; anything else is InvalidAction. Validation runs
+    /// the target a living WorldDefense, both matched ordinally; anything else is InvalidAction. Validation runs
     /// before the production attack fence, so a retry after the target is destroyed reports InvalidAction and changes
     /// nothing, and no path applies damage twice. Bow and ammunition statuses are RunCombat.Prepare's own results.
     /// </summary>
@@ -207,9 +207,9 @@ internal static partial class RunCombatFixture
                 ? attacker : null;
     }
 
-    private static RunWorld.Defense? StructureTarget(RunPublication root, string id)
+    private static WorldDefense? StructureTarget(RunPublication root, string id)
     {
-        RunWorld.Defense? target = root.World.Defenses.Cast<RunWorld.Defense?>().FirstOrDefault(predicate: defense =>
+        WorldDefense? target = root.World.Defenses.Cast<WorldDefense?>().FirstOrDefault(predicate: defense =>
                 StringComparer.Ordinal.Equals(x: defense?.Id, y: id));
         return target is { Living: true } ? target : null;
     }

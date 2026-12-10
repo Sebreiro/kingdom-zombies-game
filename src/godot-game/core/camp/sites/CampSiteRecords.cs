@@ -60,7 +60,7 @@ internal static class CampSiteRecords
         return [.. root.Camp.Sites.Structures.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: structure =>
                 {
-                    RunWorld.Defense? defense = root.World.Defenses.Cast<RunWorld.Defense?>().FirstOrDefault(
+                    WorldDefense? defense = root.World.Defenses.Cast<WorldDefense?>().FirstOrDefault(
                             predicate: item => StringComparer.Ordinal.Equals(x: item?.Id, y: structure.Id));
                     SiteState state = defense switch
                     {

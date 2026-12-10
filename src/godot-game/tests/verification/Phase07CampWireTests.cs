@@ -811,11 +811,11 @@ public sealed class Phase07CampWireTests
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses:
         [
-            new RunWorld.Defense(id: "left.tower.1", contact: new WorldPoint(x: -20000, y: 0), completed: true,
+            new WorldDefense(id: "left.tower.1", contact: new WorldPoint(x: -20000, y: 0), completed: true,
                     living: false, isWall: false),
-            new RunWorld.Defense(id: "left.wall.1", contact: new WorldPoint(x: -15000, y: 0), completed: false,
+            new WorldDefense(id: "left.wall.1", contact: new WorldPoint(x: -15000, y: 0), completed: false,
                     living: true, isWall: true, health: 40),
-            new RunWorld.Defense(id: "right.tower.1", contact: new WorldPoint(x: 20000, y: 0), completed: true,
+            new WorldDefense(id: "right.tower.1", contact: new WorldPoint(x: 20000, y: 0), completed: true,
                     living: true, isWall: false, health: 75),
         ])).ShouldBeTrue();
         return session;
@@ -825,7 +825,7 @@ public sealed class Phase07CampWireTests
     {
         return new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [],
-                anchors: [new RunWorld.Anchor(id: RunWorld.StashId, contact: new WorldPoint(x: -6100, y: 0),
+                anchors: [new WorldAnchor(id: RunWorld.StashId, contact: new WorldPoint(x: -6100, y: 0),
                         kind: WorldAccess.Stash)]);
     }
 

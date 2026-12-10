@@ -129,7 +129,7 @@ public sealed class Phase07UpgradeTests
             Limit(session: session).ShouldBe(expected: before);
             session.Step(elapsedMilliseconds: 1000);
             Limit(session: session).ShouldBe(expected: after);
-            RunWorld.Defense main = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId)
+            WorldDefense main = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId)
                     .ShouldNotBeNull();
             (main.Health, main.Maximum).ShouldBe(expected: (health, (decimal?)health));
         }
@@ -184,7 +184,7 @@ public sealed class Phase07UpgradeTests
         session.Step(elapsedMilliseconds: 1);
         CampStructure done = Phase07OrderTests.Structure(session: session, id: RightWall);
         (done.CompletedTier, done.LastCompletedTier, done.Order).ShouldBe(expected: (2, 2, null));
-        RunWorld.Defense body = Phase07OrderTests.Defense(session: session, id: RightWall).ShouldNotBeNull();
+        WorldDefense body = Phase07OrderTests.Defense(session: session, id: RightWall).ShouldNotBeNull();
         (body.Completed, body.Living, body.Health, body.Maximum).ShouldBe(expected: (true, true, 900m, (decimal?)900m));
         Phase07OrderTests.OrderEvents(session: session).Count(predicate: item =>
                 item.kind == CampEventKind.OrderCompleted).ShouldBe(expected: 1);
@@ -376,7 +376,7 @@ public sealed class Phase07UpgradeTests
     private static void Old(FoundationSession session, decimal health)
     {
         Phase07OrderTests.Structure(session: session, id: RightWall).CompletedTier.ShouldBe(expected: 1);
-        RunWorld.Defense body = Phase07OrderTests.Defense(session: session, id: RightWall).ShouldNotBeNull();
+        WorldDefense body = Phase07OrderTests.Defense(session: session, id: RightWall).ShouldNotBeNull();
         (body.Completed, body.Living, body.Health, body.Maximum).ShouldBe(expected: (true, true, health,
                 (decimal?)250m));
         Phase07OrderTests.Borders(session: session).right.ShouldBe(expected: 25_000);

@@ -549,7 +549,7 @@ public sealed class Phase07CampInteractionTests
         FoundationSession session = Phase06PublicationTests.Session(coordinator: coordinator);
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
         WorldPoint contact = Contact(session: session, coordinator: coordinator);
-        var stash = new RunWorld.Anchor(id: RunWorld.StashId, contact: new WorldPoint(x: contact.X + offset,
+        var stash = new WorldAnchor(id: RunWorld.StashId, contact: new WorldPoint(x: contact.X + offset,
                 y: contact.Y), kind: WorldAccess.Stash);
         var moved = new RunWorld(origin: world.Origin, groundContactSubunits: world.GroundContactSubunits,
                 mainBuilding: world.MainBuilding, ranges: world.Settings, defenses: world.Defenses,

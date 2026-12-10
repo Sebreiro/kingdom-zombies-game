@@ -572,7 +572,7 @@ public sealed class Phase07CampFixtureTests
     {
         RunWorld world = Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: world.Defenses.Add(
-                item: new RunWorld.Defense(id: id, contact: new WorldPoint(x: x, y: 0), completed: true,
+                item: new WorldDefense(id: id, contact: new WorldPoint(x: x, y: 0), completed: true,
                         living: living, isWall: isWall, health: health)))).ShouldBeTrue();
     }
 
@@ -607,7 +607,7 @@ public sealed class Phase07CampFixtureTests
         return root.World.Hostiles.Single(predicate: row => StringComparer.Ordinal.Equals(x: row.Id, y: id)).Contact;
     }
 
-    private static RunWorld.Defense Defense(RunPublication root, string id)
+    private static WorldDefense Defense(RunPublication root, string id)
     {
         return root.World.Defenses.Single(predicate: row => StringComparer.Ordinal.Equals(x: row.Id, y: id));
     }

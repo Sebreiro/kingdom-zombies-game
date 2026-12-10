@@ -391,12 +391,12 @@ public sealed class Phase07CoherenceTests
         FoundationSession restored = Restore(data: captured, read: Reconfigured(edits: [.. Repriced]));
         restored.CaptureRunSnapshot().ShouldBe(expected: captured);
         restored.Step(elapsedMilliseconds: 1000);
-        RunWorld.Defense kept = Phase07OrderTests.Defense(session: restored, id: "right.wall.2").ShouldNotBeNull();
+        WorldDefense kept = Phase07OrderTests.Defense(session: restored, id: "right.wall.2").ShouldNotBeNull();
         (kept.Health, kept.Maximum).ShouldBe(expected: (250m, (decimal?)250m));
         long money = Phase07PaymentTests.Carried(session: restored);
         RepairAtNewRate(session: restored);
         Phase07PaymentTests.Carried(session: restored).ShouldBe(expected: money);
-        RunWorld.Defense wall = Phase07OrderTests.Defense(session: restored, id: Wall).ShouldNotBeNull();
+        WorldDefense wall = Phase07OrderTests.Defense(session: restored, id: Wall).ShouldNotBeNull();
         (wall.Completed, wall.Health, wall.Maximum).ShouldBe(expected: (true, 200m, (decimal?)200m));
         Structure(session: restored, id: Wall).CompletedTier.ShouldBe(expected: 1);
         CurrentPrices(session: restored);
@@ -1600,7 +1600,7 @@ public sealed class Phase07CoherenceTests
 
         rated.ShouldBeTrue();
         closed.ShouldBe(expected: 1);
-        RunWorld.Defense wall = Phase07OrderTests.Defense(session: session, id: Repaired).ShouldNotBeNull();
+        WorldDefense wall = Phase07OrderTests.Defense(session: session, id: Repaired).ShouldNotBeNull();
         (wall.Health, wall.Maximum).ShouldBe(expected: (250m, (decimal?)250m));
     }
 

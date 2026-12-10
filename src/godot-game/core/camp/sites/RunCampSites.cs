@@ -64,7 +64,7 @@ internal static class RunCampSites
         decimal health = TierOf(definitions: definitions, kind: SiteKind.Main, tier: tier).MaximumHealth;
         var main = new CampStructure(id: MainId, kind: SiteKind.Main, side: SiteSide.Center, x: world.MainBuilding.X,
                 completedTier: tier, lastCompletedTier: tier, order: null);
-        var body = new RunWorld.Defense(id: MainId, contact: world.MainBuilding, completed: true, living: true,
+        var body = new WorldDefense(id: MainId, contact: world.MainBuilding, completed: true, living: true,
                 isWall: false, health: health, maximum: health);
         return (WithStructure(state: state, structure: main), world.WithDefenses(defenses: world.Defenses.Add(
                 item: body)));
@@ -123,10 +123,10 @@ internal static class RunCampSites
     }
 
     /// <summary>Finds the world Defense row that carries the structure's health, or null.</summary>
-    internal static RunWorld.Defense? DefenseOf(RunWorld world, string id)
+    internal static WorldDefense? DefenseOf(RunWorld world, string id)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
-        foreach (RunWorld.Defense defense in world.Defenses)
+        foreach (WorldDefense defense in world.Defenses)
         {
             if (StringComparer.Ordinal.Equals(x: defense.Id, y: id))
             {

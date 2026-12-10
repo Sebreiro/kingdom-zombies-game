@@ -410,7 +410,7 @@ public sealed class Phase07HuntTests
     internal static void AddPile(FoundationSession session, string pileId, long x)
     {
         RunWorld world = Root(session: session).World;
-        var anchor = new RunWorld.Anchor(id: pileId, contact: new WorldPoint(x: x,
+        var anchor = new WorldAnchor(id: pileId, contact: new WorldPoint(x: x,
                 y: world.Origin.Y + world.GroundContactSubunits), kind: WorldAccess.Pile);
         session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: world.Anchors.Add(item: anchor)))
                 .ShouldBeTrue();

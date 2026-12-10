@@ -36,7 +36,7 @@ internal static class RunDeathAndLoot
         }
 
         var targets = loot.Targets.ToBuilder();
-        foreach (RunWorld.Anchor anchor in world.Anchors.Where(predicate: anchor => IsLoot(kind: anchor.Kind)))
+        foreach (WorldAnchor anchor in world.Anchors.Where(predicate: anchor => IsLoot(kind: anchor.Kind)))
         {
             if (!targets.ContainsKey(key: anchor.Id))
             {
@@ -44,7 +44,7 @@ internal static class RunDeathAndLoot
             }
         }
 
-        ImmutableArray<RunWorld.Anchor> anchors = world.Anchors;
+        ImmutableArray<WorldAnchor> anchors = world.Anchors;
         foreach (LootTarget target in targets.Values.ToArray())
         {
             decimal? since = inventory.HasLoot(id: target.Anchor.Id) ? null : target.EmptySince ?? now;
@@ -71,7 +71,7 @@ internal static class RunDeathAndLoot
     {
         WorldPoint contact = current.World.ActorContact(survivor: owner);
         var ground = new WorldPoint(x: contact.X, y: current.World.Origin.Y + current.World.GroundContactSubunits);
-        RunWorld.Anchor existing = current.World.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
+        WorldAnchor existing = current.World.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
                 && anchor.Contact == ground).OrderBy(keySelector: anchor => anchor.Id, comparer: StringComparer.Ordinal)
                 .FirstOrDefault();
         if (existing.Kind == WorldAccess.Pile)
@@ -134,7 +134,7 @@ internal static class RunDeathAndLoot
         }
         while (world.OccupiesId(id: id) || loot.Targets.ContainsKey(key: id));
 
-        var anchor = new RunWorld.Anchor(id: id, contact: point, kind: kind);
+        var anchor = new WorldAnchor(id: id, contact: point, kind: kind);
         var target = new LootTarget(anchor: anchor, generated: true);
         var state = new LootState(targets: loot.Targets.Add(key: id, value: target),
                 deaths: loot.Deaths, lastTargetId: next);
@@ -147,7 +147,7 @@ internal static class RunDeathAndLoot
         return kind is WorldAccess.Corpse or WorldAccess.Pile;
     }
 
-    private static bool Same(RunWorld.Anchor first, RunWorld.Anchor second)
+    private static bool Same(WorldAnchor first, WorldAnchor second)
     {
         return first.Kind == second.Kind && StringComparer.Ordinal.Equals(x: first.Id, y: second.Id);
     }

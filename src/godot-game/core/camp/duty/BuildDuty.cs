@@ -272,7 +272,7 @@ internal static class BuildDuty
     /// the next inner wall); every other repair; construction, upgrade and rebuild.
     /// </summary>
     private static string Category(CampBundle candidate, CampStructure structure,
-            RunWorld.Defense defense)
+            WorldDefense defense)
     {
         if (structure.Order?.Kind != SiteOrderKind.Repair)
         {

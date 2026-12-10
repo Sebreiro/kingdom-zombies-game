@@ -18,7 +18,7 @@ public sealed class Phase06WorldTests
     {
         FoundationSession session = Session(world: World(defenses: [Defense(id: "wall", x: -8000)],
                 blockers: [Barrier(id: "terrain", x: -9500)],
-                hostiles: [new RunWorld.Hostile(id: "enemy", contact: Point(x: -20000))],
+                hostiles: [new WorldHostile(id: "enemy", contact: Point(x: -20000))],
                 anchors: [Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash, x: -4000),
                     Anchor(id: "npc", kind: WorldAccess.Npc, x: -8000, y: 3000),
                     Anchor(id: "corpse", kind: WorldAccess.Corpse, x: -8000, y: 3001),
@@ -43,8 +43,8 @@ public sealed class Phase06WorldTests
     [Fact]
     public void Phase06_E002_AccessIsRecheckedAfterMovementAndBlockerChanges()
     {
-        RunWorld.Anchor stash = Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash, x: -5000);
-        RunWorld.Anchor[] detachedAnchors = [stash];
+        WorldAnchor stash = Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash, x: -5000);
+        WorldAnchor[] detachedAnchors = [stash];
         RunWorld clear = World(anchors: detachedAnchors);
         detachedAnchors[0] = Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash, x: 10000);
         FoundationSession session = Session(world: clear);
@@ -139,11 +139,11 @@ public sealed class Phase06WorldTests
     [Fact]
     public void Phase06_E005_OuterWallLossUsesTheNextLivingWallOnThatSide()
     {
-        RunWorld.Defense outerLeft = Defense(id: "outer-left", x: -20000);
-        RunWorld.Defense innerLeft = Defense(id: "inner-left", x: -14000);
-        RunWorld.Defense matchingLeft = Defense(id: "matching-left", x: -14000);
-        RunWorld.Defense outerRight = Defense(id: "outer-right", x: 19000);
-        RunWorld.Defense innerRight = Defense(id: "inner-right", x: 13000);
+        WorldDefense outerLeft = Defense(id: "outer-left", x: -20000);
+        WorldDefense innerLeft = Defense(id: "inner-left", x: -14000);
+        WorldDefense matchingLeft = Defense(id: "matching-left", x: -14000);
+        WorldDefense outerRight = Defense(id: "outer-right", x: 19000);
+        WorldDefense innerRight = Defense(id: "inner-right", x: 13000);
         FoundationSession session = Session(world: World(defenses:
                 [outerRight, outerLeft, innerRight, matchingLeft, innerLeft]));
 
@@ -231,7 +231,7 @@ public sealed class Phase06WorldTests
         FoundationSession session = Session();
         session.Step(elapsedMilliseconds: 11);
         FoundationSnapshot original = session.Snapshot;
-        var inverted = new RunWorld.Blocker(id: "inverted", minimum: Point(x: 1), maximum: Point(x: 0));
+        var inverted = new WorldBlocker(id: "inverted", minimum: Point(x: 1), maximum: Point(x: 0));
         RunWorld[] invalid = [
             World(blockers: [inverted]),
             World(defenses: [Defense(id: "duplicate", x: 100)], blockers: [Barrier(id: "duplicate", x: 100)]),
@@ -259,8 +259,8 @@ public sealed class Phase06WorldTests
                 world: world ?? RunWorld.Foundation);
     }
 
-    private static RunWorld World(long mainX = 0, RunWorld.Defense[]? defenses = null,
-            RunWorld.Blocker[]? blockers = null, RunWorld.Hostile[]? hostiles = null, RunWorld.Anchor[]? anchors = null,
+    private static RunWorld World(long mainX = 0, WorldDefense[]? defenses = null,
+            WorldBlocker[]? blockers = null, WorldHostile[]? hostiles = null, WorldAnchor[]? anchors = null,
             WorldPoint origin = default, WorldRanges? ranges = null)
     {
         return new RunWorld(origin: origin, groundContactSubunits: 0, mainBuilding: Point(x: mainX),
@@ -273,20 +273,20 @@ public sealed class Phase06WorldTests
         return new WorldPoint(x: x, y: y);
     }
 
-    private static RunWorld.Defense Defense(string id, long x, bool completed = true, bool living = true,
+    private static WorldDefense Defense(string id, long x, bool completed = true, bool living = true,
             bool wall = true)
     {
-        return new RunWorld.Defense(id: id, contact: Point(x: x), completed: completed, living: living, isWall: wall);
+        return new WorldDefense(id: id, contact: Point(x: x), completed: completed, living: living, isWall: wall);
     }
 
-    private static RunWorld.Blocker Barrier(string id, long x)
+    private static WorldBlocker Barrier(string id, long x)
     {
-        return new RunWorld.Blocker(id: id, minimum: Point(x: x, y: -1000), maximum: Point(x: x, y: 1000));
+        return new WorldBlocker(id: id, minimum: Point(x: x, y: -1000), maximum: Point(x: x, y: 1000));
     }
 
-    private static RunWorld.Anchor Anchor(string id, WorldAccess kind, long x, long y = 0)
+    private static WorldAnchor Anchor(string id, WorldAccess kind, long x, long y = 0)
     {
-        return new RunWorld.Anchor(id: id, contact: Point(x: x, y: y), kind: kind);
+        return new WorldAnchor(id: id, contact: Point(x: x, y: y), kind: kind);
     }
 
     private static bool CanReach(FoundationSession session, WorldAccess kind, string id)

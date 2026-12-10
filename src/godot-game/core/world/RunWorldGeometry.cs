@@ -13,7 +13,7 @@ internal static class RunWorldGeometry
         return x * x + y * y <= range * range;
     }
 
-    internal static bool Blocks(RunWorld.Blocker blocker, WorldPoint start, WorldPoint end)
+    internal static bool Blocks(WorldBlocker blocker, WorldPoint start, WorldPoint end)
     {
         if (Contains(blocker: blocker, point: start) || Contains(blocker: blocker, point: end))
         {
@@ -62,7 +62,7 @@ internal static class RunWorldGeometry
         return first <= last;
     }
 
-    private static bool Contains(RunWorld.Blocker blocker, WorldPoint point)
+    private static bool Contains(WorldBlocker blocker, WorldPoint point)
     {
         return point.X >= blocker.Minimum.X && point.X <= blocker.Maximum.X
                 && point.Y >= blocker.Minimum.Y && point.Y <= blocker.Maximum.Y;

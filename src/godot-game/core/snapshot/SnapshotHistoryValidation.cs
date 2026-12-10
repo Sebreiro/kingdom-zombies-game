@@ -163,7 +163,7 @@ internal static class SnapshotHistoryValidation
     private static void ValidateTarget(RunPublication root, LootTarget target,
             HashSet<string> corpses, Dictionary<long, string> serials)
     {
-        RunWorld.Anchor anchor = target.Anchor;
+        WorldAnchor anchor = target.Anchor;
         Require(valid: ValidId(id: anchor.Id) && ValidPoint(point: anchor.Contact)
                 && anchor.Kind is WorldAccess.Corpse or WorldAccess.Pile
                 && ValidPast(time: target.EmptySince, now: root.ElapsedMilliseconds)

@@ -191,7 +191,7 @@ internal sealed class SessionAuthority
                 PositionSubunitsExact = position,
             };
             RunWorld world = current.World.WithHostiles(hostiles: current.World.Hostiles.Add(item:
-                    new RunWorld.Hostile(id: id, contact: current.World.ActorContact(survivor: hostile))));
+                    new WorldHostile(id: id, contact: current.World.ActorContact(survivor: hostile))));
             return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, world: world,
                     population: current.Population.Add(survivor: hostile));
         }

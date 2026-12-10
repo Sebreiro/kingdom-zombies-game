@@ -94,14 +94,14 @@ public sealed class Phase06PublicationTests
     public void NearbyList_Saturated_KeepsStashAndEveryBoundedPageAvailable()
     {
         const int Piles = 17000;
-        RunWorld.Anchor[] anchors =
+        WorldAnchor[] anchors =
         [
-            new RunWorld.Anchor(id: RunWorld.StashId, contact: new WorldPoint(x: -8000, y: 0),
+            new WorldAnchor(id: RunWorld.StashId, contact: new WorldPoint(x: -8000, y: 0),
                     kind: WorldAccess.Stash),
-            .. Enumerable.Range(start: 0, count: Piles).Select(selector: index => new RunWorld.Anchor(
+            .. Enumerable.Range(start: 0, count: Piles).Select(selector: index => new WorldAnchor(
                     id: FormattableString.Invariant(formattable: $"local-pile-{index:D5}"),
                     contact: new WorldPoint(x: -16500 + index, y: 0), kind: WorldAccess.Pile)),
-            new RunWorld.Anchor(id: "out-of-range", contact: new WorldPoint(x: 40000, y: 0),
+            new WorldAnchor(id: "out-of-range", contact: new WorldPoint(x: 40000, y: 0),
                     kind: WorldAccess.Pile),
         ];
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
@@ -126,8 +126,8 @@ public sealed class Phase06PublicationTests
     public void NearbyIds_MaximumEscapedLength_FitOneNativeFrame()
     {
         string prefix = "\u6800".PadLeft(totalWidth: 126, paddingChar: '\u6800');
-        RunWorld.Anchor[] anchors = [.. Enumerable.Range(start: 0, count: 80).Select(selector: index =>
-                new RunWorld.Anchor(id: prefix + (char)(0x6800 + index) + '\u682F',
+        WorldAnchor[] anchors = [.. Enumerable.Range(start: 0, count: 80).Select(selector: index =>
+                new WorldAnchor(id: prefix + (char)(0x6800 + index) + '\u682F',
                         contact: new WorldPoint(x: -8000 + index, y: 0), kind: WorldAccess.Pile))];
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: new WorldRanges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),

@@ -154,7 +154,7 @@ public sealed class Phase06DeathTests
     [Fact]
     public void Phase06_E109_RefillingAndReEmptyingRespectTheHostOrder()
     {
-        var anchor = new RunWorld.Anchor(id: "old-pile", contact: new WorldPoint(x: -8000, y: 0),
+        var anchor = new WorldAnchor(id: "old-pile", contact: new WorldPoint(x: -8000, y: 0),
                 kind: WorldAccess.Pile);
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [], anchors: [anchor]);

@@ -436,7 +436,7 @@ public sealed class Phase07SaleTests
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: [.. world.Anchors.Select(selector: anchor =>
                 StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId)
-                        ? new RunWorld.Anchor(id: anchor.Id, contact: contact, kind: anchor.Kind) : anchor)]))
+                        ? new WorldAnchor(id: anchor.Id, contact: contact, kind: anchor.Kind) : anchor)]))
                 .ShouldBeTrue();
     }
 

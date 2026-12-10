@@ -93,7 +93,7 @@ internal static class RunCampTerritory
     /// Derives one survivor barrier per active portal, in ordinal ID order, flipping DT-09's downward y onto Core's
     /// upward height axis.
     /// </summary>
-    internal static ImmutableArray<RunWorld.SurvivorBarrier> Barriers(CampTerritoryState state, SiteMap map)
+    internal static ImmutableArray<WorldSurvivorBarrier> Barriers(CampTerritoryState state, SiteMap map)
     {
         ArgumentNullException.ThrowIfNull(argument: state);
         TerritoryPortal[] active = [.. state.Portals.Where(predicate: portal => portal.Active)
@@ -104,7 +104,7 @@ internal static class RunCampTerritory
         }
 
         SubunitRect shape = BarrierShape(map: map);
-        return [.. active.Select(selector: portal => new RunWorld.SurvivorBarrier(id: portal.Id,
+        return [.. active.Select(selector: portal => new WorldSurvivorBarrier(id: portal.Id,
                 minimum: new WorldPoint(x: checked(portal.X + shape.X), y: checked(-(shape.Y + shape.Height))),
                 maximum: new WorldPoint(x: checked(portal.X + shape.X + shape.Width), y: checked(-shape.Y))))];
     }
@@ -113,7 +113,7 @@ internal static class RunCampTerritory
     internal static RunWorld WithBarriers(RunWorld world, CampTerritoryState state, SiteMap map)
     {
         ArgumentNullException.ThrowIfNull(argument: world);
-        ImmutableArray<RunWorld.SurvivorBarrier> barriers = Barriers(state: state, map: map);
+        ImmutableArray<WorldSurvivorBarrier> barriers = Barriers(state: state, map: map);
         if (world.SurvivorBarriers.SequenceEqual(second: barriers))
         {
             return world;

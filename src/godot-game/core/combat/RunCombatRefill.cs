@@ -165,9 +165,9 @@ internal static class RunCombatRefill
     {
         var point = new WorldPoint(x: world.ActorContact(survivor: owner).X,
                 y: world.Origin.Y + world.GroundContactSubunits);
-        RunWorld.Anchor? existing = world.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
+        WorldAnchor? existing = world.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
                 && anchor.Contact == point).OrderBy(keySelector: anchor => anchor.Id, comparer: StringComparer.Ordinal)
-                .Cast<RunWorld.Anchor?>().FirstOrDefault();
+                .Cast<WorldAnchor?>().FirstOrDefault();
         RunWorld next = world;
         string? id = existing?.Id;
         if (id is null)
@@ -178,7 +178,7 @@ internal static class RunCombatRefill
                 return null;
             }
 
-            next = world.WithAnchors(anchors: world.Anchors.Add(item: new RunWorld.Anchor(id: id, contact: point,
+            next = world.WithAnchors(anchors: world.Anchors.Add(item: new WorldAnchor(id: id, contact: point,
                     kind: WorldAccess.Pile)));
         }
 

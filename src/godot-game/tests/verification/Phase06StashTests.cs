@@ -263,7 +263,7 @@ public sealed class Phase06StashTests
                 items: baseline.Items);
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [],
-                anchors: [new RunWorld.Anchor(id: RunWorld.StashId, contact: new WorldPoint(x: -4000, y: 0),
+                anchors: [new WorldAnchor(id: RunWorld.StashId, contact: new WorldPoint(x: -4000, y: 0),
                         kind: WorldAccess.Stash)]);
         return new FoundationSession(sessionId: "stash-session", playerId: "host", actorId: "actor",
                 world: world, definitions: definitions);

@@ -701,7 +701,7 @@ public sealed class Phase07HaulTests
         FoundationSession session = Started(x: 30_000);
         _ = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "backpack", definitionId: "IT-23");
         RunWorld world = Phase07HuntTests.Root(session: session).World;
-        session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: world.Anchors.Add(item: new RunWorld.Anchor(
+        session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: world.Anchors.Add(item: new WorldAnchor(
                 id: TestCorpse, contact: new WorldPoint(x: 30_000, y: world.Origin.Y + world.GroundContactSubunits),
                 kind: WorldAccess.Corpse)))).ShouldBeTrue();
         long trousers = session.Inventory.NextItemId;

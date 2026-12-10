@@ -395,7 +395,7 @@ public sealed class Phase07AttachmentTests
         impacts.Count(predicate: impact => impact.Kind == ProjectileKind.Defense).ShouldBe(expected: 1);
         launched.Where(predicate: arrow => arrow.SourceKind == DamageSourceKind.Structure)
                 .All(predicate: arrow => arrow.LaunchedAt <= 10).ShouldBeTrue();
-        RunWorld.Defense main = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId)
+        WorldDefense main = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId)
                 .ShouldNotBeNull();
         (main.Living, main.Health).ShouldBe(expected: (false, 0m));
         Phase07GuardTests.Slots(session: session).ShouldBeEmpty();

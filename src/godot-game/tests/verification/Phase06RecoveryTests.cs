@@ -32,7 +32,7 @@ public sealed class Phase06RecoveryTests
         Current(session: session).Health.ShouldBe(expected: 50.002m);
         Mode(session: session).ShouldBe(expected: VitalsRestMode.Recovering);
 
-        var hostile = new RunWorld.Hostile(id: "hostile", contact: new WorldPoint(x: -20000, y: 0));
+        var hostile = new WorldHostile(id: "hostile", contact: new WorldPoint(x: -20000, y: 0));
         session.TryReplaceRunWorld(candidate: World(hostiles: [hostile])).ShouldBeTrue();
         Mode(session: session).ShouldBe(expected: VitalsRestMode.Unsafe);
         session.Step(elapsedMilliseconds: 1);
@@ -145,7 +145,7 @@ public sealed class Phase06RecoveryTests
 
     private static void CheckFleetingDanger()
     {
-        var tangent = new RunWorld.Hostile(id: "tangent", contact: new WorldPoint(x: -5000, y: 12000));
+        var tangent = new WorldHostile(id: "tangent", contact: new WorldPoint(x: -5000, y: 12000));
         FoundationSession session = Start(world: World(hostiles: [tangent]));
         Injure(session: session);
         session.Step(elapsedMilliseconds: 4000);
@@ -199,7 +199,7 @@ public sealed class Phase06RecoveryTests
                 world: world ?? World());
     }
 
-    private static RunWorld World(long mainX = 0, RunWorld.Hostile[]? hostiles = null)
+    private static RunWorld World(long mainX = 0, WorldHostile[]? hostiles = null)
     {
         return new RunWorld(origin: default, groundContactSubunits: 0,
                 mainBuilding: new WorldPoint(x: mainX, y: 0), ranges: RunWorld.DefaultRanges,

@@ -57,7 +57,7 @@ internal static class SnapshotWorldRecords
                         .Select(selector: Restore)]);
     }
 
-    internal static SnapshotAnchorData Capture(RunWorld.Anchor row)
+    internal static SnapshotAnchorData Capture(WorldAnchor row)
     {
         return new SnapshotAnchorData
         {
@@ -67,9 +67,9 @@ internal static class SnapshotWorldRecords
         };
     }
 
-    internal static RunWorld.Anchor Restore(SnapshotAnchorData row)
+    internal static WorldAnchor Restore(SnapshotAnchorData row)
     {
-        return new RunWorld.Anchor(id: row.Id, contact: Restore(row: row.Contact), kind: row.Kind);
+        return new WorldAnchor(id: row.Id, contact: Restore(row: row.Contact), kind: row.Kind);
     }
 
     private static SnapshotRangesData Capture(WorldRanges row)
@@ -89,7 +89,7 @@ internal static class SnapshotWorldRecords
                 localUnits: row.LocalUnits, stashUnits: row.StashUnits);
     }
 
-    private static SnapshotDefenseData Capture(RunWorld.Defense row)
+    private static SnapshotDefenseData Capture(WorldDefense row)
     {
         return new SnapshotDefenseData
         {
@@ -103,13 +103,13 @@ internal static class SnapshotWorldRecords
         };
     }
 
-    private static RunWorld.Defense Restore(SnapshotDefenseData row)
+    private static WorldDefense Restore(SnapshotDefenseData row)
     {
-        return new RunWorld.Defense(id: row.Id, contact: Restore(row: row.Contact), completed: row.Completed,
+        return new WorldDefense(id: row.Id, contact: Restore(row: row.Contact), completed: row.Completed,
                 living: row.Living, isWall: row.IsWall, health: row.Health, maximum: row.Maximum);
     }
 
-    private static SnapshotBlockerData Capture(RunWorld.Blocker row)
+    private static SnapshotBlockerData Capture(WorldBlocker row)
     {
         return new SnapshotBlockerData
         {
@@ -119,13 +119,13 @@ internal static class SnapshotWorldRecords
         };
     }
 
-    private static RunWorld.Blocker Restore(SnapshotBlockerData row)
+    private static WorldBlocker Restore(SnapshotBlockerData row)
     {
-        return new RunWorld.Blocker(id: row.Id, minimum: Restore(row: row.Minimum),
+        return new WorldBlocker(id: row.Id, minimum: Restore(row: row.Minimum),
                 maximum: Restore(row: row.Maximum));
     }
 
-    private static SnapshotHostileData Capture(RunWorld.Hostile row)
+    private static SnapshotHostileData Capture(WorldHostile row)
     {
         return new SnapshotHostileData
         {
@@ -134,8 +134,8 @@ internal static class SnapshotWorldRecords
         };
     }
 
-    private static RunWorld.Hostile Restore(SnapshotHostileData row)
+    private static WorldHostile Restore(SnapshotHostileData row)
     {
-        return new RunWorld.Hostile(id: row.Id, contact: Restore(row: row.Contact));
+        return new WorldHostile(id: row.Id, contact: Restore(row: row.Contact));
     }
 }

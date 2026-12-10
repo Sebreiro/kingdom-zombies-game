@@ -43,7 +43,7 @@ public sealed class Phase07OrderTests
         (string status, bool replayed, long revision) = Dispatch(session: session, sequence: 1,
                 request: Request(site: Wall, price: 20));
         (status, replayed, revision).ShouldBe(expected: ("Accepted", false, before.Snapshot.Revision + 1));
-        RunWorld.Defense frame = Defense(session: session, id: Wall).ShouldNotBeNull();
+        WorldDefense frame = Defense(session: session, id: Wall).ShouldNotBeNull();
         (frame.Contact, frame.Living, frame.Completed, frame.IsWall, frame.Health).ShouldBe(
                 expected: (new WorldPoint(x: -25_000, y: 0), true, false, true, 62.5m));
         CampStructure structure = Structure(session: session, id: Wall);
@@ -83,7 +83,7 @@ public sealed class Phase07OrderTests
         Phase07RecruitTests.MainTier(session: main, tier: 1);
         Blocked(session: main, site: RunCampSites.MainId, price: 20, expected: CampActionStatus.NotEligible);
         FoundationSession living = Authored(contactX: -25_000);
-        AddDefense(session: living, defense: new RunWorld.Defense(id: Wall, contact: new WorldPoint(x: -25_000,
+        AddDefense(session: living, defense: new WorldDefense(id: Wall, contact: new WorldPoint(x: -25_000,
                 y: 0), completed: true, living: true, isWall: true));
         Blocked(session: living, site: Wall, price: 20, expected: CampActionStatus.NotEligible);
         FoundationSession ordered = Authored(contactX: -25_000);
@@ -93,7 +93,7 @@ public sealed class Phase07OrderTests
         Blocked(session: ordered, site: Wall, price: 20, expected: CampActionStatus.OrderInProgress, sequence: 2);
         FoundationSession destroyed = Authored(contactX: -25_000);
         EditStructure(session: destroyed, id: Wall, edit: row => row["LastCompletedTier"] = 1);
-        AddDefense(session: destroyed, defense: new RunWorld.Defense(id: Wall, contact: new WorldPoint(
+        AddDefense(session: destroyed, defense: new WorldDefense(id: Wall, contact: new WorldPoint(
                 x: -25_000, y: 0), completed: true, living: false, isWall: true, health: 0));
         Blocked(session: destroyed, site: Wall, price: 20, expected: CampActionStatus.Destroyed);
         FoundationSession tier = Authored(contactX: -25_000);
@@ -260,7 +260,7 @@ public sealed class Phase07OrderTests
         Structure(session: worked, id: Wall).Order.ShouldNotBeNull().WorkDone.ShouldBe(expected: 19.998m);
         Defense(session: worked, id: Wall).ShouldNotBeNull().Completed.ShouldBeFalse();
         worked.Step(elapsedMilliseconds: 1);
-        RunWorld.Defense done = Defense(session: worked, id: Wall).ShouldNotBeNull();
+        WorldDefense done = Defense(session: worked, id: Wall).ShouldNotBeNull();
         (done.Completed, done.Living, done.Health, done.Maximum).ShouldBe(expected: (true, true, 250m, (decimal?)250m));
         CampStructure built = Structure(session: worked, id: Wall);
         (built.CompletedTier, built.LastCompletedTier).ShouldBe(expected: (1, 1));
@@ -622,7 +622,7 @@ public sealed class Phase07OrderTests
     }
 
     /// <summary>Reads one committed Defense row, or null.</summary>
-    internal static RunWorld.Defense? Defense(FoundationSession session, string id)
+    internal static WorldDefense? Defense(FoundationSession session, string id)
     {
         return RunCampSites.DefenseOf(world: Root(session: session).World, id: id);
     }
@@ -664,7 +664,7 @@ public sealed class Phase07OrderTests
     }
 
     /// <summary>Adds one Defense row to the committed world.</summary>
-    internal static void AddDefense(FoundationSession session, RunWorld.Defense defense)
+    internal static void AddDefense(FoundationSession session, WorldDefense defense)
     {
         RunWorld world = Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: world.Defenses.Add(item: defense)))
@@ -838,7 +838,7 @@ public sealed class Phase07OrderTests
 
     private static string Describe(RunPublication root, CampStructure structure)
     {
-        RunWorld.Defense? defense = RunCampSites.DefenseOf(world: root.World, id: structure.Id);
+        WorldDefense? defense = RunCampSites.DefenseOf(world: root.World, id: structure.Id);
         string work = structure.Order is { } order ? Terms(order: order).ToString() : "none";
         return FormattableString.Invariant(formattable:
                 $"{structure.Id}:{structure.CompletedTier}:{work}:{defense?.Health}:{defense?.Completed}");

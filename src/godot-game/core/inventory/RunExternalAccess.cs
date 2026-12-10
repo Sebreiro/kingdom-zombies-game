@@ -91,7 +91,7 @@ internal static class RunExternalAccess
     }
 
     private static bool ReachAnchor(RunPublication current, WorldPoint actor,
-            RunWorld.Anchor anchor)
+            WorldAnchor anchor)
     {
         return anchor.Kind switch
         {
@@ -122,7 +122,7 @@ internal static class RunExternalAccess
     }
 
     private static bool ReachKnownLoot(RunPublication current, WorldPoint actor,
-            RunWorld.Anchor anchor)
+            WorldAnchor anchor)
     {
         return current.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)
                 && target.Anchor.Kind == anchor.Kind

@@ -127,12 +127,12 @@ public sealed class Phase07RefillTests
         CombatRefillResult result = FallbackOf(session: session).ShouldNotBeNull();
         result.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
                 expected: new Ground(pileId: "survivor-02.drop.1"));
-        result.World.Anchors.ShouldContain(expected: new RunWorld.Anchor(id: "survivor-02.drop.1", contact: point,
+        result.World.Anchors.ShouldContain(expected: new WorldAnchor(id: "survivor-02.drop.1", contact: point,
                 kind: WorldAccess.Pile));
         Hands(inventory: result.Inventory, id: Worker).ShouldBe(expected: [null, null]);
         RunCombatRefill.Ready(inventory: result.Inventory, definitions: session.Definitions, survivorId: Worker)
                 .ShouldBeTrue();
-        RunWorld piled = root.World.WithAnchors(anchors: root.World.Anchors.Add(item: new RunWorld.Anchor(
+        RunWorld piled = root.World.WithAnchors(anchors: root.World.Anchors.Add(item: new WorldAnchor(
                 id: "old-pile", contact: point, kind: WorldAccess.Pile)));
         CombatRefillResult reused = RunCombatRefill.DropToPile(inventory: root.Inventory, world: piled,
                 loot: root.Loot, owner: owner, itemId: bow).ShouldNotBeNull();

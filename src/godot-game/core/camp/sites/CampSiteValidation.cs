@@ -77,7 +77,7 @@ internal static class CampSiteValidation
     /// always legal: the next Step ends its order once (<see cref="CampSiteOrders.Destroy"/>). A record without a
     /// row and without an order stays legal for the seeded witnesses that replace the world's rows.
     /// </summary>
-    private static bool Bodied(CampStructure structure, RunWorld.Defense? defense)
+    private static bool Bodied(CampStructure structure, WorldDefense? defense)
     {
         bool order = defense is { Living: false } || structure.Order switch
         {

@@ -339,7 +339,7 @@ public sealed class Phase07RolesTests
         FoundationSession session = Camp();
         long left = SiteX(session: session, id: LeftWall);
         long right = SiteX(session: session, id: RightWall);
-        RunWorld.Defense[] defenses =
+        WorldDefense[] defenses =
         [
             Wall(id: LeftWall, x: left), Wall(id: RightWall, x: right),
             Wall(id: "left.wall.2", x: -20_000, completed: false), Wall(id: "left.wall.3", x: -15_000, living: false),
@@ -561,7 +561,7 @@ public sealed class Phase07RolesTests
         Marked(session: session).ShouldBe(expected: [Third]);
         GearSplitsByRole();
         FoundationSession walls = Camp();
-        RunWorld.Defense[] defenses =
+        WorldDefense[] defenses =
         [
             Wall(id: LeftWall, x: -18_000), Wall(id: RightWall, x: 2001),
             Wall(id: "left.wall.2", x: -9000, completed: false), Wall(id: "left.wall.3", x: -9000, living: false),
@@ -938,15 +938,15 @@ public sealed class Phase07RolesTests
     }
 
     /// <summary>Builds one seeded defense row at ground level; a destroyed row has health 0.</summary>
-    internal static RunWorld.Defense Wall(string id, long x, bool completed = true, bool living = true,
+    internal static WorldDefense Wall(string id, long x, bool completed = true, bool living = true,
             bool isWall = true)
     {
-        return new RunWorld.Defense(id: id, contact: new WorldPoint(x: x, y: 0), completed: completed,
+        return new WorldDefense(id: id, contact: new WorldPoint(x: x, y: 0), completed: completed,
                 living: living, isWall: isWall, health: living ? 100 : 0);
     }
 
     /// <summary>Replaces the world's defense rows through the world replacement seam.</summary>
-    internal static void Walls(FoundationSession session, IEnumerable<RunWorld.Defense> defenses)
+    internal static void Walls(FoundationSession session, IEnumerable<WorldDefense> defenses)
     {
         session.TryReplaceRunWorld(candidate: Root(session: session).World.WithDefenses(defenses: [.. defenses]))
                 .ShouldBeTrue();

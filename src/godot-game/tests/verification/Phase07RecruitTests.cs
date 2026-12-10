@@ -34,7 +34,7 @@ public sealed class Phase07RecruitTests
         RunPublication after = Root(session: session);
         after.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision + 1);
         RunSurvivor recruit = Phase06MeleeTests.Survivor(session: session, id: "survivor-09");
-        RunWorld.Anchor stash = after.World.Anchors.Single(predicate: anchor =>
+        WorldAnchor stash = after.World.Anchors.Single(predicate: anchor =>
                 StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId));
         recruit.PositionSubunits.ShouldBe(expected: stash.Contact.X - after.World.Origin.X);
         (recruit.Role, recruit.Health, recruit.Stamina, recruit.Hostile).ShouldBe(expected:
@@ -458,7 +458,7 @@ public sealed class Phase07RecruitTests
 
         session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: [.. world.Anchors.Select(selector: anchor =>
                 StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId)
-                        ? new RunWorld.Anchor(id: anchor.Id, contact: target, kind: anchor.Kind) : anchor)]))
+                        ? new WorldAnchor(id: anchor.Id, contact: target, kind: anchor.Kind) : anchor)]))
                 .ShouldBeTrue();
     }
 

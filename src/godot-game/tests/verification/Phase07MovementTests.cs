@@ -290,9 +290,9 @@ public sealed class Phase07MovementTests
                 processed: []));
     }
 
-    private static RunWorld.Hostile Hostile(long x)
+    private static WorldHostile Hostile(long x)
     {
-        return new RunWorld.Hostile(id: "hostile-" + x, contact: new WorldPoint(x: x, y: 0));
+        return new WorldHostile(id: "hostile-" + x, contact: new WorldPoint(x: x, y: 0));
     }
 
     private static RunWorld Hostiles(IEnumerable<long> xs)

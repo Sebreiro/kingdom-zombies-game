@@ -387,7 +387,7 @@ public sealed class Phase07RepairTests
                 [(CampEventKind.OrderEnded, RunCampSites.MainId)]);
         CampStructure main = Phase07OrderTests.Structure(session: session, id: RunCampSites.MainId);
         (main.CompletedTier, main.LastCompletedTier, main.Order).ShouldBe(expected: (0, 2, null));
-        RunWorld.Defense body = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull();
+        WorldDefense body = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull();
         (body.Living, body.Health).ShouldBe(expected: (false, 0m));
         Line(session: session, id: RunCampSites.MainId).ShouldBe(expected: ("Destroyed", 2, 0m, (decimal?)1400m, null,
                 (int?)null, (decimal?)null, 0));
@@ -752,7 +752,7 @@ public sealed class Phase07RepairTests
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: accepted ? 0 : 10);
         CampStructure ended = Phase07OrderTests.Structure(session: session, id: RightWall);
         (ended.CompletedTier, ended.LastCompletedTier, ended.Order).ShouldBe(expected: (0, 1, null));
-        RunWorld.Defense body = Phase07OrderTests.Defense(session: session, id: RightWall).ShouldNotBeNull();
+        WorldDefense body = Phase07OrderTests.Defense(session: session, id: RightWall).ShouldNotBeNull();
         (body.Living, body.Health).ShouldBe(expected: (false, 0m));
         string published = Phase07OrderTests.Row(session: session, id: RightWall).GetRawText();
         Phase07OrderTests.RoundTrip(session: session);

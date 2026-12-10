@@ -43,7 +43,7 @@ public sealed class Phase07WildlifeTests
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
         WorldPoint ground = Ground(session: session);
         session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: [.. world.Anchors.Select(selector: anchor =>
-                anchor.Kind == WorldAccess.Stash ? new RunWorld.Anchor(id: anchor.Id, contact: ground,
+                anchor.Kind == WorldAccess.Stash ? new WorldAnchor(id: anchor.Id, contact: ground,
                         kind: anchor.Kind) : anchor)])).ShouldBeTrue();
         SeedRabbit(session: session);
         string before = PublicWorld(session: session);
@@ -70,7 +70,7 @@ public sealed class Phase07WildlifeTests
         restored.CaptureRunSnapshot().ShouldBe(expected: data);
         restored.Inventory.Find(itemId: meat).ShouldNotBeNull().Location.ShouldBe(expected: item.Location);
         world = Phase07CampSeamTests.Root(session: session).World;
-        session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: world.Anchors.Add(item: new RunWorld.Anchor(
+        session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: world.Anchors.Add(item: new WorldAnchor(
                 id: Remains, contact: ground, kind: WorldAccess.Pile)))).ShouldBeTrue();
         session.TryEditInventory(edit: (inventory, _, _) => inventory.MoveAnimalRemains(animalId: Rabbit,
                 pileId: Remains)).ShouldBeTrue();
@@ -452,7 +452,7 @@ public sealed class Phase07WildlifeTests
         (moved.Quantity, moved.Location).ShouldBe(expected: (2, (InventoryLocation)new Ground(
                 pileId: carcass)));
         RunWorld world = root.World;
-        RunWorld.Anchor anchor = world.Anchors.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
+        WorldAnchor anchor = world.Anchors.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
                 y: carcass));
         (anchor.Kind, anchor.Contact).ShouldBe(expected: (WorldAccess.Pile, new WorldPoint(
                 x: world.Origin.X - 11_000, y: world.Origin.Y + world.GroundContactSubunits)));

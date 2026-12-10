@@ -160,9 +160,9 @@ internal static class CampEconomyActions
     /// <summary>Creates the unassigned recruit at full vitals on the main-building fire, the stash anchor.</summary>
     private static RunSurvivor? NewRecruit(RunPublication current, string id)
     {
-        RunWorld.Anchor? stash = current.World.Anchors.Where(predicate: anchor =>
+        WorldAnchor? stash = current.World.Anchors.Where(predicate: anchor =>
                 anchor.Kind == WorldAccess.Stash && StringComparer.Ordinal.Equals(x: anchor.Id,
-                        y: RunWorld.StashId)).Select(selector: anchor => (RunWorld.Anchor?)anchor).FirstOrDefault();
+                        y: RunWorld.StashId)).Select(selector: anchor => (WorldAnchor?)anchor).FirstOrDefault();
         RunDefinitions definitions = current.Definitions;
         return stash is not { } fire ? null : new RunSurvivor(id: id,
                 positionSubunits: checked(fire.Contact.X - current.World.Origin.X), facing: 1,

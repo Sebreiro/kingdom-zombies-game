@@ -584,7 +584,7 @@ public sealed class Phase07GuardTests
         }
 
         RunWorld world = Root(session: session).World;
-        RunWorld.Defense tower = Phase07OrderTests.Defense(session: session, id: TowerId).ShouldNotBeNull();
+        WorldDefense tower = Phase07OrderTests.Defense(session: session, id: TowerId).ShouldNotBeNull();
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: world.Defenses.Replace(oldValue: tower,
                 newValue: tower with { Living = false, Health = 0 }))).ShouldBeTrue();
         Root(session: session).Camp.Guards.Attackers.ShouldBeEmpty();
@@ -612,7 +612,7 @@ public sealed class Phase07GuardTests
         RunWorld world = Root(session: blocked).World;
         blocked.TryReplaceRunWorld(candidate: new RunWorld(origin: world.Origin,
                 groundContactSubunits: world.GroundContactSubunits, mainBuilding: world.MainBuilding,
-                ranges: world.Settings, defenses: world.Defenses, blockers: [new RunWorld.Blocker(id: "rock",
+                ranges: world.Settings, defenses: world.Defenses, blockers: [new WorldBlocker(id: "rock",
                         minimum: new WorldPoint(x: -30_000, y: 0), maximum: new WorldPoint(x: -29_500,
                                 y: 10_000))], hostiles: world.Hostiles, anchors: world.Anchors,
                 survivorBarriers: world.SurvivorBarriers)).ShouldBeTrue();
@@ -1068,7 +1068,7 @@ public sealed class Phase07GuardTests
         Slots(session: session).ShouldHaveSingleItem();
         Census(session: session).ShouldBe(expected: before);
         RunWorld world = Root(session: session).World;
-        RunWorld.Defense tower = Phase07OrderTests.Defense(session: session, id: TowerId).ShouldNotBeNull();
+        WorldDefense tower = Phase07OrderTests.Defense(session: session, id: TowerId).ShouldNotBeNull();
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: world.Defenses.Replace(oldValue: tower,
                 newValue: tower with { Living = false, Health = 0 }))).ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);

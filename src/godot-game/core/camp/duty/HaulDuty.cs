@@ -85,7 +85,7 @@ internal static class HaulDuty
                 return null;
             }
 
-            foreach ((RunWorld.Anchor anchor, ImmutableArray<InventoryItem> available) in Choices())
+            foreach ((WorldAnchor anchor, ImmutableArray<InventoryItem> available) in Choices())
             {
                 ImmutableArray<InventoryItem> kept = RunCampLoot.Plan(bundle: _bundle,
                         definitions: _definitions, survivorId: _survivor.Id, candidates: available,
@@ -134,7 +134,7 @@ internal static class HaulDuty
             UsePeople(people: people);
             RunWorld world = _bundle.World;
             if (RunCampLoot.Sources(world: world).Where(predicate: anchor => StringComparer.Ordinal.Equals(
-                    x: anchor.Id, y: source)).Cast<RunWorld.Anchor?>().FirstOrDefault() is not { } found
+                    x: anchor.Id, y: source)).Cast<WorldAnchor?>().FirstOrDefault() is not { } found
                     || mine.IsEmpty || RunCampLoot.Full(inventory: inventory, definitions: _definitions,
                             survivorId: _survivor.Id))
             {
@@ -183,7 +183,7 @@ internal static class HaulDuty
         /// Lists the permitted sources with unclaimed items, by best category rank, then distance, then ordinal ID,
         /// each with its available items in (rank, ID) order.
         /// </summary>
-        private (RunWorld.Anchor anchor, ImmutableArray<InventoryItem> available)[] Choices()
+        private (WorldAnchor anchor, ImmutableArray<InventoryItem> available)[] Choices()
         {
             RunInventory inventory = _bundle.Inventory;
             CampPeopleState people = _bundle.Camp.People;

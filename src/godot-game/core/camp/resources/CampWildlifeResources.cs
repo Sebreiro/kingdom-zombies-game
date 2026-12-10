@@ -160,7 +160,7 @@ internal static class CampWildlifeResources
         var contact = new WorldPoint(x: decimal.ToInt64(d: decimal.Truncate(d: animal.X)),
                 y: world.Origin.Y + world.GroundContactSubunits);
         RunWorld placed = world.OccupiesId(id: id) ? world : world.WithAnchors(anchors: world.Anchors.Add(
-                item: new RunWorld.Anchor(id: id, contact: contact, kind: WorldAccess.Pile)));
+                item: new WorldAnchor(id: id, contact: contact, kind: WorldAccess.Pile)));
         return (placed, moved);
     }
 

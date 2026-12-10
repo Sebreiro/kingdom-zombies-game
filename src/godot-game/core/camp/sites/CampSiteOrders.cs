@@ -39,7 +39,7 @@ internal static class CampSiteOrders
             throw new InvalidDataException(message: "RUN_CAMP_ORDER");
         }
 
-        var frame = new RunWorld.Defense(id: structure.Id,
+        var frame = new WorldDefense(id: structure.Id,
                 contact: new WorldPoint(x: structure.X, y: world.Origin.Y + world.GroundContactSubunits),
                 completed: false, living: true, isWall: structure.Kind == SiteKind.Wall,
                 health: FrameHealth(definitions: definitions, kind: structure.Kind, tier: tier),
@@ -193,7 +193,7 @@ internal static class CampSiteOrders
     /// purchase.
     /// </summary>
     private static CampBundle CloseRepair(CampBundle candidate, CampInterval interval,
-            CampStructure structure, RunWorld.Defense defense)
+            CampStructure structure, WorldDefense defense)
     {
         decimal maximum = defense.Maximum ?? throw new InvalidDataException(message: "RUN_CAMP_REPAIR");
         RunWorld world = defense.Health == maximum ? candidate.World : candidate.World.WithDefenses(defenses: [..
@@ -211,12 +211,12 @@ internal static class CampSiteOrders
     /// structure takes the target tier as its completed and last completed tier, and OrderCompleted is appended.
     /// </summary>
     private static CampBundle Complete(CampBundle candidate, CampInterval interval, CampStructure structure,
-            RunWorld.Defense defense)
+            WorldDefense defense)
     {
         SiteOrder order = structure.Order ?? throw new InvalidDataException(message: "RUN_CAMP_ORDER");
         decimal maximum = TierOf(definitions: interval.Definitions, kind: structure.Kind, tier: order.TargetTier)
                 .MaximumHealth;
-        var completed = new RunWorld.Defense(id: defense.Id, contact: defense.Contact, completed: true, living: true,
+        var completed = new WorldDefense(id: defense.Id, contact: defense.Contact, completed: true, living: true,
                 isWall: defense.IsWall, health: maximum, maximum: maximum);
         RunWorld world = candidate.World.WithDefenses(defenses: [.. candidate.World.Defenses.Select(selector: row =>
                 StringComparer.Ordinal.Equals(x: row.Id, y: defense.Id) ? completed : row)]);

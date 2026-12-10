@@ -19,7 +19,7 @@ public sealed class Phase06AccessTests
     [Fact]
     public void Phase06_E064_ListUsesTheInclusiveWorldRanges()
     {
-        RunWorld.Anchor[] anchors =
+        WorldAnchor[] anchors =
         [
             Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash, x: -4000),
             Anchor(id: "pile", kind: WorldAccess.Pile, x: -5000),
@@ -80,7 +80,7 @@ public sealed class Phase06AccessTests
     [Fact]
     public void Phase06_E066_NoReachableTargetsPreservesThePublication()
     {
-        var barrier = new RunWorld.Blocker(id: "barrier", minimum: new WorldPoint(x: -8000, y: -1),
+        var barrier = new WorldBlocker(id: "barrier", minimum: new WorldPoint(x: -8000, y: -1),
                 maximum: new WorldPoint(x: -8000, y: 1));
         FoundationSession session = Start(anchors: [Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash,
                 x: -4000)], blockers: [barrier]);
@@ -233,21 +233,21 @@ public sealed class Phase06AccessTests
         session.Inventory.Find(itemId: second.Item.Id).ShouldBeSameAs(expected: second.Item);
     }
 
-    private static FoundationSession Start(RunWorld.Anchor[]? anchors = null, RunWorld.Blocker[]? blockers = null)
+    private static FoundationSession Start(WorldAnchor[]? anchors = null, WorldBlocker[]? blockers = null)
     {
         return new FoundationSession(sessionId: "session", playerId: "host", actorId: "actor",
                 world: World(anchors: anchors ?? [], blockers: blockers));
     }
 
-    private static RunWorld World(RunWorld.Anchor[] anchors, RunWorld.Blocker[]? blockers = null)
+    private static RunWorld World(WorldAnchor[] anchors, WorldBlocker[]? blockers = null)
     {
         return new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: blockers ?? [], hostiles: [], anchors: anchors);
     }
 
-    private static RunWorld.Anchor Anchor(string id, WorldAccess kind, long x, long y = 0)
+    private static WorldAnchor Anchor(string id, WorldAccess kind, long x, long y = 0)
     {
-        return new RunWorld.Anchor(id: id, contact: new WorldPoint(x: x, y: y), kind: kind);
+        return new WorldAnchor(id: id, contact: new WorldPoint(x: x, y: y), kind: kind);
     }
 
     private static ItemActionController Controller(FoundationSession session, string binding = "local")

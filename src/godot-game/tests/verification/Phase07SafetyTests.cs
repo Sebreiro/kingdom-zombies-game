@@ -444,7 +444,7 @@ public sealed class Phase07SafetyTests
         Root(session: far).Camp.People.ShouldBeSameAs(expected: kept);
         Position(session: far, id: Worker).ShouldBe(expected: 30_000);
         RunPublication root = Root(session: far);
-        RunWorld spot = root.World.WithHostiles(hostiles: [new RunWorld.Hostile(id: "spot",
+        RunWorld spot = root.World.WithHostiles(hostiles: [new WorldHostile(id: "spot",
                 contact: new WorldPoint(x: 42_000, y: 0))]);
         RunCampSafety.Permit(camp: root.Camp, world: spot, fromX: 0, toX: 30_000)
                 .ShouldBe(expected: SiteWaiting.Danger);
@@ -1038,9 +1038,9 @@ public sealed class Phase07SafetyTests
         return Root(session: session).Camp.People.ActivityOf(survivorId: id).ShouldNotBeNull();
     }
 
-    internal static RunWorld.Hostile Stand(long x)
+    internal static WorldHostile Stand(long x)
     {
-        return new RunWorld.Hostile(id: "stand-" + x.ToString(provider: CultureInfo.InvariantCulture),
+        return new WorldHostile(id: "stand-" + x.ToString(provider: CultureInfo.InvariantCulture),
                 contact: new WorldPoint(x: x, y: 0));
     }
 

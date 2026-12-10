@@ -956,7 +956,7 @@ public sealed class Phase07ClearingTests
         FoundationSession session = Camp(contactX: -50_000);
         if (wall)
         {
-            Phase07OrderTests.AddDefense(session: session, defense: new RunWorld.Defense(id: "left.wall.2",
+            Phase07OrderTests.AddDefense(session: session, defense: new WorldDefense(id: "left.wall.2",
                     contact: new WorldPoint(x: -75_000, y: 0), completed: true, living: true, isWall: true));
         }
 

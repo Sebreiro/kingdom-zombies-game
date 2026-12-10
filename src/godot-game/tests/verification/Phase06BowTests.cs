@@ -317,7 +317,7 @@ public sealed class Phase06BowTests
 
     private static void CheckTerrainTie()
     {
-        var terrain = new RunWorld.Blocker(id: "terrain", minimum: new WorldPoint(x: -5350, y: 0),
+        var terrain = new WorldBlocker(id: "terrain", minimum: new WorldPoint(x: -5350, y: 0),
                 maximum: new WorldPoint(x: -5350, y: 2000));
         FoundationSession session = Phase06MeleeTests.Start(world: World(defenses: [Wall(x: -5600)],
                 blockers: [terrain]));
@@ -392,22 +392,22 @@ public sealed class Phase06BowTests
         return session.UnderInventoryAuthority(action: current => current?.Combat).ShouldNotBeNull();
     }
 
-    private static RunWorld.Defense Defense(FoundationSession session)
+    private static WorldDefense Defense(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: current => current?.World.Defenses.Single())
                 .ShouldNotBeNull();
     }
 
-    private static RunWorld World(RunWorld.Defense[]? defenses = null, RunWorld.Blocker[]? blockers = null)
+    private static RunWorld World(WorldDefense[]? defenses = null, WorldBlocker[]? blockers = null)
     {
         return new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: defenses ?? [], blockers: blockers ?? [],
                 hostiles: [], anchors: []);
     }
 
-    private static RunWorld.Defense Wall(long x, decimal health = 100)
+    private static WorldDefense Wall(long x, decimal health = 100)
     {
-        return new RunWorld.Defense(id: "wall", contact: new WorldPoint(x: x, y: 0),
+        return new WorldDefense(id: "wall", contact: new WorldPoint(x: x, y: 0),
                 completed: true, living: true, isWall: true, health: health);
     }
 }

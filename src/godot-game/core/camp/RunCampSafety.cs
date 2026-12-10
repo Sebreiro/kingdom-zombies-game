@@ -171,7 +171,7 @@ internal static class RunCampSafety
         long ground = world.Origin.Y + world.GroundContactSubunits;
         long range = world.Settings.DangerUnits * RunWorld.SubunitsPerUnit;
         List<(long low, long high)> spans = [];
-        foreach (RunWorld.Hostile hostile in world.Hostiles)
+        foreach (WorldHostile hostile in world.Hostiles)
         {
             long dy = checked(ground - hostile.Contact.Y);
             long remaining = checked(range * range - dy * dy);

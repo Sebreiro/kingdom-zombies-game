@@ -70,11 +70,11 @@ internal static class RunLocomotion
     /// Finds the near face of the first survivor barrier in the direction of travel: moving right, the smallest
     /// Minimum.X at or beyond the contact; moving left, the largest Maximum.X at or before it; otherwise null.
     /// </summary>
-    internal static decimal? BarrierFace(ImmutableArray<RunWorld.SurvivorBarrier> barriers, decimal contactX,
+    internal static decimal? BarrierFace(ImmutableArray<WorldSurvivorBarrier> barriers, decimal contactX,
             int direction)
     {
         decimal? face = null;
-        foreach (RunWorld.SurvivorBarrier barrier in barriers)
+        foreach (WorldSurvivorBarrier barrier in barriers)
         {
             if (direction > 0 && barrier.Minimum.X >= contactX && (face is null || barrier.Minimum.X < face))
             {

@@ -287,7 +287,7 @@ public sealed class Phase07ScenarioFixtureTests
                 StringComparer.Ordinal.Equals(x: row.Id, y: id)).Health;
     }
 
-    private static RunWorld.Defense MainBuilding(FoundationSession session)
+    private static WorldDefense MainBuilding(FoundationSession session)
     {
         return Phase07RecruitTests.Root(session: session).World.Defenses.Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.Id, y: RunCampSites.MainId));

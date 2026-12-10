@@ -202,7 +202,7 @@ internal static class RunProjectiles
         }
 
         var span = new Sweep(arrow: arrow, from: from, to: to);
-        foreach (RunWorld.Blocker terrain in world.Blockers)
+        foreach (WorldBlocker terrain in world.Blockers)
         {
             if (span.Against(bounds: (terrain.Minimum.X, terrain.Minimum.Y, terrain.Maximum.X, terrain.Maximum.Y),
                     id: terrain.Id, kind: ProjectileKind.Terrain) is { } contact)
@@ -213,7 +213,7 @@ internal static class RunProjectiles
 
         if (arrow.Hostile)
         {
-            foreach (RunWorld.Defense defense in world.Defenses)
+            foreach (WorldDefense defense in world.Defenses)
             {
                 if (defense.Living && span.Against(
                         bounds: (defense.Contact.X - 250, defense.Contact.Y, defense.Contact.X + 250,
@@ -267,7 +267,7 @@ internal static class RunProjectiles
 
         if (contact.Kind == ProjectileKind.Defense)
         {
-            RunWorld.Defense defense = frame.World.Defenses.FirstOrDefault(predicate: item =>
+            WorldDefense defense = frame.World.Defenses.FirstOrDefault(predicate: item =>
                     StringComparer.Ordinal.Equals(x: item.Id, y: contact.TargetId));
             if (!defense.Living)
             {

@@ -108,7 +108,7 @@ internal static class RunVitals
     {
         long range = world.Settings.DangerUnits * RunWorld.SubunitsPerUnit;
         long ground = world.Origin.Y + world.GroundContactSubunits;
-        foreach (RunWorld.Hostile hostile in world.Hostiles)
+        foreach (WorldHostile hostile in world.Hostiles)
         {
             long dy = hostile.Contact.Y - ground;
             if (Math.Abs(value: dy) > range)
