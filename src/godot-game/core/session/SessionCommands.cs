@@ -84,7 +84,7 @@ internal sealed class SessionCommands
                         definitions: current.Definitions, survivorId: survivor.Id);
                 (RunSurvivor? jumped, reason) = RunLocomotion.Jump(survivor: survivor,
                         definitions: current.Definitions, load: load, now: current.ElapsedMilliseconds);
-                if (jumped is not null && !_owner.TryPublish(participants: current.Snapshot.Participants,
+                if (jumped is not null && !_owner.Revisions.TryPublish(participants: current.Snapshot.Participants,
                         population: current.Population.Replace(previous: survivor, current: jumped)))
                 {
                     return (false, RunLocomotion.Block.None);
@@ -260,7 +260,7 @@ internal sealed class SessionCommands
                 population: candidate.Population, inventory: candidate.Inventory, state: current.Loot,
                 hits: candidate.Hits);
         if (!ReferenceEquals(objA: current.Inventory, objB: frame.Inventory)
-                && !FoundationSession.ValidInventory(current: current, candidate: frame.Inventory,
+                && !SessionRevisions.ValidInventory(current: current, candidate: frame.Inventory,
                         population: frame.Population))
         {
             return false;
@@ -268,7 +268,7 @@ internal sealed class SessionCommands
 
         RunInventory inventory = RunQuickReferences.Invalidate(inventory: frame.Inventory,
                 definitions: current.Definitions);
-        return _owner.TryPublish(participants: current.Snapshot.Participants, population: frame.Population,
+        return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, population: frame.Population,
                 inventory: inventory, world: frame.World, combat: candidate.Combat, loot: frame.Loot);
     }
 
@@ -278,14 +278,14 @@ internal sealed class SessionCommands
         change = null;
         if (!Active || !ReferenceEquals(objA: current, objB: Publication)
                 || ReferenceEquals(objA: candidate, objB: current.Inventory)
-                || !FoundationSession.ValidInventory(current: current, candidate: candidate, population: population))
+                || !SessionRevisions.ValidInventory(current: current, candidate: candidate, population: population))
         {
             return false;
         }
 
         RunInventory updated = RunQuickReferences.Invalidate(inventory: candidate, definitions: current.Definitions);
-        if (!_owner.TryPublish(participants: current.Snapshot.Participants, population: population, inventory: updated,
-                world: drop?.World, loot: drop?.Loot))
+        if (!_owner.Revisions.TryPublish(participants: current.Snapshot.Participants, population: population,
+                inventory: updated, world: drop?.World, loot: drop?.Loot))
         {
             return false;
         }
@@ -326,7 +326,7 @@ internal sealed class SessionCommands
         RunInventory? inventory = candidate.Inventory;
         if (inventory is not null && !ReferenceEquals(objA: inventory, objB: current.Inventory))
         {
-            if (!FoundationSession.ValidInventory(current: current, candidate: inventory,
+            if (!SessionRevisions.ValidInventory(current: current, candidate: inventory,
                     population: candidate.Population ?? current.Population))
             {
                 return false;
@@ -335,7 +335,7 @@ internal sealed class SessionCommands
             inventory = RunQuickReferences.Invalidate(inventory: inventory, definitions: current.Definitions);
         }
 
-        return _owner.TryPublish(participants: current.Snapshot.Participants, world: candidate.World,
+        return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, world: candidate.World,
                 population: candidate.Population, inventory: inventory, camp: candidate.Camp);
     }
 }

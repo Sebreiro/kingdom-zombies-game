@@ -35,7 +35,7 @@ internal sealed class SessionAuthority
                 population = population.Replace(previous: row, current: row with { PositionSubunitsExact = position });
             }
 
-            return _owner.TryPublish(participants: current.Snapshot.Participants, population: population);
+            return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, population: population);
         }
     }
 #endif
@@ -65,7 +65,8 @@ internal sealed class SessionAuthority
             SuccessionBatch batch = RunSuccession.Prepare(current: current, requests: requests,
                     acknowledgments: RespawnReceipts);
             bool published = ReferenceEquals(objA: current.Succession, objB: batch.State)
-                    || _owner.TryPublish(participants: current.Snapshot.Participants, succession: batch.State);
+                    || _owner.Revisions.TryPublish(participants: current.Snapshot.Participants,
+                            succession: batch.State);
             return RunSuccession.Complete(current: Publication, requests: requests, batch: batch,
                     published: published, receipts: ref RespawnReceipts);
         }
@@ -93,7 +94,7 @@ internal sealed class SessionAuthority
             };
             RunWorld world = current.World.WithHostiles(hostiles: current.World.Hostiles.Add(item:
                     new RunWorld.Hostile(id: id, contact: current.World.ActorContact(survivor: hostile))));
-            return _owner.TryPublish(participants: current.Snapshot.Participants, world: world,
+            return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, world: world,
                     population: current.Population.Add(survivor: hostile));
         }
     }
@@ -126,7 +127,7 @@ internal sealed class SessionAuthority
                 Health = health,
                 Stamina = stamina,
             });
-            return _owner.TryPublish(participants: current.Snapshot.Participants, population: updated);
+            return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, population: updated);
         }
     }
 
@@ -151,8 +152,8 @@ internal sealed class SessionAuthority
     {
         lock (Gate)
         {
-            return Active && candidate is not null && _owner.TryPublish(participants: _owner.Snapshot.Participants,
-                    world: candidate);
+            return Active && candidate is not null && _owner.Revisions.TryPublish(
+                    participants: _owner.Snapshot.Participants, world: candidate);
         }
     }
 
