@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Session;
+using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 using Roster = KingdomZombies.Foundation.Camp.FoundationCampRoster;
@@ -15,24 +18,31 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 /// engine-free <see cref="FoundationCampRoster"/> decides every text and enabled flag; rows and job buttons are
 /// persistent controls updated in place, so scroll position, selection and focus survive live updates (UIC-17).
 /// </summary>
-internal sealed partial class FoundationCampWindow
+internal sealed class CampPeopleTab
 {
-    private const int PeopleLeft = 16;
-    private const int RosterTop = 112;
-    private const int ReasonTop = 56;
-    private const int ContentBottom = 464;
-    private const int DetailLeft = 512;
-    private const int DetailWidth = 704;
-    private const int JobTop = 144;
-    private const int JobGap = 4;
-    private PeopleControls? _people;
-    private Roster.View? _peopleView;
+    internal CampPeopleTab(FoundationCampWindow owner, MainThreadGateway gateway,
+            Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy,
+            Model model)
+    {
+        _owner = owner;
+        _gateway = gateway;
+        _coordinator = coordinator;
+        _layout = layout;
+        _copy = copy;
+        _model = model;
+    }
+
+    /// <summary>Gets the People view of the last update, whose feedback ID the window observation records.</summary>
+    internal Roster.View? PeopleView => _peopleView;
+
+    /// <summary>Gets the selected survivor ID, which the window observation records.</summary>
+    internal string? Selected => _roster.Selected;
 
     /// <summary>
     /// Builds the People controls at the UI-SPEC content-local frames in focus order: the header row, the reason
     /// line, the roster with its six group headings, then the detail with its five job rows. Then it fills them.
     /// </summary>
-    private void DrawPeople(Control content)
+    internal void DrawPeople(Control content)
     {
         _gateway.RequireThread();
         Button recruit = _layout.ButtonAt(parent: content, name: "RecruitButton", text: "", at: new Rect(
@@ -59,6 +69,64 @@ internal sealed partial class FoundationCampWindow
         UpdatePeople();
     }
 
+    /// <summary>
+    /// Builds the People view from the current readback and writes it into the persistent controls. Without the
+    /// living control or the camp scope (the opening line shows) nothing changes.
+    /// </summary>
+    internal void UpdatePeople()
+    {
+        if (_people is not { } people || Readback is not { } readback
+                || Model.Read(readback: readback, epoch: Epoch) is not { AtMainBuilding: true }
+                || _coordinator()?.LocalRunControl?.survivorId is not { } survivor)
+        {
+            return;
+        }
+
+        Roster.View view = _roster.Build(copy: _copy, readback: readback, epoch: Epoch, survivor: survivor,
+                result: _model.Result(tab: Model.Tab.People, now: Now), inFlight: _model.InFlight, now: Now);
+        _peopleView = view;
+        ApplyHeader(people: people, header: view.Header);
+        ApplyRoster(people: people, view: view);
+        ApplyDetail(detail: people.Detail, view: view);
+    }
+
+    /// <summary>Clears the roster selection and memory when the window is released or closed.</summary>
+    internal void Reset()
+    {
+        _roster.Reset();
+    }
+
+    /// <summary>Forgets the controls of the last content build when the content is rebuilt or removed.</summary>
+    internal void ForgetControls()
+    {
+        _people = null;
+    }
+
+    private const int PeopleLeft = 16;
+    private const int RosterTop = 112;
+    private const int ReasonTop = 56;
+    private const int ContentBottom = 464;
+    private const int DetailLeft = 512;
+    private const int DetailWidth = 704;
+    private const int JobTop = 144;
+    private const int JobGap = 4;
+    private const int ColumnWidth = 480;
+    private const int RowHeight = 48;
+    private readonly FoundationCampWindow _owner;
+    private readonly MainThreadGateway _gateway;
+    private readonly Func<FoundationCoordinator?> _coordinator;
+    private readonly FoundationCampLayout _layout;
+    private readonly FoundationCampCopy _copy;
+    private readonly Model _model;
+    private readonly FoundationCampRoster _roster = new();
+    private PeopleControls? _people;
+    private Roster.View? _peopleView;
+
+    private FoundationRunReadback? Readback => _owner.Readback;
+    private long Epoch => _owner.Epoch;
+    private long Now => _owner.Now;
+    private FoundationInventoryArt? Art => _owner.Art;
+
     private Label HeaderCaption(Control content, string name)
     {
         _gateway.RequireThread();
@@ -74,7 +142,7 @@ internal sealed partial class FoundationCampWindow
         _gateway.RequireThread();
         content.AddChild(node: roster);
         roster.AddChild(node: rows);
-        Font? bold = _art?.Theme.GetFont(name: "font", themeType: "Heading");
+        Font? bold = Art?.Theme.GetFont(name: "font", themeType: "Heading");
         ImmutableDictionary<string, Label>.Builder headings = ImmutableDictionary.CreateBuilder<string, Label>(
                 keyComparer: StringComparer.Ordinal);
         foreach (string key in Roster.Roles.Select(selector: role => role.Id).Append(element: Roster.ControlledGroup))
@@ -151,27 +219,6 @@ internal sealed partial class FoundationCampWindow
         Label requirement = _layout.TextAt(content: body, name: "JobRequirement_" + role, at: new Rect(x: 336,
                 y: JobTop, width: 368, height: RowHeight), heading: false);
         return new JobControls(button: button, requirement: requirement);
-    }
-
-    /// <summary>
-    /// Builds the People view from the current readback and writes it into the persistent controls. Without the
-    /// living control or the camp scope (the opening line shows) nothing changes.
-    /// </summary>
-    private void UpdatePeople()
-    {
-        if (_people is not { } people || _readback is not { } readback
-                || Model.Read(readback: readback, epoch: _epoch) is not { AtMainBuilding: true }
-                || _coordinator()?.LocalRunControl?.survivorId is not { } survivor)
-        {
-            return;
-        }
-
-        Roster.View view = _roster.Build(copy: _copy, readback: readback, epoch: _epoch, survivor: survivor,
-                result: _model.Result(tab: Model.Tab.People, now: _now), inFlight: _model.InFlight, now: _now);
-        _peopleView = view;
-        ApplyHeader(people: people, header: view.Header);
-        ApplyRoster(people: people, view: view);
-        ApplyDetail(detail: people.Detail, view: view);
     }
 
     /// <summary>
@@ -376,7 +423,7 @@ internal sealed partial class FoundationCampWindow
 
     private void SelectSurvivor(string id)
     {
-        Sounds.Add(key: "ui-confirm");
+        _owner.Sounds.Add(key: "ui-confirm");
         _model.Dismiss(tab: Model.Tab.People);
         _roster.Select(id: id);
         UpdatePeople();
@@ -388,7 +435,7 @@ internal sealed partial class FoundationCampWindow
         _model.Dismiss(tab: Model.Tab.People);
         if (_peopleView is { } view)
         {
-            Submit(tab: Model.Tab.People, terms: Roster.Recruit(view: view));
+            _owner.Submit(tab: Model.Tab.People, terms: Roster.Recruit(view: view));
         }
     }
 
@@ -398,7 +445,7 @@ internal sealed partial class FoundationCampWindow
         _model.Dismiss(tab: Model.Tab.People);
         if (_peopleView is { } view)
         {
-            Submit(tab: Model.Tab.People, terms: Roster.Job(view: view, role: role));
+            _owner.Submit(tab: Model.Tab.People, terms: Roster.Job(view: view, role: role));
         }
     }
 

@@ -92,6 +92,8 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
                 order: PlaceSiteOrder, choose: ChooseSite, toggle: ToggleSiteList, close: CloseFromSite);
         _mainTab = new CampMainTab(owner: this, gateway: gateway, coordinator: coordinator, layout: _layout,
                 copy: copy, model: _model);
+        _peopleTab = new CampPeopleTab(owner: this, gateway: gateway, coordinator: coordinator, layout: _layout,
+                copy: copy, model: _model);
     }
 
     /// <summary>
@@ -124,7 +126,8 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
             {
                 Model.Tab.Food => _model.Snapshot(food: _quote.Food, quantity: _quote.Quantity,
                         feedback: _foodView?.FeedbackId),
-                Model.Tab.People => _model.Snapshot(selected: _roster.Selected, feedback: _peopleView?.FeedbackId),
+                Model.Tab.People => _model.Snapshot(selected: _peopleTab.Selected,
+                        feedback: _peopleTab.PeopleView?.FeedbackId),
                 Model.Tab.Main => _model.Snapshot(feedback: _mainTab.MainView?.FeedbackId),
                 _ => _model.Snapshot(),
             };
@@ -137,6 +140,9 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
     /// <summary>Gets the time of the last observation, which the tab presenters read.</summary>
     internal long Now => _now;
+
+    /// <summary>Gets the inventory art once the tab layer or site panel loaded it, which the tabs read.</summary>
+    internal FoundationInventoryArt? Art => _art;
 
     /// <summary>
     /// Takes every raw event before world input. On Stash the delivered workspace steps it, and the window closes when
@@ -228,7 +234,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
         _model.Reset();
         _quote.Reset();
-        _roster.Reset();
+        _peopleTab.Reset();
         _mainTab.Reset();
         RemoveLayer();
         RemoveNotice();
@@ -269,7 +275,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     private readonly FoundationCampLayout _layout;
     private readonly Model _model = new();
     private readonly FoundationCampQuote _quote = new();
-    private readonly FoundationCampRoster _roster = new();
+    private readonly CampPeopleTab _peopleTab;
     private readonly FoundationSitePanel _site;
     private readonly FoundationCampSites _sites = new();
     private readonly CampMainTab _mainTab;
@@ -310,7 +316,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         RemoveLayer();
         _model.Close();
         _quote.Reset();
-        _roster.Reset();
+        _peopleTab.Reset();
         _mainTab.Reset();
         if (notice is not null)
         {
@@ -514,14 +520,14 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
     /// <summary>
     /// Draws the active non-Stash tab's content. Before the current epoch's camp scope arrives it shows only the
-    /// opening line and reuses no earlier content (UIC-04). The People and Food sales arms draw through their partial
-    /// files and the Main building arm through <see cref="CampMainTab"/>.
+    /// opening line and reuses no earlier content (UIC-04). The Food sales arm draws through its partial file, the
+    /// People arm through <see cref="CampPeopleTab"/> and the Main building arm through <see cref="CampMainTab"/>.
     /// </summary>
     private void DrawContent(Control content)
     {
         _gateway.RequireThread();
         _food = null;
-        _people = null;
+        _peopleTab.ForgetControls();
         _mainTab.ForgetControls();
         if (_model.Pending)
         {
@@ -535,7 +541,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         }
         else if (_model.Active is Model.Tab.People)
         {
-            DrawPeople(content: content);
+            _peopleTab.DrawPeople(content: content);
         }
         else if (_model.Active is Model.Tab.Main)
         {
@@ -582,7 +588,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         }
         else if (_model.Active is Model.Tab.People)
         {
-            UpdatePeople();
+            _peopleTab.UpdatePeople();
         }
         else if (_model.Active is Model.Tab.Main)
         {
@@ -806,7 +812,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _panels = null;
         _activeTab = null;
         _food = null;
-        _people = null;
+        _peopleTab.ForgetControls();
         _mainTab.ForgetControls();
     }
 
