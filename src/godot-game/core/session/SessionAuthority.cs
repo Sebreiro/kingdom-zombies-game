@@ -1,21 +1,119 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Projections;
+using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Session;
 
 /// <summary>
-/// Reads and replaces run state of one <see cref="FoundationSession"/> under its lock: succession and
-/// respawns, reach and safety, added hostiles, survivor vitals, world replacement and the debug fixture placement.
+/// Reads and replaces run state of one <see cref="FoundationSession"/> under its lock: the run control,
+/// public and private views and their access fence, action and respawn dispatch, succession and respawns, reach
+/// and safety, added hostiles, survivor vitals, world replacement and the debug fixture placement.
 /// </summary>
 internal sealed class SessionAuthority
 {
     internal SessionAuthority(FoundationSession owner)
     {
         _owner = owner;
+    }
+
+    internal (string survivorId, long generation, long deathGeneration)? ReadRunControl(
+            (string session, string binding, string player) identity)
+    {
+        return UnderInventoryAuthority(action: current => RunProjections.Control(root: current,
+                identity: identity));
+    }
+
+    internal (FoundationSnapshot roster, JsonElement world)? ReadRunPublic()
+    {
+        return UnderInventoryAuthority(action: RunProjections.Public);
+    }
+
+    internal (long revision, ImmutableArray<(string scope, long generation, long token, JsonElement header,
+            ImmutableArray<JsonElement> rows)> views)? ReadRunViews(
+                    (string session, string binding, string player) identity, long? ownGrid = null,
+                    long? externalGrid = null, bool includeItems = true, ImmutableArray<long> ownWindows = default,
+                    ImmutableArray<long> externalWindows = default, int nearbyPage = 1,
+                    (long token, int page) externalPage = default, bool includeExternal = false,
+                    bool includeCamp = false)
+    {
+        return UnderInventoryAuthority(action: current => RunProjections.Private(session: _owner, root: current,
+                identity: identity, ownGrid: ownGrid, externalGrid: externalGrid, includeItems: includeItems,
+                ownWindows: ownWindows, externalWindows: externalWindows, nearbyPage: nearbyPage,
+                externalPage: externalPage, includeExternal: includeExternal, includeCamp: includeCamp));
+    }
+
+    internal (long revision, long epoch, long token, long inventoryVersion)? ReadRunViewFence(
+            (string session, string binding, string player) identity, bool looseItemsOnly = false)
+    {
+        lock (Gate)
+        {
+            RunPublication root = Publication;
+            if (RunProjections.Control(root: Active ? root : null, identity: identity) is not { } control)
+            {
+                return null;
+            }
+
+            if (!ReferenceEquals(objA: _announcedInventory, objB: root.Inventory))
+            {
+                _announcedInventoryVersion = checked(_announcedInventoryVersion + 1);
+                _announcedInventory = root.Inventory;
+            }
+
+            ExternalAccessSelection? selection = control.generation == 0 ? null : _owner.ItemActions.SelectionFor(
+                    controller: new ItemActionController(sessionId: identity.session, bindingId: identity.binding,
+                            generation: control.generation));
+            long token = selection is not null && (!looseItemsOnly
+                    || selection.Target.Kind is RunWorld.Access.Pile or RunWorld.Access.Corpse) ? selection.Token : 0;
+            return (root.Snapshot.Revision, control.generation, token, _announcedInventoryVersion);
+        }
+    }
+
+    internal (string status, bool replayed, long revision) DispatchRunAction(
+            (string session, string binding, string player) identity, (string survivor, long epoch, long sequence) key,
+            string kind, JsonElement request)
+    {
+        lock (Gate)
+        {
+            RunPublication root = Publication;
+            (string survivorId, long generation, long deathGeneration)? control = RunProjections.Control(
+                    root: Active ? root : null, identity: identity);
+            if (control is not { generation: > 0 } lease || lease.generation != key.epoch
+                    || !StringComparer.Ordinal.Equals(x: lease.survivorId, y: key.survivor))
+            {
+                return ("AccessLost", false, root.Snapshot.Revision);
+            }
+
+            var controller = new ItemActionController(sessionId: identity.session, bindingId: identity.binding,
+                    generation: lease.generation);
+            (string status, bool replayed) = RunProjections.Dispatch(session: _owner, root: root,
+                    controller: controller, sequence: key.sequence, kind: kind, request: request);
+            return (status, replayed, Publication.Snapshot.Revision);
+        }
+    }
+
+    internal ImmutableArray<(string status, bool replayed)> DispatchRunRespawns(string session,
+            ImmutableArray<(string binding, string player, long epoch, long sequence)> requests)
+    {
+        lock (Gate)
+        {
+            RunPublication? root = Active ? Publication : null;
+            ImmutableArray<SuccessionRequest> batch = [.. requests.Select(selector: row =>
+            {
+                (string, string, string) identity = (session, row.binding, row.player);
+                bool ready = RunProjections.Control(root: root, identity: identity).HasValue;
+                return new SuccessionRequest(sessionId: session, bindingId: ready ? row.binding : "",
+                        deathGeneration: row.epoch, sequence: row.sequence);
+            })];
+            return [.. RequestRespawns(requests: batch).Select(selector: outcome =>
+                    (outcome.Status.ToString(), outcome.Replayed))];
+        }
     }
 
 #if DEBUG
@@ -158,6 +256,8 @@ internal sealed class SessionAuthority
     }
 
     private readonly FoundationSession _owner;
+    private RunInventory? _announcedInventory;
+    private long _announcedInventoryVersion;
     private Lock Gate => _owner.Gate;
     private ref ImmutableDictionary<(string binding, long epoch), SuccessionAck> RespawnReceipts =>
             ref _owner.RespawnReceipts;

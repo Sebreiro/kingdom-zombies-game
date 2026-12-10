@@ -1,19 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using KingdomZombies.Core.Camp;
-using KingdomZombies.Core.Camp.Definitions;
-using KingdomZombies.Core.Camp.Sites;
-using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
-using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 
@@ -62,14 +56,13 @@ public sealed class FoundationSession
     public (string survivorId, long generation, long deathGeneration)? ReadRunControl(
             (string session, string binding, string player) identity)
     {
-        return Authority.UnderInventoryAuthority(action: current => RunProjections.Control(root: current,
-                identity: identity));
+        return Authority.ReadRunControl(identity: identity);
     }
 
     /// <summary>Captures the public gameplay data and matching roster from one authority revision.</summary>
     public (FoundationSnapshot roster, JsonElement world)? ReadRunPublic()
     {
-        return Authority.UnderInventoryAuthority(action: RunProjections.Public);
+        return Authority.ReadRunPublic();
     }
 
     /// <summary>
@@ -84,37 +77,17 @@ public sealed class FoundationSession
                     (long token, int page) externalPage = default, bool includeExternal = false,
                     bool includeCamp = false)
     {
-        return Authority.UnderInventoryAuthority(action: current => RunProjections.Private(session: this, root: current,
-                identity: identity, ownGrid: ownGrid, externalGrid: externalGrid, includeItems: includeItems,
-                ownWindows: ownWindows, externalWindows: externalWindows, nearbyPage: nearbyPage,
-                externalPage: externalPage, includeExternal: includeExternal, includeCamp: includeCamp));
+        return Authority.ReadRunViews(identity: identity, ownGrid: ownGrid, externalGrid: externalGrid,
+                includeItems: includeItems, ownWindows: ownWindows, externalWindows: externalWindows,
+                nearbyPage: nearbyPage, externalPage: externalPage, includeExternal: includeExternal,
+                includeCamp: includeCamp);
     }
 
     /// <summary>Reads the access fence and identifies immutable inventory changes for publication.</summary>
     public (long revision, long epoch, long token, long inventoryVersion)? ReadRunViewFence(
             (string session, string binding, string player) identity, bool looseItemsOnly = false)
     {
-        lock (_gate)
-        {
-            RunPublication root = _publication;
-            if (RunProjections.Control(root: _active ? root : null, identity: identity) is not { } control)
-            {
-                return null;
-            }
-
-            if (!ReferenceEquals(objA: _announcedInventory, objB: root.Inventory))
-            {
-                _announcedInventoryVersion = checked(_announcedInventoryVersion + 1);
-                _announcedInventory = root.Inventory;
-            }
-
-            ExternalAccessSelection? selection = control.generation == 0 ? null : ItemActions.SelectionFor(
-                    controller: new ItemActionController(sessionId: identity.session, bindingId: identity.binding,
-                            generation: control.generation));
-            long token = selection is not null && (!looseItemsOnly
-                    || selection.Target.Kind is RunWorld.Access.Pile or RunWorld.Access.Corpse) ? selection.Token : 0;
-            return (root.Snapshot.Revision, control.generation, token, _announcedInventoryVersion);
-        }
+        return Authority.ReadRunViewFence(identity: identity, looseItemsOnly: looseItemsOnly);
     }
 
     /// <summary>Executes an authenticated living-control action at the current authority revision.</summary>
@@ -122,42 +95,14 @@ public sealed class FoundationSession
             (string session, string binding, string player) identity, (string survivor, long epoch, long sequence) key,
             string kind, JsonElement request)
     {
-        lock (_gate)
-        {
-            RunPublication root = _publication;
-            (string survivorId, long generation, long deathGeneration)? control = RunProjections.Control(
-                    root: _active ? root : null, identity: identity);
-            if (control is not { generation: > 0 } lease || lease.generation != key.epoch
-                    || !StringComparer.Ordinal.Equals(x: lease.survivorId, y: key.survivor))
-            {
-                return ("AccessLost", false, root.Snapshot.Revision);
-            }
-
-            var controller = new ItemActionController(sessionId: identity.session, bindingId: identity.binding,
-                    generation: lease.generation);
-            (string status, bool replayed) = RunProjections.Dispatch(session: this, root: root, controller: controller,
-                    sequence: key.sequence, kind: kind, request: request);
-            return (status, replayed, _publication.Snapshot.Revision);
-        }
+        return Authority.DispatchRunAction(identity: identity, key: key, kind: kind, request: request);
     }
 
     /// <summary>Submits ready bindings' Respawn requests together at the current host timestamp.</summary>
     public ImmutableArray<(string status, bool replayed)> DispatchRunRespawns(string session,
             ImmutableArray<(string binding, string player, long epoch, long sequence)> requests)
     {
-        lock (_gate)
-        {
-            RunPublication? root = _active ? _publication : null;
-            ImmutableArray<SuccessionRequest> batch = [.. requests.Select(selector: row =>
-            {
-                (string, string, string) identity = (session, row.binding, row.player);
-                bool ready = RunProjections.Control(root: root, identity: identity).HasValue;
-                return new SuccessionRequest(sessionId: session, bindingId: ready ? row.binding : "",
-                        deathGeneration: row.epoch, sequence: row.sequence);
-            })];
-            return [.. Authority.RequestRespawns(requests: batch).Select(selector: outcome =>
-                    (outcome.Status.ToString(), outcome.Replayed))];
-        }
+        return Authority.DispatchRunRespawns(session: session, requests: requests);
     }
 
     /// <summary>Reserves a distinct participant without making its actor controllable.</summary>
@@ -215,33 +160,15 @@ public sealed class FoundationSession
     public static FoundationSession CreateFromResources(string sessionId, string playerId, string actorId,
             Func<string, int, byte[]?> read, bool observeWorld = false, string? fixture = null)
     {
-        var definitions = RunDefinitions.Load(read: read);
-        RunWorld world = RunWorld.Foundation;
-#if DEBUG
-        if (fixture is not null)
-        {
-            return RunCombatFixture.Create(mode: fixture, sessionId: sessionId, playerId: playerId,
-                    actorId: actorId, definitions: definitions);
-        }
-
-        if (observeWorld)
-        {
-            world = RunWorld.Observed;
-        }
-#endif
-        var configuredWorld = new RunWorld(origin: world.Origin, groundContactSubunits: world.GroundContactSubunits,
-                mainBuilding: world.MainBuilding, ranges: definitions.Ranges, defenses: world.Defenses,
-                blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors);
-        return new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                world: configuredWorld, definitions: definitions, authoredCamp: true);
+        return SessionOpening.CreateFromResources(sessionId: sessionId, playerId: playerId, actorId: actorId,
+                read: read, observeWorld: observeWorld, fixture: fixture);
     }
 
 #if DEBUG
     /// <summary>Creates the fixed world used by the owned native observation run.</summary>
     public static FoundationSession CreateObserved(string sessionId, string playerId, string actorId)
     {
-        return new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                world: RunWorld.Observed);
+        return SessionOpening.CreateObserved(sessionId: sessionId, playerId: playerId, actorId: actorId);
     }
 #endif
 
@@ -249,35 +176,10 @@ public sealed class FoundationSession
             RunDefinitions? definitions = null, string? fixtureMode = null, bool authoredCamp = false,
             IEnumerable<string>? destroyedPortals = null)
     {
-        ArgumentNullException.ThrowIfNull(argument: world);
-        world.Validate();
-        definitions ??= RunDefinitions.Default;
-        if (definitions.Camp.Sites.LeftEdgeSubunits != -RunWorld.TravelLimitSubunits
-                || definitions.Camp.Sites.RightEdgeSubunits != RunWorld.TravelLimitSubunits)
-        {
-            throw new InvalidDataException(message: "RUN_WORLD_EDGES");
-        }
-
         FixtureMode = fixtureMode;
-        var population = RunPopulation.Create(definitions: definitions, sessionId: sessionId, playerId: playerId);
-        var inventory = RunInventory.Create(definitions: definitions, population: population);
-        if (!RunInventoryRules.IsValid(inventory: inventory, definitions: definitions, population: population))
-        {
-            throw new InvalidDataException(message: "RUN_INVENTORY_INVALID");
-        }
-
-        var snapshot = new FoundationSnapshot(sessionId: sessionId, revision: 0, participants:
-                [new FoundationParticipantState(bindingId: "local", label: "Player 1", slot: 1, ready: true,
-                        actor: new FoundationActorState(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                                positionSubunits: RunPopulation.StartingPosition, facing: 1,
-                                elapsedMilliseconds: 0))]);
-        (world, RunDeathAndLoot.State loot) = RunDeathAndLoot.Reconcile(world: world, inventory: inventory,
-                loot: RunDeathAndLoot.State.Empty, now: 0, delay: definitions.LootEmptyDelay);
-        (world, RunCamp camp) = StartCamp(world: world, definitions: definitions,
-                sessionKey: fixtureMode ?? sessionId, authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
-        _publication = new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: 0,
-                definitions: definitions, population: population, inventory: inventory, combat: RunCombat.State.Empty,
-                loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId), camp: camp);
+        _publication = SessionOpening.FirstPublication(sessionId: sessionId, playerId: playerId, actorId: actorId,
+                world: world, definitions: definitions, fixtureMode: fixtureMode, authoredCamp: authoredCamp,
+                destroyedPortals: destroyedPortals);
         ItemActions = new RunItemActions(session: this);
         Persistence = new SessionPersistence(owner: this);
         Commands = new SessionCommands(owner: this);
@@ -334,33 +236,4 @@ public sealed class FoundationSession
     private ImmutableDictionary<(string binding, long epoch), SuccessionAck> _respawnReceipts = [];
     private volatile RunPublication _publication;
     private volatile bool _active = true;
-    private RunInventory? _announcedInventory;
-    private long _announcedInventoryVersion;
-
-    private static (RunWorld world, RunCamp camp) StartCamp(RunWorld world, RunDefinitions definitions,
-            string sessionKey, bool authoredCamp, IEnumerable<string>? destroyedPortals)
-    {
-        string[] destroyed = destroyedPortals is null ? [] : [.. destroyedPortals];
-        if (destroyed.Length > 0 && !authoredCamp)
-        {
-            throw new ArgumentException(message: "RUN_CAMP_DESTROYED_WITHOUT_AUTHORED",
-                    paramName: nameof(destroyedPortals));
-        }
-
-        var camp = RunCamp.Initial(definitions: definitions, sessionKey: sessionKey);
-        if (authoredCamp)
-        {
-            SiteMap map = definitions.Camp.Sites;
-            camp = camp.WithTerritory(territory: RunCampTerritory.Authored(map: map, destroyedPortals: destroyed))
-                    .WithSites(sites: RunCampSites.Authored(map: map));
-            (CampSitesState sites, world) = RunCampSites.SeedMain(state: camp.Sites, world: world,
-                    definitions: definitions);
-            camp = camp.WithSites(sites: sites);
-        }
-
-        RunWorld derived = RunCampTerritory.WithBarriers(world: world, state: camp.Territory,
-                map: definitions.Camp.Sites);
-        derived.Validate();
-        return (derived, camp);
-    }
 }

@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
+
+namespace KingdomZombies.Core.Session;
+
+/// <summary>
+/// Opens <see cref="FoundationSession"/> runs: the composition factories and the first publication of
+/// a new run with its authored camp.
+/// </summary>
+internal static class SessionOpening
+{
+    internal static FoundationSession CreateFromResources(string sessionId, string playerId, string actorId,
+            Func<string, int, byte[]?> read, bool observeWorld = false, string? fixture = null)
+    {
+        var definitions = RunDefinitions.Load(read: read);
+        RunWorld world = RunWorld.Foundation;
+#if DEBUG
+        if (fixture is not null)
+        {
+            return RunCombatFixture.Create(mode: fixture, sessionId: sessionId, playerId: playerId,
+                    actorId: actorId, definitions: definitions);
+        }
+
+        if (observeWorld)
+        {
+            world = RunWorld.Observed;
+        }
+#endif
+        var configuredWorld = new RunWorld(origin: world.Origin, groundContactSubunits: world.GroundContactSubunits,
+                mainBuilding: world.MainBuilding, ranges: definitions.Ranges, defenses: world.Defenses,
+                blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors);
+        return new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
+                world: configuredWorld, definitions: definitions, authoredCamp: true);
+    }
+
+#if DEBUG
+    internal static FoundationSession CreateObserved(string sessionId, string playerId, string actorId)
+    {
+        return new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId,
+                world: RunWorld.Observed);
+    }
+#endif
+
+    internal static RunPublication FirstPublication(string sessionId, string playerId, string actorId, RunWorld world,
+            RunDefinitions? definitions, string? fixtureMode, bool authoredCamp, IEnumerable<string>? destroyedPortals)
+    {
+        ArgumentNullException.ThrowIfNull(argument: world);
+        world.Validate();
+        definitions ??= RunDefinitions.Default;
+        if (definitions.Camp.Sites.LeftEdgeSubunits != -RunWorld.TravelLimitSubunits
+                || definitions.Camp.Sites.RightEdgeSubunits != RunWorld.TravelLimitSubunits)
+        {
+            throw new InvalidDataException(message: "RUN_WORLD_EDGES");
+        }
+
+        var population = RunPopulation.Create(definitions: definitions, sessionId: sessionId, playerId: playerId);
+        var inventory = RunInventory.Create(definitions: definitions, population: population);
+        if (!RunInventoryRules.IsValid(inventory: inventory, definitions: definitions, population: population))
+        {
+            throw new InvalidDataException(message: "RUN_INVENTORY_INVALID");
+        }
+
+        var snapshot = new FoundationSnapshot(sessionId: sessionId, revision: 0, participants:
+                [new FoundationParticipantState(bindingId: "local", label: "Player 1", slot: 1, ready: true,
+                        actor: new FoundationActorState(sessionId: sessionId, playerId: playerId, actorId: actorId,
+                                positionSubunits: RunPopulation.StartingPosition, facing: 1,
+                                elapsedMilliseconds: 0))]);
+        (world, RunDeathAndLoot.State loot) = RunDeathAndLoot.Reconcile(world: world, inventory: inventory,
+                loot: RunDeathAndLoot.State.Empty, now: 0, delay: definitions.LootEmptyDelay);
+        (world, RunCamp camp) = StartCamp(world: world, definitions: definitions,
+                sessionKey: fixtureMode ?? sessionId, authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
+        return new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: 0,
+                definitions: definitions, population: population, inventory: inventory, combat: RunCombat.State.Empty,
+                loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId), camp: camp);
+    }
+
+    private static (RunWorld world, RunCamp camp) StartCamp(RunWorld world, RunDefinitions definitions,
+            string sessionKey, bool authoredCamp, IEnumerable<string>? destroyedPortals)
+    {
+        string[] destroyed = destroyedPortals is null ? [] : [.. destroyedPortals];
+        if (destroyed.Length > 0 && !authoredCamp)
+        {
+            throw new ArgumentException(message: "RUN_CAMP_DESTROYED_WITHOUT_AUTHORED",
+                    paramName: nameof(destroyedPortals));
+        }
+
+        var camp = RunCamp.Initial(definitions: definitions, sessionKey: sessionKey);
+        if (authoredCamp)
+        {
+            SiteMap map = definitions.Camp.Sites;
+            camp = camp.WithTerritory(territory: RunCampTerritory.Authored(map: map, destroyedPortals: destroyed))
+                    .WithSites(sites: RunCampSites.Authored(map: map));
+            (CampSitesState sites, world) = RunCampSites.SeedMain(state: camp.Sites, world: world,
+                    definitions: definitions);
+            camp = camp.WithSites(sites: sites);
+        }
+
+        RunWorld derived = RunCampTerritory.WithBarriers(world: world, state: camp.Territory,
+                map: definitions.Camp.Sites);
+        derived.Validate();
+        return (derived, camp);
+    }
+}
