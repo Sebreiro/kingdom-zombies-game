@@ -68,7 +68,8 @@ internal sealed class RunWorld
 
     internal void Validate()
     {
-        if (!CoordinatesValid() || !RangesValid() || !FixturesValid())
+        if (!WorldValidation.CoordinatesValid(world: this) || !WorldValidation.RangesValid(world: this)
+                || !WorldValidation.FixturesValid(world: this))
         {
             throw new InvalidDataException(message: "RUN_WORLD_GEOMETRY");
         }
@@ -181,46 +182,6 @@ internal sealed class RunWorld
                 || SurvivorBarriers.Any(predicate: item => StringComparer.Ordinal.Equals(x: item.Id, y: id));
     }
 
-    private const long CoordinateLimit = 1_000_000_000;
-
-    private bool CoordinatesValid()
-    {
-        const long OriginLimit = CoordinateLimit - TravelLimitSubunits;
-        return Origin.X is >= -OriginLimit and <= OriginLimit && ValidPoint(point: Origin)
-                && GroundContactSubunits is >= -CoordinateLimit and <= CoordinateLimit
-                && Origin.Y + GroundContactSubunits is >= -CoordinateLimit and <= CoordinateLimit
-                && ValidPoint(point: MainBuilding);
-    }
-
-    private bool RangesValid()
-    {
-        return ValidRange(units: Settings.RefugeUnits) && ValidRange(units: Settings.DangerUnits)
-                && ValidRange(units: Settings.LocalUnits) && ValidRange(units: Settings.StashUnits);
-    }
-
-    private bool FixturesValid()
-    {
-        return Defenses.All(predicate: ValidDefense)
-                && Hostiles.All(predicate: hostile => ValidPoint(point: hostile.Contact))
-                && Anchors.All(predicate: anchor => ValidPoint(point: anchor.Contact)
-                        && Enum.IsDefined(value: anchor.Kind))
-                && Blockers.All(predicate: blocker => ValidBox(minimum: blocker.Minimum, maximum: blocker.Maximum))
-                && SurvivorBarriers.All(predicate: barrier => ValidBox(minimum: barrier.Minimum,
-                        maximum: barrier.Maximum));
-    }
-
-    private static bool ValidBox(WorldPoint minimum, WorldPoint maximum)
-    {
-        return ValidPoint(point: minimum) && ValidPoint(point: maximum) && minimum.X <= maximum.X
-                && minimum.Y <= maximum.Y;
-    }
-
-    private static bool ValidDefense(WorldDefense defense)
-    {
-        return ValidPoint(point: defense.Contact) && defense.Health >= 0 && (!defense.Living || defense.Health > 0)
-                && (defense.Maximum is not { } maximum || maximum > 0 && defense.Health <= maximum);
-    }
-
     private (long left, long right) Borders()
     {
         long? left = null;
@@ -245,16 +206,5 @@ internal sealed class RunWorld
 
         long refuge = Settings.RefugeUnits * SubunitsPerUnit;
         return (left ?? MainBuilding.X - refuge, right ?? MainBuilding.X + refuge);
-    }
-
-    private static bool ValidRange(int units)
-    {
-        return units > 0 && units * SubunitsPerUnit <= CoordinateLimit;
-    }
-
-    private static bool ValidPoint(WorldPoint point)
-    {
-        return point.X is >= -CoordinateLimit and <= CoordinateLimit
-                && point.Y is >= -CoordinateLimit and <= CoordinateLimit;
     }
 }
