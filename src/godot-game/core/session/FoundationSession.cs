@@ -49,7 +49,8 @@ public sealed class FoundationSession
         get
         {
             RunPublication current = _publication;
-            RunWorld.Point contact = ActorContact(current: current, participant: current.Snapshot.Participants[0]);
+            RunWorld.Point contact = SessionRoster.ActorContact(current: current,
+                    participant: current.Snapshot.Participants[0]);
             (bool insideCamp, bool safeDistance) = current.World.Safety(actor: contact);
             bool stashReachable = current.World.Reachable(actor: contact, kind: RunWorld.Access.Stash,
                     id: RunWorld.StashId);
@@ -162,115 +163,33 @@ public sealed class FoundationSession
     /// <summary>Reserves a distinct participant without making its actor controllable.</summary>
     public bool AddParticipant(string bindingId, string playerId, string actorId, string label)
     {
-        lock (_gate)
-        {
-            RunPublication current = _publication;
-            if (!_active || current.Snapshot.Participants.Length >= current.Definitions.PlayerLimit)
-            {
-                return false;
-            }
-
-            int slot = Enumerable.Range(start: 1, count: current.Definitions.PlayerLimit)
-                    .First(predicate: candidate => !current.Snapshot.Participants.Any(
-                            predicate: participant => participant.Slot == candidate));
-            string sessionId = current.Snapshot.SessionId;
-            RunPopulation? population = current.Population.Reserve(sessionId: sessionId, playerId: playerId,
-                    bindingId: bindingId, slot: slot);
-            if (population is null)
-            {
-                return false;
-            }
-
-            RunSurvivor survivor = population.ForLease(lease: population.Leases[^1]);
-            var actor = new FoundationActorState(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                    positionSubunits: survivor.PositionSubunits, facing: survivor.Facing, elapsedMilliseconds: 0);
-            var participant = new FoundationParticipantState(bindingId: bindingId, label: label, slot: slot,
-                    ready: false, actor: actor);
-            return Revisions.TryPublish(participants: current.Snapshot.Participants.Add(item: participant),
-                    population: population);
-        }
+        return Roster.AddParticipant(bindingId: bindingId, playerId: playerId, actorId: actorId, label: label);
     }
 
     /// <summary>Enables a reserved actor after its current binding installed a baseline.</summary>
     public bool MarkReady(string bindingId)
     {
-        lock (_gate)
-        {
-            FoundationParticipantState? participant = Find(snapshot: Snapshot, bindingId: bindingId);
-            if (!_active || participant is null || participant.Ready)
-            {
-                return false;
-            }
-
-            return Revisions.TryPublish(
-                    participants: Snapshot.Participants.Select(selector: current => current == participant
-                            ? new FoundationParticipantState(bindingId: current.BindingId, label: current.Label,
-                                    slot: current.Slot, ready: true, actor: current.Actor) : current));
-        }
+        return Roster.MarkReady(bindingId: bindingId);
     }
 
     /// <summary>Removes exactly one remote binding and its held intent, preserving remaining actors.</summary>
     public bool RemoveParticipant(string bindingId)
     {
-        lock (_gate)
-        {
-            FoundationParticipantState? participant = Find(snapshot: Snapshot, bindingId: bindingId);
-            if (!_active || participant is null || bindingId is "local")
-            {
-                return false;
-            }
-
-            if (!Revisions.TryPublish(participants: Snapshot.Participants.Where(predicate: p => p != participant),
-                    population: Population.Release(bindingId: bindingId)))
-            {
-                return false;
-            }
-
-            _intents.Remove(key: bindingId);
-            _foodRequests.Remove(key: bindingId);
-            _campRequests.Remove(key: bindingId);
-            _respawnReceipts = _respawnReceipts.RemoveRange(keys: _respawnReceipts.Keys.Where(
-                    predicate: key => StringComparer.Ordinal.Equals(x: key.binding, y: bindingId)));
-            return true;
-        }
+        return Roster.RemoveParticipant(bindingId: bindingId);
     }
 
     /// <summary>Stops a disconnected binding's held movement while retaining its last accepted sequence.</summary>
     public void StopHeldMovement(string bindingId)
     {
-        lock (_gate)
-        {
-            if (_intents.TryGetValue(key: bindingId, value: out (long generation, FoundationHeldIntent intent) held)
-                    && (held.intent.Direction != 0 || held.intent.Sprint))
-            {
-                _intents[bindingId] = (held.generation, new FoundationHeldIntent(sequence: held.intent.Sequence,
-                        direction: 0));
-            }
-        }
+        Roster.StopHeldMovement(bindingId: bindingId);
     }
 
     /// <summary>Accepts a unique owned intent without advancing time or position.</summary>
     public bool TryAccept(FoundationMovementCommand command, string trustedBinding, string trustedPlayer,
             string trustedActor)
     {
-        ArgumentNullException.ThrowIfNull(argument: command);
-        lock (_gate)
-        {
-            FoundationParticipantState? participant = Find(snapshot: Snapshot, bindingId: trustedBinding);
-            ControlLease? lease = Population.FindLivingControl(bindingId: trustedBinding);
-            if (!_active || participant is null || !participant.Ready || lease is null || lease.Reassigned
-                    || command.Direction is < -1 or > 1
-                    || !Matches(command: command, participant: participant, trustedPlayer: trustedPlayer,
-                            trustedActor: trustedActor)
-                    || !FreshIntent(lease: lease, sequence: command.Sequence))
-            {
-                return false;
-            }
-
-            _intents[trustedBinding] = (lease.Generation, new FoundationHeldIntent(sequence: command.Sequence,
-                    direction: command.Direction));
-            return true;
-        }
+        return Roster.TryAccept(command: command, trustedBinding: trustedBinding, trustedPlayer: trustedPlayer,
+                trustedActor: trustedActor);
     }
 
     /// <summary>Moves all ready actors once over the host's interval (previous time, current time].</summary>
@@ -289,15 +208,7 @@ public sealed class FoundationSession
     /// <summary>Closes acceptance before transport and native scene teardown.</summary>
     public void Close()
     {
-        lock (_gate)
-        {
-            _active = false;
-            _intents.Clear();
-            _foodRequests.Clear();
-            _attackRequests.Clear();
-            _campRequests.Clear();
-            _respawnReceipts = _respawnReceipts.Clear();
-        }
+        Roster.Close();
     }
 
     /// <summary>Starts the ordinary run from bounded authored bytes supplied by the native composition.</summary>
@@ -372,6 +283,7 @@ public sealed class FoundationSession
         Commands = new SessionCommands(owner: this);
         Authority = new SessionAuthority(owner: this);
         Revisions = new SessionRevisions(owner: this);
+        Roster = new SessionRoster(owner: this);
     }
 
     internal RunPopulation Population => _publication.Population;
@@ -403,39 +315,12 @@ public sealed class FoundationSession
     internal ref ImmutableDictionary<(string binding, long epoch), SuccessionAck> RespawnReceipts =>
             ref _respawnReceipts;
     internal RunPublication Publication { get => _publication; set => _publication = value; }
-    internal bool Active => _active;
+    internal bool Active { get => _active; set => _active = value; }
     internal SessionPersistence Persistence { get; }
     internal SessionCommands Commands { get; }
     internal SessionAuthority Authority { get; }
     internal SessionRevisions Revisions { get; }
-
-    internal static RunWorld.Point ActorContact(RunPublication current, FoundationParticipantState participant)
-    {
-        return current.Population.FindLease(bindingId: participant.BindingId) is { } lease
-                ? current.World.ActorContact(survivor: current.Population.ForLease(lease: lease))
-                : current.World.ActorContact(actor: participant.Actor);
-    }
-
-    internal bool FreshIntent(ControlLease lease, long sequence)
-    {
-        return sequence > 0 && (!_intents.TryGetValue(key: lease.BindingId,
-                value: out (long generation, FoundationHeldIntent intent) previous)
-                || previous.generation != lease.Generation || sequence > previous.intent.Sequence);
-    }
-
-    internal static FoundationParticipantState? Find(FoundationSnapshot snapshot, string bindingId)
-    {
-        return snapshot.Participants.FirstOrDefault(predicate: participant => StringComparer.Ordinal.Equals(
-                x: participant.BindingId, y: bindingId));
-    }
-
-    internal void RequireActive()
-    {
-        if (!_active)
-        {
-            throw new InvalidOperationException(message: "FOUNDATION_CLOSED");
-        }
-    }
+    internal SessionRoster Roster { get; }
 
     private readonly Lock _gate = new();
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> _intents =
@@ -477,16 +362,5 @@ public sealed class FoundationSession
                 map: definitions.Camp.Sites);
         derived.Validate();
         return (derived, camp);
-    }
-
-    private static bool Matches(FoundationMovementCommand command, FoundationParticipantState participant,
-            string trustedPlayer, string trustedActor)
-    {
-        return StringComparer.Ordinal.Equals(x: command.SessionId, y: participant.Actor.SessionId)
-                && StringComparer.Ordinal.Equals(x: command.BindingId, y: participant.BindingId)
-                && StringComparer.Ordinal.Equals(x: command.PlayerId, y: trustedPlayer)
-                && StringComparer.Ordinal.Equals(x: command.ActorId, y: trustedActor)
-                && StringComparer.Ordinal.Equals(x: trustedPlayer, y: participant.Actor.PlayerId)
-                && StringComparer.Ordinal.Equals(x: trustedActor, y: participant.Actor.ActorId);
     }
 }

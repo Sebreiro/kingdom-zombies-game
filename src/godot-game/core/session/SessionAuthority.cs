@@ -136,7 +136,7 @@ internal sealed class SessionAuthority
         RunPublication current = Publication;
         FoundationParticipantState? participant = ReadyActor(current: current, bindingId: bindingId);
         return participant is not null && current.World.Reachable(
-                actor: FoundationSession.ActorContact(current: current, participant: participant), kind: kind,
+                actor: SessionRoster.ActorContact(current: current, participant: participant), kind: kind,
                 id: targetId);
     }
 
@@ -144,7 +144,7 @@ internal sealed class SessionAuthority
     {
         RunPublication current = Publication;
         FoundationParticipantState? participant = ReadyActor(current: current, bindingId: bindingId);
-        return participant is null ? null : current.World.Safety(actor: FoundationSession.ActorContact(current: current,
+        return participant is null ? null : current.World.Safety(actor: SessionRoster.ActorContact(current: current,
                 participant: participant));
     }
 
@@ -166,7 +166,7 @@ internal sealed class SessionAuthority
 
     private FoundationParticipantState? ReadyActor(RunPublication current, string bindingId)
     {
-        return Active && FoundationSession.Find(snapshot: current.Snapshot,
+        return Active && SessionRoster.Find(snapshot: current.Snapshot,
                 bindingId: bindingId) is { Ready: true } participant
                 && current.Population.FindLivingControl(bindingId: bindingId) is not null
                 ? participant : null;

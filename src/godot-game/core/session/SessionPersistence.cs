@@ -29,7 +29,7 @@ internal sealed class SessionPersistence
         RunSnapshotDocument document;
         lock (Gate)
         {
-            _owner.RequireActive();
+            _owner.Roster.RequireActive();
             document = CaptureRunDocument();
         }
 

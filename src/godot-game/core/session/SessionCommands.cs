@@ -71,7 +71,7 @@ internal sealed class SessionCommands
         {
             RunPublication current = Publication;
             ControlLease? lease = CurrentControl(current: current, controller: controller);
-            if (lease is null || !_owner.FreshIntent(lease: lease, sequence: sequence))
+            if (lease is null || !_owner.Roster.FreshIntent(lease: lease, sequence: sequence))
             {
                 return (false, RunLocomotion.Block.None);
             }

@@ -27,7 +27,7 @@ internal sealed class SessionRevisions
     {
         lock (Gate)
         {
-            _owner.RequireActive();
+            _owner.Roster.RequireActive();
             ArgumentOutOfRangeException.ThrowIfNegative(value: elapsedMilliseconds);
             RunPublication current = Publication;
             long elapsed = checked(current.ElapsedMilliseconds + elapsedMilliseconds);
@@ -49,7 +49,7 @@ internal sealed class SessionRevisions
     {
         lock (Gate)
         {
-            _owner.RequireActive();
+            _owner.Roster.RequireActive();
             ArgumentNullException.ThrowIfNull(argument: command);
             ArgumentOutOfRangeException.ThrowIfNegative(value: elapsedMilliseconds);
             _ = checked(Publication.ElapsedMilliseconds + elapsedMilliseconds);
