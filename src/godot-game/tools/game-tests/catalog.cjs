@@ -14,6 +14,7 @@ const assetContentPath = tools + 'asset-pipeline/content.cjs';
 const gameContent = 'src/godot-game/game/content/';
 const characterInputs = ['src/godot-game/core/population/CharacterPresentation.cs',
   'src/godot-game/core/population/CharacterDefinitionCheck.cs',
+  'src/godot-game/core/population/CharacterBowState.cs',
   'src/godot-game/game/inspection/CharacterPreview.cs', gameContent + 'animation/locomotion-melee.json',
   gameContent + 'config/combat.json', gameContent + 'config/items.json',
   ...['a', 'b', 'c'].flatMap(family => [gameContent + 'packs/bodies-' + family + '.json',

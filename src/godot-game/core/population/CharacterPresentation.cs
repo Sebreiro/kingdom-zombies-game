@@ -59,23 +59,24 @@ public sealed class CharacterPresentation
                         name: "releaseSound"),
                 impactSound = CharacterDefinitionCheck.Text(row: _definitions.Attacks[AttackKey()],
                         name: "impactSound"),
-                bowHand = BowHand(),
-                aimRadians = _aim,
-                nocked = BowReady() && !_released,
-                released = _released,
-                bowStage = BowStage(),
-                leftArrows = _leftArrows,
-                rightArrows = _rightArrows,
-                spentVisualArrows = _spent,
-                stackIdentity = _stack,
-                intrinsicAmmunition = _intrinsicAmmunition,
-                fallback = _action is "bow" && !BowReady() && !_released && !_holdUnloaded
-                        ? "melee-or-fists" : "none",
+                bowHand = CharacterBowState.BowHand(left: _left, right: _right),
+                aimRadians = _bowState.Aim,
+                nocked = _bowState.BowReady(action: _action, left: _left, right: _right) && !_bowState.Released,
+                released = _bowState.Released,
+                bowStage = _bowState.BowStage(action: _action, left: _left, right: _right, actionTime: _actionTime,
+                        definitions: _definitions),
+                leftArrows = _bowState.LeftArrows,
+                rightArrows = _bowState.RightArrows,
+                spentVisualArrows = _bowState.Spent,
+                stackIdentity = _bowState.StackIdentity,
+                intrinsicAmmunition = _bowState.IntrinsicAmmunition,
+                fallback = _action is "bow" && !_bowState.BowReady(action: _action, left: _left, right: _right)
+                        && !_bowState.Released && !_bowState.HoldUnloaded ? "melee-or-fists" : "none",
                 pickupCreated = false,
                 gameplayEvents = 0,
                 nextSampleSeconds = Math.Min(val1: _definitions.Remaining(clip: _movement, time: _stride),
                         val2: _action is "bow" ? Math.Max(val1: 0.0000001,
-                                val2: Interval() * (_released ? 1 : _definitions.Bow.GetProperty(
+                                val2: Interval() * (_bowState.Released ? 1 : _definitions.Bow.GetProperty(
                                         propertyName: "releaseFraction").GetDouble()) - _actionTime)
                                 : _action is "melee" ? _definitions.Remaining(clip: "melee",
                                         time: _actionTime / Interval()) * Interval() : 60),
@@ -113,11 +114,7 @@ public sealed class CharacterPresentation
             _actionTime = 0;
             _contact = 0;
             _contactAccepted = false;
-            _spent = 0;
-            _released = false;
-            _committedBow = false;
-            _intrinsicAmmunition = false;
-            _holdUnloaded = false;
+            _bowState.ResetSelection();
         }
 
         _body = body;
@@ -141,50 +138,37 @@ public sealed class CharacterPresentation
     public void ConfigureBow(double aimRadians, int leftArrows, int rightArrows, bool leftUsable, bool rightUsable,
             string stackIdentity, bool intrinsicAmmunition, bool holdUnloaded = false)
     {
-        if (_definitions.Bow.ValueKind is not JsonValueKind.Object || !double.IsFinite(d: aimRadians)
-                || Math.Abs(value: aimRadians) > Math.PI / 2 || leftArrows < 0
-                || leftArrows > _definitions.MaximumArrows || rightArrows < 0
-                || rightArrows > _definitions.MaximumArrows || stackIdentity is null
-                || stackIdentity.Length is 0 or > 128
-                || !stackIdentity.IsNormalized() || stackIdentity.Any(predicate: char.IsControl)
-                || intrinsicAmmunition && (_action is not "bow" || leftArrows != 0 || rightArrows != 0
-                        || !(_left is "IT-07" && _right is "Empty" || _right is "IT-07" && _left is "Empty")))
+        if (BowRangeInvalid(aimRadians: aimRadians, leftArrows: leftArrows, rightArrows: rightArrows)
+                || StackIdentityInvalid(stackIdentity: stackIdentity) || IntrinsicSelectionInvalid(
+                        leftArrows: leftArrows, rightArrows: rightArrows, intrinsicAmmunition: intrinsicAmmunition))
         {
             throw new InvalidDataException(message: "BOW_SELECTION");
         }
 
-        if (_leftArrows != leftArrows || _rightArrows != rightArrows || _leftUsable != leftUsable
-                || _rightUsable != rightUsable || !StringComparer.Ordinal.Equals(x: _stack, y: stackIdentity)
-                || _intrinsicAmmunition != intrinsicAmmunition)
+        if (_bowState.Differs(leftArrows: leftArrows, rightArrows: rightArrows, leftUsable: leftUsable,
+                rightUsable: rightUsable, stackIdentity: stackIdentity, intrinsicAmmunition: intrinsicAmmunition))
         {
             _generation = checked(_generation + 1);
             _actionTime = 0;
-            _spent = 0;
-            _released = false;
-            _committedBow = false;
+            _bowState.RestartShot();
         }
 
-        _aim = aimRadians;
-        _leftArrows = leftArrows;
-        _rightArrows = rightArrows;
-        _leftUsable = leftUsable;
-        _rightUsable = rightUsable;
-        _stack = stackIdentity;
-        _intrinsicAmmunition = intrinsicAmmunition;
-        _holdUnloaded = holdUnloaded;
+        _bowState.Reconcile(aimRadians: aimRadians, leftArrows: leftArrows, rightArrows: rightArrows,
+                leftUsable: leftUsable, rightUsable: rightUsable, stackIdentity: stackIdentity,
+                intrinsicAmmunition: intrinsicAmmunition, holdUnloaded: holdUnloaded);
     }
 
     /// <summary>Releases one visual arrow in the current generation without creating gameplay events.</summary>
     public bool TryRelease(long generation)
     {
-        if (generation != _generation || !BowReady() || _released
-                || _actionTime < Interval() * _definitions.Bow.GetProperty(propertyName: "releaseFraction").GetDouble())
+        if (generation != _generation || !_bowState.BowReady(action: _action, left: _left, right: _right)
+                || _bowState.Released || _actionTime < Interval() * _definitions.Bow.GetProperty(
+                        propertyName: "releaseFraction").GetDouble())
         {
             return false;
         }
 
-        _released = true;
-        _spent = checked(_spent + 1);
+        _bowState.Release();
         return true;
     }
 
@@ -202,7 +186,7 @@ public sealed class CharacterPresentation
         _flinch = Math.Max(val1: 0, val2: _flinch - elapsedSeconds);
         _transition = Math.Max(val1: 0, val2: _transition - elapsedSeconds);
         _contact = Math.Max(val1: 0, val2: _contact - elapsedSeconds);
-        if (_action is "melee" or "bow" && !_committedBow)
+        if (_action is "melee" or "bow" && !_bowState.CommittedBow)
         {
             double interval = Interval();
             double next = _actionTime + elapsedSeconds;
@@ -210,7 +194,7 @@ public sealed class CharacterPresentation
             {
                 _generation = checked(_generation + (long)Math.Floor(d: next / interval));
                 _contactAccepted = false;
-                _released = false;
+                _bowState.NextCycle();
             }
 
             _actionTime = next % interval;
@@ -247,12 +231,12 @@ public sealed class CharacterPresentation
 
         double release = _definitions.Bow.GetProperty(propertyName: "releaseFraction").GetDouble();
         _actionTime = Interval() * release + ageSeconds * (1 - release);
-        _released = true;
-        _committedBow = true;
+        _bowState.CommitRelease();
     }
 
     private static readonly int[] _zeroOffset = [0, 0];
     private readonly CharacterDefinitionCheck _definitions;
+    private readonly CharacterBowState _bowState = new();
     private string _body = "CH-01";
     private string _movement = "idle";
     private string _action = "none";
@@ -266,21 +250,10 @@ public sealed class CharacterPresentation
     private double _transition;
     private double _contact;
     private bool _contactAccepted;
-    private double _aim;
-    private int _leftArrows;
-    private int _rightArrows;
-    private int _spent;
-    private bool _leftUsable = true;
-    private bool _rightUsable = true;
-    private bool _released;
-    private bool _committedBow;
-    private bool _intrinsicAmmunition;
-    private bool _holdUnloaded;
-    private string _stack = "initial";
 
     private string AttackKey()
     {
-        if (_action is "bow" && (BowReady() || _released))
+        if (_action is "bow" && (_bowState.BowReady(action: _action, left: _left, right: _right) || _bowState.Released))
         {
             return "IT-07";
         }
@@ -298,23 +271,23 @@ public sealed class CharacterPresentation
 
     private double Interval()
     {
-        if (_action is "bow" && (BowReady() || _released))
+        if (_action is "bow" && (_bowState.BowReady(action: _action, left: _left, right: _right) || _bowState.Released))
         {
             return _definitions.Intervals["IT-07"];
         }
 
-        double left = (_action is not "bow" || _leftUsable)
+        double left = (_action is not "bow" || _bowState.LeftUsable)
                 && _left is "IT-03" or "IT-04" or "IT-05" or "IT-06" ? _definitions.Intervals[_left] : 0;
-        double right = (_action is not "bow" || _rightUsable)
+        double right = (_action is not "bow" || _bowState.RightUsable)
                 && _right is "IT-03" or "IT-04" or "IT-05" or "IT-06" ? _definitions.Intervals[_right] : 0;
         return left + right > 0 ? Math.Max(val1: left, val2: right) : _definitions.Intervals["Empty"];
     }
 
     private double Angle(string item, JsonElement sample)
     {
-        if (_action is "bow" && (BowReady() || _released))
+        if (_action is "bow" && (_bowState.BowReady(action: _action, left: _left, right: _right) || _bowState.Released))
         {
-            return _aim;
+            return _bowState.Aim;
         }
 
         string profile = item is "IT-03" ? "knife" : item is "IT-04" ? "club"
@@ -325,35 +298,28 @@ public sealed class CharacterPresentation
 
     private bool MeleeActive()
     {
-        return _action is "melee" || _action is "bow" && !BowReady() && !_released;
+        return _action is "melee" || _action is "bow"
+                && !_bowState.BowReady(action: _action, left: _left, right: _right) && !_bowState.Released;
     }
 
-    private string BowHand()
+    private bool BowRangeInvalid(double aimRadians, int leftArrows, int rightArrows)
     {
-        return _left is "IT-07" ? "left" : _right is "IT-07" ? "right" : "none";
+        return _definitions.Bow.ValueKind is not JsonValueKind.Object || !double.IsFinite(d: aimRadians)
+                || Math.Abs(value: aimRadians) > Math.PI / 2 || leftArrows < 0
+                || leftArrows > _definitions.MaximumArrows || rightArrows < 0
+                || rightArrows > _definitions.MaximumArrows;
     }
 
-    private bool BowReady()
+    private static bool StackIdentityInvalid(string stackIdentity)
     {
-        return _action is "bow" && (_intrinsicAmmunition || _left is "IT-07" && _leftUsable && _right is "IT-02"
-                && _rightArrows > _spent || _right is "IT-07" && _rightUsable && _left is "IT-02"
-                        && _leftArrows > _spent);
+        return stackIdentity is null
+                || stackIdentity.Length is 0 or > 128
+                || !stackIdentity.IsNormalized() || stackIdentity.Any(predicate: char.IsControl);
     }
 
-    private string BowStage()
+    private bool IntrinsicSelectionInvalid(int leftArrows, int rightArrows, bool intrinsicAmmunition)
     {
-        if (_action is not "bow")
-        {
-            return "inactive";
-        }
-
-        if (!BowReady() && !_released)
-        {
-            return _holdUnloaded ? "aim" : "inactive";
-        }
-
-        double fraction = _actionTime / _definitions.Intervals["IT-07"];
-        return _released ? "recovery" : fraction < _definitions.Bow.GetProperty(
-                propertyName: "prepareFraction").GetDouble() ? "prepare" : "aim";
+        return intrinsicAmmunition && (_action is not "bow" || leftArrows != 0 || rightArrows != 0
+                || !(_left is "IT-07" && _right is "Empty" || _right is "IT-07" && _left is "Empty"));
     }
 }
