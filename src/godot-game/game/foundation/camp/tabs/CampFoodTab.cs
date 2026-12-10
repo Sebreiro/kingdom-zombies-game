@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Immutable;
 using Godot;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Session;
+using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Quote = KingdomZombies.Foundation.Camp.FoundationCampQuote;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
@@ -9,29 +12,32 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
 /// Presents the Food sales tab (D-10 to D-14) in the content frame: the fixed food list on the left and the live quote
-/// on the right. The engine-free <see cref="FoundationCampQuote"/> decides every text and enabled flag; this partial
+/// on the right. The engine-free <see cref="FoundationCampQuote"/> decides every text and enabled flag; this tab
 /// builds persistent controls once per content build and updates them in place, so focus and typing survive updates.
 /// </summary>
-internal sealed partial class FoundationCampWindow
+internal sealed class CampFoodTab
 {
-    private const int FoodLeft = 16;
-    private const int QuoteLeft = 512;
-    private const int ColumnWidth = 480;
-    private const int QuoteWidth = 704;
-    private const int FoodRowTop = 80;
-    private const int FoodRowPitch = 56;
-    private const int RowHeight = 48;
-    private const int QuantityTop = 72;
-    private const int SellTop = 224;
-    private FoodControls? _food;
-    private Quote.Stock? _stock;
-    private Quote.View? _foodView;
+    internal CampFoodTab(FoundationCampWindow owner, MainThreadGateway gateway, FoundationCampLayout layout,
+            FoundationCampCopy copy, Model model)
+    {
+        _owner = owner;
+        _gateway = gateway;
+        _layout = layout;
+        _copy = copy;
+        _model = model;
+    }
+
+    /// <summary>Gets the sales quote, which the window observation reads and the window resets and settles.</summary>
+    internal FoundationCampQuote FoodQuote => _quote;
+
+    /// <summary>Gets the Food view of the last update, whose feedback ID the window observation records.</summary>
+    internal Quote.View? FoodView => _foodView;
 
     /// <summary>
     /// Builds the Food sales controls at the UI-SPEC content-local frames (content origin at screen (24, 160)), in
     /// focus order: the food list, then the quote column with the quantity row and Sell. Then it fills them.
     /// </summary>
-    private void DrawFood(Control content)
+    internal void DrawFood(Control content)
     {
         _gateway.RequireThread();
         _food = new FoodControls
@@ -71,6 +77,71 @@ internal sealed partial class FoundationCampWindow
     }
 
     /// <summary>
+    /// Reads the current committed stock, lets the quote apply it (default selection, clamp) and writes the view into
+    /// the persistent controls. Without a stash view (the opening line shows) nothing changes.
+    /// </summary>
+    internal void UpdateFood()
+    {
+        if (_food is not { } food || Quote.Read(readback: Readback, epoch: Epoch) is not { } stock)
+        {
+            return;
+        }
+
+        _stock = stock;
+        _quote.Observe(stock: stock);
+        Quote.View view = _quote.Build(copy: _copy, stock: stock, result: _model.Result(tab: Model.Tab.Food,
+                now: Now), inFlight: _model.InFlight, now: Now);
+        _foodView = view;
+        ApplyFoodList(food: food, view: view);
+        ApplyQuote(food: food, view: view);
+    }
+
+    /// <summary>
+    /// Steps Escape out of the quantity field (E168): while the field holds the focus, the quote restores its last
+    /// valid value into it and the tab updates; the window then releases the focus.
+    /// </summary>
+    internal void LeaveQuantity(Control? focused)
+    {
+        _gateway.RequireThread();
+        if (_food is { } food && ReferenceEquals(objA: focused, objB: food.Field))
+        {
+            _quote.Restore();
+            food.Field.Text = _quote.Text;
+            UpdateFood();
+        }
+    }
+
+    /// <summary>Forgets the controls of the last content build when the content is rebuilt or removed.</summary>
+    internal void ForgetControls()
+    {
+        _food = null;
+    }
+
+    private const int FoodLeft = 16;
+    private const int QuoteLeft = 512;
+    private const int ColumnWidth = 480;
+    private const int QuoteWidth = 704;
+    private const int FoodRowTop = 80;
+    private const int FoodRowPitch = 56;
+    private const int RowHeight = 48;
+    private const int QuantityTop = 72;
+    private const int SellTop = 224;
+    private readonly FoundationCampWindow _owner;
+    private readonly MainThreadGateway _gateway;
+    private readonly FoundationCampLayout _layout;
+    private readonly FoundationCampCopy _copy;
+    private readonly Model _model;
+    private readonly FoundationCampQuote _quote = new();
+    private FoodControls? _food;
+    private Quote.Stock? _stock;
+    private Quote.View? _foodView;
+
+    private FoundationRunReadback? Readback => _owner.Readback;
+    private long Epoch => _owner.Epoch;
+    private long Now => _owner.Now;
+    private FoundationInventoryArt? Art => _owner.Art;
+
+    /// <summary>
     /// Builds the three 48 px food rows in the fixed order, 8 px apart: toggle buttons in one ButtonGroup with the
     /// SelectedButton variation, each holding a 32 px icon, the name at 20 px and the stock-and-price line.
     /// </summary>
@@ -103,7 +174,7 @@ internal sealed partial class FoundationCampWindow
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 Size = new Vector2(x: 32, y: 32),
-                Texture = _art?.Icon(definition: id, icon: icon),
+                Texture = Art?.Icon(definition: id, icon: icon),
             };
             row.AddChild(node: image);
             Label name = _layout.Caption(parent: row, text: "", height: RowHeight);
@@ -149,26 +220,6 @@ internal sealed partial class FoundationCampWindow
         _gateway.RequireThread();
         return _layout.ButtonAt(parent: content, name: name, text: "", at: new Rect(x: QuoteLeft, y: QuantityTop,
                 width: RowHeight, height: RowHeight), action: action);
-    }
-
-    /// <summary>
-    /// Reads the current committed stock, lets the quote apply it (default selection, clamp) and writes the view into
-    /// the persistent controls. Without a stash view (the opening line shows) nothing changes.
-    /// </summary>
-    private void UpdateFood()
-    {
-        if (_food is not { } food || Quote.Read(readback: _readback, epoch: _epoch) is not { } stock)
-        {
-            return;
-        }
-
-        _stock = stock;
-        _quote.Observe(stock: stock);
-        Quote.View view = _quote.Build(copy: _copy, stock: stock, result: _model.Result(tab: Model.Tab.Food,
-                now: _now), inFlight: _model.InFlight, now: _now);
-        _foodView = view;
-        ApplyFoodList(food: food, view: view);
-        ApplyQuote(food: food, view: view);
     }
 
     private void ApplyFoodList(FoodControls food, Quote.View view)
@@ -241,7 +292,7 @@ internal sealed partial class FoundationCampWindow
 
     private void SelectFood(string food)
     {
-        Sounds.Add(key: "ui-confirm");
+        _owner.Sounds.Add(key: "ui-confirm");
         _model.Dismiss(tab: Model.Tab.Food);
         _quote.Select(food: food);
         UpdateFood();
@@ -299,7 +350,7 @@ internal sealed partial class FoundationCampWindow
         _model.Dismiss(tab: Model.Tab.Food);
         if (_stock is { } stock)
         {
-            Submit(tab: Model.Tab.Food, terms: _quote.Terms(stock: stock));
+            _owner.Submit(tab: Model.Tab.Food, terms: _quote.Terms(stock: stock));
         }
     }
 

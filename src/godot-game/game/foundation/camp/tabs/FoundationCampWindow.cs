@@ -20,7 +20,7 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 /// <see cref="FoundationCampInteraction"/> decides every route, tab, closing and Escape step; this class only draws
 /// the frame, the header row and the tab content, and the Stash tab is the delivered workspace in camp mode.
 /// </summary>
-internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace, IDisposable
+internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDisposable
 {
     public bool CapturesWorld => _model.Open || _model.Site is not null || _inventory.CapturesWorld;
 
@@ -94,6 +94,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
                 copy: copy, model: _model);
         _peopleTab = new CampPeopleTab(owner: this, gateway: gateway, coordinator: coordinator, layout: _layout,
                 copy: copy, model: _model);
+        _foodTab = new CampFoodTab(owner: this, gateway: gateway, layout: _layout, copy: copy, model: _model);
     }
 
     /// <summary>
@@ -124,8 +125,8 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     internal Model.Observation Observation => _model.Site is not null
             ? _model.Snapshot(feedback: _siteView?.FeedbackId) : _model.Active switch
             {
-                Model.Tab.Food => _model.Snapshot(food: _quote.Food, quantity: _quote.Quantity,
-                        feedback: _foodView?.FeedbackId),
+                Model.Tab.Food => _model.Snapshot(food: _foodTab.FoodQuote.Food,
+                        quantity: _foodTab.FoodQuote.Quantity, feedback: _foodTab.FoodView?.FeedbackId),
                 Model.Tab.People => _model.Snapshot(selected: _peopleTab.Selected,
                         feedback: _peopleTab.PeopleView?.FeedbackId),
                 Model.Tab.Main => _model.Snapshot(feedback: _mainTab.MainView?.FeedbackId),
@@ -233,7 +234,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         }
 
         _model.Reset();
-        _quote.Reset();
+        _foodTab.FoodQuote.Reset();
         _peopleTab.Reset();
         _mainTab.Reset();
         RemoveLayer();
@@ -274,7 +275,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     private readonly FoundationCampCopy _copy;
     private readonly FoundationCampLayout _layout;
     private readonly Model _model = new();
-    private readonly FoundationCampQuote _quote = new();
+    private readonly CampFoodTab _foodTab;
     private readonly CampPeopleTab _peopleTab;
     private readonly FoundationSitePanel _site;
     private readonly FoundationCampSites _sites = new();
@@ -315,7 +316,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _inventory.CloseCamp();
         RemoveLayer();
         _model.Close();
-        _quote.Reset();
+        _foodTab.FoodQuote.Reset();
         _peopleTab.Reset();
         _mainTab.Reset();
         if (notice is not null)
@@ -378,13 +379,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         if (step is Model.EscapeStep.LeaveField)
         {
             Control? focused = _root.GetViewport().GuiGetFocusOwner();
-            if (_food is { } food && ReferenceEquals(objA: focused, objB: food.Field))
-            {
-                _quote.Restore();
-                food.Field.Text = _quote.Text;
-                UpdateFood();
-            }
-
+            _foodTab.LeaveQuantity(focused: focused);
             focused?.ReleaseFocus();
             _activeTab?.GrabFocus();
             return;
@@ -520,13 +515,14 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
 
     /// <summary>
     /// Draws the active non-Stash tab's content. Before the current epoch's camp scope arrives it shows only the
-    /// opening line and reuses no earlier content (UIC-04). The Food sales arm draws through its partial file, the
-    /// People arm through <see cref="CampPeopleTab"/> and the Main building arm through <see cref="CampMainTab"/>.
+    /// opening line and reuses no earlier content (UIC-04). The Food sales arm draws through
+    /// <see cref="CampFoodTab"/>, the People arm through <see cref="CampPeopleTab"/> and the Main building arm
+    /// through <see cref="CampMainTab"/>.
     /// </summary>
     private void DrawContent(Control content)
     {
         _gateway.RequireThread();
-        _food = null;
+        _foodTab.ForgetControls();
         _peopleTab.ForgetControls();
         _mainTab.ForgetControls();
         if (_model.Pending)
@@ -537,7 +533,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         }
         else if (_model.Active is Model.Tab.Food)
         {
-            DrawFood(content: content);
+            _foodTab.DrawFood(content: content);
         }
         else if (_model.Active is Model.Tab.People)
         {
@@ -555,7 +551,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         Reject(outcome: outcome);
         if (outcome is { Accepted: true, Submission.Terms.Kind: FoundationCampQuote.SellKind })
         {
-            _quote.Sold();
+            _foodTab.FoodQuote.Sold();
         }
     }
 
@@ -584,7 +580,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
     {
         if (_model.Active is Model.Tab.Food)
         {
-            UpdateFood();
+            _foodTab.UpdateFood();
         }
         else if (_model.Active is Model.Tab.People)
         {
@@ -811,7 +807,7 @@ internal sealed partial class FoundationCampWindow : FoundationInput.IWorkspace,
         _layer = null;
         _panels = null;
         _activeTab = null;
-        _food = null;
+        _foodTab.ForgetControls();
         _peopleTab.ForgetControls();
         _mainTab.ForgetControls();
     }
