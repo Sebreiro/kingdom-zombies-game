@@ -179,7 +179,7 @@ internal static class RunCampSites
     /// Checks the completed-main prerequisite of a structure tier (DT-10 unlockTier completed-main-only): only the
     /// completed Main record counts, never a pending order, so payment alone unlocks nothing.
     /// </summary>
-    internal static CampActionStatus TierRequirement(FoundationSession.RunPublication root, SiteKind kind, int tier)
+    internal static CampActionStatus TierRequirement(RunPublication root, SiteKind kind, int tier)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         if (tier > HighestTier)
@@ -201,7 +201,7 @@ internal static class RunCampSites
     /// Checks the DT-09 unlock pair of a wall or tower site: its clearing must be cleared, then every required portal
     /// destroyed. The main building and unauthored sites are always accessible.
     /// </summary>
-    internal static CampActionStatus Access(FoundationSession.RunPublication root, CampStructure structure)
+    internal static CampActionStatus Access(RunPublication root, CampStructure structure)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         ArgumentNullException.ThrowIfNull(argument: structure);

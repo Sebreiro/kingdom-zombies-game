@@ -20,7 +20,7 @@ namespace KingdomZombies.Core.Snapshot;
 /// </summary>
 internal static class SnapshotHistoryValidation
 {
-    internal static void ValidateLoot(FoundationSession.RunPublication root,
+    internal static void ValidateLoot(RunPublication root,
             Dictionary<string, RunPopulation.Survivor> survivors)
     {
         RunDeathAndLoot.State loot = root.Loot;
@@ -68,7 +68,7 @@ internal static class SnapshotHistoryValidation
                         kind: anchor.Kind)), problem: "LOOT_ANCHOR");
     }
 
-    internal static void ValidateCombat(FoundationSession.RunPublication root,
+    internal static void ValidateCombat(RunPublication root,
             Dictionary<string, RunPopulation.Survivor> survivors)
     {
         RunCombat.State combat = root.Combat;
@@ -105,7 +105,7 @@ internal static class SnapshotHistoryValidation
         Require(valid: fatalities.Count == root.Loot.Deaths.Count, problem: "FATAL_HIT_COUNT");
     }
 
-    internal static void ValidateSuccession(FoundationSession.RunPublication root, RunSnapshotDocument document)
+    internal static void ValidateSuccession(RunPublication root, RunSnapshotDocument document)
     {
         RunSuccession.State state = root.Succession;
         var waiting = new HashSet<string>(comparer: StringComparer.Ordinal);
@@ -130,7 +130,7 @@ internal static class SnapshotHistoryValidation
         }
     }
 
-    internal static void ValidateReceipts(FoundationSession.RunPublication root, RunSnapshotDocument document,
+    internal static void ValidateReceipts(RunPublication root, RunSnapshotDocument document,
             Dictionary<string, RunPopulation.Survivor> survivors)
     {
         RunPopulation population = root.Population;
@@ -160,7 +160,7 @@ internal static class SnapshotHistoryValidation
                 problem: "CAMP_RECEIPT");
     }
 
-    private static void ValidateTarget(FoundationSession.RunPublication root, RunDeathAndLoot.Target target,
+    private static void ValidateTarget(RunPublication root, RunDeathAndLoot.Target target,
             HashSet<string> corpses, Dictionary<long, string> serials)
     {
         RunWorld.Anchor anchor = target.Anchor;
@@ -202,7 +202,7 @@ internal static class SnapshotHistoryValidation
     /// Checks an arrow's source by kind: a survivor source keeps the delivered same-faction rule, and a structure
     /// source must be a friendly arrow named by a valid DT-11 tower socket or main attachment slot.
     /// </summary>
-    private static bool ValidArrowSource(RunProjectiles.Arrow arrow, FoundationSession.RunPublication root,
+    private static bool ValidArrowSource(RunProjectiles.Arrow arrow, RunPublication root,
             Dictionary<string, RunPopulation.Survivor> survivors)
     {
         return arrow.SourceKind switch
@@ -219,7 +219,7 @@ internal static class SnapshotHistoryValidation
     /// Checks an impact by kind: a survivor impact repeats its hit's source, terrain names any valid source, a
     /// Defense impact needs a hostile survivor source and a Wildlife impact a friendly survivor source.
     /// </summary>
-    private static bool ValidImpact(RunProjectiles.Impact impact, FoundationSession.RunPublication root,
+    private static bool ValidImpact(RunProjectiles.Impact impact, RunPublication root,
             Dictionary<string, RunPopulation.Survivor> survivors)
     {
         if (!ValidId(id: impact.SourceId) || !Enum.IsDefined(value: impact.SourceKind))
@@ -251,7 +251,7 @@ internal static class SnapshotHistoryValidation
     /// Checks a hit's source and target by kind (a survivor source of the opposing faction, or a valid guard slot
     /// that hits only a hostile survivor), then the delivered raw, damage, health and time rules.
     /// </summary>
-    private static bool ValidHit(RunDamage.Hit hit, FoundationSession.RunPublication root,
+    private static bool ValidHit(RunDamage.Hit hit, RunPublication root,
             Dictionary<string, RunPopulation.Survivor> survivors)
     {
         bool sourced = hit.SourceKind switch
@@ -272,7 +272,7 @@ internal static class SnapshotHistoryValidation
                 && ValidPast(time: hit.At, now: root.ElapsedMilliseconds);
     }
 
-    private static bool ValidItemReceipt(FoundationSession.RunPublication root, SnapshotItemReceiptData row)
+    private static bool ValidItemReceipt(RunPublication root, SnapshotItemReceiptData row)
     {
         GridSize stash = root.Inventory.StashGrid;
         return ValidFence(population: root.Population, binding: row.BindingId, generation: row.Generation)

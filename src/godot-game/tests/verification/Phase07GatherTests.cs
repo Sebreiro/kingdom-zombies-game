@@ -438,7 +438,7 @@ public sealed class Phase07GatherTests
     {
         FoundationSession session = Opened();
         Gatherer(session: session, survivorId: Worker, x: 4000);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         RunPopulation.Survivor survivor = Phase07SafetyTests.Find(root: root, id: Worker);
         foreach (CampActivityKind kind in new[]
                 {
@@ -980,7 +980,7 @@ public sealed class Phase07GatherTests
         return [.. session.Inventory.Items.Where(predicate: item => item.Location is StashCell)];
     }
 
-    private static CampPolicyContext Context(FoundationSession.RunPublication root, bool night)
+    private static CampPolicyContext Context(RunPublication root, bool night)
     {
         return new CampPolicyContext(candidate: RunCampPolicy.Of(root: root), interval: new CampInterval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions),

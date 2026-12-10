@@ -22,10 +22,10 @@ public sealed class Phase07RoleChangeTests
     {
         FoundationSession session = Phase07RecruitTests.Start();
         InventoryItem money = Phase07RecruitTests.Fund(session: session, amount: 8);
-        FoundationSession.RunPublication before = Phase07RecruitTests.Root(session: session);
+        RunPublication before = Phase07RecruitTests.Root(session: session);
         Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer", price: 8)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        FoundationSession.RunPublication after = Phase07RecruitTests.Root(session: session);
+        RunPublication after = Phase07RecruitTests.Root(session: session);
         Phase06MeleeTests.Survivor(session: session, id: "survivor-03").Role.ShouldBe(expected: "gatherer");
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
         after.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision + 1);
@@ -71,7 +71,7 @@ public sealed class Phase07RoleChangeTests
     {
         FoundationSession session = Phase07RecruitTests.Start();
         _ = Phase07RecruitTests.Fund(session: session, amount: 10);
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         Role(session: session, sequence: 1, survivor: "survivor-03", role: "unassigned", price: 5)
                 .ShouldBe(expected: (CampActionStatus.NotEligible, false));
         Role(session: session, sequence: 2, survivor: "survivor-03", role: "unassigned", price: 0)
@@ -104,7 +104,7 @@ public sealed class Phase07RoleChangeTests
             ("survivor-05", "woodcutter", CampActionStatus.NotEligible),
         })
         {
-            FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+            RunPublication root = Phase07RecruitTests.Root(session: session);
             Role(session: session, sequence: ++sequence, survivor: survivor, role: role, price: 8)
                     .ShouldBe(expected: (status, false), customMessage: survivor + " " + role);
             Phase07RecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
@@ -112,7 +112,7 @@ public sealed class Phase07RoleChangeTests
         }
 
         Phase07SaleTests.Away(session: session);
-        FoundationSession.RunPublication away = Phase07RecruitTests.Root(session: session);
+        RunPublication away = Phase07RecruitTests.Root(session: session);
         Role(session: session, sequence: ++sequence, survivor: "survivor-05", role: "gatherer", price: 8)
                 .ShouldBe(expected: (CampActionStatus.OutOfReach, false));
         Phase07RecruitTests.Root(session: session).ShouldBeSameAs(expected: away);
@@ -128,7 +128,7 @@ public sealed class Phase07RoleChangeTests
         Phase07RecruitTests.Grow(session: session, count: 2, role: "unassigned");
         _ = Phase07RecruitTests.Fund(session: session, amount: 25);
         RunCampPeople.Counts(root: Phase07RecruitTests.Root(session: session)).Fireside.ShouldBe(expected: 8);
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         Role(session: session, sequence: 1, survivor: "survivor-04", role: "unassigned", price: 5)
                 .ShouldBe(expected: (CampActionStatus.FiresideFull, false));
         Phase07RecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
@@ -148,7 +148,7 @@ public sealed class Phase07RoleChangeTests
     {
         FoundationSession session = Phase07RecruitTests.Start();
         _ = Phase07RecruitTests.Fund(session: session, amount: 20);
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         string overlong = string.Empty.PadRight(totalWidth: 129, paddingChar: 'r');
         long sequence = 0;
         foreach (string json in new[]
@@ -179,7 +179,7 @@ public sealed class Phase07RoleChangeTests
         _ = Phase07RecruitTests.Fund(session: session, amount: 16);
         Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer", price: 8)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer", price: 8)
                 .ShouldBe(expected: (CampActionStatus.Accepted, true));
         Phase07RecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
@@ -200,7 +200,7 @@ public sealed class Phase07RoleChangeTests
     public void RoleEligibility_EveryTarget_MirrorsHandlerStatus()
     {
         FoundationSession session = Mixed();
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         CampActionEligibility[] rows = Rows(session: session);
         string[] roles = [.. session.Definitions.Camp.Jobs.Roles.Select(selector: role => role.Id)];
         rows.Select(selector: row => row.TargetId).ShouldBe(expected: [.. root.Population.Ordinary().SelectMany(

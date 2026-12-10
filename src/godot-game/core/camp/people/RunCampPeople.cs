@@ -112,7 +112,7 @@ internal static class RunCampPeople
                 jobChanges: data.JobChanges is null ? default : [.. data.JobChanges]);
     }
 
-    internal static ImmutableArray<CampPeopleRow> Rows(FoundationSession.RunPublication root)
+    internal static ImmutableArray<CampPeopleRow> Rows(RunPublication root)
     {
         return [.. root.Population.Ordinary()
                 .Select(selector: survivor =>
@@ -129,7 +129,7 @@ internal static class RunCampPeople
     }
 
     /// <summary>Exposes the derived header counts (D-09); an overflowing fireside is reported unclamped.</summary>
-    internal static CampPeopleLimits? Capacity(FoundationSession.RunPublication root)
+    internal static CampPeopleLimits? Capacity(RunPublication root)
     {
         return Counts(root: root);
     }
@@ -143,7 +143,7 @@ internal static class RunCampPeople
     }
 
     /// <summary>Reads the lowest-ID Main structure's completed tier, or the initial tier while none exists.</summary>
-    internal static int CompletedMainTier(FoundationSession.RunPublication root)
+    internal static int CompletedMainTier(RunPublication root)
     {
         CampStructure? main = root.Camp.Sites.Structures
                 .Where(predicate: structure => structure.Kind == SiteKind.Main)
@@ -155,7 +155,7 @@ internal static class RunCampPeople
     /// Derives the fireside and population counts (D-09): the fireside holds unleased ordinary survivors with the
     /// initial role, the population every ordinary survivor; limits come from the completed main tier and the cap.
     /// </summary>
-    internal static CampPeopleLimits Counts(FoundationSession.RunPublication root)
+    internal static CampPeopleLimits Counts(RunPublication root)
     {
         ImmutableArray<RunPopulation.Survivor> ordinary = root.Population.Ordinary();
         int fireside = ordinary.Count(predicate: survivor => StringComparer.Ordinal.Equals(x: survivor.Role,

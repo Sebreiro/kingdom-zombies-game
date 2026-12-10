@@ -110,7 +110,7 @@ internal static class ItemTransferPreparation
             return ItemActionStatus.AccessLost;
         }
 
-        FoundationSession.RunPublication root = access.Root;
+        RunPublication root = access.Root;
         string survivor = access.Lease.SurvivorId;
         if (quick.Direction == QuickTransferDirection.Deposit && selected.Target.Kind == RunWorld.Access.Stash
                 && quick.Expected.IsCarriedBy(survivorId: survivor))

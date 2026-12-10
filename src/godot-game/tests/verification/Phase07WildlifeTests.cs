@@ -163,10 +163,10 @@ public sealed class Phase07WildlifeTests
     public void WildlifeDawn_AuthoredCamp_AdmitsBatchWithOwnMeat()
     {
         FoundationSession session = Authored();
-        FoundationSession.RunPublication start = Phase07CampSeamTests.Root(session: session);
+        RunPublication start = Phase07CampSeamTests.Root(session: session);
         start.Camp.Resources.Animals.ShouldBeEmpty();
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         CampResourcesState resources = root.Camp.Resources;
         (resources.Animals.Length, resources.WildlifeDay, resources.WildlifeDraw).ShouldBe(expected: (18, 1, 18L));
         Dawned(session: session, day: 1);
@@ -188,7 +188,7 @@ public sealed class Phase07WildlifeTests
                 start.Succession.DrawPosition));
         FoundationSession empty = Authored(definitions: Configured(edits: Cap(cap: 0)));
         empty.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication other = Phase07CampSeamTests.Root(session: empty);
+        RunPublication other = Phase07CampSeamTests.Root(session: empty);
         root.Population.Survivors.ShouldBe(expected: other.Population.Survivors);
         root.Population.Leases.ShouldBe(expected: other.Population.Leases);
     }
@@ -266,7 +266,7 @@ public sealed class Phase07WildlifeTests
             plain.Step(elapsedMilliseconds: step);
         }
 
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: plain);
+        RunPublication root = Phase07CampSeamTests.Root(session: plain);
         root.Camp.Clock.Day.ShouldBe(expected: 3);
         root.Camp.Resources.ShouldBeSameAs(expected: initial);
         (initial.WildlifeDay, initial.WildlifeDraw, initial.Animals.Length).ShouldBe(expected: (0, 0L, 0));
@@ -279,7 +279,7 @@ public sealed class Phase07WildlifeTests
         FoundationSession session = Authored();
         RunSuccession.State succession = Phase07CampSeamTests.Root(session: session).Succession;
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         WildlifeZone[] zones = [.. root.Definitions.Camp.Sites.WildlifeZones.OrderBy(keySelector: zone =>
                 zone.Id, comparer: StringComparer.Ordinal)];
         string[] ids = [.. zones.SelectMany(selector: zone => Batch(zone: zone.Id, day: 1))];
@@ -370,8 +370,8 @@ public sealed class Phase07WildlifeTests
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
         session.Step(elapsedMilliseconds: 0);
         empty.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        FoundationSession.RunPublication other = Phase07CampSeamTests.Root(session: empty);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication other = Phase07CampSeamTests.Root(session: empty);
         root.Camp.Resources.Animals.Length.ShouldBe(expected: 18);
         root.Population.Survivors.ShouldBe(expected: other.Population.Survivors);
         root.Population.Leases.ShouldBe(expected: other.Population.Leases);
@@ -439,7 +439,7 @@ public sealed class Phase07WildlifeTests
         InventoryItem meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
         Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
         session.Step(elapsedMilliseconds: 200);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         RunProjectiles.Impact impact = root.Combat.Impacts.ShouldHaveSingleItem();
         (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (RunProjectiles.Kind.Wildlife, FirstRabbit,
                 15m));
@@ -473,9 +473,9 @@ public sealed class Phase07WildlifeTests
         Place(session: session, animalId: FirstRabbit, x: -11_000);
         Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
         session.Step(elapsedMilliseconds: 200);
-        FoundationSession.RunPublication hit = Phase07CampSeamTests.Root(session: session);
+        RunPublication hit = Phase07CampSeamTests.Root(session: session);
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication after = Phase07CampSeamTests.Root(session: session);
+        RunPublication after = Phase07CampSeamTests.Root(session: session);
         after.Combat.Impacts.Count(predicate: item => item.Kind == RunProjectiles.Kind.Wildlife).ShouldBe(expected: 1);
         after.Camp.Resources.ShouldBeSameAs(expected: hit.Camp.Resources);
         after.Inventory.Items.ShouldBe(expected: hit.Inventory.Items);
@@ -489,7 +489,7 @@ public sealed class Phase07WildlifeTests
         Place(session: deer, animalId: FirstDeer, x: -11_000);
         Shoot(session: deer, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
         deer.Step(elapsedMilliseconds: 200);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: deer);
+        RunPublication root = Phase07CampSeamTests.Root(session: deer);
         root.Combat.Impacts.ShouldHaveSingleItem().Damage.ShouldBe(expected: 22);
         Animals(session: deer).Single(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id, y: FirstDeer))
                 .Health.ShouldBe(expected: 18);
@@ -509,7 +509,7 @@ public sealed class Phase07WildlifeTests
     {
         FoundationSession session = Authored();
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         var clock = new CampClockState(day: 2, night: false, phaseStartedAt: 900_000, phaseEndsAt: 1_500_000,
                 processed: []);
         CampAnimal fresh = Prey(id: "left.wildlife.1.d2.rabbit.1", species: "rabbit", day: 2,
@@ -533,7 +533,7 @@ public sealed class Phase07WildlifeTests
     {
         FoundationSession session = Authored();
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         foreach (CampAnimal animal in root.Camp.Resources.Animals)
         {
             WildlifeZone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: item =>
@@ -613,7 +613,7 @@ public sealed class Phase07WildlifeTests
 
     internal static RunWorld.Point Ground(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         RunWorld world = root.World;
         return new RunWorld.Point(x: world.ActorContact(survivor: Phase06MeleeTests.Survivor(session: session)).X,
                 y: world.Origin.Y + world.GroundContactSubunits);
@@ -623,7 +623,7 @@ public sealed class Phase07WildlifeTests
     {
         JsonObject changes = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
         edit(obj: changes);
-        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: session);
+        RunPublication before = Phase07CampSeamTests.Root(session: session);
         session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: changes.ToJsonString()),
                 error: out string? error).ShouldBeFalse(customMessage: changes.ToJsonString());
         Phase07CampSeamTests.Root(session: session).ShouldBeSameAs(expected: before);
@@ -793,7 +793,7 @@ public sealed class Phase07WildlifeTests
                 facing: 1, health: species is "rabbit" ? 15 : 40);
     }
 
-    private static CampBundle Flight(FoundationSession.RunPublication root, CampAnimal[] animals,
+    private static CampBundle Flight(RunPublication root, CampAnimal[] animals,
             decimal characterX)
     {
         RunPopulation population = root.Population;
@@ -811,7 +811,7 @@ public sealed class Phase07WildlifeTests
                 world: root.World, combat: root.Combat);
     }
 
-    private static decimal Fled(FoundationSession.RunPublication root, string species, decimal gap,
+    private static decimal Fled(RunPublication root, string species, decimal gap,
             long[] milliseconds)
     {
         const decimal Character = -8_000;
@@ -842,7 +842,7 @@ public sealed class Phase07WildlifeTests
 
     private static void Dawned(FoundationSession session, int day)
     {
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         root.Camp.Clock.Day.ShouldBe(expected: day);
         root.Camp.Clock.Processed.Contains(value: RunCampClock.DawnEventId(day: day, dawnEvent: "introduce-wildlife"),
                 comparer: StringComparer.Ordinal).ShouldBeTrue();

@@ -33,7 +33,7 @@ public sealed class Phase07OrderTests
     {
         FoundationSession session = Authored(contactX: -25_000);
         InventoryItem money = Phase07RecruitTests.Fund(session: session, amount: 25);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         CampActionEligibility[] rows = BuildRows(session: session);
         rows.Single(predicate: row => Same(left: row.TargetId, right: Wall))
                 .ShouldBe(expected: new CampActionEligibility(kind: "camp-build", targetId: Wall, price: 20,
@@ -129,7 +129,7 @@ public sealed class Phase07OrderTests
         ];
         FoundationSession session = Authored(contactX: -25_000);
         _ = Phase07RecruitTests.Fund(session: session, amount: 25);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         long sequence = 0;
         foreach (string text in requests)
         {
@@ -196,7 +196,7 @@ public sealed class Phase07OrderTests
         string guestId = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         _ = Phase07RecruitTests.Fund(session: session, amount: 20);
         _ = Phase07RecruitTests.Fund(session: session, amount: 20, owner: guestId);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         (CampActionStatus, bool)[] results = await Task.WhenAll(
                 Task.Run(function: () => Build(session: session, sequence: 1, site: Wall, price: 20)),
                 Task.Run(function: () => Build(session: session, sequence: 1, site: Wall, price: 20,
@@ -205,7 +205,7 @@ public sealed class Phase07OrderTests
         results.Count(predicate: result => result == (CampActionStatus.OrderInProgress, false)).ShouldBe(expected: 1);
         string winner = results[0].Item1 == CampActionStatus.Accepted ? Phase06MeleeTests.Owner : guestId;
         string loser = Same(left: winner, right: guestId) ? Phase06MeleeTests.Owner : guestId;
-        FoundationSession.RunPublication after = Root(session: session);
+        RunPublication after = Root(session: session);
         after.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision + 1);
         after.World.Defenses.Count(predicate: defense => Same(left: defense.Id, right: Wall)).ShouldBe(expected: 1);
         Structure(session: session, id: Wall).Order.ShouldNotBeNull().Paid.ShouldBe(expected: 20);
@@ -347,7 +347,7 @@ public sealed class Phase07OrderTests
         FoundationSession session = Authored(contactX: -25_000);
         using var empty = JsonDocument.Parse(json: "{}");
         _ = Phase07RecruitTests.Fund(session: session, amount: 20);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         Submit(session: session, sequence: 1, request: empty.RootElement).ShouldBe(
                 expected: (CampActionStatus.InvalidAction, false));
         Build(session: session, sequence: 2, site: "left.wall.9", price: 20).ShouldBe(
@@ -428,13 +428,13 @@ public sealed class Phase07OrderTests
         _ = Phase07RecruitTests.Fund(session: session, amount: 40);
         Build(session: session, sequence: 1, site: Wall, price: 20).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
-        FoundationSession.RunPublication committed = Root(session: session);
+        RunPublication committed = Root(session: session);
         Build(session: session, sequence: 1, site: Wall, price: 20).ShouldBe(expected: (CampActionStatus.Accepted,
                 true));
         Root(session: session).ShouldBeSameAs(expected: committed);
         string terms = Terms(order: Structure(session: session, id: Wall).Order.ShouldNotBeNull()).ToString();
         RoundTrip(session: session);
-        FoundationSession.RunPublication restored = Root(session: session);
+        RunPublication restored = Root(session: session);
         Build(session: session, sequence: 1, site: Wall, price: 20).ShouldBe(expected: (CampActionStatus.Accepted,
                 true));
         Build(session: session, sequence: 2, site: Wall, price: 20).ShouldBe(
@@ -642,7 +642,7 @@ public sealed class Phase07OrderTests
     }
 
     /// <summary>Reads the current publication.</summary>
-    internal static FoundationSession.RunPublication Root(FoundationSession session)
+    internal static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }
@@ -701,7 +701,7 @@ public sealed class Phase07OrderTests
     /// <summary>Describes every structure except one: tier, order terms and Defense health and state.</summary>
     internal static string Others(FoundationSession session, string except)
     {
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         return string.Join(separator: ';', values: root.Camp.Sites.Structures.Where(predicate: item =>
                 !Same(left: item.Id, right: except)).Select(selector: item => Describe(root: root, structure: item)));
     }
@@ -836,7 +836,7 @@ public sealed class Phase07OrderTests
         seen.AddRange(collection: Events(session: session).Where(predicate: item => item.Sequence > last));
     }
 
-    private static string Describe(FoundationSession.RunPublication root, CampStructure structure)
+    private static string Describe(RunPublication root, CampStructure structure)
     {
         RunWorld.Defense? defense = RunCampSites.DefenseOf(world: root.World, id: structure.Id);
         string work = structure.Order is { } order ? Terms(order: order).ToString() : "none";
@@ -862,7 +862,7 @@ public sealed class Phase07OrderTests
         }
 
         long carried = Phase07PaymentTests.Carried(session: session);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         Build(session: session, sequence: sequence, site: site, price: price).ShouldBe(expected: (expected, false),
                 customMessage: site + " " + expected);
         Root(session: session).ShouldBeSameAs(expected: before);

@@ -91,7 +91,7 @@ internal static class BuildDuty
     /// becomes Idle with its cargo kept and its camp intent removed, so its new role's duty decides it next. A
     /// leased survivor keeps its record for resumption. The same instances come back when nothing changes.
     /// </summary>
-    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
+    internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         ArgumentNullException.ThrowIfNull(argument: interval);
@@ -187,7 +187,7 @@ internal static class BuildDuty
     /// otherwise Worker. It is the single site waiting rule for structure and clearing rows, reads only public
     /// facts and is never stored.
     /// </summary>
-    internal static SiteWaiting? Waiting(FoundationSession.RunPublication root, CampSiteRow row)
+    internal static SiteWaiting? Waiting(RunPublication root, CampSiteRow row)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         ArgumentNullException.ThrowIfNull(argument: row);

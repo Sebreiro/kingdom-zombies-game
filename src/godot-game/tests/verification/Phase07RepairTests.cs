@@ -36,7 +36,7 @@ public sealed class Phase07RepairTests
         FoundationSession session = Phase07OrderTests.Plain(contactX: -25_000);
         Completed(session: session, id: Wall, tier: 1, health: 150);
         _ = Phase07RecruitTests.Fund(session: session, amount: 10);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         Rows(session: session, kind: Kind).Single(predicate: row => Phase07OrderTests.Same(left: row.TargetId,
                 right: Wall)).ShouldBe(expected: new CampActionEligibility(kind: Kind, targetId: Wall, price: 10,
                         status: CampActionStatus.Accepted));
@@ -199,7 +199,7 @@ public sealed class Phase07RepairTests
         FoundationSession closing = Paid(health: 245);
         Worker(session: closing, survivorId: "survivor-02", kind: CampActivityKind.Repairing,
                 targetId: RightWall, x: 22_500);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: closing);
+        RunPublication before = Phase07OrderTests.Root(session: closing);
         closing.Step(elapsedMilliseconds: 1000);
         Health(session: closing, id: RightWall).ShouldBe(expected: 250m);
         Phase07OrderTests.Structure(session: closing, id: RightWall).Order.ShouldBeNull();
@@ -258,7 +258,7 @@ public sealed class Phase07RepairTests
     public void Phase07_E130_RepairsChargeOncePerPurchase()
     {
         FoundationSession session = Paid(health: 150);
-        FoundationSession.RunPublication committed = Phase07OrderTests.Root(session: session);
+        RunPublication committed = Phase07OrderTests.Root(session: session);
         Buy(session: session, sequence: 1, kind: Kind, site: RightWall, price: 10).ShouldBe(
                 expected: (CampActionStatus.Accepted, true));
         Phase07OrderTests.Root(session: session).ShouldBeSameAs(expected: committed);
@@ -306,7 +306,7 @@ public sealed class Phase07RepairTests
         string guestId = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         Purse(session: session, amount: 10);
         Purse(session: session, amount: 10, owner: guestId);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         (CampActionStatus, bool)[] results = await Task.WhenAll(
                 Task.Run(function: () => Buy(session: session, sequence: 1, kind: Kind, site: RightWall, price: 10)),
                 Task.Run(function: () => Buy(session: session, sequence: 1, kind: Kind, site: RightWall, price: 10,
@@ -571,7 +571,7 @@ public sealed class Phase07RepairTests
         }
 
         long carried = Phase07PaymentTests.Carried(session: session);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         Buy(session: session, sequence: sequence, kind: kind, site: site, price: price).ShouldBe(
                 expected: (expected, false), customMessage: site + " " + expected);
         Phase07OrderTests.Root(session: session).ShouldBeSameAs(expected: before);
@@ -591,7 +591,7 @@ public sealed class Phase07RepairTests
             "{\"Site\":\"" + new string(c: 'x', count: 129) + "\",\"Price\":" + terms + "}",
         ];
         _ = Phase07RecruitTests.Fund(session: session, amount: 100);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         long sequence = 0;
         foreach (string text in requests)
         {

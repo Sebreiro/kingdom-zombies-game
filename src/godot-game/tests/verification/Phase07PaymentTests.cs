@@ -33,7 +33,7 @@ public sealed class Phase07PaymentTests
         CampEvent payment = Phase07SaleTests.Events(session: session).Single();
         (payment.Kind, payment.Subject).ShouldBe(expected: (CampEventKind.Payment, Phase06MeleeTests.Owner));
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 11);
-        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: session);
+        RunPublication before = Phase07CampSeamTests.Root(session: session);
         Pay(session: session, sequence: 2, price: 12).ShouldBe(expected: (CampActionStatus.InsufficientMoney, false));
         Phase07CampSeamTests.Root(session: session).ShouldBeSameAs(expected: before);
         Carried(session: session).ShouldBe(expected: 11);
@@ -138,7 +138,7 @@ public sealed class Phase07PaymentTests
         FoundationSession session = Phase07SaleTests.Start();
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 30);
         int calls = 0;
-        Func<FoundationSession.RunPublication, RunPopulation.Survivor, PreparedCampAction> prepare = (current, actor) =>
+        Func<RunPublication, RunPopulation.Survivor, PreparedCampAction> prepare = (current, actor) =>
         {
             calls++;
             return PaymentOnly(current: current, actor: actor, price: 12);
@@ -202,7 +202,7 @@ public sealed class Phase07PaymentTests
     {
         FoundationSession session = Phase07SaleTests.Start();
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 20);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
         PreparedCampAction[] preparations =
         [
@@ -253,7 +253,7 @@ public sealed class Phase07PaymentTests
                 .ShouldNotBeNull().Money;
     }
 
-    private static PreparedCampAction PaymentOnly(FoundationSession.RunPublication current,
+    private static PreparedCampAction PaymentOnly(RunPublication current,
             RunPopulation.Survivor actor, int price)
     {
         return RunCampPayment.Charge(current: current, payer: actor, price: price, prepared: new PreparedCampAction(

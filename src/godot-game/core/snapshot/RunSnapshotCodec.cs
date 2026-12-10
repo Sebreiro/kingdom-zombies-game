@@ -29,7 +29,7 @@ internal static class RunSnapshotCodec
         return JsonSerializer.SerializeToUtf8Bytes(value: document, options: _options);
     }
 
-    internal static (RunSnapshotDocument document, FoundationSession.RunPublication publication) Decode(
+    internal static (RunSnapshotDocument document, RunPublication publication) Decode(
             ReadOnlySpan<byte> data, RunDefinitions definitions)
     {
         var reader = new Utf8JsonReader(jsonData: data);
@@ -61,7 +61,7 @@ internal static class RunSnapshotCodec
                 participants: document.Participants.OrderBy(keySelector: row => row.Slot)
                         .Select(selector: row => SnapshotPopulationRecords.RestoreParticipant(row: row,
                                 sessionId: document.SessionId)));
-        var root = new FoundationSession.RunPublication(snapshot: snapshot, world: world,
+        var root = new RunPublication(snapshot: snapshot, world: world,
                 elapsedMilliseconds: document.Elapsed, definitions: definitions, population: population,
                 inventory: inventory, combat: SnapshotCombatRecords.Restore(row: document.Combat),
                 loot: SnapshotCombatRecords.Restore(row: document.Loot),
@@ -71,7 +71,7 @@ internal static class RunSnapshotCodec
         return (document, root);
     }
 
-    internal static RunSnapshotDocument Capture(FoundationSession.RunPublication root, SnapshotIntentData[] intents,
+    internal static RunSnapshotDocument Capture(RunPublication root, SnapshotIntentData[] intents,
             SnapshotFoodReceiptData[] foodReceipts, SnapshotAttackReceiptData[] attackReceipts,
             SnapshotRespawnReceiptData[] respawnReceipts, SnapshotItemReceiptData[] itemReceipts,
             SnapshotCampReceiptData[] campReceipts)
@@ -127,7 +127,7 @@ internal static class RunSnapshotCodec
         }
     }
 
-    private static void ValidateRun(FoundationSession.RunPublication root, RunSnapshotDocument document)
+    private static void ValidateRun(RunPublication root, RunSnapshotDocument document)
     {
         var survivors = root.Population.Survivors
                 .ToDictionary(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal);

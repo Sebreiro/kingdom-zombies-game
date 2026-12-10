@@ -265,7 +265,7 @@ public sealed class Phase07ClockTests
                 ]));
         session.Definitions.Camp.Opening.LivingWildlifeCap.ShouldBe(expected: 0);
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         long elapsed = root.ElapsedMilliseconds;
         RunCamp camp = root.Camp.WithResources(resources: root.Camp.Resources.WithPlants(plants: []))
                 .WithClock(clock: new CampClockState(day: 1, night: true, phaseStartedAt: elapsed,

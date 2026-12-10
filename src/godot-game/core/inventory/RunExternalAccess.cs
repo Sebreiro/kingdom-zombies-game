@@ -12,7 +12,7 @@ namespace KingdomZombies.Core.Inventory;
 /// <summary>Resolves local inventory permission from the current authority publication.</summary>
 internal static class RunExternalAccess
 {
-    internal static FoundationParticipantState? Controller(FoundationSession.RunPublication current,
+    internal static FoundationParticipantState? Controller(RunPublication current,
             RunPopulation.Lease lease)
     {
         return current.Snapshot.Participants.FirstOrDefault(predicate: participant => participant.Ready
@@ -20,7 +20,7 @@ internal static class RunExternalAccess
                 && StringComparer.Ordinal.Equals(x: participant.Actor.PlayerId, y: lease.PlayerId));
     }
 
-    internal static ImmutableArray<ExternalAccessTarget> Nearby(FoundationSession.RunPublication current,
+    internal static ImmutableArray<ExternalAccessTarget> Nearby(RunPublication current,
             FoundationParticipantState participant)
     {
         RunWorld.Point actor = Contact(current: current, participant: participant);
@@ -35,7 +35,7 @@ internal static class RunExternalAccess
                 .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal)];
     }
 
-    internal static bool Allows(FoundationSession.RunPublication current, FoundationParticipantState participant,
+    internal static bool Allows(RunPublication current, FoundationParticipantState participant,
             ExternalAccessTarget target)
     {
         RunWorld world = current.World;
@@ -82,7 +82,7 @@ internal static class RunExternalAccess
         return [.. visible.OrderBy(keySelector: item => item.Id)];
     }
 
-    private static RunWorld.Point Contact(FoundationSession.RunPublication current,
+    private static RunWorld.Point Contact(RunPublication current,
             FoundationParticipantState participant)
     {
         return current.Population.FindLivingControl(bindingId: participant.BindingId) is { } lease
@@ -90,7 +90,7 @@ internal static class RunExternalAccess
                 : current.World.ActorContact(actor: participant.Actor);
     }
 
-    private static bool ReachAnchor(FoundationSession.RunPublication current, RunWorld.Point actor,
+    private static bool ReachAnchor(RunPublication current, RunWorld.Point actor,
             RunWorld.Anchor anchor)
     {
         return anchor.Kind switch
@@ -105,7 +105,7 @@ internal static class RunExternalAccess
         };
     }
 
-    private static bool ReachRecruit(FoundationSession.RunPublication current, RunWorld.Point actor, string id)
+    private static bool ReachRecruit(RunPublication current, RunWorld.Point actor, string id)
     {
         RunPopulation population = current.Population;
         RunPopulation.Survivor? survivor = population.Survivors.FirstOrDefault(predicate: item =>
@@ -121,7 +121,7 @@ internal static class RunExternalAccess
         return world.Reachable(actor: actor, kind: RunWorld.Access.Npc, contact: contact);
     }
 
-    private static bool ReachKnownLoot(FoundationSession.RunPublication current, RunWorld.Point actor,
+    private static bool ReachKnownLoot(RunPublication current, RunWorld.Point actor,
             RunWorld.Anchor anchor)
     {
         return current.Loot.Targets.TryGetValue(key: anchor.Id, value: out RunDeathAndLoot.Target? target)

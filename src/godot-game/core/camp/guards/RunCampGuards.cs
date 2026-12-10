@@ -167,7 +167,7 @@ internal static class RunCampGuards
     /// (problem GUARD_SLOT_SOURCE) a target that names a hostile population survivor, alive or dead, and a ReadyAt no
     /// later than one longest DT-11 interval after the root's elapsed time.
     /// </summary>
-    internal static void Validate(FoundationSession.RunPublication root, CampGuardsState state)
+    internal static void Validate(RunPublication root, CampGuardsState state)
     {
         ArgumentNullException.ThrowIfNull(argument: root);
         ArgumentNullException.ThrowIfNull(argument: state);
@@ -199,7 +199,7 @@ internal static class RunCampGuards
     /// the structure record, which persists through destruction, so in-flight arrows and old kills stay valid after
     /// the tower falls. It never throws.
     /// </summary>
-    internal static bool ValidSource(FoundationSession.RunPublication root, string sourceId)
+    internal static bool ValidSource(RunPublication root, string sourceId)
     {
         if (root is null || sourceId is null || !RunCamp.ValidId(id: sourceId))
         {
@@ -224,7 +224,7 @@ internal static class RunCampGuards
         };
     }
 
-    internal static ImmutableArray<GuardRow> Rows(FoundationSession.RunPublication root)
+    internal static ImmutableArray<GuardRow> Rows(RunPublication root)
     {
         return [.. root.Camp.Guards.Slots.OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: row => new GuardRow(id: row.Id, structureId: row.StructureId,
@@ -291,7 +291,7 @@ internal static class RunCampGuards
     /// Is true when the slot ID is <c>{StructureId}.{socket}</c> for its own structure and passes
     /// <see cref="ValidSource"/>: a DT-11 tower socket on a Tower or a DT-11 main attachment on Main (rule a).
     /// </summary>
-    private static bool Sourced(FoundationSession.RunPublication root, GuardSlot slot)
+    private static bool Sourced(RunPublication root, GuardSlot slot)
     {
         string socket = slot.Id[(slot.Id.LastIndexOf(value: '.') + 1)..];
         return StringComparer.Ordinal.Equals(x: slot.Id, y: SlotId(structureId: slot.StructureId, socketId: socket))

@@ -62,7 +62,7 @@ public sealed class Phase07WorldTests
         FoundationSession session = Session(world: World());
         foreach ((string id, long position) in new[] { ("left-edge", -Limit), ("right-edge", Limit) })
         {
-            FoundationSession.RunPublication before = Root(session: session);
+            RunPublication before = Root(session: session);
             session.TryAddHostile(id: id + "-beyond", position: position + Math.Sign(value: position), facing: -1,
                     health: 100).ShouldBeFalse();
             Root(session: session).ShouldBeSameAs(expected: before);
@@ -207,7 +207,7 @@ public sealed class Phase07WorldTests
         Borders(session: session).ShouldBe(expected: (-12_000L, 12_000L));
 
         FoundationSnapshot snapshot = session.Snapshot;
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         var zero = new RunWorld.Defense(id: "left.wall.2", contact: Point(x: SiteX(id: "left.wall.2")),
                 completed: true, living: true, isWall: true, health: 0);
         session.TryReplaceRunWorld(candidate: World(defenses: [zero])).ShouldBeFalse();
@@ -274,7 +274,7 @@ public sealed class Phase07WorldTests
     [Fact]
     public void AuthoredCamp_ProductionStart_SeedsSitesPortalsAndClearings()
     {
-        FoundationSession.RunPublication root = Root(session: Authored());
+        RunPublication root = Root(session: Authored());
         root.Camp.Territory.Portals.Select(selector: portal => (portal.Id, portal.Side, portal.X, portal.Active))
                 .ShouldBe(expected: Placed(kind: "portal", ordinals: [100, 190, 280])
                         .Select(selector: row => (row.id, row.side, row.x, true)));
@@ -311,7 +311,7 @@ public sealed class Phase07WorldTests
     [Fact]
     public void AuthoredCamp_DestroyedPortal_LeavesNoBarrier()
     {
-        FoundationSession.RunPublication root = Root(session: Start(authoredCamp: true,
+        RunPublication root = Root(session: Start(authoredCamp: true,
                 destroyedPortals: ["left.portal.1"]));
         root.Camp.Territory.Portals.Where(predicate: portal => !portal.Active).Select(selector: portal => portal.Id)
                 .ShouldBe(expected: ["left.portal.1"]);
@@ -360,7 +360,7 @@ public sealed class Phase07WorldTests
         var plain = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a");
         foreach (FoundationSession session in new[] { plain, Phase06MeleeTests.Start() })
         {
-            FoundationSession.RunPublication root = Root(session: session);
+            RunPublication root = Root(session: session);
             root.Camp.Territory.Portals.ShouldBeEmpty();
             root.Camp.Territory.Clearings.ShouldBeEmpty();
             root.Camp.Sites.Structures.ShouldBeEmpty();
@@ -526,7 +526,7 @@ public sealed class Phase07WorldTests
         return new RunWorld.Point(x: x, y: 0);
     }
 
-    private static FoundationSession.RunPublication Root(FoundationSession session)
+    private static RunPublication Root(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: root => root).ShouldNotBeNull();
     }
@@ -557,7 +557,7 @@ public sealed class Phase07WorldTests
 
     private static bool Edit(FoundationSession session, Action<JsonObject> mutate)
     {
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         JsonObject document = JsonNode.Parse(utf8Json: session.CaptureRunSnapshot()).ShouldNotBeNull().AsObject();
         mutate(obj: document);
         bool restored = session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: document.ToJsonString()),

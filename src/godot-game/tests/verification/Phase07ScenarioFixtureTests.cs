@@ -99,7 +99,7 @@ public sealed class Phase07ScenarioFixtureTests
                 revision));
         Phase07RecruitTests.Root(session: session).Combat.LastArrowId.ShouldBe(expected: arrow);
         JsonElement unread = Json(value: new { Survivor = Named });
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         var guest = new ItemActionController(sessionId: session.Snapshot.SessionId, bindingId: "guest-1",
                 generation: 1);
         var local = new ItemActionController(sessionId: session.Snapshot.SessionId, bindingId: "local",
@@ -170,11 +170,11 @@ public sealed class Phase07ScenarioFixtureTests
         FoundationSession camp = Camp(mode: "camp");
         FoundationSession portal = Camp(mode: "camp-portal");
         works.FixtureMode.ShouldBe(expected: "camp-works");
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: works);
+        RunPublication root = Phase07RecruitTests.Root(session: works);
         root.Camp.Territory.Portals.Length.ShouldBe(expected: 6);
         root.Camp.Territory.Portals.ShouldAllBe(elementPredicate: row => row.Active);
         root.World.SurvivorBarriers.Length.ShouldBe(expected: 6);
-        FoundationSession.RunPublication mirrored = Phase07RecruitTests.Root(session: portal);
+        RunPublication mirrored = Phase07RecruitTests.Root(session: portal);
         foreach (string id in new[] { RunCombatFixture.CampMelee, RunCombatFixture.CampRanged })
         {
             RunPopulation.Survivor standIn = Phase06MeleeTests.Survivor(session: works, id: id);
@@ -187,7 +187,7 @@ public sealed class Phase07ScenarioFixtureTests
         mirrored.Population.Survivors.Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.Id, y: RunCombatFixture.CampRanged))
                 .PositionSubunitsExact.ShouldBeGreaterThan(expected: RunWorld.Foundation.MainBuilding.X);
-        FoundationSession.RunPublication plain = Phase07RecruitTests.Root(session: camp);
+        RunPublication plain = Phase07RecruitTests.Root(session: camp);
         int stack = works.Definitions.Items["IT-01"].MaxStack;
         RunStash.StashQuantity(inventory: root.Inventory, definitionId: "IT-01").ShouldBe(expected:
                 RunStash.StashQuantity(inventory: plain.Inventory, definitionId: "IT-01") + 10 * stack);

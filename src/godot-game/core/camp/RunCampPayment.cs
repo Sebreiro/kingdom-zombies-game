@@ -51,7 +51,7 @@ internal static class RunCampPayment
     }
 
     /// <summary>Charges the lease-resolved payer for an accepted preparation; anything else is never charged.</summary>
-    internal static PreparedCampAction Charge(FoundationSession.RunPublication current, RunPopulation.Survivor payer,
+    internal static PreparedCampAction Charge(RunPublication current, RunPopulation.Survivor payer,
             int price, PreparedCampAction prepared)
     {
         if (prepared.Status != CampActionStatus.Accepted || prepared.Candidate is not { } candidate)

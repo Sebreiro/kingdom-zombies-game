@@ -91,7 +91,7 @@ public sealed class Phase07GuardTests
         {
             FoundationSession session = Phase07OrderTests.Plain();
             Tower(session: session, id: TowerId, x: TowerX, tier: tier);
-            FoundationSession.RunPublication root = Root(session: session);
+            RunPublication root = Root(session: session);
             ImmutableArray<GuardMount> mounts = Mounts(session: session);
             mounts.Select(selector: mount => mount.SlotId).ShouldBe(expected: [.. Enumerable.Range(start: 0,
                     count: tier).Select(selector: index => TowerId + ".guard-" + index.ToString(
@@ -375,7 +375,7 @@ public sealed class Phase07GuardTests
         Root(session: idle).Camp.Resources.Animals.ShouldHaveSingleItem().Health.ShouldBe(expected: 40);
         FoundationSession plain = Phase07OrderTests.Plain();
         plain.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Root(session: plain);
+        RunPublication root = Root(session: plain);
         var bundle = new CampBundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat);
         RunCampGuards.Advance(candidate: bundle, interval: new CampInterval(previous: 1000, now: 2000,
@@ -667,7 +667,7 @@ public sealed class Phase07GuardTests
         _ = Phase07RecruitTests.Fund(session: session, amount: 50);
         Tower(session: session, id: TowerId, x: TowerX, tier: 3);
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         string[] slots = [.. root.Camp.Guards.Slots.Select(selector: slot => slot.Id)];
         slots.Length.ShouldBe(expected: 3);
         string[] named =
@@ -749,7 +749,7 @@ public sealed class Phase07GuardTests
     }
 
     /// <summary>Reads the committed publication.</summary>
-    internal static FoundationSession.RunPublication Root(FoundationSession session)
+    internal static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }
@@ -775,7 +775,7 @@ public sealed class Phase07GuardTests
     /// <summary>Derives the guard mounts of the committed camp.</summary>
     internal static ImmutableArray<GuardMount> Mounts(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         return GuardGeometry.Mounts(sites: root.Camp.Sites, world: root.World, definitions: root.Definitions);
     }
 
@@ -1079,7 +1079,7 @@ public sealed class Phase07GuardTests
 
     private static string Census(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         return string.Join(separator: '|', values: new long[]
         {
             root.Population.Survivors.Length, RunCampPeople.Rows(root: root).Length, root.Inventory.NextItemId,

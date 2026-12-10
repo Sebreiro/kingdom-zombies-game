@@ -65,7 +65,7 @@ public sealed class Phase07MovementTests
     [Fact]
     public void Barrier_HostileAndDestroyedPortal_PassFreely()
     {
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
+        RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
         RunPopulation.Survivor hostile = Walker(x: 98_000) with { Hostile = true };
         Advance(root: root, survivor: hostile, direction: 1).PositionSubunitsExact.ShouldBe(expected: 101_000);
         FoundationSession session = Phase07SafetyTests.Camp(destroyedPortals: ["right.portal.1"]);
@@ -78,7 +78,7 @@ public sealed class Phase07MovementTests
     [Fact]
     public void Barrier_TraceWithWorld_EndsWhereAdvanceEnds()
     {
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
+        RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
         RunPopulation.Survivor walker = Walker(x: 98_000);
         End(root: root, survivor: walker, world: root.World).ShouldBe(expected: 99_000);
         Advance(root: root, survivor: walker, direction: 1).PositionSubunitsExact.ShouldBe(expected: 99_000);
@@ -135,7 +135,7 @@ public sealed class Phase07MovementTests
     [Fact]
     public void Permit_ExteriorWork_FollowsNightRouteDanger()
     {
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
+        RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
         RunCamp day = root.Camp;
         RunCamp night = Night(camp: day);
         RunWorld world = root.World;
@@ -182,7 +182,7 @@ public sealed class Phase07MovementTests
     [Fact]
     public void Walk_TargetWithinReach_Stops()
     {
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
+        RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
         CampPolicyContext context = Context(bundle: RunCampPolicy.Of(root: root), root: root);
         RunPopulation.Survivor worker = Walker(x: 0);
         RunCampPolicy.Walk(context: context, survivor: worker, targetX: 5000, reachSubunits: 3000)
@@ -209,7 +209,7 @@ public sealed class Phase07MovementTests
                 .ShouldNotBeNull();
         Phase06InventoryTests.Move(session: session, source: food, target: RunItemTransfer.Container(
                 definition: session.Definitions.Items["IT-09"], containerId: shirt.Id, x: 0, y: 0)).ShouldBeTrue();
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
+        RunPublication root = Phase07SafetyTests.Root(session: session);
         var activity = new CampActivity(survivorId: Phase07SafetyTests.Worker,
                 kind: CampActivityKind.Depositing, targetId: null, stage: 0, reason: null,
                 cargo: [food.Id, stack.Id, boots.Id], decidedAt: null);
@@ -234,7 +234,7 @@ public sealed class Phase07MovementTests
     {
         FoundationSession session = Phase07SafetyTests.Camp();
         _ = Phase07SafetyTests.SeedWorker(session: session, x: -8000, kind: CampActivityKind.Gathering);
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
+        RunPublication root = Phase07SafetyTests.Root(session: session);
         RunPopulation.Survivor worker = root.Population.Survivors.Single(predicate: row =>
                 Phase07SafetyTests.Same(left: row.Id, right: Phase07SafetyTests.Worker));
         CampBundle day = RunCampPolicy.Of(root: root);
@@ -250,7 +250,7 @@ public sealed class Phase07MovementTests
     }
 
     private static (CampActivityKind kind, int intent, int reservations) Applied(
-            FoundationSession.RunPublication root, CampBundle bundle, RunPopulation.Survivor worker,
+            RunPublication root, CampBundle bundle, RunPopulation.Survivor worker,
             CampActivityKind kind, long target)
     {
         CampActivity current = bundle.Camp.People.ActivityOf(survivorId: worker.Id).ShouldNotBeNull();
@@ -266,14 +266,14 @@ public sealed class Phase07MovementTests
                 applied.Camp.People.Reservations.Length);
     }
 
-    private static CampPolicyContext Context(CampBundle bundle, FoundationSession.RunPublication root)
+    private static CampPolicyContext Context(CampBundle bundle, RunPublication root)
     {
         return new CampPolicyContext(candidate: bundle, interval: new CampInterval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions),
                 night: bundle.Camp.Clock.Night, nightfallAt: null);
     }
 
-    private static CampBundle Placed(FoundationSession.RunPublication root, decimal x, GridSize grid)
+    private static CampBundle Placed(RunPublication root, decimal x, GridSize grid)
     {
         RunPopulation.Survivor worker = root.Population.Survivors.Single(predicate: row =>
                 Phase07SafetyTests.Same(left: row.Id, right: Phase07SafetyTests.Worker));
@@ -309,7 +309,7 @@ public sealed class Phase07MovementTests
         };
     }
 
-    private static RunPopulation.Survivor Advance(FoundationSession.RunPublication root,
+    private static RunPopulation.Survivor Advance(RunPublication root,
             RunPopulation.Survivor survivor, int direction)
     {
         return RunLocomotion.Advance(survivor: survivor, definitions: root.Definitions, inventory: root.Inventory,
@@ -317,7 +317,7 @@ public sealed class Phase07MovementTests
                 previous: 0, current: 1000);
     }
 
-    private static decimal End(FoundationSession.RunPublication root, RunPopulation.Survivor survivor, RunWorld? world)
+    private static decimal End(RunPublication root, RunPopulation.Survivor survivor, RunWorld? world)
     {
         RunLocomotion.Motion last = RunLocomotion.Trace(survivor: survivor, definitions: root.Definitions,
                 inventory: root.Inventory, intent: new FoundationHeldIntent(sequence: 1, direction: 1), generation: 0,

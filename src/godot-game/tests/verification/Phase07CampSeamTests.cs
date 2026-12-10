@@ -39,7 +39,7 @@ public sealed class Phase07CampSeamTests
         initial.Events.ShouldBeEmpty();
         initial.NextEventSequence.ShouldBe(expected: 1);
         session.Step(elapsedMilliseconds: 100);
-        FoundationSession.RunPublication stepped = Root(session: session);
+        RunPublication stepped = Root(session: session);
         RunCamp camp = stepped.Camp.ShouldNotBeNull();
         camp.Territory.ShouldBeSameAs(expected: initial.Territory);
         camp.Sites.ShouldBeSameAs(expected: initial.Sites);
@@ -88,7 +88,7 @@ public sealed class Phase07CampSeamTests
     {
         FoundationSession session = Phase06MeleeTests.Start();
         int calls = 0;
-        PreparedCampAction Prepare(FoundationSession.RunPublication current, RunPopulation.Survivor actor)
+        PreparedCampAction Prepare(RunPublication current, RunPopulation.Survivor actor)
         {
             calls++;
             actor.Id.ShouldBe(expected: Phase06MeleeTests.Owner);
@@ -99,7 +99,7 @@ public sealed class Phase07CampSeamTests
         Apply(session: session, sequence: 3, kind: "camp-sell", prepare: Prepare)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
-        FoundationSession.RunPublication committed = Root(session: session);
+        RunPublication committed = Root(session: session);
         committed.Camp.Events.Single().Subject.ShouldBe(expected: "sale");
         Apply(session: session, sequence: 3, kind: "camp-sell", prepare: Prepare)
                 .ShouldBe(expected: (CampActionStatus.Accepted, true));
@@ -118,9 +118,9 @@ public sealed class Phase07CampSeamTests
         FoundationSession session = Phase06MeleeTests.Start();
         ItemActionController guest = Phase06DeathTests.Join(session: session);
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         int calls = 0;
-        PreparedCampAction Prepare(FoundationSession.RunPublication current, RunPopulation.Survivor actor)
+        PreparedCampAction Prepare(RunPublication current, RunPopulation.Survivor actor)
         {
             calls++;
             return Accepted(current: current, subject: actor.Id);
@@ -145,8 +145,8 @@ public sealed class Phase07CampSeamTests
     public void CampSeam_RejectedOrInvalidCandidates_ChangeNothing()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        FoundationSession.RunPublication before = Root(session: session);
-        (long sequence, CampActionStatus expected, Func<FoundationSession.RunPublication, PreparedCampAction> prepare)[]
+        RunPublication before = Root(session: session);
+        (long sequence, CampActionStatus expected, Func<RunPublication, PreparedCampAction> prepare)[]
                 cases =
                 [
                     (1, CampActionStatus.Unavailable, current => new PreparedCampAction(
@@ -159,7 +159,7 @@ public sealed class Phase07CampSeamTests
                                     items: current.Inventory.Items, nextItemId: current.Inventory.NextItemId - 1)))),
                     (4, CampActionStatus.InvalidAction, _ => throw new InvalidDataException(message: "BAD")),
                 ];
-        foreach ((long sequence, CampActionStatus expected, Func<FoundationSession.RunPublication,
+        foreach ((long sequence, CampActionStatus expected, Func<RunPublication,
                 PreparedCampAction> prepare) in cases)
         {
             Apply(session: session, sequence: sequence, kind: "camp-build", prepare: (current, _) =>
@@ -255,7 +255,7 @@ public sealed class Phase07CampSeamTests
     [Fact]
     public void CampSeam_FreshSession_StartsOnDayOneWithoutSites()
     {
-        FoundationSession.RunPublication root = Root(session: Phase06MeleeTests.Start());
+        RunPublication root = Root(session: Phase06MeleeTests.Start());
         ClockHeaderRow header = RunCampClock.Header(camp: root.Camp);
         header.ShouldBe(expected: new ClockHeaderRow(day: 1, night: false, phaseStartedAt: 0,
                 phaseEndsAt: null));
@@ -271,7 +271,7 @@ public sealed class Phase07CampSeamTests
     public void CampSeam_SeededSites_RoundTripByteIdentical()
     {
         (FoundationSession session, byte[] seeded) = Seeded(seed: SeedSites);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         root.Camp.Clock.Processed.ShouldBe(expected: ["dawn.1.advance-day"]);
         root.Camp.Territory.Portals.Select(selector: portal => (portal.Id, portal.Active))
                 .ShouldBe(expected: [("left.portal.1", true), ("right.portal.1", false)]);
@@ -411,7 +411,7 @@ public sealed class Phase07CampSeamTests
     [Fact]
     public void CampSeam_FreshSession_HasEmptyPeopleAndResources()
     {
-        FoundationSession.RunPublication root = Root(session: Phase06MeleeTests.Start());
+        RunPublication root = Root(session: Phase06MeleeTests.Start());
         RunCamp camp = root.Camp;
         camp.People.NextRecruitOrdinal.ShouldBe(expected: root.Definitions.SurvivorCount + 1);
         camp.People.NextRecruitOrdinal.ShouldBe(expected: 9);
@@ -461,7 +461,7 @@ public sealed class Phase07CampSeamTests
         (FoundationSession session, _) = Seeded(seed: root => Member(root: root, path: ["Population", "Survivors"])
                 .AsArray()[1].ShouldNotBeNull()["Position"] = -3000);
         session.TryAddHostile(id: "zombie-1", position: 30000, facing: -1, health: 50).ShouldBeTrue();
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         ImmutableArray<CampPeopleRow> rows = RunCampPeople.Rows(root: root);
         rows.Select(selector: row => row.SurvivorId).ShouldBe(expected: [.. Enumerable.Range(start: 1, count: 8)
                 .Select(selector: ordinal => FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}"))]);
@@ -536,7 +536,7 @@ public sealed class Phase07CampSeamTests
     public void CampSeam_EveryActionKind_RoutesToItsHandler()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         long sequence = 0;
         foreach (string kind in RunCamp.ActionKinds)
         {
@@ -560,7 +560,7 @@ public sealed class Phase07CampSeamTests
         FoundationSession session = Phase06MeleeTests.Start();
         ItemActionController guest = Phase06DeathTests.Join(session: session);
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         Submit(session: session, sequence: 1, kind: "camp-clear", request: "[1]")
                 .ShouldBe(expected: (CampActionStatus.InvalidAction, false));
         Submit(session: session, sequence: 1, kind: "camp-clear", request: "7")
@@ -587,7 +587,7 @@ public sealed class Phase07CampSeamTests
     public void CampSeam_Eligibilities_ListNoUnavailableKind()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         ImmutableArray<CampActionEligibility> rows = RunCampActions.Eligibilities(root: root,
                 actor: Phase06MeleeTests.Survivor(session: session));
         rows.ShouldNotBeEmpty();
@@ -811,7 +811,7 @@ public sealed class Phase07CampSeamTests
         Restores(baseline: baseline, fresh: Phase06InventoryTests.Start, edit: _ => { });
     }
 
-    internal static FoundationSession.RunPublication Root(FoundationSession session)
+    internal static RunPublication Root(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: root => root).ShouldNotBeNull();
     }
@@ -834,7 +834,7 @@ public sealed class Phase07CampSeamTests
         JsonObject changes = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
         edit(obj: changes);
         byte[] data = Encoding.UTF8.GetBytes(s: changes.ToJsonString());
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         session.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeFalse(
                 customMessage: changes.ToJsonString());
         error.ShouldNotBeNullOrEmpty();
@@ -949,7 +949,7 @@ public sealed class Phase07CampSeamTests
     }
 
     internal static (CampActionStatus, bool) Apply(FoundationSession session, long sequence, string kind,
-            Func<FoundationSession.RunPublication, RunPopulation.Survivor, PreparedCampAction> prepare)
+            Func<RunPublication, RunPopulation.Survivor, PreparedCampAction> prepare)
     {
         return session.ApplyCampAction(controller: Phase06MeleeTests.Control(), sequence: sequence, kind: kind,
                 prepare: prepare);
@@ -985,7 +985,7 @@ public sealed class Phase07CampSeamTests
             foreach (string kind in RunCamp.ActionKinds)
             {
                 sequence++;
-                FoundationSession.RunPublication before = Root(session: session);
+                RunPublication before = Root(session: session);
                 (CampActionStatus status, bool replayed) = Submit(session: session, sequence: sequence, kind: kind,
                         request: request);
                 (status == expected).ShouldBe(expected: StringComparer.Ordinal.Equals(x: kind, y: own),
@@ -1016,7 +1016,7 @@ public sealed class Phase07CampSeamTests
                 prepare: (current, _) => Accepted(current: current, subject: "event-" + sequence));
     }
 
-    private static PreparedCampAction Accepted(FoundationSession.RunPublication current, string subject)
+    private static PreparedCampAction Accepted(RunPublication current, string subject)
     {
         return new PreparedCampAction(status: CampActionStatus.Accepted, candidate: new CampCandidate(
                 camp: current.Camp.WithEvent(kind: CampEventKind.Payment, at: current.ElapsedMilliseconds,
@@ -1162,7 +1162,7 @@ public sealed class Phase07CampSeamTests
     {
         JsonObject changes = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
         edit(obj: changes);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: changes.ToJsonString()), error: out string? error)
                 .ShouldBeFalse(customMessage: problem);
         error.ShouldNotBeNull().ShouldContain(expected: "RUN_SNAPSHOT_CAMP_" + problem);

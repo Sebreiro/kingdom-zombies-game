@@ -16,7 +16,7 @@ namespace KingdomZombies.Core.Snapshot;
 /// </summary>
 internal static class SnapshotPopulationValidation
 {
-    internal static void ValidatePopulation(FoundationSession.RunPublication root,
+    internal static void ValidatePopulation(RunPublication root,
             Dictionary<string, RunPopulation.Survivor> survivors, string[] issued)
     {
         RunPopulation population = root.Population;
@@ -102,7 +102,7 @@ internal static class SnapshotPopulationValidation
         }
     }
 
-    private static bool ValidSurvivor(FoundationSession.RunPublication root, RunPopulation.Survivor survivor)
+    private static bool ValidSurvivor(RunPublication root, RunPopulation.Survivor survivor)
     {
         long now = root.ElapsedMilliseconds;
         return ValidSurvivorStats(root: root, survivor: survivor)
@@ -113,7 +113,7 @@ internal static class SnapshotPopulationValidation
     /// Checks a survivor's IDs, position within the travel limit, facing, health, stamina and height above the
     /// ground; the first half of <see cref="ValidSurvivor"/>, in its order.
     /// </summary>
-    private static bool ValidSurvivorStats(FoundationSession.RunPublication root, RunPopulation.Survivor survivor)
+    private static bool ValidSurvivorStats(RunPublication root, RunPopulation.Survivor survivor)
     {
         return ValidId(id: survivor.Id) && ValidId(id: survivor.Role)
                 && survivor.PositionSubunitsExact >= -RunWorld.TravelLimitSubunits
@@ -129,7 +129,7 @@ internal static class SnapshotPopulationValidation
     /// Checks a survivor's past times, motion, food and attack cooldowns, sprint block and fence, and that a
     /// survivor without health has a death; the second half of <see cref="ValidSurvivor"/>, in its order.
     /// </summary>
-    private static bool ValidSurvivorTimers(FoundationSession.RunPublication root, RunPopulation.Survivor survivor,
+    private static bool ValidSurvivorTimers(RunPublication root, RunPopulation.Survivor survivor,
             long now)
     {
         return ValidPast(time: survivor.LastStaminaSpend, now: now)
@@ -154,7 +154,7 @@ internal static class SnapshotPopulationValidation
                 && (survivor.StrikeAim is null || survivor.StrikeAt.HasValue && survivor.StrikeAim.Valid);
     }
 
-    private static bool ValidLease(FoundationSession.RunPublication root, RunPopulation.Lease lease)
+    private static bool ValidLease(RunPublication root, RunPopulation.Lease lease)
     {
         return StringComparer.Ordinal.Equals(x: lease.SessionId, y: root.Snapshot.SessionId)
                 && root.Population.IssuedBindings.Contains(item: lease.BindingId) && ValidId(id: lease.PlayerId)
@@ -162,7 +162,7 @@ internal static class SnapshotPopulationValidation
                 && lease.Generation <= root.Population.LastControlGeneration;
     }
 
-    private static bool HasParticipant(FoundationSession.RunPublication root, RunPopulation.Lease lease)
+    private static bool HasParticipant(RunPublication root, RunPopulation.Lease lease)
     {
         return root.Snapshot.Participants.Any(predicate: participant => MatchesParticipant(participant: participant,
                 lease: lease));

@@ -342,7 +342,7 @@ public sealed class Phase07HaulTests
         Phase07HuntTests.Reservations(session: session).ShouldBeEmpty();
         FoundationSession clearing = Phase07SafetyTests.Camp();
         (_, long stash) = Phase07SafetyTests.SeedWorker(session: clearing, x: 30_000);
-        FoundationSession.RunPublication root = Phase07HuntTests.Root(session: clearing);
+        RunPublication root = Phase07HuntTests.Root(session: clearing);
         RunCampPeople.Reconcile(state: root.Camp.People, population: root.Population, inventory: root.Inventory,
                 world: root.World).ShouldBeSameAs(expected: root.Camp.People);
         root.Camp.People.Reservations.Single().ItemId.ShouldBe(expected: stash);

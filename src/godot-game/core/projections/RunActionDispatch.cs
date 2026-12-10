@@ -20,7 +20,7 @@ namespace KingdomZombies.Core.Projections;
 internal static class RunActionDispatch
 {
     internal static (string status, bool replayed) Dispatch(FoundationSession session,
-            FoundationSession.RunPublication root, ItemActionController controller, long sequence,
+            RunPublication root, ItemActionController controller, long sequence,
             string kind, JsonElement request)
     {
         if (sequence <= 0)
@@ -95,7 +95,7 @@ internal static class RunActionDispatch
     }
 
     private static (string status, bool replayed) Food(FoundationSession session,
-            FoundationSession.RunPublication root, ItemActionController controller, long sequence, FoodData input)
+            RunPublication root, ItemActionController controller, long sequence, FoodData input)
     {
         var request = new FoodRequest(expected: Expected(inventory: root.Inventory, item: input.Item),
                 quickSlot: input.QuickSlot);
@@ -119,7 +119,7 @@ internal static class RunActionDispatch
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 
-    private static ItemActionRequest ReadItemAction(FoundationSession.RunPublication root, string kind,
+    private static ItemActionRequest ReadItemAction(RunPublication root, string kind,
             JsonElement request)
     {
         return kind switch
@@ -153,7 +153,7 @@ internal static class RunActionDispatch
         return new BrowsePageRequest(token: input.Token, pageNumber: input.Page);
     }
 
-    private static DropItemRequest Drop(FoundationSession.RunPublication root, DropData input)
+    private static DropItemRequest Drop(RunPublication root, DropData input)
     {
         if (input.TargetId is { Length: < 1 or > 128 })
         {
@@ -164,14 +164,14 @@ internal static class RunActionDispatch
                 pileId: input.TargetId);
     }
 
-    private static QuickTransferRequest Quick(FoundationSession.RunPublication root, QuickData input)
+    private static QuickTransferRequest Quick(RunPublication root, QuickData input)
     {
         return new QuickTransferRequest(expected: Expected(inventory: root.Inventory, item: input.Item),
                 token: input.Token, direction: input.Deposit ? QuickTransferDirection.Deposit
                         : QuickTransferDirection.Withdraw);
     }
 
-    private static PlaceItemRequest Place(FoundationSession.RunPublication root, PlaceData input)
+    private static PlaceItemRequest Place(RunPublication root, PlaceData input)
     {
         ItemPath expected = Expected(inventory: root.Inventory, item: input.Item);
         InventoryLocation destination = Destination(root: root, expected: expected, input: input.Destination);
@@ -181,20 +181,20 @@ internal static class RunActionDispatch
                 amount: input.Amount, container: container);
     }
 
-    private static MergeItemRequest Merge(FoundationSession.RunPublication root, MergeData input)
+    private static MergeItemRequest Merge(RunPublication root, MergeData input)
     {
         return new MergeItemRequest(expected: Expected(inventory: root.Inventory, item: input.Item),
                 token: input.Token, target: Expected(inventory: root.Inventory, item: input.Target),
                 amount: input.Amount);
     }
 
-    private static AssignItemRequest Assign(FoundationSession.RunPublication root, AssignData input)
+    private static AssignItemRequest Assign(RunPublication root, AssignData input)
     {
         return new AssignItemRequest(expected: Expected(inventory: root.Inventory, item: input.Item),
                 slot: input.Slot);
     }
 
-    private static InventoryLocation Destination(FoundationSession.RunPublication root,
+    private static InventoryLocation Destination(RunPublication root,
             ItemPath expected, DestinationData input)
     {
         if (input.Kind is "equipment" or "corpse" && input.TargetId is { Length: >= 1 and <= 128 } target

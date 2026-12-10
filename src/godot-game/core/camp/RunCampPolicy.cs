@@ -23,7 +23,7 @@ namespace KingdomZombies.Core.Camp;
 internal static class RunCampPolicy
 {
     /// <summary>Bundles the root's camp, population, inventory, world and combat.</summary>
-    internal static CampBundle Of(FoundationSession.RunPublication root)
+    internal static CampBundle Of(RunPublication root)
     {
         return new CampBundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat);
@@ -157,7 +157,7 @@ internal static class RunCampPolicy
     /// Builds a read root from the bundle plus the root's snapshot, elapsed time, definitions, loot and succession;
     /// it serves pure Prepare calls inside the step and is never published.
     /// </summary>
-    internal static FoundationSession.RunPublication Frame(FoundationSession.RunPublication root, CampBundle bundle)
+    internal static RunPublication Frame(RunPublication root, CampBundle bundle)
     {
         if (ReferenceEquals(objA: bundle.Camp, objB: root.Camp)
                 && ReferenceEquals(objA: bundle.Population, objB: root.Population)
@@ -168,7 +168,7 @@ internal static class RunCampPolicy
             return root;
         }
 
-        return new FoundationSession.RunPublication(snapshot: root.Snapshot, world: bundle.World,
+        return new RunPublication(snapshot: root.Snapshot, world: bundle.World,
                 elapsedMilliseconds: root.ElapsedMilliseconds, definitions: root.Definitions,
                 population: bundle.Population, inventory: bundle.Inventory, combat: bundle.Combat, loot: root.Loot,
                 succession: root.Succession, camp: bundle.Camp);

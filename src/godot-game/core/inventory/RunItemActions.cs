@@ -112,7 +112,7 @@ internal sealed class RunItemActions
         };
     }
 
-    private ItemActionAccess? Authenticate(FoundationSession.RunPublication? current, ItemActionController controller)
+    private ItemActionAccess? Authenticate(RunPublication? current, ItemActionController controller)
     {
         if (current is null || !StringComparer.Ordinal.Equals(x: current.Snapshot.SessionId, y: controller.SessionId)
                 || current.Population.FindLivingControl(bindingId: controller.BindingId) is not { } lease

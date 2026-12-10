@@ -45,7 +45,7 @@ internal static class HaulDuty
     /// Applies hauling in the post-tick action phase and returns the frame unchanged: reservations, pickups and
     /// deposits need only the step candidate bundle, so they commit in the people slot instead.
     /// </summary>
-    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
+    internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         return RunCampPolicy.Of(root: root);

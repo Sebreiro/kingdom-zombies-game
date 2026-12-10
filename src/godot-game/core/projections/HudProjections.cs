@@ -15,7 +15,7 @@ namespace KingdomZombies.Core.Projections;
 /// </summary>
 internal static class HudProjections
 {
-    internal static JsonElement LivingHud(FoundationSession.RunPublication root, RunPopulation.Survivor owner)
+    internal static JsonElement LivingHud(RunPublication root, RunPopulation.Survivor owner)
     {
         RunInventory inventory = root.Inventory;
         RunDefinitions definitions = root.Definitions;
@@ -58,7 +58,7 @@ internal static class HudProjections
 
 #if DEBUG
     internal static (string status, bool replayed) ProofLethal(FoundationSession session,
-            FoundationSession.RunPublication root, ItemActionController controller)
+            RunPublication root, ItemActionController controller)
     {
         if (controller.BindingId is not "local" || root.Population.FindLivingControl(bindingId: "local")
                 is not { } lease)
@@ -79,7 +79,7 @@ internal static class HudProjections
     }
 #endif
 
-    private static JsonElement? HudItem(FoundationSession.RunPublication root, InventoryItem? item)
+    private static JsonElement? HudItem(RunPublication root, InventoryItem? item)
     {
         if (item is null)
         {

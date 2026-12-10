@@ -74,7 +74,7 @@ public sealed class Phase07ReservesTests
                 request: new FoodRequest(expected: session.Inventory.PathTo(itemId: own).ShouldNotBeNull()));
         result.Status.ShouldBe(expected: FoodStatus.Consumed);
         Survivor(session: session, id: Owner).FoodAvailableAt.ShouldBe(expected: now + 2000m);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         RunFood.Prepare(current: root, survivor: Phase07SafetyTests.Find(root: root, id: Third),
                 request: new FoodRequest(expected: root.Inventory.PathTo(itemId: other).ShouldNotBeNull()),
                 inventory: out RunInventory? inventory, fed: out RunPopulation.Survivor? npc,
@@ -120,7 +120,7 @@ public sealed class Phase07ReservesTests
     {
         FoundationSession session = Start();
         long berries = Carry(session: session, survivorId: Worker, definitionId: Berries, quantity: 2);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         CampBundle acted = UpkeepDuty.Act(root: root, interval: Interval(root: root));
         acted.Inventory.ShouldBeSameAs(expected: root.Inventory);
         acted.Population.ShouldBeSameAs(expected: root.Population);
@@ -601,7 +601,7 @@ public sealed class Phase07ReservesTests
     }
 
     /// <summary>Reads the current publication under the inventory authority.</summary>
-    internal static FoundationSession.RunPublication Root(FoundationSession session)
+    internal static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }
@@ -619,7 +619,7 @@ public sealed class Phase07ReservesTests
     }
 
     /// <summary>Builds an empty interval at the root's elapsed time.</summary>
-    internal static CampInterval Interval(FoundationSession.RunPublication root)
+    internal static CampInterval Interval(RunPublication root)
     {
         return new CampInterval(previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds,
                 definitions: root.Definitions);
@@ -815,14 +815,14 @@ public sealed class Phase07ReservesTests
     {
         FoundationSession session = Start(stash: []);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand", owner: Worker, condition: 0);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         RunCombatRefill.Ready(inventory: root.Inventory, definitions: root.Definitions, survivorId: Worker)
                 .ShouldBeTrue();
         RunCombatRefill.Fallback(current: root, survivor: Phase07SafetyTests.Find(root: root, id: Worker),
                 meleePreference: root.Definitions.Camp.Jobs.Equipment.MeleePreference, excluded: []).ShouldBeNull();
         FoundationSession archer = Start(stash: []);
         long bow = Wear(session: archer, survivorId: Worker, slot: "right-hand", definitionId: Bow);
-        FoundationSession.RunPublication armed = Root(session: archer);
+        RunPublication armed = Root(session: archer);
         RunCombatRefill.Result dropped = RunCombatRefill.Fallback(current: armed,
                 survivor: Phase07SafetyTests.Find(root: armed, id: Worker),
                 meleePreference: armed.Definitions.Camp.Jobs.Equipment.MeleePreference, excluded: [])
@@ -837,7 +837,7 @@ public sealed class Phase07ReservesTests
                 count: 1)]);
         _ = Carry(session: session, survivorId: Worker, definitionId: Berries, quantity: 3);
         AtStash(session: session, survivorId: Worker, role: "gatherer");
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         RunCampSupplies.Calm(survivor: Phase07SafetyTests.Find(root: root, id: Worker), definitions: root.Definitions,
                 now: root.ElapsedMilliseconds).ShouldBeTrue();
         CampBundle acted = UpkeepDuty.Act(root: root, interval: Interval(root: root));

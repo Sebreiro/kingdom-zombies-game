@@ -126,7 +126,7 @@ internal static class RoleDuty
     /// warrior gets its approach intent toward the nearest local hostile. The same instances come back when
     /// nothing changes.
     /// </summary>
-    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
+    internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         CampBundle bundle = RunCampPolicy.Of(root: root);

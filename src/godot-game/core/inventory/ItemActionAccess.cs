@@ -5,7 +5,7 @@ namespace KingdomZombies.Core.Inventory;
 
 internal sealed class ItemActionAccess
 {
-    internal ItemActionAccess(FoundationSession.RunPublication current, FoundationParticipantState participant,
+    internal ItemActionAccess(RunPublication current, FoundationParticipantState participant,
             RunPopulation.Lease lease, ItemActionProgress progress)
     {
         Root = current;
@@ -14,7 +14,7 @@ internal sealed class ItemActionAccess
         Progress = progress;
     }
 
-    internal FoundationSession.RunPublication Root { get; }
+    internal RunPublication Root { get; }
     internal FoundationParticipantState Participant { get; }
     internal RunPopulation.Lease Lease { get; }
     internal ItemActionProgress Progress { get; }

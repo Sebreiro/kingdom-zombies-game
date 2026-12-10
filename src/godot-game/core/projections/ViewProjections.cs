@@ -23,7 +23,7 @@ namespace KingdomZombies.Core.Projections;
 /// </summary>
 internal static class ViewProjections
 {
-    internal static JsonElement StatusView(FoundationSession.RunPublication root, string binding,
+    internal static JsonElement StatusView(RunPublication root, string binding,
             (string survivorId, long generation, long deathGeneration) control, RunPopulation.Survivor? owner)
     {
         RunSuccession.View? succession = RunSuccession.Read(current: root, binding: binding);
@@ -48,7 +48,7 @@ internal static class ViewProjections
     }
 
     internal static ImmutableArray<(string scope, long generation, long token, JsonElement header,
-            ImmutableArray<JsonElement> rows)> WithCamp(FoundationSession.RunPublication root,
+            ImmutableArray<JsonElement> rows)> WithCamp(RunPublication root,
                     RunPopulation.Survivor? owner, long generation, bool include,
                     ImmutableArray<(string scope, long generation, long token, JsonElement header,
                             ImmutableArray<JsonElement> rows)> views)
@@ -58,7 +58,7 @@ internal static class ViewProjections
     }
 
     internal static ImmutableArray<(string scope, long generation, long token, JsonElement header,
-            ImmutableArray<JsonElement> rows)> InventoryViews(FoundationSession.RunPublication root,
+            ImmutableArray<JsonElement> rows)> InventoryViews(RunPublication root,
                     ItemActionView view, long generation, JsonElement status, long? ownGrid,
                     long? externalGrid, ImmutableArray<long> ownWindows, ImmutableArray<long> externalWindows,
                     int nearbyPage, (long token, int page) externalPage, bool includeItems)
@@ -116,7 +116,7 @@ internal static class ViewProjections
                         JsonSerializer.SerializeToElement(value: new { Kind = target.Kind.ToString(), target.Id }))]);
     }
 
-    internal static JsonElement Actor(FoundationSession.RunPublication root, RunPopulation.Survivor actor,
+    internal static JsonElement Actor(RunPublication root, RunPopulation.Survivor actor,
             InventoryItem[] gear)
     {
         (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: actor);
@@ -148,7 +148,7 @@ internal static class ViewProjections
         });
     }
 
-    internal static JsonElement Corpse(FoundationSession.RunPublication root, RunDeathAndLoot.Death death,
+    internal static JsonElement Corpse(RunPublication root, RunDeathAndLoot.Death death,
             InventoryItem[] gear)
     {
         RunPopulation.Survivor actor = root.Population.Survivors.First(predicate: survivor =>
@@ -169,7 +169,7 @@ internal static class ViewProjections
     }
 
     private static void AddWindows(ImmutableArray<(string scope, long generation, long token, JsonElement header,
-            ImmutableArray<JsonElement> rows)>.Builder result, FoundationSession.RunPublication root,
+            ImmutableArray<JsonElement> rows)>.Builder result, RunPublication root,
             ItemActionView view, long generation, ImmutableArray<long> requested, bool external)
     {
         if (requested.IsDefaultOrEmpty || external && view.Selection is null)
@@ -223,7 +223,7 @@ internal static class ViewProjections
     }
 
     private static (JsonElement header, ImmutableArray<JsonElement> rows) Own(
-            FoundationSession.RunPublication root, ItemActionView view, long? requested)
+            RunPublication root, ItemActionView view, long? requested)
     {
         InventoryItem? container = Container(items: view.Personal, requested: requested);
         GridSize? bounds = container?.StorageGrid;
@@ -247,7 +247,7 @@ internal static class ViewProjections
     }
 
     private static (JsonElement header, ImmutableArray<JsonElement> rows)? External(
-            FoundationSession.RunPublication root, ItemActionView view, long? requested,
+            RunPublication root, ItemActionView view, long? requested,
             (long token, int page) page)
     {
         if (view.Selection is not { } selection)

@@ -22,7 +22,7 @@ namespace KingdomZombies.Core.Projections;
 internal static class RunProjections
 {
     internal static (string survivorId, long generation, long deathGeneration)? Control(
-            FoundationSession.RunPublication? root, (string session, string binding, string player) identity)
+            RunPublication? root, (string session, string binding, string player) identity)
     {
         if (root is null || !StringComparer.Ordinal.Equals(x: root.Snapshot.SessionId, y: identity.session)
                 || !root.Snapshot.Participants.Any(predicate: participant => participant.Ready
@@ -36,7 +36,7 @@ internal static class RunProjections
         return (view?.SurvivorId ?? "", view?.Generation ?? 0, view?.DeathGeneration ?? 0);
     }
 
-    internal static (FoundationSnapshot roster, JsonElement world)? Public(FoundationSession.RunPublication? root)
+    internal static (FoundationSnapshot roster, JsonElement world)? Public(RunPublication? root)
     {
         if (root is null)
         {
@@ -95,7 +95,7 @@ internal static class RunProjections
 
     internal static (long revision, ImmutableArray<(string scope, long generation, long token, JsonElement header,
             ImmutableArray<JsonElement> rows)> views)? Private(FoundationSession session,
-                    FoundationSession.RunPublication? root, (string session, string binding, string player) identity,
+                    RunPublication? root, (string session, string binding, string player) identity,
                     long? ownGrid, long? externalGrid, bool includeItems, ImmutableArray<long> ownWindows,
                     ImmutableArray<long> externalWindows, int nearbyPage, (long token, int page) externalPage,
                     bool includeExternal, bool includeCamp = false)
@@ -140,7 +140,7 @@ internal static class RunProjections
     }
 
     internal static (string status, bool replayed) Dispatch(FoundationSession session,
-            FoundationSession.RunPublication root, ItemActionController controller, long sequence,
+            RunPublication root, ItemActionController controller, long sequence,
             string kind, JsonElement request)
     {
         return RunActionDispatch.Dispatch(session: session, root: root, controller: controller, sequence: sequence,

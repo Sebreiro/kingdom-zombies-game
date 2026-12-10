@@ -46,7 +46,7 @@ internal static class GatherDuty
     /// Applies gathering in the post-tick action phase and returns the frame unchanged: collection needs only the
     /// step candidate's inventory, population and definitions, so it runs in the resources slot instead.
     /// </summary>
-    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
+    internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         return RunCampPolicy.Of(root: root);

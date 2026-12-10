@@ -241,7 +241,7 @@ public sealed class Phase07SafetyTests
         _ = SeedWorker(session: session, x: 98_500);
         Threat(session: session, id: "hostile-1", x: 97_800, health: 8, facing: 1);
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         CampActivity defending = root.Camp.People.ActivityOf(survivorId: Worker).ShouldNotBeNull();
         defending.Kind.ShouldBe(expected: CampActivityKind.Defending);
         defending.TargetId.ShouldBe(expected: "hostile-1");
@@ -274,7 +274,7 @@ public sealed class Phase07SafetyTests
         for (int step = 0; step < 3; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
-            FoundationSession.RunPublication root = Root(session: session);
+            RunPublication root = Root(session: session);
             root.Camp.People.ActivityOf(survivorId: Worker).ShouldNotBeNull().Kind
                     .ShouldBe(expected: CampActivityKind.Fleeing);
             Find(root: root, id: Worker).StrikeAt.ShouldBeNull();
@@ -389,7 +389,7 @@ public sealed class Phase07SafetyTests
                 role: "melee-warrior");
         Threat(session: day, id: "hostile-1", x: 30_500);
         day.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Root(session: day);
+        RunPublication root = Root(session: day);
         CampActivity defending = root.Camp.People.ActivityOf(survivorId: "survivor-04").ShouldNotBeNull();
         defending.Kind.ShouldBe(expected: CampActivityKind.Defending);
         defending.Reason.ShouldBe(expected: CampInterruption.Danger);
@@ -406,7 +406,7 @@ public sealed class Phase07SafetyTests
     {
         FoundationSession session = Seated();
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         CampBundle acted = CampActionPhase.Act(root: root, interval: new CampInterval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions));
         acted.Camp.ShouldBeSameAs(expected: root.Camp);
@@ -443,7 +443,7 @@ public sealed class Phase07SafetyTests
         far.Step(elapsedMilliseconds: 1000);
         Root(session: far).Camp.People.ShouldBeSameAs(expected: kept);
         Position(session: far, id: Worker).ShouldBe(expected: 30_000);
-        FoundationSession.RunPublication root = Root(session: far);
+        RunPublication root = Root(session: far);
         RunWorld spot = root.World.WithHostiles(hostiles: [new RunWorld.Hostile(id: "spot",
                 contact: new RunWorld.Point(x: 42_000, y: 0))]);
         RunCampSafety.Permit(camp: root.Camp, world: spot, fromX: 0, toX: 30_000)
@@ -472,7 +472,7 @@ public sealed class Phase07SafetyTests
         FoundationSession spot = Gatherer(threat: 43_000);
         spot.Step(elapsedMilliseconds: 1000);
         Activity(session: spot).Kind.ShouldBe(expected: CampActivityKind.Gathering);
-        FoundationSession.RunPublication root = Root(session: spot);
+        RunPublication root = Root(session: spot);
         RunCampSafety.Permit(camp: root.Camp, world: root.World, fromX: 30_000, toX: 31_000)
                 .ShouldBe(expected: SiteWaiting.Danger);
         RunWorld world = Root(session: Camp()).World;
@@ -669,7 +669,7 @@ public sealed class Phase07SafetyTests
         ExpectInterruptions(session: leaseFirst, kind: "InterruptedDanger", at: 0, subjects: []);
         foreach (FoundationSession session in new[] { threatFirst, leaseFirst })
         {
-            FoundationSession.RunPublication root = Root(session: session);
+            RunPublication root = Root(session: session);
             root.Population.FindLease(bindingId: "local").ShouldNotBeNull().SurvivorId.ShouldBe(expected: Worker);
             root.Inventory.CarriedBy(survivorId: Worker).Select(selector: item => item.Id).Order()
                     .ShouldBe(expected: Root(session: leaseFirst).Inventory.CarriedBy(survivorId: Worker)
@@ -697,11 +697,11 @@ public sealed class Phase07SafetyTests
         });
         Threat(session: session, id: "fixture.camp.melee", x: 30_000);
         Threat(session: session, id: "fixture.camp.ranged", x: -30_000, facing: 1);
-        FoundationSession.RunPublication start = Root(session: session);
+        RunPublication start = Root(session: session);
         foreach (long step in new long[] { 1000, 1000, 600_000, 300_000, 1000 })
         {
             session.Step(elapsedMilliseconds: step);
-            FoundationSession.RunPublication root = Root(session: session);
+            RunPublication root = Root(session: session);
             foreach (string id in new[] { "fixture.camp.melee", "fixture.camp.ranged" })
             {
                 Find(root: root, id: id).PositionSubunitsExact.ShouldBe(
@@ -783,7 +783,7 @@ public sealed class Phase07SafetyTests
         return [.. World(session: session).GetProperty(propertyName: "CampEvents").EnumerateArray()];
     }
 
-    internal static FoundationSession.RunPublication Root(FoundationSession session)
+    internal static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }
@@ -889,7 +889,7 @@ public sealed class Phase07SafetyTests
     /// </summary>
     internal static void AtFire(FoundationSession session, params string[] keep)
     {
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         string[] seated = [.. root.Population.Ordinary().Where(predicate: survivor => Same(left: survivor.Role,
                 right: root.Definitions.InitialRole)
                 && !keep.Contains(value: survivor.Id, comparer: StringComparer.Ordinal)
@@ -1050,7 +1050,7 @@ public sealed class Phase07SafetyTests
                 processed: []));
     }
 
-    internal static RunPopulation.Survivor Find(FoundationSession.RunPublication root, string id)
+    internal static RunPopulation.Survivor Find(RunPublication root, string id)
     {
         return root.Population.Survivors.Single(predicate: row => Same(left: row.Id, right: id));
     }
@@ -1084,7 +1084,7 @@ public sealed class Phase07SafetyTests
         return StringComparer.Ordinal.Equals(x: left, y: right);
     }
 
-    private static void FaceStop(FoundationSession.RunPublication root, decimal from, int direction, decimal expected)
+    private static void FaceStop(RunPublication root, decimal from, int direction, decimal expected)
     {
         var walker = new RunPopulation.Survivor(id: "walker", positionSubunits: 0, facing: direction, health: 100,
                 stamina: 100, role: "unassigned")
@@ -1108,7 +1108,7 @@ public sealed class Phase07SafetyTests
     {
         for (int step = 0; step < steps; step++)
         {
-            FoundationSession.RunPublication before = Root(session: session);
+            RunPublication before = Root(session: session);
             decimal speed = before.Definitions.Locomotion.WalkSpeed * RunLocomotion.Load(inventory: before.Inventory,
                     definitions: before.Definitions, survivorId: Worker).Speed;
             session.Step(elapsedMilliseconds: 1000);

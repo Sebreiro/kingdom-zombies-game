@@ -210,7 +210,7 @@ public sealed class Phase07CoherenceTests
         byte[] captured = source.CaptureRunSnapshot();
         FoundationSession restored = Restore(data: captured, read: read);
         restored.CaptureRunSnapshot().ShouldBe(expected: captured);
-        FoundationSession.RunPublication root = Root(session: restored);
+        RunPublication root = Root(session: restored);
         root.Camp.Resources.Animals.Count(predicate: row => Same(left: row.Id, right: RabbitOne)
                 || Same(left: row.Id, right: RabbitTwo)).ShouldBe(expected: 2);
         Twin(session: restored, id: Wall).ShouldBe(expected: Twin(session: restored, id: "left.tower.1"));
@@ -705,7 +705,7 @@ public sealed class Phase07CoherenceTests
     /// </summary>
     internal static void Census(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         RunCamp camp = root.Camp;
         ImmutableArray<RunPopulation.Survivor> survivors = [.. root.Population.Ordinary()];
         survivors.Length.ShouldBe(expected: 100);
@@ -799,7 +799,7 @@ public sealed class Phase07CoherenceTests
     {
         byte[] input = [.. data];
         byte[] before = session.CaptureRunSnapshot();
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         session.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeFalse(customMessage: label);
         error.ShouldNotBeNullOrEmpty();
         Root(session: session).ShouldBeSameAs(expected: root);
@@ -824,7 +824,7 @@ public sealed class Phase07CoherenceTests
     }
 
     /// <summary>Reads the committed publication.</summary>
-    internal static FoundationSession.RunPublication Root(FoundationSession session)
+    internal static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }
@@ -1010,7 +1010,7 @@ public sealed class Phase07CoherenceTests
     /// </summary>
     private static string[] Facts(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         RunCamp camp = root.Camp;
         string money = root.Definitions.Camp.Jobs.MoneyItemId;
         return
@@ -1357,7 +1357,7 @@ public sealed class Phase07CoherenceTests
     /// </summary>
     private static string Refused(FoundationSession session, string kind, JsonElement request, long sequence)
     {
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         (CampActionStatus status, bool replayed) = RunCampActions.Submit(session: session,
                 controller: Phase06MeleeTests.Control(), sequence: sequence, kind: kind, request: request);
         status.ShouldNotBe(expected: CampActionStatus.Accepted, customMessage: kind);

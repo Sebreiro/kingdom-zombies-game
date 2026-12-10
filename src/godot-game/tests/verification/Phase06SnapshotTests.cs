@@ -259,7 +259,7 @@ public sealed class Phase06SnapshotTests
     private static void AssertRejected(FoundationSession session, byte[] data, byte[] baseline)
     {
         byte[] source = [.. data];
-        FoundationSession.RunPublication? before = session.UnderInventoryAuthority(action: root => root);
+        RunPublication? before = session.UnderInventoryAuthority(action: root => root);
         session.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeFalse();
         error.ShouldNotBeNullOrEmpty();
         session.UnderInventoryAuthority(action: root => root).ShouldBeSameAs(expected: before);

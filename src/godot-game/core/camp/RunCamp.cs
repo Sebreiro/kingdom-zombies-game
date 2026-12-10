@@ -116,7 +116,7 @@ internal sealed class RunCamp
                 guards: RunCampGuards.Restore(data: data.Guards));
     }
 
-    internal static void Validate(FoundationSession.RunPublication root)
+    internal static void Validate(RunPublication root)
     {
         RunCamp camp = root.Camp;
         Require(valid: camp.NextEventSequence >= 1 && camp.Events.Length <= MaximumEvents, problem: "EVENTS");

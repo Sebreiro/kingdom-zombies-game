@@ -15,7 +15,7 @@ namespace KingdomZombies.Core.Camp.People;
 /// </summary>
 internal static class CampPeopleValidation
 {
-    internal static void Validate(FoundationSession.RunPublication root, CampPeopleState state)
+    internal static void Validate(RunPublication root, CampPeopleState state)
     {
         var survivors = root.Population.Survivors.Select(selector: survivor => survivor.Id)
                 .ToHashSet(comparer: StringComparer.Ordinal);
@@ -45,7 +45,7 @@ internal static class CampPeopleValidation
     /// Rejects a restored marker list that is missing, unsorted, duplicated, or names an invalid, unknown or dead
     /// survivor (<c>PEOPLE_JOB_CHANGE</c>); a Hostile entry has already failed <c>PEOPLE_HOSTILE</c>.
     /// </summary>
-    private static void ValidateJobChanges(FoundationSession.RunPublication root, CampPeopleState state)
+    private static void ValidateJobChanges(RunPublication root, CampPeopleState state)
     {
         RunCamp.Require(valid: !state.JobChanges.IsDefault, problem: "PEOPLE_JOB_CHANGE");
         string? previous = null;
@@ -65,7 +65,7 @@ internal static class CampPeopleValidation
     /// survivor without an ordinal or any survivor whose ordinal is not below the recruit counter
     /// (<c>RECRUIT_ORDINAL</c>).
     /// </summary>
-    private static void ValidateRoster(FoundationSession.RunPublication root, CampPeopleState state,
+    private static void ValidateRoster(RunPublication root, CampPeopleState state,
             HashSet<string> survivors)
     {
         RunCamp.Require(valid: !CampWildlifeResources.AuthoredMap(camp: root.Camp) || root.Population.Survivors.All(
@@ -81,7 +81,7 @@ internal static class CampPeopleValidation
     /// Rejects an activity of an unknown or repeated survivor, or with an undefined kind or reason, a negative stage,
     /// an invalid target ID, a decision time outside the elapsed run, or repeated or missing cargo (<c>ACTIVITY</c>).
     /// </summary>
-    private static void ValidateActivities(FoundationSession.RunPublication root, CampPeopleState state,
+    private static void ValidateActivities(RunPublication root, CampPeopleState state,
             HashSet<string> survivors)
     {
         var active = new HashSet<string>(comparer: StringComparer.Ordinal);
@@ -104,7 +104,7 @@ internal static class CampPeopleValidation
     /// reservations of a missing item or beyond its quantity, of an unknown survivor, or of less than one
     /// (<c>RESERVATION</c>).
     /// </summary>
-    private static void ValidateClaims(FoundationSession.RunPublication root, CampPeopleState state,
+    private static void ValidateClaims(RunPublication root, CampPeopleState state,
             HashSet<string> survivors)
     {
         var moving = new HashSet<string>(comparer: StringComparer.Ordinal);

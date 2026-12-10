@@ -194,7 +194,7 @@ internal static class RunCombatRefill
     /// into a persistent pile when no cell fits. The replacement (melee preference index, unlisted after listed, then
     /// higher Condition, then lower ID; excluded IDs never) then moves into the free hand.
     /// </summary>
-    internal static Result? Fallback(FoundationSession.RunPublication current, RunPopulation.Survivor survivor,
+    internal static Result? Fallback(RunPublication current, RunPopulation.Survivor survivor,
             ImmutableArray<string> meleePreference, ImmutableHashSet<long> excluded)
     {
         RunInventory inventory = current.Inventory;

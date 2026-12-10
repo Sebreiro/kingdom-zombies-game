@@ -180,7 +180,7 @@ internal static class UpkeepDuty
     /// is tended in ordinal ID order over one running frame root. The same instances come back when nothing
     /// changes, and an unauthored territory acts on nothing.
     /// </summary>
-    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
+    internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         if (!RunCampTerritory.Authored(state: root.Camp.Territory))
@@ -188,7 +188,7 @@ internal static class UpkeepDuty
             return RunCampPolicy.Of(root: root);
         }
 
-        FoundationSession.RunPublication frame = root;
+        RunPublication frame = root;
         foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
         {
             if (!root.Population.Leased(survivorId: survivor.Id))
@@ -208,7 +208,7 @@ internal static class UpkeepDuty
     /// or Defending) falls back to a usable carried melee weapon or fists when the loadout cannot attack; cargo is
     /// never used. A new drop pile becomes loot through FinishStep's reconcile; Act never edits loot state.
     /// </summary>
-    private static FoundationSession.RunPublication Arm(FoundationSession.RunPublication frame, string survivorId)
+    private static RunPublication Arm(RunPublication frame, string survivorId)
     {
         RunDefinitions definitions = frame.Definitions;
         CampActivity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
@@ -236,7 +236,7 @@ internal static class UpkeepDuty
     /// frame root with the DT-08 NPC cooldown; an eaten cargo stack leaves the cargo, and a fed or foodless
     /// survivor becomes Idle.
     /// </summary>
-    private static FoundationSession.RunPublication Eat(FoundationSession.RunPublication frame, string survivorId)
+    private static RunPublication Eat(RunPublication frame, string survivorId)
     {
         RunDefinitions definitions = frame.Definitions;
         CampActivity? activity = frame.Camp.People.ActivityOf(survivorId: survivorId);
@@ -277,7 +277,7 @@ internal static class UpkeepDuty
     /// keeps waiting at the stash while it is not calm. A survivor waiting at the fire takes nothing (D-26), and a
     /// meal trip (RestockingFood Stage 1) takes one food item only while hungry and carrying none.
     /// </summary>
-    private static FoundationSession.RunPublication Stock(FoundationSession.RunPublication frame,
+    private static RunPublication Stock(RunPublication frame,
             string survivorId)
     {
         RunDefinitions definitions = frame.Definitions;
@@ -320,7 +320,7 @@ internal static class UpkeepDuty
     /// Idle and standing; a restock trip ending calm at the stash with the upgrade gate open also runs the stash
     /// plan and deposit, stamping DecidedAt when anything changed (07-15 interpretation).
     /// </summary>
-    private static FoundationSession.RunPublication Equip(FoundationSession.RunPublication frame,
+    private static RunPublication Equip(RunPublication frame,
             string survivorId)
     {
         RunDefinitions definitions = frame.Definitions;
@@ -432,7 +432,7 @@ internal static class UpkeepDuty
                 stage: stage, reason: null, cargo: cargo, decidedAt: decidedAt ?? activity.DecidedAt);
     }
 
-    private static FoundationSession.RunPublication Update(FoundationSession.RunPublication frame,
+    private static RunPublication Update(RunPublication frame,
             RunPopulation? population = null, RunInventory? inventory = null, RunWorld? world = null,
             CampPeopleState? people = null)
     {
@@ -442,7 +442,7 @@ internal static class UpkeepDuty
                 world: world ?? frame.World, combat: frame.Combat));
     }
 
-    private static RunPopulation.Survivor? Find(FoundationSession.RunPublication frame, string survivorId)
+    private static RunPopulation.Survivor? Find(RunPublication frame, string survivorId)
     {
         return frame.Population.Survivors.FirstOrDefault(predicate: row => row.EligibleForControl
                 && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));

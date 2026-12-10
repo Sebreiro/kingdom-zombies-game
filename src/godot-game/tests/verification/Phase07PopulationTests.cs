@@ -26,7 +26,7 @@ public sealed class Phase07PopulationTests
     public void Capacity_FreshSession_ReportsHeaderCounts()
     {
         FoundationSession session = Phase07RecruitTests.Start();
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         var expected = new CampPeopleLimits(fireside: 7, firesideLimit: 8, population: 8, populationCap: 100);
         RunCampPeople.Capacity(root: root).ShouldBe(expected: expected);
         JsonElement header = CampProjections.CampView(root: root, actor: Phase06MeleeTests.Survivor(session: session),
@@ -79,7 +79,7 @@ public sealed class Phase07PopulationTests
         Phase07RecruitTests.Edit(session: session, edit: Seed);
         Phase07RecruitTests.KillAlone(session: session, victim: "survivor-06");
         _ = Phase06DeathTests.Join(session: session);
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         (root.Camp.Resources.Animals.Length, root.Camp.Guards.Slots.Length).ShouldBe(expected: (1, 1));
         CampPeopleLimits counts = Counts(session: session);
         (counts.Fireside, counts.Population).ShouldBe(expected: (4, 7));
@@ -162,7 +162,7 @@ public sealed class Phase07PopulationTests
         Counts(session: capped).Population.ShouldBe(expected: 16);
         Blocked(session: capped, sequence: 2, status: CampActionStatus.PopulationLimit, carried: 12);
         Phase07RecruitTests.Grow(session: capped, count: 4, role: "gatherer");
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: capped);
+        RunPublication root = Phase07RecruitTests.Root(session: capped);
         root.Population.Survivors.Length.ShouldBe(expected: 20);
         string[] ids = [.. root.Population.Survivors.Select(selector: survivor => survivor.Id)];
         InventoryItem[] items = [.. root.Inventory.Items];
@@ -216,7 +216,7 @@ public sealed class Phase07PopulationTests
         }
 
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         session.RemoveParticipant(bindingId: "guest").ShouldBeFalse();
         Phase07RecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
     }
@@ -255,7 +255,7 @@ public sealed class Phase07PopulationTests
 
     private static void Blocked(FoundationSession session, long sequence, CampActionStatus status, long carried)
     {
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         Phase07RecruitTests.Recruit(session: session, sequence: sequence).ShouldBe(expected: (status, false));
         Phase07RecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: carried);
@@ -301,7 +301,7 @@ public sealed class Phase07PopulationTests
 
     private static void Reason(FoundationSession session, int price, CampActionStatus status)
     {
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         CampActionEligibility row = RunCampActions.Eligibilities(root: root,
                 actor: Phase06MeleeTests.Survivor(session: session)).Single(predicate: item =>
                         item.Kind is "camp-recruit");
@@ -348,7 +348,7 @@ public sealed class Phase07PopulationTests
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         Counts(session: session).Fireside.ShouldBe(expected: 9);
         Blocked(session: session, sequence: 2, status: CampActionStatus.FiresideFull, carried: 48);
-        FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
+        RunPublication root = Phase07RecruitTests.Root(session: session);
         Phase07RoleChangeTests.Role(session: session, sequence: 3, survivor: "survivor-08", role: "unassigned",
                 price: 5).ShouldBe(expected: (CampActionStatus.FiresideFull, false));
         Phase07RecruitTests.Root(session: session).ShouldBeSameAs(expected: root);

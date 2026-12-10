@@ -33,7 +33,7 @@ public sealed class Phase07CampFixtureTests
     {
         FoundationSession session = Camp(mode: "camp");
         session.FixtureMode.ShouldBe(expected: "camp");
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         root.Camp.Territory.Portals.Length.ShouldBe(expected: 6);
         root.Camp.Territory.Portals.All(predicate: portal => portal.Active).ShouldBeTrue();
         root.World.SurvivorBarriers.Length.ShouldBe(expected: 6);
@@ -82,7 +82,7 @@ public sealed class Phase07CampFixtureTests
         Held(root: Root(session: session), owner: RunCombatFixture.CampRanged, slot: "right-hand").quantity
                 .ShouldBe(expected: definitions.Items["IT-02"].MaxStack - 1);
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication after = Root(session: session);
+        RunPublication after = Root(session: session);
         RunProjectiles.Impact impact = after.Combat.Impacts.ShouldHaveSingleItem();
         impact.Kind.ShouldBe(expected: RunProjectiles.Kind.Defense);
         impact.TargetId.ShouldBe(expected: TargetWall);
@@ -117,7 +117,7 @@ public sealed class Phase07CampFixtureTests
         RunDefinitions definitions = RunDefinitions.Default;
         long expected = ExpectedX(mode: mode, definitions: definitions);
         expected.ShouldBe(expected: packaged);
-        FoundationSession.RunPublication root = Root(session: Camp(mode: mode));
+        RunPublication root = Root(session: Camp(mode: mode));
         foreach (RunPopulation.Survivor standIn in StandIns(root: root))
         {
             standIn.PositionSubunitsExact.ShouldBe(expected: expected);
@@ -166,7 +166,7 @@ public sealed class Phase07CampFixtureTests
         foreach (string mode in _modes)
         {
             FoundationSession session = Camp(mode: mode);
-            FoundationSession.RunPublication root = Root(session: session);
+            RunPublication root = Root(session: session);
             string[] inactive = mode is "camp-portal" ? ["left.portal.1"] : [];
             root.Camp.Territory.Portals.Length.ShouldBe(expected: 6);
             root.Camp.Territory.Portals.Where(predicate: portal => !portal.Active).Select(selector: portal => portal.Id)
@@ -200,7 +200,7 @@ public sealed class Phase07CampFixtureTests
             session.Step(elapsedMilliseconds: step);
         }
 
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         root.ElapsedMilliseconds.ShouldBe(expected: 905_000);
         Stations(root: root).ShouldBe(expected: before);
         foreach (RunPopulation.Survivor standIn in StandIns(root: root))
@@ -218,7 +218,7 @@ public sealed class Phase07CampFixtureTests
     public void CampFixture_StandIns_StayOutsideOrdinaryCounts(string mode)
     {
         FoundationSession session = Camp(mode: mode);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         string[] ids =
         [
             .. root.Population.Ordinary().Select(selector: row => row.Id),
@@ -243,12 +243,12 @@ public sealed class Phase07CampFixtureTests
         FoundationSession session = Camp(mode: mode);
         Shoot(session: session);
         byte[] data = session.CaptureRunSnapshot();
-        FoundationSession.RunPublication source = Root(session: session);
+        RunPublication source = Root(session: session);
         FoundationSession restored = Camp(mode: mode);
         restored.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: error);
         restored.CaptureRunSnapshot().ShouldBe(expected: data);
         restored.FixtureMode.ShouldBe(expected: mode);
-        FoundationSession.RunPublication root = Root(session: restored);
+        RunPublication root = Root(session: restored);
         Stations(root: root).ShouldBe(expected: Stations(root: source));
         root.Camp.Territory.Portals.Select(selector: portal => (portal.Id, portal.Active))
                 .ShouldBe(expected: source.Camp.Territory.Portals.Select(selector: portal =>
@@ -285,7 +285,7 @@ public sealed class Phase07CampFixtureTests
         var ordinary = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
                 read: Phase06LoadTests.Resource);
         ordinary.FixtureMode.ShouldBeNull();
-        FoundationSession.RunPublication root = Root(session: ordinary);
+        RunPublication root = Root(session: ordinary);
         root.Population.Survivors.ShouldNotContain(elementPredicate: row => row.Hostile);
         root.World.Hostiles.ShouldBeEmpty();
         root.World.Defenses.Select(selector: row => row.Id).ShouldBe(expected: [RunCampSites.MainId]);
@@ -460,7 +460,7 @@ public sealed class Phase07CampFixtureTests
         session.ReadRunPublic().ShouldNotBeNull().world.GetProperty(propertyName: "Arrows").EnumerateArray()
                 .Single().GetProperty(propertyName: "Id").GetInt64().ShouldBe(expected: launched[0].Id);
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication after = Root(session: session);
+        RunPublication after = Root(session: session);
         RunProjectiles.Impact impact = after.Combat.Impacts.Single(predicate: row =>
                 row.Kind == RunProjectiles.Kind.Defense
                         && StringComparer.Ordinal.Equals(x: row.TargetId, y: TargetTower));
@@ -506,7 +506,7 @@ public sealed class Phase07CampFixtureTests
                 : Site(sites: definitions.Camp.Sites.Towers, side: MapSide.Right, ordinal: 1) + inside;
     }
 
-    private static RunPopulation.Survivor[] StandIns(FoundationSession.RunPublication root)
+    private static RunPopulation.Survivor[] StandIns(RunPublication root)
     {
         RunPopulation.Survivor[] rows = [.. root.Population.Survivors.Where(predicate: row => row.Hostile)
                 .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)];
@@ -515,7 +515,7 @@ public sealed class Phase07CampFixtureTests
     }
 
     private static (string id, decimal x, int facing, RunWorld.Point contact)[] Stations(
-            FoundationSession.RunPublication root)
+            RunPublication root)
     {
         return [.. StandIns(root: root).Select(selector: row =>
                 (row.Id, row.PositionSubunitsExact, row.Facing, Point(root: root, id: row.Id)))];
@@ -562,7 +562,7 @@ public sealed class Phase07CampFixtureTests
         return Held(root: Root(session: session), owner: RunCombatFixture.CampRanged, slot: "right-hand").quantity;
     }
 
-    private static FoundationSession.RunPublication Root(FoundationSession session)
+    private static RunPublication Root(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: root => root).ShouldNotBeNull();
     }
@@ -596,23 +596,23 @@ public sealed class Phase07CampFixtureTests
         return sites.Single(predicate: site => site.Side == side && site.Ordinal == ordinal).XSubunits;
     }
 
-    private static ImmutableArray<CampSiteRow> Structures(FoundationSession.RunPublication root)
+    private static ImmutableArray<CampSiteRow> Structures(RunPublication root)
     {
         return [.. CampSiteRecords.Rows(root: root).Where(predicate: row =>
                 row.Kind is SiteKind.Wall or SiteKind.Tower)];
     }
 
-    private static RunWorld.Point Point(FoundationSession.RunPublication root, string id)
+    private static RunWorld.Point Point(RunPublication root, string id)
     {
         return root.World.Hostiles.Single(predicate: row => StringComparer.Ordinal.Equals(x: row.Id, y: id)).Contact;
     }
 
-    private static RunWorld.Defense Defense(FoundationSession.RunPublication root, string id)
+    private static RunWorld.Defense Defense(RunPublication root, string id)
     {
         return root.World.Defenses.Single(predicate: row => StringComparer.Ordinal.Equals(x: row.Id, y: id));
     }
 
-    private static (string? id, int quantity) Held(FoundationSession.RunPublication root, string owner, string slot)
+    private static (string? id, int quantity) Held(RunPublication root, string owner, string slot)
     {
         InventoryItem? item = root.Inventory.Equipped(survivorId: owner, slot: slot);
         return (item?.DefinitionId, item?.Quantity ?? 0);

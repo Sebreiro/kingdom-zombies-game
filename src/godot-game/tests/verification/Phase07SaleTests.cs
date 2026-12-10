@@ -55,7 +55,7 @@ public sealed class Phase07SaleTests
         Sell(session: session, sequence: 4, food: "IT-10", quantity: 1, unitPrice: 4)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         StashMoney(session: session).ShouldBe(expected: 226);
-        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: session);
+        RunPublication before = Phase07CampSeamTests.Root(session: session);
         Sell(session: session, sequence: 5, food: "IT-09", quantity: 0, unitPrice: 2)
                 .ShouldBe(expected: (CampActionStatus.InvalidQuantity, false));
         Sell(session: session, sequence: 6, food: "IT-09", quantity: 10, unitPrice: 2)
@@ -184,7 +184,7 @@ public sealed class Phase07SaleTests
         }
 
         Away(session: session);
-        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: session);
+        RunPublication before = Phase07CampSeamTests.Root(session: session);
         Sell(session: session, sequence: 9, food: "IT-08", quantity: 1, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.OutOfReach, false));
         Phase07CampSeamTests.Root(session: session).ShouldBeSameAs(expected: before);
@@ -284,7 +284,7 @@ public sealed class Phase07SaleTests
     /// <summary>Moves the stash anchor onto the local survivor's contact point unless it already reaches.</summary>
     internal static void Near(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
         if (!CampEconomyActions.AtMainBuilding(root: root, survivor: owner))
         {

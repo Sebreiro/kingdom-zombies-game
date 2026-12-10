@@ -70,7 +70,7 @@ internal static partial class RunCombatFixture
     }
 
     internal static (string status, bool replayed) Trigger(FoundationSession session,
-            FoundationSession.RunPublication root, ItemActionController controller,
+            RunPublication root, ItemActionController controller,
             long sequence, JsonElement request)
     {
         if (session.FixtureMode is null || controller.BindingId is not "local" || sequence <= 0)
@@ -213,7 +213,7 @@ internal static partial class RunCombatFixture
         return id;
     }
 
-    private static RunCombat.Aim? Aim(FoundationSession.RunPublication root)
+    private static RunCombat.Aim? Aim(RunPublication root)
     {
         if (root.Population.FindLivingControl(bindingId: "local") is not { } lease)
         {
@@ -230,7 +230,7 @@ internal static partial class RunCombatFixture
     /// aims at with the same offset. Anything else returns null, which the trigger reports as InvalidAction before
     /// any attack.
     /// </summary>
-    private static RunCombat.Aim? CampAim(FoundationSession.RunPublication root, JsonElement request)
+    private static RunCombat.Aim? CampAim(RunPublication root, JsonElement request)
     {
         if (!request.TryGetProperty(propertyName: "Survivor", value: out JsonElement member))
         {

@@ -494,7 +494,7 @@ public sealed class Phase07EquipmentTests
 
     private static CampPolicyOutcome? Decide(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
+        RunPublication root = Phase07ReservesTests.Root(session: session);
         var context = new CampPolicyContext(candidate: RunCampPolicy.Of(root: root),
                 interval: Phase07ReservesTests.Interval(root: root), night: false, nightfallAt: null);
         return UpkeepDuty.Equipment(context: context, survivor: Phase07SafetyTests.Find(root: root,
@@ -572,7 +572,7 @@ public sealed class Phase07EquipmentTests
         bool decided = Decide(session: session) is not null;
         Record(session: session, survivorId: Worker, kind: CampActivityKind.CollectingEquipment,
                 decidedAt: Phase07ReservesTests.Now(session: session), targetId: RunWorld.StashId);
-        FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
+        RunPublication root = Phase07ReservesTests.Root(session: session);
         CampBundle acted = UpkeepDuty.Act(root: root, interval: Phase07ReservesTests.Interval(root: root));
         bool swapped = !ReferenceEquals(objA: acted.Inventory, objB: root.Inventory);
         decided.ShouldBe(expected: swapped);

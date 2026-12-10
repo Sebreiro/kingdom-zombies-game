@@ -51,7 +51,7 @@ internal static partial class RunCombatFixture
     /// nothing, and no path applies damage twice. Bow and ammunition statuses are RunCombat.Prepare's own results.
     /// </summary>
     internal static (string status, bool replayed) TriggerStructure(FoundationSession session,
-            FoundationSession.RunPublication root, ItemActionController controller, long sequence,
+            RunPublication root, ItemActionController controller, long sequence,
             JsonElement request)
     {
         if (session.FixtureMode is null || controller.BindingId is not "local" || sequence <= 0)
@@ -196,7 +196,7 @@ internal static partial class RunCombatFixture
                 && RunCamp.ValidId(id: attacker) && RunCamp.ValidId(id: target) ? (attacker, target) : null;
     }
 
-    private static RunPopulation.Survivor? StructureAttacker(FoundationSession.RunPublication root, string id)
+    private static RunPopulation.Survivor? StructureAttacker(RunPublication root, string id)
     {
         RunPopulation.Survivor? attacker = root.Population.Survivors.FirstOrDefault(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: id));
@@ -207,7 +207,7 @@ internal static partial class RunCombatFixture
                 ? attacker : null;
     }
 
-    private static RunWorld.Defense? StructureTarget(FoundationSession.RunPublication root, string id)
+    private static RunWorld.Defense? StructureTarget(RunPublication root, string id)
     {
         RunWorld.Defense? target = root.World.Defenses.Cast<RunWorld.Defense?>().FirstOrDefault(predicate: defense =>
                 StringComparer.Ordinal.Equals(x: defense?.Id, y: id));

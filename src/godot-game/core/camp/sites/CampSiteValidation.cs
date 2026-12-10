@@ -12,7 +12,7 @@ namespace KingdomZombies.Core.Camp.Sites;
 /// <summary>Checks restored structure records and their paid orders against the run they join.</summary>
 internal static class CampSiteValidation
 {
-    internal static void Validate(FoundationSession.RunPublication root, CampSitesState state)
+    internal static void Validate(RunPublication root, CampSitesState state)
     {
         var ids = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (CampStructure structure in state.Structures)
@@ -37,7 +37,7 @@ internal static class CampSiteValidation
         }
     }
 
-    internal static void ValidOrder(FoundationSession.RunPublication root, SiteOrder order)
+    internal static void ValidOrder(RunPublication root, SiteOrder order)
     {
         RunCamp.Require(valid: order.Contributors.Length <= MaximumContributors, problem: "ORDER_CONTRIBUTORS");
         RunCamp.Require(valid: Enum.IsDefined(value: order.Kind) && order.TargetTier is >= 1 and <= HighestTier

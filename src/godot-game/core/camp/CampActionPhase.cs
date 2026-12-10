@@ -21,14 +21,14 @@ internal static class CampActionPhase
     /// the nearest living hostile and strikes with its real equipment or fists through RunCombat.Prepare, then the
     /// duty actions run in order; nothing publishes, and an unauthored territory acts on nothing.
     /// </summary>
-    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
+    internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
         if (!RunCampTerritory.Authored(state: root.Camp.Territory))
         {
             return Of(root: root);
         }
 
-        FoundationSession.RunPublication frame = root;
+        RunPublication frame = root;
         foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
         {
             if (!root.Population.Leased(survivorId: survivor.Id)
@@ -48,7 +48,7 @@ internal static class CampActionPhase
         return Of(root: frame);
     }
 
-    private static FoundationSession.RunPublication Strike(FoundationSession.RunPublication frame, string survivorId)
+    private static RunPublication Strike(RunPublication frame, string survivorId)
     {
         RunPopulation.Survivor? attacker = frame.Population.Survivors.FirstOrDefault(predicate: row =>
                 row.Health > 0 && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));

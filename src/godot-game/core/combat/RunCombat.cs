@@ -12,7 +12,7 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Prepares one attack from current posture, held equipment and opposing targets.</summary>
 internal static class RunCombat
 {
-    internal static (Status status, Candidate? candidate) Prepare(FoundationSession.RunPublication current,
+    internal static (Status status, Candidate? candidate) Prepare(RunPublication current,
             RunPopulation.Survivor attacker, Aim? aim)
     {
         InventoryItem? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
@@ -78,7 +78,7 @@ internal static class RunCombat
                 readyArrows: ammo is { DefinitionId: "IT-02" } ? ammo.Quantity : 0, usable: bow.Condition > 0);
     }
 
-    private static (Status status, Candidate? candidate) PrepareBow(FoundationSession.RunPublication current,
+    private static (Status status, Candidate? candidate) PrepareBow(RunPublication current,
             RunPopulation.Survivor attacker, InventoryItem bow, InventoryItem? ammo, Aim? aim)
     {
         if (bow.Condition is not > 0)
@@ -134,12 +134,12 @@ internal static class RunCombat
                 state: current.Combat.WithArrow(arrow: arrow), hits: [], arrowId: arrow.Id));
     }
 
-    private static bool CoolingDown(FoundationSession.RunPublication current, RunPopulation.Survivor attacker)
+    private static bool CoolingDown(RunPublication current, RunPopulation.Survivor attacker)
     {
         return attacker.AttackAvailableAt is { } ready && current.ElapsedMilliseconds < ready;
     }
 
-    private static RunPopulation.Survivor? Pay(FoundationSession.RunPublication current,
+    private static RunPopulation.Survivor? Pay(RunPublication current,
             RunPopulation.Survivor attacker, decimal cost, decimal interval, Aim? aim = null)
     {
         RunLocomotion.Burden load = RunLocomotion.Load(inventory: current.Inventory, definitions: current.Definitions,
@@ -175,7 +175,7 @@ internal static class RunCombat
         return result.ToImmutable();
     }
 
-    private static Candidate StrikeTargets(FoundationSession.RunPublication current, RunPopulation.Survivor original,
+    private static Candidate StrikeTargets(RunPublication current, RunPopulation.Survivor original,
             RunPopulation.Survivor attacker, ImmutableArray<Strike> strikes)
     {
         RunPopulation population = current.Population.Replace(previous: original, current: attacker);

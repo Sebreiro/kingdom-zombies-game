@@ -213,7 +213,7 @@ internal static class RunCampTerritory
         return state;
     }
 
-    internal static void Validate(FoundationSession.RunPublication root, CampTerritoryState state)
+    internal static void Validate(RunPublication root, CampTerritoryState state)
     {
         var portals = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (TerritoryPortal portal in state.Portals)

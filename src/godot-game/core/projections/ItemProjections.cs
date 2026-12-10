@@ -17,13 +17,13 @@ namespace KingdomZombies.Core.Projections;
 /// </summary>
 internal static class ItemProjections
 {
-    internal static ImmutableArray<JsonElement> Rows(FoundationSession.RunPublication root,
+    internal static ImmutableArray<JsonElement> Rows(RunPublication root,
             ImmutableArray<InventoryItem> items, Func<InventoryItem, bool> scope)
     {
         return EncodeRows(root: root, available: items, selected: items.Where(predicate: scope));
     }
 
-    internal static ImmutableArray<JsonElement> EncodeRows(FoundationSession.RunPublication root,
+    internal static ImmutableArray<JsonElement> EncodeRows(RunPublication root,
             ImmutableArray<InventoryItem> available, IEnumerable<InventoryItem> selected)
     {
         var lookup = available.ToDictionary(keySelector: item => item.Id);
@@ -46,7 +46,7 @@ internal static class ItemProjections
         return Convert.ToHexString(inArray: SHA256.HashData(source: bytes));
     }
 
-    private static JsonElement PrivateItem(FoundationSession.RunPublication root, InventoryItem item,
+    private static JsonElement PrivateItem(RunPublication root, InventoryItem item,
             Dictionary<long, InventoryItem> lookup)
     {
         ItemDefinition rule = root.Definitions.Items[item.DefinitionId];

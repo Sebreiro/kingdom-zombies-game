@@ -144,7 +144,7 @@ internal static class RunCampClock
     /// <c>dawn.{Day}.{event}</c> identity of a statically known DT-02 dawn event, so a configuration change never
     /// invalidates one.
     /// </summary>
-    internal static void Validate(FoundationSession.RunPublication root, CampClockState state)
+    internal static void Validate(RunPublication root, CampClockState state)
     {
         RunCamp.Require(valid: state.Day >= 1 && state.PhaseStartedAt >= 0
                 && state.PhaseStartedAt <= root.ElapsedMilliseconds

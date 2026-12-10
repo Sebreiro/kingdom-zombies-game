@@ -21,7 +21,7 @@ internal static class RunSuccession
         return new State(waiting: [], seed: unchecked((int)hash), drawPosition: 0);
     }
 
-    internal static Batch Prepare(FoundationSession.RunPublication current, ImmutableArray<Request> requests,
+    internal static Batch Prepare(RunPublication current, ImmutableArray<Request> requests,
             ImmutableDictionary<(string binding, long epoch), Ack> acknowledgments)
     {
         State state = current.Succession;
@@ -86,7 +86,7 @@ internal static class RunSuccession
                         ?? state.DrawPosition));
     }
 
-    internal static View? Read(FoundationSession.RunPublication current, string binding)
+    internal static View? Read(RunPublication current, string binding)
     {
         ImmutableArray<FoundationParticipantState> participants = current.Snapshot.Participants;
         if (Find(participants: participants, binding: binding) is null)
@@ -103,7 +103,7 @@ internal static class RunSuccession
                 teammates: Teammates(current: current, binding: binding));
     }
 
-    internal static ImmutableArray<Outcome> Complete(FoundationSession.RunPublication current,
+    internal static ImmutableArray<Outcome> Complete(RunPublication current,
             ImmutableArray<Request> requests, Batch batch, bool published,
             ref ImmutableDictionary<(string binding, long epoch), Ack> receipts)
     {
@@ -141,7 +141,7 @@ internal static class RunSuccession
         return results.MoveToImmutable();
     }
 
-    private static (Attempt attempt, Wait? ticket) Check(FoundationSession.RunPublication current, State state,
+    private static (Attempt attempt, Wait? ticket) Check(RunPublication current, State state,
             Request request, ImmutableDictionary<(string binding, long epoch), Ack> acks)
     {
         FoundationParticipantState? participant = Find(participants: current.Snapshot.Participants,
@@ -184,7 +184,7 @@ internal static class RunSuccession
         return (new Attempt(status: Status.Waiting, stamp: true), pending ? null : queued);
     }
 
-    private static Status ViewStatus(FoundationSession.RunPublication current, string binding,
+    private static Status ViewStatus(RunPublication current, string binding,
             RunPopulation.Lease? lease, decimal? opensAt)
     {
         if (lease is not null)
@@ -227,7 +227,7 @@ internal static class RunSuccession
         return candidates[(int)(draw % candidates.Length)];
     }
 
-    private static ImmutableArray<Teammate> Teammates(FoundationSession.RunPublication current, string binding)
+    private static ImmutableArray<Teammate> Teammates(RunPublication current, string binding)
     {
         ImmutableArray<Teammate>.Builder teammates = ImmutableArray.CreateBuilder<Teammate>();
         foreach (FoundationParticipantState participant in current.Snapshot.Participants.OrderBy(

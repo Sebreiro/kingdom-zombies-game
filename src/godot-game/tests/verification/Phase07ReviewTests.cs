@@ -295,10 +295,10 @@ public sealed class Phase07ReviewTests
     public void Wildlife_ShiftedOrigin_StaysInsideItsDt09Zone()
     {
         FoundationSession session = Phase07OrderTests.Authored(contactX: 100_000);
-        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: session);
+        RunPublication before = Phase07CampSeamTests.Root(session: session);
         before.World.Origin.X.ShouldNotBe(expected: 0);
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         ImmutableArray<CampAnimal> animals = root.Camp.Resources.Animals;
         animals.ShouldNotBeEmpty();
         foreach (CampAnimal animal in animals)

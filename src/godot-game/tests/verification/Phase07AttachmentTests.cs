@@ -31,7 +31,7 @@ public sealed class Phase07AttachmentTests
     {
         FoundationSession session = Phase07OrderTests.Plain();
         Building(session: session, tier: 3);
-        FoundationSession.RunPublication root = Phase07GuardTests.Root(session: session);
+        RunPublication root = Phase07GuardTests.Root(session: session);
         ImmutableArray<GuardMount> mounts = Phase07GuardTests.Mounts(session: session);
         mounts.Select(selector: mount => (mount.SlotId, mount.StructureId, mount.PostX, mount.BodyX)).ShouldBe(
                 expected: [(Left, RunCampSites.MainId, MainX - 11_000m, 0m), (Right, RunCampSites.MainId,
@@ -156,7 +156,7 @@ public sealed class Phase07AttachmentTests
             Phase07GuardTests.Arrows(session: idle).ShouldBeEmpty();
         }
 
-        FoundationSession.RunPublication root = Phase07GuardTests.Root(session: idle);
+        RunPublication root = Phase07GuardTests.Root(session: idle);
         RunCampActions.Eligibilities(root: root, actor: Phase06MeleeTests.Survivor(session: idle)).Where(
                 predicate: row => row.TargetId is Left or Right).ShouldBeEmpty();
         Phase07OrderTests.Build(session: idle, sequence: 1, site: Left, price: 40).ShouldBe(
@@ -468,7 +468,7 @@ public sealed class Phase07AttachmentTests
 
     private static string Census(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Phase07GuardTests.Root(session: session);
+        RunPublication root = Phase07GuardTests.Root(session: session);
         return string.Join(separator: '|', values: new long[]
         {
             root.Population.Survivors.Length, RunCampPeople.Rows(root: root).Length, root.Inventory.NextItemId,

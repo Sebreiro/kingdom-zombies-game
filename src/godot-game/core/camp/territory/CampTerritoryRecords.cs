@@ -38,7 +38,7 @@ internal static class CampTerritoryRecords
                         order: row.Order is { } order ? CampSiteRecords.RestoreOrder(data: order) : null))]);
     }
 
-    internal static ImmutableArray<PortalRow> PortalRows(FoundationSession.RunPublication root)
+    internal static ImmutableArray<PortalRow> PortalRows(RunPublication root)
     {
         return [.. root.Camp.Territory.Portals.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: item => new PortalRow(id: item.Id, x: item.X, active: item.Active))];
@@ -49,7 +49,7 @@ internal static class CampTerritoryRecords
     /// fields and counted workers while ordered, and the waiting reason of an ordered clearing nobody works, which
     /// comes from the single site waiting rule <see cref="BuildDuty.Waiting"/> (D-18).
     /// </summary>
-    internal static ImmutableArray<CampSiteRow> ClearingRows(FoundationSession.RunPublication root)
+    internal static ImmutableArray<CampSiteRow> ClearingRows(RunPublication root)
     {
         return [.. root.Camp.Territory.Clearings.OrderBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: item => ClearingRow(clearing: item, waiting: BuildDuty.Waiting(root: root,

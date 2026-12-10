@@ -106,7 +106,7 @@ internal static class RunCampResources
                         survivorId: row.SurvivorId, plantId: row.PlantId, workMilliseconds: row.WorkMilliseconds))]);
     }
 
-    internal static void Validate(FoundationSession.RunPublication root, CampResourcesState state)
+    internal static void Validate(RunPublication root, CampResourcesState state)
     {
         RunCamp.Require(valid: state.WildlifeDraw is >= 0 and <= ReplayRandom.MaxDrawPosition,
                 problem: "WILDLIFE_RANDOM");
@@ -146,7 +146,7 @@ internal static class RunCampResources
     /// DT-09 site holds at most the configuration-independent DT-08 dawn-stock ceiling (AC-43, AC-45); a stock above a
     /// lowered configured limit is kept, and the next dawn refills to the current limit (AC-44).
     /// </summary>
-    internal static void ValidatePlants(FoundationSession.RunPublication root, CampResourcesState state)
+    internal static void ValidatePlants(RunPublication root, CampResourcesState state)
     {
         RunCamp.Require(valid: state.PlantDay >= 0 && state.PlantDay <= root.Camp.Clock.Day, problem: "PLANT_DAY");
         if (!AuthoredMap(camp: root.Camp))
@@ -170,7 +170,7 @@ internal static class RunCampResources
     /// configuration-independent gather ceiling; progress above a lowered per-item time counts toward one collection
     /// on the next Step (AC-44).
     /// </summary>
-    internal static void ValidateHarvests(FoundationSession.RunPublication root, CampResourcesState state)
+    internal static void ValidateHarvests(RunPublication root, CampResourcesState state)
     {
         string? previous = null;
         foreach (CampHarvest row in state.Harvests)
@@ -187,13 +187,13 @@ internal static class RunCampResources
         }
     }
 
-    internal static ImmutableArray<CampPlantRow> PlantRows(FoundationSession.RunPublication root)
+    internal static ImmutableArray<CampPlantRow> PlantRows(RunPublication root)
     {
         return [.. root.Camp.Resources.Plants.OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: row => new CampPlantRow(id: row.Id, food: row.Food, x: row.X, stock: row.Stock))];
     }
 
-    internal static ImmutableArray<CampWildlifeRow> WildlifeRows(FoundationSession.RunPublication root)
+    internal static ImmutableArray<CampWildlifeRow> WildlifeRows(RunPublication root)
     {
         return [.. root.Camp.Resources.Animals.OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: row => new CampWildlifeRow(id: row.Id, species: row.Species, x: row.X,
@@ -226,7 +226,7 @@ internal static class RunCampResources
     /// section day to the clock day, so that dawn's work is never lost. An animal's day never requires a processed ID:
     /// a restore may drop the current day's batch identity while that day's animals remain (E045).
     /// </summary>
-    private static void ValidateAuthored(FoundationSession.RunPublication root, CampResourcesState state)
+    private static void ValidateAuthored(RunPublication root, CampResourcesState state)
     {
         if (!AuthoredMap(camp: root.Camp))
         {

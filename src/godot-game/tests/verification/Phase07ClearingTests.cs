@@ -33,7 +33,7 @@ public sealed class Phase07ClearingTests
     {
         FoundationSession session = Camp(contactX: -50_000);
         InventoryItem money = Phase07RecruitTests.Fund(session: session, amount: 40);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         CampActionEligibility[] rows = ClearRows(session: session);
         rows.Single(predicate: row => Same(left: row.TargetId, right: First)).ShouldBe(expected:
                 new CampActionEligibility(kind: "camp-clear", targetId: First, price: 15,
@@ -186,7 +186,7 @@ public sealed class Phase07ClearingTests
         {
             JsonObject changes = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
             edit(obj: changes);
-            FoundationSession.RunPublication before = Root(session: session);
+            RunPublication before = Root(session: session);
             session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: changes.ToJsonString()),
                     error: out string? error).ShouldBeFalse(customMessage: problem);
             error.ShouldNotBeNull().ShouldEndWith(expected: "_" + problem, customMessage: error);
@@ -432,7 +432,7 @@ public sealed class Phase07ClearingTests
         ClearRows(session: session).Count(predicate: row => Same(left: row.TargetId, right: First))
                 .ShouldBe(expected: 0);
         long carried = Phase07PaymentTests.Carried(session: session);
-        FoundationSession.RunPublication unchanged = Root(session: session);
+        RunPublication unchanged = Root(session: session);
         using var empty = JsonDocument.Parse(json: "{}");
         RunCampActions.Submit(session: session, controller: Phase06MeleeTests.Control(), sequence: 3,
                 kind: "camp-clear", request: empty.RootElement).ShouldBe(expected: (CampActionStatus.InvalidAction,
@@ -475,7 +475,7 @@ public sealed class Phase07ClearingTests
             SeedOrder(session: together, id: id, paid: 15, workTotal: total, workDone: 0, tier: tier);
         }
 
-        FoundationSession.RunPublication start = Root(session: together);
+        RunPublication start = Root(session: together);
         Finish(session: together, clearings: [(First, -50_000), ("left.clearing.2", -125_000),
             ("right.clearing.1", 50_000)]);
         Phase07RecruitTests.NewEvents(before: start, after: Root(session: together)).Where(predicate: item =>
@@ -525,7 +525,7 @@ public sealed class Phase07ClearingTests
         paid.ToJsonString().ShouldBe(expected: "15");
         FoundationSession priced = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: priced, amount: 40);
-        FoundationSession.RunPublication before = Root(session: priced);
+        RunPublication before = Root(session: priced);
         long sequence = 0;
         foreach (string text in new[] { """{"Site":"left.clearing.1","Price":15.5}""",
                 """{"Site":"left.clearing.1","Price":"15"}""" })
@@ -552,7 +552,7 @@ public sealed class Phase07ClearingTests
         _ = Phase07RecruitTests.Fund(session: session, amount: 40);
         Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
-        FoundationSession.RunPublication accepted = Root(session: session);
+        RunPublication accepted = Root(session: session);
         Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (CampActionStatus.Accepted,
                 true));
         Root(session: session).ShouldBeSameAs(expected: accepted);
@@ -592,7 +592,7 @@ public sealed class Phase07ClearingTests
         string guestId = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         _ = Phase07RecruitTests.Fund(session: session, amount: 15);
         _ = Phase07RecruitTests.Fund(session: session, amount: 15, owner: guestId);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         (CampActionStatus, bool)[] results = await Task.WhenAll(
                 Task.Run(function: () => Clear(session: session, sequence: 1, site: First, price: 15),
                         cancellationToken: TestContext.Current.CancellationToken),
@@ -602,7 +602,7 @@ public sealed class Phase07ClearingTests
         results.Count(predicate: result => result == (CampActionStatus.OrderInProgress, false)).ShouldBe(expected: 1);
         string winner = results[0].Item1 == CampActionStatus.Accepted ? Phase06MeleeTests.Owner : guestId;
         string loser = Same(left: winner, right: guestId) ? Phase06MeleeTests.Owner : guestId;
-        FoundationSession.RunPublication after = Root(session: session);
+        RunPublication after = Root(session: session);
         after.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision + 1);
         Clearing(session: session, id: First).Order.ShouldNotBeNull().Paid.ShouldBe(expected: 15);
         Phase07RecruitTests.NewEvents(before: before, after: after).ShouldBe(expected:
@@ -709,7 +709,7 @@ public sealed class Phase07ClearingTests
     }
 
     /// <summary>Reads the current publication.</summary>
-    internal static FoundationSession.RunPublication Root(FoundationSession session)
+    internal static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }
@@ -864,7 +864,7 @@ public sealed class Phase07ClearingTests
         ];
         FoundationSession session = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: session, amount: 40);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         long carried = Phase07PaymentTests.Carried(session: session);
         long sequence = 0;
         foreach (string text in requests)
@@ -888,7 +888,7 @@ public sealed class Phase07ClearingTests
     {
         FoundationSession session = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: session, amount: 40);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         Clear(session: session, sequence: 1, site: First, price: 15).status.ShouldBe(
                 expected: CampActionStatus.Accepted);
         Phase07RecruitTests.NewEvents(before: before, after: Root(session: session)).ShouldBe(expected:
@@ -902,10 +902,10 @@ public sealed class Phase07ClearingTests
         BuildStatus(session: session, site: "left.wall.2", contactX: -75_000)
                 .ShouldBe(expected: CampActionStatus.TreesBlock);
         Phase07SafetyTests.Seed(session: session, edit: root => Order(root: root, id: First)["WorkDone"] = 29);
-        FoundationSession.RunPublication working = Root(session: session);
+        RunPublication working = Root(session: session);
         Clearing(session: session, id: First).Cleared.ShouldBeFalse();
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         RunCampTerritory.Find(state: root.Camp.Territory, id: First).ShouldNotBeNull().Cleared.ShouldBeTrue();
         Phase07RecruitTests.NewEvents(before: working, after: root).ShouldContain(
                 expected: (CampEventKind.OrderCompleted, First));
@@ -1007,7 +1007,7 @@ public sealed class Phase07ClearingTests
         Phase07RecruitTests.Place(session: session, id: Phase06MeleeTests.Owner,
                 position: Phase07OrderTests.Relative(session: session, x: -75_000));
         _ = Phase07RecruitTests.Fund(session: session, amount: 20);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         Task<(CampActionStatus, bool)> build = Task.Run(function: () => Phase07OrderTests.Build(session: session,
                 sequence: 1, site: "left.wall.2", price: 20), cancellationToken: TestContext.Current.CancellationToken);
         var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
@@ -1083,7 +1083,7 @@ public sealed class Phase07ClearingTests
         }
 
         long carried = Phase07PaymentTests.Carried(session: session);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         Clear(session: session, sequence: sequence, site: site, price: price).ShouldBe(expected: (expected, false),
                 customMessage: site + " " + expected);
         Root(session: session).ShouldBeSameAs(expected: before);

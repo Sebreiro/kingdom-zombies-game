@@ -83,7 +83,7 @@ public sealed class Phase07StructureTests
                 Find(defenses: Defenses(root: root), id: "left.tower.1").AsObject().Remove(propertyName: "Maximum"));
         RejectEdit(session: session, baseline: baseline, edit: root =>
                 Find(defenses: Defenses(root: root), id: "left.tower.1")["IsWall"] = true);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         RunWorld world = before.World;
         var over = new RunWorld.Defense(id: "test.over", contact: new RunWorld.Point(x: 40_000, y: 0),
                 completed: true, living: true, isWall: false, health: 301, maximum: 300);
@@ -139,7 +139,7 @@ public sealed class Phase07StructureTests
     {
         var session = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host", actorId: "actor",
                 read: Phase06LoadTests.Resource);
-        FoundationSession.RunPublication root = Phase07OrderTests.Root(session: session);
+        RunPublication root = Phase07OrderTests.Root(session: session);
         CampStructure main = Phase07OrderTests.Structure(session: session, id: RunCampSites.MainId);
         (main.Kind, main.Side, main.X, main.CompletedTier, main.LastCompletedTier).ShouldBe(expected:
                 (SiteKind.Main, SiteSide.Center, 0L, 1, 1));
@@ -321,7 +321,7 @@ public sealed class Phase07StructureTests
         Phase07OrderTests.Borders(session: authored).ShouldBe(expected: (-12_000L, 12_000L));
         Limit(session: authored).ShouldBe(expected: 8);
         _ = Phase07RecruitTests.Fund(session: authored, amount: 20);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: authored);
+        RunPublication before = Phase07OrderTests.Root(session: authored);
         Phase07OrderTests.Build(session: authored, sequence: 1, site: RunCampSites.MainId, price: 20)
                 .ShouldBe(expected: (CampActionStatus.NotEligible, false));
         Phase07OrderTests.Root(session: authored).ShouldBeSameAs(expected: before);
@@ -374,7 +374,7 @@ public sealed class Phase07StructureTests
         Phase07OrderTests.OrderEvents(session: pair).ShouldBe(expected:
                 [(CampEventKind.OrderCompleted, "left.tower.1"),
                     (CampEventKind.OrderCompleted, Phase07OrderTests.Wall)]);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: pair);
+        RunPublication before = Phase07OrderTests.Root(session: pair);
         JsonObject skipped = Parse(data: pair.CaptureRunSnapshot());
         Phase07CampSeamTests.Rows(root: skipped, section: "Sites", name: "Structures")
                 .Select(selector: row => row.ShouldNotBeNull().AsObject())
@@ -478,14 +478,14 @@ public sealed class Phase07StructureTests
         Phase07RecruitTests.Grow(session: session, count: 1, role: session.Definitions.InitialRole);
         _ = Phase07RecruitTests.Fund(session: session, amount: 12);
         (Limit(session: session), Counts(session: session).Fireside).ShouldBe(expected: (8, 8));
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         Task<(CampActionStatus, bool)> recruit = Task.Run(function: () => Phase07RecruitTests.Recruit(
                 session: session, sequence: 1), cancellationToken: TestContext.Current.CancellationToken);
         var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
                 cancellationToken: TestContext.Current.CancellationToken);
         await Task.WhenAll(step, recruit);
         (CampActionStatus status, bool replayed) = await recruit;
-        FoundationSession.RunPublication after = Phase07OrderTests.Root(session: session);
+        RunPublication after = Phase07OrderTests.Root(session: session);
         (CampEventKind kind, string subject)[] events = Phase07RecruitTests.NewEvents(before: before,
                 after: after);
         int completed = Array.IndexOf(array: events, value: (CampEventKind.OrderCompleted,
@@ -540,7 +540,7 @@ public sealed class Phase07StructureTests
 
         Phase07OrderTests.Shoot(session: session, from: 110_000, at: 99_000);
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Phase07OrderTests.Root(session: session);
+        RunPublication root = Phase07OrderTests.Root(session: session);
         RunProjectiles.Impact impact = root.Combat.Impacts.Single(predicate: item =>
                 item.Kind == RunProjectiles.Kind.Survivor);
         decimal position = root.World.Origin.X + Phase06MeleeTests.Survivor(session: session).PositionSubunitsExact;
@@ -718,7 +718,7 @@ public sealed class Phase07StructureTests
     {
         JsonObject root = Parse(data: baseline);
         edit(obj: root);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: root.ToJsonString()), error: out string? error)
                 .ShouldBeFalse();
         error.ShouldNotBeNullOrEmpty();

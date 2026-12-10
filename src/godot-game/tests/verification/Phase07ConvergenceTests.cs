@@ -196,7 +196,7 @@ public sealed class Phase07ConvergenceTests
                         survivor: Phase06MeleeTests.Owner).ShouldNotBeNull().Contains(value: site,
                                 comparer: StringComparer.Ordinal)
                         .ShouldBe(expected: inside, customMessage: site);
-                FoundationSession.RunPublication root = Root(session: host);
+                RunPublication root = Root(session: host);
                 RunCampSites.InReach(world: root.World, definitions: root.Definitions,
                         survivor: Phase06MeleeTests.Survivor(session: host),
                         structure: Phase07OrderTests.Structure(session: host, id: site)).ShouldBe(expected: inside);
@@ -254,7 +254,7 @@ public sealed class Phase07ConvergenceTests
                 item: inner), nextItemId: checked(inner.Id + 1))).ShouldBeTrue();
         Phase07ReservesTests.Place(session: session, survivorId: Phase06MeleeTests.Owner,
                 x: Phase07OrderTests.Relative(session: session, x: 0));
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         JsonElement header = CampProjections.CampView(root: root, actor: Phase06MeleeTests.Survivor(session: session),
                 generation: 1).header;
         int stock = header.GetProperty(propertyName: "Foods").EnumerateArray().Single(predicate: row => Same(
@@ -550,7 +550,7 @@ public sealed class Phase07ConvergenceTests
     }
 
     /// <summary>Reads the committed publication.</summary>
-    private static FoundationSession.RunPublication Root(FoundationSession session)
+    private static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }

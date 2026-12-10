@@ -67,7 +67,7 @@ internal static class HuntDuty
     /// its living target and fires at the centre of the target's contact box through RunCombat.Prepare. A refused
     /// shot keeps only the turn; the arrow resolves in the next Step's sweep. A zero-length Step shoots nothing.
     /// </summary>
-    internal static CampBundle Act(FoundationSession.RunPublication root, CampInterval interval)
+    internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
         ArgumentNullException.ThrowIfNull(argument: interval);
         if (!RunCampTerritory.Authored(state: root.Camp.Territory) || interval.Now <= interval.Previous)
@@ -75,7 +75,7 @@ internal static class HuntDuty
             return RunCampPolicy.Of(root: root);
         }
 
-        FoundationSession.RunPublication frame = root;
+        RunPublication frame = root;
         foreach (RunPopulation.Survivor survivor in root.Population.Ordinary())
         {
             frame = Shoot(frame: frame, survivorId: survivor.Id);
@@ -84,7 +84,7 @@ internal static class HuntDuty
         return RunCampPolicy.Of(root: frame);
     }
 
-    private static FoundationSession.RunPublication Shoot(FoundationSession.RunPublication frame,
+    private static RunPublication Shoot(RunPublication frame,
             string survivorId)
     {
         RunPopulation.Survivor? shooter = frame.Population.Survivors.FirstOrDefault(predicate: row =>

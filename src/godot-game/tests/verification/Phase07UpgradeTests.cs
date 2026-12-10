@@ -152,7 +152,7 @@ public sealed class Phase07UpgradeTests
     {
         FoundationSession session = Ready(health: 1);
         Phase07RepairTests.Purse(session: session, amount: 60);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         Buy(session: session, sequence: 1, price: 60).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
         Phase07OrderTests.Terms(order: Order(session: session)).ShouldBe(expected: (SiteOrderKind.Upgrade, 2,
@@ -240,12 +240,12 @@ public sealed class Phase07UpgradeTests
         FoundationSession session = Ready(health: 150);
         Phase07RepairTests.Purse(session: session, amount: 60);
         Buy(session: session, sequence: 1, price: 60).ShouldBe(expected: (CampActionStatus.Accepted, false));
-        FoundationSession.RunPublication committed = Phase07OrderTests.Root(session: session);
+        RunPublication committed = Phase07OrderTests.Root(session: session);
         Buy(session: session, sequence: 1, price: 60).ShouldBe(expected: (CampActionStatus.Accepted, true));
         Phase07OrderTests.Root(session: session).ShouldBeSameAs(expected: committed);
         string terms = Phase07OrderTests.Terms(order: Order(session: session)).ToString();
         Phase07OrderTests.RoundTrip(session: session);
-        FoundationSession.RunPublication restored = Phase07OrderTests.Root(session: session);
+        RunPublication restored = Phase07OrderTests.Root(session: session);
         Buy(session: session, sequence: 1, price: 60).ShouldBe(expected: (CampActionStatus.Accepted, true));
         Buy(session: session, sequence: 2, price: 60).ShouldBe(expected: (CampActionStatus.OrderInProgress, false));
         Phase07RepairTests.Buy(session: session, sequence: 3, kind: "camp-repair", site: RightWall, price: 10)
@@ -290,7 +290,7 @@ public sealed class Phase07UpgradeTests
         string guestId = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         Phase07RepairTests.Purse(session: session, amount: 60);
         Phase07RepairTests.Purse(session: session, amount: 60, owner: guestId);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         (CampActionStatus, bool)[] results = await Task.WhenAll(
                 Task.Run(function: () => Buy(session: session, sequence: 1, price: 60)),
                 Task.Run(function: () => Buy(session: session, sequence: 1, price: 60, controller: guest)));

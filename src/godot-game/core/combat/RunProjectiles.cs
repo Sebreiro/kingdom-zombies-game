@@ -14,7 +14,7 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Sweeps spent arrows through the committed elapsed interval in first-contact order.</summary>
 internal static class RunProjectiles
 {
-    internal static Arrow? Launch(FoundationSession.RunPublication current, RunPopulation.Survivor shooter,
+    internal static Arrow? Launch(RunPublication current, RunPopulation.Survivor shooter,
             RunCombat.Aim aim, decimal damage)
     {
         (decimal x, decimal y) origin = RunCombat.Contact(world: current.World, survivor: shooter);
@@ -50,7 +50,7 @@ internal static class RunProjectiles
                 sourceKind: RunDamage.SourceKind.Structure);
     }
 
-    internal static Frame Advance(FoundationSession.RunPublication current, long now,
+    internal static Frame Advance(RunPublication current, long now,
             Func<Frame, decimal, decimal, RunPopulation> advance,
             Func<RunPopulation.Survivor, (FoundationHeldIntent? intent, long generation)> control)
     {
@@ -155,7 +155,7 @@ internal static class RunProjectiles
         frame.Loot = death.Loot;
     }
 
-    private static IEnumerable<Contact> Contacts(FoundationSession.RunPublication current, long now,
+    private static IEnumerable<Contact> Contacts(RunPublication current, long now,
             Func<RunPopulation.Survivor, (FoundationHeldIntent? intent, long generation)> control)
     {
         RunCombat.State state = current.Combat;

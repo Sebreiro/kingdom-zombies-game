@@ -121,7 +121,7 @@ public sealed class Phase07RefillTests
         FoundationSession session = Phase07ReservesTests.Start();
         long bow = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand",
                 definitionId: Phase07ReservesTests.Bow);
-        FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
+        RunPublication root = Phase07ReservesTests.Root(session: session);
         RunPopulation.Survivor owner = Phase07SafetyTests.Find(root: root, id: Worker);
         var point = new RunWorld.Point(x: root.World.ActorContact(survivor: owner).X, y: 0);
         RunCombatRefill.Result result = FallbackOf(session: session).ShouldNotBeNull();
@@ -271,7 +271,7 @@ public sealed class Phase07RefillTests
     }
 
     /// <summary>Runs one read under the session's inventory authority.</summary>
-    internal static T Under<T>(FoundationSession session, Func<FoundationSession.RunPublication, T> action)
+    internal static T Under<T>(FoundationSession session, Func<RunPublication, T> action)
     {
         return session.UnderInventoryAuthority(action: root => action(arg: root.ShouldNotBeNull()));
     }

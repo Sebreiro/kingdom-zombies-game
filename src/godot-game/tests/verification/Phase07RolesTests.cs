@@ -34,10 +34,10 @@ public sealed class Phase07RolesTests
         FoundationSession session = Camp();
         (long berries, long club, long arrows) = Gatherer(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 15);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        FoundationSession.RunPublication changed = Root(session: session);
+        RunPublication changed = Root(session: session);
         Phase07RecruitTests.NewEvents(before: before, after: changed).ShouldBe(expected:
                 [(CampEventKind.JobAssigned, Third), (CampEventKind.Payment, Phase06MeleeTests.Owner)]);
         Marked(session: session).ShouldBe(expected: [Third]);
@@ -522,7 +522,7 @@ public sealed class Phase07RolesTests
         Change(session: presence, survivor: Third, role: "hunter", price: 15, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Marked(session: presence).ShouldBe(expected: [Third]);
-        FoundationSession.RunPublication before = Root(session: presence);
+        RunPublication before = Root(session: presence);
         Change(session: presence, survivor: Fourth, role: "hunter", price: 15, sequence: 2)
                 .ShouldBe(expected: (CampActionStatus.NotAtMainBuilding, false));
         Root(session: presence).ShouldBeSameAs(expected: before);
@@ -548,7 +548,7 @@ public sealed class Phase07RolesTests
     {
         FoundationSession session = Camp();
         _ = Phase07RecruitTests.Fund(session: session, amount: 10);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         Change(session: session, survivor: Third, role: "unassigned", price: 5, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.NotEligible, false));
         Root(session: session).ShouldBeSameAs(expected: before);
@@ -808,7 +808,7 @@ public sealed class Phase07RolesTests
     }
 
     /// <summary>Reads the current publication under the inventory authority.</summary>
-    internal static FoundationSession.RunPublication Root(FoundationSession session)
+    internal static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }
@@ -1012,7 +1012,7 @@ public sealed class Phase07RolesTests
     /// <summary>Steps once and checks the displacement equals the prior intent times the live walk speed.</summary>
     internal static void Moved(FoundationSession session, string id, long milliseconds)
     {
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         int direction = before.Camp.IntentFor(survivorId: id)?.Direction ?? 0;
         decimal speed = before.Definitions.Locomotion.WalkSpeed * RunLocomotion.Load(inventory: before.Inventory,
                 definitions: before.Definitions, survivorId: id).Speed;
@@ -1040,7 +1040,7 @@ public sealed class Phase07RolesTests
     /// <summary>Calls Roles.Decide directly over the current publication with the survivor's current record.</summary>
     internal static CampPolicyOutcome? Decide(FoundationSession session, string id)
     {
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         var context = new CampPolicyContext(candidate: RunCampPolicy.Of(root: root), interval: new CampInterval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions),
                 night: root.Camp.Clock.Night, nightfallAt: null);
@@ -1053,7 +1053,7 @@ public sealed class Phase07RolesTests
         return session.Inventory.Find(itemId: itemId)?.Location;
     }
 
-    private static InventoryLocation? Location(FoundationSession.RunPublication root, long itemId)
+    private static InventoryLocation? Location(RunPublication root, long itemId)
     {
         return root.Inventory.Find(itemId: itemId)?.Location;
     }
@@ -1387,7 +1387,7 @@ public sealed class Phase07RolesTests
         ItemActionController guest = Phase06DeathTests.Join(session: session);
         _ = Phase07RecruitTests.Fund(session: session, amount: 15);
         _ = Phase07RecruitTests.Fund(session: session, amount: 15, owner: Second);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         CampActionStatus host = CampActionStatus.Rejected;
         CampActionStatus other = CampActionStatus.Rejected;
         Phase06InventoryTests.Race(first: () =>

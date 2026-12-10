@@ -24,7 +24,7 @@ namespace KingdomZombies.Core.Projections;
 /// </summary>
 internal static class CampProjections
 {
-    internal static JsonElement CampClock(FoundationSession.RunPublication root)
+    internal static JsonElement CampClock(RunPublication root)
     {
         ClockHeaderRow clock = RunCampClock.Header(camp: root.Camp);
         return JsonSerializer.SerializeToElement(value: new
@@ -36,7 +36,7 @@ internal static class CampProjections
         });
     }
 
-    internal static ImmutableArray<JsonElement> CampSites(FoundationSession.RunPublication root)
+    internal static ImmutableArray<JsonElement> CampSites(RunPublication root)
     {
         return [.. CampSiteRecords.Rows(root: root).Concat(second: CampTerritoryRecords.ClearingRows(root: root))
                 .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
@@ -60,28 +60,28 @@ internal static class CampProjections
                 }))];
     }
 
-    internal static ImmutableArray<JsonElement> CampPortals(FoundationSession.RunPublication root)
+    internal static ImmutableArray<JsonElement> CampPortals(RunPublication root)
     {
         return [.. CampTerritoryRecords.PortalRows(root: root).OrderBy(keySelector: row => row.Id,
                 comparer: StringComparer.Ordinal).Select(selector: row => JsonSerializer.SerializeToElement(
                         value: new { row.Id, row.X, row.Active }))];
     }
 
-    internal static ImmutableArray<JsonElement> CampPlants(FoundationSession.RunPublication root)
+    internal static ImmutableArray<JsonElement> CampPlants(RunPublication root)
     {
         return [.. RunCampResources.PlantRows(root: root).OrderBy(keySelector: row => row.Id,
                 comparer: StringComparer.Ordinal).Select(selector: row => JsonSerializer.SerializeToElement(
                         value: new { row.Id, row.Food, row.X, row.Stock }))];
     }
 
-    internal static ImmutableArray<JsonElement> CampWildlife(FoundationSession.RunPublication root)
+    internal static ImmutableArray<JsonElement> CampWildlife(RunPublication root)
     {
         return [.. RunCampResources.WildlifeRows(root: root).OrderBy(keySelector: row => row.Id,
                 comparer: StringComparer.Ordinal).Select(selector: row => JsonSerializer.SerializeToElement(
                         value: new { row.Id, row.Species, row.X, row.Facing }))];
     }
 
-    internal static ImmutableArray<JsonElement> CampPeople(FoundationSession.RunPublication root)
+    internal static ImmutableArray<JsonElement> CampPeople(RunPublication root)
     {
         return [.. RunCampPeople.Rows(root: root).Select(selector: row => JsonSerializer.SerializeToElement(value: new
         {
@@ -96,14 +96,14 @@ internal static class CampProjections
         }))];
     }
 
-    internal static ImmutableArray<JsonElement> CampGuards(FoundationSession.RunPublication root)
+    internal static ImmutableArray<JsonElement> CampGuards(RunPublication root)
     {
         return [.. RunCampGuards.Rows(root: root).OrderBy(keySelector: row => row.Id,
                 comparer: StringComparer.Ordinal).Select(selector: row => JsonSerializer.SerializeToElement(
                         value: new { row.Id, row.StructureId, row.TargetId }))];
     }
 
-    internal static ImmutableArray<JsonElement> CampEvents(FoundationSession.RunPublication root)
+    internal static ImmutableArray<JsonElement> CampEvents(RunPublication root)
     {
         return [.. root.Camp.Events.OrderBy(keySelector: item => item.Sequence).Select(selector: item =>
                 JsonSerializer.SerializeToElement(value: new
@@ -129,7 +129,7 @@ internal static class CampProjections
     /// while the stash is in reach, the population counts, and the actor's eligibility rows without OutOfReach.
     /// </summary>
     internal static (string scope, long generation, long token, JsonElement header, ImmutableArray<JsonElement> rows)
-            CampView(FoundationSession.RunPublication root, RunPopulation.Survivor actor, long generation)
+            CampView(RunPublication root, RunPopulation.Survivor actor, long generation)
     {
         bool atMain = CampEconomyActions.AtMainBuilding(root: root, survivor: actor);
         CampPeopleLimits? limits = RunCampPeople.Capacity(root: root);
