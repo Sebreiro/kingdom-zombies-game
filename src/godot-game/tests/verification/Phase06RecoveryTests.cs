@@ -41,16 +41,16 @@ public sealed class Phase06RecoveryTests
         session.Step(elapsedMilliseconds: 5000);
         Current(session: session).Health.ShouldBe(expected: 50.002m);
 
-        var jump = new RunLocomotion.Input(jump: true);
+        var jump = new LocomotionInput(jump: true);
         session.TryAcceptMotion(controller: Controller(), sequence: 1, input: jump).reason
-                .ShouldBe(expected: RunLocomotion.Block.None);
+                .ShouldBe(expected: LocomotionBlock.None);
         Mode(session: session).ShouldBe(expected: VitalsRestMode.Unsafe);
         session.Step(elapsedMilliseconds: 800);
         Mode(session: session).ShouldBe(expected: VitalsRestMode.Resting);
         session.Step(elapsedMilliseconds: 5001);
         Current(session: session).Health.ShouldBe(expected: 50.004m);
 
-        var sprint = new RunLocomotion.Input(right: true, sprint: true);
+        var sprint = new LocomotionInput(right: true, sprint: true);
         session.TryAcceptMotion(controller: Controller(), sequence: 2, input: sprint).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 100);
         Current(session: session).Health.ShouldBe(expected: 50.004m);
@@ -126,7 +126,7 @@ public sealed class Phase06RecoveryTests
         FoundationSession split = Start(world: world);
         Injure(session: whole);
         Injure(session: split);
-        var walk = new RunLocomotion.Input(right: true);
+        var walk = new LocomotionInput(right: true);
         whole.TryAcceptMotion(controller: Controller(), sequence: 1, input: walk).accepted.ShouldBeTrue();
         split.TryAcceptMotion(controller: Controller(), sequence: 1, input: walk).accepted.ShouldBeTrue();
         whole.Step(elapsedMilliseconds: 6000);
@@ -149,12 +149,12 @@ public sealed class Phase06RecoveryTests
         FoundationSession session = Start(world: World(hostiles: [tangent]));
         Injure(session: session);
         session.Step(elapsedMilliseconds: 4000);
-        var walk = new RunLocomotion.Input(right: true);
+        var walk = new LocomotionInput(right: true);
         session.TryAcceptMotion(controller: Controller(), sequence: 1, input: walk).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 2000);
         Current(session: session).RestStartedAt.ShouldBe(expected: 5000);
         Current(session: session).Health.ShouldBe(expected: 50);
-        session.TryAcceptMotion(controller: Controller(), sequence: 2, input: new RunLocomotion.Input())
+        session.TryAcceptMotion(controller: Controller(), sequence: 2, input: new LocomotionInput())
                 .accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 4000);
         Current(session: session).Health.ShouldBe(expected: 50);

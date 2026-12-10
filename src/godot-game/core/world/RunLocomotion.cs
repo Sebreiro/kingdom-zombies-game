@@ -11,35 +11,35 @@ namespace KingdomZombies.Core.World;
 /// <summary>Integrates held movement and one-time jump spending for an actual survivor.</summary>
 internal static class RunLocomotion
 {
-    internal static Burden Load(RunInventory inventory, RunDefinitions definitions, string survivorId)
+    internal static LocomotionBurden Load(RunInventory inventory, RunDefinitions definitions, string survivorId)
     {
         decimal weight = inventory.CarriedBy(survivorId: survivorId).Sum(selector: item =>
                 definitions.Items[item.DefinitionId].WeightKilograms * item.Quantity);
-        LoadCurve curve = definitions.Locomotion.Load;
+        LocomotionLoadCurve curve = definitions.Locomotion.Load;
         decimal fraction = Math.Clamp(value: (weight - curve.Soft) / (curve.Severe - curve.Soft), min: 0, max: 1);
-        LoadLevel level = weight >= curve.Severe ? LoadLevel.Overloaded : weight > curve.Soft
-                ? LoadLevel.Heavy : LoadLevel.Normal;
-        return new Burden(weight: weight, level: level, speed: 1 - (1 - curve.MinimumSpeed) * fraction,
+        LocomotionLoadLevel level = weight >= curve.Severe ? LocomotionLoadLevel.Overloaded : weight > curve.Soft
+                ? LocomotionLoadLevel.Heavy : LocomotionLoadLevel.Normal;
+        return new LocomotionBurden(weight: weight, level: level, speed: 1 - (1 - curve.MinimumSpeed) * fraction,
                 actionCost: 1 + (curve.MaximumCost - 1) * fraction);
     }
 
-    internal static (RunSurvivor? survivor, Block reason) Jump(RunSurvivor survivor,
-            RunDefinitions definitions, Burden load, long now)
+    internal static (RunSurvivor? survivor, LocomotionBlock reason) Jump(RunSurvivor survivor,
+            RunDefinitions definitions, LocomotionBurden load, long now)
     {
         if (survivor.JumpStartedAt.HasValue)
         {
-            return (null, Block.Airborne);
+            return (null, LocomotionBlock.Airborne);
         }
 
-        if (load.Level == LoadLevel.Overloaded)
+        if (load.Level == LocomotionLoadLevel.Overloaded)
         {
-            return (null, Block.Overloaded);
+            return (null, LocomotionBlock.Overloaded);
         }
 
         RunSurvivor? paid = RunVitals.Spend(survivor: survivor,
                 amount: definitions.Locomotion.JumpCost * load.ActionCost, now: now);
-        return paid is null ? (null, Block.InsufficientStamina)
-                : (paid with { JumpStartedAt = now }, Block.None);
+        return paid is null ? (null, LocomotionBlock.InsufficientStamina)
+                : (paid with { JumpStartedAt = now }, LocomotionBlock.None);
     }
 
     internal static RunSurvivor Advance(RunSurvivor survivor, RunDefinitions definitions,
@@ -47,7 +47,7 @@ internal static class RunLocomotion
             decimal current)
     {
         int direction = intent?.Direction ?? 0;
-        Burden load = direction == 0 ? Burden.Unloaded
+        LocomotionBurden load = direction == 0 ? LocomotionBurden.Unloaded
                 : Load(inventory: inventory, definitions: definitions, survivorId: survivor.Id);
         decimal bound = Bound(survivor: survivor, world: world, direction: direction);
         decimal groundedFrom = previous;
@@ -93,21 +93,21 @@ internal static class RunLocomotion
     /// Traces the motion slices Advance would take; given the world, every slice stops at the same survivor barrier
     /// face, and without it the delivered travel-limit motion is unchanged.
     /// </summary>
-    internal static IEnumerable<Motion> Trace(RunSurvivor survivor, RunDefinitions definitions,
+    internal static IEnumerable<LocomotionMotion> Trace(RunSurvivor survivor, RunDefinitions definitions,
             RunInventory inventory, FoundationHeldIntent? intent, long generation, long previous, decimal until,
             RunWorld? world = null)
     {
         int direction = intent?.Direction ?? 0;
-        Burden load = direction == 0 ? Burden.Unloaded
+        LocomotionBurden load = direction == 0 ? LocomotionBurden.Unloaded
                 : Load(inventory: inventory, definitions: definitions, survivorId: survivor.Id);
         decimal bound = Bound(survivor: survivor, world: world, direction: direction);
-        Settings tuning = definitions.Locomotion;
+        LocomotionSettings tuning = definitions.Locomotion;
         decimal from = previous;
         decimal walking = direction * tuning.WalkSpeed * load.Speed;
         if (survivor.JumpStartedAt is { } start)
         {
             from = Math.Min(val1: until, val2: start + tuning.JumpDuration);
-            foreach (Motion air in BoundedMotion(from: previous, to: from, x: survivor.PositionSubunitsExact,
+            foreach (LocomotionMotion air in BoundedMotion(from: previous, to: from, x: survivor.PositionSubunitsExact,
                     velocity: walking * tuning.AirControl, limit: bound, jump: start))
             {
                 yield return air;
@@ -128,8 +128,9 @@ internal static class RunLocomotion
                     intent: intent, generation: generation, load: load, previous: from, current: until, bound: bound);
             if (end > from)
             {
-                foreach (Motion sprint in BoundedMotion(from: from, to: end, x: survivor.PositionSubunitsExact,
-                        velocity: direction * tuning.SprintSpeed * load.Speed, limit: bound))
+                foreach (LocomotionMotion sprint in BoundedMotion(from: from, to: end,
+                        x: survivor.PositionSubunitsExact, velocity: direction * tuning.SprintSpeed * load.Speed,
+                        limit: bound))
                 {
                     yield return sprint;
                 }
@@ -138,7 +139,7 @@ internal static class RunLocomotion
             (survivor, from) = (sprinted, end);
         }
 
-        foreach (Motion walk in BoundedMotion(from: from, to: until, x: survivor.PositionSubunitsExact,
+        foreach (LocomotionMotion walk in BoundedMotion(from: from, to: until, x: survivor.PositionSubunitsExact,
                 velocity: walking, limit: bound))
         {
             yield return walk;
@@ -160,7 +161,7 @@ internal static class RunLocomotion
         return direction > 0 ? Math.Min(val1: limit, val2: stop) : Math.Max(val1: limit, val2: stop);
     }
 
-    private static IEnumerable<Motion> BoundedMotion(decimal from, decimal to, decimal x, decimal velocity,
+    private static IEnumerable<LocomotionMotion> BoundedMotion(decimal from, decimal to, decimal x, decimal velocity,
             decimal limit, long? jump = null)
     {
         if (velocity != 0)
@@ -170,21 +171,21 @@ internal static class RunLocomotion
             {
                 if (stop > from)
                 {
-                    yield return new Motion(from: from, to: stop, x: x, velocity: velocity, jump: jump);
+                    yield return new LocomotionMotion(from: from, to: stop, x: x, velocity: velocity, jump: jump);
                 }
 
-                yield return new Motion(from: stop, to: to, x: limit, velocity: 0, jump: jump);
+                yield return new LocomotionMotion(from: stop, to: to, x: limit, velocity: 0, jump: jump);
                 yield break;
             }
         }
 
-        yield return new Motion(from: from, to: to, x: x, velocity: velocity, jump: jump);
+        yield return new LocomotionMotion(from: from, to: to, x: x, velocity: velocity, jump: jump);
     }
 
     private static RunSurvivor AdvanceAir(RunSurvivor survivor, RunDefinitions definitions,
             int direction, decimal speedScale, long start, decimal previous, decimal current, decimal bound)
     {
-        Settings tuning = definitions.Locomotion;
+        LocomotionSettings tuning = definitions.Locomotion;
         decimal progress = Math.Clamp(value: (current - start) / tuning.JumpDuration, min: 0, max: 1);
         RunSurvivor airborne = Move(survivor: survivor, direction: direction,
                 speed: tuning.WalkSpeed * tuning.AirControl * speedScale, duration: current - previous, bound: bound);
@@ -196,7 +197,7 @@ internal static class RunLocomotion
     }
 
     private static RunSurvivor AdvanceGround(RunSurvivor survivor, RunDefinitions definitions,
-            FoundationHeldIntent? intent, long generation, RunWorld world, Burden load, decimal previous,
+            FoundationHeldIntent? intent, long generation, RunWorld world, LocomotionBurden load, decimal previous,
             decimal current, decimal bound)
     {
         int direction = intent?.Direction ?? 0;
@@ -209,10 +210,10 @@ internal static class RunLocomotion
         }
         else
         {
-            survivor = survivor with { SprintBlock = Block.None };
+            survivor = survivor with { SprintBlock = LocomotionBlock.None };
         }
 
-        if (walkedFrom == current && walkedFrom > previous && survivor.SprintBlock == Block.None)
+        if (walkedFrom == current && walkedFrom > previous && survivor.SprintBlock == LocomotionBlock.None)
         {
             return survivor.PositionSubunitsExact == before ? survivor
                     : survivor with { MovementPose = "faster", MovementAt = current };
@@ -244,8 +245,8 @@ internal static class RunLocomotion
     }
 
     private static (RunSurvivor survivor, decimal end) Sprint(RunSurvivor survivor,
-            Settings tuning, FoundationHeldIntent intent, long generation, Burden load, decimal previous,
-            decimal current, decimal bound)
+            LocomotionSettings tuning, FoundationHeldIntent intent, long generation, LocomotionBurden load,
+            decimal previous, decimal current, decimal bound)
     {
         (long generation, long sequence) fence = (generation, intent.Sequence);
         if (survivor.SprintFence == fence)
@@ -253,12 +254,13 @@ internal static class RunLocomotion
             return (survivor, previous);
         }
 
-        if (load.Level == LoadLevel.Overloaded || survivor.Stamina <= 0)
+        if (load.Level == LocomotionLoadLevel.Overloaded || survivor.Stamina <= 0)
         {
             return (survivor with
             {
                 SprintFence = fence,
-                SprintBlock = load.Level == LoadLevel.Overloaded ? Block.Overloaded : Block.InsufficientStamina,
+                SprintBlock = load.Level == LocomotionLoadLevel.Overloaded ? LocomotionBlock.Overloaded
+                        : LocomotionBlock.InsufficientStamina,
             }, previous);
         }
 
@@ -273,7 +275,7 @@ internal static class RunLocomotion
         return (paid with
         {
             SprintFence = paid.Stamina == 0 ? fence : null,
-            SprintBlock = paid.Stamina == 0 ? Block.InsufficientStamina : Block.None,
+            SprintBlock = paid.Stamina == 0 ? LocomotionBlock.InsufficientStamina : LocomotionBlock.None,
         }, end);
     }
 
@@ -288,101 +290,5 @@ internal static class RunLocomotion
                     : Math.Clamp(value: target, min: bound, max: RunWorld.TravelLimitSubunits),
             Facing = direction,
         };
-    }
-
-    internal enum Block { None, Overloaded, InsufficientStamina, Airborne }
-    internal enum LoadLevel { Normal, Heavy, Overloaded }
-
-    internal readonly record struct Motion
-    {
-        internal Motion(decimal from, decimal to, decimal x, decimal velocity, long? jump)
-        {
-            From = from;
-            To = to;
-            X = x;
-            Velocity = velocity;
-            Jump = jump;
-        }
-
-        internal decimal From { get; }
-        internal decimal To { get; }
-        internal decimal X { get; }
-        internal decimal Velocity { get; }
-        internal long? Jump { get; }
-    }
-
-    internal sealed record Input
-    {
-        internal Input(bool left = false, bool right = false, bool sprint = false, bool jump = false)
-        {
-            Direction = (right ? 1 : 0) - (left ? 1 : 0);
-            Sprint = sprint;
-            Jump = jump;
-        }
-
-        internal int Direction { get; }
-        internal bool Sprint { get; }
-        internal bool Jump { get; }
-    }
-
-    internal sealed record Burden
-    {
-        internal Burden(decimal weight, LoadLevel level, decimal speed, decimal actionCost)
-        {
-            Weight = weight;
-            Level = level;
-            Speed = speed;
-            ActionCost = actionCost;
-        }
-
-        internal static Burden Unloaded { get; } = new(weight: 0, level: LoadLevel.Normal, speed: 1, actionCost: 1);
-        internal decimal Weight { get; }
-        internal LoadLevel Level { get; }
-        internal decimal Speed { get; }
-        internal decimal ActionCost { get; }
-    }
-
-    internal sealed record LoadCurve
-    {
-        internal LoadCurve(decimal soft, decimal severe, decimal minimumSpeed, decimal maximumCost)
-        {
-            Soft = soft;
-            Severe = severe;
-            MinimumSpeed = minimumSpeed;
-            MaximumCost = maximumCost;
-        }
-
-        internal decimal Soft { get; }
-        internal decimal Severe { get; }
-        internal decimal MinimumSpeed { get; }
-        internal decimal MaximumCost { get; }
-    }
-
-    internal sealed record Settings
-    {
-        internal Settings(decimal walkSpeed, decimal sprintSpeed, decimal jumpHeight, decimal jumpDuration,
-                decimal airControl, decimal sprintCost, decimal jumpCost, LoadCurve load)
-        {
-            WalkSpeed = walkSpeed;
-            SprintSpeed = sprintSpeed;
-            JumpHeight = jumpHeight;
-            JumpDuration = jumpDuration;
-            AirControl = airControl;
-            SprintCost = sprintCost;
-            JumpCost = jumpCost;
-            Load = load;
-        }
-
-        internal static Settings Default { get; } = new(walkSpeed: 3, sprintSpeed: 5, jumpHeight: 1.5m,
-                jumpDuration: 800, airControl: 0.75m, sprintCost: 10, jumpCost: 12,
-                load: new LoadCurve(soft: 20, severe: 35, minimumSpeed: 0.55m, maximumCost: 1.5m));
-        internal decimal WalkSpeed { get; }
-        internal decimal SprintSpeed { get; }
-        internal decimal JumpHeight { get; }
-        internal decimal JumpDuration { get; }
-        internal decimal AirControl { get; }
-        internal decimal SprintCost { get; }
-        internal decimal JumpCost { get; }
-        internal LoadCurve Load { get; }
     }
 }

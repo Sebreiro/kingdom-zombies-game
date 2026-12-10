@@ -25,13 +25,13 @@ public sealed class Phase07MovementTests
     public void Barrier_PlayerWalk_StopsAtTheNearFace()
     {
         FoundationSession session = Phase07SafetyTests.Camp();
-        Hold(session: session, sequence: 1, input: new RunLocomotion.Input(right: true));
+        Hold(session: session, sequence: 1, input: new LocomotionInput(right: true));
         session.Step(elapsedMilliseconds: 40_000);
         Player(session: session).PositionSubunitsExact.ShouldBe(expected: 99_000);
         Player(session: session).Facing.ShouldBe(expected: 1);
         session.Step(elapsedMilliseconds: 1000);
         Player(session: session).PositionSubunitsExact.ShouldBe(expected: 99_000);
-        Hold(session: session, sequence: 2, input: new RunLocomotion.Input(left: true));
+        Hold(session: session, sequence: 2, input: new LocomotionInput(left: true));
         session.Step(elapsedMilliseconds: 80_000);
         Player(session: session).PositionSubunitsExact.ShouldBe(expected: -99_000);
         Player(session: session).Facing.ShouldBe(expected: -1);
@@ -45,7 +45,7 @@ public sealed class Phase07MovementTests
         session.Step(elapsedMilliseconds: 1000);
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07SafetyTests.Move(root: root,
                 id: Phase07SafetyTests.Owner, x: 98_800));
-        Hold(session: session, sequence: 1, input: new RunLocomotion.Input(right: true, sprint: true, jump: true));
+        Hold(session: session, sequence: 1, input: new LocomotionInput(right: true, sprint: true, jump: true));
         bool airborne = false;
         for (int step = 0; step < 30; step++)
         {
@@ -69,7 +69,7 @@ public sealed class Phase07MovementTests
         RunSurvivor hostile = Walker(x: 98_000) with { Hostile = true };
         Advance(root: root, survivor: hostile, direction: 1).PositionSubunitsExact.ShouldBe(expected: 101_000);
         FoundationSession session = Phase07SafetyTests.Camp(destroyedPortals: ["right.portal.1"]);
-        Hold(session: session, sequence: 1, input: new RunLocomotion.Input(right: true));
+        Hold(session: session, sequence: 1, input: new LocomotionInput(right: true));
         session.Step(elapsedMilliseconds: 90_000);
         Player(session: session).PositionSubunitsExact.ShouldBe(expected: 189_000);
     }
@@ -93,7 +93,7 @@ public sealed class Phase07MovementTests
     {
         var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
                 world: RunWorld.Foundation);
-        Hold(session: session, sequence: 1, input: new RunLocomotion.Input(right: true));
+        Hold(session: session, sequence: 1, input: new LocomotionInput(right: true));
         session.Step(elapsedMilliseconds: 120_000);
         Player(session: session).PositionSubunitsExact.ShouldBe(expected: RunWorld.TravelLimitSubunits);
     }
@@ -319,13 +319,13 @@ public sealed class Phase07MovementTests
 
     private static decimal End(RunPublication root, RunSurvivor survivor, RunWorld? world)
     {
-        RunLocomotion.Motion last = RunLocomotion.Trace(survivor: survivor, definitions: root.Definitions,
+        LocomotionMotion last = RunLocomotion.Trace(survivor: survivor, definitions: root.Definitions,
                 inventory: root.Inventory, intent: new FoundationHeldIntent(sequence: 1, direction: 1), generation: 0,
                 previous: 0, until: 1000, world: world).Last();
         return last.X + last.Velocity * (last.To - last.From);
     }
 
-    private static void Hold(FoundationSession session, long sequence, RunLocomotion.Input input)
+    private static void Hold(FoundationSession session, long sequence, LocomotionInput input)
     {
         session.TryAcceptMotion(controller: Phase07SafetyTests.Control(), sequence: sequence, input: input).accepted
                 .ShouldBeTrue();

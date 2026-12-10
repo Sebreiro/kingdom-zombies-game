@@ -19,7 +19,7 @@ internal static class HudProjections
     {
         RunInventory inventory = root.Inventory;
         RunDefinitions definitions = root.Definitions;
-        RunLocomotion.Burden load = RunLocomotion.Load(inventory: inventory, definitions: definitions,
+        LocomotionBurden load = RunLocomotion.Load(inventory: inventory, definitions: definitions,
                 survivorId: owner.Id);
         InventoryItem? left = inventory.Equipped(survivorId: owner.Id, slot: "left-hand");
         InventoryItem? right = inventory.Equipped(survivorId: owner.Id, slot: "right-hand");

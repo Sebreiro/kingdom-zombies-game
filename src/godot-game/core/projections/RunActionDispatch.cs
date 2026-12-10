@@ -73,11 +73,11 @@ internal static class RunActionDispatch
             return ("InvalidAction", false);
         }
 
-        var movement = new RunLocomotion.Input(left: input.Direction < 0, right: input.Direction > 0,
+        var movement = new LocomotionInput(left: input.Direction < 0, right: input.Direction > 0,
                 sprint: input.Sprint, jump: input.Jump);
-        (bool accepted, RunLocomotion.Block reason) = session.TryAcceptMotion(controller: controller,
+        (bool accepted, LocomotionBlock reason) = session.TryAcceptMotion(controller: controller,
                 sequence: sequence, input: movement);
-        return (accepted ? (reason == RunLocomotion.Block.None ? "Accepted" : reason.ToString()) : "StaleRequest",
+        return (accepted ? (reason == LocomotionBlock.None ? "Accepted" : reason.ToString()) : "StaleRequest",
                 false);
     }
 

@@ -68,8 +68,8 @@ internal static class SessionCalls
         return session.Authority.TryAddHostile(id: id, position: position, facing: facing, health: health);
     }
 
-    internal static (bool accepted, RunLocomotion.Block reason) TryAcceptMotion(this FoundationSession session,
-            ItemActionController controller, long sequence, RunLocomotion.Input input)
+    internal static (bool accepted, LocomotionBlock reason) TryAcceptMotion(this FoundationSession session,
+            ItemActionController controller, long sequence, LocomotionInput input)
     {
         return session.Commands.TryAcceptMotion(controller: controller, sequence: sequence, input: input);
     }

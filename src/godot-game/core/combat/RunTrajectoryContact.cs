@@ -7,9 +7,9 @@ namespace KingdomZombies.Core.Combat;
 internal static class RunTrajectoryContact
 {
     internal static decimal? First(ProjectileArrow arrow,
-            RunWorld world, RunLocomotion.Motion[] slices, RunLocomotion.Settings tuning, long from, long to)
+            RunWorld world, LocomotionMotion[] slices, LocomotionSettings tuning, long from, long to)
     {
-        foreach (RunLocomotion.Motion slice in slices)
+        foreach (LocomotionMotion slice in slices)
         {
             decimal start = Math.Max(val1: slice.From, val2: Math.Max(val1: from, val2: arrow.LaunchedAt));
             decimal end = Math.Min(val1: slice.To, val2: Math.Min(val1: to, val2: arrow.ExpiresAt));
@@ -75,8 +75,8 @@ internal static class RunTrajectoryContact
 
     private sealed class RelativePath
     {
-        internal RelativePath(ProjectileArrow arrow, RunWorld world, RunLocomotion.Motion slice,
-                RunLocomotion.Settings tuning)
+        internal RelativePath(ProjectileArrow arrow, RunWorld world, LocomotionMotion slice,
+                LocomotionSettings tuning)
         {
             _arrow = arrow;
             _world = world;
@@ -105,8 +105,8 @@ internal static class RunTrajectoryContact
 
         private readonly ProjectileArrow _arrow;
         private readonly RunWorld _world;
-        private readonly RunLocomotion.Motion _slice;
-        private readonly RunLocomotion.Settings _tuning;
+        private readonly LocomotionMotion _slice;
+        private readonly LocomotionSettings _tuning;
 
         private decimal Position(decimal at)
         {

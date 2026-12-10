@@ -142,7 +142,7 @@ internal static class RunCombat
     private static RunSurvivor? Pay(RunPublication current,
             RunSurvivor attacker, decimal cost, decimal interval, CombatAim? aim = null)
     {
-        RunLocomotion.Burden load = RunLocomotion.Load(inventory: current.Inventory, definitions: current.Definitions,
+        LocomotionBurden load = RunLocomotion.Load(inventory: current.Inventory, definitions: current.Definitions,
                 survivorId: attacker.Id);
         RunSurvivor? paid = RunVitals.Spend(survivor: attacker, amount: cost * load.ActionCost,
                 now: current.ElapsedMilliseconds);

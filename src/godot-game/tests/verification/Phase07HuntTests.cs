@@ -955,7 +955,7 @@ public sealed class Phase07HuntTests
         long arrows = Root(session: session).Combat.LastArrowId;
         session.Step(elapsedMilliseconds: 0);
         session.TryAcceptMotion(controller: Phase07SafetyTests.Control(), sequence: 1,
-                input: new RunLocomotion.Input(right: true)).accepted.ShouldBeTrue();
+                input: new LocomotionInput(right: true)).accepted.ShouldBeTrue();
         Reservations(session: session).ShouldBe(expected: reserved);
         session.Inventory.Find(itemId: meat).ShouldNotBeNull().Location.ShouldBe(expected: location);
         Root(session: session).Combat.LastArrowId.ShouldBe(expected: arrows);

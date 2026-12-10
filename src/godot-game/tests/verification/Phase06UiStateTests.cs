@@ -234,7 +234,7 @@ public sealed class Phase06UiStateTests
         }
 
         (bool accepted, _) = session.TryAcceptMotion(controller: Phase06MeleeTests.Control(), sequence: 1,
-                input: new RunLocomotion.Input(right: true));
+                input: new LocomotionInput(right: true));
         accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: elapsed);
         KillPlayer(session: session);

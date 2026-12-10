@@ -276,7 +276,7 @@ public sealed class Phase07HaulTests
         reserved.ShouldBe(expected: [(money, Worker, 25)]);
         session.Step(elapsedMilliseconds: 0);
         session.TryAcceptMotion(controller: Phase07SafetyTests.Control(), sequence: 1,
-                input: new RunLocomotion.Input(right: true)).accepted.ShouldBeTrue();
+                input: new LocomotionInput(right: true)).accepted.ShouldBeTrue();
         Phase07HuntTests.Reservations(session: session).ShouldBe(expected: reserved);
         Phase07HuntTests.Place(session: session, itemId: money).ShouldBe(expected: "Ground");
         Phase07HuntTests.Activity(session: session, survivorId: Worker).Cargo.ShouldBeEmpty();

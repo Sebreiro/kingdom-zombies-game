@@ -6,13 +6,13 @@ namespace KingdomZombies.Core.Content;
 internal sealed record SurvivorSettings
 {
     internal SurvivorSettings(decimal maximumHealth, decimal maximumStamina, int refugeUnits, int dangerUnits,
-            RunLocomotion.Settings? locomotion = null, VitalsSettings? vitals = null)
+            LocomotionSettings? locomotion = null, VitalsSettings? vitals = null)
     {
         MaximumHealth = maximumHealth;
         MaximumStamina = maximumStamina;
         RefugeUnits = refugeUnits;
         DangerUnits = dangerUnits;
-        Locomotion = locomotion ?? RunLocomotion.Settings.Default;
+        Locomotion = locomotion ?? LocomotionSettings.Default;
         Vitals = vitals ?? VitalsSettings.Default;
     }
 
@@ -20,6 +20,6 @@ internal sealed record SurvivorSettings
     internal decimal MaximumStamina { get; }
     internal int RefugeUnits { get; }
     internal int DangerUnits { get; }
-    internal RunLocomotion.Settings Locomotion { get; }
+    internal LocomotionSettings Locomotion { get; }
     internal VitalsSettings Vitals { get; }
 }

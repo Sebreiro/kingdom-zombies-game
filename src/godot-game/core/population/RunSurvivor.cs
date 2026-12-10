@@ -27,7 +27,7 @@ internal sealed record RunSurvivor
     internal decimal? LastStaminaSpend { get; init; }
     internal long? JumpStartedAt { get; init; }
     internal (long generation, long sequence)? SprintFence { get; init; }
-    internal RunLocomotion.Block SprintBlock { get; init; }
+    internal LocomotionBlock SprintBlock { get; init; }
     internal decimal? RestStartedAt { get; init; }
     internal decimal? FoodAvailableAt { get; init; }
     internal decimal? AttackAvailableAt { get; init; }

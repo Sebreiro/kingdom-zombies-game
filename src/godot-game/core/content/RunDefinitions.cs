@@ -69,7 +69,7 @@ internal sealed class RunDefinitions
     internal ImmutableArray<StartingStack> StartingStash { get; }
     internal decimal MaximumHealth { get; }
     internal decimal MaximumStamina { get; }
-    internal RunLocomotion.Settings Locomotion { get; }
+    internal LocomotionSettings Locomotion { get; }
     internal VitalsSettings Vitals { get; }
     internal ImmutableDictionary<string, ItemDefinition> Items { get; }
     internal ImmutableDictionary<string, FoodNutrition> Food { get; }
@@ -203,12 +203,12 @@ internal sealed class RunDefinitions
                 locomotion: ReadLocomotion(root: root), vitals: ReadVitals(root: root));
     }
 
-    private static RunLocomotion.Settings ReadLocomotion(JsonElement root)
+    private static LocomotionSettings ReadLocomotion(JsonElement root)
     {
         decimal walk = Number(parent: root, field: "walkSpeedUnitsPerSecond", minimum: 0.001m, maximum: 1000);
         decimal sprint = Number(parent: root, field: "sprintSpeedUnitsPerSecond", minimum: walk, maximum: 1000);
         _ = Number(parent: root, field: "walkStaminaCost", minimum: 0, maximum: 0);
-        return new RunLocomotion.Settings(walkSpeed: walk, sprintSpeed: sprint,
+        return new LocomotionSettings(walkSpeed: walk, sprintSpeed: sprint,
                 jumpHeight: Number(parent: root, field: "jumpHeightUnits", minimum: 0.001m, maximum: 100),
                 jumpDuration: Milliseconds(root: root, name: "jumpAirborneSeconds", minimum: 0.001m),
                 airControl: Number(parent: root, field: "airWalkControlMultiplier", minimum: 0.001m, maximum: 1),
@@ -217,7 +217,7 @@ internal sealed class RunDefinitions
                 load: ReadLoad(root: root));
     }
 
-    private static RunLocomotion.LoadCurve ReadLoad(JsonElement root)
+    private static LocomotionLoadCurve ReadLoad(JsonElement root)
     {
         JsonElement load = Field(parent: root, field: "load");
         decimal soft = Number(parent: load, field: "softKilograms", minimum: 0, maximum: 10000);
@@ -227,7 +227,7 @@ internal sealed class RunDefinitions
                 && !Flag(parent: load, field: "severeSprintAllowed")
                 && !Flag(parent: load, field: "severeJumpAllowed") && Flag(parent: load, field: "walkingAlwaysAllowed")
                 && Flag(parent: load, field: "countNestedAndEquippedExactlyOnce"), field: "load");
-        return new RunLocomotion.LoadCurve(soft: soft, severe: severe,
+        return new LocomotionLoadCurve(soft: soft, severe: severe,
                 minimumSpeed: Number(parent: load, field: "minimumSpeedMultiplier", minimum: 0.001m, maximum: 1),
                 maximumCost: Number(parent: load, field: "maximumActionCostMultiplier", minimum: 1, maximum: 100));
     }

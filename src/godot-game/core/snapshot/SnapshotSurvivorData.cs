@@ -14,7 +14,7 @@ internal sealed class SnapshotSurvivorData
     public required decimal? LastStaminaSpend { get; init; }
     public required long? JumpStartedAt { get; init; }
     public required SnapshotFenceData? SprintFence { get; init; }
-    public required RunLocomotion.Block SprintBlock { get; init; }
+    public required LocomotionBlock SprintBlock { get; init; }
     public required decimal? RestStartedAt { get; init; }
     public required decimal? FoodAvailableAt { get; init; }
     public required decimal? AttackAvailableAt { get; init; }

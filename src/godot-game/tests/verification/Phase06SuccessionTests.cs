@@ -160,7 +160,7 @@ public sealed class Phase06SuccessionTests
         Send(session: session, binding: "guest").Status.ShouldBe(expected: SuccessionStatus.Waiting);
         session.Step(elapsedMilliseconds: 1);
         Send(session: session).Status.ShouldBe(expected: SuccessionStatus.Waiting);
-        var move = new RunLocomotion.Input(right: true);
+        var move = new LocomotionInput(right: true);
         session.TryAcceptMotion(controller: leaving, sequence: 1, input: move).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 300);
         session.TryUpdateVitals(survivorId: "survivor-03", health: 51.25m, stamina: 62.125m).ShouldBeTrue();
@@ -235,7 +235,7 @@ public sealed class Phase06SuccessionTests
 
     private static void CheckRetiredControls(FoundationSession session)
     {
-        var move = new RunLocomotion.Input(right: true);
+        var move = new LocomotionInput(right: true);
         session.TryAcceptMotion(controller: Phase06MeleeTests.Control(), sequence: 99, input: move).accepted
                 .ShouldBeFalse();
         var legacy = new FoundationMovementCommand(sessionId: "combat", playerId: "host", actorId: "actor",

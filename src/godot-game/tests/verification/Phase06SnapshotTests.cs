@@ -154,7 +154,7 @@ public sealed class Phase06SnapshotTests
     {
         FoundationSession source = Phase06MeleeTests.Start();
         ItemActionController controller = Phase06MeleeTests.Control();
-        source.TryAcceptMotion(controller: controller, sequence: 1, input: new RunLocomotion.Input(
+        source.TryAcceptMotion(controller: controller, sequence: 1, input: new LocomotionInput(
                 right: true, sprint: true)).accepted.ShouldBeTrue();
         source.Step(elapsedMilliseconds: 100);
         Phase06MeleeTests.Enemy(session: source, id: "flinch", x: -7000);
@@ -412,7 +412,7 @@ public sealed class Phase06SnapshotTests
     private static void PutSuccessorInFront(FoundationSession session, long generation)
     {
         var control = new ItemActionController(sessionId: "combat", bindingId: "local", generation: generation);
-        session.TryAcceptMotion(controller: control, sequence: 1, input: new RunLocomotion.Input(right: true))
+        session.TryAcceptMotion(controller: control, sequence: 1, input: new LocomotionInput(right: true))
                 .accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 100);
     }

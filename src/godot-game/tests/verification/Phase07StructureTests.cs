@@ -535,7 +535,7 @@ public sealed class Phase07StructureTests
         if (held)
         {
             session.TryAcceptMotion(controller: Phase06MeleeTests.Control(), sequence: 1,
-                    input: new RunLocomotion.Input(right: true)).accepted.ShouldBeTrue();
+                    input: new LocomotionInput(right: true)).accepted.ShouldBeTrue();
         }
 
         Phase07OrderTests.Shoot(session: session, from: 110_000, at: 99_000);

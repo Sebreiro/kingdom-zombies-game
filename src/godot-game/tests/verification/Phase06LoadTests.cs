@@ -41,16 +41,16 @@ public sealed class Phase06LoadTests
     public void Phase06_E023_ExactSoftAndSevereThresholdsUseTheCurrentLoad()
     {
         FoundationSession soft = Loaded(quantity: 183);
-        CheckBurden(session: soft, weight: 20, level: RunLocomotion.LoadLevel.Normal, speed: 1, cost: 1);
-        Hold(session: soft).ShouldBe(expected: (true, RunLocomotion.Block.None));
+        CheckBurden(session: soft, weight: 20, level: LocomotionLoadLevel.Normal, speed: 1, cost: 1);
+        Hold(session: soft).ShouldBe(expected: (true, LocomotionBlock.None));
         soft.Step(elapsedMilliseconds: 1000);
         soft.Actor.PositionSubunits.ShouldBe(expected: -3000);
         FoundationSession severe = Loaded(quantity: 333);
-        CheckBurden(session: severe, weight: 35, level: RunLocomotion.LoadLevel.Overloaded, speed: 0.55m, cost: 1.5m);
-        Hold(session: severe, jump: true).ShouldBe(expected: (true, RunLocomotion.Block.Overloaded));
+        CheckBurden(session: severe, weight: 35, level: LocomotionLoadLevel.Overloaded, speed: 0.55m, cost: 1.5m);
+        Hold(session: severe, jump: true).ShouldBe(expected: (true, LocomotionBlock.Overloaded));
         severe.Step(elapsedMilliseconds: 1000);
         severe.Actor.PositionSubunits.ShouldBe(expected: -6350);
-        severe.Population.Survivors[0].SprintBlock.ShouldBe(expected: RunLocomotion.Block.Overloaded);
+        severe.Population.Survivors[0].SprintBlock.ShouldBe(expected: LocomotionBlock.Overloaded);
         severe.Population.Survivors[0].Stamina.ShouldBe(expected: 100);
     }
 
@@ -99,7 +99,7 @@ public sealed class Phase06LoadTests
         ItemPath expected = session.Inventory.PathTo(itemId: bag.Id).ShouldNotBeNull();
         ContainerCell self = Pocket(session: session, id: bag.DefinitionId, container: bag);
         FoundationSnapshot before = session.Snapshot;
-        RunLocomotion.Burden load = Load(session: session);
+        LocomotionBurden load = Load(session: session);
         for (int attempt = 0; attempt < 2; attempt++)
         {
             session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Move(inventory: inventory,
@@ -133,16 +133,16 @@ public sealed class Phase06LoadTests
     public void Phase06_E028_MidpointCostAndPositionRetainFractions()
     {
         FoundationSession session = Loaded(quantity: 258);
-        CheckBurden(session: session, weight: 27.5m, level: RunLocomotion.LoadLevel.Heavy, speed: 0.775m,
+        CheckBurden(session: session, weight: 27.5m, level: LocomotionLoadLevel.Heavy, speed: 0.775m,
                 cost: 1.25m);
         Hold(session: session).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1);
         RunSurvivor survivor = session.Population.Survivors[0];
         survivor.PositionSubunitsExact.ShouldBe(expected: -7996.125m);
         survivor.Stamina.ShouldBe(expected: 99.9875m);
-        Load(session: Loaded(quantity: 184)).Level.ShouldBe(expected: RunLocomotion.LoadLevel.Heavy);
-        Load(session: Loaded(quantity: 332)).Level.ShouldBe(expected: RunLocomotion.LoadLevel.Heavy);
-        Load(session: Loaded(quantity: 334)).Level.ShouldBe(expected: RunLocomotion.LoadLevel.Overloaded);
+        Load(session: Loaded(quantity: 184)).Level.ShouldBe(expected: LocomotionLoadLevel.Heavy);
+        Load(session: Loaded(quantity: 332)).Level.ShouldBe(expected: LocomotionLoadLevel.Heavy);
+        Load(session: Loaded(quantity: 334)).Level.ShouldBe(expected: LocomotionLoadLevel.Overloaded);
     }
 
     internal static byte[] Resource(string path, int limit)
@@ -192,25 +192,25 @@ public sealed class Phase06LoadTests
         return Encoding.UTF8.GetBytes(s: larger);
     }
 
-    private static RunLocomotion.Burden Load(FoundationSession session)
+    private static LocomotionBurden Load(FoundationSession session)
     {
         return RunLocomotion.Load(inventory: session.Inventory, definitions: session.Definitions,
                 survivorId: "survivor-01");
     }
 
-    private static void CheckBurden(FoundationSession session, decimal weight, RunLocomotion.LoadLevel level,
+    private static void CheckBurden(FoundationSession session, decimal weight, LocomotionLoadLevel level,
             decimal speed, decimal cost)
     {
-        Load(session: session).ShouldBe(expected: new RunLocomotion.Burden(weight: weight, level: level, speed: speed,
+        Load(session: session).ShouldBe(expected: new LocomotionBurden(weight: weight, level: level, speed: speed,
                 actionCost: cost));
     }
 
-    private static (bool accepted, RunLocomotion.Block reason) Hold(FoundationSession session, bool sprint = true,
+    private static (bool accepted, LocomotionBlock reason) Hold(FoundationSession session, bool sprint = true,
             bool jump = false)
     {
         var controller = new ItemActionController(sessionId: "load", bindingId: "local", generation: 1);
         return session.TryAcceptMotion(controller: controller, sequence: 1, input:
-                new RunLocomotion.Input(right: true, sprint: sprint, jump: jump));
+                new LocomotionInput(right: true, sprint: sprint, jump: jump));
     }
 
     private static InventoryItem Bag(FoundationSession session)

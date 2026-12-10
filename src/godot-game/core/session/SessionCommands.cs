@@ -64,8 +64,8 @@ internal sealed class SessionCommands
         }
     }
 
-    internal (bool accepted, RunLocomotion.Block reason) TryAcceptMotion(ItemActionController controller,
-            long sequence, RunLocomotion.Input input)
+    internal (bool accepted, LocomotionBlock reason) TryAcceptMotion(ItemActionController controller,
+            long sequence, LocomotionInput input)
     {
         lock (Gate)
         {
@@ -73,21 +73,21 @@ internal sealed class SessionCommands
             ControlLease? lease = CurrentControl(current: current, controller: controller);
             if (lease is null || !_owner.Roster.FreshIntent(lease: lease, sequence: sequence))
             {
-                return (false, RunLocomotion.Block.None);
+                return (false, LocomotionBlock.None);
             }
 
-            RunLocomotion.Block reason = RunLocomotion.Block.None;
+            LocomotionBlock reason = LocomotionBlock.None;
             if (input.Jump)
             {
                 RunSurvivor survivor = current.Population.ForLease(lease: lease);
-                RunLocomotion.Burden load = RunLocomotion.Load(inventory: current.Inventory,
+                LocomotionBurden load = RunLocomotion.Load(inventory: current.Inventory,
                         definitions: current.Definitions, survivorId: survivor.Id);
                 (RunSurvivor? jumped, reason) = RunLocomotion.Jump(survivor: survivor,
                         definitions: current.Definitions, load: load, now: current.ElapsedMilliseconds);
                 if (jumped is not null && !_owner.Revisions.TryPublish(participants: current.Snapshot.Participants,
                         population: current.Population.Replace(previous: survivor, current: jumped)))
                 {
-                    return (false, RunLocomotion.Block.None);
+                    return (false, LocomotionBlock.None);
                 }
             }
 

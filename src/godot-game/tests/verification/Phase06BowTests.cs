@@ -271,10 +271,10 @@ public sealed class Phase06BowTests
     {
         FoundationSession session = Phase06MeleeTests.Start(world: World());
         ItemActionController controller = Phase06MeleeTests.Control();
-        session.TryAcceptMotion(controller: controller, sequence: 1, input: new RunLocomotion.Input(right: true))
+        session.TryAcceptMotion(controller: controller, sequence: 1, input: new LocomotionInput(right: true))
                 .accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
-        session.TryAcceptMotion(controller: controller, sequence: 2, input: new RunLocomotion.Input(right: lethal,
+        session.TryAcceptMotion(controller: controller, sequence: 2, input: new LocomotionInput(right: lethal,
                 jump: true))
                 .accepted.ShouldBeTrue();
         if (lethal)

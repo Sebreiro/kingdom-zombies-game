@@ -240,7 +240,7 @@ public sealed class Phase07CampSeamTests
                 keySelector: survivor => survivor.Id, elementSelector: survivor => survivor.PositionSubunitsExact,
                 comparer: StringComparer.Ordinal);
         session.TryAcceptMotion(controller: Phase06MeleeTests.Control(), sequence: 1,
-                input: new RunLocomotion.Input(right: true)).accepted.ShouldBeTrue();
+                input: new LocomotionInput(right: true)).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
         session.Step(elapsedMilliseconds: 1000);
         foreach (RunSurvivor survivor in session.Population.Survivors)
@@ -394,7 +394,7 @@ public sealed class Phase07CampSeamTests
         RunSurvivor owner = Phase06MeleeTests.Survivor(session: session);
         RunSurvivor walker = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
         session.TryAcceptMotion(controller: Phase06MeleeTests.Control(), sequence: 1,
-                input: new RunLocomotion.Input(right: true)).accepted.ShouldBeTrue();
+                input: new LocomotionInput(right: true)).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
         RunSurvivor walked = Phase06MeleeTests.Survivor(session: session, id: "survivor-02");
         walked.PositionSubunitsExact.ShouldBeGreaterThan(expected: walker.PositionSubunitsExact);

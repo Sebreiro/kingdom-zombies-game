@@ -165,14 +165,14 @@ internal static class RunProjectiles
             return [];
         }
 
-        var motion = new Dictionary<string, RunLocomotion.Motion[]>(comparer: StringComparer.Ordinal);
+        var motion = new Dictionary<string, LocomotionMotion[]>(comparer: StringComparer.Ordinal);
         decimal until = Math.Min(val1: now, val2: state.Arrows.Max(selector: active => active.ExpiresAt));
         return state.Arrows.SelectMany(selector: arrow => Trace(arrow: arrow, world: current.World,
                 population: current.Population, animals: current.Camp.Resources.Animals,
                 previous: current.ElapsedMilliseconds, now: now,
                 survivor: target =>
                 {
-                    if (!motion.TryGetValue(key: target.Id, value: out RunLocomotion.Motion[]? slices))
+                    if (!motion.TryGetValue(key: target.Id, value: out LocomotionMotion[]? slices))
                     {
                         (FoundationHeldIntent? intent, long generation) = control(arg: target);
                         slices = [.. RunLocomotion.Trace(survivor: target, definitions: current.Definitions,
