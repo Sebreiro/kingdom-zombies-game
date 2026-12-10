@@ -9,9 +9,13 @@ using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Projections;
 
-internal static partial class RunProjections
+/// <summary>
+/// Builds the living HUD of the private status view from the current root: rest, load, hands, ammunition, attack
+/// and food timers and the quick food slots. Also holds the debug-only lethal proof action.
+/// </summary>
+internal static class HudProjections
 {
-    private static JsonElement LivingHud(FoundationSession.RunPublication root, RunPopulation.Survivor owner)
+    internal static JsonElement LivingHud(FoundationSession.RunPublication root, RunPopulation.Survivor owner)
     {
         RunInventory inventory = root.Inventory;
         RunDefinitions definitions = root.Definitions;
@@ -52,6 +56,29 @@ internal static partial class RunProjections
         });
     }
 
+#if DEBUG
+    internal static (string status, bool replayed) ProofLethal(FoundationSession session,
+            FoundationSession.RunPublication root, ItemActionController controller)
+    {
+        if (controller.BindingId is not "local" || root.Population.FindLivingControl(bindingId: "local")
+                is not { } lease)
+        {
+            return ("AccessLost", false);
+        }
+
+        const string Attacker = "spectator-proof-hostile";
+        RunPopulation.Survivor owner = root.Population.ForLease(lease: lease);
+        decimal position = owner.PositionSubunitsExact;
+        int facing = position < 58650 ? -1 : 1;
+        bool applied = session.TryAddHostile(id: Attacker, position: position - facing * 350,
+                facing: facing, health: 100) && session.TryUpdateVitals(survivorId: owner.Id,
+                        health: 1, stamina: owner.Stamina)
+                && session.AttackUncontrolled(survivorId: Attacker, sequence: 1).Hits.Any(
+                        predicate: hit => hit.Lethal);
+        return (applied ? "Applied" : "Rejected", false);
+    }
+#endif
+
     private static JsonElement? HudItem(FoundationSession.RunPublication root, InventoryItem? item)
     {
         if (item is null)
@@ -89,27 +116,4 @@ internal static partial class RunProjections
         return item is { Condition: > 0 } && definitions.Weapons.TryGetValue(key: item.DefinitionId,
                 value: out RunCombatDefinitions.Attack? rule) && rule.Reach.HasValue;
     }
-
-#if DEBUG
-    private static (string status, bool replayed) ProofLethal(FoundationSession session,
-            FoundationSession.RunPublication root, ItemActionController controller)
-    {
-        if (controller.BindingId is not "local" || root.Population.FindLivingControl(bindingId: "local")
-                is not { } lease)
-        {
-            return ("AccessLost", false);
-        }
-
-        const string Attacker = "spectator-proof-hostile";
-        RunPopulation.Survivor owner = root.Population.ForLease(lease: lease);
-        decimal position = owner.PositionSubunitsExact;
-        int facing = position < 58650 ? -1 : 1;
-        bool applied = session.TryAddHostile(id: Attacker, position: position - facing * 350,
-                facing: facing, health: 100) && session.TryUpdateVitals(survivorId: owner.Id,
-                        health: 1, stamina: owner.Stamina)
-                && session.AttackUncontrolled(survivorId: Attacker, sequence: 1).Hits.Any(
-                        predicate: hit => hit.Lethal);
-        return (applied ? "Applied" : "Rejected", false);
-    }
-#endif
 }

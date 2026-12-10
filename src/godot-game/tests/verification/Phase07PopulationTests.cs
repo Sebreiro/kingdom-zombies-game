@@ -29,7 +29,7 @@ public sealed class Phase07PopulationTests
         FoundationSession.RunPublication root = Phase07RecruitTests.Root(session: session);
         var expected = new CampPeopleLimits(fireside: 7, firesideLimit: 8, population: 8, populationCap: 100);
         RunCampPeople.Capacity(root: root).ShouldBe(expected: expected);
-        JsonElement header = RunProjections.CampView(root: root, actor: Phase06MeleeTests.Survivor(session: session),
+        JsonElement header = CampProjections.CampView(root: root, actor: Phase06MeleeTests.Survivor(session: session),
                 generation: 1).header;
         foreach ((string name, int value) in new[]
         {

@@ -390,7 +390,7 @@ public sealed class Phase07WildlifeTests
         {
             actors.Contains(value: animal.Id, comparer: StringComparer.Ordinal).ShouldBeFalse();
             nearby.Contains(value: animal.Id, comparer: StringComparer.Ordinal).ShouldBeFalse();
-            Should.Throw<System.IO.InvalidDataException>(actual: () => RunProjections.SurvivorOrdinal(
+            Should.Throw<System.IO.InvalidDataException>(actual: () => CampProjections.SurvivorOrdinal(
                     survivorId: animal.Id)).Message.ShouldBe(expected: "RUN_CAMP_ORDINAL");
         }
     }

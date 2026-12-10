@@ -255,7 +255,7 @@ public sealed class Phase07ConvergenceTests
         Phase07ReservesTests.Place(session: session, survivorId: Phase06MeleeTests.Owner,
                 x: Phase07OrderTests.Relative(session: session, x: 0));
         FoundationSession.RunPublication root = Root(session: session);
-        JsonElement header = RunProjections.CampView(root: root, actor: Phase06MeleeTests.Survivor(session: session),
+        JsonElement header = CampProjections.CampView(root: root, actor: Phase06MeleeTests.Survivor(session: session),
                 generation: 1).header;
         int stock = header.GetProperty(propertyName: "Foods").EnumerateArray().Single(predicate: row => Same(
                 left: row.GetProperty(propertyName: "DefinitionId").GetString(), right: "IT-08"))
@@ -528,7 +528,7 @@ public sealed class Phase07ConvergenceTests
     /// <summary>Reads the public Sites row Tier of one site.</summary>
     private static int Tier(FoundationSession session, string site)
     {
-        return RunProjections.CampSites(root: Root(session: session)).Single(predicate: row => Same(
+        return CampProjections.CampSites(root: Root(session: session)).Single(predicate: row => Same(
                 left: row.GetProperty(propertyName: "Id").GetString(), right: site)).GetProperty(propertyName: "Tier")
                 .GetInt32();
     }

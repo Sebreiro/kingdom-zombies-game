@@ -229,7 +229,7 @@ public sealed class Phase07RecruitTests
         FoundationSession restored = Phase07CampSeamTests.Load(data: data);
         restored.Population.Survivors.Select(selector: survivor => survivor.Id).ShouldBe(expected: order);
         restored.CaptureRunSnapshot().ShouldBe(expected: data);
-        RunProjections.SurvivorOrdinal(survivorId: "survivor-100").ShouldBe(expected: 100);
+        CampProjections.SurvivorOrdinal(survivorId: "survivor-100").ShouldBe(expected: 100);
         People(session: seeded).NextRecruitOrdinal.ShouldBe(expected: 101);
         CheckRespawnOrder();
     }

@@ -16,11 +16,16 @@ using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
+using static KingdomZombies.Core.Projections.CampProjections;
+using static KingdomZombies.Core.Projections.HudProjections;
 
 namespace KingdomZombies.Core.Projections;
 
-/// <summary>Builds detached public and private values at the current host authority boundary.</summary>
-internal static partial class RunProjections
+/// <summary>
+/// Builds detached public and private values at the current host authority boundary. The camp values come from
+/// <see cref="CampProjections"/>, the living HUD from <see cref="HudProjections"/>.
+/// </summary>
+internal static class RunProjections
 {
     internal static (string survivorId, long generation, long deathGeneration)? Control(
             FoundationSession.RunPublication? root, (string session, string binding, string player) identity)

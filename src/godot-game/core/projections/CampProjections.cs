@@ -22,7 +22,7 @@ namespace KingdomZombies.Core.Projections;
 /// Builds the detached camp clock, the seven public camp collections, the survivor ordinal and the private camp
 /// scope from the current root. Values travel as IDs, numbers and Core enum names only; clients format all text.
 /// </summary>
-internal static partial class RunProjections
+internal static class CampProjections
 {
     internal static JsonElement CampClock(FoundationSession.RunPublication root)
     {
