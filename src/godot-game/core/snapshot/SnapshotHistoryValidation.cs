@@ -1,0 +1,292 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Guards;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
+using static KingdomZombies.Core.Snapshot.SnapshotPopulationValidation;
+
+namespace KingdomZombies.Core.Snapshot;
+
+/// <summary>
+/// Checks the restored history of a run against its population and world: deaths and loot targets with their
+/// serial IDs and ownership, arrows, impacts and fatal hits, successor waits, and request receipts.
+/// </summary>
+internal static class SnapshotHistoryValidation
+{
+    internal static void ValidateLoot(FoundationSession.RunPublication root,
+            Dictionary<string, RunPopulation.Survivor> survivors)
+    {
+        RunDeathAndLoot.State loot = root.Loot;
+        var corpses = new HashSet<string>(comparer: StringComparer.Ordinal);
+        var serials = new Dictionary<long, string>();
+        Require(valid: loot.LastTargetId >= 0, problem: "LOOT_COUNTER");
+        foreach (RunDeathAndLoot.Death death in loot.Deaths.Values)
+        {
+            Require(valid: corpses.Add(item: death.CorpseId) && ValidPast(time: death.At, now: root.ElapsedMilliseconds)
+                    && ValidPoint(point: death.Contact)
+                    && survivors.TryGetValue(key: death.SurvivorId, value: out RunPopulation.Survivor? survivor)
+                    && survivor.Health == 0 && (death.Lease is null || !survivor.Hostile), problem: "DEATH");
+            CheckTargetSerial(id: death.CorpseId, kind: RunWorld.Access.Corpse, last: loot.LastTargetId,
+                    serials: serials);
+            if (loot.Targets.TryGetValue(key: death.CorpseId, value: out RunDeathAndLoot.Target? corpse))
+            {
+                Require(valid: corpse.Generated && corpse.Anchor.Kind == RunWorld.Access.Corpse
+                        && corpse.Anchor.Contact == death.Contact
+                        && (corpse.EmptySince is null || corpse.EmptySince >= death.At),
+                        problem: "CORPSE_LINK");
+            }
+        }
+
+        foreach (RunDeathAndLoot.Target target in loot.Targets.Values)
+        {
+            ValidateTarget(root: root, target: target, corpses: corpses, serials: serials);
+        }
+
+        foreach (InventoryItem item in root.Inventory.Items)
+        {
+            Require(valid: item.Location switch
+            {
+                Ground pile => HasTarget(loot: loot, id: pile.PileId, kind: RunWorld.Access.Pile),
+                CorpseEquipment corpse => HasTarget(loot: loot, id: corpse.CorpseId,
+                        kind: RunWorld.Access.Corpse),
+                _ => true,
+            }, problem: "LOOT_OWNERSHIP");
+            Require(valid: item.Location is not AnimalBody body
+                    || root.Camp.Resources.Animals.Any(predicate: animal => StringComparer.Ordinal.Equals(
+                            x: animal.Id, y: body.AnimalId)), problem: "ANIMAL_OWNERSHIP");
+        }
+
+        Require(valid: root.World.Anchors.All(predicate: anchor => anchor.Kind is not
+                (RunWorld.Access.Corpse or RunWorld.Access.Pile) || HasTarget(loot: loot, id: anchor.Id,
+                        kind: anchor.Kind)), problem: "LOOT_ANCHOR");
+    }
+
+    internal static void ValidateCombat(FoundationSession.RunPublication root,
+            Dictionary<string, RunPopulation.Survivor> survivors)
+    {
+        RunCombat.State combat = root.Combat;
+        Require(valid: combat.LastArrowId >= 0, problem: "ARROW_COUNTER");
+        var ids = new HashSet<long>();
+        foreach (RunProjectiles.Arrow arrow in combat.Arrows)
+        {
+            Require(valid: arrow.Id > 0 && arrow.Id <= combat.LastArrowId && ids.Add(item: arrow.Id)
+                    && ValidArrowSource(arrow: arrow, root: root, survivors: survivors)
+                    && arrow.Damage is >= 0 and <= 10000
+                    && ValidPast(time: arrow.LaunchedAt, now: root.ElapsedMilliseconds)
+                    && arrow.ExpiresAt > root.ElapsedMilliseconds && arrow.ExpiresAt <= arrow.LaunchedAt + 600000
+                    && arrow.Aim.Valid && ValidVector(vector: arrow.Position) && ValidVector(vector: arrow.Velocity)
+                    && arrow.Velocity != (0, 0), problem: "ARROW");
+        }
+
+        foreach (RunProjectiles.Impact impact in combat.Impacts)
+        {
+            Require(valid: impact.ArrowId > 0 && impact.ArrowId <= combat.LastArrowId && ids.Add(item: impact.ArrowId)
+                    && ValidId(id: impact.TargetId) && Enum.IsDefined(value: impact.Kind)
+                    && ValidPast(time: impact.At, now: root.ElapsedMilliseconds)
+                    && ValidImpact(impact: impact, root: root, survivors: survivors), problem: "ARROW_IMPACT");
+        }
+
+        var fatalities = new HashSet<string>(comparer: StringComparer.Ordinal);
+        foreach (RunDamage.Hit hit in combat.FatalHits)
+        {
+            Require(valid: ValidHit(hit: hit, root: root, survivors: survivors) && hit.Lethal
+                    && fatalities.Add(item: hit.TargetId)
+                    && root.Loot.Deaths.TryGetValue(key: hit.TargetId, value: out RunDeathAndLoot.Death? death)
+                    && death.At == hit.At, problem: "FATAL_HIT");
+        }
+
+        Require(valid: fatalities.Count == root.Loot.Deaths.Count, problem: "FATAL_HIT_COUNT");
+    }
+
+    internal static void ValidateSuccession(FoundationSession.RunPublication root, RunSnapshotDocument document)
+    {
+        RunSuccession.State state = root.Succession;
+        var waiting = new HashSet<string>(comparer: StringComparer.Ordinal);
+        Require(valid: state.DrawPosition is >= 0 and <= ReplayRandom.MaxDrawPosition
+                && StringComparer.Ordinal.Equals(x: document.Succession.RuntimeContract,
+                        y: ReplayRandom.PinnedRuntimeContract), problem: "RANDOM_CONTINUATION");
+        foreach (RunSuccession.Wait ticket in state.Waiting)
+        {
+            RunDeathAndLoot.Death? death = root.Loot.Deaths.Values.Where(predicate: previous =>
+                    previous.Lease is { } lease && StringComparer.Ordinal.Equals(x: lease.BindingId,
+                            y: ticket.BindingId)).MaxBy(keySelector: previous => previous.Lease?.Generation);
+            Require(valid: waiting.Add(item: ticket.BindingId) && death?.Lease is { } retired
+                    && retired.Generation == ticket.Epoch && retired.Slot == ticket.Slot
+                    && ticket.At >= death.At + root.Definitions.RespawnDelay && ticket.At <= root.ElapsedMilliseconds
+                    && root.Population.FindLease(bindingId: ticket.BindingId) is null
+                    && root.Snapshot.Participants.Any(predicate: participant => participant.Ready
+                            && MatchesParticipant(participant: participant, lease: retired))
+                    && document.RespawnReceipts.Any(predicate: receipt => receipt.Epoch == ticket.Epoch
+                            && receipt.Status == RunSuccession.Status.Waiting
+                            && StringComparer.Ordinal.Equals(x: receipt.BindingId, y: ticket.BindingId)),
+                    problem: "WAITING_SUCCESSOR");
+        }
+    }
+
+    internal static void ValidateReceipts(FoundationSession.RunPublication root, RunSnapshotDocument document,
+            Dictionary<string, RunPopulation.Survivor> survivors)
+    {
+        RunPopulation population = root.Population;
+        Require(valid: document.Intents.All(predicate: row => ValidFence(population: population,
+                binding: row.BindingId, generation: row.Generation) && row.Sequence > 0
+                && row.Direction is >= -1 and <= 1),
+                problem: "MOTION_RECEIPT");
+        Require(valid: document.FoodReceipts.All(predicate: row => ValidFence(population: population,
+                binding: row.BindingId, generation: row.Generation) && row.Sequence > 0
+                && Enum.IsDefined(value: row.Status)), problem: "FOOD_RECEIPT");
+        Require(valid: document.AttackReceipts.All(predicate: row => survivors.ContainsKey(key: row.Id)
+                && row.Generation >= 0 && row.Generation <= population.LastControlGeneration && row.Sequence > 0
+                && Enum.IsDefined(value: row.Status)), problem: "ATTACK_RECEIPT");
+        Require(valid: document.RespawnReceipts.All(predicate: row => row.Sequence > 0
+                && Enum.IsDefined(value: row.Status) && root.Loot.Deaths.Values.Any(predicate: death =>
+                        death.Lease is { } lease && lease.Generation == row.Epoch
+                                && StringComparer.Ordinal.Equals(x: lease.BindingId, y: row.BindingId))),
+                problem: "RESPAWN_RECEIPT");
+        Require(valid: document.ItemReceipts.All(predicate: row => ValidItemReceipt(root: root, row: row)),
+                problem: "ITEM_RECEIPT");
+        Require(valid: document.CampReceipts.Select(selector: row => row.BindingId)
+                .Distinct(comparer: StringComparer.Ordinal).Count() == document.CampReceipts.Length
+                && document.CampReceipts.All(predicate: row => ValidFence(population: population,
+                        binding: row.BindingId, generation: row.Generation) && row.Sequence > 0
+                        && Enum.IsDefined(value: row.Status)
+                        && RunCamp.ActionKinds.Contains(item: row.Kind, equalityComparer: StringComparer.Ordinal)),
+                problem: "CAMP_RECEIPT");
+    }
+
+    private static void ValidateTarget(FoundationSession.RunPublication root, RunDeathAndLoot.Target target,
+            HashSet<string> corpses, Dictionary<long, string> serials)
+    {
+        RunWorld.Anchor anchor = target.Anchor;
+        Require(valid: ValidId(id: anchor.Id) && ValidPoint(point: anchor.Contact)
+                && anchor.Kind is RunWorld.Access.Corpse or RunWorld.Access.Pile
+                && ValidPast(time: target.EmptySince, now: root.ElapsedMilliseconds)
+                && root.Inventory.HasLoot(id: anchor.Id) == (target.EmptySince is null)
+                && (target.EmptySince is not { } empty || root.ElapsedMilliseconds - empty
+                        < root.Definitions.LootEmptyDelay), problem: "LOOT_TIMER");
+        if (target.Generated)
+        {
+            Require(valid: root.World.Anchors.Contains(item: anchor)
+                    && (anchor.Kind != RunWorld.Access.Corpse || corpses.Contains(item: anchor.Id)),
+                    problem: "GENERATED_LOOT");
+            CheckTargetSerial(id: anchor.Id, kind: anchor.Kind, last: root.Loot.LastTargetId, serials: serials);
+        }
+    }
+
+    private static void CheckTargetSerial(string id, RunWorld.Access kind, long last,
+            Dictionary<long, string> serials)
+    {
+        string prefix = kind == RunWorld.Access.Corpse ? "run.corpse." : "run.pile.";
+        Require(valid: id.StartsWith(value: prefix, comparisonType: StringComparison.Ordinal)
+                && long.TryParse(s: id.AsSpan(start: prefix.Length), style: NumberStyles.None,
+                        provider: CultureInfo.InvariantCulture, result: out long serial)
+                && serial > 0 && serial <= last && StringComparer.Ordinal.Equals(x: id,
+                        y: prefix + serial.ToString(provider: CultureInfo.InvariantCulture))
+                && (serials.TryAdd(key: serial, value: id) || StringComparer.Ordinal.Equals(x: id, y: serials[serial])),
+                problem: "LOOT_ID");
+    }
+
+    private static bool HasTarget(RunDeathAndLoot.State loot, string id, RunWorld.Access kind)
+    {
+        return loot.Targets.TryGetValue(key: id, value: out RunDeathAndLoot.Target? target)
+                && target.Anchor.Kind == kind;
+    }
+
+    /// <summary>
+    /// Checks an arrow's source by kind: a survivor source keeps the delivered same-faction rule, and a structure
+    /// source must be a friendly arrow named by a valid DT-11 tower socket or main attachment slot.
+    /// </summary>
+    private static bool ValidArrowSource(RunProjectiles.Arrow arrow, FoundationSession.RunPublication root,
+            Dictionary<string, RunPopulation.Survivor> survivors)
+    {
+        return arrow.SourceKind switch
+        {
+            RunDamage.SourceKind.Survivor => survivors.TryGetValue(key: arrow.SourceId,
+                    value: out RunPopulation.Survivor? shooter) && shooter.Hostile == arrow.Hostile,
+            RunDamage.SourceKind.Structure => !arrow.Hostile
+                    && RunCampGuards.ValidSource(root: root, sourceId: arrow.SourceId),
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// Checks an impact by kind: a survivor impact repeats its hit's source, terrain names any valid source, a
+    /// Defense impact needs a hostile survivor source and a Wildlife impact a friendly survivor source.
+    /// </summary>
+    private static bool ValidImpact(RunProjectiles.Impact impact, FoundationSession.RunPublication root,
+            Dictionary<string, RunPopulation.Survivor> survivors)
+    {
+        if (!ValidId(id: impact.SourceId) || !Enum.IsDefined(value: impact.SourceKind))
+        {
+            return false;
+        }
+
+        bool survivor = impact.SourceKind == RunDamage.SourceKind.Survivor;
+        bool hostile = survivors.TryGetValue(key: impact.SourceId, value: out RunPopulation.Survivor? source)
+                && source.Hostile;
+        return impact.Kind switch
+        {
+            RunProjectiles.Kind.Survivor => impact.Hit is { } hit && hit.At == impact.At
+                    && hit.Damage == impact.Damage && StringComparer.Ordinal.Equals(x: hit.TargetId, y: impact.TargetId)
+                    && StringComparer.Ordinal.Equals(x: hit.SourceId, y: impact.SourceId)
+                    && hit.SourceKind == impact.SourceKind && ValidHit(hit: hit, root: root, survivors: survivors)
+                    && (!hit.Lethal || root.Combat.FatalHits.Contains(item: hit)),
+            RunProjectiles.Kind.Terrain => impact.Hit is null && impact.Damage == 0 && (survivor ? source is not null
+                    : RunCampGuards.ValidSource(root: root, sourceId: impact.SourceId)),
+            RunProjectiles.Kind.Defense => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
+                    && hostile,
+            RunProjectiles.Kind.Wildlife => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
+                    && source is { Hostile: false },
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// Checks a hit's source and target by kind (a survivor source of the opposing faction, or a valid guard slot
+    /// that hits only a hostile survivor), then the delivered raw, damage, health and time rules.
+    /// </summary>
+    private static bool ValidHit(RunDamage.Hit hit, FoundationSession.RunPublication root,
+            Dictionary<string, RunPopulation.Survivor> survivors)
+    {
+        bool sourced = hit.SourceKind switch
+        {
+            RunDamage.SourceKind.Survivor => survivors.TryGetValue(key: hit.SourceId,
+                    value: out RunPopulation.Survivor? source)
+                    && survivors.TryGetValue(key: hit.TargetId, value: out RunPopulation.Survivor? target)
+                    && source.Hostile != target.Hostile,
+            RunDamage.SourceKind.Structure => RunCampGuards.ValidSource(root: root, sourceId: hit.SourceId)
+                    && survivors.TryGetValue(key: hit.TargetId, value: out RunPopulation.Survivor? struck)
+                    && struck.Hostile,
+            _ => false,
+        };
+        return sourced && hit.Raw is >= 0 and <= 10000
+                && hit.Damage >= 0 && hit.Damage <= hit.Raw && hit.HealthBefore > 0
+                && hit.HealthBefore <= root.Definitions.MaximumHealth
+                && hit.HealthAfter == Math.Max(val1: 0, val2: hit.HealthBefore - hit.Damage)
+                && ValidPast(time: hit.At, now: root.ElapsedMilliseconds);
+    }
+
+    private static bool ValidItemReceipt(FoundationSession.RunPublication root, SnapshotItemReceiptData row)
+    {
+        GridSize stash = root.Inventory.StashGrid;
+        return ValidFence(population: root.Population, binding: row.BindingId, generation: row.Generation)
+                && row.Sequence >= 0 && Enum.IsDefined(value: row.Status)
+                && (row.Selection is not { } selection || !row.SelectionLost && ValidId(id: selection.Id)
+                        && Enum.IsDefined(value: selection.Kind) && selection.Token > 0
+                        && selection.Token <= row.Sequence
+                        && selection.PageIndex >= 0 && selection.PageIndex < root.Inventory.StashPageCount
+                        && (selection.Kind == RunWorld.Access.Stash || selection.PageIndex == 0))
+                && (row.StashEffect is not { } effect || effect.PageNumber >= 1
+                        && effect.PageNumber <= root.Inventory.StashPageCount && effect.MorePages >= 0
+                        && effect.ChangedCells.Select(selector: cell => (cell.X, cell.Y)).Distinct().Count()
+                                == effect.ChangedCells.Length
+                        && effect.ChangedCells.All(predicate: cell => cell.X >= 0 && cell.X < stash.Width
+                                && cell.Y >= 0 && cell.Y < stash.Height));
+    }
+}
