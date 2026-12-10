@@ -400,6 +400,7 @@ public sealed class FoundationSession
                 definitions: definitions, population: population, inventory: inventory, combat: RunCombat.State.Empty,
                 loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId), camp: camp);
         ItemActions = new RunItemActions(session: this);
+        Persistence = new SessionPersistence(owner: this);
     }
 
     internal RunPopulation Population => _publication.Population;
@@ -407,6 +408,32 @@ public sealed class FoundationSession
     internal RunDefinitions Definitions => _publication.Definitions;
     internal RunItemActions ItemActions { get; }
     internal string? FixtureMode { get; }
+    internal Lock Gate => _gate;
+    internal Dictionary<string, (long generation, FoundationHeldIntent intent)> Intents
+    {
+        get => _intents;
+        set => _intents = value;
+    }
+    internal Dictionary<string, (long generation, long sequence, FoodStatus status)> FoodRequests
+    {
+        get => _foodRequests;
+        set => _foodRequests = value;
+    }
+    internal Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)> AttackRequests
+    {
+        get => _attackRequests;
+        set => _attackRequests = value;
+    }
+    internal Dictionary<string, (long generation, long sequence, string kind, CampActionStatus status)> CampRequests
+    {
+        get => _campRequests;
+        set => _campRequests = value;
+    }
+    internal ref ImmutableDictionary<(string binding, long epoch), SuccessionAck> RespawnReceipts =>
+            ref _respawnReceipts;
+    internal RunPublication Publication { get => _publication; set => _publication = value; }
+    internal bool Active => _active;
+    internal SessionPersistence Persistence { get; }
 
 #if DEBUG
     internal bool PlaceFixtureSuccessors(decimal position)
@@ -429,45 +456,6 @@ public sealed class FoundationSession
         }
     }
 #endif
-
-    internal byte[] CaptureRunSnapshot()
-    {
-        RunSnapshotDocument document;
-        lock (_gate)
-        {
-            RequireActive();
-            document = CaptureRunDocument();
-        }
-
-        return RunSnapshotCodec.Encode(document: document);
-    }
-
-    internal bool TryRestoreRunSnapshot(ReadOnlySpan<byte> data, out string? error)
-    {
-        lock (_gate)
-        {
-            if (!_active)
-            {
-                error = "FOUNDATION_CLOSED";
-                return false;
-            }
-
-            try
-            {
-                (RunSnapshotDocument document, RunPublication candidate) =
-                        RunSnapshotCodec.Decode(data: data, definitions: _publication.Definitions);
-                InstallRunDocument(document: document, candidate: candidate);
-                error = null;
-                return true;
-            }
-            catch (Exception failure) when (failure is InvalidDataException or JsonException or ArgumentException
-                    or OverflowException)
-            {
-                error = failure is InvalidDataException ? failure.Message : "RUN_SNAPSHOT_DOCUMENT " + failure.Message;
-                return false;
-            }
-        }
-    }
 
     internal SuccessionView? ReadSuccession(string bindingId)
     {
@@ -765,6 +753,14 @@ public sealed class FoundationSession
         }
     }
 
+    internal void RequireActive()
+    {
+        if (!_active)
+        {
+            throw new InvalidOperationException(message: "FOUNDATION_CLOSED");
+        }
+    }
+
     private readonly Lock _gate = new();
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> _intents =
             new(comparer: StringComparer.Ordinal);
@@ -779,74 +775,6 @@ public sealed class FoundationSession
     private volatile bool _active = true;
     private RunInventory? _announcedInventory;
     private long _announcedInventoryVersion;
-
-    private RunSnapshotDocument CaptureRunDocument()
-    {
-        SnapshotIntentData[] intents = [.. _intents.OrderBy(keySelector: entry => entry.Key,
-                comparer: StringComparer.Ordinal).Select(selector: entry => new SnapshotIntentData
-                {
-                    BindingId = entry.Key, Generation = entry.Value.generation, Sequence = entry.Value.intent.Sequence,
-                    Direction = entry.Value.intent.Direction, Sprint = entry.Value.intent.Sprint,
-                })];
-        SnapshotFoodReceiptData[] food = [.. _foodRequests.OrderBy(keySelector: entry => entry.Key,
-                comparer: StringComparer.Ordinal).Select(selector: entry => new SnapshotFoodReceiptData
-                {
-                    BindingId = entry.Key, Generation = entry.Value.generation, Sequence = entry.Value.sequence,
-                    Status = entry.Value.status,
-                })];
-        SnapshotAttackReceiptData[] attacks = [.. _attackRequests.OrderBy(keySelector: entry => entry.Key.id,
-                comparer: StringComparer.Ordinal).ThenBy(keySelector: entry => entry.Key.generation)
-                .Select(selector: entry => new SnapshotAttackReceiptData
-                {
-                    Id = entry.Key.id, Generation = entry.Key.generation, Sequence = entry.Value.sequence,
-                    Status = entry.Value.status,
-                })];
-        SnapshotRespawnReceiptData[] respawns = [.. _respawnReceipts.OrderBy(keySelector: entry => entry.Key.binding,
-                comparer: StringComparer.Ordinal).ThenBy(keySelector: entry => entry.Key.epoch)
-                .Select(selector: entry => new SnapshotRespawnReceiptData
-                {
-                    BindingId = entry.Key.binding, Epoch = entry.Key.epoch, Sequence = entry.Value.Sequence,
-                    Status = entry.Value.Status,
-                })];
-        SnapshotCampReceiptData[] camp = [.. _campRequests.OrderBy(keySelector: entry => entry.Key,
-                comparer: StringComparer.Ordinal).Select(selector: entry => new SnapshotCampReceiptData
-                {
-                    BindingId = entry.Key, Generation = entry.Value.generation, Sequence = entry.Value.sequence,
-                    Kind = entry.Value.kind, Status = entry.Value.status,
-                })];
-        return RunSnapshotCodec.Capture(root: _publication, intents: intents, foodReceipts: food,
-                attackReceipts: attacks, respawnReceipts: respawns, itemReceipts: ItemActions.CaptureReceipts(),
-                campReceipts: camp);
-    }
-
-    private void InstallRunDocument(RunSnapshotDocument document, RunPublication candidate)
-    {
-        Dictionary<string, (long generation, FoundationHeldIntent intent)> intents = document.Intents.ToDictionary(
-                keySelector: row => row.BindingId,
-                elementSelector: row => (row.Generation, new FoundationHeldIntent(sequence: row.Sequence,
-                        direction: row.Direction, sprint: row.Sprint)), comparer: StringComparer.Ordinal);
-        Dictionary<string, (long generation, long sequence, FoodStatus status)> food =
-                document.FoodReceipts.ToDictionary(keySelector: row => row.BindingId,
-                        elementSelector: row => (row.Generation, row.Sequence, row.Status),
-                        comparer: StringComparer.Ordinal);
-        Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)> attacks =
-                document.AttackReceipts.ToDictionary(keySelector: row => (row.Id, row.Generation),
-                        elementSelector: row => (row.Sequence, row.Status));
-        ImmutableDictionary<(string binding, long epoch), SuccessionAck> respawns =
-                document.RespawnReceipts.ToImmutableDictionary(keySelector: row => (row.BindingId, row.Epoch),
-                        elementSelector: row => new SuccessionAck(sequence: row.Sequence, status: row.Status));
-        Dictionary<string, (long generation, long sequence, string kind, CampActionStatus status)> camp =
-                document.CampReceipts.ToDictionary(keySelector: row => row.BindingId,
-                        elementSelector: row => (row.Generation, row.Sequence, row.Kind, row.Status),
-                        comparer: StringComparer.Ordinal);
-        ItemActions.RestoreReceipts(receipts: document.ItemReceipts);
-        _intents = intents;
-        _foodRequests = food;
-        _campRequests = camp;
-        _attackRequests = attacks;
-        _respawnReceipts = respawns;
-        _publication = candidate;
-    }
 
     private FoundationParticipantState? ReadyActor(RunPublication current, string bindingId)
     {
@@ -1233,13 +1161,5 @@ public sealed class FoundationSession
                         population: population)
                 && (current.Inventory.SavedLayout?.AllowsContinuation(before: current.Inventory, after: candidate,
                         definitions: current.Definitions) ?? true);
-    }
-
-    private void RequireActive()
-    {
-        if (!_active)
-        {
-            throw new InvalidOperationException(message: "FOUNDATION_CLOSED");
-        }
     }
 }
