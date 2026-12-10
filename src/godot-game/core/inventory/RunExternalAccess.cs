@@ -124,7 +124,7 @@ internal static class RunExternalAccess
     private static bool ReachKnownLoot(RunPublication current, RunWorld.Point actor,
             RunWorld.Anchor anchor)
     {
-        return current.Loot.Targets.TryGetValue(key: anchor.Id, value: out RunDeathAndLoot.Target? target)
+        return current.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)
                 && target.Anchor.Kind == anchor.Kind
                 && current.World.Reachable(actor: actor, kind: anchor.Kind, contact: anchor.Contact);
     }

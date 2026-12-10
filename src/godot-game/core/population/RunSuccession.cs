@@ -48,7 +48,7 @@ internal static class RunSuccession
     }
 
     internal static SuccessionFrame Settle(RunPopulation population,
-            ImmutableArray<FoundationParticipantState> participants, RunDeathAndLoot.State loot, SuccessionState state)
+            ImmutableArray<FoundationParticipantState> participants, LootState loot, SuccessionState state)
     {
         if (state.Waiting.IsEmpty)
         {
@@ -60,7 +60,7 @@ internal static class RunSuccession
         foreach (SuccessionWait ticket in state.Waiting.OrderBy(keySelector: ticket => (ticket.At, ticket.Slot)))
         {
             FoundationParticipantState? participant = Find(participants: participants, binding: ticket.BindingId);
-            RunDeathAndLoot.Death? death = LatestDeath(loot: loot, binding: ticket.BindingId);
+            LootDeath? death = LatestDeath(loot: loot, binding: ticket.BindingId);
             if (participant is null || death?.Lease is not { } retired || retired.Generation != ticket.Epoch
                     || population.FindLivingControl(bindingId: ticket.BindingId) is not null
                     || Defeated(population: population))
@@ -95,7 +95,7 @@ internal static class RunSuccession
         }
 
         ControlLease? lease = current.Population.FindLivingControl(bindingId: binding);
-        RunDeathAndLoot.Death? death = LatestDeath(loot: current.Loot, binding: binding);
+        LootDeath? death = LatestDeath(loot: current.Loot, binding: binding);
         decimal? opensAt = death?.At + current.Definitions.RespawnDelay;
         SuccessionStatus status = ViewStatus(current: current, binding: binding, lease: lease, opensAt: opensAt);
         return new SuccessionView(status: status, survivorId: lease?.SurvivorId, generation: lease?.Generation,
@@ -153,7 +153,7 @@ internal static class RunSuccession
             return (new SuccessionAttempt(status: SuccessionStatus.AccessLost), null);
         }
 
-        RunDeathAndLoot.Death? death = LatestDeath(loot: current.Loot, binding: request.BindingId);
+        LootDeath? death = LatestDeath(loot: current.Loot, binding: request.BindingId);
         if (death is not { Lease: { } retired } || retired.Generation != request.DeathGeneration)
         {
             return (new SuccessionAttempt(status: SuccessionStatus.StaleDeath), null);
@@ -255,7 +255,7 @@ internal static class RunSuccession
                 && StringComparer.Ordinal.Equals(x: participant.BindingId, y: binding));
     }
 
-    private static RunDeathAndLoot.Death? LatestDeath(RunDeathAndLoot.State loot, string binding)
+    private static LootDeath? LatestDeath(LootState loot, string binding)
     {
         return loot.Deaths.Values.Where(predicate: death => death.Lease is { } lease
                 && StringComparer.Ordinal.Equals(x: lease.BindingId, y: binding))

@@ -76,12 +76,12 @@ internal static class SessionOpening
                         actor: new FoundationActorState(sessionId: sessionId, playerId: playerId, actorId: actorId,
                                 positionSubunits: RunPopulation.StartingPosition, facing: 1,
                                 elapsedMilliseconds: 0))]);
-        (world, RunDeathAndLoot.State loot) = RunDeathAndLoot.Reconcile(world: world, inventory: inventory,
-                loot: RunDeathAndLoot.State.Empty, now: 0, delay: definitions.LootEmptyDelay);
+        (world, LootState loot) = RunDeathAndLoot.Reconcile(world: world, inventory: inventory,
+                loot: LootState.Empty, now: 0, delay: definitions.LootEmptyDelay);
         (world, RunCamp camp) = StartCamp(world: world, definitions: definitions,
                 sessionKey: fixtureMode ?? sessionId, authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
         return new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: 0,
-                definitions: definitions, population: population, inventory: inventory, combat: RunCombat.State.Empty,
+                definitions: definitions, population: population, inventory: inventory, combat: CombatState.Empty,
                 loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId), camp: camp);
     }
 

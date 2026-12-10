@@ -54,7 +54,7 @@ public sealed class Phase07HuntTests
         Hand(session: session, survivorId: Worker).ShouldBe(expected: 29);
         Phase07SafetyTests.Find(root: Root(session: session), id: Worker).Stamina.ShouldBe(expected: stamina - 6);
         Stepped(session: session);
-        Root(session: session).Combat.Impacts.Where(predicate: impact => impact.Kind == RunProjectiles.Kind.Wildlife)
+        Root(session: session).Combat.Impacts.Where(predicate: impact => impact.Kind == ProjectileKind.Wildlife)
                 .Select(selector: impact => impact.Damage).ShouldBe(expected: [15m]);
         Phase07WildlifeTests.Animals(session: session).ShouldBeEmpty();
         Pile(session: session, pileId: Carcass).ShouldBe(expected: [(meat, 2)]);
@@ -226,7 +226,7 @@ public sealed class Phase07HuntTests
         decimal condition = session.Inventory.Find(itemId: bow).ShouldNotBeNull().Condition.GetValueOrDefault();
         decimal stamina = Survivor(session: session).Stamina;
         Stepped(session: session, elapsed: 200);
-        RunProjectiles.Arrow first = Root(session: session).Combat.Arrows.Single();
+        ProjectileArrow first = Root(session: session).Combat.Arrows.Single();
         (first.Aim.X, first.Aim.Y).ShouldBe(expected: (40_000d, 500d));
         Hand(session: session, survivorId: Worker).ShouldBe(expected: 29);
         Survivor(session: session).Stamina.ShouldBe(expected: stamina - 6);
@@ -731,7 +731,7 @@ public sealed class Phase07HuntTests
         {
             ImmutableArray<CampAnimal> animals = Phase07WildlifeTests.Animals(session: session);
             hits.AddRange(collection: Root(session: session).Combat.Impacts
-                    .Where(predicate: impact => impact.Kind == RunProjectiles.Kind.Wildlife)
+                    .Where(predicate: impact => impact.Kind == ProjectileKind.Wildlife)
                     .Select(selector: impact => (impact.Damage, animals.IsEmpty ? 0m : animals[0].Health)));
             return animals.IsEmpty;
         });
@@ -804,7 +804,7 @@ public sealed class Phase07HuntTests
         Activity(session: session, survivorId: Worker).TargetId.ShouldBe(expected: Rabbit);
         Until(session: session, done: () => !Phase07WildlifeTests.Animals(session: session).Any(predicate: animal =>
                 Phase07SafetyTests.Same(left: animal.Id, right: Rabbit)));
-        Root(session: session).Combat.Impacts.Where(predicate: impact => impact.Kind == RunProjectiles.Kind.Wildlife)
+        Root(session: session).Combat.Impacts.Where(predicate: impact => impact.Kind == ProjectileKind.Wildlife)
                 .Select(selector: impact => impact.TargetId).ShouldBe(expected: [Rabbit]);
         Phase07WildlifeTests.Animals(session: session).Single().Health.ShouldBe(expected: 40);
         Phase07WildlifeTests.Meat(session: session, animalId: Deer).Sum(selector: item => item.Quantity)
@@ -930,7 +930,7 @@ public sealed class Phase07HuntTests
                 now: root.ElapsedMilliseconds + 200, definitions: root.Definitions);
         HuntDuty.Act(root: ready, interval: interval).Combat.LastArrowId
                 .ShouldBe(expected: root.Combat.LastArrowId);
-        var empty = new RunCombat.State(fatalHits: root.Combat.FatalHits, arrows: [], impacts: root.Combat.Impacts,
+        var empty = new CombatState(fatalHits: root.Combat.FatalHits, arrows: [], impacts: root.Combat.Impacts,
                 lastArrowId: root.Combat.LastArrowId);
         RunPublication cleared = RunCampPolicy.Frame(root: ready, bundle: new CampBundle(
                 camp: ready.Camp, population: ready.Population, inventory: ready.Inventory, world: ready.World,

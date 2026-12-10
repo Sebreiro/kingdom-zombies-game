@@ -35,7 +35,7 @@ internal static class RoleEssentials
         List<string>? ranged = null;
         foreach (string id in found.RequiredItems)
         {
-            if (!definitions.Combat.Weapons.TryGetValue(key: id, value: out RunCombatDefinitions.Attack? attack))
+            if (!definitions.Combat.Weapons.TryGetValue(key: id, value: out AttackDefinition? attack))
             {
                 groups.Add(item: [id]);
                 continue;

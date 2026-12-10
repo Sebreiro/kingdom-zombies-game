@@ -12,11 +12,11 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Transfers each victim's actual roots once and removes only continuously empty loot.</summary>
 internal static class RunDeathAndLoot
 {
-    internal static Frame ApplyDeaths(RunWorld world, RunPopulation population, RunInventory inventory, State state,
-            ImmutableArray<RunDamage.Hit> hits)
+    internal static LootFrame ApplyDeaths(RunWorld world, RunPopulation population, RunInventory inventory,
+            LootState state, ImmutableArray<DamageHit> hits)
     {
-        var frame = new Frame(world: world, population: population, inventory: inventory, state: state);
-        foreach (RunDamage.Hit hit in hits)
+        var frame = new LootFrame(world: world, population: population, inventory: inventory, state: state);
+        foreach (DamageHit hit in hits)
         {
             if (hit.Lethal && !frame.Loot.Deaths.ContainsKey(key: hit.TargetId))
             {
@@ -27,7 +27,7 @@ internal static class RunDeathAndLoot
         return frame;
     }
 
-    internal static (RunWorld world, State loot) Reconcile(RunWorld world, RunInventory inventory, State loot,
+    internal static (RunWorld world, LootState loot) Reconcile(RunWorld world, RunInventory inventory, LootState loot,
             long now, decimal delay)
     {
         if (loot.Targets.IsEmpty && !world.Anchors.Any(predicate: anchor => IsLoot(kind: anchor.Kind)))
@@ -40,12 +40,12 @@ internal static class RunDeathAndLoot
         {
             if (!targets.ContainsKey(key: anchor.Id))
             {
-                targets.Add(key: anchor.Id, value: new Target(anchor: anchor, generated: false));
+                targets.Add(key: anchor.Id, value: new LootTarget(anchor: anchor, generated: false));
             }
         }
 
         ImmutableArray<RunWorld.Anchor> anchors = world.Anchors;
-        foreach (Target target in targets.Values.ToArray())
+        foreach (LootTarget target in targets.Values.ToArray())
         {
             decimal? since = inventory.HasLoot(id: target.Anchor.Id) ? null : target.EmptySince ?? now;
             if (since is { } empty && now - empty >= delay)
@@ -64,10 +64,10 @@ internal static class RunDeathAndLoot
         }
 
         return (anchors == world.Anchors ? world : world.WithAnchors(anchors: anchors),
-                new State(targets: targets.ToImmutable(), deaths: loot.Deaths, lastTargetId: loot.LastTargetId));
+                new LootState(targets: targets.ToImmutable(), deaths: loot.Deaths, lastTargetId: loot.LastTargetId));
     }
 
-    internal static DropSite? PreparePile(RunPublication current, RunSurvivor owner)
+    internal static LootDropSite? PreparePile(RunPublication current, RunSurvivor owner)
     {
         RunWorld.Point contact = current.World.ActorContact(survivor: owner);
         var ground = new RunWorld.Point(x: contact.X, y: current.World.Origin.Y + current.World.GroundContactSubunits);
@@ -76,7 +76,7 @@ internal static class RunDeathAndLoot
                 .FirstOrDefault();
         if (existing.Kind == RunWorld.Access.Pile)
         {
-            return new DropSite(id: existing.Id, world: current.World, loot: current.Loot);
+            return new LootDropSite(id: existing.Id, world: current.World, loot: current.Loot);
         }
 
         try
@@ -89,7 +89,7 @@ internal static class RunDeathAndLoot
         }
     }
 
-    private static void ApplyDeath(Frame frame, RunDamage.Hit hit)
+    private static void ApplyDeath(LootFrame frame, DamageHit hit)
     {
         RunSurvivor? victim = frame.Population.Survivors.FirstOrDefault(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: hit.TargetId));
@@ -99,7 +99,7 @@ internal static class RunDeathAndLoot
         }
 
         RunWorld.Point point = frame.World.ActorContact(survivor: victim);
-        DropSite corpse = Allocate(world: frame.World, loot: frame.Loot, kind: RunWorld.Access.Corpse,
+        LootDropSite corpse = Allocate(world: frame.World, loot: frame.Loot, kind: RunWorld.Access.Corpse,
                 point: point);
         frame.Inventory = frame.Inventory.MoveToCorpse(survivorId: victim.Id, corpseId: corpse.Id);
         ControlLease? lease = frame.Population.Leases.FirstOrDefault(predicate: item =>
@@ -111,18 +111,18 @@ internal static class RunDeathAndLoot
 
         frame.World = victim.Hostile ? corpse.World.WithHostiles(hostiles: corpse.World.Hostiles.RemoveAll(
                 match: hostile => StringComparer.Ordinal.Equals(x: hostile.Id, y: victim.Id))) : corpse.World;
-        var death = new Death(survivorId: victim.Id, corpseId: corpse.Id, contact: point, at: hit.At, lease: lease);
-        Target target = corpse.Loot.Targets[corpse.Id];
+        var death = new LootDeath(survivorId: victim.Id, corpseId: corpse.Id, contact: point, at: hit.At, lease: lease);
+        LootTarget target = corpse.Loot.Targets[corpse.Id];
         if (!frame.Inventory.HasLoot(id: corpse.Id))
         {
             target = target with { EmptySince = hit.At };
         }
 
-        frame.Loot = new State(targets: corpse.Loot.Targets.SetItem(key: corpse.Id, value: target),
+        frame.Loot = new LootState(targets: corpse.Loot.Targets.SetItem(key: corpse.Id, value: target),
                 deaths: corpse.Loot.Deaths.Add(key: victim.Id, value: death), lastTargetId: corpse.Loot.LastTargetId);
     }
 
-    private static DropSite Allocate(RunWorld world, State loot, RunWorld.Access kind, RunWorld.Point point)
+    private static LootDropSite Allocate(RunWorld world, LootState loot, RunWorld.Access kind, RunWorld.Point point)
     {
         long next = loot.LastTargetId;
         string prefix = kind == RunWorld.Access.Pile ? "pile" : "corpse";
@@ -135,10 +135,11 @@ internal static class RunDeathAndLoot
         while (world.OccupiesId(id: id) || loot.Targets.ContainsKey(key: id));
 
         var anchor = new RunWorld.Anchor(id: id, contact: point, kind: kind);
-        var target = new Target(anchor: anchor, generated: true);
-        var state = new State(targets: loot.Targets.Add(key: id, value: target),
+        var target = new LootTarget(anchor: anchor, generated: true);
+        var state = new LootState(targets: loot.Targets.Add(key: id, value: target),
                 deaths: loot.Deaths, lastTargetId: next);
-        return new DropSite(id: id, world: world.WithAnchors(anchors: world.Anchors.Add(item: anchor)), loot: state);
+        return new LootDropSite(id: id, world: world.WithAnchors(anchors: world.Anchors.Add(item: anchor)),
+                loot: state);
     }
 
     private static bool IsLoot(RunWorld.Access kind)
@@ -149,86 +150,5 @@ internal static class RunDeathAndLoot
     private static bool Same(RunWorld.Anchor first, RunWorld.Anchor second)
     {
         return first.Kind == second.Kind && StringComparer.Ordinal.Equals(x: first.Id, y: second.Id);
-    }
-
-    internal sealed class Frame
-    {
-        internal Frame(RunWorld world, RunPopulation population, RunInventory inventory, State state)
-        {
-            World = world;
-            Population = population;
-            Inventory = inventory;
-            Loot = state;
-        }
-
-        internal RunWorld World { get; set; }
-        internal RunPopulation Population { get; set; }
-        internal RunInventory Inventory { get; set; }
-        internal State Loot { get; set; }
-    }
-
-    internal sealed class State
-    {
-        internal State(ImmutableDictionary<string, Target> targets, ImmutableDictionary<string, Death> deaths,
-                long lastTargetId)
-        {
-            Targets = targets;
-            Deaths = deaths;
-            LastTargetId = lastTargetId;
-        }
-
-        internal static State Empty { get; } = new(
-                targets: ImmutableDictionary.Create<string, Target>(keyComparer: StringComparer.Ordinal),
-                deaths: ImmutableDictionary.Create<string, Death>(keyComparer: StringComparer.Ordinal),
-                lastTargetId: 0);
-        internal ImmutableDictionary<string, Target> Targets { get; }
-        internal ImmutableDictionary<string, Death> Deaths { get; }
-        internal long LastTargetId { get; }
-    }
-
-    internal sealed record Target
-    {
-        internal Target(RunWorld.Anchor anchor, bool generated)
-        {
-            Anchor = anchor;
-            Generated = generated;
-        }
-
-        internal RunWorld.Anchor Anchor { get; }
-        internal bool Generated { get; }
-        internal decimal? EmptySince { get; init; }
-    }
-
-    internal sealed record Death
-    {
-        internal Death(string survivorId, string corpseId, RunWorld.Point contact, decimal at,
-                ControlLease? lease)
-        {
-            SurvivorId = survivorId;
-            CorpseId = corpseId;
-            Contact = contact;
-            At = at;
-            Lease = lease;
-        }
-
-        internal string SurvivorId { get; }
-        internal string CorpseId { get; }
-        internal RunWorld.Point Contact { get; }
-        internal decimal At { get; }
-        internal ControlLease? Lease { get; }
-    }
-
-    internal sealed record DropSite
-    {
-        internal DropSite(string id, RunWorld world, State loot)
-        {
-            Id = id;
-            World = world;
-            Loot = loot;
-        }
-
-        internal string Id { get; }
-        internal RunWorld World { get; }
-        internal State Loot { get; }
     }
 }

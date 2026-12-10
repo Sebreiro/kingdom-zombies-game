@@ -23,11 +23,11 @@ public sealed class Phase06BowTests
         Phase06MeleeTests.Enemy(session: session, id: "first", x: -5000);
         Phase06MeleeTests.Enemy(session: session, id: "adjacent", x: -4900);
         _ = ArmBow(session: session);
-        Fire(session: session).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Fire(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
-        RunProjectiles.Impact impact = Combat(session: session).Impacts.Single();
+        ProjectileImpact impact = Combat(session: session).Impacts.Single();
         (impact.Kind, impact.TargetId, impact.Damage, impact.At)
-                .ShouldBe(expected: (RunProjectiles.Kind.Survivor, "first", 22m, 110m));
+                .ShouldBe(expected: (ProjectileKind.Survivor, "first", 22m, 110m));
         Combat(session: session).Arrows.ShouldBeEmpty();
         Phase06MeleeTests.Survivor(session: session, id: "first").Health.ShouldBe(expected: 78);
         Phase06MeleeTests.Survivor(session: session, id: "adjacent").Health.ShouldBe(expected: 100);
@@ -42,15 +42,15 @@ public sealed class Phase06BowTests
         FoundationSession session = Phase06MeleeTests.Start();
         InventoryItem bow = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
         InventoryItem reserve = CarryReserve(session: session);
-        var firstAim = new RunCombat.Aim(x: 500, y: 25);
-        var nextAim = new RunCombat.Aim(x: 500, y: 40);
+        var firstAim = new CombatAim(x: 500, y: 25);
+        var nextAim = new CombatAim(x: 500, y: 40);
         CheckReadback(session: session, aim: firstAim, bow: bow, ready: 0);
         CheckReadback(session: session, aim: nextAim, bow: bow, ready: 0);
-        Fire(session: session, aim: nextAim).Status.ShouldBe(expected: RunCombat.Status.EmptyAmmo);
+        Fire(session: session, aim: nextAim).Status.ShouldBe(expected: CombatStatus.EmptyAmmo);
         InventoryItem ammo = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand",
                 quantity: 2);
         session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 100, stamina: 5.999m).ShouldBeTrue();
-        Fire(session: session, sequence: 2).Status.ShouldBe(expected: RunCombat.Status.InsufficientStamina);
+        Fire(session: session, sequence: 2).Status.ShouldBe(expected: CombatStatus.InsufficientStamina);
         session.Inventory.Find(itemId: ammo.Id).ShouldBeSameAs(expected: ammo);
         session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 100, stamina: 6).ShouldBeTrue();
         Fire(session: session, sequence: 3).ArrowId.ShouldBe(expected: 1);
@@ -58,9 +58,9 @@ public sealed class Phase06BowTests
         CheckReadback(session: session, aim: nextAim, bow: bow, ready: 1);
         session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: 159);
         session.Step(elapsedMilliseconds: 1199);
-        Fire(session: session, sequence: 4).Status.ShouldBe(expected: RunCombat.Status.Cooldown);
+        Fire(session: session, sequence: 4).Status.ShouldBe(expected: CombatStatus.Cooldown);
         session.Step(elapsedMilliseconds: 1);
-        Fire(session: session, sequence: 4).Status.ShouldBe(expected: RunCombat.Status.Cooldown);
+        Fire(session: session, sequence: 4).Status.ShouldBe(expected: CombatStatus.Cooldown);
         Fire(session: session, sequence: 5).ArrowId.ShouldBe(expected: 2);
         CheckReadback(session: session, aim: nextAim, bow: bow, ready: 0);
         session.Inventory.Find(itemId: ammo.Id).ShouldBeNull();
@@ -75,11 +75,11 @@ public sealed class Phase06BowTests
         FoundationSession session = Phase06MeleeTests.Start();
         (InventoryItem bow, InventoryItem ammo) = ArmBow(session: session, count: 2);
         long revision = session.Snapshot.Revision;
-        Task<RunCombat.Outcome> first = Task.Run(function: () => Fire(session: session),
+        Task<CombatOutcome> first = Task.Run(function: () => Fire(session: session),
                 cancellationToken: TestContext.Current.CancellationToken);
-        Task<RunCombat.Outcome> second = Task.Run(function: () => Fire(session: session),
+        Task<CombatOutcome> second = Task.Run(function: () => Fire(session: session),
                 cancellationToken: TestContext.Current.CancellationToken);
-        RunCombat.Outcome[] results = await Task.WhenAll(tasks: [first, second]);
+        CombatOutcome[] results = await Task.WhenAll(tasks: [first, second]);
         results.Count(predicate: result => result.Replayed).ShouldBe(expected: 1);
         results.Count(predicate: result => result.ArrowId == 1).ShouldBe(expected: 1);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
@@ -94,9 +94,9 @@ public sealed class Phase06BowTests
     {
         FoundationSession session = Phase06MeleeTests.Start();
         (InventoryItem bow, InventoryItem ammo) = ArmBow(session: session);
-        Fire(session: session).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Fire(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 1999);
-        RunProjectiles.Arrow arrow = Combat(session: session).Arrows.Single();
+        ProjectileArrow arrow = Combat(session: session).Arrows.Single();
         (arrow.At(now: 1999).x, arrow.ExpiresAt).ShouldBe(expected: (41975m, 2000m));
         session.Step(elapsedMilliseconds: 1);
         Combat(session: session).Arrows.ShouldBeEmpty();
@@ -119,9 +119,9 @@ public sealed class Phase06BowTests
         session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 5, stamina: 100).ShouldBeTrue();
         Fire(session: session).ArrowId.ShouldBe(expected: 1);
         session.AttackUncontrolled(survivorId: "killer", sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
-        Fire(session: session).Status.ShouldBe(expected: RunCombat.Status.AccessLost);
+        Fire(session: session).Status.ShouldBe(expected: CombatStatus.AccessLost);
         session.Step(elapsedMilliseconds: 300);
-        RunProjectiles.Impact impact = Combat(session: session).Impacts.Single();
+        ProjectileImpact impact = Combat(session: session).Impacts.Single();
         (impact.ArrowId, impact.TargetId, impact.Damage).ShouldBe(expected: (1L, "target", 22m));
         session.Step(elapsedMilliseconds: 300);
         Phase06MeleeTests.Survivor(session: session, id: "target").Health.ShouldBe(expected: 78);
@@ -135,16 +135,16 @@ public sealed class Phase06BowTests
     {
         FoundationSession session = Phase06MeleeTests.Start(world: World(defenses: [Wall(x: -5600, health: 30)]));
         StartEnemyBow(session: session, arrows: 3);
-        EnemyFire(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        EnemyFire(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 1200);
-        RunProjectiles.Impact first = Combat(session: session).Impacts.Single();
-        (first.Kind, first.Damage, first.At).ShouldBe(expected: (RunProjectiles.Kind.Defense, 22m, 134m));
+        ProjectileImpact first = Combat(session: session).Impacts.Single();
+        (first.Kind, first.Damage, first.At).ShouldBe(expected: (ProjectileKind.Defense, 22m, 134m));
         Defense(session: session).Health.ShouldBe(expected: 8);
-        EnemyFire(session: session, sequence: 2).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        EnemyFire(session: session, sequence: 2).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 1200);
         Defense(session: session).Living.ShouldBeFalse();
         Combat(session: session).Impacts.Single().Damage.ShouldBe(expected: 8);
-        EnemyFire(session: session, sequence: 3).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        EnemyFire(session: session, sequence: 3).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 300);
         Combat(session: session).Impacts.Single().TargetId.ShouldBe(expected: Phase06MeleeTests.Owner);
         Phase06MeleeTests.Survivor(session: session).Health.ShouldBe(expected: 78);
@@ -167,21 +167,21 @@ public sealed class Phase06BowTests
         double[] invalid = [double.NaN, double.PositiveInfinity, -1_000_000_000.25, -8000];
         foreach (double x in invalid)
         {
-            Fire(session: whole, sequence: ++sequence, aim: new RunCombat.Aim(x: x, y: 0)).Status
-                    .ShouldBe(expected: RunCombat.Status.InvalidAim);
+            Fire(session: whole, sequence: ++sequence, aim: new CombatAim(x: x, y: 0)).Status
+                    .ShouldBe(expected: CombatStatus.InvalidAim);
         }
 
         whole.Snapshot.ShouldBeSameAs(expected: before);
-        var aim = new RunCombat.Aim(x: -1000.25, y: 0.125);
-        Fire(session: whole, sequence: ++sequence, aim: aim).Status.ShouldBe(expected: RunCombat.Status.Accepted);
-        Fire(session: split, aim: aim).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        var aim = new CombatAim(x: -1000.25, y: 0.125);
+        Fire(session: whole, sequence: ++sequence, aim: aim).Status.ShouldBe(expected: CombatStatus.Accepted);
+        Fire(session: split, aim: aim).Status.ShouldBe(expected: CombatStatus.Accepted);
         Combat(session: whole).Arrows.Single().Aim.ShouldBeSameAs(expected: aim);
         whole.Step(elapsedMilliseconds: 200);
         split.Step(elapsedMilliseconds: 100);
         Combat(session: split).Impacts.ShouldBeEmpty();
         split.Step(elapsedMilliseconds: 100);
-        RunProjectiles.Impact wholeHit = Combat(session: whole).Impacts.Single();
-        RunProjectiles.Impact splitHit = Combat(session: split).Impacts.Single();
+        ProjectileImpact wholeHit = Combat(session: whole).Impacts.Single();
+        ProjectileImpact splitHit = Combat(session: split).Impacts.Single();
         wholeHit.TargetId.ShouldBe(expected: splitHit.TargetId);
         wholeHit.Damage.ShouldBe(expected: splitHit.Damage);
         Math.Abs(value: wholeHit.At - splitHit.At).ShouldBeLessThan(expected: 0.000001m);
@@ -208,7 +208,7 @@ public sealed class Phase06BowTests
                 Phase06MeleeTests.Survivor(session: split).Health);
         if (landsOnArrow)
         {
-            RunProjectiles.Impact hit = Combat(session: whole).Impacts.Single();
+            ProjectileImpact hit = Combat(session: whole).Impacts.Single();
             (hit.TargetId, hit.At).ShouldBe(expected: (Phase06MeleeTests.Owner, 1800m));
         }
     }
@@ -222,10 +222,10 @@ public sealed class Phase06BowTests
         whole.Step(elapsedMilliseconds: 850);
         split.Step(elapsedMilliseconds: 400);
         split.Step(elapsedMilliseconds: 400);
-        RunProjectiles.Impact first = Combat(session: whole).Impacts.Single();
+        ProjectileImpact first = Combat(session: whole).Impacts.Single();
         Combat(session: split).Impacts.Single().ShouldBe(expected: first);
         split.Step(elapsedMilliseconds: 50);
-        RunDeathAndLoot.Death corpse = Phase06DeathTests.Loot(session: whole).Deaths[Phase06MeleeTests.Owner];
+        LootDeath corpse = Phase06DeathTests.Loot(session: whole).Deaths[Phase06MeleeTests.Owner];
         Phase06DeathTests.Loot(session: split).Deaths[Phase06MeleeTests.Owner].ShouldBe(expected: corpse);
         (corpse.Contact.X, corpse.Contact.Y, corpse.At).ShouldBe(expected: (-3200L, 0L, 1800m));
     }
@@ -240,10 +240,10 @@ public sealed class Phase06BowTests
         FoundationSession split = RestingUnderArrow(health: lethal ? 21 : 99.95m);
         whole.Step(elapsedMilliseconds: 1000);
         split.Step(elapsedMilliseconds: 100);
-        RunProjectiles.Impact impact = Combat(session: whole).Impacts.Single();
+        ProjectileImpact impact = Combat(session: whole).Impacts.Single();
         impact.ShouldBe(expected: Combat(session: split).Impacts.Single());
         impact.At.ShouldBe(expected: 5510);
-        RunDamage.Hit hit = impact.Hit.ShouldNotBeNull();
+        DamageHit hit = impact.Hit.ShouldNotBeNull();
         hit.HealthBefore.ShouldBe(expected: lethal ? 21.2m : 100m);
         hit.Lethal.ShouldBe(expected: lethal);
         split.Step(elapsedMilliseconds: 900);
@@ -260,7 +260,7 @@ public sealed class Phase06BowTests
         FoundationSession session = Phase06MeleeTests.Start(world: World());
         StartEnemyBow(session: session, arrows: 1, position: 5000);
         session.Step(elapsedMilliseconds: 5000);
-        EnemyFire(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        EnemyFire(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 410);
         session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: health, stamina: 100).ShouldBeTrue();
         Phase06MeleeTests.Survivor(session: session).RestStartedAt.ShouldBe(expected: 0);
@@ -283,8 +283,8 @@ public sealed class Phase06BowTests
         }
 
         StartEnemyBow(session: session, arrows: 1, position: lethal ? 16800 : landsOnArrow ? 15000 : -7500);
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(
-                x: landsOnArrow ? -10000 : 10000, y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(
+                x: landsOnArrow ? -10000 : 10000, y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
         return session;
     }
 
@@ -293,9 +293,9 @@ public sealed class Phase06BowTests
         FoundationSession session = Phase06MeleeTests.Start();
         Phase06MeleeTests.Enemy(session: session, id: "endpoint", x: 42250);
         _ = ArmBow(session: session);
-        Fire(session: session).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Fire(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 2000);
-        RunProjectiles.Impact impact = Combat(session: session).Impacts.Single();
+        ProjectileImpact impact = Combat(session: session).Impacts.Single();
         (impact.At, impact.TargetId).ShouldBe(expected: (2000m, "endpoint"));
     }
 
@@ -310,7 +310,7 @@ public sealed class Phase06BowTests
         session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Move(inventory: inventory,
                 expected: path, destination: left)).ShouldBeFalse();
         InventoryItem ammo = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand");
-        Fire(session: session).Status.ShouldBe(expected: RunCombat.Status.BrokenWeapon);
+        Fire(session: session).Status.ShouldBe(expected: CombatStatus.BrokenWeapon);
         session.Inventory.Find(itemId: ammo.Id).ShouldBeSameAs(expected: ammo);
         session.Inventory.Find(itemId: bow.Id).ShouldBeSameAs(expected: bow);
     }
@@ -322,9 +322,9 @@ public sealed class Phase06BowTests
         FoundationSession session = Phase06MeleeTests.Start(world: World(defenses: [Wall(x: -5600)],
                 blockers: [terrain]));
         StartEnemyBow(session: session, arrows: 1);
-        EnemyFire(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        EnemyFire(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 300);
-        Combat(session: session).Impacts.Single().Kind.ShouldBe(expected: RunProjectiles.Kind.Terrain);
+        Combat(session: session).Impacts.Single().Kind.ShouldBe(expected: ProjectileKind.Terrain);
         Defense(session: session).Health.ShouldBe(expected: 100);
         Phase06MeleeTests.Survivor(session: session).Health.ShouldBe(expected: 100);
     }
@@ -335,16 +335,16 @@ public sealed class Phase06BowTests
         Phase06MeleeTests.Enemy(session: session, id: "zebra", x: -5000);
         Phase06MeleeTests.Enemy(session: session, id: "alpha", x: -5000);
         _ = ArmBow(session: session);
-        Fire(session: session).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Fire(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
         Combat(session: session).Impacts.Single().TargetId.ShouldBe(expected: "alpha");
         Phase06MeleeTests.Survivor(session: session, id: "zebra").Health.ShouldBe(expected: 100);
     }
 
-    private static RunCombat.Outcome Fire(FoundationSession session, long sequence = 1, RunCombat.Aim? aim = null)
+    private static CombatOutcome Fire(FoundationSession session, long sequence = 1, CombatAim? aim = null)
     {
         return session.Attack(controller: Phase06MeleeTests.Control(), sequence: sequence,
-                aim: aim ?? new RunCombat.Aim(x: 10000, y: 0));
+                aim: aim ?? new CombatAim(x: 10000, y: 0));
     }
 
     private static (InventoryItem bow, InventoryItem ammo) ArmBow(FoundationSession session, int count = 1)
@@ -366,9 +366,9 @@ public sealed class Phase06BowTests
         return session.Inventory.Find(itemId: arrows.Id).ShouldNotBeNull();
     }
 
-    private static void CheckReadback(FoundationSession session, RunCombat.Aim aim, InventoryItem bow, int ready)
+    private static void CheckReadback(FoundationSession session, CombatAim aim, InventoryItem bow, int ready)
     {
-        RunCombat.BowView view = session.ReadBow(controller: Phase06MeleeTests.Control(), aim: aim).ShouldNotBeNull();
+        CombatBowView view = session.ReadBow(controller: Phase06MeleeTests.Control(), aim: aim).ShouldNotBeNull();
         (view.BowId, view.ReadyArrows, view.Usable).ShouldBe(expected: (bow.Id, ready, true));
         view.Aim.ShouldBeSameAs(expected: aim);
     }
@@ -381,13 +381,13 @@ public sealed class Phase06BowTests
                 quantity: arrows);
     }
 
-    private static RunCombat.Outcome EnemyFire(FoundationSession session, long sequence)
+    private static CombatOutcome EnemyFire(FoundationSession session, long sequence)
     {
         return session.AttackUncontrolled(survivorId: "archer", sequence: sequence,
-                aim: new RunCombat.Aim(x: -10000, y: 0));
+                aim: new CombatAim(x: -10000, y: 0));
     }
 
-    private static RunCombat.State Combat(FoundationSession session)
+    private static CombatState Combat(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: current => current?.Combat).ShouldNotBeNull();
     }

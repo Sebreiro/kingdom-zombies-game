@@ -178,7 +178,7 @@ internal sealed class SessionRoster
     private Lock Gate => _owner.Gate;
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> Intents => _owner.Intents;
     private Dictionary<string, (long generation, long sequence, FoodStatus status)> FoodRequests => _owner.FoodRequests;
-    private Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)> AttackRequests =>
+    private Dictionary<(string id, long generation), (long sequence, CombatStatus status)> AttackRequests =>
             _owner.AttackRequests;
     private Dictionary<string, (long generation, long sequence, string kind, CampActionStatus status)> CampRequests =>
             _owner.CampRequests;

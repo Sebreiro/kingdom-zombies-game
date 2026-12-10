@@ -23,8 +23,8 @@ internal static class HudProjections
                 survivorId: owner.Id);
         InventoryItem? left = inventory.Equipped(survivorId: owner.Id, slot: "left-hand");
         InventoryItem? right = inventory.Equipped(survivorId: owner.Id, slot: "right-hand");
-        RunCombat.BowView? bow = RunCombat.ViewBow(inventory: inventory, survivor: owner,
-                aim: new RunCombat.Aim(x: 0, y: 0));
+        CombatBowView? bow = RunCombat.ViewBow(inventory: inventory, survivor: owner,
+                aim: new CombatAim(x: 0, y: 0));
         (bool left, bool right) hands = TimedHands(definitions: definitions.Combat, left: left, right: right,
                 bow: bow);
         return JsonSerializer.SerializeToElement(value: new
@@ -99,7 +99,7 @@ internal static class HudProjections
     }
 
     private static (bool left, bool right) TimedHands(RunCombatDefinitions definitions, InventoryItem? left,
-            InventoryItem? right, RunCombat.BowView? bow)
+            InventoryItem? right, CombatBowView? bow)
     {
         if (bow is not null)
         {
@@ -114,6 +114,6 @@ internal static class HudProjections
     private static bool MeleeIcon(RunCombatDefinitions definitions, InventoryItem? item)
     {
         return item is { Condition: > 0 } && definitions.Weapons.TryGetValue(key: item.DefinitionId,
-                value: out RunCombatDefinitions.Attack? rule) && rule.Reach.HasValue;
+                value: out AttackDefinition? rule) && rule.Reach.HasValue;
     }
 }

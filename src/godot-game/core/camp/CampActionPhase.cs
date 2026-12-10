@@ -67,9 +67,9 @@ internal static class CampActionPhase
         frame = Frame(root: frame, bundle: new CampBundle(camp: frame.Camp,
                 population: frame.Population.Replace(previous: attacker, current: turned), inventory: frame.Inventory,
                 world: frame.World, combat: frame.Combat));
-        (RunCombat.Status status, RunCombat.Candidate? candidate) = RunCombat.Prepare(current: frame, attacker: turned,
-                aim: new RunCombat.Aim(x: (double)to.x, y: (double)to.y));
-        return status != RunCombat.Status.Accepted || candidate is null ? frame : Frame(root: frame,
+        (CombatStatus status, CombatCandidate? candidate) = RunCombat.Prepare(current: frame, attacker: turned,
+                aim: new CombatAim(x: (double)to.x, y: (double)to.y));
+        return status != CombatStatus.Accepted || candidate is null ? frame : Frame(root: frame,
                 bundle: new CampBundle(camp: frame.Camp, population: candidate.Population,
                         inventory: candidate.Inventory, world: frame.World, combat: candidate.Combat));
     }

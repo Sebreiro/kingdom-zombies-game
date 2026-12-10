@@ -71,8 +71,8 @@ internal static partial class RunCombatFixture
             return ("InvalidAction", false);
         }
 
-        RunCombat.Outcome outcome = session.AttackUncontrolled(survivorId: attacker.Id, sequence: sequence,
-                aim: new RunCombat.Aim(x: target.Contact.X, y: target.Contact.Y + StructureAimHeight));
+        CombatOutcome outcome = session.AttackUncontrolled(survivorId: attacker.Id, sequence: sequence,
+                aim: new CombatAim(x: target.Contact.X, y: target.Contact.Y + StructureAimHeight));
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 

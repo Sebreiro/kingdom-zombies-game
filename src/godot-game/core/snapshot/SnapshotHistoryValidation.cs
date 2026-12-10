@@ -23,11 +23,11 @@ internal static class SnapshotHistoryValidation
     internal static void ValidateLoot(RunPublication root,
             Dictionary<string, RunSurvivor> survivors)
     {
-        RunDeathAndLoot.State loot = root.Loot;
+        LootState loot = root.Loot;
         var corpses = new HashSet<string>(comparer: StringComparer.Ordinal);
         var serials = new Dictionary<long, string>();
         Require(valid: loot.LastTargetId >= 0, problem: "LOOT_COUNTER");
-        foreach (RunDeathAndLoot.Death death in loot.Deaths.Values)
+        foreach (LootDeath death in loot.Deaths.Values)
         {
             Require(valid: corpses.Add(item: death.CorpseId) && ValidPast(time: death.At, now: root.ElapsedMilliseconds)
                     && ValidPoint(point: death.Contact)
@@ -35,7 +35,7 @@ internal static class SnapshotHistoryValidation
                     && survivor.Health == 0 && (death.Lease is null || !survivor.Hostile), problem: "DEATH");
             CheckTargetSerial(id: death.CorpseId, kind: RunWorld.Access.Corpse, last: loot.LastTargetId,
                     serials: serials);
-            if (loot.Targets.TryGetValue(key: death.CorpseId, value: out RunDeathAndLoot.Target? corpse))
+            if (loot.Targets.TryGetValue(key: death.CorpseId, value: out LootTarget? corpse))
             {
                 Require(valid: corpse.Generated && corpse.Anchor.Kind == RunWorld.Access.Corpse
                         && corpse.Anchor.Contact == death.Contact
@@ -44,7 +44,7 @@ internal static class SnapshotHistoryValidation
             }
         }
 
-        foreach (RunDeathAndLoot.Target target in loot.Targets.Values)
+        foreach (LootTarget target in loot.Targets.Values)
         {
             ValidateTarget(root: root, target: target, corpses: corpses, serials: serials);
         }
@@ -71,10 +71,10 @@ internal static class SnapshotHistoryValidation
     internal static void ValidateCombat(RunPublication root,
             Dictionary<string, RunSurvivor> survivors)
     {
-        RunCombat.State combat = root.Combat;
+        CombatState combat = root.Combat;
         Require(valid: combat.LastArrowId >= 0, problem: "ARROW_COUNTER");
         var ids = new HashSet<long>();
-        foreach (RunProjectiles.Arrow arrow in combat.Arrows)
+        foreach (ProjectileArrow arrow in combat.Arrows)
         {
             Require(valid: arrow.Id > 0 && arrow.Id <= combat.LastArrowId && ids.Add(item: arrow.Id)
                     && ValidArrowSource(arrow: arrow, root: root, survivors: survivors)
@@ -85,7 +85,7 @@ internal static class SnapshotHistoryValidation
                     && arrow.Velocity != (0, 0), problem: "ARROW");
         }
 
-        foreach (RunProjectiles.Impact impact in combat.Impacts)
+        foreach (ProjectileImpact impact in combat.Impacts)
         {
             Require(valid: impact.ArrowId > 0 && impact.ArrowId <= combat.LastArrowId && ids.Add(item: impact.ArrowId)
                     && ValidId(id: impact.TargetId) && Enum.IsDefined(value: impact.Kind)
@@ -94,11 +94,11 @@ internal static class SnapshotHistoryValidation
         }
 
         var fatalities = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (RunDamage.Hit hit in combat.FatalHits)
+        foreach (DamageHit hit in combat.FatalHits)
         {
             Require(valid: ValidHit(hit: hit, root: root, survivors: survivors) && hit.Lethal
                     && fatalities.Add(item: hit.TargetId)
-                    && root.Loot.Deaths.TryGetValue(key: hit.TargetId, value: out RunDeathAndLoot.Death? death)
+                    && root.Loot.Deaths.TryGetValue(key: hit.TargetId, value: out LootDeath? death)
                     && death.At == hit.At, problem: "FATAL_HIT");
         }
 
@@ -114,7 +114,7 @@ internal static class SnapshotHistoryValidation
                         y: ReplayRandom.PinnedRuntimeContract), problem: "RANDOM_CONTINUATION");
         foreach (SuccessionWait ticket in state.Waiting)
         {
-            RunDeathAndLoot.Death? death = root.Loot.Deaths.Values.Where(predicate: previous =>
+            LootDeath? death = root.Loot.Deaths.Values.Where(predicate: previous =>
                     previous.Lease is { } lease && StringComparer.Ordinal.Equals(x: lease.BindingId,
                             y: ticket.BindingId)).MaxBy(keySelector: previous => previous.Lease?.Generation);
             Require(valid: waiting.Add(item: ticket.BindingId) && death?.Lease is { } retired
@@ -160,7 +160,7 @@ internal static class SnapshotHistoryValidation
                 problem: "CAMP_RECEIPT");
     }
 
-    private static void ValidateTarget(RunPublication root, RunDeathAndLoot.Target target,
+    private static void ValidateTarget(RunPublication root, LootTarget target,
             HashSet<string> corpses, Dictionary<long, string> serials)
     {
         RunWorld.Anchor anchor = target.Anchor;
@@ -192,9 +192,9 @@ internal static class SnapshotHistoryValidation
                 problem: "LOOT_ID");
     }
 
-    private static bool HasTarget(RunDeathAndLoot.State loot, string id, RunWorld.Access kind)
+    private static bool HasTarget(LootState loot, string id, RunWorld.Access kind)
     {
-        return loot.Targets.TryGetValue(key: id, value: out RunDeathAndLoot.Target? target)
+        return loot.Targets.TryGetValue(key: id, value: out LootTarget? target)
                 && target.Anchor.Kind == kind;
     }
 
@@ -202,14 +202,14 @@ internal static class SnapshotHistoryValidation
     /// Checks an arrow's source by kind: a survivor source keeps the delivered same-faction rule, and a structure
     /// source must be a friendly arrow named by a valid DT-11 tower socket or main attachment slot.
     /// </summary>
-    private static bool ValidArrowSource(RunProjectiles.Arrow arrow, RunPublication root,
+    private static bool ValidArrowSource(ProjectileArrow arrow, RunPublication root,
             Dictionary<string, RunSurvivor> survivors)
     {
         return arrow.SourceKind switch
         {
-            RunDamage.SourceKind.Survivor => survivors.TryGetValue(key: arrow.SourceId,
+            DamageSourceKind.Survivor => survivors.TryGetValue(key: arrow.SourceId,
                     value: out RunSurvivor? shooter) && shooter.Hostile == arrow.Hostile,
-            RunDamage.SourceKind.Structure => !arrow.Hostile
+            DamageSourceKind.Structure => !arrow.Hostile
                     && RunCampGuards.ValidSource(root: root, sourceId: arrow.SourceId),
             _ => false,
         };
@@ -219,7 +219,7 @@ internal static class SnapshotHistoryValidation
     /// Checks an impact by kind: a survivor impact repeats its hit's source, terrain names any valid source, a
     /// Defense impact needs a hostile survivor source and a Wildlife impact a friendly survivor source.
     /// </summary>
-    private static bool ValidImpact(RunProjectiles.Impact impact, RunPublication root,
+    private static bool ValidImpact(ProjectileImpact impact, RunPublication root,
             Dictionary<string, RunSurvivor> survivors)
     {
         if (!ValidId(id: impact.SourceId) || !Enum.IsDefined(value: impact.SourceKind))
@@ -227,21 +227,21 @@ internal static class SnapshotHistoryValidation
             return false;
         }
 
-        bool survivor = impact.SourceKind == RunDamage.SourceKind.Survivor;
+        bool survivor = impact.SourceKind == DamageSourceKind.Survivor;
         bool hostile = survivors.TryGetValue(key: impact.SourceId, value: out RunSurvivor? source)
                 && source.Hostile;
         return impact.Kind switch
         {
-            RunProjectiles.Kind.Survivor => impact.Hit is { } hit && hit.At == impact.At
+            ProjectileKind.Survivor => impact.Hit is { } hit && hit.At == impact.At
                     && hit.Damage == impact.Damage && StringComparer.Ordinal.Equals(x: hit.TargetId, y: impact.TargetId)
                     && StringComparer.Ordinal.Equals(x: hit.SourceId, y: impact.SourceId)
                     && hit.SourceKind == impact.SourceKind && ValidHit(hit: hit, root: root, survivors: survivors)
                     && (!hit.Lethal || root.Combat.FatalHits.Contains(item: hit)),
-            RunProjectiles.Kind.Terrain => impact.Hit is null && impact.Damage == 0 && (survivor ? source is not null
+            ProjectileKind.Terrain => impact.Hit is null && impact.Damage == 0 && (survivor ? source is not null
                     : RunCampGuards.ValidSource(root: root, sourceId: impact.SourceId)),
-            RunProjectiles.Kind.Defense => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
+            ProjectileKind.Defense => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
                     && hostile,
-            RunProjectiles.Kind.Wildlife => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
+            ProjectileKind.Wildlife => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
                     && source is { Hostile: false },
             _ => false,
         };
@@ -251,16 +251,16 @@ internal static class SnapshotHistoryValidation
     /// Checks a hit's source and target by kind (a survivor source of the opposing faction, or a valid guard slot
     /// that hits only a hostile survivor), then the delivered raw, damage, health and time rules.
     /// </summary>
-    private static bool ValidHit(RunDamage.Hit hit, RunPublication root,
+    private static bool ValidHit(DamageHit hit, RunPublication root,
             Dictionary<string, RunSurvivor> survivors)
     {
         bool sourced = hit.SourceKind switch
         {
-            RunDamage.SourceKind.Survivor => survivors.TryGetValue(key: hit.SourceId,
+            DamageSourceKind.Survivor => survivors.TryGetValue(key: hit.SourceId,
                     value: out RunSurvivor? source)
                     && survivors.TryGetValue(key: hit.TargetId, value: out RunSurvivor? target)
                     && source.Hostile != target.Hostile,
-            RunDamage.SourceKind.Structure => RunCampGuards.ValidSource(root: root, sourceId: hit.SourceId)
+            DamageSourceKind.Structure => RunCampGuards.ValidSource(root: root, sourceId: hit.SourceId)
                     && survivors.TryGetValue(key: hit.TargetId, value: out RunSurvivor? struck)
                     && struck.Hostile,
             _ => false,

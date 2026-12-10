@@ -437,11 +437,11 @@ public sealed class Phase07WildlifeTests
         FoundationSession session = Hunting();
         Place(session: session, animalId: FirstRabbit, x: -11_000);
         InventoryItem meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
-        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
         RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunProjectiles.Impact impact = root.Combat.Impacts.ShouldHaveSingleItem();
-        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (RunProjectiles.Kind.Wildlife, FirstRabbit,
+        ProjectileImpact impact = root.Combat.Impacts.ShouldHaveSingleItem();
+        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (ProjectileKind.Wildlife, FirstRabbit,
                 15m));
         Animals(session: session).Any(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id,
                 y: FirstRabbit)).ShouldBeFalse();
@@ -471,12 +471,12 @@ public sealed class Phase07WildlifeTests
         FoundationSession session = Hunting();
         Phase07HuntTests.Park(session: session);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
-        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
         RunPublication hit = Phase07CampSeamTests.Root(session: session);
         session.Step(elapsedMilliseconds: 0);
         RunPublication after = Phase07CampSeamTests.Root(session: session);
-        after.Combat.Impacts.Count(predicate: item => item.Kind == RunProjectiles.Kind.Wildlife).ShouldBe(expected: 1);
+        after.Combat.Impacts.Count(predicate: item => item.Kind == ProjectileKind.Wildlife).ShouldBe(expected: 1);
         after.Camp.Resources.ShouldBeSameAs(expected: hit.Camp.Resources);
         after.Inventory.Items.ShouldBe(expected: hit.Inventory.Items);
         after.World.Anchors.ShouldBe(expected: hit.World.Anchors);
@@ -487,15 +487,15 @@ public sealed class Phase07WildlifeTests
         Phase07CampSeamTests.Root(session: restored).Inventory.Items.ShouldBe(expected: hit.Inventory.Items);
         FoundationSession deer = Hunting();
         Place(session: deer, animalId: FirstDeer, x: -11_000);
-        Shoot(session: deer, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Shoot(session: deer, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         deer.Step(elapsedMilliseconds: 200);
         RunPublication root = Phase07CampSeamTests.Root(session: deer);
         root.Combat.Impacts.ShouldHaveSingleItem().Damage.ShouldBe(expected: 22);
         Animals(session: deer).Single(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id, y: FirstDeer))
                 .Health.ShouldBe(expected: 18);
-        var lethal = new RunProjectiles.Impact(arrowId: 1, targetId: FirstDeer, kind: RunProjectiles.Kind.Wildlife,
+        var lethal = new ProjectileImpact(arrowId: 1, targetId: FirstDeer, kind: ProjectileKind.Wildlife,
                 at: root.ElapsedMilliseconds, damage: 18, hit: null, sourceId: Phase06MeleeTests.Owner,
-                sourceKind: RunDamage.SourceKind.Survivor);
+                sourceKind: DamageSourceKind.Survivor);
         var candidate = new CampBundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat.WithFlight(arrows: [], impacts: [lethal]));
         RunCampResources.Advance(candidate: candidate, interval: new CampInterval(
@@ -554,14 +554,14 @@ public sealed class Phase07WildlifeTests
                 .ShouldBe(expected: 8_001);
         FoundationSession rabbit = Hunting();
         Place(session: rabbit, animalId: FirstRabbit, x: -11_000);
-        Shoot(session: rabbit, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Shoot(session: rabbit, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         rabbit.Step(elapsedMilliseconds: 200);
         Phase07CampSeamTests.Root(session: rabbit).Combat.Impacts.ShouldHaveSingleItem().Damage.ShouldBe(expected: 15);
         FoundationSession deer = Hunting();
         Place(session: deer, animalId: FirstDeer, x: -11_000);
         decimal[] damage = [.. Enumerable.Range(start: 1, count: 2).Select(selector: sequence =>
         {
-            Shoot(session: deer, sequence: sequence).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+            Shoot(session: deer, sequence: sequence).Status.ShouldBe(expected: CombatStatus.Accepted);
             deer.Step(elapsedMilliseconds: 400);
             decimal recorded = Phase07CampSeamTests.Root(session: deer).Combat.Impacts.ShouldHaveSingleItem().Damage;
             deer.Step(elapsedMilliseconds: 2_000);
@@ -701,15 +701,15 @@ public sealed class Phase07WildlifeTests
         ArmBow(session: session, owner: lease.SurvivorId, count: 1);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
         InventoryItem meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
-        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         var second = new ItemActionController(sessionId: "combat", bindingId: "binding-2",
                 generation: lease.Generation);
-        session.Attack(controller: second, sequence: 1, aim: new RunCombat.Aim(x: -26_000, y: 0)).Status
-                .ShouldBe(expected: RunCombat.Status.Accepted);
+        session.Attack(controller: second, sequence: 1, aim: new CombatAim(x: -26_000, y: 0)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
-        RunCombat.State combat = Phase07CampSeamTests.Root(session: session).Combat;
-        RunProjectiles.Impact impact = combat.Impacts.ShouldHaveSingleItem();
-        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (RunProjectiles.Kind.Wildlife, FirstRabbit,
+        CombatState combat = Phase07CampSeamTests.Root(session: session).Combat;
+        ProjectileImpact impact = combat.Impacts.ShouldHaveSingleItem();
+        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (ProjectileKind.Wildlife, FirstRabbit,
                 15m));
         combat.Arrows.ShouldHaveSingleItem().Id.ShouldBeGreaterThan(expected: impact.ArrowId);
         InventoryLocation pile = new Ground(
@@ -725,12 +725,12 @@ public sealed class Phase07WildlifeTests
         Phase06MeleeTests.Enemy(session: session, id: "archer", x: -20_000);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: "archer");
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: "archer");
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: 0, y: 0)).Status
-                .ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: 0, y: 0)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 600);
-        RunProjectiles.Impact impact = Phase07CampSeamTests.Root(session: session).Combat.Impacts
+        ProjectileImpact impact = Phase07CampSeamTests.Root(session: session).Combat.Impacts
                 .ShouldHaveSingleItem();
-        impact.Kind.ShouldBe(expected: RunProjectiles.Kind.Survivor);
+        impact.Kind.ShouldBe(expected: ProjectileKind.Survivor);
         impact.At.ShouldBeGreaterThan(expected: (20_000m - 14_250m) / 25m);
         Animals(session: session).Single(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id,
                 y: FirstRabbit)).Health.ShouldBe(expected: 15);
@@ -742,7 +742,7 @@ public sealed class Phase07WildlifeTests
         Animals(session: session).Length.ShouldBe(expected: 18);
         session.Step(elapsedMilliseconds: 899_900);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
-        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
         Dawned(session: session, day: 2);
         Phase07CampSeamTests.Root(session: session).Combat.Impacts.ShouldHaveSingleItem().TargetId
@@ -781,10 +781,10 @@ public sealed class Phase07WildlifeTests
                 .ShouldBeTrue(customMessage: error);
     }
 
-    private static RunCombat.Outcome Shoot(FoundationSession session, long sequence)
+    private static CombatOutcome Shoot(FoundationSession session, long sequence)
     {
         return session.Attack(controller: Phase06MeleeTests.Control(), sequence: sequence,
-                aim: new RunCombat.Aim(x: -26_000, y: 0));
+                aim: new CombatAim(x: -26_000, y: 0));
     }
 
     private static CampAnimal Prey(string id, string species, int day, decimal x)

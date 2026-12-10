@@ -109,11 +109,11 @@ public sealed class Phase07StructureTests
                         health: 30)], blockers: [], hostiles: [], anchors: []);
         FoundationSession session = Phase06MeleeTests.Start(world: world);
         Archer(session: session, position: -2000, arrows: 1);
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: -10000, y: 0))
-                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: -10000, y: 0))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 1200);
-        RunProjectiles.Impact impact = Phase07OrderTests.Root(session: session).Combat.Impacts.Single();
-        (impact.Kind, impact.TargetId, impact.Damage, impact.At).ShouldBe(expected: (RunProjectiles.Kind.Defense,
+        ProjectileImpact impact = Phase07OrderTests.Root(session: session).Combat.Impacts.Single();
+        (impact.Kind, impact.TargetId, impact.Damage, impact.At).ShouldBe(expected: (ProjectileKind.Defense,
                 "wall", 22m, 134m));
         RunWorld.Defense wall = Phase07OrderTests.Defense(session: session, id: "wall").ShouldNotBeNull();
         (wall.Health, wall.Living, wall.Maximum).ShouldBe(expected: (8m, true, (decimal?)null));
@@ -183,7 +183,7 @@ public sealed class Phase07StructureTests
         Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull().Health
                 .ShouldBe(expected: 578);
         Phase07OrderTests.Root(session: session).Combat.Impacts.Where(predicate: impact =>
-                impact.Kind == RunProjectiles.Kind.Defense).ShouldHaveSingleItem().TargetId
+                impact.Kind == ProjectileKind.Defense).ShouldHaveSingleItem().TargetId
                 .ShouldBe(expected: RunCampSites.MainId);
         Phase07OrderTests.Borders(session: session).ShouldBe(expected: borders);
     }
@@ -541,8 +541,8 @@ public sealed class Phase07StructureTests
         Phase07OrderTests.Shoot(session: session, from: 110_000, at: 99_000);
         session.Step(elapsedMilliseconds: 1000);
         RunPublication root = Phase07OrderTests.Root(session: session);
-        RunProjectiles.Impact impact = root.Combat.Impacts.Single(predicate: item =>
-                item.Kind == RunProjectiles.Kind.Survivor);
+        ProjectileImpact impact = root.Combat.Impacts.Single(predicate: item =>
+                item.Kind == ProjectileKind.Survivor);
         decimal position = root.World.Origin.X + Phase06MeleeTests.Survivor(session: session).PositionSubunitsExact;
         return (impact.TargetId, impact.At, impact.Damage, position);
     }

@@ -148,7 +148,7 @@ internal static class ViewProjections
         });
     }
 
-    internal static JsonElement Corpse(RunPublication root, RunDeathAndLoot.Death death,
+    internal static JsonElement Corpse(RunPublication root, LootDeath death,
             InventoryItem[] gear)
     {
         RunSurvivor actor = root.Population.Survivors.First(predicate: survivor =>

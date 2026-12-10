@@ -160,7 +160,7 @@ internal static class RunCombatRefill
     /// that point, or a new one with ID <c>{owner}.drop.{n}</c> (the smallest free n from 1). FinishStep's reconcile
     /// adopts a new anchor as a loot target in the same Step, and non-empty loot never ages out; no item is deleted.
     /// </summary>
-    internal static Result? DropToPile(RunInventory inventory, RunWorld world, RunDeathAndLoot.State loot,
+    internal static CombatRefillResult? DropToPile(RunInventory inventory, RunWorld world, LootState loot,
             RunSurvivor owner, long itemId)
     {
         var point = new RunWorld.Point(x: world.ActorContact(survivor: owner).X,
@@ -184,7 +184,7 @@ internal static class RunCombatRefill
 
         RunInventory? dropped = RunItemTransfer.Drop(inventory: inventory, expected: inventory.PathTo(itemId: itemId),
                 pileId: id);
-        return dropped is null ? null : new Result(inventory: dropped, world: next);
+        return dropped is null ? null : new CombatRefillResult(inventory: dropped, world: next);
     }
 
     /// <summary>
@@ -194,7 +194,7 @@ internal static class RunCombatRefill
     /// into a persistent pile when no cell fits. The replacement (melee preference index, unlisted after listed, then
     /// higher Condition, then lower ID; excluded IDs never) then moves into the free hand.
     /// </summary>
-    internal static Result? Fallback(RunPublication current, RunSurvivor survivor,
+    internal static CombatRefillResult? Fallback(RunPublication current, RunSurvivor survivor,
             ImmutableArray<string> meleePreference, ImmutableHashSet<long> excluded)
     {
         RunInventory inventory = current.Inventory;
@@ -238,7 +238,7 @@ internal static class RunCombatRefill
         }
 
         return ReferenceEquals(objA: inventory, objB: current.Inventory) ? null
-                : new Result(inventory: inventory, world: world);
+                : new CombatRefillResult(inventory: inventory, world: world);
     }
 
     /// <summary>Is true for an item with Quantity at least 1 and a null or positive Condition.</summary>
@@ -251,7 +251,7 @@ internal static class RunCombatRefill
     internal static bool Melee(InventoryItem item, RunDefinitions definitions)
     {
         return Usable(item: item) && definitions.Combat.Weapons.TryGetValue(key: item.DefinitionId,
-                value: out RunCombatDefinitions.Attack? attack) && attack.Reach.HasValue;
+                value: out AttackDefinition? attack) && attack.Reach.HasValue;
     }
 
     /// <summary>Is true for an item held in either hand.</summary>
@@ -319,7 +319,7 @@ internal static class RunCombatRefill
         return index < 0 ? int.MaxValue : index;
     }
 
-    private static string? PileId(RunWorld world, RunDeathAndLoot.State loot, string owner)
+    private static string? PileId(RunWorld world, LootState loot, string owner)
     {
         for (long n = 1; ; n = checked(n + 1))
         {
@@ -340,22 +340,5 @@ internal static class RunCombatRefill
     {
         return inventory is not null && RunInventoryRules.IsValid(inventory: inventory, definitions: definitions,
                 population: population) ? inventory : null;
-    }
-
-    /// <summary>The inventory and world after a drop or fallback; World changes only when a pile was used.</summary>
-    internal sealed record Result
-    {
-        /// <summary>Creates a result.</summary>
-        internal Result(RunInventory inventory, RunWorld world)
-        {
-            Inventory = inventory;
-            World = world;
-        }
-
-        /// <summary>Gets the inventory after the operation.</summary>
-        internal RunInventory Inventory { get; }
-
-        /// <summary>Gets the world after the operation.</summary>
-        internal RunWorld World { get; }
     }
 }

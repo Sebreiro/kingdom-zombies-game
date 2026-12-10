@@ -24,19 +24,19 @@ internal sealed class SessionCommands
         _owner = owner;
     }
 
-    internal RunCombat.Outcome Attack(ItemActionController controller, long sequence, RunCombat.Aim? aim = null)
+    internal CombatOutcome Attack(ItemActionController controller, long sequence, CombatAim? aim = null)
     {
         lock (Gate)
         {
             RunPublication current = Publication;
             ControlLease? lease = CurrentControl(current: current, controller: controller);
-            return lease is null ? new RunCombat.Outcome(status: RunCombat.Status.AccessLost)
+            return lease is null ? new CombatOutcome(status: CombatStatus.AccessLost)
                     : AcceptAttack(current: current, attacker: current.Population.ForLease(lease: lease),
                             generation: lease.Generation, sequence: sequence, aim: aim);
         }
     }
 
-    internal RunCombat.Outcome AttackUncontrolled(string survivorId, long sequence, RunCombat.Aim? aim = null)
+    internal CombatOutcome AttackUncontrolled(string survivorId, long sequence, CombatAim? aim = null)
     {
         lock (Gate)
         {
@@ -46,14 +46,14 @@ internal sealed class SessionCommands
             if (!Active || attacker is not { Health: > 0 } || current.Population.Leases.Any(predicate: lease =>
                     StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivorId)))
             {
-                return new RunCombat.Outcome(status: RunCombat.Status.AccessLost);
+                return new CombatOutcome(status: CombatStatus.AccessLost);
             }
 
             return AcceptAttack(current: current, attacker: attacker, generation: 0, sequence: sequence, aim: aim);
         }
     }
 
-    internal RunCombat.BowView? ReadBow(ItemActionController controller, RunCombat.Aim aim)
+    internal CombatBowView? ReadBow(ItemActionController controller, CombatAim aim)
     {
         lock (Gate)
         {
@@ -187,7 +187,7 @@ internal sealed class SessionCommands
     }
 
     internal bool TryEditInventory(Func<RunInventory, RunDefinitions, RunPopulation, RunInventory?> edit,
-            out ItemTransferChange? change, RunDeathAndLoot.DropSite? drop = null)
+            out ItemTransferChange? change, LootDropSite? drop = null)
     {
         lock (Gate)
         {
@@ -209,7 +209,7 @@ internal sealed class SessionCommands
     private Lock Gate => _owner.Gate;
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> Intents => _owner.Intents;
     private Dictionary<string, (long generation, long sequence, FoodStatus status)> FoodRequests => _owner.FoodRequests;
-    private Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)> AttackRequests =>
+    private Dictionary<(string id, long generation), (long sequence, CombatStatus status)> AttackRequests =>
             _owner.AttackRequests;
     private Dictionary<string, (long generation, long sequence, string kind, CampActionStatus status)> CampRequests =>
             _owner.CampRequests;
@@ -224,39 +224,39 @@ internal sealed class SessionCommands
                 && RunExternalAccess.Controller(current: current, lease: lease) is not null ? lease : null;
     }
 
-    private RunCombat.Outcome AcceptAttack(RunPublication current, RunSurvivor attacker, long generation,
-            long sequence, RunCombat.Aim? aim)
+    private CombatOutcome AcceptAttack(RunPublication current, RunSurvivor attacker, long generation,
+            long sequence, CombatAim? aim)
     {
         if (sequence <= 0)
         {
-            return new RunCombat.Outcome(status: RunCombat.Status.StaleRequest);
+            return new CombatOutcome(status: CombatStatus.StaleRequest);
         }
 
         (string id, long generation) key = (attacker.Id, generation);
-        if (AttackRequests.TryGetValue(key: key, value: out (long sequence, RunCombat.Status status) previous)
+        if (AttackRequests.TryGetValue(key: key, value: out (long sequence, CombatStatus status) previous)
                 && sequence <= previous.sequence)
         {
             bool replayed = sequence == previous.sequence;
-            return new RunCombat.Outcome(status: replayed ? previous.status : RunCombat.Status.StaleRequest,
+            return new CombatOutcome(status: replayed ? previous.status : CombatStatus.StaleRequest,
                     replayed: replayed);
         }
 
-        (RunCombat.Status status, RunCombat.Candidate? candidate) = RunCombat.Prepare(current: current,
+        (CombatStatus status, CombatCandidate? candidate) = RunCombat.Prepare(current: current,
                 attacker: attacker, aim: aim);
         if (candidate is not null && !PublishAttack(current: current, candidate: candidate))
         {
-            status = RunCombat.Status.Rejected;
+            status = CombatStatus.Rejected;
         }
 
         AttackRequests[key] = (sequence, status);
-        return status == RunCombat.Status.Accepted && candidate is not null
-                ? new RunCombat.Outcome(status: status, hits: candidate.Hits, arrowId: candidate.ArrowId)
-                : new RunCombat.Outcome(status: status);
+        return status == CombatStatus.Accepted && candidate is not null
+                ? new CombatOutcome(status: status, hits: candidate.Hits, arrowId: candidate.ArrowId)
+                : new CombatOutcome(status: status);
     }
 
-    private bool PublishAttack(RunPublication current, RunCombat.Candidate candidate)
+    private bool PublishAttack(RunPublication current, CombatCandidate candidate)
     {
-        RunDeathAndLoot.Frame frame = RunDeathAndLoot.ApplyDeaths(world: current.World,
+        LootFrame frame = RunDeathAndLoot.ApplyDeaths(world: current.World,
                 population: candidate.Population, inventory: candidate.Inventory, state: current.Loot,
                 hits: candidate.Hits);
         if (!ReferenceEquals(objA: current.Inventory, objB: frame.Inventory)
@@ -273,7 +273,7 @@ internal sealed class SessionCommands
     }
 
     private bool PublishInventory(RunPublication current, RunInventory candidate, RunPopulation population,
-            out ItemTransferChange? change, RunDeathAndLoot.DropSite? drop = null)
+            out ItemTransferChange? change, LootDropSite? drop = null)
     {
         change = null;
         if (!Active || !ReferenceEquals(objA: current, objB: Publication)

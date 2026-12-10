@@ -44,20 +44,20 @@ internal static class SessionCalls
         return session.Authority.RequestRespawns(requests: requests);
     }
 
-    internal static RunCombat.Outcome Attack(this FoundationSession session, ItemActionController controller,
-            long sequence, RunCombat.Aim? aim = null)
+    internal static CombatOutcome Attack(this FoundationSession session, ItemActionController controller,
+            long sequence, CombatAim? aim = null)
     {
         return session.Commands.Attack(controller: controller, sequence: sequence, aim: aim);
     }
 
-    internal static RunCombat.Outcome AttackUncontrolled(this FoundationSession session, string survivorId,
-            long sequence, RunCombat.Aim? aim = null)
+    internal static CombatOutcome AttackUncontrolled(this FoundationSession session, string survivorId,
+            long sequence, CombatAim? aim = null)
     {
         return session.Commands.AttackUncontrolled(survivorId: survivorId, sequence: sequence, aim: aim);
     }
 
-    internal static RunCombat.BowView? ReadBow(this FoundationSession session, ItemActionController controller,
-            RunCombat.Aim aim)
+    internal static CombatBowView? ReadBow(this FoundationSession session, ItemActionController controller,
+            CombatAim aim)
     {
         return session.Commands.ReadBow(controller: controller, aim: aim);
     }
@@ -123,7 +123,7 @@ internal static class SessionCalls
 
     internal static bool TryEditInventory(this FoundationSession session,
             Func<RunInventory, RunDefinitions, RunPopulation, RunInventory?> edit, out ItemTransferChange? change,
-            RunDeathAndLoot.DropSite? drop = null)
+            LootDropSite? drop = null)
     {
         return session.Commands.TryEditInventory(edit: edit, change: out change, drop: drop);
     }

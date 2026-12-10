@@ -94,7 +94,7 @@ internal static class RunCampGuards
             return candidate;
         }
 
-        RunCombat.State combat = candidate.Combat;
+        CombatState combat = candidate.Combat;
         ImmutableArray<GuardSlot>.Builder slots =
                 ImmutableArray.CreateBuilder<GuardSlot>(initialCapacity: mounts.Length);
         foreach (GuardMount mount in mounts)
@@ -238,9 +238,9 @@ internal static class RunCampGuards
     private static ImmutableArray<GuardAttacker> Remember(ImmutableArray<GuardAttacker> known, CampBundle candidate)
     {
         var pairs = new List<GuardAttacker>(collection: known);
-        foreach (RunProjectiles.Impact impact in candidate.Combat.Impacts)
+        foreach (ProjectileImpact impact in candidate.Combat.Impacts)
         {
-            if (impact.Kind != RunProjectiles.Kind.Defense || impact.SourceKind != RunDamage.SourceKind.Survivor
+            if (impact.Kind != ProjectileKind.Defense || impact.SourceKind != DamageSourceKind.Survivor
                     || !candidate.Population.Survivors.Any(predicate: survivor => survivor.Hostile
                             && StringComparer.Ordinal.Equals(x: survivor.Id, y: impact.SourceId))
                     || !Defended(sites: candidate.Camp.Sites, id: impact.TargetId))
@@ -304,8 +304,8 @@ internal static class RunCampGuards
                 .ThenBy(keySelector: pair => pair.SurvivorId, comparer: StringComparer.Ordinal)];
     }
 
-    private static (GuardSlot slot, RunCombat.State combat) Fire(GuardSlot slot, GuardMount mount, CampBundle candidate,
-            RunCombat.State combat, CampInterval interval, ImmutableArray<GuardAttacker> attackers)
+    private static (GuardSlot slot, CombatState combat) Fire(GuardSlot slot, GuardMount mount, CampBundle candidate,
+            CombatState combat, CampInterval interval, ImmutableArray<GuardAttacker> attackers)
     {
         RunSurvivor? target = Target(mount: mount, population: candidate.Population,
                 world: candidate.World, attackers: attackers);
@@ -315,10 +315,10 @@ internal static class RunCampGuards
         }
 
         (decimal x, decimal y) contact = RunCombat.Contact(world: candidate.World, survivor: target);
-        RunProjectiles.Arrow? arrow = RunProjectiles.LaunchFrom(combat: combat, definitions: interval.Definitions,
+        ProjectileArrow? arrow = RunProjectiles.LaunchFrom(combat: combat, definitions: interval.Definitions,
                 now: interval.Now, sourceId: mount.SlotId,
                 origin: GuardGeometry.Release(mount: mount, world: candidate.World, targetX: contact.x),
-                aim: new RunCombat.Aim(x: (double)contact.x, y: (double)contact.y), damage: mount.Profile.Damage);
+                aim: new CombatAim(x: (double)contact.x, y: (double)contact.y), damage: mount.Profile.Damage);
         if (arrow is null)
         {
             return (Aimed(slot: slot, targetId: target.Id), combat);

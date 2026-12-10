@@ -11,9 +11,9 @@ internal static class RunDamage
     /// Applies one hit from the named source; <paramref name="sourceKind"/> tells a survivor source from an intrinsic
     /// structural guard slot and is carried into the receipt for death attribution.
     /// </summary>
-    internal static (RunInventory inventory, RunSurvivor survivor, Hit? receipt) Apply(
-            RunInventory inventory, RunCombatDefinitions definitions, RunSurvivor survivor,
-            string sourceId, bool sourceHostile, decimal raw, decimal at, SourceKind sourceKind = SourceKind.Survivor)
+    internal static (RunInventory inventory, RunSurvivor survivor, DamageHit? receipt) Apply(
+            RunInventory inventory, RunCombatDefinitions definitions, RunSurvivor survivor, string sourceId,
+            bool sourceHostile, decimal raw, decimal at, DamageSourceKind sourceKind = DamageSourceKind.Survivor)
     {
         if (raw < 0 || survivor.Health <= 0 || survivor.Hostile == sourceHostile)
         {
@@ -25,7 +25,7 @@ internal static class RunDamage
         {
             InventoryItem? gear = inventory.Equipped(survivorId: survivor.Id, slot: slot);
             if (gear is { Condition: > 0 } && definitions.ArmorByItem.TryGetValue(key: gear.DefinitionId,
-                    value: out RunCombatDefinitions.Armor? rule))
+                    value: out ArmorDefinition? rule))
             {
                 remaining *= 1 - rule.Reduction;
                 inventory = Wear(inventory: inventory, item: gear, amount: raw * rule.Wear);
@@ -39,7 +39,7 @@ internal static class RunDamage
             Health = health,
             FlinchAt = at,
         };
-        var hit = new Hit(sourceId: sourceId, targetId: survivor.Id, raw: raw, damage: harm, healthBefore:
+        var hit = new DamageHit(sourceId: sourceId, targetId: survivor.Id, raw: raw, damage: harm, healthBefore:
                 survivor.Health, healthAfter: health, at: at, sourceKind: sourceKind);
         return (inventory, next, hit);
     }
@@ -52,45 +52,4 @@ internal static class RunDamage
     }
 
     private static readonly string[] _armorSlots = ["body-armor", "headwear"];
-
-    /// <summary>
-    /// Who released an arrow or struck a hit. Structure means an intrinsic structural guard slot with no body,
-    /// inventory or population.
-    /// </summary>
-    internal enum SourceKind
-    {
-        /// <summary>A survivor, friendly or hostile, named by its survivor ID.</summary>
-        Survivor,
-
-        /// <summary>A structural guard slot, named by its slot ID.</summary>
-        Structure,
-    }
-
-    internal sealed record Hit
-    {
-        internal Hit(string sourceId, string targetId, decimal raw, decimal damage, decimal healthBefore,
-                decimal healthAfter, decimal at, SourceKind sourceKind = SourceKind.Survivor)
-        {
-            SourceKind = sourceKind;
-            SourceId = sourceId;
-            TargetId = targetId;
-            Raw = raw;
-            Damage = damage;
-            HealthBefore = healthBefore;
-            HealthAfter = healthAfter;
-            At = at;
-        }
-
-        /// <summary>Gets whether <see cref="SourceId"/> names a survivor or a structural guard slot.</summary>
-        internal SourceKind SourceKind { get; }
-
-        internal string SourceId { get; }
-        internal string TargetId { get; }
-        internal decimal Raw { get; }
-        internal decimal Damage { get; }
-        internal decimal HealthBefore { get; }
-        internal decimal HealthAfter { get; }
-        internal decimal At { get; }
-        internal bool Lethal => HealthBefore > 0 && HealthAfter == 0;
-    }
 }

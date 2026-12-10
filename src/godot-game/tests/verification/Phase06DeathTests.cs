@@ -31,21 +31,21 @@ public sealed class Phase06DeathTests
                 definitions: definitions, survivorId: Phase06MeleeTests.Owner, slot: 1, itemId: berries.Id))
                 .ShouldBeTrue();
         session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1,
-                aim: new RunCombat.Aim(x: 10000, y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+                aim: new CombatAim(x: 10000, y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
         Phase06MeleeTests.Enemy(session: session, id: "enemy", x: -7000);
         session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 5, stamina: 100).ShouldBeTrue();
         long[] union = [.. session.Inventory.Items.Select(selector: item => item.Id)];
         long[] owned = [.. session.Inventory.CarriedBy(survivorId: Phase06MeleeTests.Owner)
                 .Select(selector: item => item.Id).Order()];
         long revision = session.Snapshot.Revision;
-        RunDamage.Hit hit = session.AttackUncontrolled(survivorId: "enemy", sequence: 1).Hits.Single();
+        DamageHit hit = session.AttackUncontrolled(survivorId: "enemy", sequence: 1).Hits.Single();
         hit.Lethal.ShouldBeTrue();
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         session.Inventory.CarriedBy(survivorId: Phase06MeleeTests.Owner).ShouldBeEmpty();
         session.Population.FindLease(bindingId: "local").ShouldBeNull();
         session.ItemActions.Read(controller: Phase06MeleeTests.Control()).ShouldBeNull();
         session.Inventory.QuickReferences.ShouldBeEmpty();
-        RunDeathAndLoot.Death death = Loot(session: session).Deaths[Phase06MeleeTests.Owner];
+        LootDeath death = Loot(session: session).Deaths[Phase06MeleeTests.Owner];
         ItemActionView corpse = Open(session: session, controller: guest, id: death.CorpseId);
         corpse.External.Select(selector: item => item.Id).ShouldBe(expected: owned);
         session.Inventory.Items.Select(selector: item => item.Id).ShouldBe(expected: union);
@@ -140,7 +140,7 @@ public sealed class Phase06DeathTests
         FoundationSession session = Phase06MeleeTests.Start();
         Phase06MeleeTests.Enemy(session: session, id: "enemy", x: -7500, health: 1);
         Kill(session: session, victim: "enemy");
-        RunDeathAndLoot.Death receipt = Loot(session: session).Deaths.Single().Value;
+        LootDeath receipt = Loot(session: session).Deaths.Single().Value;
         session.Step(elapsedMilliseconds: 180000);
         session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1).Replayed.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 0);
@@ -190,11 +190,11 @@ public sealed class Phase06DeathTests
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand");
         session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1,
-                aim: new RunCombat.Aim(x: 10000, y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+                aim: new CombatAim(x: 10000, y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
         long revision = session.Snapshot.Revision;
         session.Step(elapsedMilliseconds: 91);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
-        RunDeathAndLoot.Death death = Loot(session: session).Deaths.Single().Value;
+        LootDeath death = Loot(session: session).Deaths.Single().Value;
         death.At.ShouldBe(expected: 90.02m);
         Loot(session: session).Targets[death.CorpseId].EmptySince.ShouldBe(expected: 90.02m);
         Phase06MeleeTests.Survivor(session: session, id: "enemy").Health.ShouldBe(expected: 0);
@@ -204,7 +204,7 @@ public sealed class Phase06DeathTests
         Loot(session: session).Targets.ShouldBeEmpty();
     }
 
-    internal static RunDeathAndLoot.State Loot(FoundationSession session)
+    internal static LootState Loot(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: current => current?.Loot).ShouldNotBeNull();
     }
@@ -220,7 +220,7 @@ public sealed class Phase06DeathTests
 
     private static void Kill(FoundationSession session, string victim, long sequence = 1)
     {
-        RunDamage.Hit hit = session.Attack(controller: Phase06MeleeTests.Control(), sequence: sequence).Hits.Single();
+        DamageHit hit = session.Attack(controller: Phase06MeleeTests.Control(), sequence: sequence).Hits.Single();
         hit.TargetId.ShouldBe(expected: victim);
         hit.Lethal.ShouldBeTrue();
     }

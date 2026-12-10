@@ -255,7 +255,7 @@ internal sealed class RunItemActions
     {
         change = null;
         ItemActionStatus failure = Prepare(access: access, transfer: transfer, candidate: out RunInventory? candidate,
-                site: out RunDeathAndLoot.DropSite? site);
+                site: out LootDropSite? site);
         if (candidate is null)
         {
             return failure;

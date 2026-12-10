@@ -121,12 +121,12 @@ internal static class CampJobsReader
         ImmutableArray<string> melee = ReadOutfit(parent: value, field: "meleePreference");
         Require(condition: melee.Length > 0 && melee.Distinct(comparer: StringComparer.Ordinal).Count()
                 == melee.Length && melee.All(predicate: item => combat.Weapons.TryGetValue(key: item,
-                        value: out RunCombatDefinitions.Attack? attack) && attack.Reach is not null),
+                        value: out AttackDefinition? attack) && attack.Reach is not null),
                 field: "meleePreference");
         ImmutableArray<string> bow = ReadOutfit(parent: value, field: "bowPreference");
         Require(condition: bow.Length > 0 && bow.Distinct(comparer: StringComparer.Ordinal).Count() == bow.Length
                 && bow.All(predicate: item => combat.Weapons.TryGetValue(key: item,
-                        value: out RunCombatDefinitions.Attack? attack) && attack.Reach is null),
+                        value: out AttackDefinition? attack) && attack.Reach is null),
                 field: "bowPreference");
         RequireSame(condition: Integer(parent: value, field: "restockEnemyClearanceUnits", minimum: 1,
                 maximum: 1000) == survivors.DangerUnits, field: "equipment.restockEnemyClearanceUnits",

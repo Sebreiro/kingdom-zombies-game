@@ -301,7 +301,7 @@ public sealed class Phase07PaymentTests
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack", owner: "victim");
         InventoryItem money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: quantity,
                 owner: "victim", slot: "backpack");
-        RunDamage.Hit hit = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1).Hits.Single();
+        DamageHit hit = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1).Hits.Single();
         (hit.TargetId, hit.Lethal).ShouldBe(expected: ("victim", true));
         session.Inventory.PathTo(itemId: money.Id).ShouldNotBeNull().Root
                 .ShouldBeOfType<CorpseEquipment>();

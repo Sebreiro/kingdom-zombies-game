@@ -85,7 +85,7 @@ internal static partial class RunCombatFixture
             return ("InvalidAction", false);
         }
 
-        RunCombat.Aim? aim = name is Bowman ? Aim(root: root) : null;
+        CombatAim? aim = name is Bowman ? Aim(root: root) : null;
         if (name is CampRanged && camp)
         {
             aim = CampAim(root: root, request: request);
@@ -99,7 +99,7 @@ internal static partial class RunCombatFixture
             return ("InvalidAction", false);
         }
 
-        RunCombat.Outcome outcome = session.AttackUncontrolled(survivorId: name, sequence: sequence, aim: aim);
+        CombatOutcome outcome = session.AttackUncontrolled(survivorId: name, sequence: sequence, aim: aim);
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 
@@ -213,7 +213,7 @@ internal static partial class RunCombatFixture
         return id;
     }
 
-    private static RunCombat.Aim? Aim(RunPublication root)
+    private static CombatAim? Aim(RunPublication root)
     {
         if (root.Population.FindLivingControl(bindingId: "local") is not { } lease)
         {
@@ -221,7 +221,7 @@ internal static partial class RunCombatFixture
         }
 
         (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: root.Population.ForLease(lease: lease));
-        return new RunCombat.Aim(x: (double)x, y: (double)y + 500);
+        return new CombatAim(x: (double)x, y: (double)y + 500);
     }
 
     /// <summary>
@@ -230,7 +230,7 @@ internal static partial class RunCombatFixture
     /// aims at with the same offset. Anything else returns null, which the trigger reports as InvalidAction before
     /// any attack.
     /// </summary>
-    private static RunCombat.Aim? CampAim(RunPublication root, JsonElement request)
+    private static CombatAim? CampAim(RunPublication root, JsonElement request)
     {
         if (!request.TryGetProperty(propertyName: "Survivor", value: out JsonElement member))
         {
@@ -246,7 +246,7 @@ internal static partial class RunCombatFixture
         }
 
         (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: survivor);
-        return new RunCombat.Aim(x: (double)x, y: (double)y + 500);
+        return new CombatAim(x: (double)x, y: (double)y + 500);
     }
 
     private static void Require(bool applied)

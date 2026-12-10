@@ -823,7 +823,7 @@ public sealed class Phase07ReservesTests
         FoundationSession archer = Start(stash: []);
         long bow = Wear(session: archer, survivorId: Worker, slot: "right-hand", definitionId: Bow);
         RunPublication armed = Root(session: archer);
-        RunCombatRefill.Result dropped = RunCombatRefill.Fallback(current: armed,
+        CombatRefillResult dropped = RunCombatRefill.Fallback(current: armed,
                 survivor: Phase07SafetyTests.Find(root: armed, id: Worker),
                 meleePreference: armed.Definitions.Camp.Jobs.Equipment.MeleePreference, excluded: [])
                 .ShouldNotBeNull();
@@ -900,7 +900,7 @@ public sealed class Phase07ReservesTests
                 x: 1);
         _ = Phase07RefillTests.Put(session: session, definitionId: Bow, quantity: 1, slot: "backpack", x: 2);
         long held = Wear(session: session, survivorId: Worker, slot: "left-hand", definitionId: Bow);
-        RunCombatRefill.Result result = Phase07RefillTests.Under(session: session, action: root =>
+        CombatRefillResult result = Phase07RefillTests.Under(session: session, action: root =>
                 RunCombatRefill.Fallback(current: root, survivor: Phase07SafetyTests.Find(root: root, id: Worker),
                         meleePreference: root.Definitions.Camp.Jobs.Equipment.MeleePreference, excluded: []))
                 .ShouldNotBeNull();

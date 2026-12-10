@@ -40,7 +40,7 @@ internal static class SnapshotPopulationValidation
                     && owner.EligibleForControl && HasParticipant(root: root, lease: lease), problem: "LEASE");
         }
 
-        foreach (RunDeathAndLoot.Death death in root.Loot.Deaths.Values)
+        foreach (LootDeath death in root.Loot.Deaths.Values)
         {
             if (death.Lease is { } retired)
             {

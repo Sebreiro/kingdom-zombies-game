@@ -115,10 +115,10 @@ internal static class HuntDuty
 
         (decimal left, decimal bottom, decimal right, decimal top) box = CampWildlifeResources.Box(world: frame.World,
                 animal: target);
-        (RunCombat.Status status, RunCombat.Candidate? candidate) = RunCombat.Prepare(current: frame,
-                attacker: turned, aim: new RunCombat.Aim(x: (double)((box.left + box.right) / 2),
+        (CombatStatus status, CombatCandidate? candidate) = RunCombat.Prepare(current: frame,
+                attacker: turned, aim: new CombatAim(x: (double)((box.left + box.right) / 2),
                         y: (double)((box.bottom + box.top) / 2)));
-        return status != RunCombat.Status.Accepted || candidate is null ? frame : RunCampPolicy.Frame(root: frame,
+        return status != CombatStatus.Accepted || candidate is null ? frame : RunCampPolicy.Frame(root: frame,
                 bundle: new CampBundle(camp: frame.Camp, population: candidate.Population,
                         inventory: candidate.Inventory, world: frame.World, combat: candidate.Combat));
     }

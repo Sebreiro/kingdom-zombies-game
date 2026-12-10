@@ -75,7 +75,7 @@ internal sealed class SessionPersistence
         get => _owner.FoodRequests;
         set => _owner.FoodRequests = value;
     }
-    private Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)> AttackRequests
+    private Dictionary<(string id, long generation), (long sequence, CombatStatus status)> AttackRequests
     {
         get => _owner.AttackRequests;
         set => _owner.AttackRequests = value;
@@ -139,7 +139,7 @@ internal sealed class SessionPersistence
                 document.FoodReceipts.ToDictionary(keySelector: row => row.BindingId,
                         elementSelector: row => (row.Generation, row.Sequence, row.Status),
                         comparer: StringComparer.Ordinal);
-        Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)> attacks =
+        Dictionary<(string id, long generation), (long sequence, CombatStatus status)> attacks =
                 document.AttackReceipts.ToDictionary(keySelector: row => (row.Id, row.Generation),
                         elementSelector: row => (row.Sequence, row.Status));
         ImmutableDictionary<(string binding, long epoch), SuccessionAck> respawns =

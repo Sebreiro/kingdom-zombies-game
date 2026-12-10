@@ -199,7 +199,7 @@ internal static class RunCampEquipment
         if (protection)
         {
             return item.Condition == 0 || !definitions.Combat.ArmorByItem.TryGetValue(key: item.DefinitionId,
-                    value: out RunCombatDefinitions.Armor? armor) ? 0 : armor.Reduction;
+                    value: out ArmorDefinition? armor) ? 0 : armor.Reduction;
         }
 
         return item.StorageGrid is { } grid ? (decimal)grid.Width * grid.Height : 0;

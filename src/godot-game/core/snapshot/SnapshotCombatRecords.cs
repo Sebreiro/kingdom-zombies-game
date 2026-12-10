@@ -11,7 +11,7 @@ namespace KingdomZombies.Core.Snapshot;
 /// </summary>
 internal static class SnapshotCombatRecords
 {
-    internal static SnapshotLootData Capture(RunDeathAndLoot.State row)
+    internal static SnapshotLootData Capture(LootState row)
     {
         return new SnapshotLootData
         {
@@ -23,15 +23,15 @@ internal static class SnapshotCombatRecords
         };
     }
 
-    internal static RunDeathAndLoot.State Restore(SnapshotLootData row)
+    internal static LootState Restore(SnapshotLootData row)
     {
-        return new RunDeathAndLoot.State(targets: row.Targets.ToImmutableDictionary(
+        return new LootState(targets: row.Targets.ToImmutableDictionary(
                 keySelector: target => target.Anchor.Id, elementSelector: Restore, keyComparer: StringComparer.Ordinal),
                 deaths: row.Deaths.ToImmutableDictionary(keySelector: death => death.SurvivorId,
                         elementSelector: Restore, keyComparer: StringComparer.Ordinal), lastTargetId: row.LastTargetId);
     }
 
-    internal static SnapshotCombatData Capture(RunCombat.State row)
+    internal static SnapshotCombatData Capture(CombatState row)
     {
         return new SnapshotCombatData
         {
@@ -45,9 +45,9 @@ internal static class SnapshotCombatRecords
         };
     }
 
-    internal static RunCombat.State Restore(SnapshotCombatData row)
+    internal static CombatState Restore(SnapshotCombatData row)
     {
-        return new RunCombat.State(fatalHits: [.. row.FatalHits.OrderBy(keySelector: hit => hit.At)
+        return new CombatState(fatalHits: [.. row.FatalHits.OrderBy(keySelector: hit => hit.At)
                 .ThenBy(keySelector: hit => hit.TargetId, comparer: StringComparer.Ordinal)
                 .Select(selector: Restore)],
                 arrows: [.. row.Arrows.OrderBy(keySelector: arrow => arrow.Id).Select(selector: Restore)],
@@ -55,7 +55,7 @@ internal static class SnapshotCombatRecords
                         .Select(selector: Restore)], lastArrowId: row.LastArrowId);
     }
 
-    internal static SnapshotAimData Capture(RunCombat.Aim row)
+    internal static SnapshotAimData Capture(CombatAim row)
     {
         return new SnapshotAimData
         {
@@ -64,9 +64,9 @@ internal static class SnapshotCombatRecords
         };
     }
 
-    internal static RunCombat.Aim Restore(SnapshotAimData row)
+    internal static CombatAim Restore(SnapshotAimData row)
     {
-        return new RunCombat.Aim(x: row.X, y: row.Y);
+        return new CombatAim(x: row.X, y: row.Y);
     }
 
     private static SnapshotVectorData Capture((decimal x, decimal y) row)
@@ -83,7 +83,7 @@ internal static class SnapshotCombatRecords
         return (row.X, row.Y);
     }
 
-    private static SnapshotHitData Capture(RunDamage.Hit row)
+    private static SnapshotHitData Capture(DamageHit row)
     {
         return new SnapshotHitData
         {
@@ -98,14 +98,14 @@ internal static class SnapshotCombatRecords
         };
     }
 
-    private static RunDamage.Hit Restore(SnapshotHitData row)
+    private static DamageHit Restore(SnapshotHitData row)
     {
-        return new RunDamage.Hit(sourceId: row.SourceId, targetId: row.TargetId, raw: row.Raw,
+        return new DamageHit(sourceId: row.SourceId, targetId: row.TargetId, raw: row.Raw,
                 damage: row.Damage, healthBefore: row.HealthBefore, healthAfter: row.HealthAfter, at: row.At,
                 sourceKind: row.SourceKind);
     }
 
-    private static SnapshotArrowData Capture(RunProjectiles.Arrow row)
+    private static SnapshotArrowData Capture(ProjectileArrow row)
     {
         return new SnapshotArrowData
         {
@@ -122,15 +122,15 @@ internal static class SnapshotCombatRecords
         };
     }
 
-    private static RunProjectiles.Arrow Restore(SnapshotArrowData row)
+    private static ProjectileArrow Restore(SnapshotArrowData row)
     {
-        return new RunProjectiles.Arrow(id: row.Id, sourceId: row.SourceId, hostile: row.Hostile,
+        return new ProjectileArrow(id: row.Id, sourceId: row.SourceId, hostile: row.Hostile,
                 damage: row.Damage, launchedAt: row.LaunchedAt, expiresAt: row.ExpiresAt,
                 position: Restore(row: row.Position), velocity: Restore(row: row.Velocity),
                 aim: Restore(row: row.Aim), sourceKind: row.SourceKind);
     }
 
-    private static SnapshotImpactData Capture(RunProjectiles.Impact row)
+    private static SnapshotImpactData Capture(ProjectileImpact row)
     {
         return new SnapshotImpactData
         {
@@ -145,14 +145,14 @@ internal static class SnapshotCombatRecords
         };
     }
 
-    private static RunProjectiles.Impact Restore(SnapshotImpactData row)
+    private static ProjectileImpact Restore(SnapshotImpactData row)
     {
-        return new RunProjectiles.Impact(arrowId: row.ArrowId, targetId: row.TargetId, kind: row.Kind,
+        return new ProjectileImpact(arrowId: row.ArrowId, targetId: row.TargetId, kind: row.Kind,
                 at: row.At, damage: row.Damage, hit: row.Hit is { } valueHit ? Restore(row: valueHit) : null,
                 sourceId: row.SourceId, sourceKind: row.SourceKind);
     }
 
-    private static SnapshotLootTargetData Capture(RunDeathAndLoot.Target row)
+    private static SnapshotLootTargetData Capture(LootTarget row)
     {
         return new SnapshotLootTargetData
         {
@@ -162,16 +162,16 @@ internal static class SnapshotCombatRecords
         };
     }
 
-    private static RunDeathAndLoot.Target Restore(SnapshotLootTargetData row)
+    private static LootTarget Restore(SnapshotLootTargetData row)
     {
-        return new RunDeathAndLoot.Target(anchor: SnapshotWorldRecords.Restore(row: row.Anchor),
+        return new LootTarget(anchor: SnapshotWorldRecords.Restore(row: row.Anchor),
                 generated: row.Generated)
         {
             EmptySince = row.EmptySince,
         };
     }
 
-    private static SnapshotDeathData Capture(RunDeathAndLoot.Death row)
+    private static SnapshotDeathData Capture(LootDeath row)
     {
         return new SnapshotDeathData
         {
@@ -183,9 +183,9 @@ internal static class SnapshotCombatRecords
         };
     }
 
-    private static RunDeathAndLoot.Death Restore(SnapshotDeathData row)
+    private static LootDeath Restore(SnapshotDeathData row)
     {
-        return new RunDeathAndLoot.Death(survivorId: row.SurvivorId, corpseId: row.CorpseId,
+        return new LootDeath(survivorId: row.SurvivorId, corpseId: row.CorpseId,
                 contact: SnapshotWorldRecords.Restore(row: row.Contact), at: row.At,
                 lease: row.Lease is { } valueLease ? SnapshotPopulationRecords.Restore(row: valueLease) : null);
     }

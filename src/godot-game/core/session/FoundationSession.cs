@@ -204,7 +204,7 @@ public sealed class FoundationSession
         get => _foodRequests;
         set => _foodRequests = value;
     }
-    internal Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)> AttackRequests
+    internal Dictionary<(string id, long generation), (long sequence, CombatStatus status)> AttackRequests
     {
         get => _attackRequests;
         set => _attackRequests = value;
@@ -229,7 +229,7 @@ public sealed class FoundationSession
             new(comparer: StringComparer.Ordinal);
     private Dictionary<string, (long generation, long sequence, FoodStatus status)> _foodRequests =
             new(comparer: StringComparer.Ordinal);
-    private Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)>
+    private Dictionary<(string id, long generation), (long sequence, CombatStatus status)>
             _attackRequests = [];
     private Dictionary<string, (long generation, long sequence, string kind, CampActionStatus status)> _campRequests =
             new(comparer: StringComparer.Ordinal);

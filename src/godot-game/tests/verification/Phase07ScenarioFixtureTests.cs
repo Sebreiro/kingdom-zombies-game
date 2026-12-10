@@ -32,11 +32,11 @@ public sealed class Phase07ScenarioFixtureTests
         long revision = session.Snapshot.Revision;
         Trigger(session: session, request: new { Target = RunCombatFixture.CampRanged }, sequence: 1)
                 .ShouldBe(expected: ("Accepted", false, revision + 1));
-        RunProjectiles.Arrow arrow = Phase07RecruitTests.Root(session: session).Combat.Arrows.ShouldHaveSingleItem();
+        ProjectileArrow arrow = Phase07RecruitTests.Root(session: session).Combat.Arrows.ShouldHaveSingleItem();
         arrow.SourceId.ShouldBe(expected: RunCombatFixture.CampRanged);
         arrow.Hostile.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
-        RunProjectiles.Impact impact = Hit(session: session, id: RunCombatFixture.Owner);
+        ProjectileImpact impact = Hit(session: session, id: RunCombatFixture.Owner);
         impact.ArrowId.ShouldBe(expected: arrow.Id);
         impact.Damage.ShouldBe(expected: session.Definitions.Combat.Weapons["IT-07"].Damage);
         (before - Health(session: session, id: RunCombatFixture.Owner)).ShouldBe(expected: impact.Damage);
@@ -54,7 +54,7 @@ public sealed class Phase07ScenarioFixtureTests
         Trigger(session: session, request: new { Target = RunCombatFixture.CampRanged, Survivor = Named }, sequence: 1)
                 .ShouldBe(expected: ("Accepted", false, revision + 1));
         session.Step(elapsedMilliseconds: 1000);
-        RunProjectiles.Impact impact = Hit(session: session, id: Named);
+        ProjectileImpact impact = Hit(session: session, id: Named);
         impact.Damage.ShouldBe(expected: session.Definitions.Combat.Weapons["IT-07"].Damage);
         (named - Health(session: session, id: Named)).ShouldBe(expected: impact.Damage);
         Health(session: session, id: RunCombatFixture.Owner).ShouldBe(expected: local);
@@ -138,7 +138,7 @@ public sealed class Phase07ScenarioFixtureTests
 
         FoundationSession camp = Camp(mode: "camp");
         FoundationSession direct = Camp(mode: "camp");
-        RunCombat.Outcome expected = direct.AttackUncontrolled(survivorId: RunCombatFixture.CampMelee, sequence: 1,
+        CombatOutcome expected = direct.AttackUncontrolled(survivorId: RunCombatFixture.CampMelee, sequence: 1,
                 aim: null);
         Trigger(session: camp, request: new { Target = RunCombatFixture.CampMelee }, sequence: 1).status
                 .ShouldBe(expected: expected.Status.ToString());
@@ -221,9 +221,9 @@ public sealed class Phase07ScenarioFixtureTests
                 .ShouldBe(expected: ("Accepted", false, revision + 1));
         session.Step(elapsedMilliseconds: 1000);
         session.Step(elapsedMilliseconds: 1000);
-        RunProjectiles.Impact impact = Phase07RecruitTests.Root(session: session).Combat.Impacts.Single(
+        ProjectileImpact impact = Phase07RecruitTests.Root(session: session).Combat.Impacts.Single(
                 predicate: row => StringComparer.Ordinal.Equals(x: row.TargetId, y: RunCampSites.MainId));
-        impact.Kind.ShouldBe(expected: RunProjectiles.Kind.Defense);
+        impact.Kind.ShouldBe(expected: ProjectileKind.Defense);
         impact.Damage.ShouldBe(expected: session.Definitions.Combat.Weapons["IT-07"].Damage);
         (before - MainBuilding(session: session).Health).ShouldBe(expected: impact.Damage);
     }
@@ -293,7 +293,7 @@ public sealed class Phase07ScenarioFixtureTests
                 StringComparer.Ordinal.Equals(x: row.Id, y: RunCampSites.MainId));
     }
 
-    private static RunProjectiles.Impact Hit(FoundationSession session, string id)
+    private static ProjectileImpact Hit(FoundationSession session, string id)
     {
         return Phase07RecruitTests.Root(session: session).Combat.Impacts.Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.TargetId, y: id));

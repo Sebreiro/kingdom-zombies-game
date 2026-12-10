@@ -8,7 +8,7 @@ namespace KingdomZombies.Core.Camp;
 internal sealed record CampBundle
 {
     internal CampBundle(RunCamp camp, RunPopulation population, RunInventory inventory, RunWorld world,
-            RunCombat.State combat)
+            CombatState combat)
     {
         Camp = camp;
         Population = population;
@@ -21,7 +21,7 @@ internal sealed record CampBundle
     internal RunPopulation Population { get; }
     internal RunInventory Inventory { get; }
     internal RunWorld World { get; }
-    internal RunCombat.State Combat { get; }
+    internal CombatState Combat { get; }
 
     internal CampBundle WithCamp(RunCamp camp)
     {

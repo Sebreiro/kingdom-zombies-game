@@ -91,7 +91,7 @@ internal static class CampWildlifeResources
     /// </summary>
     internal static CampBundle AdvanceWildlife(CampBundle candidate, CampInterval interval)
     {
-        bool hit = candidate.Combat.Impacts.Any(predicate: impact => impact.Kind == RunProjectiles.Kind.Wildlife);
+        bool hit = candidate.Combat.Impacts.Any(predicate: impact => impact.Kind == ProjectileKind.Wildlife);
         if (candidate.Camp.Resources.Animals.IsEmpty && !hit)
         {
             return candidate;
@@ -111,8 +111,8 @@ internal static class CampWildlifeResources
         CampResourcesState state = candidate.Camp.Resources;
         var health = state.Animals.ToDictionary(keySelector: animal => animal.Id, elementSelector: animal =>
                 animal.Health, comparer: StringComparer.Ordinal);
-        foreach (RunProjectiles.Impact impact in candidate.Combat.Impacts.Where(predicate: impact =>
-                impact.Kind == RunProjectiles.Kind.Wildlife).OrderBy(keySelector: impact => impact.At)
+        foreach (ProjectileImpact impact in candidate.Combat.Impacts.Where(predicate: impact =>
+                impact.Kind == ProjectileKind.Wildlife).OrderBy(keySelector: impact => impact.At)
                 .ThenBy(keySelector: impact => impact.ArrowId))
         {
             if (health.TryGetValue(key: impact.TargetId, value: out decimal current) && current > 0)

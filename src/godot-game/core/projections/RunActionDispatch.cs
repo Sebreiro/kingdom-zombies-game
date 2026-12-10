@@ -89,8 +89,8 @@ internal static class RunActionDispatch
             return ("InvalidAction", false);
         }
 
-        RunCombat.Aim? aim = input.AimX is { } x && input.AimY is { } y ? new RunCombat.Aim(x: x, y: y) : null;
-        RunCombat.Outcome outcome = session.Attack(controller: controller, sequence: sequence, aim: aim);
+        CombatAim? aim = input.AimX is { } x && input.AimY is { } y ? new CombatAim(x: x, y: y) : null;
+        CombatOutcome outcome = session.Attack(controller: controller, sequence: sequence, aim: aim);
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 

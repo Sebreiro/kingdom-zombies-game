@@ -31,8 +31,8 @@ public sealed class Phase06FixtureTests
         session.Step(elapsedMilliseconds: 200);
         Phase06MeleeTests.Survivor(session: session, id: a.Id).PositionSubunitsExact
                 .ShouldBe(expected: a.PositionSubunitsExact);
-        RunCombat.Outcome strike = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1);
-        strike.Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        CombatOutcome strike = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1);
+        strike.Status.ShouldBe(expected: CombatStatus.Accepted);
         strike.Hits.Single().TargetId.ShouldBe(expected: a.Id);
         Phase06MeleeTests.Survivor(session: session, id: b.Id).ShouldBeSameAs(expected: b);
         session.Inventory.Equipped(survivorId: RunCombatFixture.Owner, slot: "left-hand")?.Condition
@@ -81,7 +81,7 @@ public sealed class Phase06FixtureTests
         session.Step(elapsedMilliseconds: 179999);
         Phase06DeathTests.Loot(session: session).Targets.ContainsKey(key: RunCombatFixture.Empty).ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1);
-        RunDeathAndLoot.State loot = Phase06DeathTests.Loot(session: session);
+        LootState loot = Phase06DeathTests.Loot(session: session);
         loot.Targets.ContainsKey(key: RunCombatFixture.Empty).ShouldBeFalse();
         loot.Targets.ContainsKey(key: RunCombatFixture.Remains).ShouldBeTrue();
         loot.Deaths.Count.ShouldBe(expected: 1);
@@ -137,12 +137,12 @@ public sealed class Phase06FixtureTests
         session.TryUpdateVitals(survivorId: RunCombatFixture.Second, health: 1, stamina: 100).ShouldBeTrue();
         InventoryItem bat = session.Inventory.Equipped(survivorId: RunCombatFixture.First,
                 slot: "left-hand").ShouldNotBeNull();
-        RunCombat.Outcome first = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1);
+        CombatOutcome first = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1);
         first.Hits.Single().TargetId.ShouldBe(expected: RunCombatFixture.First);
         session.Step(elapsedMilliseconds: 1000);
-        RunCombat.Outcome second = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 2);
+        CombatOutcome second = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 2);
         second.Hits.Single().TargetId.ShouldBe(expected: RunCombatFixture.Second);
-        RunDeathAndLoot.State loot = Phase06DeathTests.Loot(session: session);
+        LootState loot = Phase06DeathTests.Loot(session: session);
         string full = loot.Deaths.Values.Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.SurvivorId, y: RunCombatFixture.First)).CorpseId;
         string empty = loot.Deaths.Values.Single(predicate: row =>

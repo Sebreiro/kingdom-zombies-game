@@ -162,9 +162,9 @@ public sealed class Phase06SnapshotTests
                 .ShouldBe(expected: Phase06MeleeTests.Owner);
         _ = Phase06MeleeTests.Equip(session: source, id: "IT-07", slot: "left-hand");
         _ = Phase06MeleeTests.Equip(session: source, id: "IT-02", slot: "right-hand");
-        var aim = new RunCombat.Aim(x: 2000.25, y: 321.5);
+        var aim = new CombatAim(x: 2000.25, y: 321.5);
         source.Attack(controller: controller, sequence: 2, aim: aim).Status
-                .ShouldBe(expected: RunCombat.Status.Accepted);
+                .ShouldBe(expected: CombatStatus.Accepted);
         JsonElement world = source.ReadRunPublic().ShouldNotBeNull().world;
         JsonElement pose = world.GetProperty(propertyName: "Actors")[0];
         pose.GetProperty(propertyName: "Movement").GetString().ShouldBe(expected: "faster");
@@ -275,9 +275,9 @@ public sealed class Phase06SnapshotTests
         Phase06MeleeTests.Enemy(session: source, id: "arrow-target", x: 1000.123m, health: 1);
         InventoryItem bow = Phase06MeleeTests.Equip(session: source, id: "IT-07", slot: "left-hand");
         InventoryItem ammo = Phase06MeleeTests.Equip(session: source, id: "IT-02", slot: "right-hand");
-        var aim = new RunCombat.Aim(x: 2000, y: 0);
+        var aim = new CombatAim(x: 2000, y: 0);
         source.Attack(controller: controller, sequence: 8, aim: aim).Status
-                .ShouldBe(expected: RunCombat.Status.Accepted);
+                .ShouldBe(expected: CombatStatus.Accepted);
         byte[] flight = source.CaptureRunSnapshot();
         FoundationSession restored = Load(data: flight);
         restored.Attack(controller: controller, sequence: 8, aim: aim).Replayed.ShouldBeTrue();
@@ -289,9 +289,9 @@ public sealed class Phase06SnapshotTests
         restored.Step(elapsedMilliseconds: 1000);
         byte[] impact = restored.CaptureRunSnapshot();
         impact.ShouldBe(expected: source.CaptureRunSnapshot());
-        RunDeathAndLoot.State loot = Phase06DeathTests.Loot(session: restored);
+        LootState loot = Phase06DeathTests.Loot(session: restored);
         loot.Deaths.Count.ShouldBe(expected: 1);
-        RunDeathAndLoot.Death death = loot.Deaths["arrow-target"];
+        LootDeath death = loot.Deaths["arrow-target"];
         (death.At != decimal.Truncate(d: death.At)).ShouldBeTrue();
         loot.Targets[death.CorpseId].EmptySince.ShouldBe(expected: death.At);
         restored.TryRestoreRunSnapshot(data: impact, error: out string? error).ShouldBeTrue(customMessage: error);

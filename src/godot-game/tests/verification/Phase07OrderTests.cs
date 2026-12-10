@@ -303,8 +303,8 @@ public sealed class Phase07OrderTests
         string unhit = Others(session: session, except: RightWall);
         Shoot(session: session, from: 35_000, at: 25_000);
         session.Step(elapsedMilliseconds: 1000);
-        RunProjectiles.Impact impact = Root(session: session).Combat.Impacts.Single();
-        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (RunProjectiles.Kind.Defense, RightWall,
+        ProjectileImpact impact = Root(session: session).Combat.Impacts.Single();
+        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (ProjectileKind.Defense, RightWall,
                 22m));
         Defense(session: session, id: RightWall).ShouldNotBeNull().Health.ShouldBe(expected: 40.5m);
         Others(session: session, except: RightWall).ShouldBe(expected: unhit);
@@ -314,8 +314,8 @@ public sealed class Phase07OrderTests
         Phase06MeleeTests.Enemy(session: friendly, id: "behind", x: Relative(session: friendly, x: 30_000));
         _ = Phase06MeleeTests.Equip(session: friendly, id: "IT-07", slot: "left-hand");
         _ = Phase06MeleeTests.Equip(session: friendly, id: "IT-02", slot: "right-hand");
-        friendly.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: new RunCombat.Aim(x: 30_000, y: 0))
-                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        friendly.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: new CombatAim(x: 30_000, y: 0))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
         friendly.Step(elapsedMilliseconds: 1000);
         Root(session: friendly).Combat.Impacts.Single().TargetId.ShouldBe(expected: "behind");
         Phase06MeleeTests.Survivor(session: friendly, id: "behind").Health.ShouldBe(expected: 78);
@@ -556,8 +556,8 @@ public sealed class Phase07OrderTests
     {
         Phase07StructureTests.Archer(session: session, position: Relative(session: session, x: from), arrows: 1,
                 id: id);
-        session.AttackUncontrolled(survivorId: id, sequence: 1, aim: new RunCombat.Aim(x: at, y: 0)).Status
-                .ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: id, sequence: 1, aim: new CombatAim(x: at, y: 0)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
     }
 
     /// <summary>

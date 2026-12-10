@@ -31,7 +31,7 @@ internal sealed class SessionRevisions
             ArgumentOutOfRangeException.ThrowIfNegative(value: elapsedMilliseconds);
             RunPublication current = Publication;
             long elapsed = checked(current.ElapsedMilliseconds + elapsedMilliseconds);
-            RunProjectiles.Frame flight = RunProjectiles.Advance(current: current, now: elapsed,
+            ProjectileFrame flight = RunProjectiles.Advance(current: current, now: elapsed,
                     advance: (frame, from, to) => AdvancePopulation(current: current, frame: frame,
                             previous: from, elapsed: to),
                     control: survivor => MovementControl(current: current, survivor: survivor));
@@ -68,15 +68,15 @@ internal sealed class SessionRevisions
     }
 
     internal bool TryPublish(IEnumerable<FoundationParticipantState> participants, RunWorld? world = null,
-            RunPopulation? population = null, RunInventory? inventory = null, RunCombat.State? combat = null,
-            RunDeathAndLoot.State? loot = null, SuccessionState? succession = null, RunCamp? camp = null)
+            RunPopulation? population = null, RunInventory? inventory = null, CombatState? combat = null,
+            LootState? loot = null, SuccessionState? succession = null, RunCamp? camp = null)
     {
         try
         {
             world?.Validate();
             RunPublication current = Publication;
             RunInventory items = inventory ?? current.Inventory;
-            (RunWorld settledWorld, RunDeathAndLoot.State settledLoot) = RunDeathAndLoot.Reconcile(
+            (RunWorld settledWorld, LootState settledLoot) = RunDeathAndLoot.Reconcile(
                     world: world ?? current.World, inventory: items, loot: loot ?? current.Loot,
                     now: current.ElapsedMilliseconds, delay: current.Definitions.LootEmptyDelay);
             if (!ReferenceEquals(objA: settledWorld, objB: world ?? current.World))
@@ -121,7 +121,7 @@ internal sealed class SessionRevisions
     private RunPublication Publication { get => _owner.Publication; set => _owner.Publication = value; }
 
     private static RunPublication FinishStep(RunPublication current, FoundationSnapshot snapshot,
-            RunProjectiles.Frame flight, long elapsed)
+            ProjectileFrame flight, long elapsed)
     {
         RunInventory inventory = flight.Inventory;
         if (!ReferenceEquals(objA: inventory, objB: current.Inventory))
@@ -134,9 +134,9 @@ internal sealed class SessionRevisions
             inventory = RunQuickReferences.Invalidate(inventory: inventory, definitions: current.Definitions);
         }
 
-        (CampBundle tick, RunDeathAndLoot.State acted) = AdvanceCamp(current: current, snapshot: snapshot,
+        (CampBundle tick, LootState acted) = AdvanceCamp(current: current, snapshot: snapshot,
                 flight: flight, inventory: inventory, elapsed: elapsed);
-        (RunWorld world, RunDeathAndLoot.State loot) = RunDeathAndLoot.Reconcile(world: tick.World,
+        (RunWorld world, LootState loot) = RunDeathAndLoot.Reconcile(world: tick.World,
                 inventory: tick.Inventory, loot: acted, now: elapsed, delay: current.Definitions.LootEmptyDelay);
         RunPopulation population = ReferenceEquals(objA: world, objB: current.World) ? tick.Population
                 : RefreshRest(population: tick.Population, world: world);
@@ -155,14 +155,14 @@ internal sealed class SessionRevisions
                 combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp);
     }
 
-    private static (CampBundle tick, RunDeathAndLoot.State loot) AdvanceCamp(RunPublication current,
-            FoundationSnapshot snapshot, RunProjectiles.Frame flight, RunInventory inventory, long elapsed)
+    private static (CampBundle tick, LootState loot) AdvanceCamp(RunPublication current,
+            FoundationSnapshot snapshot, ProjectileFrame flight, RunInventory inventory, long elapsed)
     {
         var candidate = new CampBundle(camp: current.Camp, population: flight.Population, inventory: inventory,
                 world: flight.World, combat: flight.Combat);
         var interval = new CampInterval(previous: current.ElapsedMilliseconds, now: elapsed,
                 definitions: current.Definitions);
-        (CampBundle tick, RunDeathAndLoot.State loot) = ActCamp(current: current, snapshot: snapshot,
+        (CampBundle tick, LootState loot) = ActCamp(current: current, snapshot: snapshot,
                 loot: flight.Loot, tick: RunCamp.Advance(candidate: candidate, interval: interval), interval: interval);
         if (!ReferenceEquals(objA: tick.Inventory, objB: candidate.Inventory))
         {
@@ -187,8 +187,8 @@ internal sealed class SessionRevisions
     /// Runs the camp's post-tick action phase over one candidate root and applies deaths for the fatal hits it adds;
     /// when it changes nothing, every instance stays the same and no death is applied.
     /// </summary>
-    private static (CampBundle tick, RunDeathAndLoot.State loot) ActCamp(RunPublication current,
-            FoundationSnapshot snapshot, RunDeathAndLoot.State loot, CampBundle tick, CampInterval interval)
+    private static (CampBundle tick, LootState loot) ActCamp(RunPublication current,
+            FoundationSnapshot snapshot, LootState loot, CampBundle tick, CampInterval interval)
     {
         var root = new RunPublication(snapshot: snapshot, world: tick.World, elapsedMilliseconds: interval.Now,
                 definitions: current.Definitions, population: tick.Population, inventory: tick.Inventory,
@@ -200,7 +200,7 @@ internal sealed class SessionRevisions
             return (acted, loot);
         }
 
-        RunDeathAndLoot.Frame deaths = RunDeathAndLoot.ApplyDeaths(world: acted.World, population: acted.Population,
+        LootFrame deaths = RunDeathAndLoot.ApplyDeaths(world: acted.World, population: acted.Population,
                 inventory: acted.Inventory, state: loot, hits: [.. acted.Combat.FatalHits.Skip(count: known)]);
         return (new CampBundle(camp: acted.Camp, population: deaths.Population, inventory: deaths.Inventory,
                 world: deaths.World, combat: acted.Combat), deaths.Loot);
@@ -217,7 +217,7 @@ internal sealed class SessionRevisions
         return population;
     }
 
-    private RunPopulation AdvancePopulation(RunPublication current, RunProjectiles.Frame frame, decimal previous,
+    private RunPopulation AdvancePopulation(RunPublication current, ProjectileFrame frame, decimal previous,
             decimal elapsed)
     {
         RunPopulation population = frame.Population;

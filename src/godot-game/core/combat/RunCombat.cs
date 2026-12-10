@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Inventory;
@@ -12,8 +11,8 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Prepares one attack from current posture, held equipment and opposing targets.</summary>
 internal static class RunCombat
 {
-    internal static (Status status, Candidate? candidate) Prepare(RunPublication current,
-            RunSurvivor attacker, Aim? aim)
+    internal static (CombatStatus status, CombatCandidate? candidate) Prepare(RunPublication current,
+            RunSurvivor attacker, CombatAim? aim)
     {
         InventoryItem? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
         InventoryItem? right = current.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand");
@@ -29,12 +28,12 @@ internal static class RunCombat
 
         if (aim is { Valid: false })
         {
-            return (Status.InvalidAim, null);
+            return (CombatStatus.InvalidAim, null);
         }
 
         if (CoolingDown(current: current, attacker: attacker))
         {
-            return (Status.Cooldown, null);
+            return (CombatStatus.Cooldown, null);
         }
 
         ImmutableArray<Strike> strikes = Strikes(definitions: current.Definitions.Combat, left: left,
@@ -42,7 +41,7 @@ internal static class RunCombat
         if (strikes.IsEmpty)
         {
             return (left is { Condition: 0 } && right is { Condition: 0 }
-                    ? Status.BrokenWeapon : Status.HandsBusy, null);
+                    ? CombatStatus.BrokenWeapon : CombatStatus.HandsBusy, null);
         }
 
         decimal cost = strikes.Sum(selector: strike => strike.Rule.Stamina);
@@ -50,10 +49,11 @@ internal static class RunCombat
         RunSurvivor? paid = Pay(current: current, attacker: attacker, cost: cost, interval: interval);
         if (paid is null)
         {
-            return (Status.InsufficientStamina, null);
+            return (CombatStatus.InsufficientStamina, null);
         }
 
-        return (Status.Accepted, StrikeTargets(current: current, original: attacker, attacker: paid, strikes: strikes));
+        return (CombatStatus.Accepted, StrikeTargets(current: current, original: attacker, attacker: paid,
+                strikes: strikes));
     }
 
     internal static (decimal x, decimal y) Contact(RunWorld world, RunSurvivor survivor)
@@ -62,7 +62,7 @@ internal static class RunCombat
                 world.Origin.Y + world.GroundContactSubunits + survivor.HeightSubunits);
     }
 
-    internal static BowView? ViewBow(RunInventory inventory, RunSurvivor survivor, Aim aim)
+    internal static CombatBowView? ViewBow(RunInventory inventory, RunSurvivor survivor, CombatAim aim)
     {
         if (!aim.Valid)
         {
@@ -74,61 +74,61 @@ internal static class RunCombat
         InventoryItem? bow = left is { DefinitionId: "IT-07" } ? left
                 : right is { DefinitionId: "IT-07" } ? right : null;
         InventoryItem? ammo = ReferenceEquals(objA: left, objB: bow) ? right : left;
-        return bow is null ? null : new BowView(aim: aim, bowId: bow.Id,
+        return bow is null ? null : new CombatBowView(aim: aim, bowId: bow.Id,
                 readyArrows: ammo is { DefinitionId: "IT-02" } ? ammo.Quantity : 0, usable: bow.Condition > 0);
     }
 
-    private static (Status status, Candidate? candidate) PrepareBow(RunPublication current,
-            RunSurvivor attacker, InventoryItem bow, InventoryItem? ammo, Aim? aim)
+    private static (CombatStatus status, CombatCandidate? candidate) PrepareBow(RunPublication current,
+            RunSurvivor attacker, InventoryItem bow, InventoryItem? ammo, CombatAim? aim)
     {
         if (bow.Condition is not > 0)
         {
-            return (Status.BrokenWeapon, null);
+            return (CombatStatus.BrokenWeapon, null);
         }
 
         if (ammo is null)
         {
-            return (Status.EmptyAmmo, null);
+            return (CombatStatus.EmptyAmmo, null);
         }
 
         if (ammo.DefinitionId is not "IT-02")
         {
-            return (Status.IncompatibleHands, null);
+            return (CombatStatus.IncompatibleHands, null);
         }
 
         if (aim is not { Valid: true })
         {
-            return (Status.InvalidAim, null);
+            return (CombatStatus.InvalidAim, null);
         }
 
         if (CoolingDown(current: current, attacker: attacker))
         {
-            return (Status.Cooldown, null);
+            return (CombatStatus.Cooldown, null);
         }
 
         if (current.Combat.LastArrowId == long.MaxValue)
         {
-            return (Status.Rejected, null);
+            return (CombatStatus.Rejected, null);
         }
 
-        RunCombatDefinitions.Attack rule = current.Definitions.Combat.Weapons[bow.DefinitionId];
-        RunProjectiles.Arrow? arrow = RunProjectiles.Launch(current: current, shooter: attacker, aim: aim,
+        AttackDefinition rule = current.Definitions.Combat.Weapons[bow.DefinitionId];
+        ProjectileArrow? arrow = RunProjectiles.Launch(current: current, shooter: attacker, aim: aim,
                 damage: rule.Damage);
         if (arrow is null)
         {
-            return (Status.InvalidAim, null);
+            return (CombatStatus.InvalidAim, null);
         }
 
         RunSurvivor? paid = Pay(current: current, attacker: attacker, cost: rule.Stamina,
                 interval: rule.Interval, aim: aim);
         if (paid is null)
         {
-            return (Status.InsufficientStamina, null);
+            return (CombatStatus.InsufficientStamina, null);
         }
 
         RunInventory? spent = RunItemTransfer.RemoveOne(inventory: current.Inventory,
                 expected: current.Inventory.PathTo(itemId: ammo.Id));
-        return spent is null ? (Status.Rejected, null) : (Status.Accepted, new Candidate(
+        return spent is null ? (CombatStatus.Rejected, null) : (CombatStatus.Accepted, new CombatCandidate(
                 population: current.Population.Replace(previous: attacker, current: paid),
                 inventory: RunDamage.Wear(inventory: spent, item: bow, amount: current.Definitions.Combat.BowWear),
                 state: current.Combat.WithArrow(arrow: arrow), hits: [], arrowId: arrow.Id));
@@ -140,7 +140,7 @@ internal static class RunCombat
     }
 
     private static RunSurvivor? Pay(RunPublication current,
-            RunSurvivor attacker, decimal cost, decimal interval, Aim? aim = null)
+            RunSurvivor attacker, decimal cost, decimal interval, CombatAim? aim = null)
     {
         RunLocomotion.Burden load = RunLocomotion.Load(inventory: current.Inventory, definitions: current.Definitions,
                 survivorId: attacker.Id);
@@ -161,7 +161,7 @@ internal static class RunCombat
         foreach (InventoryItem? hand in new[] { left, right })
         {
             if (hand is { Condition: > 0 } && definitions.Weapons.TryGetValue(key: hand.DefinitionId,
-                    value: out RunCombatDefinitions.Attack? weapon) && weapon.Reach.HasValue)
+                    value: out AttackDefinition? weapon) && weapon.Reach.HasValue)
             {
                 result.Add(item: new Strike(rule: weapon, item: hand));
             }
@@ -175,13 +175,13 @@ internal static class RunCombat
         return result.ToImmutable();
     }
 
-    private static Candidate StrikeTargets(RunPublication current, RunSurvivor original,
+    private static CombatCandidate StrikeTargets(RunPublication current, RunSurvivor original,
             RunSurvivor attacker, ImmutableArray<Strike> strikes)
     {
         RunPopulation population = current.Population.Replace(previous: original, current: attacker);
         RunInventory inventory = current.Inventory;
         RunCombatDefinitions rules = current.Definitions.Combat;
-        ImmutableArray<RunDamage.Hit>.Builder hits = ImmutableArray.CreateBuilder<RunDamage.Hit>();
+        ImmutableArray<DamageHit>.Builder hits = ImmutableArray.CreateBuilder<DamageHit>();
         foreach (Strike strike in strikes)
         {
             RunSurvivor? target = PickTarget(world: current.World, population: population,
@@ -191,7 +191,7 @@ internal static class RunCombat
                 continue;
             }
 
-            (inventory, RunSurvivor wounded, RunDamage.Hit? receipt) = RunDamage.Apply(
+            (inventory, RunSurvivor wounded, DamageHit? receipt) = RunDamage.Apply(
                     inventory: inventory, definitions: rules, survivor: target, sourceId: attacker.Id,
                     sourceHostile: attacker.Hostile, raw: strike.Rule.Damage, at: current.ElapsedMilliseconds);
             if (receipt is not null)
@@ -205,8 +205,8 @@ internal static class RunCombat
             }
         }
 
-        ImmutableArray<RunDamage.Hit> applied = hits.ToImmutable();
-        return new Candidate(population: population, inventory: inventory,
+        ImmutableArray<DamageHit> applied = hits.ToImmutable();
+        return new CombatCandidate(population: population, inventory: inventory,
                 state: current.Combat.WithHits(hits: applied), hits: applied);
     }
 
@@ -231,136 +231,15 @@ internal static class RunCombat
                 .Select(selector: target => target.target).FirstOrDefault();
     }
 
-    internal enum Status
-    {
-        Accepted,
-        AccessLost,
-        StaleRequest,
-        Cooldown,
-        InsufficientStamina,
-        HandsBusy,
-        BrokenWeapon,
-        IncompatibleHands,
-        EmptyAmmo,
-        InvalidAim,
-        Rejected,
-    }
-
-    internal sealed record Aim
-    {
-        internal Aim(double x, double y)
-        {
-            X = x;
-            Y = y;
-        }
-
-        internal double X { get; }
-        internal double Y { get; }
-        internal bool Valid => double.IsFinite(d: X) && double.IsFinite(d: Y)
-                && Math.Abs(value: X) <= 1_000_000_000 && Math.Abs(value: Y) <= 1_000_000_000;
-    }
-
-    internal sealed record BowView
-    {
-        internal BowView(Aim aim, long bowId, int readyArrows, bool usable)
-        {
-            Aim = aim;
-            BowId = bowId;
-            ReadyArrows = readyArrows;
-            Usable = usable;
-        }
-
-        internal Aim Aim { get; }
-        internal long BowId { get; }
-        internal int ReadyArrows { get; }
-        internal bool Usable { get; }
-    }
-
-    internal sealed class Candidate
-    {
-        internal Candidate(RunPopulation population, RunInventory inventory, State state,
-                ImmutableArray<RunDamage.Hit> hits, long? arrowId = null)
-        {
-            Population = population;
-            Inventory = inventory;
-            Combat = state;
-            Hits = hits;
-            ArrowId = arrowId;
-        }
-
-        internal RunPopulation Population { get; }
-        internal RunInventory Inventory { get; }
-        internal State Combat { get; }
-        internal ImmutableArray<RunDamage.Hit> Hits { get; }
-        internal long? ArrowId { get; }
-    }
-
-    internal sealed class State
-    {
-        internal State(ImmutableArray<RunDamage.Hit> fatalHits, ImmutableArray<RunProjectiles.Arrow> arrows,
-                ImmutableArray<RunProjectiles.Impact> impacts, long lastArrowId)
-        {
-            FatalHits = fatalHits;
-            Arrows = arrows;
-            Impacts = impacts;
-            LastArrowId = lastArrowId;
-        }
-
-        internal static State Empty { get; } = new(fatalHits: [], arrows: [], impacts: [], lastArrowId: 0);
-        internal ImmutableArray<RunDamage.Hit> FatalHits { get; }
-        internal ImmutableArray<RunProjectiles.Arrow> Arrows { get; }
-        internal ImmutableArray<RunProjectiles.Impact> Impacts { get; }
-        internal long LastArrowId { get; }
-
-        internal State WithHits(ImmutableArray<RunDamage.Hit> hits)
-        {
-            return hits.Any(predicate: hit => hit.Lethal)
-                    ? new State(fatalHits: FatalHits.AddRange(items: hits.Where(predicate: hit => hit.Lethal)),
-                            arrows: Arrows, impacts: Impacts, lastArrowId: LastArrowId) : this;
-        }
-
-        internal State WithArrow(RunProjectiles.Arrow arrow)
-        {
-            return new State(fatalHits: FatalHits, arrows: Arrows.Add(item: arrow), impacts: Impacts,
-                    lastArrowId: arrow.Id);
-        }
-
-        internal State WithFlight(ImmutableArray<RunProjectiles.Arrow> arrows,
-                ImmutableArray<RunProjectiles.Impact> impacts)
-        {
-            IEnumerable<RunDamage.Hit> fatalities = impacts.Select(selector: impact => impact.Hit)
-                    .OfType<RunDamage.Hit>().Where(predicate: hit => hit.Lethal);
-            return new State(fatalHits: FatalHits.AddRange(items: fatalities), arrows: arrows, impacts: impacts,
-                    lastArrowId: LastArrowId);
-        }
-    }
-
-    internal sealed class Outcome
-    {
-        internal Outcome(Status status, ImmutableArray<RunDamage.Hit> hits = default, bool replayed = false,
-                long? arrowId = null)
-        {
-            Status = status;
-            Hits = hits.IsDefault ? [] : hits;
-            Replayed = replayed;
-            ArrowId = arrowId;
-        }
-
-        internal Status Status { get; }
-        internal ImmutableArray<RunDamage.Hit> Hits { get; }
-        internal bool Replayed { get; }
-        internal long? ArrowId { get; }
-    }
-
     private sealed class Strike
     {
-        internal Strike(RunCombatDefinitions.Attack rule, InventoryItem? item)
+        internal Strike(AttackDefinition rule, InventoryItem? item)
         {
             Rule = rule;
             Item = item;
         }
 
-        internal RunCombatDefinitions.Attack Rule { get; }
+        internal AttackDefinition Rule { get; }
         internal InventoryItem? Item { get; }
     }
 }

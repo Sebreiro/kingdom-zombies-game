@@ -111,7 +111,7 @@ public sealed class Phase07CoherenceTests
         FoundationSession source = Breach();
         Phase07RepairTests.Completed(session: source, id: "right.tower.1", tier: 1);
         source.AttackUncontrolled(survivorId: RunCombatFixture.CampRanged, sequence: 1,
-                aim: new RunCombat.Aim(x: 21_000, y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+                aim: new CombatAim(x: 21_000, y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
         for (int index = 0; index < 20 && !GuardShot(session: source); index++)
         {
             source.Step(elapsedMilliseconds: 250);

@@ -104,7 +104,7 @@ public sealed class Phase06SuccessionTests
         View(session: waiting).Teammates.Single().BindingId.ShouldBe(expected: "guest");
         waiting.ItemActions.Read(controller: Phase06MeleeTests.Control()).ShouldBeNull();
         waiting.Attack(controller: Phase06MeleeTests.Control(), sequence: 10).Status
-                .ShouldBe(expected: RunCombat.Status.AccessLost);
+                .ShouldBe(expected: CombatStatus.AccessLost);
         waiting.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         View(session: waiting).SurvivorId.ShouldBe(expected: "survivor-02");
         State(session: waiting).Waiting.ShouldBeEmpty();
@@ -189,7 +189,7 @@ public sealed class Phase06SuccessionTests
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: "archer");
         session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 1, stamina: 100).ShouldBeTrue();
         session.AttackUncontrolled(survivorId: "archer", sequence: 1,
-                aim: new RunCombat.Aim(x: -10000, y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+                aim: new CombatAim(x: -10000, y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 91);
         View(session: session).OpensAt.ShouldBe(expected: 1090.02m);
         View(session: session).DeathGeneration.ShouldBe(expected: 1);

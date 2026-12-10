@@ -28,7 +28,7 @@ internal static class CombatDefinitionsReader
         CheckCombatPolicies(root: root, arrow: arrow, wear: wear);
         return new RunCombatDefinitions(fists: ReadAttack(row: fists, ranged: false),
                 weapons: ReadWeapons(rows: rows), armorByItem: ReadArmor(root: root, items: items),
-                arrow: new RunCombatDefinitions.Projectile(speed: Number(parent: arrow, field: "speedUnitsPerSecond",
+                arrow: new ProjectileDefinition(speed: Number(parent: arrow, field: "speedUnitsPerSecond",
                         minimum: 0.001m, maximum: 1000), lifetime: Milliseconds(root: arrow,
                                 name: "lifetimeSeconds", minimum: 0.001m)),
                 armorCap: Number(parent: root, field: "maximumReductionFraction", minimum: 0, maximum: 1),
@@ -36,7 +36,7 @@ internal static class CombatDefinitionsReader
                 bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000));
     }
 
-    private static ImmutableDictionary<string, RunCombatDefinitions.Attack> ReadWeapons(
+    private static ImmutableDictionary<string, AttackDefinition> ReadWeapons(
             Dictionary<string, JsonElement> rows)
     {
         (string id, string item)[] expected =
@@ -44,8 +44,8 @@ internal static class CombatDefinitionsReader
             ("weapon.knife", "IT-03"), ("weapon.club", "IT-04"), ("weapon.machete", "IT-05"),
             ("weapon.bat", "IT-06"), ("weapon.bow", "IT-07"),
         ];
-        ImmutableDictionary<string, RunCombatDefinitions.Attack>.Builder result =
-                ImmutableDictionary.CreateBuilder<string, RunCombatDefinitions.Attack>(
+        ImmutableDictionary<string, AttackDefinition>.Builder result =
+                ImmutableDictionary.CreateBuilder<string, AttackDefinition>(
                         keyComparer: StringComparer.Ordinal);
         foreach ((string id, string item) in expected)
         {
@@ -60,11 +60,11 @@ internal static class CombatDefinitionsReader
         return result.ToImmutable();
     }
 
-    private static RunCombatDefinitions.Attack ReadAttack(JsonElement row, bool ranged)
+    private static AttackDefinition ReadAttack(JsonElement row, bool ranged)
     {
         Require(condition: !ranged || Field(parent: row, field: "reachUnits").ValueKind is JsonValueKind.Null,
                 field: "reachUnits");
-        return new RunCombatDefinitions.Attack(
+        return new AttackDefinition(
                 damage: Number(parent: row, field: "damage", minimum: 0, maximum: 10000),
                 interval: Milliseconds(root: row, name: "intervalSeconds",
                         minimum: RunDefinitions.MinimumAttackIntervalSeconds),
@@ -73,11 +73,11 @@ internal static class CombatDefinitionsReader
                 stamina: Number(parent: row, field: "staminaCost", minimum: 0.001m, maximum: 10000));
     }
 
-    private static ImmutableDictionary<string, RunCombatDefinitions.Armor> ReadArmor(JsonElement root,
+    private static ImmutableDictionary<string, ArmorDefinition> ReadArmor(JsonElement root,
             ImmutableDictionary<string, ItemDefinition> items)
     {
-        ImmutableDictionary<string, RunCombatDefinitions.Armor>.Builder rules =
-                ImmutableDictionary.CreateBuilder<string, RunCombatDefinitions.Armor>(
+        ImmutableDictionary<string, ArmorDefinition>.Builder rules =
+                ImmutableDictionary.CreateBuilder<string, ArmorDefinition>(
                         keyComparer: StringComparer.Ordinal);
         foreach (JsonElement armor in JsonFields.Array(parent: root, field: "armor").EnumerateArray())
         {
@@ -85,7 +85,7 @@ internal static class CombatDefinitionsReader
             Require(condition: (id is "IT-18" or "IT-19" or "IT-20") && !rules.ContainsKey(key: id)
                     && Number(parent: armor, field: "maximumDurability", minimum: 1, maximum: 10000)
                             == items[id].MaximumCondition, field: "armor." + id);
-            rules.Add(key: id, value: new RunCombatDefinitions.Armor(
+            rules.Add(key: id, value: new ArmorDefinition(
                     reduction: Number(parent: armor, field: "reductionFraction", minimum: 0, maximum: 1),
                     wear: Number(parent: armor, field: "rawDamageWearFraction", minimum: 0, maximum: 1)));
         }

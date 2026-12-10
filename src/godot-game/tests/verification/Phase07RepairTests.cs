@@ -525,8 +525,8 @@ public sealed class Phase07RepairTests
     /// <summary>Fires one arrow from the archer at the ground point x, left of the archer.</summary>
     internal static void Fire(FoundationSession session, string id, long sequence, long at)
     {
-        session.AttackUncontrolled(survivorId: id, sequence: sequence, aim: new RunCombat.Aim(x: at, y: 0)).Status
-                .ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: id, sequence: sequence, aim: new CombatAim(x: at, y: 0)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
     }
 
     /// <summary>Lists the camp eligibility rows of one kind for the local actor.</summary>

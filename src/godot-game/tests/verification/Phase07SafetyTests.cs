@@ -246,12 +246,12 @@ public sealed class Phase07SafetyTests
         defending.Kind.ShouldBe(expected: CampActivityKind.Defending);
         defending.TargetId.ShouldBe(expected: "hostile-1");
         Find(root: root, id: Worker).Facing.ShouldBe(expected: -1);
-        RunDamage.Hit hit = root.Combat.FatalHits.Single();
+        DamageHit hit = root.Combat.FatalHits.Single();
         hit.SourceId.ShouldBe(expected: Worker);
         hit.TargetId.ShouldBe(expected: "hostile-1");
         hit.Damage.ShouldBe(expected: 8);
         Find(root: root, id: "hostile-1").Health.ShouldBe(expected: 0);
-        RunDeathAndLoot.Death death = root.Loot.Deaths["hostile-1"];
+        LootDeath death = root.Loot.Deaths["hostile-1"];
         root.World.Anchors.ShouldContain(elementPredicate: anchor => Same(left: anchor.Id, right: death.CorpseId));
         root.World.Hostiles.ShouldBeEmpty();
         int events = Events(session: session).Length;
@@ -294,9 +294,9 @@ public sealed class Phase07SafetyTests
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand", owner: "hostile-1");
         session.Step(elapsedMilliseconds: 1000);
         decimal before = Find(root: Root(session: session), id: Worker).Health;
-        RunCombat.Outcome outcome = session.AttackUncontrolled(survivorId: "hostile-1", sequence: 1);
-        outcome.Status.ShouldBe(expected: RunCombat.Status.Accepted);
-        RunDamage.Hit hit = outcome.Hits.Single();
+        CombatOutcome outcome = session.AttackUncontrolled(survivorId: "hostile-1", sequence: 1);
+        outcome.Status.ShouldBe(expected: CombatStatus.Accepted);
+        DamageHit hit = outcome.Hits.Single();
         hit.TargetId.ShouldBe(expected: Worker);
         hit.Raw.ShouldBe(expected: session.Definitions.Combat.Weapons["IT-04"].Damage);
         hit.Damage.ShouldBeGreaterThan(expected: 0);

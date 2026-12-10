@@ -6,7 +6,7 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Clips an arrow against linear horizontal motion and exact parabolic jump height.</summary>
 internal static class RunTrajectoryContact
 {
-    internal static decimal? First(RunProjectiles.Arrow arrow,
+    internal static decimal? First(ProjectileArrow arrow,
             RunWorld world, RunLocomotion.Motion[] slices, RunLocomotion.Settings tuning, long from, long to)
     {
         foreach (RunLocomotion.Motion slice in slices)
@@ -75,7 +75,7 @@ internal static class RunTrajectoryContact
 
     private sealed class RelativePath
     {
-        internal RelativePath(RunProjectiles.Arrow arrow, RunWorld world, RunLocomotion.Motion slice,
+        internal RelativePath(ProjectileArrow arrow, RunWorld world, RunLocomotion.Motion slice,
                 RunLocomotion.Settings tuning)
         {
             _arrow = arrow;
@@ -103,7 +103,7 @@ internal static class RunTrajectoryContact
                     : _slice.From;
         }
 
-        private readonly RunProjectiles.Arrow _arrow;
+        private readonly ProjectileArrow _arrow;
         private readonly RunWorld _world;
         private readonly RunLocomotion.Motion _slice;
         private readonly RunLocomotion.Settings _tuning;

@@ -75,7 +75,7 @@ public sealed class Phase07CampFixtureTests
         long revision = session.Snapshot.Revision;
         Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetWall, sequence: 1)
                 .ShouldBe(expected: ("Accepted", false, revision + 1));
-        RunProjectiles.Arrow arrow = Root(session: session).Combat.Arrows.ShouldHaveSingleItem();
+        ProjectileArrow arrow = Root(session: session).Combat.Arrows.ShouldHaveSingleItem();
         arrow.SourceId.ShouldBe(expected: RunCombatFixture.CampRanged);
         arrow.Hostile.ShouldBeTrue();
         Arrows(session: session).ShouldBe(expected: 1);
@@ -83,8 +83,8 @@ public sealed class Phase07CampFixtureTests
                 .ShouldBe(expected: definitions.Items["IT-02"].MaxStack - 1);
         session.Step(elapsedMilliseconds: 1000);
         RunPublication after = Root(session: session);
-        RunProjectiles.Impact impact = after.Combat.Impacts.ShouldHaveSingleItem();
-        impact.Kind.ShouldBe(expected: RunProjectiles.Kind.Defense);
+        ProjectileImpact impact = after.Combat.Impacts.ShouldHaveSingleItem();
+        impact.Kind.ShouldBe(expected: ProjectileKind.Defense);
         impact.TargetId.ShouldBe(expected: TargetWall);
         impact.ArrowId.ShouldBe(expected: arrow.Id);
         impact.Damage.ShouldBe(expected: definitions.Combat.Weapons["IT-07"].Damage);
@@ -253,7 +253,7 @@ public sealed class Phase07CampFixtureTests
         root.Camp.Territory.Portals.Select(selector: portal => (portal.Id, portal.Active))
                 .ShouldBe(expected: source.Camp.Territory.Portals.Select(selector: portal =>
                         (portal.Id, portal.Active)));
-        RunProjectiles.Arrow arrow = root.Combat.Arrows.ShouldHaveSingleItem();
+        ProjectileArrow arrow = root.Combat.Arrows.ShouldHaveSingleItem();
         arrow.ShouldBe(expected: source.Combat.Arrows.Single());
         arrow.SourceId.ShouldBe(expected: RunCombatFixture.CampRanged);
     }
@@ -455,14 +455,14 @@ public sealed class Phase07CampFixtureTests
                 side: MapSide.Right, ordinal: 1), isWall: false, health: health);
         Strike(session: session, attacker: RunCombatFixture.CampRanged, target: TargetTower, sequence: 1).status
                 .ShouldBe(expected: "Accepted");
-        ImmutableArray<RunProjectiles.Arrow> launched = Root(session: session).Combat.Arrows;
+        ImmutableArray<ProjectileArrow> launched = Root(session: session).Combat.Arrows;
         launched.ShouldHaveSingleItem().SourceId.ShouldBe(expected: RunCombatFixture.CampRanged);
         session.ReadRunPublic().ShouldNotBeNull().world.GetProperty(propertyName: "Arrows").EnumerateArray()
                 .Single().GetProperty(propertyName: "Id").GetInt64().ShouldBe(expected: launched[0].Id);
         session.Step(elapsedMilliseconds: 1000);
         RunPublication after = Root(session: session);
-        RunProjectiles.Impact impact = after.Combat.Impacts.Single(predicate: row =>
-                row.Kind == RunProjectiles.Kind.Defense
+        ProjectileImpact impact = after.Combat.Impacts.Single(predicate: row =>
+                row.Kind == ProjectileKind.Defense
                         && StringComparer.Ordinal.Equals(x: row.TargetId, y: TargetTower));
         impact.ArrowId.ShouldBe(expected: launched[0].Id);
         launched.Single(predicate: row => row.Id == impact.ArrowId).SourceId

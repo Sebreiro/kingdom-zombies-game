@@ -105,11 +105,11 @@ internal static class RoleDuty
     internal static decimal? StrikeReach(RunInventory inventory, RunDefinitions definitions,
             RunSurvivor survivor)
     {
-        RunCombatDefinitions.Attack[] held = [.. _hands
+        AttackDefinition[] held = [.. _hands
                 .Select(selector: slot => inventory.Equipped(survivorId: survivor.Id, slot: slot))
                 .OfType<InventoryItem>().Where(predicate: RunCombatRefill.Usable)
                 .Select(selector: item => definitions.Combat.Weapons.GetValueOrDefault(key: item.DefinitionId))
-                .OfType<RunCombatDefinitions.Attack>()];
+                .OfType<AttackDefinition>()];
         if (held.Any(predicate: attack => attack.Reach is null))
         {
             return null;

@@ -99,14 +99,14 @@ public sealed class Phase07AttachmentTests
         FoundationSession session = Phase07OrderTests.Plain(contactX: 200_000);
         Building(session: session, tier: 3);
         Phase07GuardTests.Hostile(session: session, id: "archer", contactX: MainX - 25_000, bow: true);
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: (double)(MainX
-                - 11_000), y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: (double)(MainX
+                - 11_000), y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
         decimal maximum = Health(session: session);
         session.Step(elapsedMilliseconds: 1000);
         Phase07GuardTests.Root(session: session).World.Defenses.Select(selector: defense => defense.Id)
                 .ShouldBe(expected: [RunCampSites.MainId]);
-        RunProjectiles.Impact impact = Phase07GuardTests.Impacts(session: session).ShouldHaveSingleItem();
-        (impact.Kind, impact.TargetId).ShouldBe(expected: (RunProjectiles.Kind.Defense, RunCampSites.MainId));
+        ProjectileImpact impact = Phase07GuardTests.Impacts(session: session).ShouldHaveSingleItem();
+        (impact.Kind, impact.TargetId).ShouldBe(expected: (ProjectileKind.Defense, RunCampSites.MainId));
         Health(session: session).ShouldBe(expected: maximum - impact.Damage);
         impact.Damage.ShouldBeGreaterThan(expected: 0);
         FoundationSession frail = Flanked(health: 1, tower: false);
@@ -190,8 +190,8 @@ public sealed class Phase07AttachmentTests
             Phase07GuardTests.SeedSlot(root: root, readyAt: 0, id: Right, structureId: RunCampSites.MainId);
         });
         Phase07GuardTests.Hostile(session: session, id: "archer", contactX: MainX - 20_000, bow: true);
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: (double)MainX,
-                y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: (double)MainX,
+                y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 1000);
         Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull().Living
                 .ShouldBeFalse();
@@ -357,12 +357,12 @@ public sealed class Phase07AttachmentTests
         Phase07GuardTests.Hostile(session: session, id: "archer-2", contactX: MainX + 20_000, bow: true);
         session.Step(elapsedMilliseconds: 10);
         Phase07GuardTests.Slots(session: session).Length.ShouldBe(expected: 2);
-        session.AttackUncontrolled(survivorId: "archer-1", sequence: 1, aim: new RunCombat.Aim(x: (double)MainX,
-                y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
-        RunCombat.Outcome outcome;
+        session.AttackUncontrolled(survivorId: "archer-1", sequence: 1, aim: new CombatAim(x: (double)MainX,
+                y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
+        CombatOutcome outcome;
         if (strikeFirst is null)
         {
-            Task<RunCombat.Outcome> strike = Task.Run(function: () => Strike(session: session),
+            Task<CombatOutcome> strike = Task.Run(function: () => Strike(session: session),
                     cancellationToken: TestContext.Current.CancellationToken);
             var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
                     cancellationToken: TestContext.Current.CancellationToken);
@@ -380,7 +380,7 @@ public sealed class Phase07AttachmentTests
             outcome = Strike(session: session);
         }
 
-        outcome.Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        outcome.Status.ShouldBe(expected: CombatStatus.Accepted);
         var impacts = Phase07GuardTests.Impacts(session: session).ToList();
         var launched = Phase07GuardTests.Arrows(session: session).ToList();
         bool first = launched.Single(predicate: arrow => arrow.Id == outcome.ArrowId).LaunchedAt == 10;
@@ -392,8 +392,8 @@ public sealed class Phase07AttachmentTests
             launched.AddRange(collection: Phase07GuardTests.Arrows(session: session));
         }
 
-        impacts.Count(predicate: impact => impact.Kind == RunProjectiles.Kind.Defense).ShouldBe(expected: 1);
-        launched.Where(predicate: arrow => arrow.SourceKind == RunDamage.SourceKind.Structure)
+        impacts.Count(predicate: impact => impact.Kind == ProjectileKind.Defense).ShouldBe(expected: 1);
+        launched.Where(predicate: arrow => arrow.SourceKind == DamageSourceKind.Structure)
                 .All(predicate: arrow => arrow.LaunchedAt <= 10).ShouldBeTrue();
         RunWorld.Defense main = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId)
                 .ShouldNotBeNull();
@@ -402,10 +402,10 @@ public sealed class Phase07AttachmentTests
         return first;
     }
 
-    private static RunCombat.Outcome Strike(FoundationSession session)
+    private static CombatOutcome Strike(FoundationSession session)
     {
         return session.AttackUncontrolled(survivorId: "archer-2", sequence: 1,
-                aim: new RunCombat.Aim(x: (double)MainX, y: 0));
+                aim: new CombatAim(x: (double)MainX, y: 0));
     }
 
     private static FoundationSession Upgrading(decimal done)
@@ -452,8 +452,8 @@ public sealed class Phase07AttachmentTests
         Phase07GuardTests.Hostile(session: session, id: "a-right", contactX: MainX + 24_000);
         if (attack)
         {
-            session.AttackUncontrolled(survivorId: "z-attacker", sequence: 1, aim: new RunCombat.Aim(
-                    x: (double)MainX, y: 0)).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+            session.AttackUncontrolled(survivorId: "z-attacker", sequence: 1, aim: new CombatAim(
+                    x: (double)MainX, y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
         }
 
         session.Step(elapsedMilliseconds: 1000);

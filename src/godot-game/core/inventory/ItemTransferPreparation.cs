@@ -14,7 +14,7 @@ namespace KingdomZombies.Core.Inventory;
 internal static class ItemTransferPreparation
 {
     internal static ItemActionStatus Prepare(ItemActionAccess access, ItemTransferRequest transfer,
-            out RunInventory? candidate, out RunDeathAndLoot.DropSite? site)
+            out RunInventory? candidate, out LootDropSite? site)
     {
         candidate = null;
         site = null;
@@ -168,7 +168,7 @@ internal static class ItemTransferPreparation
     }
 
     private static ItemActionStatus DropOnGround(ItemActionAccess access, DropItemRequest drop,
-            out RunInventory? candidate, out RunDeathAndLoot.DropSite? site)
+            out RunInventory? candidate, out LootDropSite? site)
     {
         candidate = null;
         site = null;

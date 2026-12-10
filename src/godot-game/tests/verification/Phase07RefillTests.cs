@@ -103,7 +103,7 @@ public sealed class Phase07RefillTests
         long machete = Put(session: session, definitionId: "IT-05", quantity: 1, slot: "backpack", x: 1);
         long bow = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "right-hand",
                 definitionId: Phase07ReservesTests.Bow);
-        RunCombatRefill.Result result = FallbackOf(session: session).ShouldNotBeNull();
+        CombatRefillResult result = FallbackOf(session: session).ShouldNotBeNull();
         RunInventory inventory = result.Inventory;
         inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>()
                 .ContainerId.ShouldBe(expected: backpack);
@@ -124,7 +124,7 @@ public sealed class Phase07RefillTests
         RunPublication root = Phase07ReservesTests.Root(session: session);
         RunSurvivor owner = Phase07SafetyTests.Find(root: root, id: Worker);
         var point = new RunWorld.Point(x: root.World.ActorContact(survivor: owner).X, y: 0);
-        RunCombatRefill.Result result = FallbackOf(session: session).ShouldNotBeNull();
+        CombatRefillResult result = FallbackOf(session: session).ShouldNotBeNull();
         result.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
                 expected: new Ground(pileId: "survivor-02.drop.1"));
         result.World.Anchors.ShouldContain(expected: new RunWorld.Anchor(id: "survivor-02.drop.1", contact: point,
@@ -134,7 +134,7 @@ public sealed class Phase07RefillTests
                 .ShouldBeTrue();
         RunWorld piled = root.World.WithAnchors(anchors: root.World.Anchors.Add(item: new RunWorld.Anchor(
                 id: "old-pile", contact: point, kind: RunWorld.Access.Pile)));
-        RunCombatRefill.Result reused = RunCombatRefill.DropToPile(inventory: root.Inventory, world: piled,
+        CombatRefillResult reused = RunCombatRefill.DropToPile(inventory: root.Inventory, world: piled,
                 loot: root.Loot, owner: owner, itemId: bow).ShouldNotBeNull();
         reused.World.ShouldBeSameAs(expected: piled);
         reused.Inventory.Find(itemId: bow).ShouldNotBeNull().Location.ShouldBe(
@@ -308,7 +308,7 @@ public sealed class Phase07RefillTests
                 definitions: root.Definitions, population: root.Population, survivorId: Worker, itemId: itemId));
     }
 
-    private static RunCombatRefill.Result? FallbackOf(FoundationSession session)
+    private static CombatRefillResult? FallbackOf(FoundationSession session)
     {
         return Under(session: session, action: root => RunCombatRefill.Fallback(current: root,
                 survivor: Phase07SafetyTests.Find(root: root, id: Worker),

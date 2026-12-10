@@ -34,7 +34,7 @@ internal sealed record RunSurvivor
     internal string MovementPose { get; init; } = "idle";
     internal decimal? MovementAt { get; init; }
     internal decimal? StrikeAt { get; init; }
-    internal RunCombat.Aim? StrikeAim { get; init; }
+    internal CombatAim? StrikeAim { get; init; }
     internal decimal? FlinchAt { get; init; }
     internal bool Hostile { get; init; }
     internal bool EligibleForControl => !Hostile && Health > 0;
