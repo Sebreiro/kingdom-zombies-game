@@ -45,7 +45,7 @@ internal static class RunActionDispatch
                 "proof-lethal" => HudProjections.ProofLethal(session: session, root: root, controller: controller),
                 "fixture-attack" => RunCombatFixture.Trigger(session: session, root: root,
                         controller: controller, sequence: sequence, request: request),
-                "fixture-structure-attack" => RunCombatFixture.TriggerStructure(session: session, root: root,
+                "fixture-structure-attack" => CampCombatFixture.TriggerStructure(session: session, root: root,
                         controller: controller, sequence: sequence, request: request),
 #endif
                 _ => ItemAction(session: session, controller: controller, sequence: sequence,

@@ -15,13 +15,13 @@ using KingdomZombies.Core.World;
 namespace KingdomZombies.Core.Combat;
 
 /// <summary>
-/// Builds independent stationary combat runs: the Phase 6 observation modes in this file and the Phase 7 camp family
-/// in RunCombatFixture.Camp.cs. Fixture hostiles act only on a local DEBUG trigger, through production combat rules,
-/// so their results count for rule acceptance, while zombie behavior belongs to Phase 8. fixture-attack names the
-/// Phase 6 hostiles in every fixture mode and the camp stand-ins only in camp modes, where the ranged stand-in may aim
-/// at a named survivor.
+/// Builds independent stationary combat runs: the Phase 6 observation modes in this class and the Phase 7 camp family
+/// in <see cref="CampCombatFixture"/>. Fixture hostiles act only on a local DEBUG trigger, through production combat
+/// rules, so their results count for rule acceptance, while zombie behavior belongs to Phase 8. fixture-attack names
+/// the Phase 6 hostiles in every fixture mode and the camp stand-ins only in camp modes, where the ranged stand-in may
+/// aim at a named survivor.
 /// </summary>
-internal static partial class RunCombatFixture
+internal static class RunCombatFixture
 {
     internal const string Owner = "survivor-01";
     internal const string First = "fixture.melee-a";
@@ -31,12 +31,21 @@ internal static partial class RunCombatFixture
     internal const string Empty = "fixture.empty";
     internal const int WirePiles = 420;
 
+    /// <summary>
+    /// The melee stand-in. It sorts before the ranged stand-in in ordinal order on purpose: when both stand at the
+    /// same distance, a guard's attacker preference is observable over the stable-ID tie-break.
+    /// </summary>
+    internal const string CampMelee = "fixture.camp.melee";
+
+    /// <summary>The bow-armed stand-in that fires structure attacks.</summary>
+    internal const string CampRanged = "fixture.camp.ranged";
+
     internal static FoundationSession Create(string mode, string sessionId, string playerId, string actorId,
             RunDefinitions definitions)
     {
         if (IsCamp(mode: mode))
         {
-            return CreateCamp(mode: mode, sessionId: sessionId, playerId: playerId, actorId: actorId,
+            return CampCombatFixture.CreateCamp(mode: mode, sessionId: sessionId, playerId: playerId, actorId: actorId,
                     definitions: definitions);
         }
 
@@ -101,6 +110,27 @@ internal static partial class RunCombatFixture
 
         CombatOutcome outcome = session.AttackUncontrolled(survivorId: name, sequence: sequence, aim: aim);
         return (outcome.Status.ToString(), outcome.Replayed);
+    }
+
+    /// <summary>Reports whether a fixture name selects the camp family; names compare ordinally.</summary>
+    internal static bool IsCamp(string? mode)
+    {
+        return mode is "camp" or "camp-breach" or "camp-portal" or "camp-works";
+    }
+
+    internal static void Require(bool applied)
+    {
+        if (!applied)
+        {
+            throw new InvalidDataException(message: "FIXTURE_SETUP");
+        }
+    }
+
+    internal static long Equip(ref RunInventory inventory, RunDefinitions definitions, string owner, string slot,
+            string id, decimal? condition = null, int quantity = 1)
+    {
+        return Add(inventory: ref inventory, definition: definitions.Items[id], quantity: quantity,
+                condition: condition, location: new Equipment(survivorId: owner, slot: slot));
     }
 
     private const int WireExtraLooseItems = 4096;
@@ -187,13 +217,6 @@ internal static partial class RunCombatFixture
                         storageGrid: null))], nextItemId: inventory.NextItemId + WireExtraLooseItems + WirePiles);
     }
 
-    private static long Equip(ref RunInventory inventory, RunDefinitions definitions, string owner, string slot,
-            string id, decimal? condition = null, int quantity = 1)
-    {
-        return Add(inventory: ref inventory, definition: definitions.Items[id], quantity: quantity,
-                condition: condition, location: new Equipment(survivorId: owner, slot: slot));
-    }
-
     private static long Store(ref RunInventory inventory, RunDefinitions definitions, string id, long grid, int x,
             int y, int quantity = 1)
     {
@@ -247,14 +270,6 @@ internal static partial class RunCombatFixture
 
         (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: survivor);
         return new CombatAim(x: (double)x, y: (double)y + 500);
-    }
-
-    private static void Require(bool applied)
-    {
-        if (!applied)
-        {
-            throw new InvalidDataException(message: "FIXTURE_SETUP");
-        }
     }
 }
 #endif

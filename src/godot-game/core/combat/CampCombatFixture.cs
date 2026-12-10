@@ -22,23 +22,8 @@ namespace KingdomZombies.Core.Combat;
 /// Structures come from production construction or a test-added WorldDefense, and fixture-structure-attack
 /// targets any living defense through a production hostile arrow.
 /// </summary>
-internal static partial class RunCombatFixture
+internal static class CampCombatFixture
 {
-    /// <summary>
-    /// The melee stand-in. It sorts before the ranged stand-in in ordinal order on purpose: when both stand at the
-    /// same distance, a guard's attacker preference is observable over the stable-ID tie-break.
-    /// </summary>
-    internal const string CampMelee = "fixture.camp.melee";
-
-    /// <summary>The bow-armed stand-in that fires structure attacks.</summary>
-    internal const string CampRanged = "fixture.camp.ranged";
-
-    /// <summary>Reports whether a fixture name selects the camp family; names compare ordinally.</summary>
-    internal static bool IsCamp(string? mode)
-    {
-        return mode is "camp" or "camp-breach" or "camp-portal" or "camp-works";
-    }
-
     /// <summary>
     /// Fires one production hostile arrow from a named bow-armed stand-in at the middle of a named living defense. The
     /// fixture never edits a defense, health or the world itself: all damage comes from the production arrow.
@@ -59,7 +44,7 @@ internal static partial class RunCombatFixture
             return ("AccessLost", false);
         }
 
-        if (!IsCamp(mode: session.FixtureMode))
+        if (!RunCombatFixture.IsCamp(mode: session.FixtureMode))
         {
             return ("Unavailable", false);
         }
@@ -76,13 +61,7 @@ internal static partial class RunCombatFixture
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 
-    // Half the 2 500-subunit defense contact box of RunProjectiles.Trace for hostile arrows.
-    private const long StructureAimHeight = 1250;
-
-    // The extra full money stacks of camp-works.
-    private const int FundsStacks = 10;
-
-    private static FoundationSession CreateCamp(string mode, string sessionId, string playerId, string actorId,
+    internal static FoundationSession CreateCamp(string mode, string sessionId, string playerId, string actorId,
             RunDefinitions definitions)
     {
         RunWorld world = RunWorld.Foundation;
@@ -93,20 +72,26 @@ internal static partial class RunCombatFixture
                 world: configuredWorld, definitions: definitions, fixtureMode: mode, authoredCamp: true,
                 destroyedPortals: DestroyedPortals(mode: mode, definitions: definitions));
         (long x, int facing) = CampThreat(mode: mode, definitions: definitions);
-        Require(applied: session.TryAddHostile(id: CampMelee, position: x, facing: facing,
-                health: definitions.MaximumHealth));
-        Require(applied: session.TryAddHostile(id: CampRanged, position: x, facing: facing,
-                health: definitions.MaximumHealth));
-        Require(applied: session.TryEditInventory(edit: (inventory, _, _) => CampKit(inventory: inventory,
-                definitions: definitions)));
+        RunCombatFixture.Require(applied: session.TryAddHostile(id: RunCombatFixture.CampMelee, position: x,
+                facing: facing, health: definitions.MaximumHealth));
+        RunCombatFixture.Require(applied: session.TryAddHostile(id: RunCombatFixture.CampRanged, position: x,
+                facing: facing, health: definitions.MaximumHealth));
+        RunCombatFixture.Require(applied: session.TryEditInventory(edit: (inventory, _, _) => CampKit(
+                inventory: inventory, definitions: definitions)));
         if (mode is "camp-works")
         {
-            Require(applied: session.TryEditInventory(edit: (inventory, _, _) => CampFunds(inventory: inventory,
-                    definitions: definitions)));
+            RunCombatFixture.Require(applied: session.TryEditInventory(edit: (inventory, _, _) => CampFunds(
+                    inventory: inventory, definitions: definitions)));
         }
 
         return session;
     }
+
+    // Half the 2 500-subunit defense contact box of RunProjectiles.Trace for hostile arrows.
+    private const long StructureAimHeight = 1250;
+
+    // The extra full money stacks of camp-works.
+    private const int FundsStacks = 10;
 
     /// <summary>
     /// Places the stand-in pair from packaged content. camp and camp-portal stand 1 u inside the tier-1 guard range of
@@ -146,12 +131,13 @@ internal static partial class RunCombatFixture
 
     private static RunInventory CampKit(RunInventory inventory, RunDefinitions definitions)
     {
-        _ = Equip(inventory: ref inventory, definitions: definitions, owner: CampMelee, slot: "left-hand",
-                id: "IT-04");
-        _ = Equip(inventory: ref inventory, definitions: definitions, owner: CampRanged, slot: "left-hand",
-                id: "IT-07");
-        _ = Equip(inventory: ref inventory, definitions: definitions, owner: CampRanged, slot: "right-hand",
-                id: "IT-02", quantity: definitions.Items["IT-02"].MaxStack);
+        _ = RunCombatFixture.Equip(inventory: ref inventory, definitions: definitions,
+                owner: RunCombatFixture.CampMelee, slot: "left-hand", id: "IT-04");
+        _ = RunCombatFixture.Equip(inventory: ref inventory, definitions: definitions,
+                owner: RunCombatFixture.CampRanged, slot: "left-hand", id: "IT-07");
+        _ = RunCombatFixture.Equip(inventory: ref inventory, definitions: definitions,
+                owner: RunCombatFixture.CampRanged, slot: "right-hand", id: "IT-02",
+                quantity: definitions.Items["IT-02"].MaxStack);
         return inventory;
     }
 
