@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Session;
+using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
@@ -15,23 +17,32 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 /// <see cref="FoundationCampSites"/> decides every text and enabled flag; controls are built once per content build and
 /// updated in place, and optional ones are created or retired as the view changes.
 /// </summary>
-internal sealed partial class FoundationCampWindow
+internal sealed class CampMainTab
 {
-    private const int LineHeight = 24;
-    private const int BarHeight = 16;
-    private const int NoteOffset = 52;
-    private MainControls? _mainControls;
-    private Sites.View? _mainView;
+    internal CampMainTab(FoundationCampWindow owner, MainThreadGateway gateway,
+            Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy,
+            Model model)
+    {
+        _owner = owner;
+        _gateway = gateway;
+        _coordinator = coordinator;
+        _layout = layout;
+        _copy = copy;
+        _model = model;
+    }
+
+    /// <summary>Gets the Main view of the last update, whose feedback ID the window observation records.</summary>
+    internal Sites.View? MainView => _mainView;
 
     /// <summary>
     /// Builds the Main building controls at the UI-SPEC content-local frames (content origin at screen (24, 160)):
     /// the Status column's heading, tier, health, bar, benefits and paid-work title and line, then the Orders column's
     /// heading, empty body and feedback line. Every element ends by content-local y 464. Then it fills them.
     /// </summary>
-    private void DrawMain(Control content)
+    internal void DrawMain(Control content)
     {
         _gateway.RequireThread();
-        _main.Open(watermark: FoundationCampRoster.LastEvent(world: _readback?.World));
+        _main.Open(watermark: FoundationCampRoster.LastEvent(world: Readback?.World));
         Rect status = Sites.MainStatus;
         Rect orders = Sites.MainOrders;
         Label heading = _layout.TextAt(content: content, name: "MainHeading", at: In(column: status, y: 0, height: 36),
@@ -68,22 +79,51 @@ internal sealed partial class FoundationCampWindow
     /// Sites row (Phase 6 fixture worlds), the living control or the world, only the headings and camp.work.none
     /// show.
     /// </summary>
-    private void UpdateMain()
+    internal void UpdateMain()
     {
         if (_mainControls is not { } controls)
         {
             return;
         }
 
-        Sites.View? view = _readback is { World: { } world } readback && Sites.MainId(world: world) is { } main
+        Sites.View? view = Readback is { World: { } world } readback && Sites.MainId(world: world) is { } main
                 && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _main.Build(copy: _copy,
-                        readback: readback, epoch: _epoch, survivor: survivor, generation: _epoch, site: main,
-                        result: _model.Result(tab: Model.Tab.Main, now: _now), inFlight: _model.InFlight,
-                        now: _now) : null;
+                        readback: readback, epoch: Epoch, survivor: survivor, generation: Epoch, site: main,
+                        result: _model.Result(tab: Model.Tab.Main, now: Now), inFlight: _model.InFlight,
+                        now: Now) : null;
         _mainView = view;
         ApplyMainStatus(controls: controls, view: view);
         ApplyMainOrders(controls: controls, view: view);
     }
+
+    /// <summary>Clears the Main view state (watermark, feedback, orders) when the tab is left or closed.</summary>
+    internal void Reset()
+    {
+        _main.Reset();
+    }
+
+    /// <summary>Forgets the controls of the last content build when the content is rebuilt or removed.</summary>
+    internal void ForgetControls()
+    {
+        _mainControls = null;
+    }
+
+    private const int LineHeight = 24;
+    private const int BarHeight = 16;
+    private const int NoteOffset = 52;
+    private readonly FoundationCampWindow _owner;
+    private readonly MainThreadGateway _gateway;
+    private readonly Func<FoundationCoordinator?> _coordinator;
+    private readonly FoundationCampLayout _layout;
+    private readonly FoundationCampCopy _copy;
+    private readonly Model _model;
+    private readonly FoundationCampSites _main = new();
+    private MainControls? _mainControls;
+    private Sites.View? _mainView;
+
+    private FoundationRunReadback? Readback => _owner.Readback;
+    private long Epoch => _owner.Epoch;
+    private long Now => _owner.Now;
 
     /// <summary>
     /// Writes the Status column: tier or state line, health with its bar, the benefit lines and the paid-work block.
@@ -221,7 +261,7 @@ internal sealed partial class FoundationCampWindow
         _main.Dismiss();
         if (_mainView is { } view)
         {
-            Submit(tab: Model.Tab.Main, terms: Sites.Order(view: view, kind: kind));
+            _owner.Submit(tab: Model.Tab.Main, terms: Sites.Order(view: view, kind: kind));
         }
     }
 
