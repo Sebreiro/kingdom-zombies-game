@@ -61,13 +61,14 @@ public sealed class FoundationSession
     public (string survivorId, long generation, long deathGeneration)? ReadRunControl(
             (string session, string binding, string player) identity)
     {
-        return UnderInventoryAuthority(action: current => RunProjections.Control(root: current, identity: identity));
+        return Authority.UnderInventoryAuthority(action: current => RunProjections.Control(root: current,
+                identity: identity));
     }
 
     /// <summary>Captures the public gameplay data and matching roster from one authority revision.</summary>
     public (FoundationSnapshot roster, JsonElement world)? ReadRunPublic()
     {
-        return UnderInventoryAuthority(action: RunProjections.Public);
+        return Authority.UnderInventoryAuthority(action: RunProjections.Public);
     }
 
     /// <summary>
@@ -82,7 +83,7 @@ public sealed class FoundationSession
                     (long token, int page) externalPage = default, bool includeExternal = false,
                     bool includeCamp = false)
     {
-        return UnderInventoryAuthority(action: current => RunProjections.Private(session: this, root: current,
+        return Authority.UnderInventoryAuthority(action: current => RunProjections.Private(session: this, root: current,
                 identity: identity, ownGrid: ownGrid, externalGrid: externalGrid, includeItems: includeItems,
                 ownWindows: ownWindows, externalWindows: externalWindows, nearbyPage: nearbyPage,
                 externalPage: externalPage, includeExternal: includeExternal, includeCamp: includeCamp));
@@ -153,7 +154,7 @@ public sealed class FoundationSession
                 return new SuccessionRequest(sessionId: session, bindingId: ready ? row.binding : "",
                         deathGeneration: row.epoch, sequence: row.sequence);
             })];
-            return [.. RequestRespawns(requests: batch).Select(selector: outcome =>
+            return [.. Authority.RequestRespawns(requests: batch).Select(selector: outcome =>
                     (outcome.Status.ToString(), outcome.Replayed))];
         }
     }
@@ -402,6 +403,7 @@ public sealed class FoundationSession
         ItemActions = new RunItemActions(session: this);
         Persistence = new SessionPersistence(owner: this);
         Commands = new SessionCommands(owner: this);
+        Authority = new SessionAuthority(owner: this);
     }
 
     internal RunPopulation Population => _publication.Population;
@@ -436,142 +438,13 @@ public sealed class FoundationSession
     internal bool Active => _active;
     internal SessionPersistence Persistence { get; }
     internal SessionCommands Commands { get; }
+    internal SessionAuthority Authority { get; }
 
-#if DEBUG
-    internal bool PlaceFixtureSuccessors(decimal position)
+    internal static RunWorld.Point ActorContact(RunPublication current, FoundationParticipantState participant)
     {
-        lock (_gate)
-        {
-            if (FixtureMode is not "far")
-            {
-                return false;
-            }
-
-            RunPublication current = _publication;
-            RunPopulation population = current.Population;
-            foreach (RunSurvivor row in population.Candidates())
-            {
-                population = population.Replace(previous: row, current: row with { PositionSubunitsExact = position });
-            }
-
-            return TryPublish(participants: current.Snapshot.Participants, population: population);
-        }
-    }
-#endif
-
-    internal SuccessionView? ReadSuccession(string bindingId)
-    {
-        return UnderInventoryAuthority(action: current => current is null ? null : RunSuccession.Read(
-                current: current, binding: bindingId));
-    }
-
-    internal ImmutableArray<SuccessionOutcome> RequestRespawns(ImmutableArray<SuccessionRequest> requests)
-    {
-        lock (_gate)
-        {
-            if (requests.IsDefaultOrEmpty)
-            {
-                return [];
-            }
-
-            if (!_active)
-            {
-                return [.. requests.Select(selector: _ => new SuccessionOutcome(
-                        status: SuccessionStatus.AccessLost, view: null))];
-            }
-
-            RunPublication current = _publication;
-            SuccessionBatch batch = RunSuccession.Prepare(current: current, requests: requests,
-                    acknowledgments: _respawnReceipts);
-            bool published = ReferenceEquals(objA: current.Succession, objB: batch.State)
-                    || TryPublish(participants: current.Snapshot.Participants, succession: batch.State);
-            return RunSuccession.Complete(current: _publication, requests: requests, batch: batch,
-                    published: published, receipts: ref _respawnReceipts);
-        }
-    }
-
-    internal bool TryAddHostile(string id, decimal position, int facing, decimal health)
-    {
-        lock (_gate)
-        {
-            RunPublication current = _publication;
-            if (!_active || position < -RunWorld.TravelLimitSubunits || position > RunWorld.TravelLimitSubunits
-                    || facing is not (-1 or 1)
-                    || health <= 0 || health > current.Definitions.MaximumHealth
-                    || current.Population.Survivors.Any(predicate: item => StringComparer.Ordinal.Equals(
-                            x: item.Id, y: id)))
-            {
-                return false;
-            }
-
-            var hostile = new RunSurvivor(id: id, positionSubunits: 0, facing: facing, health: health,
-                    stamina: current.Definitions.MaximumStamina, role: "hostile")
-            {
-                Hostile = true,
-                PositionSubunitsExact = position,
-            };
-            RunWorld world = current.World.WithHostiles(hostiles: current.World.Hostiles.Add(item:
-                    new RunWorld.Hostile(id: id, contact: current.World.ActorContact(survivor: hostile))));
-            return TryPublish(participants: current.Snapshot.Participants, world: world,
-                    population: current.Population.Add(survivor: hostile));
-        }
-    }
-
-    internal T UnderInventoryAuthority<T>(Func<RunPublication?, T> action)
-    {
-        lock (_gate)
-        {
-            return action(arg: _active ? _publication : null);
-        }
-    }
-
-    internal bool TryUpdateVitals(string survivorId, decimal health, decimal stamina)
-    {
-        lock (_gate)
-        {
-            RunPublication current = _publication;
-            RunSurvivor? survivor = current.Population.Survivors.FirstOrDefault(predicate: item =>
-                    StringComparer.Ordinal.Equals(x: item.Id, y: survivorId));
-            if (!_active || survivor is null || survivor.Health <= 0 || health <= 0
-                    || health > current.Definitions.MaximumHealth || stamina < 0
-                    || stamina > current.Definitions.MaximumStamina
-                    || health == survivor.Health && stamina == survivor.Stamina)
-            {
-                return false;
-            }
-
-            RunPopulation updated = current.Population.Replace(previous: survivor, current: survivor with
-            {
-                Health = health,
-                Stamina = stamina,
-            });
-            return TryPublish(participants: current.Snapshot.Participants, population: updated);
-        }
-    }
-
-    internal bool CanReach(string bindingId, RunWorld.Access kind, string targetId)
-    {
-        RunPublication current = _publication;
-        FoundationParticipantState? participant = ReadyActor(current: current, bindingId: bindingId);
-        return participant is not null && current.World.Reachable(
-                actor: ActorContact(current: current, participant: participant), kind: kind, id: targetId);
-    }
-
-    internal (bool insideCamp, bool safeDistance)? SafetyFor(string bindingId)
-    {
-        RunPublication current = _publication;
-        FoundationParticipantState? participant = ReadyActor(current: current, bindingId: bindingId);
-        return participant is null ? null : current.World.Safety(actor: ActorContact(current: current,
-                participant: participant));
-    }
-
-    internal bool TryReplaceRunWorld(RunWorld? candidate)
-    {
-        lock (_gate)
-        {
-            return _active && candidate is not null && TryPublish(participants: Snapshot.Participants,
-                    world: candidate);
-        }
+        return current.Population.FindLease(bindingId: participant.BindingId) is { } lease
+                ? current.World.ActorContact(survivor: current.Population.ForLease(lease: lease))
+                : current.World.ActorContact(actor: participant.Actor);
     }
 
     internal bool FreshIntent(ControlLease lease, long sequence)
@@ -579,6 +452,12 @@ public sealed class FoundationSession
         return sequence > 0 && (!_intents.TryGetValue(key: lease.BindingId,
                 value: out (long generation, FoundationHeldIntent intent) previous)
                 || previous.generation != lease.Generation || sequence > previous.intent.Sequence);
+    }
+
+    internal static FoundationParticipantState? Find(FoundationSnapshot snapshot, string bindingId)
+    {
+        return snapshot.Participants.FirstOrDefault(predicate: participant => StringComparer.Ordinal.Equals(
+                x: participant.BindingId, y: bindingId));
     }
 
     internal bool TryPublish(IEnumerable<FoundationParticipantState> participants, RunWorld? world = null,
@@ -651,20 +530,6 @@ public sealed class FoundationSession
     private volatile bool _active = true;
     private RunInventory? _announcedInventory;
     private long _announcedInventoryVersion;
-
-    private FoundationParticipantState? ReadyActor(RunPublication current, string bindingId)
-    {
-        return _active && Find(snapshot: current.Snapshot, bindingId: bindingId) is { Ready: true } participant
-                && current.Population.FindLivingControl(bindingId: bindingId) is not null
-                ? participant : null;
-    }
-
-    private static RunWorld.Point ActorContact(RunPublication current, FoundationParticipantState participant)
-    {
-        return current.Population.FindLease(bindingId: participant.BindingId) is { } lease
-                ? current.World.ActorContact(survivor: current.Population.ForLease(lease: lease))
-                : current.World.ActorContact(actor: participant.Actor);
-    }
 
     private static (RunWorld world, RunCamp camp) StartCamp(RunWorld world, RunDefinitions definitions,
             string sessionKey, bool authoredCamp, IEnumerable<string>? destroyedPortals)
@@ -788,12 +653,6 @@ public sealed class FoundationSession
         }
 
         return population;
-    }
-
-    private static FoundationParticipantState? Find(FoundationSnapshot snapshot, string bindingId)
-    {
-        return snapshot.Participants.FirstOrDefault(predicate: participant => StringComparer.Ordinal.Equals(
-                x: participant.BindingId, y: bindingId));
     }
 
     private static bool Matches(FoundationMovementCommand command, FoundationParticipantState participant,

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
@@ -14,6 +15,13 @@ namespace KingdomZombies.Core.Session;
 /// </summary>
 internal static class SessionCalls
 {
+#if DEBUG
+    internal static bool PlaceFixtureSuccessors(this FoundationSession session, decimal position)
+    {
+        return session.Authority.PlaceFixtureSuccessors(position: position);
+    }
+#endif
+
     internal static byte[] CaptureRunSnapshot(this FoundationSession session)
     {
         return session.Persistence.CaptureRunSnapshot();
@@ -23,6 +31,17 @@ internal static class SessionCalls
             out string? error)
     {
         return session.Persistence.TryRestoreRunSnapshot(data: data, error: out error);
+    }
+
+    internal static SuccessionView? ReadSuccession(this FoundationSession session, string bindingId)
+    {
+        return session.Authority.ReadSuccession(bindingId: bindingId);
+    }
+
+    internal static ImmutableArray<SuccessionOutcome> RequestRespawns(this FoundationSession session,
+            ImmutableArray<SuccessionRequest> requests)
+    {
+        return session.Authority.RequestRespawns(requests: requests);
     }
 
     internal static RunCombat.Outcome Attack(this FoundationSession session, ItemActionController controller,
@@ -43,10 +62,21 @@ internal static class SessionCalls
         return session.Commands.ReadBow(controller: controller, aim: aim);
     }
 
+    internal static bool TryAddHostile(this FoundationSession session, string id, decimal position, int facing,
+            decimal health)
+    {
+        return session.Authority.TryAddHostile(id: id, position: position, facing: facing, health: health);
+    }
+
     internal static (bool accepted, RunLocomotion.Block reason) TryAcceptMotion(this FoundationSession session,
             ItemActionController controller, long sequence, RunLocomotion.Input input)
     {
         return session.Commands.TryAcceptMotion(controller: controller, sequence: sequence, input: input);
+    }
+
+    internal static T UnderInventoryAuthority<T>(this FoundationSession session, Func<RunPublication?, T> action)
+    {
+        return session.Authority.UnderInventoryAuthority(action: action);
     }
 
     internal static FoodResult ConsumeFood(this FoundationSession session, ItemActionController controller,
@@ -61,6 +91,28 @@ internal static class SessionCalls
     {
         return session.Commands.ApplyCampAction(controller: controller, sequence: sequence, kind: kind,
                 prepare: prepare);
+    }
+
+    internal static bool TryUpdateVitals(this FoundationSession session, string survivorId, decimal health,
+            decimal stamina)
+    {
+        return session.Authority.TryUpdateVitals(survivorId: survivorId, health: health, stamina: stamina);
+    }
+
+    internal static bool CanReach(this FoundationSession session, string bindingId, RunWorld.Access kind,
+            string targetId)
+    {
+        return session.Authority.CanReach(bindingId: bindingId, kind: kind, targetId: targetId);
+    }
+
+    internal static (bool insideCamp, bool safeDistance)? SafetyFor(this FoundationSession session, string bindingId)
+    {
+        return session.Authority.SafetyFor(bindingId: bindingId);
+    }
+
+    internal static bool TryReplaceRunWorld(this FoundationSession session, RunWorld? candidate)
+    {
+        return session.Authority.TryReplaceRunWorld(candidate: candidate);
     }
 
     internal static bool TryEditInventory(this FoundationSession session,
