@@ -5,12 +5,15 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Command = KingdomZombies.Foundation.FoundationInput.WorkspaceCommand;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
-using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
-using Sites = KingdomZombies.Foundation.FoundationCampSites;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
+using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
+using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -915,20 +918,13 @@ public sealed class Phase07SitePanelTests
     [Fact]
     public void SiteSource_SubmitAndRequest_StaySingle()
     {
-        string[] files = ["FoundationCampWindow.cs", "FoundationCampWindow.Food.cs", "FoundationCampWindow.People.cs",
-            "FoundationCampWindow.Main.cs", "FoundationSitePanel.cs"];
+        string[] files = [.. RuntimeSources.Declaring(project: "game", typeName: "FoundationCampWindow"),
+            RuntimeSources.File(project: "game", fileName: "FoundationSitePanel.cs")];
         var counts = new Dictionary<string, (int Submit, int Request)>(comparer: StringComparer.Ordinal);
         foreach (string file in files)
         {
-            string path = Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/foundation", path3: file);
-            if (!File.Exists(path: path))
-            {
-                file.ShouldBe(expected: "FoundationCampWindow.Main.cs");
-                continue;
-            }
-
-            string text = File.ReadAllText(path: path);
-            counts[file] = (Occurrences(text: text, value: "SubmitRunAction("),
+            string text = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: file));
+            counts[Path.GetFileName(path: file)] = (Occurrences(text: text, value: "SubmitRunAction("),
                     Occurrences(text: text, value: "RequestRunCamp("));
         }
 

@@ -8,11 +8,17 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -88,18 +94,18 @@ public sealed class Phase06PublicationTests
     public void NearbyList_Saturated_KeepsStashAndEveryBoundedPageAvailable()
     {
         const int Piles = 17000;
-        RunWorld.Anchor[] anchors =
+        WorldAnchor[] anchors =
         [
-            new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: -8000, y: 0),
-                    kind: RunWorld.Access.Stash),
-            .. Enumerable.Range(start: 0, count: Piles).Select(selector: index => new RunWorld.Anchor(
+            new WorldAnchor(id: RunWorld.StashId, contact: new WorldPoint(x: -8000, y: 0),
+                    kind: WorldAccess.Stash),
+            .. Enumerable.Range(start: 0, count: Piles).Select(selector: index => new WorldAnchor(
                     id: FormattableString.Invariant(formattable: $"local-pile-{index:D5}"),
-                    contact: new RunWorld.Point(x: -16500 + index, y: 0), kind: RunWorld.Access.Pile)),
-            new RunWorld.Anchor(id: "out-of-range", contact: new RunWorld.Point(x: 40000, y: 0),
-                    kind: RunWorld.Access.Pile),
+                    contact: new WorldPoint(x: -16500 + index, y: 0), kind: WorldAccess.Pile)),
+            new WorldAnchor(id: "out-of-range", contact: new WorldPoint(x: 40000, y: 0),
+                    kind: WorldAccess.Pile),
         ];
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
-                ranges: new RunWorld.Ranges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),
+                ranges: new WorldRanges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),
                 defenses: [], blockers: [], hostiles: [], anchors: anchors);
         var session = new FoundationSession(sessionId: "pages", playerId: "host", actorId: "actor", world: world);
         session.Step(elapsedMilliseconds: 0);
@@ -120,11 +126,11 @@ public sealed class Phase06PublicationTests
     public void NearbyIds_MaximumEscapedLength_FitOneNativeFrame()
     {
         string prefix = "\u6800".PadLeft(totalWidth: 126, paddingChar: '\u6800');
-        RunWorld.Anchor[] anchors = [.. Enumerable.Range(start: 0, count: 80).Select(selector: index =>
-                new RunWorld.Anchor(id: prefix + (char)(0x6800 + index) + '\u682F',
-                        contact: new RunWorld.Point(x: -8000 + index, y: 0), kind: RunWorld.Access.Pile))];
+        WorldAnchor[] anchors = [.. Enumerable.Range(start: 0, count: 80).Select(selector: index =>
+                new WorldAnchor(id: prefix + (char)(0x6800 + index) + '\u682F',
+                        contact: new WorldPoint(x: -8000 + index, y: 0), kind: WorldAccess.Pile))];
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
-                ranges: new RunWorld.Ranges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),
+                ranges: new WorldRanges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),
                 defenses: [], blockers: [], hostiles: [], anchors: anchors);
         var session = new FoundationSession(sessionId: "pages", playerId: "host", actorId: "actor", world: world);
         FoundationRunFrame page = NearbyPage(session: session, page: 2);
@@ -221,7 +227,7 @@ public sealed class Phase06PublicationTests
         FoundationCoordinator guest = room.Join(sender: 2);
         FoundationSession session = Session(coordinator: room.Host);
         string owner = guest.LocalRunControl.ShouldNotBeNull().survivorId;
-        RunInventory.Item sword = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand",
+        InventoryItem sword = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand",
                 owner: owner);
         ReachStash(room: room, guest: guest, sender: 2);
         FoundationRunView external = ExternalView(coordinator: guest);
@@ -723,21 +729,21 @@ public sealed class Phase06PublicationTests
         return markers;
     }
 
-    private static RunInventory.Item[] Pack(RunDefinitions definitions, int sender, long secret)
+    private static InventoryItem[] Pack(RunDefinitions definitions, int sender, long secret)
     {
         string owner = FormattableString.Invariant(formattable: $"survivor-{Math.Max(val1: sender, val2: 1):D2}");
-        RunDefinitions.Item pack = definitions.Items["IT-23"];
-        RunDefinitions.Item pouch = definitions.Items["IT-22"];
-        RunDefinitions.Item coins = definitions.Items["IT-01"];
+        ItemDefinition pack = definitions.Items["IT-23"];
+        ItemDefinition pouch = definitions.Items["IT-22"];
+        ItemDefinition coins = definitions.Items["IT-01"];
         return
         [
-            new RunInventory.Item(id: secret - 2, definitionId: pack.Id, quantity: 1, condition: null,
-                    location: new RunInventory.Equipment(survivorId: owner, slot: "backpack"),
+            new InventoryItem(id: secret - 2, definitionId: pack.Id, quantity: 1, condition: null,
+                    location: new Equipment(survivorId: owner, slot: "backpack"),
                     storageGrid: pack.Storage),
-            new RunInventory.Item(id: secret - 1, definitionId: pouch.Id, quantity: 1, condition: null,
+            new InventoryItem(id: secret - 1, definitionId: pouch.Id, quantity: 1, condition: null,
                     location: RunItemTransfer.Container(definition: pouch, containerId: secret - 2, x: 0, y: 0),
                     storageGrid: pouch.Storage),
-            new RunInventory.Item(id: secret, definitionId: coins.Id, quantity: 40 + sender, condition: null,
+            new InventoryItem(id: secret, definitionId: coins.Id, quantity: 40 + sender, condition: null,
                     location: RunItemTransfer.Container(definition: coins, containerId: secret - 1, x: 0, y: 0),
                     storageGrid: null),
         ];
@@ -807,7 +813,7 @@ public sealed class Phase06PublicationTests
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Applied");
         session.Inventory.Find(itemId: chosen.Id).ShouldNotBeNull().Location
-                .ShouldBeOfType<RunInventory.ContainerCell>();
+                .ShouldBeOfType<ContainerCell>();
         guest.RequestExternalItemsPage(token: second.Token, page: int.MaxValue).ShouldBeTrue();
         room.Exchange(sender: 2, guest: guest);
         ExternalView(coordinator: guest).Rows.Length.ShouldBe(expected: 1);
@@ -863,10 +869,10 @@ public sealed class Phase06PublicationTests
     private static int FillLargePage(FoundationSession session)
     {
         RunInventory before = session.Inventory;
-        RunDefinitions.Item rule = session.Definitions.Items["IT-01"];
+        ItemDefinition rule = session.Definitions.Items["IT-01"];
         int index = before.StashPageCount;
-        ImmutableArray<RunInventory.Item> filled = [.. before.Items, .. Enumerable.Range(start: 0, count: 4096)
-                .Select(selector: cell => new RunInventory.Item(id: before.NextItemId + cell,
+        ImmutableArray<InventoryItem> filled = [.. before.Items, .. Enumerable.Range(start: 0, count: 4096)
+                .Select(selector: cell => new InventoryItem(id: before.NextItemId + cell,
                         definitionId: rule.Id, quantity: 1, condition: null, location: RunItemTransfer.Stash(
                                 definition: rule, page: index, x: cell % 64, y: cell / 64), storageGrid: null))];
         session.TryEditInventory(edit: (inventory, _, _) => new RunInventory(items: filled,
@@ -933,7 +939,7 @@ public sealed class Phase06PublicationTests
         Phase06MeleeTests.Enemy(session: session, id: "wire-left", x: -7500);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand", owner: "wire-left");
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand", owner: "wire-left");
-        foreach (RunPopulation.Survivor candidate in session.Population.Candidates())
+        foreach (RunSurvivor candidate in session.Population.Candidates())
         {
             session.TryUpdateVitals(survivorId: candidate.Id, health: 1, stamina: 100).ShouldBeTrue();
         }
@@ -980,10 +986,10 @@ public sealed class Phase06PublicationTests
     private static void CheckGuestFood(Room room, FoundationCoordinator guest, FoundationSession session,
             string survivor)
     {
-        RunInventory.Item pocket = session.Inventory.Equipped(survivorId: survivor, slot: "legs").ShouldNotBeNull();
-        RunDefinitions.Item rule = session.Definitions.Items["IT-10"];
+        InventoryItem pocket = session.Inventory.Equipped(survivorId: survivor, slot: "legs").ShouldNotBeNull();
+        ItemDefinition rule = session.Definitions.Items["IT-10"];
         long id = session.Inventory.NextItemId;
-        var food = new RunInventory.Item(id: id, definitionId: rule.Id, quantity: 2, condition: null,
+        var food = new InventoryItem(id: id, definitionId: rule.Id, quantity: 2, condition: null,
                 location: RunItemTransfer.Container(definition: rule, containerId: pocket.Id, x: 0, y: 0),
                 storageGrid: null);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(

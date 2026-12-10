@@ -4,13 +4,17 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Command = KingdomZombies.Foundation.FoundationInput.WorkspaceCommand;
-using Inventory = KingdomZombies.Foundation.FoundationInventoryInteraction;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
+using InventoryModel = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -28,7 +32,7 @@ public sealed class Phase07CampInteractionTests
     [Fact]
     public void CampTracer_MainBuildingInteract_OpensStashWithStashSelected()
     {
-        Model.StashTarget.ShouldBe(expected: (RunWorld.Access.Stash.ToString(), RunWorld.StashId));
+        Model.StashTarget.ShouldBe(expected: (WorldAccess.Stash.ToString(), RunWorld.StashId));
         FoundationCoordinator solo = Solo();
         solo.RequestRunCamp(open: true).ShouldBeTrue();
         Reach(coordinator: solo, offset: 0);
@@ -42,11 +46,11 @@ public sealed class Phase07CampInteractionTests
         model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.Route.Open);
         model.Show(epoch: epoch);
         (model.Open, model.Active, model.Pending).ShouldBe(expected: (true, Model.Tab.Stash, false));
-        Inventory.Command select = Inventory.SelectTarget(target: Model.StashTarget);
+        InventoryModel.Command select = InventoryModel.SelectTarget(target: Model.StashTarget);
         _ = solo.SubmitRunAction(kind: select.Kind, request: select.Request).ShouldNotBeNull();
         solo.Update(elapsedMilliseconds: 0);
         FoundationRunView external = solo.ReadRunRender().ShouldNotBeNull().Views["external"];
-        Inventory.ExternalTarget(header: external.Header).ShouldBe(expected: Model.StashTarget);
+        InventoryModel.ExternalTarget(header: external.Header).ShouldBe(expected: Model.StashTarget);
         external.Header.GetProperty(propertyName: "TargetId").GetString().ShouldBe(expected: "foundation.stash");
     }
 
@@ -93,11 +97,11 @@ public sealed class Phase07CampInteractionTests
         solo.RequestRunCamp(open: true).ShouldBeTrue();
         FoundationRunReadback readback = solo.ReadRunRender().ShouldNotBeNull();
         readback.Views.ContainsKey(key: Model.CampScope).ShouldBeTrue();
-        string version = Inventory.Version(readback: readback);
+        string version = InventoryModel.Version(readback: readback);
         var without = new FoundationRunReadback(roster: readback.Roster, world: readback.World,
                 views: readback.Views.Remove(key: Model.CampScope), feedback: readback.Feedback);
-        version.ShouldBe(expected: Inventory.Version(readback: without));
-        Inventory.Version(readback: WithCamp(readback: readback, header: "{\"AtMainBuilding\":false}"))
+        version.ShouldBe(expected: InventoryModel.Version(readback: without));
+        InventoryModel.Version(readback: WithCamp(readback: readback, header: "{\"AtMainBuilding\":false}"))
                 .ShouldBe(expected: version);
     }
 
@@ -163,22 +167,23 @@ public sealed class Phase07CampInteractionTests
         model.Select(tab: Model.Tab.Main).ShouldBe(expected: (false, false));
         model.Select(tab: Model.Tab.Stash).ShouldBe(expected: (false, true));
         model.Active.ShouldBe(expected: Model.Tab.Stash);
-        var bounds = new Inventory.Rect(x: 24, y: 112, width: 1232, height: 528);
-        Model.StashLimit(bounds: bounds).ShouldBe(expected: new Inventory.Rect(x: 24, y: 160, width: 1232,
+        var bounds = new InventoryModel.Rect(x: 24, y: 112, width: 1232, height: 528);
+        Model.StashLimit(bounds: bounds).ShouldBe(expected: new InventoryModel.Rect(x: 24, y: 160, width: 1232,
                 height: 480));
-        Model.ContentFrame(bounds: bounds).ShouldBe(expected: new Inventory.Rect(x: 0, y: 48, width: 1232,
+        Model.ContentFrame(bounds: bounds).ShouldBe(expected: new InventoryModel.Rect(x: 0, y: 48, width: 1232,
                 height: 480));
-        var workspace = new Inventory();
-        Inventory.Item bag = Bag();
-        var source = new Inventory.Rect(x: 100, y: 120, width: 52, height: 46);
+        var workspace = new InventoryModel();
+        InventoryModel.Item bag = Bag();
+        var source = new InventoryModel.Rect(x: 100, y: 120, width: 52, height: 46);
         workspace.Show(external: true);
         workspace.Limit = Model.StashLimit(bounds: bounds);
         workspace.OpenBag(item: bag, parent: null, external: false, source: source, bounds: bounds)
                 .ShouldNotBeNull().Frame.Y.ShouldBe(expected: 160);
-        Inventory.Rect moved = workspace.MoveBag(id: bag.Id, x: 300, y: 600, bounds: bounds).ShouldNotBeNull().Frame;
+        InventoryModel.Rect moved = workspace.MoveBag(id: bag.Id, x: 300, y: 600, bounds: bounds)
+                .ShouldNotBeNull().Frame;
         (moved.Y + moved.Height).ShouldBe(expected: 640);
         workspace.Close();
-        (workspace.Windows.Count, workspace.Limit).ShouldBe(expected: (0, (Inventory.Rect?)null));
+        (workspace.Windows.Count, workspace.Limit).ShouldBe(expected: (0, (InventoryModel.Rect?)null));
         workspace.Show(external: true);
         workspace.Limit = Model.StashLimit(bounds: bounds);
         workspace.OpenBag(item: bag, parent: null, external: false, source: source, bounds: bounds)
@@ -531,7 +536,7 @@ public sealed class Phase07CampInteractionTests
         return coordinator.LocalRunControl.ShouldNotBeNull().generation;
     }
 
-    private static RunWorld.Point Contact(FoundationSession session, FoundationCoordinator coordinator)
+    private static WorldPoint Contact(FoundationSession session, FoundationCoordinator coordinator)
     {
         string survivor = coordinator.LocalRunControl.ShouldNotBeNull().survivorId;
         return Phase07CampSeamTests.Root(session: session).World.ActorContact(
@@ -543,9 +548,9 @@ public sealed class Phase07CampInteractionTests
     {
         FoundationSession session = Phase06PublicationTests.Session(coordinator: coordinator);
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
-        RunWorld.Point contact = Contact(session: session, coordinator: coordinator);
-        var stash = new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: contact.X + offset,
-                y: contact.Y), kind: RunWorld.Access.Stash);
+        WorldPoint contact = Contact(session: session, coordinator: coordinator);
+        var stash = new WorldAnchor(id: RunWorld.StashId, contact: new WorldPoint(x: contact.X + offset,
+                y: contact.Y), kind: WorldAccess.Stash);
         var moved = new RunWorld(origin: world.Origin, groundContactSubunits: world.GroundContactSubunits,
                 mainBuilding: world.MainBuilding, ranges: world.Settings, defenses: world.Defenses,
                 blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors.Where(predicate: anchor =>
@@ -583,12 +588,12 @@ public sealed class Phase07CampInteractionTests
                         .GetString(), y: survivor)).GetProperty(propertyName: "X").GetDecimal();
     }
 
-    private static Inventory.Item Bag()
+    private static InventoryModel.Item Bag()
     {
-        return new Inventory.Item(id: 77, stamp: "s77", definition: "IT-23", name: "Bag", icon: "bag", quantity: 1,
+        return new InventoryModel.Item(id: 77, stamp: "s77", definition: "IT-23", name: "Bag", icon: "bag", quantity: 1,
                 maxStack: 1, weight: 1, condition: null, maximumCondition: null, width: 2, height: 2,
                 storageWidth: 4, storageHeight: 4, equipmentSlot: "", food: false, rotatable: false,
-                location: new Inventory.Location(kind: "equipment", targetId: "survivor-01", slot: "backpack"));
+                location: new InventoryModel.Location(kind: "equipment", targetId: "survivor-01", slot: "backpack"));
     }
 
     private static (bool drag, bool menu, bool list, int bags, bool editing) Apply(

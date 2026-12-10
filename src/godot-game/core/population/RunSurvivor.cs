@@ -1,0 +1,41 @@
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.World;
+
+namespace KingdomZombies.Core.Population;
+
+internal sealed record RunSurvivor
+{
+    internal RunSurvivor(string id, long positionSubunits, int facing, decimal health, decimal stamina,
+            string role)
+    {
+        Id = id;
+        PositionSubunitsExact = positionSubunits;
+        Facing = facing;
+        Health = health;
+        Stamina = stamina;
+        Role = role;
+    }
+
+    internal string Id { get; init; }
+    internal long PositionSubunits => decimal.ToInt64(d: decimal.Round(d: PositionSubunitsExact));
+    internal decimal PositionSubunitsExact { get; init; }
+    internal decimal HeightSubunits { get; init; }
+    internal int Facing { get; init; }
+    internal decimal Health { get; init; }
+    internal decimal Stamina { get; init; }
+    internal string Role { get; init; }
+    internal decimal? LastStaminaSpend { get; init; }
+    internal long? JumpStartedAt { get; init; }
+    internal (long generation, long sequence)? SprintFence { get; init; }
+    internal LocomotionBlock SprintBlock { get; init; }
+    internal decimal? RestStartedAt { get; init; }
+    internal decimal? FoodAvailableAt { get; init; }
+    internal decimal? AttackAvailableAt { get; init; }
+    internal string MovementPose { get; init; } = "idle";
+    internal decimal? MovementAt { get; init; }
+    internal decimal? StrikeAt { get; init; }
+    internal CombatAim? StrikeAim { get; init; }
+    internal decimal? FlinchAt { get; init; }
+    internal bool Hostile { get; init; }
+    internal bool EligibleForControl => !Hostile && Health > 0;
+}

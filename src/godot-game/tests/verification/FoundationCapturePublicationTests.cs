@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Automation;
 using Shouldly;
 
 namespace KingdomZombies.Phase1.Tests;

@@ -8,53 +8,77 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../game/foundation/FoundationDisplay.cs" Link="FoundationDisplay.cs" />
-    <Compile Include="../../game/foundation/FoundationPresentation.cs" Link="FoundationPresentation.cs" />
-    <Compile Include="../../game/foundation/FoundationActorNode.cs" Link="FoundationActorNode.cs" />
-    <Compile Include="../../game/foundation/FoundationEquipmentProjection.cs" Link="FoundationEquipmentProjection.cs" />
-    <Compile Include="../../game/foundation/FoundationCapturePublication.cs" Link="FoundationCapturePublication.cs" />
-    <Compile Include="../../game/foundation/FoundationDrawRequest.cs" Link="FoundationDrawRequest.cs" />
-    <Compile Include="../../game/foundation/FoundationObservationScope.cs" Link="FoundationObservationScope.cs" />
-    <Compile Include="../../game/foundation/LocalProfileService.cs" Link="LocalProfileService.cs" />
-    <Compile Include="../../game/foundation/LocalProfileStorage.cs" Link="LocalProfileStorage.cs" />
-    <Compile Include="../../game/foundation/LanDiscoveryService.cs" Link="LanDiscoveryService.cs" />
-    <Compile Include="../../game/foundation/DiscoveryCodec.cs" Link="DiscoveryCodec.cs" />
-    <Compile Include="../../game/foundation/FoundationBrowser.cs" Link="FoundationBrowser.cs" />
-    <Compile Include="../../game/foundation/FoundationServices.cs" Link="FoundationServices.cs" />
+    <Compile Include="../../game/foundation/world/FoundationPresentation.cs" Link="FoundationPresentation.cs" />
+    <Compile Include="../../game/foundation/world/FoundationActorNode.cs" Link="FoundationActorNode.cs" />
+    <Compile Include="../../game/foundation/inventory/FoundationEquipmentProjection.cs" Link="FoundationEquipmentProjection.cs" />
+    <Compile Include="../../game/foundation/automation/FoundationCapturePublication.cs" Link="FoundationCapturePublication.cs" />
+    <Compile Include="../../game/foundation/automation/FoundationDrawRequest.cs" Link="FoundationDrawRequest.cs" />
+    <Compile Include="../../game/foundation/automation/FoundationObservationScope.cs" Link="FoundationObservationScope.cs" />
+    <Compile Include="../../game/foundation/menu/LocalProfileService.cs" Link="LocalProfileService.cs" />
+    <Compile Include="../../game/foundation/menu/LocalProfileStorage.cs" Link="LocalProfileStorage.cs" />
+    <Compile Include="../../game/foundation/network/LanDiscoveryService.cs" Link="LanDiscoveryService.cs" />
+    <Compile Include="../../game/foundation/network/DiscoveryCodec.cs" Link="DiscoveryCodec.cs" />
+    <Compile Include="../../game/foundation/menu/FoundationBrowser.cs" Link="FoundationBrowser.cs" />
+    <Compile Include="../../game/foundation/session/FoundationServices.cs" Link="FoundationServices.cs" />
     <Compile Include="../../multiplayer-abstractions/IIdentityService.cs" Link="IIdentityService.cs" />
     <Compile Include="../../multiplayer-abstractions/IDiscoveryService.cs" Link="IDiscoveryService.cs" />
     <Compile Include="../../multiplayer-abstractions/PlayerProfile.cs" Link="PlayerProfile.cs" />
     <Compile Include="../../multiplayer-abstractions/SessionAdvertisement.cs" Link="SessionAdvertisement.cs" />
     <Compile Include="../../game/foundation/FoundationInput.cs" Link="FoundationInput.cs" />
-    <Compile Include="../../game/foundation/FoundationInventoryInteraction.cs" Link="FoundationInventoryInteraction.cs" />
-    <Compile Include="../../game/foundation/FoundationCampInteraction.cs" Link="FoundationCampInteraction.cs" />
-    <Compile Include="../../game/foundation/FoundationCampQuote.cs" Link="FoundationCampQuote.cs" />
-    <Compile Include="../../game/foundation/FoundationCampRoster.cs" Link="FoundationCampRoster.cs" />
-    <Compile Include="../../game/foundation/FoundationCampSites.cs" Link="FoundationCampSites.cs" />
-    <Compile Include="../../game/foundation/FoundationCampCueState.cs" Link="FoundationCampCueState.cs" />
-    <Compile Include="../../game/foundation/FoundationHudState.cs" Link="FoundationHudState.cs" />
-    <Compile Include="../../game/foundation/FoundationCampCopy.cs" Link="FoundationCampCopy.cs" />
-    <Compile Include="../../game/foundation/FoundationCampAudio.cs" Link="FoundationCampAudio.cs" />
-    <Compile Include="../../game/foundation/FoundationSpectator.cs" Link="FoundationSpectator.cs" />
-    <Compile Include="../../game/foundation/FoundationCoordinator.cs" Link="FoundationCoordinator.cs" />
-    <Compile Include="../../game/foundation/FoundationCoordinator.RunWire.cs" Link="FoundationCoordinator.RunWire.cs" />
-    <Compile Include="../../game/foundation/FoundationViewInbox.cs" Link="FoundationViewInbox.cs" />
-    <Compile Include="../../game/foundation/FoundationPublicWorld.cs" Link="FoundationPublicWorld.cs" />
-    <Compile Include="../../game/foundation/FoundationRunFrame.cs" Link="FoundationRunFrame.cs" />
-    <Compile Include="../../game/foundation/FoundationRunView.cs" Link="FoundationRunView.cs" />
-    <Compile Include="../../game/foundation/FoundationRunReadback.cs" Link="FoundationRunReadback.cs" />
-    <Compile Include="../../game/foundation/FoundationCoordinator.Admission.cs"
-             Link="FoundationCoordinator.Admission.cs" />
-    <Compile Include="../../game/foundation/FoundationCoordinator.Lifetime.cs"
-             Link="FoundationCoordinator.Lifetime.cs" />
-    <Compile Include="../../game/foundation/FoundationCoordinator.GuestPublication.cs"
-             Link="FoundationCoordinator.GuestPublication.cs" />
-    <Compile Include="../../game/foundation/FoundationProtocol.cs" Link="FoundationProtocol.cs" />
-    <Compile Include="../../game/foundation/FoundationCampProtocol.cs" Link="FoundationCampProtocol.cs" />
-    <Compile Include="../../game/foundation/FoundationWireFrame.cs" Link="FoundationWireFrame.cs" />
-    <Compile Include="../../game/foundation/FoundationEnvelope.cs" Link="FoundationEnvelope.cs" />
-    <Compile Include="../../game/foundation/FoundationPeerBinding.cs" Link="FoundationPeerBinding.cs" />
-    <Compile Include="../../game/foundation/FoundationAdmissionHistory.cs" Link="FoundationAdmissionHistory.cs" />
-    <Compile Include="../../game/foundation/FoundationEndpoint.cs" Link="FoundationEndpoint.cs" />
+    <Compile Include="../../game/foundation/inventory/FoundationInventoryInteraction.cs" Link="FoundationInventoryInteraction.cs" />
+    <Compile Include="../../game/foundation/camp/FoundationCampInteraction.cs" Link="FoundationCampInteraction.cs" />
+    <Compile Include="../../game/foundation/camp/FoundationCampQuote.cs" Link="FoundationCampQuote.cs" />
+    <Compile Include="../../game/foundation/camp/FoundationCampRoster.cs" Link="FoundationCampRoster.cs" />
+    <Compile Include="../../game/foundation/camp/FoundationCampSites.cs" Link="FoundationCampSites.cs" />
+    <Compile Include="../../game/foundation/camp/cues/FoundationCampCueState.cs" Link="FoundationCampCueState.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampCue.cs" Link="CampCue.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampCueKind.cs" Link="CampCueKind.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampCueSite.cs" Link="CampCueSite.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampCueReadback.cs" Link="CampCueReadback.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampCueStyle.cs" Link="CampCueStyle.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtCatalog.cs" Link="CampArtCatalog.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtReader.cs" Link="CampArtReader.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtModel.cs" Link="CampArtModel.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtJson.cs" Link="CampArtJson.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtMemory.cs" Link="CampArtMemory.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampMapClearing.cs" Link="CampMapClearing.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampWildlifeClip.cs" Link="CampWildlifeClip.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampWorkClip.cs" Link="CampWorkClip.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtPart.cs" Link="CampArtPart.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtSprite.cs" Link="CampArtSprite.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampMapNode.cs" Link="CampMapNode.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampArtTree.cs" Link="CampArtTree.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampClearingArt.cs" Link="CampClearingArt.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampPortalArt.cs" Link="CampPortalArt.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampGuardPost.cs" Link="CampGuardPost.cs" />
+    <Compile Include="../../game/foundation/camp/cues/CampGuardFrame.cs" Link="CampGuardFrame.cs" />
+    <Compile Include="../../game/foundation/hud/FoundationHudState.cs" Link="FoundationHudState.cs" />
+    <Compile Include="../../game/foundation/camp/FoundationCampCopy.cs" Link="FoundationCampCopy.cs" />
+    <Compile Include="../../game/foundation/camp/audio/FoundationCampAudio.cs" Link="FoundationCampAudio.cs" />
+    <Compile Include="../../game/foundation/hud/FoundationSpectator.cs" Link="FoundationSpectator.cs" />
+    <Compile Include="../../game/foundation/session/FoundationCoordinator.cs" Link="FoundationCoordinator.cs" />
+    <Compile Include="../../game/foundation/session/FoundationPeerLink.cs" Link="FoundationPeerLink.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunRequests.cs" Link="FoundationRunRequests.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunRouter.cs" Link="FoundationRunRouter.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunAccess.cs" Link="FoundationRunAccess.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunPublisher.cs" Link="FoundationRunPublisher.cs" />
+    <Compile Include="../../game/foundation/session/FoundationFixtureEntry.cs" Link="FoundationFixtureEntry.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunCalls.cs" Link="FoundationRunCalls.cs" />
+    <Compile Include="../../game/foundation/session/FoundationViewInbox.cs" Link="FoundationViewInbox.cs" />
+    <Compile Include="../../game/foundation/session/FoundationPublicWorld.cs" Link="FoundationPublicWorld.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunFrame.cs" Link="FoundationRunFrame.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunView.cs" Link="FoundationRunView.cs" />
+    <Compile Include="../../game/foundation/session/FoundationRunReadback.cs" Link="FoundationRunReadback.cs" />
+    <Compile Include="../../game/foundation/session/FoundationHostAdmission.cs" Link="FoundationHostAdmission.cs" />
+    <Compile Include="../../game/foundation/session/FoundationConnectionLifetime.cs" Link="FoundationConnectionLifetime.cs" />
+    <Compile Include="../../game/foundation/session/FoundationGuestReplica.cs" Link="FoundationGuestReplica.cs" />
+    <Compile Include="../../game/foundation/network/FoundationProtocol.cs" Link="FoundationProtocol.cs" />
+    <Compile Include="../../game/foundation/camp/FoundationCampProtocol.cs" Link="FoundationCampProtocol.cs" />
+    <Compile Include="../../game/foundation/network/FoundationWireFrame.cs" Link="FoundationWireFrame.cs" />
+    <Compile Include="../../game/foundation/network/FoundationEnvelope.cs" Link="FoundationEnvelope.cs" />
+    <Compile Include="../../game/foundation/session/FoundationPeerBinding.cs" Link="FoundationPeerBinding.cs" />
+    <Compile Include="../../game/foundation/session/FoundationAdmissionHistory.cs" Link="FoundationAdmissionHistory.cs" />
+    <Compile Include="../../game/foundation/network/FoundationEndpoint.cs" Link="FoundationEndpoint.cs" />
     <Compile Include="../../multiplayer-abstractions/IConnectionService.cs" Link="IConnectionService.cs" />
     <Compile Include="../../multiplayer-abstractions/ConnectionPacket.cs" Link="ConnectionPacket.cs" />
     <ProjectReference Include="../../core/KingdomZombies.Core.csproj" />

@@ -112,7 +112,7 @@ public sealed partial class InspectionRoot : Node2D
         }
 
         int accepted = _loadGeneration;
-        ContentPack candidate = ContentPack.Load(index: _index, expectations: _expectations,
+        var candidate = ContentPack.Load(index: _index, expectations: _expectations,
                 read: path => _files.GetValueOrDefault(key: path));
         if (_accepting && accepted == _loadGeneration)
         {
@@ -295,7 +295,7 @@ public sealed partial class InspectionRoot : Node2D
                 }
             }
 
-            using Godot.FileAccess? file = Godot.FileAccess.Open(path: native, flags: Godot.FileAccess.ModeFlags.Read);
+            using var file = Godot.FileAccess.Open(path: native, flags: Godot.FileAccess.ModeFlags.Read);
             int limit = path.EndsWith(value: ".json", comparisonType: StringComparison.Ordinal)
                     ? ContentPack.MaxDocumentBytes : ContentPack.MaxResourceBytes;
             limit = path is "content/packs/common.json" ? 2_097_152 : limit;
@@ -516,7 +516,10 @@ public sealed partial class InspectionRoot : Node2D
         internal bool StartupSelection { get; set; } = true;
         internal bool OpenIncomplete { get; private set; } = true;
 
-        internal void ClearErrors() => _previewErrors.Clear();
+        internal void ClearErrors()
+        {
+            _previewErrors.Clear();
+        }
 
         internal void ApplyFilters()
         {

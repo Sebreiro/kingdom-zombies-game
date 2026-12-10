@@ -289,8 +289,8 @@ internal sealed class CampLayouts
 
     private static JsonElement Find(JsonElement rows, string id)
     {
-        JsonElement[] matches = rows.EnumerateArray().Where(predicate: row =>
-                Same(left: Text(value: row, key: "id"), right: id)).ToArray();
+        JsonElement[] matches = [.. rows.EnumerateArray().Where(predicate: row =>
+                Same(left: Text(value: row, key: "id"), right: id))];
         Require(condition: matches.Length == 1, code: "CAMP_REFERENCE " + id);
         return matches[0];
     }
@@ -430,14 +430,22 @@ internal sealed class CampLayouts
     private void MapView(JsonElement state)
     {
         _gateway.RequireThread();
-        var panel = new PanelContainer { Name = "Map", Position = new Vector2(x: 24, y: 240),
-                Size = new Vector2(x: 1232, y: 456), Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres")) };
+        var panel = new PanelContainer
+        {
+            Name = "Map",
+            Position = new Vector2(x: 24, y: 240),
+            Size = new Vector2(x: 1232, y: 456),
+            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                    path: "res://assets/ui/InspectionTheme.tres"))
+        };
         _root.AddChild(node: panel);
         _owned.Add(item: panel);
         panel.SetMeta(name: "resource_id", value: Text(value: state, key: "id"));
-        var scroll = new ScrollContainer { Name = "Scroll",
-                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var scroll = new ScrollContainer
+        {
+            Name = "Scroll",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
         var content = new VBoxContainer { Name = "Content" };
         panel.AddChild(node: scroll);
         scroll.AddChild(node: content);
@@ -446,8 +454,14 @@ internal sealed class CampLayouts
         MapTerrain(state: state, content: content);
         MapMarkers(state: state, content: content);
         Spectator(state: state, content: content);
-        var ordinary = new PanelContainer { Name = "OrdinaryPanel", Position = new Vector2(x: 760, y: 300),
-                Size = new Vector2(x: 440, y: 160), ZIndex = 5, Theme = panel.Theme };
+        var ordinary = new PanelContainer
+        {
+            Name = "OrdinaryPanel",
+            Position = new Vector2(x: 760, y: 300),
+            Size = new Vector2(x: 440, y: 160),
+            ZIndex = 5,
+            Theme = panel.Theme
+        };
         _root.AddChild(node: ordinary);
         _owned.Add(item: ordinary);
         AddLabel(parent: ordinary, name: "Context", text: Text(value: state, key: "ordinaryPanel")
@@ -461,16 +475,32 @@ internal sealed class CampLayouts
         _gateway.RequireThread();
         int from = state.GetProperty(propertyName: "exploredFrom").GetInt32();
         int to = state.GetProperty(propertyName: "exploredTo").GetInt32();
-        var viewport = new Control { Name = "Terrain", ClipContents = true,
-                CustomMinimumSize = new Vector2(x: 1000, y: Text(value: state, key: "mode") is "expanded"
-                        ? 140 : 64), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var viewport = new Control
+        {
+            Name = "Terrain",
+            ClipContents = true,
+            CustomMinimumSize = new Vector2(x: 1000, y: Text(value: state, key: "mode") is "expanded"
+                    ? 140 : 64),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         content.AddChild(node: viewport);
-        var unknown = new ColorRect { Name = "Unexplored", Size = new Vector2(x: 1000, y: 48),
-                Color = Color.FromHtml(rgba: "#151C20"), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var unknown = new ColorRect
+        {
+            Name = "Unexplored",
+            Size = new Vector2(x: 1000, y: 48),
+            Color = Color.FromHtml(rgba: "#151C20"),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         viewport.AddChild(node: unknown);
-        var revealed = new ColorRect { Name = "SharedExplored", Position = new Vector2(x: (from + 320)
-                * 1000 / 640f, y: 0), Size = new Vector2(x: (to - from) * 1000 / 640f, y: 48),
-                Color = Color.FromHtml(rgba: "#59714C"), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var revealed = new ColorRect
+        {
+            Name = "SharedExplored",
+            Position = new Vector2(x: (from + 320)
+                    * 1000 / 640f, y: 0),
+            Size = new Vector2(x: (to - from) * 1000 / 640f, y: 48),
+            Color = Color.FromHtml(rgba: "#59714C"),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         viewport.AddChild(node: revealed);
         foreach (string key in new[] { "portals", "defenses", "players" })
         {
@@ -530,8 +560,12 @@ internal sealed class CampLayouts
         string id = Text(value: item, key: "id");
         JsonElement definition = Find(rows: _definitions.GetProperty(propertyName: kind), id: id);
         int x = (kind is "portals" ? definition : item).GetProperty(propertyName: "x").GetInt32();
-        var marker = new Control { Name = "Marker", Position = new Vector2(x: (x + 320) * 1000 / 640f, y: 8),
-                MouseFilter = Control.MouseFilterEnum.Ignore };
+        var marker = new Control
+        {
+            Name = "Marker",
+            Position = new Vector2(x: (x + 320) * 1000 / 640f, y: 8),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         marker.SetMeta(name: "resource_id", value: id);
         viewport.AddChild(node: marker);
         string shape = kind is "players" ? Text(value: definition, key: "shape") : "square";
@@ -544,9 +578,14 @@ internal sealed class CampLayouts
                 new(x: 12, y: 8), new(x: 8, y: 8), new(x: 8, y: 12), new(x: 4, y: 12),
                 new(x: 4, y: 8), new(x: 0, y: 8), new(x: 0, y: 4), new(x: 4, y: 4)]
         };
-        marker.AddChild(node: new Polygon2D { Name = "Shape", Polygon = points, Antialiased = false,
-                Color = kind is "players" ? Color.FromHtml(rgba: Text(value: definition, key: "color"))
-                        : Color.FromHtml(rgba: "#F4F2E8") });
+        marker.AddChild(node: new Polygon2D
+        {
+            Name = "Shape",
+            Polygon = points,
+            Antialiased = false,
+            Color = kind is "players" ? Color.FromHtml(rgba: Text(value: definition, key: "color"))
+                    : Color.FromHtml(rgba: "#F4F2E8")
+        });
     }
 
     private void Spectator(JsonElement state, VBoxContainer content)
@@ -601,13 +640,22 @@ internal sealed class CampLayouts
         var layer = new CanvasLayer { Name = "Warnings", Layer = 40 };
         _root.AddChild(node: layer);
         _owned.Add(item: layer);
-        var scroll = new ScrollContainer { Name = "WarningScroll", Position = new Vector2(x: 24, y: 16),
-                Size = new Vector2(x: 1232, y: 176), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres")) };
+        var scroll = new ScrollContainer
+        {
+            Name = "WarningScroll",
+            Position = new Vector2(x: 24, y: 16),
+            Size = new Vector2(x: 1232, y: 176),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                    path: "res://assets/ui/InspectionTheme.tres"))
+        };
         layer.AddChild(node: scroll);
-        var rows = new VBoxContainer { Name = "Messages", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                MouseFilter = Control.MouseFilterEnum.Ignore };
+        var rows = new VBoxContainer
+        {
+            Name = "Messages",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         scroll.AddChild(node: rows);
         foreach (JsonElement item in state.GetProperty(propertyName: "notifications").EnumerateArray())
         {
@@ -624,9 +672,14 @@ internal sealed class CampLayouts
     private void MapControls(JsonElement state)
     {
         _gateway.RequireThread();
-        var controls = new HBoxContainer { Name = "InspectionControls", Position = new Vector2(x: 24, y: 192),
-                Size = new Vector2(x: 1232, y: 48), Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres")) };
+        var controls = new HBoxContainer
+        {
+            Name = "InspectionControls",
+            Position = new Vector2(x: 24, y: 192),
+            Size = new Vector2(x: 1232, y: 48),
+            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                    path: "res://assets/ui/InspectionTheme.tres"))
+        };
         _root.AddChild(node: controls);
         _owned.Add(item: controls);
         var selector = new OptionButton { Name = "State", CustomMinimumSize = new Vector2(x: 360, y: 48) };
@@ -841,11 +894,19 @@ internal sealed class CampLayouts
     private VBoxContainer Attach(JsonElement state)
     {
         _gateway.RequireThread();
-        var panel = new PanelContainer { Name = "Camp", Position = new Vector2(x: 24, y: 112),
-                Size = new Vector2(x: 1232, y: 584), Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres")) };
-        var scroll = new ScrollContainer { Name = "Scroll",
-                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var panel = new PanelContainer
+        {
+            Name = "Camp",
+            Position = new Vector2(x: 24, y: 112),
+            Size = new Vector2(x: 1232, y: 584),
+            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                    path: "res://assets/ui/InspectionTheme.tres"))
+        };
+        var scroll = new ScrollContainer
+        {
+            Name = "Scroll",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
         var content = new VBoxContainer { Name = "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _root.AddChild(node: panel);
         _owned.Add(item: panel);
@@ -930,8 +991,16 @@ internal sealed class CampLayouts
                 .GetProperty(propertyName: "quantity").GetInt32();
         int result = current ? SaleMoney(stashStock: stockAmount, selected: amount, unitPrice: unit,
                 stashMoney: balance, carriedFood: state.GetProperty(propertyName: "carriedFood").GetInt32()) : balance;
-        var quantity = new SpinBox { Name = "Quantity", MinValue = 0, MaxValue = stockAmount, Step = 1,
-                Value = amount, Editable = false, CustomMinimumSize = new Vector2(x: 240, y: 48) };
+        var quantity = new SpinBox
+        {
+            Name = "Quantity",
+            MinValue = 0,
+            MaxValue = stockAmount,
+            Step = 1,
+            Value = amount,
+            Editable = false,
+            CustomMinimumSize = new Vector2(x: 240, y: 48)
+        };
         content.AddChild(node: quantity);
         AddLabel(parent: content, name: "Quote", text: Text(value: selected, key: "label") + " · Selected "
                 + amount.ToString(provider: CultureInfo.InvariantCulture) + " · Unit "
@@ -981,11 +1050,16 @@ internal sealed class CampLayouts
         bool paid = state.GetProperty(propertyName: "paid").GetBoolean();
         AddLabel(parent: content, name: "Order", text: paid ? "Paid order · original price retained · no refund"
                 : "No paid order");
-        var progress = new ProgressBar { Name = "Work", MinValue = 0, MaxValue = Math.Max(val1: 1,
-                val2: action is "repair" ? definition.GetProperty(propertyName: "health").GetInt32()
-                        : workDefinition.GetProperty(propertyName: "work").GetInt32()),
-                Value = state.GetProperty(propertyName: "progress").GetInt32(),
-                CustomMinimumSize = new Vector2(x: 0, y: 32) };
+        var progress = new ProgressBar
+        {
+            Name = "Work",
+            MinValue = 0,
+            MaxValue = Math.Max(val1: 1,
+                    val2: action is "repair" ? definition.GetProperty(propertyName: "health").GetInt32()
+                            : workDefinition.GetProperty(propertyName: "work").GetInt32()),
+            Value = state.GetProperty(propertyName: "progress").GetInt32(),
+            CustomMinimumSize = new Vector2(x: 0, y: 32)
+        };
         content.AddChild(node: progress);
         AddLabel(parent: content, name: "Workers", text: "Workers " + state.GetProperty(propertyName: "workers")
                 + " /3 · " + (state.GetProperty(propertyName: "safe").GetBoolean() ? "Safe" : "Unsafe: waiting")
@@ -1041,9 +1115,15 @@ internal sealed class CampLayouts
     private void AddLabel(Node parent, string name, string text, string id = "")
     {
         _gateway.RequireThread();
-        var label = new Label { Name = name, Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                CustomMinimumSize = new Vector2(x: 0, y: 32), FocusMode = Control.FocusModeEnum.All };
+        var label = new Label
+        {
+            Name = name,
+            Text = text,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(x: 0, y: 32),
+            FocusMode = Control.FocusModeEnum.All
+        };
         parent.AddChild(node: label);
         label.SetMeta(name: "resource_id", value: id);
     }
@@ -1051,9 +1131,15 @@ internal sealed class CampLayouts
     private void AddAction(Node parent, string name, string text, string reason, bool available)
     {
         _gateway.RequireThread();
-        var button = new Button { Name = name, Text = text, Disabled = !available,
-                FocusMode = available ? Control.FocusModeEnum.All : Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(x: 0, y: 48), TooltipText = "Inspection example only. " + reason };
+        var button = new Button
+        {
+            Name = name,
+            Text = text,
+            Disabled = !available,
+            FocusMode = available ? Control.FocusModeEnum.All : Control.FocusModeEnum.None,
+            CustomMinimumSize = new Vector2(x: 0, y: 48),
+            TooltipText = "Inspection example only. " + reason
+        };
         parent.AddChild(node: button);
         AddLabel(parent: parent, name: name + "Reason", text: reason);
     }
@@ -1062,18 +1148,25 @@ internal sealed class CampLayouts
     {
         _gateway.RequireThread();
         JsonElement icon = Find(rows: _icons, id: id);
-        int[] rectangle = icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                .Select(selector: number => number.GetInt32()).ToArray();
+        int[] rectangle = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
+                .Select(selector: number => number.GetInt32())];
         string path = Text(value: icon, key: "texture");
-        var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
-                path: "res://" + path)),
-                Region = new Rect2(x: rectangle[0], y: rectangle[1], width: rectangle[2], height: rectangle[3]) };
+        var texture = new AtlasTexture
+        {
+            Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                    path: "res://" + path)),
+            Region = new Rect2(x: rectangle[0], y: rectangle[1], width: rectangle[2], height: rectangle[3])
+        };
         _textures.Add(item: texture);
-        var image = new TextureRect { Name = "Icon", Texture = texture,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-                CustomMinimumSize = new Vector2(x: 48, y: 48),
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
+        var image = new TextureRect
+        {
+            Name = "Icon",
+            Texture = texture,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            CustomMinimumSize = new Vector2(x: 48, y: 48),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+        };
         parent.AddChild(node: image);
         image.SetMeta(name: "resource_id", value: id);
     }
@@ -1083,8 +1176,8 @@ internal sealed class CampLayouts
         foreach (string id in new[] { "IT-08", "IT-09", "IT-10" })
         {
             JsonElement icon = Find(rows: _icons, id: id);
-            int[] rectangle = icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                    .Select(selector: number => number.GetInt32()).ToArray();
+            int[] rectangle = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
+                    .Select(selector: number => number.GetInt32())];
             string path = Text(value: icon, key: "texture");
             Require(condition: path is "assets/equipment/items-01-10.png" or "assets/equipment/items-11-24.png"
                     && rectangle.Length == 4 && rectangle[0] >= 0 && rectangle[1] >= 0
@@ -1114,11 +1207,16 @@ internal sealed class CampLayouts
     private void Modal(int amount, int result)
     {
         _gateway.RequireThread();
-        var panel = new PanelContainer { Name = "SaleConfirmation", Position = new Vector2(x: 300, y: 180),
-                Size = new Vector2(x: 680, y: 300), ZIndex = 50,
-                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres")),
-                MouseFilter = Control.MouseFilterEnum.Stop };
+        var panel = new PanelContainer
+        {
+            Name = "SaleConfirmation",
+            Position = new Vector2(x: 300, y: 180),
+            Size = new Vector2(x: 680, y: 300),
+            ZIndex = 50,
+            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                    path: "res://assets/ui/InspectionTheme.tres")),
+            MouseFilter = Control.MouseFilterEnum.Stop
+        };
         var content = new VBoxContainer { Name = "Confirmation" };
         _root.AddChild(node: panel);
         _owned.Add(item: panel);

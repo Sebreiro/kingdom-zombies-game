@@ -427,14 +427,23 @@ internal sealed class WorldPreview
     private void AttachInspector()
     {
         _gateway.RequireThread();
-        var scroll = new ScrollContainer { Name = "InspectorScroll", FollowFocus = true,
-            Position = new Vector2(x: 0, y: 0), Size = new Vector2(x: 720, y: 360) };
+        var scroll = new ScrollContainer
+        {
+            Name = "InspectorScroll",
+            FollowFocus = true,
+            Position = new Vector2(x: 0, y: 0),
+            Size = new Vector2(x: 720, y: 360)
+        };
         _root.AddChild(node: scroll);
         var body = new VBoxContainer { Name = "Body", CustomMinimumSize = new Vector2(x: 680, y: 0) };
         scroll.AddChild(node: body);
-        var identity = new TextEdit { Name = "Identity", Editable = false,
+        var identity = new TextEdit
+        {
+            Name = "Identity",
+            Editable = false,
             WrapMode = TextEdit.LineWrappingMode.Boundary,
-            CustomMinimumSize = new Vector2(x: 640, y: 96) };
+            CustomMinimumSize = new Vector2(x: 640, y: 96)
+        };
         body.AddChild(node: identity);
         var choices = new HFlowContainer { Name = "Choices" };
         body.AddChild(node: choices);
@@ -443,27 +452,45 @@ internal sealed class WorldPreview
             "left.portal.3", "right.portal.1", "right.portal.2", "right.portal.3"]);
         AddInspectorChoice(parent: choices, name: "Light", values: ["Day", "Night", "Firelight"]);
         AddInspectorChoice(parent: choices, name: "Zoom", values: ["1x", "2x", "4x", "8x"]);
-        var pan = new HSlider { Name = "Pan", MinValue = -2560, MaxValue = 2560, Step = 8,
-            CustomMinimumSize = new Vector2(x: 320, y: 48) };
+        var pan = new HSlider
+        {
+            Name = "Pan",
+            MinValue = -2560,
+            MaxValue = 2560,
+            Step = 8,
+            CustomMinimumSize = new Vector2(x: 320, y: 48)
+        };
         choices.AddChild(node: pan);
         pan.ValueChanged += PanInspector;
-        var reset = new Button { Name = "Reset", Text = "Reset current preview",
-            CustomMinimumSize = new Vector2(x: 0, y: 48) };
+        var reset = new Button
+        {
+            Name = "Reset",
+            Text = "Reset current preview",
+            CustomMinimumSize = new Vector2(x: 0, y: 48)
+        };
         choices.AddChild(node: reset);
         reset.Pressed += ResetInspector;
         var step = new Button { Name = "Step", Text = "Advance 0.125s", CustomMinimumSize = new Vector2(x: 0, y: 48) };
         choices.AddChild(node: step);
         step.Pressed += StepInspector;
-        var art = new ScrollContainer { Name = "Art", FollowFocus = true,
-            CustomMinimumSize = new Vector2(x: 680, y: 420) };
+        var art = new ScrollContainer
+        {
+            Name = "Art",
+            FollowFocus = true,
+            CustomMinimumSize = new Vector2(x: 680, y: 420)
+        };
         body.AddChild(node: art);
     }
 
     private void AddInspectorChoice(Node parent, string name, IEnumerable<string> values)
     {
         _gateway.RequireThread();
-        var choice = new OptionButton { Name = name, CustomMinimumSize = new Vector2(x: 120, y: 48),
-            TooltipText = name };
+        var choice = new OptionButton
+        {
+            Name = name,
+            CustomMinimumSize = new Vector2(x: 120, y: 48),
+            TooltipText = name
+        };
         parent.AddChild(node: choice);
         foreach (string value in values)
         {
@@ -558,10 +585,10 @@ internal sealed class WorldPreview
         }
         _worldView = Open(root: content, gateway: _gateway, read: _read);
         _worldView.Attach();
-        _inspectorStates = _activeId is "world.effects" ? _worldView._effects.GetProperty(propertyName: "effects")
-                .EnumerateArray().Select(selector: row => "effect:" + Text(row: row, name: "id")).ToArray()
-                : _worldView._definition.GetProperty(propertyName: "samples").EnumerateArray()
-                        .Select(selector: row => Text(row: row, name: "id")).ToArray();
+        _inspectorStates = _activeId is "world.effects" ? [.. _worldView._effects.GetProperty(propertyName: "effects")
+                .EnumerateArray().Select(selector: row => "effect:" + Text(row: row, name: "id"))]
+                : [.. _worldView._definition.GetProperty(propertyName: "samples").EnumerateArray()
+                        .Select(selector: row => Text(row: row, name: "id"))];
         PopulateInspectorStates();
         RestoreInspectorChoices();
     }
@@ -595,8 +622,8 @@ internal sealed class WorldPreview
             }
         }
 
-        _inspectorStates = _activeId is "BL-12" ? states.OrderByDescending(keySelector: state => state.Contains(
-                value: "Defeated remains", comparisonType: StringComparison.Ordinal)).ToArray() : states.ToArray();
+        _inspectorStates = _activeId is "BL-12" ? [.. states.OrderByDescending(keySelector: state => state.Contains(
+                value: "Defeated remains", comparisonType: StringComparison.Ordinal))] : [.. states];
         PopulateInspectorStates();
     }
 
@@ -643,7 +670,12 @@ internal sealed class WorldPreview
         ProjectLibrarySites(content: content);
         _root.SetMeta(name: "library_view", value: JsonSerializer.Serialize(value: new
         {
-            id = _activeId, state, kind = pieces[0], tier, sample = pieces[3], epoch = _selectionEpoch,
+            id = _activeId,
+            state,
+            kind = pieces[0],
+            tier,
+            sample = pieces[3],
+            epoch = _selectionEpoch,
             source = _activeId is "BL-10" ? "content/world/map.json"
                     : main ? "content/world/main-assemblies.json" : "content/world/defense-assemblies.json",
         }));
@@ -667,12 +699,16 @@ internal sealed class WorldPreview
                 var marker = new Line2D
                 {
                     Points = [new Vector2(x: x - 8, y: -20), new Vector2(x: x, y: -32),
-                        new Vector2(x: x + 8, y: -20)], Width = 2,
+                        new Vector2(x: x + 8, y: -20)],
+                    Width = 2,
                 };
                 marker.SetMeta(name: "site", value: site.GetRawText());
                 content.AddChild(node: marker);
-                content.AddChild(node: new Label { Position = new Vector2(x: x, y: -52),
-                    Text = Text(row: site, name: "id") + " · " + family });
+                content.AddChild(node: new Label
+                {
+                    Position = new Vector2(x: x, y: -52),
+                    Text = Text(row: site, name: "id") + " · " + family
+                });
             }
         }
     }
@@ -685,17 +721,17 @@ internal sealed class WorldPreview
         _inspectorStates = _activeId switch
         {
             "BL-15" => ["rally.refuge", "rally.expanded", "rally.wall-lost"],
-            "BL-16" => _worldView._definition.GetProperty(propertyName: "samples").EnumerateArray()
+            "BL-16" => [.. _worldView._definition.GetProperty(propertyName: "samples").EnumerateArray()
                     .Select(selector: row => Text(row: row, name: "id")).Where(predicate: id => id.StartsWith(
-                            value: "portal.", comparisonType: StringComparison.Ordinal)).ToArray(),
+                            value: "portal.", comparisonType: StringComparison.Ordinal))],
             "FX-11" => [.. _worldView._effects.GetProperty(propertyName: "effects").EnumerateArray()
                     .Where(predicate: row => Same(left: Text(row: row, name: "obligation"), right: _activeId))
                     .Select(selector: row => "effect:" + Text(row: row, name: "id")),
                 .. _worldView._effects.GetProperty(propertyName: "materialProfiles").EnumerateArray()
                         .Select(selector: row => "material:" + Text(row: row, name: "id"))],
-            _ => _worldView._effects.GetProperty(propertyName: "effects").EnumerateArray()
+            _ => [.. _worldView._effects.GetProperty(propertyName: "effects").EnumerateArray()
                     .Where(predicate: row => Same(left: Text(row: row, name: "obligation"), right: _activeId))
-                    .Select(selector: row => "effect:" + Text(row: row, name: "id")).ToArray(),
+                    .Select(selector: row => "effect:" + Text(row: row, name: "id"))],
         };
         Require(valid: _inspectorStates.Length > 0, code: "WORLD_LIBRARY_EMPTY " + _activeId);
         PopulateInspectorStates();
@@ -709,8 +745,8 @@ internal sealed class WorldPreview
         {
             return;
         }
-        string[] rallies = _worldView._map.GetProperty(propertyName: "rallies").EnumerateArray()
-                .Select(selector: row => Text(row: row, name: "id")).ToArray();
+        string[] rallies = [.. _worldView._map.GetProperty(propertyName: "rallies").EnumerateArray()
+                .Select(selector: row => Text(row: row, name: "id"))];
         foreach (CanvasItem node in _root.GetNode(path: InspectorBody + "Art/Content").FindChildren(
                 pattern: "*", type: "CanvasItem", recursive: true, owned: false).OfType<CanvasItem>())
         {
@@ -743,9 +779,13 @@ internal sealed class WorldPreview
         }
         _root.SetMeta(name: "library_view", value: JsonSerializer.Serialize(value: new
         {
-            id = _activeId, state, epoch = _selectionEpoch,
+            id = _activeId,
+            state,
+            epoch = _selectionEpoch,
             source = _activeId is "BL-15" ? "content/world/map.json" : "content/packs/effects-portals.json",
-            eventCount = _worldView.EventCount, time = _worldView.Time, worldEpoch = _worldView.Epoch,
+            eventCount = _worldView.EventCount,
+            time = _worldView.Time,
+            worldEpoch = _worldView.Epoch,
         }));
     }
 
@@ -814,8 +854,8 @@ internal sealed class WorldPreview
         OptionButton tier = content.GetNode<OptionButton>(path: "Controls/Tier");
         tier.Select(idx: main ? number - 1 : number - 4);
         tier.EmitSignal(signal: OptionButton.SignalName.ItemSelected, (long)tier.Selected);
-        _inspectorStates = assemblies.GetProperty(propertyName: "samples").EnumerateArray()
-                .Select(selector: row => Text(row: row, name: "label")).ToArray();
+        _inspectorStates = [.. assemblies.GetProperty(propertyName: "samples").EnumerateArray()
+                .Select(selector: row => Text(row: row, name: "label"))];
         PopulateInspectorStates();
     }
 
@@ -1081,7 +1121,7 @@ internal sealed class WorldPreview
     private void ValidateBindings(Func<string, byte[]?> read)
     {
         JsonElement rows = _definition.GetProperty(propertyName: "sourceBindings");
-        string[] actual = rows.EnumerateArray().Select(selector: row => Text(row: row, name: "file")).ToArray();
+        string[] actual = [.. rows.EnumerateArray().Select(selector: row => Text(row: row, name: "file"))];
         Require(valid: rows.GetArrayLength() == 9 && actual.Order(comparer: StringComparer.Ordinal).SequenceEqual(
                 second: _bindingFiles.Order(comparer: StringComparer.Ordinal), comparer: StringComparer.Ordinal),
                 code: "WORLD_BINDING_SET");
@@ -1806,9 +1846,9 @@ internal sealed class WorldPreview
         int index = 0;
         foreach (JsonElement layer in clip.GetProperty(propertyName: "layers").EnumerateArray())
         {
-            JsonElement[] keys = layer.GetProperty(propertyName: "keys").EnumerateArray().Where(
+            JsonElement[] keys = [.. layer.GetProperty(propertyName: "keys").EnumerateArray().Where(
                     predicate: key => key.TryGetProperty(propertyName: "sprite", value: out JsonElement sprite)
-                            && sprite.ValueKind == JsonValueKind.String).ToArray();
+                            && sprite.ValueKind == JsonValueKind.String)];
             if (keys.Length == 0)
             {
                 continue;
@@ -1911,12 +1951,22 @@ internal sealed class WorldPreview
             var gradient = new Gradient();
             gradient.SetColor(point: 0, color: new Color(r: 1, g: 1, b: 1, a: 1));
             gradient.SetColor(point: 1, color: new Color(r: 0, g: 0, b: 0, a: 0));
-            var texture = new GradientTexture2D { Gradient = gradient, Width = 64, Height = 64,
-                Fill = GradientTexture2D.FillEnum.Radial };
+            var texture = new GradientTexture2D
+            {
+                Gradient = gradient,
+                Width = 64,
+                Height = 64,
+                Fill = GradientTexture2D.FillEnum.Radial
+            };
             _resources.Add(item: texture);
             _resources.Add(item: gradient);
-            var light = new PointLight2D { Texture = texture, Energy = 0.7f,
-                Color = new Color(r: 1, g: 0.65f, b: 0.28f), Position = new Vector2(x: 0, y: -12) };
+            var light = new PointLight2D
+            {
+                Texture = texture,
+                Energy = 0.7f,
+                Color = new Color(r: 1, g: 0.65f, b: 0.28f),
+                Position = new Vector2(x: 0, y: -12)
+            };
             light.SetMeta(name: "resource_id", value: "current.firelight");
             _owners[0].AddChild(node: light);
         }
@@ -1994,10 +2044,13 @@ internal sealed class WorldPreview
             AnimSpeedMin = 1,
             AnimSpeedMax = 1,
         };
-        var material = new CanvasItemMaterial { ParticlesAnimation = true,
+        var material = new CanvasItemMaterial
+        {
+            ParticlesAnimation = true,
             ParticlesAnimHFrames = row.GetProperty(propertyName: "textureFrames")[0].GetInt32(),
             ParticlesAnimVFrames = row.GetProperty(propertyName: "textureFrames")[1].GetInt32(),
-            ParticlesAnimLoop = loop };
+            ParticlesAnimLoop = loop
+        };
         particles.Material = material;
         _resources.Add(item: material);
         particles.SetMeta(name: "resource_id", value: "effect." + effect.Id);
@@ -2023,9 +2076,12 @@ internal sealed class WorldPreview
         var canvas = new CanvasLayer { Layer = Same(left: Text(row: row, name: "kind"), right: "warning") ? 100 : 50 };
         int index = _definition.GetProperty(propertyName: "portals").EnumerateArray().TakeWhile(
                 predicate: portal => !Same(left: Text(row: portal, name: "id"), right: effect.Source)).Count();
-        var warning = new Label { Text = label + " / " + effect.Source,
+        var warning = new Label
+        {
+            Text = label + " / " + effect.Source,
             Position = new Vector2(x: 24, y: 64 + Math.Min(val1: index, val2: 5) * 28),
-            Modulate = new Color(r: 0.96f, g: 0.95f, b: 0.87f) };
+            Modulate = new Color(r: 0.96f, g: 0.95f, b: 0.87f)
+        };
         warning.SetMeta(name: "resource_id", value: "effect." + effect.Id);
         warning.SetMeta(name: "source_id", value: effect.Source);
         canvas.AddChild(node: warning);
@@ -2036,11 +2092,15 @@ internal sealed class WorldPreview
                     id: "effect." + effect.Id + ".marker");
             marker.Position = new Vector2(x: effect.OriginX, y: effect.OriginY - 12);
             marker.Modulate = ReadColor(row: row.GetProperty(propertyName: "color"));
-            var outline = new Line2D { Width = 1, Closed = true,
+            var outline = new Line2D
+            {
+                Width = 1,
+                Closed = true,
                 Points = [new Vector2(x: -6, y: -12), new Vector2(x: 6, y: -12),
                     new Vector2(x: 6, y: 0), new Vector2(x: -6, y: 0)],
                 DefaultColor = new Color(r: 0.95f, g: 0.94f, b: 0.85f),
-                Position = new Vector2(x: effect.OriginX, y: effect.OriginY) };
+                Position = new Vector2(x: effect.OriginX, y: effect.OriginY)
+            };
             outline.SetMeta(name: "resource_id", value: "effect." + effect.Id + ".outline");
             _owners[0].AddChild(node: outline);
         }
@@ -2049,8 +2109,12 @@ internal sealed class WorldPreview
     private Sprite2D Sprite(string key, bool world, string id)
     {
         _gateway.RequireThread();
-        var sprite = new Sprite2D { Texture = Texture(key: key, world: world), Centered = false,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+        var sprite = new Sprite2D
+        {
+            Texture = Texture(key: key, world: world),
+            Centered = false,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest
+        };
         sprite.SetMeta(name: "resource_id", value: id);
         sprite.SetMeta(name: "part", value: key);
         _owners[0].AddChild(node: sprite);
@@ -2062,9 +2126,13 @@ internal sealed class WorldPreview
         _gateway.RequireThread();
         JsonElement part = Part(pack: world ? _world : _effects, key: key);
         JsonElement rect = part.GetProperty(propertyName: "atlasRect");
-        var texture = new AtlasTexture { Atlas = world ? _worldAtlas : _effectAtlas,
+        var texture = new AtlasTexture
+        {
+            Atlas = world ? _worldAtlas : _effectAtlas,
             Region = new Rect2(x: rect[0].GetSingle(), y: rect[1].GetSingle(), width: rect[2].GetSingle(),
-                    height: rect[3].GetSingle()), FilterClip = true };
+                    height: rect[3].GetSingle()),
+            FilterClip = true
+        };
         _resources.Add(item: texture);
         return texture;
     }

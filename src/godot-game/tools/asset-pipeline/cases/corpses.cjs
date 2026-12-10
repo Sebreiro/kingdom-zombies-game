@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),equal=require('node:util').isDeepStrictEqual;
 const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need}=require('../content.cjs');
 const animation=require('./animation.cjs'),bodies=require('./bodies-a.cjs');
-const OWN=['src/godot-game/core/AppearanceState.cs','src/godot-game/inspection/CorpsePreview.cs','src/godot-game/content/packs/corpses-wildlife.json','src/godot-game/tests/verification/AppearanceStateTests.cs','docs/code/visibility-exemptions.json','src/godot-game/tests/verification/ArchitecturePolicy.cs','tools/phase4/cases/corpses.cjs','src/godot-game/inspection/CrowdPreview.cs','src/godot-game/content/fixtures/crowds.json','src/godot-game/content/packs/player-identities.json','src/godot-game/assets/characters/identity-wildlife.png','src/godot-game/content/packs/ui-identity.json','production/phase4/common-selected.zip'];
+const OWN=['src/godot-game/core/population/AppearanceState.cs','src/godot-game/inspection/CorpsePreview.cs','src/godot-game/content/packs/corpses-wildlife.json','src/godot-game/tests/verification/AppearanceStateTests.cs','docs/code/visibility-exemptions.json','src/godot-game/tests/verification/ArchitecturePolicy.cs','tools/phase4/cases/corpses.cjs','src/godot-game/inspection/CrowdPreview.cs','src/godot-game/content/fixtures/crowds.json','src/godot-game/content/packs/player-identities.json','src/godot-game/assets/characters/identity-wildlife.png','src/godot-game/content/packs/ui-identity.json','production/phase4/common-selected.zip'];
 function files(){return [...new Set([...animation.files(),...OWN])];}
 function fingerprint(){return files().map(file=>({file,sha256:hash(bytes(ROOT,file,67108864))}));}
 const METHODS=String.raw`

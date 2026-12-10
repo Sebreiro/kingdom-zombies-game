@@ -202,7 +202,7 @@ public sealed class GraphTests
     {
         var fixture = new GraphFixture();
         fixture.Write(relative: "src/godot-game/game/CompositionProbe.cs", content: "using KingdomZombies.Core;\n"
-                + "using KingdomZombies.Multiplayer.Abstractions;\n\nnamespace Boundary;\n\n"
+                + "using KingdomZombies.Multiplayer.Abstractions;\n\nnamespace KingdomZombies;\n\n"
                 + "internal static class CompositionProbe\n{\n"
                 + "    internal static ProofValue Read(IProofService service, int value)\n    {\n"
                 + "        return new ProofValue(value: service.Echo(value: value));\n    }\n}\n");
@@ -536,13 +536,13 @@ public sealed class GraphTests
     {
         var fixture = new GraphFixture();
         fixture.AddDirectEngineEdge();
-        fixture.Write(relative: "src/godot-game/game/LeakBase.cs", content: "namespace Boundary;\n"
+        fixture.Write(relative: "src/godot-game/game/LeakBase.cs", content: "namespace KingdomZombies;\n"
                 + "/// <summary>External base probe.</summary>\npublic abstract class LeakBase\n{\n}\n");
-        fixture.Write(relative: "src/godot-game/game/ILeak.cs", content: "namespace Boundary;\n"
+        fixture.Write(relative: "src/godot-game/game/ILeak.cs", content: "namespace KingdomZombies;\n"
                 + "/// <summary>External interface probe.</summary>\npublic interface ILeak\n{\n"
                 + "    /// <summary>Returns a probe value.</summary>\n    int Read();\n}\n");
         fixture.Write(relative: "src/godot-game/game/LeakAttribute.cs", content:
-                "using System;\n\nnamespace Boundary;\n"
+                "using System;\n\nnamespace KingdomZombies;\n"
                         + "/// <summary>External attribute probe.</summary>\n"
                         + "[AttributeUsage(validOn: AttributeTargets.Class)]\n"
                         + "public sealed class LeakAttribute : Attribute\n{\n}\n");
@@ -564,8 +564,8 @@ public sealed class GraphTests
         string type = "KingdomZombies.Proofs.Phase1";
         string content = family switch
         {
-            "base" => "internal sealed class Subject : Boundary.LeakBase\n{\n}\n",
-            "interface" => "internal sealed class Subject : Boundary.ILeak\n{\n"
+            "base" => "internal sealed class Subject : KingdomZombies.LeakBase\n{\n}\n",
+            "interface" => "internal sealed class Subject : KingdomZombies.ILeak\n{\n"
                     + "    /// <summary>Implements the external contract.</summary>\n"
                     + "    public int Read()\n    {\n        return 1;\n    }\n}\n",
             "field" => "internal sealed class Subject\n{\n    internal Subject(" + type + "? value)\n"
@@ -575,7 +575,7 @@ public sealed class GraphTests
                     + "> Read()\n    {\n        return [];\n    }"),
             "signature" => StaticSubject(member: "internal static " + type + "? Read()\n"
                     + "    {\n        return null;\n    }"),
-            "attribute" => "[Boundary.Leak]\ninternal static class Subject\n{\n}\n",
+            "attribute" => "[KingdomZombies.Leak]\ninternal static class Subject\n{\n}\n",
             "body" => StaticSubject(member: "internal static System.Type Read()\n    {\n        return typeof("
                     + type + ");\n    }"),
             "lambda" => StaticSubject(member: "internal static System.Func<System.Type> Read()\n"

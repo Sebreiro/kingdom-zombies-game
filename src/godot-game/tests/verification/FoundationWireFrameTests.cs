@@ -3,8 +3,9 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
 

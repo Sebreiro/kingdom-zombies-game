@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
+
+namespace KingdomZombies.Core.Snapshot;
+
+/// <summary>
+/// Checks the restored population against the run it joins (survivors, control leases, retired leases and
+/// participation) and holds the shared restore checks: <see cref="Require"/>, IDs, past times, points, vectors and
+/// control fences.
+/// </summary>
+internal static class SnapshotPopulationValidation
+{
+    internal static void ValidatePopulation(RunPublication root,
+            Dictionary<string, RunSurvivor> survivors, string[] issued)
+    {
+        RunPopulation population = root.Population;
+        Require(valid: population.Survivors.Any(predicate: survivor => !survivor.Hostile)
+                && population.LastControlGeneration >= 1
+                && population.IssuedBindings.Count == issued.Length
+                && issued.All(predicate: id => ValidId(id: id)), problem: "POPULATION");
+        foreach (RunSurvivor survivor in survivors.Values)
+        {
+            Require(valid: ValidSurvivor(root: root, survivor: survivor), problem: "SURVIVOR");
+        }
+
+        var generations = new HashSet<long>();
+        var occupied = new HashSet<string>(comparer: StringComparer.Ordinal);
+        var bindings = new HashSet<string>(comparer: StringComparer.Ordinal);
+        foreach (ControlLease lease in population.Leases)
+        {
+            Require(valid: ValidLease(root: root, lease: lease) && generations.Add(item: lease.Generation)
+                    && occupied.Add(item: lease.SurvivorId) && bindings.Add(item: lease.BindingId)
+                    && survivors.TryGetValue(key: lease.SurvivorId, value: out RunSurvivor? owner)
+                    && owner.EligibleForControl && HasParticipant(root: root, lease: lease), problem: "LEASE");
+        }
+
+        foreach (LootDeath death in root.Loot.Deaths.Values)
+        {
+            if (death.Lease is { } retired)
+            {
+                Require(valid: ValidLease(root: root, lease: retired) && generations.Add(item: retired.Generation)
+                        && StringComparer.Ordinal.Equals(x: retired.SurvivorId, y: death.SurvivorId),
+                        problem: "RETIRED_LEASE");
+            }
+        }
+
+        foreach (FoundationParticipantState participant in root.Snapshot.Participants)
+        {
+            bool death = root.Loot.Deaths.Values.Any(predicate: entry => entry.Lease is { } retired
+                    && MatchesParticipant(participant: participant, lease: retired));
+            Require(valid: population.IssuedBindings.Contains(item: participant.BindingId)
+                    && participant.Actor.ElapsedMilliseconds <= root.ElapsedMilliseconds
+                    && (bindings.Contains(item: participant.BindingId) || participant.Ready && death),
+                    problem: "PARTICIPATION");
+        }
+    }
+
+    internal static bool MatchesParticipant(FoundationParticipantState participant, ControlLease lease)
+    {
+        return StringComparer.Ordinal.Equals(x: participant.BindingId, y: lease.BindingId)
+                && StringComparer.Ordinal.Equals(x: participant.Actor.PlayerId, y: lease.PlayerId)
+                && participant.Slot == lease.Slot;
+    }
+
+    internal static bool ValidFence(RunPopulation population, string binding, long generation)
+    {
+        return population.IssuedBindings.Contains(item: binding) && generation >= 1
+                && generation <= population.LastControlGeneration;
+    }
+
+    internal static bool ValidId(string id)
+    {
+        return !string.IsNullOrWhiteSpace(value: id) && id.Length <= 128;
+    }
+
+    internal static bool ValidPast(decimal? time, long now)
+    {
+        return time is null || time >= 0 && time <= now;
+    }
+
+    internal static bool ValidPoint(WorldPoint point)
+    {
+        return point.X is >= -1000000000 and <= 1000000000 && point.Y is >= -1000000000 and <= 1000000000;
+    }
+
+    internal static bool ValidVector((decimal x, decimal y) vector)
+    {
+        return vector.x is >= -1000100000 and <= 1000100000 && vector.y is >= -1000100000 and <= 1000100000;
+    }
+
+    internal static void Require(bool valid, string problem)
+    {
+        if (!valid)
+        {
+            throw new InvalidDataException(message: "RUN_SNAPSHOT_" + problem);
+        }
+    }
+
+    private static bool ValidSurvivor(RunPublication root, RunSurvivor survivor)
+    {
+        long now = root.ElapsedMilliseconds;
+        return ValidSurvivorStats(root: root, survivor: survivor)
+                && ValidSurvivorTimers(root: root, survivor: survivor, now: now);
+    }
+
+    /// <summary>
+    /// Checks a survivor's IDs, position within the travel limit, facing, health, stamina and height above the
+    /// ground; the first half of <see cref="ValidSurvivor"/>, in its order.
+    /// </summary>
+    private static bool ValidSurvivorStats(RunPublication root, RunSurvivor survivor)
+    {
+        return ValidId(id: survivor.Id) && ValidId(id: survivor.Role)
+                && survivor.PositionSubunitsExact >= -RunWorld.TravelLimitSubunits
+                && survivor.PositionSubunitsExact <= RunWorld.TravelLimitSubunits
+                && survivor.Facing is -1 or 1 && survivor.Health >= 0
+                && survivor.Health <= root.Definitions.MaximumHealth && survivor.Stamina >= 0
+                && survivor.Stamina <= root.Definitions.MaximumStamina && survivor.HeightSubunits >= 0
+                && survivor.HeightSubunits <= root.Definitions.Locomotion.JumpHeight * RunWorld.SubunitsPerUnit
+                && (survivor.JumpStartedAt.HasValue || survivor.HeightSubunits == 0);
+    }
+
+    /// <summary>
+    /// Checks a survivor's past times, motion, food and attack cooldowns, sprint block and fence, and that a
+    /// survivor without health has a death; the second half of <see cref="ValidSurvivor"/>, in its order.
+    /// </summary>
+    private static bool ValidSurvivorTimers(RunPublication root, RunSurvivor survivor,
+            long now)
+    {
+        return ValidPast(time: survivor.LastStaminaSpend, now: now)
+                && ValidPast(time: survivor.RestStartedAt, now: now)
+                && ValidPast(time: survivor.JumpStartedAt, now: now)
+                && ValidMotion(survivor: survivor, now: now)
+                && survivor.FoodAvailableAt is not < 0 && survivor.AttackAvailableAt is not < 0
+                && Enum.IsDefined(value: survivor.SprintBlock)
+                && (survivor.SprintFence is not { } stamp || stamp.generation >= 1
+                        && stamp.generation <= root.Population.LastControlGeneration && stamp.sequence >= 1)
+                && (survivor.Health > 0 || root.Loot.Deaths.ContainsKey(key: survivor.Id));
+    }
+
+    private static bool ValidMotion(RunSurvivor survivor, long now)
+    {
+        return (survivor.MovementAt.HasValue ? survivor.MovementPose is "walk" or "faster"
+                : survivor.MovementPose is "idle")
+                && ValidPast(time: survivor.MovementAt, now: now)
+                && ValidPast(time: survivor.StrikeAt, now: now)
+                && ValidPast(time: survivor.FlinchAt, now: now)
+                && (survivor.StrikeAt is not { } strike || survivor.AttackAvailableAt > strike)
+                && (survivor.StrikeAim is null || survivor.StrikeAt.HasValue && survivor.StrikeAim.Valid);
+    }
+
+    private static bool ValidLease(RunPublication root, ControlLease lease)
+    {
+        return StringComparer.Ordinal.Equals(x: lease.SessionId, y: root.Snapshot.SessionId)
+                && root.Population.IssuedBindings.Contains(item: lease.BindingId) && ValidId(id: lease.PlayerId)
+                && lease.Slot is >= 1 and <= 4 && lease.Generation >= 1
+                && lease.Generation <= root.Population.LastControlGeneration;
+    }
+
+    private static bool HasParticipant(RunPublication root, ControlLease lease)
+    {
+        return root.Snapshot.Participants.Any(predicate: participant => MatchesParticipant(participant: participant,
+                lease: lease));
+    }
+}

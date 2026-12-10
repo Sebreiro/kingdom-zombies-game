@@ -6,8 +6,19 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Actions;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Projections;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
@@ -150,7 +161,7 @@ public sealed class Phase07ConvergenceTests
         JsonElement last = session.ReadRunPublic().ShouldNotBeNull().world;
         FoundationCampRoster.Person idle = FoundationCampRoster.People(world: last).First(predicate: row =>
                 row.ControllerSlot is null);
-        foreach (string kind in Enum.GetNames<RunCampPeople.ActivityKind>().Where(predicate: name =>
+        foreach (string kind in Enum.GetNames<CampActivityKind>().Where(predicate: name =>
                 name is not ("Gathering" or "Building" or "Repairing" or "Guarding")))
         {
             FoundationCampRoster.Activity(copy: copy, person: idle with { Activity = kind, TargetId = null },
@@ -174,7 +185,7 @@ public sealed class Phase07ConvergenceTests
             {
                 var room = new Phase06PublicationTests.Room(read: Phase07CoherenceTests.Packaged);
                 FoundationSession host = Phase06PublicationTests.Session(coordinator: room.Host);
-                (RunCampSites.SiteKind kind, long x) = Phase07RepairTests.Locate(session: host, id: site);
+                (SiteKind kind, long x) = Phase07RepairTests.Locate(session: host, id: site);
                 Frame(session: host, site: site, kind: kind, x: x);
                 Phase07ReservesTests.Place(session: host, survivorId: Phase06MeleeTests.Owner,
                         x: Phase07OrderTests.Relative(session: host, x: x + offset));
@@ -185,7 +196,7 @@ public sealed class Phase07ConvergenceTests
                         survivor: Phase06MeleeTests.Owner).ShouldNotBeNull().Contains(value: site,
                                 comparer: StringComparer.Ordinal)
                         .ShouldBe(expected: inside, customMessage: site);
-                FoundationSession.RunPublication root = Root(session: host);
+                RunPublication root = Root(session: host);
                 RunCampSites.InReach(world: root.World, definitions: root.Definitions,
                         survivor: Phase06MeleeTests.Survivor(session: host),
                         structure: Phase07OrderTests.Structure(session: host, id: site)).ShouldBe(expected: inside);
@@ -213,7 +224,7 @@ public sealed class Phase07ConvergenceTests
 
         Phase07RepairTests.Destroyed(session: session, id: RunCampSites.MainId, lastTier: 1);
         Eligible(session: session, x: 0, kind: "camp-rebuild", site: RunCampSites.MainId).ShouldBeFalse();
-        Frame(session: session, site: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: -25_000);
+        Frame(session: session, site: "left.wall.1", kind: SiteKind.Wall, x: -25_000);
         Rows(session: session, x: -25_000).ShouldNotContain(elementPredicate: row => Same(left: row.TargetId,
                 right: "left.wall.1"));
         Eligible(session: session, x: -50_000, kind: "camp-clear", site: "left.clearing.1").ShouldBeTrue();
@@ -234,17 +245,17 @@ public sealed class Phase07ConvergenceTests
     {
         FoundationSession session = Phase07CoherenceTests.Source(read: Phase07CoherenceTests.Packaged);
         session.Step(elapsedMilliseconds: 1000);
-        RunInventory.Item bag = Phase07CoherenceTests.Store(session: session, definitionId: "IT-23", quantity: 1);
-        RunDefinitions.Item berry = session.Definitions.Items["IT-08"];
-        var inner = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: berry.Id, quantity: 7,
+        InventoryItem bag = Phase07CoherenceTests.Store(session: session, definitionId: "IT-23", quantity: 1);
+        ItemDefinition berry = session.Definitions.Items["IT-08"];
+        var inner = new InventoryItem(id: session.Inventory.NextItemId, definitionId: berry.Id, quantity: 7,
                 condition: berry.MaximumCondition, location: RunItemTransfer.Container(definition: berry,
                         containerId: bag.Id, x: 0, y: 0), storageGrid: berry.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(
                 item: inner), nextItemId: checked(inner.Id + 1))).ShouldBeTrue();
         Phase07ReservesTests.Place(session: session, survivorId: Phase06MeleeTests.Owner,
                 x: Phase07OrderTests.Relative(session: session, x: 0));
-        FoundationSession.RunPublication root = Root(session: session);
-        JsonElement header = RunProjections.CampView(root: root, actor: Phase06MeleeTests.Survivor(session: session),
+        RunPublication root = Root(session: session);
+        JsonElement header = CampProjections.CampView(root: root, actor: Phase06MeleeTests.Survivor(session: session),
                 generation: 1).header;
         int stock = header.GetProperty(propertyName: "Foods").EnumerateArray().Single(predicate: row => Same(
                 left: row.GetProperty(propertyName: "DefinitionId").GetString(), right: "IT-08"))
@@ -355,14 +366,14 @@ public sealed class Phase07ConvergenceTests
     /// <summary>Grows unassigned survivors until exactly one fireside place is left.</summary>
     private static void Fill(FoundationSession session)
     {
-        RunCampPeople.Limits limits = RunCampPeople.Capacity(root: Root(session: session)).ShouldNotBeNull();
+        CampPeopleLimits limits = RunCampPeople.Capacity(root: Root(session: session)).ShouldNotBeNull();
         int missing = limits.FiresideLimit - limits.Fireside - 1;
         if (missing > 0)
         {
             Phase07RecruitTests.Grow(session: session, count: missing, role: "unassigned");
         }
 
-        RunCampPeople.Limits left = RunCampPeople.Capacity(root: Root(session: session)).ShouldNotBeNull();
+        CampPeopleLimits left = RunCampPeople.Capacity(root: Root(session: session)).ShouldNotBeNull();
         (left.FiresideLimit - left.Fireside).ShouldBe(expected: 1);
     }
 
@@ -408,7 +419,7 @@ public sealed class Phase07ConvergenceTests
     /// <summary>Leaves exactly one berry in the stash: one direct stack of quantity 1.</summary>
     private static void LastBerry(FoundationSession session)
     {
-        RunInventory.Item[] stacks = Phase07SaleTests.DirectStash(session: session, definitionId: "IT-08");
+        InventoryItem[] stacks = Phase07SaleTests.DirectStash(session: session, definitionId: "IT-08");
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: [.. inventory.Items
                 .Where(predicate: item => !stacks.Skip(count: 1).Any(predicate: other => other.Id == item.Id))
                 .Select(selector: item => item.Id == stacks[0].Id ? item with { Quantity = 1 } : item)]))
@@ -439,7 +450,7 @@ public sealed class Phase07ConvergenceTests
                 selector: id => "dawn.2." + id)], ignoreOrder: true);
         camp.Clock.Processed.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(
                 expected: camp.Clock.Processed.Length);
-        camp.Events.Count(predicate: row => row.Kind == RunCamp.EventKind.Dawn).ShouldBe(expected: 1);
+        camp.Events.Count(predicate: row => row.Kind == CampEventKind.Dawn).ShouldBe(expected: 1);
         SameWorld(guest: guest, host: host);
     }
 
@@ -456,13 +467,13 @@ public sealed class Phase07ConvergenceTests
         int price = host.Definitions.Camp.Jobs.Recruitment.Price;
         Phase07RepairTests.Purse(session: host, amount: price, owner: survivor);
         Sync(room: room, guest: guest, host: host);
-        RunPopulation.Survivor actor = Root(session: host).Population.Survivors.Single(predicate: row =>
+        RunSurvivor actor = Root(session: host).Population.Survivors.Single(predicate: row =>
                 Same(left: row.Id, right: survivor));
         RunCampActions.Eligibilities(root: Root(session: host), actor: actor).Single(predicate: row =>
-                Same(left: row.Kind, right: "camp-recruit")).Status.ShouldBe(expected: RunCamp.Status.Accepted);
+                Same(left: row.Kind, right: "camp-recruit")).Status.ShouldBe(expected: CampActionStatus.Accepted);
         Phase07PaymentTests.Carried(session: host, survivorId: survivor).ShouldBeGreaterThanOrEqualTo(
                 expected: price);
-        RunInventory.Item[] money = Money(session: host);
+        InventoryItem[] money = Money(session: host);
         (long sequence, _) = guest.SubmitRunAction(kind: "camp-recruit", request: JsonSerializer.SerializeToElement(
                 value: new { Price = price })).ShouldNotBeNull();
         Phase07RecruitTests.Kill(session: host, victims: survivor);
@@ -470,13 +481,13 @@ public sealed class Phase07ConvergenceTests
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldBe(expected: (sequence, "camp-recruit", "AccessLost", false));
         Root(session: host).Camp.Events.ShouldNotContain(elementPredicate: row => row.Sequence >= next
-                && row.Kind == RunCamp.EventKind.Payment);
+                && row.Kind == CampEventKind.Payment);
         Money(session: host).Select(selector: item => (item.Id, item.Quantity)).ShouldBe(
                 expected: money.Select(selector: item => (item.Id, item.Quantity)));
     }
 
     /// <summary>Lists every IT-01 money stack of the session in ID order.</summary>
-    private static RunInventory.Item[] Money(FoundationSession session)
+    private static InventoryItem[] Money(FoundationSession session)
     {
         return [.. session.Inventory.Items.Where(predicate: item => Same(left: item.DefinitionId, right: "IT-01"))
                 .OrderBy(keySelector: item => item.Id)];
@@ -504,9 +515,9 @@ public sealed class Phase07ConvergenceTests
     }
 
     /// <summary>Seeds a frame with a paid Construction order and a living, unfinished Defense on the site.</summary>
-    private static void Frame(FoundationSession session, string site, RunCampSites.SiteKind kind, long x)
+    private static void Frame(FoundationSession session, string site, SiteKind kind, long x)
     {
-        string order = Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Construction, tier: 1, paid: 20,
+        string order = Phase07OrderTests.OrderJson(kind: SiteOrderKind.Construction, tier: 1, paid: 20,
                 total: 20, done: 0, accepted: 0);
         Phase07RepairTests.Seat(session: session, id: site, tier: 0, last: 0, order: order,
                 body: Phase07RepairTests.Body(id: site, x: x, completed: false, living: true, health: 50,
@@ -517,13 +528,13 @@ public sealed class Phase07ConvergenceTests
     /// <summary>Reads the public Sites row Tier of one site.</summary>
     private static int Tier(FoundationSession session, string site)
     {
-        return RunProjections.CampSites(root: Root(session: session)).Single(predicate: row => Same(
+        return CampProjections.CampSites(root: Root(session: session)).Single(predicate: row => Same(
                 left: row.GetProperty(propertyName: "Id").GetString(), right: site)).GetProperty(propertyName: "Tier")
                 .GetInt32();
     }
 
     /// <summary>Lists the local eligibility rows with the player standing at the world x.</summary>
-    private static RunCampActions.Eligibility[] Rows(FoundationSession session, long x)
+    private static CampActionEligibility[] Rows(FoundationSession session, long x)
     {
         Phase07ReservesTests.Place(session: session, survivorId: Phase06MeleeTests.Owner,
                 x: Phase07OrderTests.Relative(session: session, x: x));
@@ -535,11 +546,11 @@ public sealed class Phase07ConvergenceTests
     private static bool Eligible(FoundationSession session, long x, string kind, string site)
     {
         return Rows(session: session, x: x).Any(predicate: row => Same(left: row.Kind, right: kind)
-                && Same(left: row.TargetId, right: site) && row.Status != RunCamp.Status.OutOfReach);
+                && Same(left: row.TargetId, right: site) && row.Status != CampActionStatus.OutOfReach);
     }
 
     /// <summary>Reads the committed publication.</summary>
-    private static FoundationSession.RunPublication Root(FoundationSession session)
+    private static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }

@@ -4,8 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Menu;
+using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
 using Shouldly;
 
@@ -178,10 +180,10 @@ internal static class FoundationServiceSubstitutionProof
 
     private static Dictionary<string, string> CoreHashes()
     {
-        return Directory.GetFiles(path: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/core"),
-                searchPattern: "*.cs")
-                .Order(comparer: StringComparer.Ordinal).ToDictionary(keySelector: file => Path.GetFileName(path: file),
-                        elementSelector: file => Convert.ToHexStringLower(bytes: SHA256.HashData(
-                                source: File.ReadAllBytes(path: file))), comparer: StringComparer.Ordinal);
+        const string Core = "src/godot-game/core/";
+        return RuntimeSources.Files(project: "core", folder: "").ToDictionary(keySelector: file => file[Core.Length..],
+                elementSelector: file => Convert.ToHexStringLower(bytes: SHA256.HashData(source: File.ReadAllBytes(
+                        path: Path.Combine(path1: ProofProtocol.Root, path2: file)))),
+                comparer: StringComparer.Ordinal);
     }
 }

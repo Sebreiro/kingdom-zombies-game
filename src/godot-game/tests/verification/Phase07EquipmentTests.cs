@@ -2,7 +2,14 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Duty;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -32,10 +39,10 @@ public sealed class Phase07EquipmentTests
         long decided = Phase07ReservesTests.Now(session: session);
         Slot(session: session, slot: "backpack").ShouldBe(expected: field);
         Slot(session: session, slot: "body-armor").ShouldBe(expected: plated);
-        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
-        RunInventory.Item moved = session.Inventory.Find(itemId: berries).ShouldNotBeNull();
+        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
+        InventoryItem moved = session.Inventory.Find(itemId: berries).ShouldNotBeNull();
         moved.Quantity.ShouldBe(expected: 2);
-        moved.Location.ShouldBeOfType<RunInventory.ContainerCell>().ContainerId.ShouldBe(expected: field);
+        moved.Location.ShouldBeOfType<ContainerCell>().ContainerId.ShouldBe(expected: field);
         Phase07ReservesTests.Activity(session: session, survivorId: Worker).DecidedAt.ShouldBe(expected: decided);
         session.Step(elapsedMilliseconds: 5000);
         long helmet = Fresh(session: session, definitionId: Helmet);
@@ -58,15 +65,15 @@ public sealed class Phase07EquipmentTests
         RunInventory before = session.Inventory;
         session.Step(elapsedMilliseconds: 1000);
         Slot(session: session, slot: "backpack").ShouldBe(expected: field);
-        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
+        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
         foreach (long id in kept)
         {
-            session.Inventory.Find(itemId: id).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>()
+            session.Inventory.Find(itemId: id).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>()
                     .ContainerId.ShouldBe(expected: small);
         }
 
         Identities(inventory: session.Inventory).ShouldBe(expected: Identities(inventory: before));
-        foreach (RunInventory.Item item in before.Items)
+        foreach (InventoryItem item in before.Items)
         {
             session.Inventory.Find(itemId: item.Id).ShouldNotBeNull().Condition.ShouldBe(expected: item.Condition);
         }
@@ -79,13 +86,13 @@ public sealed class Phase07EquipmentTests
         FoundationSession session = Phase07ReservesTests.Start();
         session.Step(elapsedMilliseconds: 5000);
         Phase07ReservesTests.Place(session: session, survivorId: Worker, x: 20_000, role: Melee);
-        Record(session: session, survivorId: Worker, kind: RunCampPeople.ActivityKind.Idle,
+        Record(session: session, survivorId: Worker, kind: CampActivityKind.Idle,
                 decidedAt: Phase07ReservesTests.Now(session: session) - 5000);
         long[] clubs = [.. Phase07SaleTests.DirectStash(session: session, definitionId: Club)
                 .Select(selector: item => item.Id).Order().Take(count: 2)];
         session.Step(elapsedMilliseconds: 1000);
-        RunCampPeople.Activity trip = Phase07ReservesTests.Activity(session: session, survivorId: Worker);
-        trip.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.CollectingEquipment);
+        CampActivity trip = Phase07ReservesTests.Activity(session: session, survivorId: Worker);
+        trip.Kind.ShouldBe(expected: CampActivityKind.CollectingEquipment);
         trip.TargetId.ShouldBe(expected: RunWorld.StashId);
         trip.DecidedAt.ShouldBe(expected: Phase07ReservesTests.Now(session: session));
         Phase07SafetyTests.Intent(session: session, id: Worker).ShouldBe(expected: -1);
@@ -100,7 +107,7 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.Place(session: empty, survivorId: Worker, x: 20_000, role: Melee);
         empty.Step(elapsedMilliseconds: 1000);
         Phase07ReservesTests.Activity(session: empty, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.WaitingForEquipment);
+                .ShouldBe(expected: CampActivityKind.WaitingForEquipment);
     }
 
     /// <summary>A new hunter at the stash acquires a bow and arrows; a broken bow is replaced and deposited.</summary>
@@ -122,8 +129,8 @@ public sealed class Phase07EquipmentTests
                 owner: Worker, condition: 0).Id;
         Phase07ReservesTests.AtStash(session: broken, survivorId: Worker, role: "hunter");
         broken.Step(elapsedMilliseconds: 1000);
-        RunInventory.Item deposited = broken.Inventory.Find(itemId: old).ShouldNotBeNull();
-        deposited.Location.ShouldBeOfType<RunInventory.StashCell>();
+        InventoryItem deposited = broken.Inventory.Find(itemId: old).ShouldNotBeNull();
+        deposited.Location.ShouldBeOfType<StashCell>();
         deposited.Condition.ShouldBe(expected: 0m);
         RunCombatRefill.Usable(item: broken.Inventory.Equipped(survivorId: Worker, slot: "left-hand"))
                 .ShouldBeTrue();
@@ -141,8 +148,8 @@ public sealed class Phase07EquipmentTests
         _ = Phase07RefillTests.Put(session: session, definitionId: Phase07ReservesTests.Arrows, quantity: 10,
                 slot: "backpack", x: 2);
         long machete = Phase06MeleeTests.Equip(session: session, id: "IT-05", slot: "left-hand", owner: Worker).Id;
-        RunCampPolicy.Outcome decision = Decide(session: session).ShouldNotBeNull();
-        decision.Activity.Kind.ShouldBe(expected: RunCampPeople.ActivityKind.CollectingEquipment);
+        CampPolicyOutcome decision = Decide(session: session).ShouldNotBeNull();
+        decision.Activity.Kind.ShouldBe(expected: CampActivityKind.CollectingEquipment);
         decision.Activity.Stage.ShouldBe(expected: 1);
         decision.TargetX.ShouldBeNull();
         decimal x = Phase07SafetyTests.Position(session: session, id: Worker);
@@ -151,7 +158,7 @@ public sealed class Phase07EquipmentTests
         session.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().Id.ShouldBe(expected: bow);
         session.Inventory.Equipped(survivorId: Worker, slot: "left-hand").ShouldNotBeNull().DefinitionId
                 .ShouldBe(expected: Phase07ReservesTests.Arrows);
-        session.Inventory.Find(itemId: machete).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.ContainerCell>();
+        session.Inventory.Find(itemId: machete).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>();
         session.Inventory.PathTo(itemId: machete).ShouldNotBeNull().IsCarriedBy(survivorId: Worker).ShouldBeTrue();
         Phase07SafetyTests.Position(session: session, id: Worker).ShouldBe(expected: x);
     }
@@ -170,8 +177,8 @@ public sealed class Phase07EquipmentTests
         session.Step(elapsedMilliseconds: 1000);
         foreach (long id in new[] { club, armor })
         {
-            RunInventory.Item item = session.Inventory.Find(itemId: id).ShouldNotBeNull();
-            item.Location.ShouldBeOfType<RunInventory.StashCell>();
+            InventoryItem item = session.Inventory.Find(itemId: id).ShouldNotBeNull();
+            item.Location.ShouldBeOfType<StashCell>();
             item.Condition.ShouldBe(expected: 0m);
         }
     }
@@ -191,7 +198,7 @@ public sealed class Phase07EquipmentTests
         GuardSwapsAfter(sinceDecision: 20_000).ShouldBeTrue();
         FoundationSession fetch = Phase07ReservesTests.Start(stash: Stash(Bat));
         Phase07ReservesTests.Place(session: fetch, survivorId: Worker, x: 0, role: Melee);
-        Record(session: fetch, survivorId: Worker, kind: RunCampPeople.ActivityKind.Idle,
+        Record(session: fetch, survivorId: Worker, kind: CampActivityKind.Idle,
                 decidedAt: Phase07ReservesTests.Now(session: fetch));
         fetch.Step(elapsedMilliseconds: 1);
         Slot(session: fetch, slot: "left-hand").ShouldNotBeNull();
@@ -212,7 +219,7 @@ public sealed class Phase07EquipmentTests
         long stashBat = Phase07ReservesTests.Lowest(session: machete, definitionId: Bat).Id;
         machete.Step(elapsedMilliseconds: 1);
         Slot(session: machete, slot: "right-hand").ShouldBe(expected: stashBat);
-        machete.Inventory.Find(itemId: held).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
+        machete.Inventory.Find(itemId: held).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
         Unchanged(session: Warrior(stash: Stash("IT-05", Club, "IT-03"), left: Bat, right: Bat)).ShouldBeTrue();
         FoundationSession knife = Warrior(stash: Stash(Club), left: Bat, right: "IT-03");
         knife.Step(elapsedMilliseconds: 1);
@@ -264,7 +271,7 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.Place(session: unarmed, survivorId: Worker, x: 6000, role: Melee);
         unarmed.Step(elapsedMilliseconds: 1000);
         Phase07ReservesTests.Activity(session: unarmed, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.WaitingForEquipment);
+                .ShouldBe(expected: CampActivityKind.WaitingForEquipment);
     }
 
     /// <summary>E071: hands, protection, storage in slot order; ID ties; ordinal service; bag first.</summary>
@@ -292,7 +299,7 @@ public sealed class Phase07EquipmentTests
         long knife = Into(session: bag, containerId: small, definitionId: "IT-03", x: 0, y: 0);
         bag.Step(elapsedMilliseconds: 1);
         long field = Slot(session: bag, slot: "backpack").ShouldNotBeNull();
-        bag.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
+        bag.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
         Cell(session: bag, itemId: berries).ShouldBe(expected: (field, 0, 0));
         Cell(session: bag, itemId: knife).ShouldBe(expected: (field, 1, 0));
     }
@@ -316,7 +323,7 @@ public sealed class Phase07EquipmentTests
         late.Step(elapsedMilliseconds: 18_500);
         Phase07GatherTests.Barren(session: late);
         Phase07ReservesTests.Place(session: late, survivorId: Worker, x: 0, role: Local);
-        Record(session: late, survivorId: Worker, kind: RunCampPeople.ActivityKind.Idle, decidedAt: now);
+        Record(session: late, survivorId: Worker, kind: CampActivityKind.Idle, decidedAt: now);
         late.Step(elapsedMilliseconds: 1500);
         Slot(session: late, slot: "backpack").ShouldNotBeNull();
         Phase07ReservesTests.Activity(session: late, survivorId: Worker).DecidedAt.ShouldBe(expected: now + 20_000m);
@@ -352,9 +359,9 @@ public sealed class Phase07EquipmentTests
         FoundationSession first = Contested();
         long bat = Phase07ReservesTests.Lowest(session: first, definitionId: Bat).Id;
         first.ItemActions.Submit(controller: Phase07ReservesTests.Control(), sequence: 2,
-                request: new RunItemActions.QuickTransfer(expected: first.Inventory.PathTo(itemId: bat)
-                        .ShouldNotBeNull(), token: 1, direction: RunItemActions.QuickDirection.Withdraw)).Status
-                .ShouldBe(expected: RunItemActions.Status.Applied);
+                request: new QuickTransferRequest(expected: first.Inventory.PathTo(itemId: bat)
+                        .ShouldNotBeNull(), token: 1, direction: QuickTransferDirection.Withdraw)).Status
+                .ShouldBe(expected: ItemActionStatus.Applied);
         first.Step(elapsedMilliseconds: 1);
         Slot(session: first, slot: "left-hand", survivorId: Worker).ShouldNotBeNull();
         first.Inventory.Equipped(survivorId: Worker, slot: "left-hand").ShouldNotBeNull().DefinitionId
@@ -363,14 +370,14 @@ public sealed class Phase07EquipmentTests
                 .ShouldBe(expected: 1);
         FoundationSession second = Contested();
         long taken = Phase07ReservesTests.Lowest(session: second, definitionId: Bat).Id;
-        RunInventory.ItemPath stale = second.Inventory.PathTo(itemId: taken).ShouldNotBeNull();
+        ItemPath stale = second.Inventory.PathTo(itemId: taken).ShouldNotBeNull();
         second.Step(elapsedMilliseconds: 1);
         Slot(session: second, slot: "left-hand").ShouldBe(expected: taken);
         RunInventory settled = second.Inventory;
         second.ItemActions.Submit(controller: Phase07ReservesTests.Control(), sequence: 2,
-                request: new RunItemActions.QuickTransfer(expected: stale, token: 1,
-                        direction: RunItemActions.QuickDirection.Withdraw)).Status
-                .ShouldNotBe(expected: RunItemActions.Status.Applied);
+                request: new QuickTransferRequest(expected: stale, token: 1,
+                        direction: QuickTransferDirection.Withdraw)).Status
+                .ShouldNotBe(expected: ItemActionStatus.Applied);
         second.Inventory.ShouldBeSameAs(expected: settled);
         LeasedMidTripIsUntouched();
         ManualChoiceIsReplaced();
@@ -394,9 +401,9 @@ public sealed class Phase07EquipmentTests
     internal const string Field = "IT-24";
 
     /// <summary>Builds a starting stash of one item per listed definition.</summary>
-    internal static ImmutableArray<RunDefinitions.StartingStack> Stash(params string[] definitions)
+    internal static ImmutableArray<StartingStack> Stash(params string[] definitions)
     {
-        return [.. definitions.Select(selector: id => new RunDefinitions.StartingStack(itemId: id, quantity: 1,
+        return [.. definitions.Select(selector: id => new StartingStack(itemId: id, quantity: 1,
                 count: 1))];
     }
 
@@ -410,8 +417,8 @@ public sealed class Phase07EquipmentTests
     internal static long Into(FoundationSession session, long containerId, string definitionId, int x, int y,
             bool rotated = false, int quantity = 1, decimal? condition = null)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
+        ItemDefinition rule = session.Definitions.Items[definitionId];
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: condition ?? rule.MaximumCondition, location: RunItemTransfer.Container(
                         definition: rule, containerId: containerId, x: x, y: y, rotated: rotated),
                 storageGrid: rule.Storage);
@@ -437,7 +444,7 @@ public sealed class Phase07EquipmentTests
     }
 
     /// <summary>Replaces the survivor's activity record with one of the kind and DecidedAt.</summary>
-    internal static void Record(FoundationSession session, string survivorId, RunCampPeople.ActivityKind kind,
+    internal static void Record(FoundationSession session, string survivorId, CampActivityKind kind,
             decimal? decidedAt, string? targetId = null)
     {
         Phase07SafetyTests.Seed(session: session, edit: root =>
@@ -472,7 +479,7 @@ public sealed class Phase07EquipmentTests
     }
 
     /// <summary>Plans the worker's changes over the current publication.</summary>
-    internal static ImmutableArray<RunCampEquipment.Change> PlanOf(FoundationSession session, bool stash)
+    internal static ImmutableArray<EquipmentChange> PlanOf(FoundationSession session, bool stash)
     {
         return Phase07RefillTests.Under(session: session, action: root => RunCampEquipment.Plan(
                 inventory: root.Inventory, definitions: root.Definitions,
@@ -480,27 +487,27 @@ public sealed class Phase07EquipmentTests
     }
 
     /// <summary>Lists the slots of a plan in order.</summary>
-    internal static string[] Slots(ImmutableArray<RunCampEquipment.Change> plan)
+    internal static string[] Slots(ImmutableArray<EquipmentChange> plan)
     {
         return [.. plan.Select(selector: change => change.Slot)];
     }
 
-    private static RunCampPolicy.Outcome? Decide(FoundationSession session)
+    private static CampPolicyOutcome? Decide(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
-        var context = new RunCampPolicy.Context(candidate: RunCampPolicy.Of(root: root),
+        RunPublication root = Phase07ReservesTests.Root(session: session);
+        var context = new CampPolicyContext(candidate: RunCampPolicy.Of(root: root),
                 interval: Phase07ReservesTests.Interval(root: root), night: false, nightfallAt: null);
-        return RunCampDuty.Upkeep.Equipment(context: context, survivor: Phase07SafetyTests.Find(root: root,
+        return UpkeepDuty.Equipment(context: context, survivor: Phase07SafetyTests.Find(root: root,
                 id: Worker), activity: Phase07ReservesTests.Activity(session: session, survivorId: Worker));
     }
 
     private static (long containerId, int x, int y) Cell(FoundationSession session, long itemId)
     {
-        var cell = (RunInventory.ContainerCell)session.Inventory.Find(itemId: itemId).ShouldNotBeNull().Location;
+        var cell = (ContainerCell)session.Inventory.Find(itemId: itemId).ShouldNotBeNull().Location;
         return (cell.ContainerId, cell.X, cell.Y);
     }
 
-    private static FoundationSession Role(string role, ImmutableArray<RunDefinitions.StartingStack> stash)
+    private static FoundationSession Role(string role, ImmutableArray<StartingStack> stash)
     {
         FoundationSession session = Phase07ReservesTests.Start(stash: stash);
         if (Phase07SafetyTests.Same(left: role, right: Local))
@@ -512,11 +519,11 @@ public sealed class Phase07EquipmentTests
         return session;
     }
 
-    private static FoundationSession Warrior(ImmutableArray<RunDefinitions.StartingStack> stash, string? left,
+    private static FoundationSession Warrior(ImmutableArray<StartingStack> stash, string? left,
             string? right)
     {
         FoundationSession session = Role(role: Melee, stash: stash);
-        Record(session: session, survivorId: Worker, kind: RunCampPeople.ActivityKind.Guarding, decidedAt: null);
+        Record(session: session, survivorId: Worker, kind: CampActivityKind.Guarding, decidedAt: null);
         foreach ((string slot, string? definition) in new[] { ("left-hand", left), ("right-hand", right) })
         {
             if (definition is not null)
@@ -547,7 +554,7 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.Place(session: session, survivorId: Worker, x: 0, role: Melee);
         _ = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand", definitionId: Club);
         _ = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "right-hand", definitionId: "IT-03");
-        Record(session: session, survivorId: Worker, kind: RunCampPeople.ActivityKind.Guarding,
+        Record(session: session, survivorId: Worker, kind: CampActivityKind.Guarding,
                 decidedAt: Phase07ReservesTests.Now(session: session) + 1 - sinceDecision);
         session.Step(elapsedMilliseconds: 1);
         bool collecting = Phase07ReservesTests.Activity(session: session, survivorId: Worker).DecidedAt
@@ -563,10 +570,10 @@ public sealed class Phase07EquipmentTests
         FoundationSession session = Role(role: Local, stash: Stash(Field));
         Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: standIn);
         bool decided = Decide(session: session) is not null;
-        Record(session: session, survivorId: Worker, kind: RunCampPeople.ActivityKind.CollectingEquipment,
+        Record(session: session, survivorId: Worker, kind: CampActivityKind.CollectingEquipment,
                 decidedAt: Phase07ReservesTests.Now(session: session), targetId: RunWorld.StashId);
-        FoundationSession.RunPublication root = Phase07ReservesTests.Root(session: session);
-        RunCamp.Bundle acted = RunCampDuty.Upkeep.Act(root: root, interval: Phase07ReservesTests.Interval(root: root));
+        RunPublication root = Phase07ReservesTests.Root(session: session);
+        CampBundle acted = UpkeepDuty.Act(root: root, interval: Phase07ReservesTests.Interval(root: root));
         bool swapped = !ReferenceEquals(objA: acted.Inventory, objB: root.Inventory);
         decided.ShouldBe(expected: swapped);
         return !swapped;
@@ -632,11 +639,11 @@ public sealed class Phase07EquipmentTests
                 definitionId: Small);
         RunInventory before = session.Inventory;
         session.Step(elapsedMilliseconds: 1);
-        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
-        session.Inventory.Items.Select(selector: item => item.Location).OfType<RunInventory.ContainerCell>()
+        session.Inventory.Find(itemId: small).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
+        session.Inventory.Items.Select(selector: item => item.Location).OfType<ContainerCell>()
                 .Select(selector: cell => cell.ContainerId).ShouldNotContain(expected: small);
-        foreach (RunInventory.Item item in before.Items.Where(predicate: item => item.Id != small
-                && item.Location is RunInventory.ContainerCell))
+        foreach (InventoryItem item in before.Items.Where(predicate: item => item.Id != small
+                && item.Location is ContainerCell))
         {
             session.Inventory.Find(itemId: item.Id).ShouldNotBeNull().Location.ShouldBe(expected: item.Location);
         }
@@ -649,10 +656,10 @@ public sealed class Phase07EquipmentTests
         _ = Phase07ReservesTests.Wear(session: session, survivorId: Phase07ReservesTests.Owner, slot: "backpack",
                 definitionId: Small);
         Phase07ReservesTests.Place(session: session, survivorId: Worker, x: 0, role: Melee);
-        var stash = new RunExternalAccess.Target(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        var stash = new ExternalAccessTarget(kind: WorldAccess.Stash, id: RunWorld.StashId);
         session.ItemActions.Submit(controller: Phase07ReservesTests.Control(), sequence: 1,
-                request: new RunItemActions.Select(target: stash)).Status
-                .ShouldBe(expected: RunItemActions.Status.Ready);
+                request: new SelectTargetRequest(target: stash)).Status
+                .ShouldBe(expected: ItemActionStatus.Ready);
         return session;
     }
 
@@ -662,9 +669,9 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.Place(session: session, survivorId: Worker, x: 20_000, role: Melee);
         session.Step(elapsedMilliseconds: 1000);
         Phase07ReservesTests.Activity(session: session, survivorId: Worker).Kind
-                .ShouldBe(expected: RunCampPeople.ActivityKind.CollectingEquipment);
+                .ShouldBe(expected: CampActivityKind.CollectingEquipment);
         _ = Phase07ReservesTests.Join(session: session);
-        ImmutableArray<RunInventory.Item> carried = session.Inventory.CarriedBy(survivorId: Worker);
+        ImmutableArray<InventoryItem> carried = session.Inventory.CarriedBy(survivorId: Worker);
         for (int step = 0; step < 15; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
@@ -689,7 +696,7 @@ public sealed class Phase07EquipmentTests
         Slot(session: session, slot: "left-hand").ShouldBe(expected: knife);
         session.Step(elapsedMilliseconds: 1);
         Slot(session: session, slot: "left-hand").ShouldBe(expected: bat);
-        session.Inventory.Find(itemId: knife).ShouldNotBeNull().Location.ShouldBeOfType<RunInventory.StashCell>();
+        session.Inventory.Find(itemId: knife).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
     }
 
     private static (long small, long field, long[] kept) FullField(FoundationSession session)

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Session;
 using Shouldly;
 
 namespace KingdomZombies.Phase1.Tests;
@@ -61,8 +61,12 @@ internal sealed class BuildFixture
         string subject = game ? "src/godot-game/game/Subject.cs"
                 : tests ? "src/godot-game/tests/verification/Subject.cs" : "src/godot-game/core/Subject.cs";
         _subject = Path.Combine(path1: _directory, path2: subject);
-        Write(source: CleanSource);
+        Write(source: game ? CleanGameSource : CleanSource);
     }
+
+    /// <summary>Returns the clean source in the game root namespace, which IDE0130 requires at the game root.</summary>
+    internal static string CleanGameSource => CleanSource.Replace(oldValue: "namespace KingdomZombies.Core;",
+            newValue: "namespace KingdomZombies;", comparisonType: StringComparison.Ordinal);
 
     /// <summary>Gets the scratch root for controlled policy mutations.</summary>
     internal string DirectoryPath => _directory;

@@ -7,10 +7,24 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Clock;
+using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Projections;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -27,17 +41,17 @@ public sealed class Phase07WildlifeTests
     {
         FoundationSession session = Phase06InventoryTests.Start();
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
-        RunWorld.Point ground = Ground(session: session);
+        WorldPoint ground = Ground(session: session);
         session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: [.. world.Anchors.Select(selector: anchor =>
-                anchor.Kind == RunWorld.Access.Stash ? new RunWorld.Anchor(id: anchor.Id, contact: ground,
+                anchor.Kind == WorldAccess.Stash ? new WorldAnchor(id: anchor.Id, contact: ground,
                         kind: anchor.Kind) : anchor)])).ShouldBeTrue();
         SeedRabbit(session: session);
         string before = PublicWorld(session: session);
         long money = Hud(session: session).Money;
         long meat = Mint(session: session);
-        RunInventory.Item item = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
+        InventoryItem item = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
         (item.DefinitionId, item.Quantity, item.Condition).ShouldBe(expected: ("IT-10", 2, (decimal?)null));
-        item.Location.ShouldBe(expected: new RunInventory.AnimalBody(animalId: Rabbit));
+        item.Location.ShouldBe(expected: new AnimalBody(animalId: Rabbit));
         session.Population.Survivors.SelectMany(selector: survivor => session.Inventory.CarriedBy(
                 survivorId: survivor.Id)).Select(selector: carried => carried.Id).ShouldNotContain(expected: meat);
         PublicWorld(session: session).ShouldBe(expected: before);
@@ -56,12 +70,12 @@ public sealed class Phase07WildlifeTests
         restored.CaptureRunSnapshot().ShouldBe(expected: data);
         restored.Inventory.Find(itemId: meat).ShouldNotBeNull().Location.ShouldBe(expected: item.Location);
         world = Phase07CampSeamTests.Root(session: session).World;
-        session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: world.Anchors.Add(item: new RunWorld.Anchor(
-                id: Remains, contact: ground, kind: RunWorld.Access.Pile)))).ShouldBeTrue();
+        session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: world.Anchors.Add(item: new WorldAnchor(
+                id: Remains, contact: ground, kind: WorldAccess.Pile)))).ShouldBeTrue();
         session.TryEditInventory(edit: (inventory, _, _) => inventory.MoveAnimalRemains(animalId: Rabbit,
                 pileId: Remains)).ShouldBeTrue();
-        RunInventory.Item moved = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
-        (moved.Quantity, moved.Location).ShouldBe(expected: (2, (RunInventory.Location)new RunInventory.Ground(
+        InventoryItem moved = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
+        (moved.Quantity, moved.Location).ShouldBe(expected: (2, (InventoryLocation)new Ground(
                 pileId: Remains)));
         Model.Nearby(rows: Scope(session: session, scope: "nearby").rows).ShouldContain(expected: ("Pile", Remains));
         Dispatch(session: session, sequence: 2, command: Model.SelectTarget(target: ("Pile", Remains)))
@@ -78,12 +92,12 @@ public sealed class Phase07WildlifeTests
     {
         FoundationSession session = Phase06InventoryTests.Start();
         RunInventory inventory = session.Inventory;
-        RunDefinitions.Item meat = session.Definitions.Items["IT-10"];
+        ItemDefinition meat = session.Definitions.Items["IT-10"];
         meat.MaxStack.ShouldBe(expected: 5);
-        var body = new RunInventory.AnimalBody(animalId: Rabbit);
+        var body = new AnimalBody(animalId: Rabbit);
         RunInventory minted = inventory.MintStacks(definition: meat, quantity: 12, location: body);
         long first = inventory.NextItemId;
-        (long, int, RunInventory.Location)[] expected =
+        (long, int, InventoryLocation)[] expected =
         [
             (first, 5, body), (first + 1, 5, body), (first + 2, 2, body),
         ];
@@ -149,16 +163,16 @@ public sealed class Phase07WildlifeTests
     public void WildlifeDawn_AuthoredCamp_AdmitsBatchWithOwnMeat()
     {
         FoundationSession session = Authored();
-        FoundationSession.RunPublication start = Phase07CampSeamTests.Root(session: session);
+        RunPublication start = Phase07CampSeamTests.Root(session: session);
         start.Camp.Resources.Animals.ShouldBeEmpty();
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunCampResources.State resources = root.Camp.Resources;
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
+        CampResourcesState resources = root.Camp.Resources;
         (resources.Animals.Length, resources.WildlifeDay, resources.WildlifeDraw).ShouldBe(expected: (18, 1, 18L));
         Dawned(session: session, day: 1);
-        foreach (RunCampResources.Animal animal in resources.Animals)
+        foreach (CampAnimal animal in resources.Animals)
         {
-            RunInventory.Item meat = Meat(session: session, animalId: animal.Id).ShouldHaveSingleItem();
+            InventoryItem meat = Meat(session: session, animalId: animal.Id).ShouldHaveSingleItem();
             (meat.DefinitionId, meat.Quantity).ShouldBe(expected: ("IT-10", animal.Species is "rabbit" ? 2 : 5));
             animal.Facing.ShouldBe(expected: animal.Zone.StartsWith(value: "left.", comparisonType:
                     StringComparison.Ordinal) ? 1 : -1);
@@ -174,7 +188,7 @@ public sealed class Phase07WildlifeTests
                 start.Succession.DrawPosition));
         FoundationSession empty = Authored(definitions: Configured(edits: Cap(cap: 0)));
         empty.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication other = Phase07CampSeamTests.Root(session: empty);
+        RunPublication other = Phase07CampSeamTests.Root(session: empty);
         root.Population.Survivors.ShouldBe(expected: other.Population.Survivors);
         root.Population.Leases.ShouldBe(expected: other.Population.Leases);
     }
@@ -238,7 +252,7 @@ public sealed class Phase07WildlifeTests
             RunInventory items = session.Inventory;
             session.Step(elapsedMilliseconds: 0);
             Dawned(session: session, day: 1);
-            RunCampResources.State resources = Phase07CampSeamTests.Root(session: session).Camp.Resources;
+            CampResourcesState resources = Phase07CampSeamTests.Root(session: session).Camp.Resources;
             (resources.Animals.Length, resources.WildlifeDraw).ShouldBe(expected: (0, 0L));
             session.Inventory.NextItemId.ShouldBe(expected: items.NextItemId);
             session.Inventory.Items.ShouldBe(expected: items.Items);
@@ -246,13 +260,13 @@ public sealed class Phase07WildlifeTests
         }
 
         FoundationSession plain = Phase06MeleeTests.Start();
-        RunCampResources.State initial = Phase07CampSeamTests.Root(session: plain).Camp.Resources;
+        CampResourcesState initial = Phase07CampSeamTests.Root(session: plain).Camp.Resources;
         foreach (long step in new long[] { 900_000, 900_000, 1 })
         {
             plain.Step(elapsedMilliseconds: step);
         }
 
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: plain);
+        RunPublication root = Phase07CampSeamTests.Root(session: plain);
         root.Camp.Clock.Day.ShouldBe(expected: 3);
         root.Camp.Resources.ShouldBeSameAs(expected: initial);
         (initial.WildlifeDay, initial.WildlifeDraw, initial.Animals.Length).ShouldBe(expected: (0, 0L, 0));
@@ -263,20 +277,20 @@ public sealed class Phase07WildlifeTests
     public void Phase07_E043_ZonesAndSpeciesAdmitInStableOrder()
     {
         FoundationSession session = Authored();
-        RunSuccession.State succession = Phase07CampSeamTests.Root(session: session).Succession;
+        SuccessionState succession = Phase07CampSeamTests.Root(session: session).Succession;
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunCampDefinitions.Zone[] zones = [.. root.Definitions.Camp.Sites.WildlifeZones.OrderBy(keySelector: zone =>
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
+        WildlifeZone[] zones = [.. root.Definitions.Camp.Sites.WildlifeZones.OrderBy(keySelector: zone =>
                 zone.Id, comparer: StringComparer.Ordinal)];
         string[] ids = [.. zones.SelectMany(selector: zone => Batch(zone: zone.Id, day: 1))];
         ids.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 18);
-        RunCampResources.Animal[] animals = [.. root.Camp.Resources.Animals];
+        CampAnimal[] animals = [.. root.Camp.Resources.Animals];
         animals.Select(selector: animal => animal.Id).ShouldBe(expected: ids);
         var random = new ReplayRandom(seed: root.Camp.Resources.WildlifeSeed,
                 runtimeContract: ReplayRandom.PinnedRuntimeContract, drawPosition: 0);
         for (int index = 0; index < animals.Length; index++)
         {
-            RunCampDefinitions.Zone zone = zones[index / 3];
+            WildlifeZone zone = zones[index / 3];
             decimal low = zone.CenterSubunits - (zone.WidthSubunits / 2);
             animals[index].X.ShouldBe(expected: low + (random.Draw() % (zone.WidthSubunits + 1)));
             animals[index].X.ShouldBeInRange(from: low, to: zone.CenterSubunits + (zone.WidthSubunits / 2));
@@ -356,8 +370,8 @@ public sealed class Phase07WildlifeTests
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
         session.Step(elapsedMilliseconds: 0);
         empty.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        FoundationSession.RunPublication other = Phase07CampSeamTests.Root(session: empty);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication other = Phase07CampSeamTests.Root(session: empty);
         root.Camp.Resources.Animals.Length.ShouldBe(expected: 18);
         root.Population.Survivors.ShouldBe(expected: other.Population.Survivors);
         root.Population.Leases.ShouldBe(expected: other.Population.Leases);
@@ -372,11 +386,11 @@ public sealed class Phase07WildlifeTests
                 actor.GetProperty(propertyName: "Id").GetString() ?? "")];
         string[] nearby = [.. Model.Nearby(rows: Scope(session: session, scope: "nearby").rows)
                 .Select(selector: target => target.id)];
-        foreach (RunCampResources.Animal animal in root.Camp.Resources.Animals)
+        foreach (CampAnimal animal in root.Camp.Resources.Animals)
         {
             actors.Contains(value: animal.Id, comparer: StringComparer.Ordinal).ShouldBeFalse();
             nearby.Contains(value: animal.Id, comparer: StringComparer.Ordinal).ShouldBeFalse();
-            Should.Throw<System.IO.InvalidDataException>(actual: () => RunProjections.SurvivorOrdinal(
+            Should.Throw<System.IO.InvalidDataException>(actual: () => CampProjections.SurvivorOrdinal(
                     survivorId: animal.Id)).Message.ShouldBe(expected: "RUN_CAMP_ORDINAL");
         }
     }
@@ -422,25 +436,25 @@ public sealed class Phase07WildlifeTests
     {
         FoundationSession session = Hunting();
         Place(session: session, animalId: FirstRabbit, x: -11_000);
-        RunInventory.Item meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
-        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        InventoryItem meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
+        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunProjectiles.Impact impact = root.Combat.Impacts.ShouldHaveSingleItem();
-        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (RunProjectiles.Kind.Wildlife, FirstRabbit,
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
+        ProjectileImpact impact = root.Combat.Impacts.ShouldHaveSingleItem();
+        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (ProjectileKind.Wildlife, FirstRabbit,
                 15m));
         Animals(session: session).Any(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id,
                 y: FirstRabbit)).ShouldBeFalse();
         WildlifeRows(session: session).Any(predicate: row => StringComparer.Ordinal.Equals(x: row.id,
                 y: FirstRabbit)).ShouldBeFalse();
-        string carcass = RunCampResources.CarcassId(animalId: FirstRabbit);
-        RunInventory.Item moved = session.Inventory.Find(itemId: meat.Id).ShouldNotBeNull();
-        (moved.Quantity, moved.Location).ShouldBe(expected: (2, (RunInventory.Location)new RunInventory.Ground(
+        string carcass = CampWildlifeResources.CarcassId(animalId: FirstRabbit);
+        InventoryItem moved = session.Inventory.Find(itemId: meat.Id).ShouldNotBeNull();
+        (moved.Quantity, moved.Location).ShouldBe(expected: (2, (InventoryLocation)new Ground(
                 pileId: carcass)));
         RunWorld world = root.World;
-        RunWorld.Anchor anchor = world.Anchors.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
+        WorldAnchor anchor = world.Anchors.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
                 y: carcass));
-        (anchor.Kind, anchor.Contact).ShouldBe(expected: (RunWorld.Access.Pile, new RunWorld.Point(
+        (anchor.Kind, anchor.Contact).ShouldBe(expected: (WorldAccess.Pile, new WorldPoint(
                 x: world.Origin.X - 11_000, y: world.Origin.Y + world.GroundContactSubunits)));
         (_, JsonElement published) = session.ReadRunPublic().ShouldNotBeNull();
         published.GetProperty(propertyName: "Loot").EnumerateArray().Count(predicate: row => StringComparer.Ordinal
@@ -457,12 +471,12 @@ public sealed class Phase07WildlifeTests
         FoundationSession session = Hunting();
         Phase07HuntTests.Park(session: session);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
-        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
-        FoundationSession.RunPublication hit = Phase07CampSeamTests.Root(session: session);
+        RunPublication hit = Phase07CampSeamTests.Root(session: session);
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication after = Phase07CampSeamTests.Root(session: session);
-        after.Combat.Impacts.Count(predicate: item => item.Kind == RunProjectiles.Kind.Wildlife).ShouldBe(expected: 1);
+        RunPublication after = Phase07CampSeamTests.Root(session: session);
+        after.Combat.Impacts.Count(predicate: item => item.Kind == ProjectileKind.Wildlife).ShouldBe(expected: 1);
         after.Camp.Resources.ShouldBeSameAs(expected: hit.Camp.Resources);
         after.Inventory.Items.ShouldBe(expected: hit.Inventory.Items);
         after.World.Anchors.ShouldBe(expected: hit.World.Anchors);
@@ -473,18 +487,18 @@ public sealed class Phase07WildlifeTests
         Phase07CampSeamTests.Root(session: restored).Inventory.Items.ShouldBe(expected: hit.Inventory.Items);
         FoundationSession deer = Hunting();
         Place(session: deer, animalId: FirstDeer, x: -11_000);
-        Shoot(session: deer, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Shoot(session: deer, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         deer.Step(elapsedMilliseconds: 200);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: deer);
+        RunPublication root = Phase07CampSeamTests.Root(session: deer);
         root.Combat.Impacts.ShouldHaveSingleItem().Damage.ShouldBe(expected: 22);
         Animals(session: deer).Single(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id, y: FirstDeer))
                 .Health.ShouldBe(expected: 18);
-        var lethal = new RunProjectiles.Impact(arrowId: 1, targetId: FirstDeer, kind: RunProjectiles.Kind.Wildlife,
+        var lethal = new ProjectileImpact(arrowId: 1, targetId: FirstDeer, kind: ProjectileKind.Wildlife,
                 at: root.ElapsedMilliseconds, damage: 18, hit: null, sourceId: Phase06MeleeTests.Owner,
-                sourceKind: RunDamage.SourceKind.Survivor);
-        var candidate = new RunCamp.Bundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
+                sourceKind: DamageSourceKind.Survivor);
+        var candidate = new CampBundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat.WithFlight(arrows: [], impacts: [lethal]));
-        RunCampResources.Advance(candidate: candidate, interval: new RunCamp.Interval(
+        RunCampResources.Advance(candidate: candidate, interval: new CampInterval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions))
                 .ShouldBeSameAs(expected: candidate);
     }
@@ -495,16 +509,16 @@ public sealed class Phase07WildlifeTests
     {
         FoundationSession session = Authored();
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        var clock = new RunCampClock.State(day: 2, night: false, phaseStartedAt: 900_000, phaseEndsAt: 1_500_000,
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
+        var clock = new CampClockState(day: 2, night: false, phaseStartedAt: 900_000, phaseEndsAt: 1_500_000,
                 processed: []);
-        RunCampResources.Animal fresh = Prey(id: "left.wildlife.1.d2.rabbit.1", species: "rabbit", day: 2,
+        CampAnimal fresh = Prey(id: "left.wildlife.1.d2.rabbit.1", species: "rabbit", day: 2,
                 x: -10_000);
-        RunCampResources.Animal older = Prey(id: "right.wildlife.1.d1.rabbit.1", species: "rabbit", day: 1,
+        CampAnimal older = Prey(id: "right.wildlife.1.d1.rabbit.1", species: "rabbit", day: 1,
                 x: -6_000);
-        RunCamp.Bundle candidate = Flight(root: root, animals: [fresh, older], characterX: -8_000);
+        CampBundle candidate = Flight(root: root, animals: [fresh, older], characterX: -8_000);
         candidate = candidate.WithCamp(camp: candidate.Camp.WithClock(clock: clock));
-        RunCamp.Bundle result = RunCampResources.Advance(candidate: candidate, interval: new RunCamp.Interval(
+        CampBundle result = RunCampResources.Advance(candidate: candidate, interval: new CampInterval(
                 previous: 899_750, now: 900_250, definitions: root.Definitions));
         result.Camp.Resources.Animals.Select(selector: animal => (animal.Id, animal.X, animal.Facing))
                 .ShouldBe(expected: [(fresh.Id, -11_000m, -1), (older.Id, -4_000m, 1)]);
@@ -519,15 +533,15 @@ public sealed class Phase07WildlifeTests
     {
         FoundationSession session = Authored();
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        foreach (RunCampResources.Animal animal in root.Camp.Resources.Animals)
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
+        foreach (CampAnimal animal in root.Camp.Resources.Animals)
         {
-            RunCampDefinitions.Zone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: item =>
+            WildlifeZone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: item =>
                     StringComparer.Ordinal.Equals(x: item.Id, y: animal.Zone));
             animal.X.ShouldBeInRange(from: zone.CenterSubunits - 7_500m, to: zone.CenterSubunits + 7_500m);
             decimal.Truncate(d: animal.X).ShouldBe(expected: animal.X);
             animal.Health.ShouldBe(expected: animal.Species is "rabbit" ? 15m : 40m);
-            RunInventory.Item meat = Meat(session: session, animalId: animal.Id).ShouldHaveSingleItem();
+            InventoryItem meat = Meat(session: session, animalId: animal.Id).ShouldHaveSingleItem();
             (meat.DefinitionId, meat.Quantity).ShouldBe(expected: ("IT-10", animal.Species is "rabbit" ? 2 : 5));
         }
 
@@ -540,14 +554,14 @@ public sealed class Phase07WildlifeTests
                 .ShouldBe(expected: 8_001);
         FoundationSession rabbit = Hunting();
         Place(session: rabbit, animalId: FirstRabbit, x: -11_000);
-        Shoot(session: rabbit, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Shoot(session: rabbit, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         rabbit.Step(elapsedMilliseconds: 200);
         Phase07CampSeamTests.Root(session: rabbit).Combat.Impacts.ShouldHaveSingleItem().Damage.ShouldBe(expected: 15);
         FoundationSession deer = Hunting();
         Place(session: deer, animalId: FirstDeer, x: -11_000);
         decimal[] damage = [.. Enumerable.Range(start: 1, count: 2).Select(selector: sequence =>
         {
-            Shoot(session: deer, sequence: sequence).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+            Shoot(session: deer, sequence: sequence).Status.ShouldBe(expected: CombatStatus.Accepted);
             deer.Step(elapsedMilliseconds: 400);
             decimal recorded = Phase07CampSeamTests.Root(session: deer).Combat.Impacts.ShouldHaveSingleItem().Damage;
             deer.Step(elapsedMilliseconds: 2_000);
@@ -597,11 +611,11 @@ public sealed class Phase07WildlifeTests
         counts[^1].ShouldBe(expected: 24);
     }
 
-    internal static RunWorld.Point Ground(FoundationSession session)
+    internal static WorldPoint Ground(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         RunWorld world = root.World;
-        return new RunWorld.Point(x: world.ActorContact(survivor: Phase06MeleeTests.Survivor(session: session)).X,
+        return new WorldPoint(x: world.ActorContact(survivor: Phase06MeleeTests.Survivor(session: session)).X,
                 y: world.Origin.Y + world.GroundContactSubunits);
     }
 
@@ -609,7 +623,7 @@ public sealed class Phase07WildlifeTests
     {
         JsonObject changes = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
         edit(obj: changes);
-        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: session);
+        RunPublication before = Phase07CampSeamTests.Root(session: session);
         session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: changes.ToJsonString()),
                 error: out string? error).ShouldBeFalse(customMessage: changes.ToJsonString());
         Phase07CampSeamTests.Root(session: session).ShouldBeSameAs(expected: before);
@@ -649,14 +663,14 @@ public sealed class Phase07WildlifeTests
         ];
     }
 
-    internal static ImmutableArray<RunCampResources.Animal> Animals(FoundationSession session)
+    internal static ImmutableArray<CampAnimal> Animals(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session).Camp.Resources.Animals;
     }
 
-    internal static RunInventory.Item[] Meat(FoundationSession session, string animalId)
+    internal static InventoryItem[] Meat(FoundationSession session, string animalId)
     {
-        var body = new RunInventory.AnimalBody(animalId: animalId);
+        var body = new AnimalBody(animalId: animalId);
         return [.. session.Inventory.Items.Where(predicate: item => item.Location == body)];
     }
 
@@ -683,23 +697,24 @@ public sealed class Phase07WildlifeTests
         session.AddParticipant(bindingId: "binding-2", playerId: "player-2", actorId: "wire-2", label: "Guest 2")
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "binding-2").ShouldBeTrue();
-        RunPopulation.Lease lease = session.Population.FindLease(bindingId: "binding-2").ShouldNotBeNull();
+        ControlLease lease = session.Population.FindLease(bindingId: "binding-2").ShouldNotBeNull();
         ArmBow(session: session, owner: lease.SurvivorId, count: 1);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
-        RunInventory.Item meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
-        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
-        var second = new RunItemActions.Controller(sessionId: "combat", bindingId: "binding-2",
+        InventoryItem meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
+        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
+        var second = new ItemActionController(sessionId: "combat", bindingId: "binding-2",
                 generation: lease.Generation);
-        session.Attack(controller: second, sequence: 1, aim: new RunCombat.Aim(x: -26_000, y: 0)).Status
-                .ShouldBe(expected: RunCombat.Status.Accepted);
+        session.Attack(controller: second, sequence: 1, aim: new CombatAim(x: -26_000, y: 0)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
-        RunCombat.State combat = Phase07CampSeamTests.Root(session: session).Combat;
-        RunProjectiles.Impact impact = combat.Impacts.ShouldHaveSingleItem();
-        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (RunProjectiles.Kind.Wildlife, FirstRabbit,
+        CombatState combat = Phase07CampSeamTests.Root(session: session).Combat;
+        ProjectileImpact impact = combat.Impacts.ShouldHaveSingleItem();
+        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (ProjectileKind.Wildlife, FirstRabbit,
                 15m));
         combat.Arrows.ShouldHaveSingleItem().Id.ShouldBeGreaterThan(expected: impact.ArrowId);
-        RunInventory.Location pile = new RunInventory.Ground(pileId: RunCampResources.CarcassId(animalId: FirstRabbit));
-        RunInventory.Item moved = session.Inventory.Items.Single(predicate: item => item.Location == pile);
+        InventoryLocation pile = new Ground(
+                pileId: CampWildlifeResources.CarcassId(animalId: FirstRabbit));
+        InventoryItem moved = session.Inventory.Items.Single(predicate: item => item.Location == pile);
         (moved.Id, moved.Quantity).ShouldBe(expected: (meat.Id, 2));
     }
 
@@ -710,12 +725,12 @@ public sealed class Phase07WildlifeTests
         Phase06MeleeTests.Enemy(session: session, id: "archer", x: -20_000);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: "archer");
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: "archer");
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: 0, y: 0)).Status
-                .ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: 0, y: 0)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 600);
-        RunProjectiles.Impact impact = Phase07CampSeamTests.Root(session: session).Combat.Impacts
+        ProjectileImpact impact = Phase07CampSeamTests.Root(session: session).Combat.Impacts
                 .ShouldHaveSingleItem();
-        impact.Kind.ShouldBe(expected: RunProjectiles.Kind.Survivor);
+        impact.Kind.ShouldBe(expected: ProjectileKind.Survivor);
         impact.At.ShouldBeGreaterThan(expected: (20_000m - 14_250m) / 25m);
         Animals(session: session).Single(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id,
                 y: FirstRabbit)).Health.ShouldBe(expected: 15);
@@ -727,7 +742,7 @@ public sealed class Phase07WildlifeTests
         Animals(session: session).Length.ShouldBe(expected: 18);
         session.Step(elapsedMilliseconds: 899_900);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
-        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
         Dawned(session: session, day: 2);
         Phase07CampSeamTests.Root(session: session).Combat.Impacts.ShouldHaveSingleItem().TargetId
@@ -766,23 +781,23 @@ public sealed class Phase07WildlifeTests
                 .ShouldBeTrue(customMessage: error);
     }
 
-    private static RunCombat.Outcome Shoot(FoundationSession session, long sequence)
+    private static CombatOutcome Shoot(FoundationSession session, long sequence)
     {
         return session.Attack(controller: Phase06MeleeTests.Control(), sequence: sequence,
-                aim: new RunCombat.Aim(x: -26_000, y: 0));
+                aim: new CombatAim(x: -26_000, y: 0));
     }
 
-    private static RunCampResources.Animal Prey(string id, string species, int day, decimal x)
+    private static CampAnimal Prey(string id, string species, int day, decimal x)
     {
-        return new RunCampResources.Animal(id: id, species: species, zone: "left.wildlife.1", day: day, x: x,
+        return new CampAnimal(id: id, species: species, zone: "left.wildlife.1", day: day, x: x,
                 facing: 1, health: species is "rabbit" ? 15 : 40);
     }
 
-    private static RunCamp.Bundle Flight(FoundationSession.RunPublication root, RunCampResources.Animal[] animals,
+    private static CampBundle Flight(RunPublication root, CampAnimal[] animals,
             decimal characterX)
     {
         RunPopulation population = root.Population;
-        foreach (RunPopulation.Survivor survivor in population.Survivors)
+        foreach (RunSurvivor survivor in population.Survivors)
         {
             population = population.Replace(previous: survivor, current: survivor with
             {
@@ -790,22 +805,22 @@ public sealed class Phase07WildlifeTests
             });
         }
 
-        RunCampResources.State resources = root.Camp.Resources;
-        return new RunCamp.Bundle(camp: root.Camp.WithResources(resources: resources.WithAnimals(animals: [.. animals],
+        CampResourcesState resources = root.Camp.Resources;
+        return new CampBundle(camp: root.Camp.WithResources(resources: resources.WithAnimals(animals: [.. animals],
                 wildlifeDraw: resources.WildlifeDraw)), population: population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat);
     }
 
-    private static decimal Fled(FoundationSession.RunPublication root, string species, decimal gap,
+    private static decimal Fled(RunPublication root, string species, decimal gap,
             long[] milliseconds)
     {
         const decimal Character = -8_000;
-        RunCamp.Bundle bundle = Flight(root: root, animals: [Prey(id: FirstRabbit, species: species, day: 1,
+        CampBundle bundle = Flight(root: root, animals: [Prey(id: FirstRabbit, species: species, day: 1,
                 x: Character - gap)], characterX: Character);
         long now = root.ElapsedMilliseconds;
         foreach (long step in milliseconds)
         {
-            bundle = RunCampResources.Advance(candidate: bundle, interval: new RunCamp.Interval(previous: now,
+            bundle = RunCampResources.Advance(candidate: bundle, interval: new CampInterval(previous: now,
                     now: now + step, definitions: root.Definitions));
             now += step;
         }
@@ -822,12 +837,12 @@ public sealed class Phase07WildlifeTests
     private static string[] Batch(string zone, int day)
     {
         return [.. new[] { ("rabbit", 1), ("rabbit", 2), ("deer", 1) }.Select(selector: entry =>
-                RunCampResources.AnimalId(zone: zone, day: day, species: entry.Item1, ordinal: entry.Item2))];
+                CampWildlifeResources.AnimalId(zone: zone, day: day, species: entry.Item1, ordinal: entry.Item2))];
     }
 
     private static void Dawned(FoundationSession session, int day)
     {
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         root.Camp.Clock.Day.ShouldBe(expected: day);
         root.Camp.Clock.Processed.Contains(value: RunCampClock.DawnEventId(day: day, dawnEvent: "introduce-wildlife"),
                 comparer: StringComparer.Ordinal).ShouldBeTrue();
@@ -872,7 +887,7 @@ public sealed class Phase07WildlifeTests
         long next = session.Inventory.NextItemId;
         session.TryEditInventory(edit: (inventory, definitions, _) => inventory.MintStacks(
                 definition: definitions.Items[definitions.Camp.Wildlife.MeatItemId], quantity: 2,
-                location: new RunInventory.AnimalBody(animalId: Rabbit))).ShouldBeTrue();
+                location: new AnimalBody(animalId: Rabbit))).ShouldBeTrue();
         session.Inventory.NextItemId.ShouldBe(expected: next + 1);
         return next;
     }

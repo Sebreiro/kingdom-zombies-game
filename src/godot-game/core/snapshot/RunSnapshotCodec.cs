@@ -1,0 +1,143 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
+using static KingdomZombies.Core.Snapshot.SnapshotHistoryValidation;
+using static KingdomZombies.Core.Snapshot.SnapshotPopulationValidation;
+
+namespace KingdomZombies.Core.Snapshot;
+
+/// <summary>
+/// Converts authoritative run state to and from detached, versioned data, and checks a restored run in a fixed
+/// order. The rows are captured and restored by <see cref="SnapshotWorldRecords"/>,
+/// <see cref="SnapshotPopulationRecords"/>, <see cref="SnapshotInventoryRecords"/> and
+/// <see cref="SnapshotCombatRecords"/>. The population and shared checks live in
+/// <see cref="SnapshotPopulationValidation"/>, the loot, combat, succession and receipt checks in
+/// <see cref="SnapshotHistoryValidation"/>.
+/// </summary>
+internal static class RunSnapshotCodec
+{
+    internal static byte[] Encode(RunSnapshotDocument document)
+    {
+        return JsonSerializer.SerializeToUtf8Bytes(value: document, options: _options);
+    }
+
+    internal static (RunSnapshotDocument document, RunPublication publication) Decode(
+            ReadOnlySpan<byte> data, RunDefinitions definitions)
+    {
+        var reader = new Utf8JsonReader(jsonData: data);
+        using var json = JsonDocument.ParseValue(reader: ref reader);
+        if (reader.Read())
+        {
+            throw new InvalidDataException(message: "RUN_SNAPSHOT_DOCUMENT");
+        }
+
+        ValidateArrayEntries(element: json.RootElement);
+        RunSnapshotDocument document = json.RootElement.Deserialize<RunSnapshotDocument>(options: _options)
+                ?? throw new InvalidDataException(message: "RUN_SNAPSHOT_DOCUMENT");
+        if (document.Version != Version || document.Elapsed < 0)
+        {
+            throw new InvalidDataException(message: "RUN_SNAPSHOT_VERSION_OR_CLOCK");
+        }
+
+        RunWorld world = SnapshotWorldRecords.Restore(row: document.World);
+        world.Validate();
+        RunPopulation population = SnapshotPopulationRecords.Restore(row: document.Population);
+        RunInventory inventory = SnapshotInventoryRecords.RestoreInventory(row: document.Inventory,
+                definitions: definitions);
+        if (!RunInventoryRules.IsValid(inventory: inventory, definitions: definitions, population: population))
+        {
+            throw new InvalidDataException(message: "RUN_SNAPSHOT_INVENTORY");
+        }
+
+        var snapshot = new FoundationSnapshot(sessionId: document.SessionId, revision: document.Revision,
+                participants: document.Participants.OrderBy(keySelector: row => row.Slot)
+                        .Select(selector: row => SnapshotPopulationRecords.RestoreParticipant(row: row,
+                                sessionId: document.SessionId)));
+        var root = new RunPublication(snapshot: snapshot, world: world,
+                elapsedMilliseconds: document.Elapsed, definitions: definitions, population: population,
+                inventory: inventory, combat: SnapshotCombatRecords.Restore(row: document.Combat),
+                loot: SnapshotCombatRecords.Restore(row: document.Loot),
+                succession: SnapshotPopulationRecords.Restore(row: document.Succession),
+                camp: RunCamp.Restore(data: document.Camp));
+        ValidateRun(root: root, document: document);
+        return (document, root);
+    }
+
+    internal static RunSnapshotDocument Capture(RunPublication root, SnapshotIntentData[] intents,
+            SnapshotFoodReceiptData[] foodReceipts, SnapshotAttackReceiptData[] attackReceipts,
+            SnapshotRespawnReceiptData[] respawnReceipts, SnapshotItemReceiptData[] itemReceipts,
+            SnapshotCampReceiptData[] campReceipts)
+    {
+        return new RunSnapshotDocument
+        {
+            Version = Version,
+            SessionId = root.Snapshot.SessionId,
+            Revision = root.Snapshot.Revision,
+            Elapsed = root.ElapsedMilliseconds,
+            Participants = [.. root.Snapshot.Participants.Select(selector: SnapshotPopulationRecords.Capture)],
+            World = SnapshotWorldRecords.Capture(row: root.World),
+            Population = SnapshotPopulationRecords.Capture(row: root.Population),
+            Inventory = SnapshotInventoryRecords.CaptureInventory(inventory: root.Inventory,
+                    definitions: root.Definitions),
+            Combat = SnapshotCombatRecords.Capture(row: root.Combat),
+            Loot = SnapshotCombatRecords.Capture(row: root.Loot),
+            Succession = SnapshotPopulationRecords.Capture(row: root.Succession),
+            Intents = intents,
+            FoodReceipts = foodReceipts,
+            AttackReceipts = attackReceipts,
+            RespawnReceipts = respawnReceipts,
+            ItemReceipts = itemReceipts,
+            Camp = RunCamp.Capture(camp: root.Camp),
+            CampReceipts = campReceipts,
+        };
+    }
+
+    private const int Version = 1;
+    private static readonly JsonSerializerOptions _options = new()
+    {
+        AllowDuplicateProperties = false,
+        RespectNullableAnnotations = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    };
+
+    private static void ValidateArrayEntries(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (JsonProperty property in element.EnumerateObject())
+            {
+                ValidateArrayEntries(element: property.Value);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement entry in element.EnumerateArray())
+            {
+                Require(valid: entry.ValueKind != JsonValueKind.Null, problem: "NULL_RECORD");
+                ValidateArrayEntries(element: entry);
+            }
+        }
+    }
+
+    private static void ValidateRun(RunPublication root, RunSnapshotDocument document)
+    {
+        var survivors = root.Population.Survivors
+                .ToDictionary(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal);
+        ValidatePopulation(root: root, survivors: survivors, issued: document.Population.IssuedBindings);
+        ValidateLoot(root: root, survivors: survivors);
+        ValidateCombat(root: root, survivors: survivors);
+        ValidateSuccession(root: root, document: document);
+        RunCamp.Validate(root: root);
+        ValidateReceipts(root: root, document: document, survivors: survivors);
+        Require(valid: ReferenceEquals(objA: root.Inventory, objB: RunQuickReferences.Invalidate(
+                inventory: root.Inventory, definitions: root.Definitions)), problem: "QUICK_REFERENCES");
+    }
+}

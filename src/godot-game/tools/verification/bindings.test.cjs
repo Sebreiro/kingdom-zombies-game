@@ -12,6 +12,7 @@ const {spawnSync} = require('node:child_process');
 const ac08 = require('./ac08-bindings.cjs');
 const assets = require('./asset-bindings.cjs');
 const gates = require('./rebind-gates.cjs');
+const replay = require('./current-replay.cjs');
 
 const ROOT = path.resolve(__dirname, '../../../..');
 const GATES_CLI = path.join(__dirname, 'rebind-gates.cjs');
@@ -381,4 +382,78 @@ test('history, newhost and residue fail on planted changes through the CLI and p
     assert.equal(result.exit, 0, result.output);
     assert.match(result.output, new RegExp('^PASS ' + name + ' ', 'm'));
   }
+});
+
+// ---- current replay: historical inputs that no longer exist ------------------------------------------------------
+
+const REPLAY_REGISTRY = 'docs/code/engine-generated-spans.json';
+const replayLogical = name => 'src/godot-game/foundation/' + name;
+const replayPhysical = name => 'src/godot-game/game/foundation/' + name;
+const replaySha = text => require('node:crypto').createHash('sha256').update(text).digest('hex');
+
+/** A committed tree with a three-input cohort recorded out of ordinal order and one source the cohort lacks. */
+function replayTree(t) {
+  const repository = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-current-replay-'));
+  t.after(() => fs.rmSync(repository, {recursive: true, force: true, maxRetries: 3}));
+  git(repository, 'init', '-q', '-b', 'main');
+  const historical = ['C.cs', 'A.cs', 'B.cs'].map(name => {
+    write(repository, replayPhysical(name), 'class ' + name.slice(0, 1) + ' {}\n');
+    return {path: replayLogical(name), sha256: replaySha('class ' + name.slice(0, 1) + ' {}\n')};
+  });
+  write(repository, replayPhysical('D.cs'), 'class D {}\n');
+  const registry = {producerInventories: [{id: 'cohort', sourceInputs: historical}],
+    currentProducerReplay: {schemaVersion: 1, cohort: 'cohort', sourceInputs: [], sourceInputsSha256: '', sourceSnapshots: []}};
+  write(repository, REPLAY_REGISTRY, JSON.stringify(registry, null, 2) + '\n');
+  git(repository, 'add', '-A');
+  git(repository, 'commit', '-q', '-m', 'base');
+  return {repository, registry};
+}
+
+function replayRemove(repository, ...names) {
+  for (const name of names) git(repository, 'rm', '-q', replayPhysical(name));
+  git(repository, 'commit', '-q', '-m', 'remove ' + names.join(' '));
+}
+
+test('current replay without a removed input has no removedInputs key and keeps the stored key order', t => {
+  const {repository, registry} = replayTree(t);
+  const {summary, ...derived} = replay.derive(repository, registry);
+  assert.deepEqual(Object.keys(derived), ['schemaVersion', 'cohort', 'sourceInputs', 'sourceInputsSha256', 'sourceSnapshots']);
+  assert.deepEqual(derived.sourceInputs.map(row => row.path), ['C.cs', 'A.cs', 'B.cs', 'D.cs'].map(replayLogical));
+  assert.deepEqual(derived.sourceSnapshots.map(row => row.path), [replayLogical('D.cs')]);
+  assert.deepEqual(summary.removed, []);
+  assert.match(replay.run(['--write'], repository), /^WROTE current-replay 3 historical, 0 changed, 1 added; /);
+  assert.match(replay.run(['--check'], repository), /^PASS current-replay 3 historical, 0 changed, 1 added; /);
+});
+
+test('current replay lists removed historical inputs in ordinal order and drops them from the prefix', t => {
+  const {repository, registry} = replayTree(t);
+  replayRemove(repository, 'C.cs', 'A.cs');
+  write(repository, replayPhysical('B.cs'), 'class B { }\n');
+  git(repository, 'commit', '-q', '-am', 'change B');
+  const {summary, ...derived} = replay.derive(repository, registry);
+  assert.deepEqual(Object.keys(derived),
+    ['schemaVersion', 'cohort', 'sourceInputs', 'sourceInputsSha256', 'removedInputs', 'sourceSnapshots']);
+  assert.deepEqual(derived.removedInputs, [replayLogical('A.cs'), replayLogical('C.cs')]);
+  assert.deepEqual(derived.sourceInputs.map(row => row.path), [replayLogical('B.cs'), replayLogical('D.cs')]);
+  assert.deepEqual(derived.sourceSnapshots.map(row => row.path), [replayLogical('B.cs'), replayLogical('D.cs')]);
+  assert.equal(summary.changed, 1);
+  assert.match(replay.run(['--write'], repository), /^WROTE current-replay 3 historical, 1 changed, 1 added, 2 removed; [^]*\nremoved: /);
+  assert.match(replay.run(['--check'], repository), /^PASS current-replay 3 historical, 1 changed, 1 added, 2 removed; /);
+});
+
+test('current replay clears a removed input that reappears, and --check then reports the stale record', t => {
+  const {repository, registry} = replayTree(t);
+  replayRemove(repository, 'A.cs');
+  replay.run(['--write'], repository);
+  const stored = JSON.parse(fs.readFileSync(path.join(repository, REPLAY_REGISTRY), 'utf8')).currentProducerReplay;
+  assert.deepEqual(stored.removedInputs, [replayLogical('A.cs')]);
+  write(repository, replayPhysical('A.cs'), 'class A {}\n');
+  git(repository, 'add', '-A');
+  git(repository, 'commit', '-q', '-m', 'restore A');
+  const {summary, ...derived} = replay.derive(repository, registry);
+  assert.equal('removedInputs' in derived, false);
+  assert.deepEqual(summary.removed, []);
+  assert.deepEqual(derived.sourceInputs.map(row => row.path), ['C.cs', 'A.cs', 'B.cs', 'D.cs'].map(replayLogical));
+  assert.throws(() => replay.run(['--check'], repository),
+    error => error instanceof replay.ReplayError && /^currentProducerReplay differs .*3 historical, 0 changed, 1 added; /.test(error.message));
 });

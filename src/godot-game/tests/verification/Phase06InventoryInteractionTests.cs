@@ -4,13 +4,14 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Session;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Shouldly;
 using Xunit;
-using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -23,7 +24,7 @@ public sealed class Phase06InventoryInteractionTests
     public void PreviewCancellation_OutsideReleaseOrClose_PreservesCommittedSource()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        RunInventory.Item equipped = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
+        InventoryItem equipped = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         Model.Item item = Read(session: session, id: equipped.Id);
         RunInventory before = session.Inventory;
         var workspace = new Model();
@@ -70,7 +71,7 @@ public sealed class Phase06InventoryInteractionTests
     public void SplitPreview_CurrentStack_BoundsQuantity()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        (RunInventory.Item bag, RunInventory.Item food) = WithFood(session: session);
+        (InventoryItem bag, InventoryItem food) = WithFood(session: session);
         var workspace = new Model();
         workspace.Show(external: false);
         Model.Item carried = Read(session: session, id: food.Id, grid: bag.Id);
@@ -96,7 +97,7 @@ public sealed class Phase06InventoryInteractionTests
     public void CarriesExternalToken_OwnInventoryDropWithNullToken_IsFalse()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        (RunInventory.Item bag, RunInventory.Item food) = WithFood(session: session);
+        (InventoryItem bag, InventoryItem food) = WithFood(session: session);
         Model.Item carried = Read(session: session, id: food.Id, grid: bag.Id);
         var own = new Model.Grid(kind: "container", id: bag.Id, width: 4, height: 4,
                 container: Read(session: session, id: bag.Id), token: 0, items: [carried], ancestors: [bag.Id]);
@@ -134,7 +135,7 @@ public sealed class Phase06InventoryInteractionTests
     public void BagWindows_ParentClosed_CloseAndRememberClampedPosition()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        (RunInventory.Item bag, RunInventory.Item food) = WithFood(session: session);
+        (InventoryItem bag, InventoryItem food) = WithFood(session: session);
         Model.Item outer = Read(session: session, id: bag.Id);
         Model.Item inner = Read(session: session, id: food.Id, grid: bag.Id) with
         {
@@ -166,8 +167,8 @@ public sealed class Phase06InventoryInteractionTests
     public void InventoryWindows_QuickAssignment_UseHostAuthority()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        (RunInventory.Item bag, RunInventory.Item food) = WithFood(session: session);
-        RunInventory.Item shirt = session.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner,
+        (InventoryItem bag, InventoryItem food) = WithFood(session: session);
+        InventoryItem shirt = session.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner,
                 slot: "torso-clothing").ShouldNotBeNull();
         string survivor = Phase06MeleeTests.Owner;
         (string session, string binding, string player) identity = Identity(session: session);
@@ -247,9 +248,9 @@ public sealed class Phase06InventoryInteractionTests
     [Fact]
     public void ProjectionWiring_WorkspaceSource_RecordsEachDrawAndReprojectsStaleReadback()
     {
-        MethodDeclarationSyntax[] methods = [.. Directory.GetFiles(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/foundation"), searchPattern: "FoundationInventoryWorkspace*.cs")
-                .SelectMany(selector: file => CSharpSyntaxTree.ParseText(text: File.ReadAllText(path: file),
+        MethodDeclarationSyntax[] methods = [.. RuntimeSources.Declaring(project: "game",
+                typeName: "FoundationInventoryWorkspace").SelectMany(selector: file => CSharpSyntaxTree.ParseText(
+                        text: File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: file)),
                         cancellationToken: TestContext.Current.CancellationToken).GetRoot(
                                 cancellationToken: TestContext.Current.CancellationToken).DescendantNodes()
                         .OfType<MethodDeclarationSyntax>())];
@@ -366,10 +367,10 @@ public sealed class Phase06InventoryInteractionTests
         return Model.ReadItem(row: row);
     }
 
-    private static (RunInventory.Item bag, RunInventory.Item food) WithFood(FoundationSession session)
+    private static (InventoryItem bag, InventoryItem food) WithFood(FoundationSession session)
     {
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        var food = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: "IT-08", quantity: 5,
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        var food = new InventoryItem(id: session.Inventory.NextItemId, definitionId: "IT-08", quantity: 5,
                 condition: null, location: RunItemTransfer.Container(definition: session.Definitions.Items["IT-08"],
                         containerId: bag.Id, x: 0, y: 0), storageGrid: null);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: food),
@@ -379,8 +380,8 @@ public sealed class Phase06InventoryInteractionTests
 
     private static MethodDeclarationSyntax InputMethod(string name)
     {
-        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs"));
+        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: RuntimeSources.File(
+                project: "game", fileName: "FoundationInventoryWorkspace.Input.cs")));
         return CSharpSyntaxTree.ParseText(text: source, cancellationToken: TestContext.Current.CancellationToken)
                 .GetRoot(cancellationToken: TestContext.Current.CancellationToken).DescendantNodes()
                 .OfType<MethodDeclarationSyntax>().Single(predicate: method => StringComparer.Ordinal.Equals(

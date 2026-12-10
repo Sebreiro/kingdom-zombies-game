@@ -1,6 +1,16 @@
 using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Clock;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -15,13 +25,13 @@ public sealed class Phase07MovementTests
     public void Barrier_PlayerWalk_StopsAtTheNearFace()
     {
         FoundationSession session = Phase07SafetyTests.Camp();
-        Hold(session: session, sequence: 1, input: new RunLocomotion.Input(right: true));
+        Hold(session: session, sequence: 1, input: new LocomotionInput(right: true));
         session.Step(elapsedMilliseconds: 40_000);
         Player(session: session).PositionSubunitsExact.ShouldBe(expected: 99_000);
         Player(session: session).Facing.ShouldBe(expected: 1);
         session.Step(elapsedMilliseconds: 1000);
         Player(session: session).PositionSubunitsExact.ShouldBe(expected: 99_000);
-        Hold(session: session, sequence: 2, input: new RunLocomotion.Input(left: true));
+        Hold(session: session, sequence: 2, input: new LocomotionInput(left: true));
         session.Step(elapsedMilliseconds: 80_000);
         Player(session: session).PositionSubunitsExact.ShouldBe(expected: -99_000);
         Player(session: session).Facing.ShouldBe(expected: -1);
@@ -35,7 +45,7 @@ public sealed class Phase07MovementTests
         session.Step(elapsedMilliseconds: 1000);
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07SafetyTests.Move(root: root,
                 id: Phase07SafetyTests.Owner, x: 98_800));
-        Hold(session: session, sequence: 1, input: new RunLocomotion.Input(right: true, sprint: true, jump: true));
+        Hold(session: session, sequence: 1, input: new LocomotionInput(right: true, sprint: true, jump: true));
         bool airborne = false;
         for (int step = 0; step < 30; step++)
         {
@@ -55,11 +65,11 @@ public sealed class Phase07MovementTests
     [Fact]
     public void Barrier_HostileAndDestroyedPortal_PassFreely()
     {
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
-        RunPopulation.Survivor hostile = Walker(x: 98_000) with { Hostile = true };
+        RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
+        RunSurvivor hostile = Walker(x: 98_000) with { Hostile = true };
         Advance(root: root, survivor: hostile, direction: 1).PositionSubunitsExact.ShouldBe(expected: 101_000);
         FoundationSession session = Phase07SafetyTests.Camp(destroyedPortals: ["right.portal.1"]);
-        Hold(session: session, sequence: 1, input: new RunLocomotion.Input(right: true));
+        Hold(session: session, sequence: 1, input: new LocomotionInput(right: true));
         session.Step(elapsedMilliseconds: 90_000);
         Player(session: session).PositionSubunitsExact.ShouldBe(expected: 189_000);
     }
@@ -68,8 +78,8 @@ public sealed class Phase07MovementTests
     [Fact]
     public void Barrier_TraceWithWorld_EndsWhereAdvanceEnds()
     {
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
-        RunPopulation.Survivor walker = Walker(x: 98_000);
+        RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
+        RunSurvivor walker = Walker(x: 98_000);
         End(root: root, survivor: walker, world: root.World).ShouldBe(expected: 99_000);
         Advance(root: root, survivor: walker, direction: 1).PositionSubunitsExact.ShouldBe(expected: 99_000);
         End(root: root, survivor: walker, world: null).ShouldBe(expected: 101_000);
@@ -83,7 +93,7 @@ public sealed class Phase07MovementTests
     {
         var session = new FoundationSession(sessionId: "safety", playerId: "host", actorId: "actor",
                 world: RunWorld.Foundation);
-        Hold(session: session, sequence: 1, input: new RunLocomotion.Input(right: true));
+        Hold(session: session, sequence: 1, input: new LocomotionInput(right: true));
         session.Step(elapsedMilliseconds: 120_000);
         Player(session: session).PositionSubunitsExact.ShouldBe(expected: RunWorld.TravelLimitSubunits);
     }
@@ -125,7 +135,7 @@ public sealed class Phase07MovementTests
     [Fact]
     public void Permit_ExteriorWork_FollowsNightRouteDanger()
     {
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
+        RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
         RunCamp day = root.Camp;
         RunCamp night = Night(camp: day);
         RunWorld world = root.World;
@@ -133,16 +143,16 @@ public sealed class Phase07MovementTests
         RunWorld everything = world.WithHostiles(hostiles: [Hostile(x: 100_000)]);
         RunCampSafety.Permit(camp: day, world: world, fromX: 0, toX: 30_000).ShouldBeNull();
         RunCampSafety.Permit(camp: night, world: world, fromX: 0, toX: 30_000)
-                .ShouldBe(expected: RunCampSites.Waiting.Night);
+                .ShouldBe(expected: SiteWaiting.Night);
         RunCampSafety.Permit(camp: day, world: world, fromX: 0, toX: 99_001)
-                .ShouldBe(expected: RunCampSites.Waiting.Route);
+                .ShouldBe(expected: SiteWaiting.Route);
         RunCampSafety.Permit(camp: day, world: danger, fromX: 0, toX: 30_000)
-                .ShouldBe(expected: RunCampSites.Waiting.Danger);
+                .ShouldBe(expected: SiteWaiting.Danger);
         RunCampSafety.Permit(camp: night, world: world, fromX: 0, toX: 5000).ShouldBeNull();
         RunCampSafety.Permit(camp: night, world: everything, fromX: 0, toX: 100_000)
-                .ShouldBe(expected: RunCampSites.Waiting.Night);
+                .ShouldBe(expected: SiteWaiting.Night);
         RunCampSafety.Permit(camp: day, world: everything, fromX: 0, toX: 100_000)
-                .ShouldBe(expected: RunCampSites.Waiting.Route);
+                .ShouldBe(expected: SiteWaiting.Route);
         world.SafeGroundRest(x: 30_000).ShouldBeFalse();
     }
 
@@ -163,7 +173,7 @@ public sealed class Phase07MovementTests
             foreach (long x in new[] { distance, -distance })
             {
                 RunCampSafety.Clear(world: origin, x: x).ShouldBe(expected: origin.Safety(
-                        actor: new RunWorld.Point(x: x, y: 0)).safeDistance);
+                        actor: new WorldPoint(x: x, y: 0)).safeDistance);
             }
         }
     }
@@ -172,9 +182,9 @@ public sealed class Phase07MovementTests
     [Fact]
     public void Walk_TargetWithinReach_Stops()
     {
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
-        RunCampPolicy.Context context = Context(bundle: RunCampPolicy.Of(root: root), root: root);
-        RunPopulation.Survivor worker = Walker(x: 0);
+        RunPublication root = Phase07SafetyTests.Root(session: Phase07SafetyTests.Camp());
+        CampPolicyContext context = Context(bundle: RunCampPolicy.Of(root: root), root: root);
+        RunSurvivor worker = Walker(x: 0);
         RunCampPolicy.Walk(context: context, survivor: worker, targetX: 5000, reachSubunits: 3000)
                 .ShouldBe(expected: 1);
         RunCampPolicy.Walk(context: context, survivor: worker, targetX: -5000, reachSubunits: 3000)
@@ -191,25 +201,25 @@ public sealed class Phase07MovementTests
     {
         FoundationSession session = Phase07SafetyTests.Camp();
         session.Step(elapsedMilliseconds: 1000);
-        RunInventory.Item stack = Phase06InventoryTests.Seed(session: session, definitionId: "IT-09");
-        RunInventory.Item food = Phase06InventoryTests.Seed(session: session, definitionId: "IT-09");
-        RunInventory.Item shirt = session.Inventory.Equipped(survivorId: Phase07SafetyTests.Worker,
+        InventoryItem stack = Phase06InventoryTests.Seed(session: session, definitionId: "IT-09");
+        InventoryItem food = Phase06InventoryTests.Seed(session: session, definitionId: "IT-09");
+        InventoryItem shirt = session.Inventory.Equipped(survivorId: Phase07SafetyTests.Worker,
                 slot: "torso-clothing").ShouldNotBeNull();
-        RunInventory.Item boots = session.Inventory.Equipped(survivorId: Phase07SafetyTests.Worker, slot: "boots")
+        InventoryItem boots = session.Inventory.Equipped(survivorId: Phase07SafetyTests.Worker, slot: "boots")
                 .ShouldNotBeNull();
         Phase06InventoryTests.Move(session: session, source: food, target: RunItemTransfer.Container(
                 definition: session.Definitions.Items["IT-09"], containerId: shirt.Id, x: 0, y: 0)).ShouldBeTrue();
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
-        var activity = new RunCampPeople.Activity(survivorId: Phase07SafetyTests.Worker,
-                kind: RunCampPeople.ActivityKind.Depositing, targetId: null, stage: 0, reason: null,
+        RunPublication root = Phase07SafetyTests.Root(session: session);
+        var activity = new CampActivity(survivorId: Phase07SafetyTests.Worker,
+                kind: CampActivityKind.Depositing, targetId: null, stage: 0, reason: null,
                 cargo: [food.Id, stack.Id, boots.Id], decidedAt: null);
-        RunCamp.Bundle away = RunCampPolicy.Of(root: root);
-        (RunCamp.Bundle unchanged, RunCampPeople.Activity same) = RunCampPolicy.Deposit(candidate: away,
+        CampBundle away = RunCampPolicy.Of(root: root);
+        (CampBundle unchanged, CampActivity same) = RunCampPolicy.Deposit(candidate: away,
                 definitions: root.Definitions, activity: activity);
         unchanged.ShouldBeSameAs(expected: away);
         same.ShouldBeSameAs(expected: activity);
-        RunCamp.Bundle near = Placed(root: root, x: 0, grid: new RunDefinitions.Size(width: 1, height: 1));
-        (RunCamp.Bundle deposited, RunCampPeople.Activity left) = RunCampPolicy.Deposit(candidate: near,
+        CampBundle near = Placed(root: root, x: 0, grid: new GridSize(width: 1, height: 1));
+        (CampBundle deposited, CampActivity left) = RunCampPolicy.Deposit(candidate: near,
                 definitions: root.Definitions, activity: activity);
         left.Cargo.ShouldBe(expected: [boots.Id]);
         deposited.Inventory.Find(itemId: food.Id).ShouldBeNull();
@@ -223,66 +233,66 @@ public sealed class Phase07MovementTests
     public void Apply_ExteriorOutcome_IsGatedByPermit()
     {
         FoundationSession session = Phase07SafetyTests.Camp();
-        _ = Phase07SafetyTests.SeedWorker(session: session, x: -8000, kind: RunCampPeople.ActivityKind.Gathering);
-        FoundationSession.RunPublication root = Phase07SafetyTests.Root(session: session);
-        RunPopulation.Survivor worker = root.Population.Survivors.Single(predicate: row =>
+        _ = Phase07SafetyTests.SeedWorker(session: session, x: -8000, kind: CampActivityKind.Gathering);
+        RunPublication root = Phase07SafetyTests.Root(session: session);
+        RunSurvivor worker = root.Population.Survivors.Single(predicate: row =>
                 Phase07SafetyTests.Same(left: row.Id, right: Phase07SafetyTests.Worker));
-        RunCamp.Bundle day = RunCampPolicy.Of(root: root);
-        RunCamp.Bundle night = day.WithCamp(camp: Night(camp: day.Camp));
-        Applied(root: root, bundle: day, worker: worker, kind: RunCampPeople.ActivityKind.Gathering, target: 30_000)
-                .ShouldBe(expected: (RunCampPeople.ActivityKind.Gathering, 1, 1));
-        Applied(root: root, bundle: night, worker: worker, kind: RunCampPeople.ActivityKind.Gathering,
-                target: 30_000).ShouldBe(expected: (RunCampPeople.ActivityKind.Idle, 0, 0));
-        Applied(root: root, bundle: day, worker: worker, kind: RunCampPeople.ActivityKind.Gathering, target: 100_000)
-                .ShouldBe(expected: (RunCampPeople.ActivityKind.Idle, 0, 0));
-        Applied(root: root, bundle: night, worker: worker, kind: RunCampPeople.ActivityKind.Guarding, target: 30_000)
-                .ShouldBe(expected: (RunCampPeople.ActivityKind.Guarding, 1, 1));
+        CampBundle day = RunCampPolicy.Of(root: root);
+        CampBundle night = day.WithCamp(camp: Night(camp: day.Camp));
+        Applied(root: root, bundle: day, worker: worker, kind: CampActivityKind.Gathering, target: 30_000)
+                .ShouldBe(expected: (CampActivityKind.Gathering, 1, 1));
+        Applied(root: root, bundle: night, worker: worker, kind: CampActivityKind.Gathering,
+                target: 30_000).ShouldBe(expected: (CampActivityKind.Idle, 0, 0));
+        Applied(root: root, bundle: day, worker: worker, kind: CampActivityKind.Gathering, target: 100_000)
+                .ShouldBe(expected: (CampActivityKind.Idle, 0, 0));
+        Applied(root: root, bundle: night, worker: worker, kind: CampActivityKind.Guarding, target: 30_000)
+                .ShouldBe(expected: (CampActivityKind.Guarding, 1, 1));
     }
 
-    private static (RunCampPeople.ActivityKind kind, int intent, int reservations) Applied(
-            FoundationSession.RunPublication root, RunCamp.Bundle bundle, RunPopulation.Survivor worker,
-            RunCampPeople.ActivityKind kind, long target)
+    private static (CampActivityKind kind, int intent, int reservations) Applied(
+            RunPublication root, CampBundle bundle, RunSurvivor worker,
+            CampActivityKind kind, long target)
     {
-        RunCampPeople.Activity current = bundle.Camp.People.ActivityOf(survivorId: worker.Id).ShouldNotBeNull();
-        var activity = new RunCampPeople.Activity(survivorId: worker.Id, kind: kind, targetId: "spot", stage: 0,
+        CampActivity current = bundle.Camp.People.ActivityOf(survivorId: worker.Id).ShouldNotBeNull();
+        var activity = new CampActivity(survivorId: worker.Id, kind: kind, targetId: "spot", stage: 0,
                 reason: null, cargo: current.Cargo, decidedAt: null);
-        var outcome = new RunCampPolicy.Outcome(candidate: bundle, activity: activity, targetX: target,
+        var outcome = new CampPolicyOutcome(candidate: bundle, activity: activity, targetX: target,
                 reachSubunits: 3000);
-        RunCamp.Bundle applied = RunCampPolicy.Apply(context: Context(bundle: bundle, root: root), survivor: worker,
+        CampBundle applied = RunCampPolicy.Apply(context: Context(bundle: bundle, root: root), survivor: worker,
                 outcome: outcome);
-        RunCampPeople.Activity result = applied.Camp.People.ActivityOf(survivorId: worker.Id).ShouldNotBeNull();
+        CampActivity result = applied.Camp.People.ActivityOf(survivorId: worker.Id).ShouldNotBeNull();
         result.Cargo.ShouldBe(expected: current.Cargo);
         return (result.Kind, applied.Camp.IntentFor(survivorId: worker.Id)?.Direction ?? 0,
                 applied.Camp.People.Reservations.Length);
     }
 
-    private static RunCampPolicy.Context Context(RunCamp.Bundle bundle, FoundationSession.RunPublication root)
+    private static CampPolicyContext Context(CampBundle bundle, RunPublication root)
     {
-        return new RunCampPolicy.Context(candidate: bundle, interval: new RunCamp.Interval(
+        return new CampPolicyContext(candidate: bundle, interval: new CampInterval(
                 previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds, definitions: root.Definitions),
                 night: bundle.Camp.Clock.Night, nightfallAt: null);
     }
 
-    private static RunCamp.Bundle Placed(FoundationSession.RunPublication root, decimal x, RunDefinitions.Size grid)
+    private static CampBundle Placed(RunPublication root, decimal x, GridSize grid)
     {
-        RunPopulation.Survivor worker = root.Population.Survivors.Single(predicate: row =>
+        RunSurvivor worker = root.Population.Survivors.Single(predicate: row =>
                 Phase07SafetyTests.Same(left: row.Id, right: Phase07SafetyTests.Worker));
         var inventory = new RunInventory(items: root.Inventory.Items, stashGrid: grid,
                 stashPageCount: root.Inventory.StashPageCount, nextItemId: root.Inventory.NextItemId);
-        return new RunCamp.Bundle(camp: root.Camp, population: root.Population.Replace(previous: worker,
+        return new CampBundle(camp: root.Camp, population: root.Population.Replace(previous: worker,
                 current: worker with { PositionSubunitsExact = x }), inventory: inventory, world: root.World,
                 combat: root.Combat);
     }
 
     private static RunCamp Night(RunCamp camp)
     {
-        return camp.WithClock(clock: new RunCampClock.State(day: 1, night: true, phaseStartedAt: 0, phaseEndsAt: null,
+        return camp.WithClock(clock: new CampClockState(day: 1, night: true, phaseStartedAt: 0, phaseEndsAt: null,
                 processed: []));
     }
 
-    private static RunWorld.Hostile Hostile(long x)
+    private static WorldHostile Hostile(long x)
     {
-        return new RunWorld.Hostile(id: "hostile-" + x, contact: new RunWorld.Point(x: x, y: 0));
+        return new WorldHostile(id: "hostile-" + x, contact: new WorldPoint(x: x, y: 0));
     }
 
     private static RunWorld Hostiles(IEnumerable<long> xs)
@@ -290,38 +300,38 @@ public sealed class Phase07MovementTests
         return RunWorld.Foundation.WithHostiles(hostiles: [.. xs.Select(selector: Hostile)]);
     }
 
-    private static RunPopulation.Survivor Walker(decimal x)
+    private static RunSurvivor Walker(decimal x)
     {
-        return new RunPopulation.Survivor(id: "walker", positionSubunits: 0, facing: 1, health: 100, stamina: 100,
+        return new RunSurvivor(id: "walker", positionSubunits: 0, facing: 1, health: 100, stamina: 100,
                 role: "unassigned")
         {
             PositionSubunitsExact = x,
         };
     }
 
-    private static RunPopulation.Survivor Advance(FoundationSession.RunPublication root,
-            RunPopulation.Survivor survivor, int direction)
+    private static RunSurvivor Advance(RunPublication root,
+            RunSurvivor survivor, int direction)
     {
         return RunLocomotion.Advance(survivor: survivor, definitions: root.Definitions, inventory: root.Inventory,
                 world: root.World, intent: new FoundationHeldIntent(sequence: 1, direction: direction), generation: 0,
                 previous: 0, current: 1000);
     }
 
-    private static decimal End(FoundationSession.RunPublication root, RunPopulation.Survivor survivor, RunWorld? world)
+    private static decimal End(RunPublication root, RunSurvivor survivor, RunWorld? world)
     {
-        RunLocomotion.Motion last = RunLocomotion.Trace(survivor: survivor, definitions: root.Definitions,
+        LocomotionMotion last = RunLocomotion.Trace(survivor: survivor, definitions: root.Definitions,
                 inventory: root.Inventory, intent: new FoundationHeldIntent(sequence: 1, direction: 1), generation: 0,
                 previous: 0, until: 1000, world: world).Last();
         return last.X + last.Velocity * (last.To - last.From);
     }
 
-    private static void Hold(FoundationSession session, long sequence, RunLocomotion.Input input)
+    private static void Hold(FoundationSession session, long sequence, LocomotionInput input)
     {
         session.TryAcceptMotion(controller: Phase07SafetyTests.Control(), sequence: sequence, input: input).accepted
                 .ShouldBeTrue();
     }
 
-    private static RunPopulation.Survivor Player(FoundationSession session)
+    private static RunSurvivor Player(FoundationSession session)
     {
         return Phase07SafetyTests.Root(session: session).Population.Survivors.Single(predicate: row =>
                 Phase07SafetyTests.Same(left: row.Id, right: Phase07SafetyTests.Owner));

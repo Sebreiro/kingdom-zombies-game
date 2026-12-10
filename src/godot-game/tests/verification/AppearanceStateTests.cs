@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Population;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
@@ -155,11 +155,14 @@ public sealed class AppearanceStateTests
                         comparisonType: StringComparison.Ordinal))));
     }
 
-    /// <summary>Only the exact new identity is public; compiler-valid neighboring declarations remain denied.</summary>
+    /// <summary>Only the exact new identity is public, wherever its file lies; compiler-valid neighboring declarations,
+    /// a wrong-case name among them, remain denied.</summary>
     [Fact]
     public void Visibility_CompilerValidControls_EnforcesExactIdentity()
     {
-        const string Identity = "namespace KingdomZombies.Core; public sealed class AppearanceState { }";
+        const string Identity = "namespace KingdomZombies.Core.Population; public sealed class AppearanceState { }";
+        string path = RuntimeSources.File(project: "core", fileName: "AppearanceState.cs");
+        string wrongCase = path[..^"AppearanceState.cs".Length] + "appearanceState.cs";
         string registry = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "docs/code/visibility-exemptions.json"));
         string temporary = WorkspacePaths.Temp(purpose: "appearance-" + Guid.NewGuid().ToString(format: "N"));
@@ -172,25 +175,29 @@ public sealed class AppearanceStateTests
             var options = new CSharpParseOptions(languageVersion: LanguageVersion.CSharp14);
             Compile(source: Identity);
             ArchitecturePolicy.Visibility(root: temporary, source: Identity,
-                    path: "src/godot-game/core/AppearanceState.cs", options: options).ShouldBeEmpty();
+                    path: path, options: options).ShouldBeEmpty();
             ArchitecturePolicy.Visibility(root: temporary, source: Identity,
-                    path: "src/godot-game/core/appearanceState.cs", options: options).Count.ShouldBe(expected: 1);
+                    path: wrongCase, options: options).ShouldBeEmpty();
+            const string WrongCase = "namespace KingdomZombies.Core.Population;"
+                    + " public sealed class appearanceState { }";
+            Compile(source: WrongCase);
+            ArchitecturePolicy.Visibility(root: temporary, source: WrongCase,
+                    path: wrongCase, options: options).Count.ShouldBe(expected: 1);
             const string Adjacent = Identity + " public sealed class Adjacent { }";
             Compile(source: Adjacent);
             ArchitecturePolicy.Visibility(root: temporary, source: Adjacent,
-                    path: "src/godot-game/core/AppearanceState.cs", options: options).Count.ShouldBe(expected: 1);
+                    path: path, options: options).Count.ShouldBe(expected: 1);
             JsonObject expanded = (JsonNode.Parse(json: registry) ?? throw new InvalidDataException()).AsObject();
             JsonArray rows = (expanded["permissions"] ?? throw new InvalidDataException()).AsArray();
             rows.Count.ShouldBe(expected: 19);
             rows.Add(item: new JsonObject
             {
-                ["path"] = "src/godot-game/core/AppearanceState.cs",
-                ["type"] = "KingdomZombies.Core.Adjacent",
+                ["type"] = "KingdomZombies.Core.Population.Adjacent",
                 ["reason"] = "unapproved adjacent identity"
             });
             File.WriteAllText(path: file, contents: expanded.ToJsonString());
             ArchitecturePolicy.Visibility(root: temporary, source: Adjacent,
-                    path: "src/godot-game/core/AppearanceState.cs", options: options).Single().ShouldBe(
+                    path: path, options: options).Single().ShouldBe(
                             expected: "R-34: invalid or expanded exact visibility registry");
         }
         finally

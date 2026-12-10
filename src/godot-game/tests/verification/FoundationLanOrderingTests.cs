@@ -1,8 +1,10 @@
 using System;
 using System.Linq;
 using System.Text.Json;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 

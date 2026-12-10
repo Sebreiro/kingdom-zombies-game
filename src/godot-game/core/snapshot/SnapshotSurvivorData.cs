@@ -1,0 +1,27 @@
+using KingdomZombies.Core.World;
+
+namespace KingdomZombies.Core.Snapshot;
+
+internal sealed class SnapshotSurvivorData
+{
+    public required string Id { get; init; }
+    public required decimal Position { get; init; }
+    public required decimal Height { get; init; }
+    public required int Facing { get; init; }
+    public required decimal Health { get; init; }
+    public required decimal Stamina { get; init; }
+    public required string Role { get; init; }
+    public required decimal? LastStaminaSpend { get; init; }
+    public required long? JumpStartedAt { get; init; }
+    public required SnapshotFenceData? SprintFence { get; init; }
+    public required LocomotionBlock SprintBlock { get; init; }
+    public required decimal? RestStartedAt { get; init; }
+    public required decimal? FoodAvailableAt { get; init; }
+    public required decimal? AttackAvailableAt { get; init; }
+    public string MovementPose { get; init; } = "idle";
+    public decimal? MovementAt { get; init; }
+    public decimal? StrikeAt { get; init; }
+    public SnapshotAimData? StrikeAim { get; init; }
+    public decimal? FlinchAt { get; init; }
+    public required bool Hostile { get; init; }
+}

@@ -14,6 +14,23 @@ const {helpers: native} = require('./phase06-headless.cjs');
 const nonce = '00000000-0000-4000-8000-000000000621';
 const soloFile = path.join(__dirname, 'phase06-solo.cjs');
 const lanFile = path.join(__dirname, 'phase06-lan.cjs');
+const gameProject = path.resolve(__dirname, '../../game');
+
+// Reads the one runtime source with this exact file name anywhere under the game project (Godot and build output
+// skipped), so moving a file into a feature folder changes no assertion; an unknown or repeated name fails the test.
+function sourceFile(name) {
+  const found = [];
+  const walk = directory => {
+    for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
+      if (entry.isDirectory() && !['.godot', 'bin', 'obj'].includes(entry.name)) walk(path.join(directory, entry.name));
+      else if (entry.isFile() && entry.name === name) found.push(path.join(directory, entry.name));
+    }
+  };
+  walk(gameProject);
+  assert.ok(found.length > 0, 'RUNTIME_FILE_UNKNOWN ' + name);
+  assert.equal(found.length, 1, 'RUNTIME_FILE_AMBIGUOUS ' + name + ': ' + found.join(', '));
+  return fs.readFileSync(found[0], 'utf8');
+}
 
 function scratch(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-phase06-drivers-'));
@@ -402,7 +419,6 @@ test('SettledView_OverlappingOrPlaceholder_Rejected', async t => {
   });
 });
 
-const spectatorFile = path.join(__dirname, '../../game/foundation/FoundationSpectatorPanel.cs');
 // FoundationSpectatorPanel.Arrange at 1280×720 with the packaged theme: 42 px follow and teammate rows (44c26c6b
 // succession-next-5 drew Teammate_2 at y 590–632), a 4 px list separation and a card 24–487 wide. listHeight is the
 // height the layout gives the teammate list; each teammate row draws 42 px whatever the list is given.
@@ -439,7 +455,7 @@ test('SettledView_EscapingControl_Rejected', async t => {
   });
 
   await t.test('the spectator layout sizes its list from the real row height and the list separation', () => {
-    const source = fs.readFileSync(spectatorFile, 'utf8');
+    const source = sourceFile('FoundationSpectatorPanel.cs');
     assert.match(source, new RegExp(String.raw`choicesHeight = MaximumTeammates \* row\s+`
       + String.raw`\+ \(MaximumTeammates - 1\) \* choices\.GetThemeConstant\(name: "separation"\);`));
     assert.match(source, /CustomMinimumSize = new Vector2\(x: 0, y: _choiceHeight\)/);
@@ -495,20 +511,21 @@ test('SettledView_OutsidePanel_Rejected', async t => {
   });
 
   await t.test('the observer clips against later siblings and the enclosure it records, as mirrored here', () => {
-    const source = fs.readFileSync(path.join(__dirname, '../../game/foundation/FoundationDrawObserver.cs'), 'utf8');
+    const source = sourceFile('FoundationDrawObserver.cs');
     const obstructed = source.slice(source.indexOf('private bool Obstructed('), source.indexOf('private static bool'));
     const enclosure = source.slice(source.indexOf('private Rect2? Enclosure('), source.indexOf('/// <summary>',
       source.indexOf('private Rect2? Enclosure(')));
     const pattern = (...parts) => new RegExp(parts.join(String.raw`\s+`));
     assert.match(source, /\|\| Obstructed\(control: control, rect: rect, enclosure: enclosure\);/);
-    assert.match(source, pattern(String.raw`bounds = enclosure is \{ \} region`,
-      String.raw`\? new \{ left = region\.Position\.X, top = region\.Position\.Y, right = region\.End\.X,`,
-      String.raw`bottom = region\.End\.Y \} : null,`));
+    assert.match(source, pattern(String.raw`bounds = Edges\(edges: enclosure is \{ \} box`,
+      String.raw`\? \(box\.Position\.X, box\.Position\.Y, box\.End\.X, box\.End\.Y\) : null\),`));
+    assert.match(source, pattern(String.raw`private static object\? Edges\(\(float Left, float Top, float Right, float Bottom\)\? edges\)`,
+      String.raw`\{`, String.raw`return edges is \{ \} extent`,
+      String.raw`\? new \{ left = extent\.Left, top = extent\.Top, right = extent\.Right, bottom = extent\.Bottom \} : null;`));
     // D-32: the drawn extent (text band, then every clipping ancestor) is recorded beside the full rect. The band and
     // clip arithmetic is FoundationPresentation.TextBand and Clipped, executed by Phase07WorldCueTests
     // (repair1R-IN-01); these pins hold the observer to calling them with the label's own values.
-    assert.match(source, pattern(String.raw`drawn = drawn is \{ \} extent \? new \{ left = extent\.Left, top = extent\.Top,`,
-      String.raw`right = extent\.Right,`, String.raw`bottom = extent\.Bottom \} : null \}\);`));
+    assert.match(source, pattern(String.raw`drawn = Edges\(edges: drawn\)`, String.raw`\}\);`));
     assert.match(source, pattern(String.raw`if \(control is Label words && words\.GetThemeStylebox\(name: "normal"\) is StyleBoxEmpty style\)`,
       String.raw`\{`, String.raw`band = FoundationPresentation\.TextBand\(top: rect\.Position\.Y, height: rect\.Size\.Y,`,
       String.raw`alignment: words\.VerticalAlignment switch`, String.raw`\{`,
@@ -542,10 +559,8 @@ test('SettledView_OutsidePanel_Rejected', async t => {
 // from its minimum alone passes its right margin whenever it was created wider (06-26 GC-04: Close inventory was
 // created 156 px wide, Close bag 82 px).
 test('WorkspaceLayout_RightAligned_UsesFlowWidth', () => {
-  const directory = path.join(__dirname, '../../game/foundation');
   const sources = ['FoundationInventoryWorkspace.cs', 'FoundationInventoryWorkspace.External.cs',
-    'FoundationInventoryWorkspace.Layout.cs'].map(name => fs.readFileSync(path.join(directory, name), 'utf8'))
-    .join('\n');
+    'FoundationInventoryWorkspace.Layout.cs'].map(name => sourceFile(name)).join('\n');
   const used = [...sources.matchAll(/- Math\.Max\(val1: (\w+)\.Size\.X, val2: (\w+)\.GetCombinedMinimumSize\(\)\.X\)/g)];
   assert.deepEqual(used.map(([, size, minimum]) => size === minimum ? size : size + '/' + minimum),
     ['close', 'close', 'next', 'next'], 'Close inventory, Close bag and both pager Next buttons');
@@ -558,8 +573,7 @@ test('WorkspaceLayout_RightAligned_UsesFlowWidth', () => {
 // layout helper. The CloseInventory settled-view fixtures in this file stay valid: the own-inventory workspace opened
 // with I still builds Close inventory; only the camp window's Stash tab replaces it with the camp header.
 test('CampHeader_RightAligned_UsesFlowWidth', () => {
-  const directory = path.join(__dirname, '../../game/foundation');
-  const read = name => fs.readFileSync(path.join(directory, name), 'utf8');
+  const read = name => sourceFile(name);
   const layout = read('FoundationCampLayout.cs');
   const window = read('FoundationCampWindow.cs');
   const workspace = read('FoundationInventoryWorkspace.Layout.cs');
@@ -569,7 +583,7 @@ test('CampHeader_RightAligned_UsesFlowWidth', () => {
     assert.doesNotMatch(source, /- \w+\.GetCombinedMinimumSize\(\)\.X/, name + ': no right edge from the minimum alone');
   }
   assert.match(window, /_layout\.Width\(/, 'the camp header measures with the shared Width');
-  assert.match(window, /using Model = KingdomZombies\.Foundation\.FoundationCampInteraction;/);
+  assert.match(window, /using Model = KingdomZombies\.Foundation\.Camp\.FoundationCampInteraction;/);
   assert.match(window, /\b(?:FoundationCampInteraction|Model)\.Layout\(/,
     'the camp header places through the engine-free FoundationCampInteraction.Layout');
   assert.match(workspace, /private void Flow\(float left, float top, float height, Control\[\] controls\)\s*\{\s*_gateway\.RequireThread\(\);\s*_layout\.Flow\(/,
@@ -728,7 +742,7 @@ test('Menu_CampEscapeEffects_FollowE168Order', async t => {
 
 // 07-08 hand-off: the LAN driver's spectator center clamp is FoundationSpectator.CameraLimitPixels.
 test('SpectatorCenter_CameraLimit_MatchesFoundationSpectator', () => {
-  const spectator = fs.readFileSync(path.join(__dirname, '../../game/foundation/FoundationSpectator.cs'), 'utf8');
+  const spectator = sourceFile('FoundationSpectator.cs');
   const constant = name => Number(spectator.match(new RegExp('const \\w+ ' + name + ' = ([\\d_]+);'))[1]
     .replaceAll('_', ''));
   const limit = constant('TravelLimitSubunits') * constant('PixelsPerUnit') / 1000 - constant('HalfViewportPixels');
@@ -1366,10 +1380,10 @@ test('InspectionReset_AfterFailedStep_RestoresFixtureAndBaseline', async t => {
 
 test('UiCollections_ControllerCheck_ReadsLibrarySurface', async t => {
   const root = path.resolve(gameRoot, '../../..');
-  const kit = fs.readFileSync(path.join(gameRoot, 'inspection/IdentityKit.cs'), 'utf8');
+  const kit = sourceFile('IdentityKit.cs');
 
   await t.test('InventoryLayouts is named only in the library surface metadata (run 2a R2a-11)', () => {
-    assert.match(kit, /Surface\.SetMeta\(name: "ui_library"[\s\S]{0,200}controller = _inventory is not null/);
+    assert.match(kit, /Surface\.SetMeta\(name: "ui_library"[\s\S]{0,400}controller = _inventory is not null/);
     assert.match(kit, /controller = UiHandles\(id: _id\) \? "Source-bound UI presenter"/);
   });
   await t.test('collection steps read the controller from the library surface, the state from the view', async () => {
@@ -1661,7 +1675,7 @@ test('Choose_MissedMenuTaps_WalksTheMenuOnceMore', async t => {
     await assert.rejects(run([1, null]), error => /^INSPECTION_MENU_SELECTION .* selected=null$/.test(error.message));
   });
   await t.test('the H14 broken preview proves the Condition selector chose Broken (RR3-01)', async inner => {
-    const preview = fs.readFileSync(path.join(gameRoot, 'inspection/CharacterPreview.cs'), 'utf8');
+    const preview = sourceFile('CharacterPreview.cs');
     assert.match(preview, /id: "Condition", label: "Equipment condition", values: \["Usable", "Broken"\]\);/);
     const h14 = await inspection.recipes.get('heldout.H14')(preparedProject(inner, ['content/fixtures/crowds.json']));
     const broken = h14.steps.find(step => step.id === 'broken-equipped-preview');
@@ -1677,7 +1691,7 @@ test('Choose_MissedMenuTaps_WalksTheMenuOnceMore', async t => {
 });
 
 test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t => {
-  const kit = fs.readFileSync(path.join(gameRoot, 'inspection/IdentityKit.cs'), 'utf8');
+  const kit = sourceFile('IdentityKit.cs');
   const constant = name => Number(new RegExp('private const float ' + name + ' = (\\d+);').exec(kit)?.[1]);
   const gutter = constant('Gutter'), column = constant('ColumnWidth');
   const names = ['Identity', 'State', 'Time', 'Play', 'Step'];
@@ -1699,7 +1713,7 @@ test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t 
   await t.test('the column of the source constants fits the surface left of the art and library', () => {
     assert.equal(gutter, 8);
     assert.equal(column, 264);
-    assert.match(kit, /Name = "Controls", Position = new Vector2\(x: Gutter, y: Gutter\),/);
+    assert.match(kit, /Name = "Controls",\s+Position = new Vector2\(x: Gutter, y: Gutter\),/);
     assert.match(kit, /Art\.Position = new Vector2\(x: ArtLeft, y: Gutter\);/);
     assert.deepEqual(inspection.columnFaults({surface, controls: stack(surface.x + gutter, heights), art,
       libraryRect}), []);

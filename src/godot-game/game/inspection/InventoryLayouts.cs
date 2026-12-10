@@ -55,8 +55,8 @@ internal sealed class InventoryLayouts
     /// <summary>Returns exact target identities in their displayed selection order.</summary>
     internal static string[] TargetIds(JsonElement sample)
     {
-        return sample.GetProperty(propertyName: "targets").EnumerateArray()
-                .Select(selector: row => Text(value: row, key: "id")).ToArray();
+        return [.. sample.GetProperty(propertyName: "targets").EnumerateArray()
+                .Select(selector: row => Text(value: row, key: "id"))];
     }
 
     /// <summary>Resolves a food shortcut to its actual carried instance.</summary>
@@ -260,8 +260,8 @@ internal sealed class InventoryLayouts
 
     private static JsonElement Find(JsonElement rows, string id)
     {
-        JsonElement[] matches = rows.EnumerateArray().Where(predicate: row =>
-                Same(left: Text(value: row, key: "id"), right: id)).ToArray();
+        JsonElement[] matches = [.. rows.EnumerateArray().Where(predicate: row =>
+                Same(left: Text(value: row, key: "id"), right: id))];
         if (matches.Length != 1)
         {
             throw new InvalidDataException(message: "INVENTORY_REFERENCE " + id);
@@ -338,8 +338,8 @@ internal sealed class InventoryLayouts
     {
         JsonElement atlas = pack.GetProperty(propertyName: "atlas");
         string path = first ? "assets/equipment/items-01-10.png" : "assets/equipment/items-11-24.png";
-        int[] rect = icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                .Select(selector: value => value.GetInt32()).ToArray();
+        int[] rect = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
+                .Select(selector: value => value.GetInt32())];
         if (!Same(left: Text(value: atlas, key: "path"), right: path) || rect.Length != 4
                 || rect[0] < 0 || rect[1] < 0 || rect[2] < 1 || rect[3] < 1
                 || (long)rect[0] + rect[2] > atlas.GetProperty(propertyName: "width").GetInt32()
@@ -579,11 +579,11 @@ internal sealed class InventoryLayouts
             }
         }
 
-        string[] held = state.GetProperty(propertyName: "slots").EnumerateArray().Where(predicate: slot =>
+        string[] held = [.. state.GetProperty(propertyName: "slots").EnumerateArray().Where(predicate: slot =>
                 Text(value: slot, key: "id") is "left-hand" or "right-hand")
                 .Select(selector: slot => slot.GetProperty(propertyName: "item").ToString())
                 .Where(predicate: id => id.Length > 0).Select(selector: id => Text(value: Find(rows: items, id: id),
-                        key: "definition")).ToArray();
+                        key: "definition"))];
         if (held.Contains(value: "IT-07", comparer: StringComparer.Ordinal)
                 && held.Any(predicate: id => id is not ("IT-07" or "IT-02")))
         {
@@ -673,9 +673,14 @@ internal sealed class InventoryLayouts
     private void Attach(JsonElement state)
     {
         _gateway.RequireThread();
-        var panel = new PanelContainer { Name = "Inventory", Position = new Vector2(x: 0, y: 80),
-                Size = new Vector2(x: 1168, y: 600), Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres")) };
+        var panel = new PanelContainer
+        {
+            Name = "Inventory",
+            Position = new Vector2(x: 0, y: 80),
+            Size = new Vector2(x: 1168, y: 600),
+            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                    path: "res://assets/ui/InspectionTheme.tres"))
+        };
         var scroll = new ScrollContainer { Name = "Scroll" };
         var content = new VBoxContainer { Name = "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _root.AddChild(node: panel);
@@ -685,9 +690,15 @@ internal sealed class InventoryLayouts
         AddLabel(parent: content, name: "Title", text: Text(value: state, key: "name") + " · "
                 + Text(value: state, key: "id"));
         AddLabel(parent: content, name: "Scope", text: "Layout example — gameplay actions are not active.");
-        var warning = new Label { Name = "Warning", Text = "World continues. " + Text(value: state, key: "warning"),
-                ZIndex = 100, AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                Size = new Vector2(x: 1168, y: 76), Theme = panel.Theme };
+        var warning = new Label
+        {
+            Name = "Warning",
+            Text = "World continues. " + Text(value: state, key: "warning"),
+            ZIndex = 100,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            Size = new Vector2(x: 1168, y: 76),
+            Theme = panel.Theme
+        };
         _root.AddChild(node: warning);
         _owned.Add(item: warning);
     }
@@ -779,8 +790,11 @@ internal sealed class InventoryLayouts
                             .EnumerateArray().Select(selector: value => value.GetString())));
             int columns = grid.GetProperty(propertyName: "columns").GetInt32();
             int rows = grid.GetProperty(propertyName: "rows").GetInt32();
-            var surface = new Control { Name = "Cells",
-                    CustomMinimumSize = new Vector2(x: columns * 40, y: rows * 40) };
+            var surface = new Control
+            {
+                Name = "Cells",
+                CustomMinimumSize = new Vector2(x: columns * 40, y: rows * 40)
+            };
             section.AddChild(node: surface);
             AddCells(parent: surface, columns: columns, rows: rows);
             foreach (JsonElement item in state.GetProperty(propertyName: "items").EnumerateArray().Where(
@@ -804,10 +818,15 @@ internal sealed class InventoryLayouts
         {
             for (int x = 0; x < columns; x++)
             {
-                parent.AddChild(node: new ColorRect { Name = "Cell" + x.ToString(provider: CultureInfo.InvariantCulture)
-                        + "_" + y.ToString(provider: CultureInfo.InvariantCulture),
-                        Position = new Vector2(x: x * 40, y: y * 40), Size = new Vector2(x: 39, y: 39),
-                        Color = Color.FromHtml(rgba: "#35433F"), MouseFilter = Control.MouseFilterEnum.Ignore });
+                parent.AddChild(node: new ColorRect
+                {
+                    Name = "Cell" + x.ToString(provider: CultureInfo.InvariantCulture)
+                            + "_" + y.ToString(provider: CultureInfo.InvariantCulture),
+                    Position = new Vector2(x: x * 40, y: y * 40),
+                    Size = new Vector2(x: 39, y: 39),
+                    Color = Color.FromHtml(rgba: "#35433F"),
+                    MouseFilter = Control.MouseFilterEnum.Ignore
+                });
             }
         }
     }
@@ -816,10 +835,15 @@ internal sealed class InventoryLayouts
     {
         _gateway.RequireThread();
         int[] size = ItemSize(item: item);
-        var box = new Control { Name = Text(value: item, key: "id"),
-                Position = new Vector2(x: item.GetProperty(propertyName: "x").GetInt32() * 40,
-                        y: item.GetProperty(propertyName: "y").GetInt32() * 40),
-                Size = new Vector2(x: size[0] * 40, y: size[1] * 40), TooltipText = Details(item: item), ZIndex = 1 };
+        var box = new Control
+        {
+            Name = Text(value: item, key: "id"),
+            Position = new Vector2(x: item.GetProperty(propertyName: "x").GetInt32() * 40,
+                    y: item.GetProperty(propertyName: "y").GetInt32() * 40),
+            Size = new Vector2(x: size[0] * 40, y: size[1] * 40),
+            TooltipText = Details(item: item),
+            ZIndex = 1
+        };
         parent.AddChild(node: box);
         box.SetMeta(name: "resource_id", value: Text(value: item, key: "id"));
         AddIcon(parent: box, item: item, rotated: item.GetProperty(propertyName: "rotated").GetBoolean());
@@ -830,17 +854,30 @@ internal sealed class InventoryLayouts
     {
         _gateway.RequireThread();
         JsonElement icon = Find(rows: _icons, id: Text(value: item, key: "definition"));
-        int[] rect = icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                .Select(selector: value => value.GetInt32()).ToArray();
-        var texture = new AtlasTexture { Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
-                path: "res://" + Text(value: icon, key: "texture"))), Region = new Rect2(x: rect[0], y: rect[1],
-                        width: rect[2], height: rect[3]), FilterClip = true };
+        int[] rect = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
+                .Select(selector: value => value.GetInt32())];
+        var texture = new AtlasTexture
+        {
+            Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                    path: "res://" + Text(value: icon, key: "texture"))),
+            Region = new Rect2(x: rect[0], y: rect[1],
+                    width: rect[2], height: rect[3]),
+            FilterClip = true
+        };
         _textures.Add(item: texture);
-        var image = new TextureRect { Name = "Icon", Texture = texture, Size = new Vector2(x: 32, y: 32),
-                CustomMinimumSize = new Vector2(x: 32, y: 32), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RotationDegrees = rotated ? 90 : 0,
-                PivotOffset = new Vector2(x: 16, y: 16), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var image = new TextureRect
+        {
+            Name = "Icon",
+            Texture = texture,
+            Size = new Vector2(x: 32, y: 32),
+            CustomMinimumSize = new Vector2(x: 32, y: 32),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            RotationDegrees = rotated ? 90 : 0,
+            PivotOffset = new Vector2(x: 16, y: 16),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         image.SetMeta(name: "canonical_icon", value: Text(value: icon, key: "icon"));
         parent.AddChild(node: image);
     }
@@ -879,8 +916,13 @@ internal sealed class InventoryLayouts
             JsonElement definition = Find(rows: _definitions, id: Text(value: item, key: "definition"));
             JsonElement footprint = definition.GetProperty(propertyName: "footprint");
             int[] size = Footprint(width: footprint[0].GetInt32(), height: footprint[1].GetInt32(), rotated: rotated);
-            var layout = new Control { Name = "Footprint", CustomMinimumSize = new Vector2(x: size[0] * 40,
-                    y: size[1] * 40), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            var layout = new Control
+            {
+                Name = "Footprint",
+                CustomMinimumSize = new Vector2(x: size[0] * 40,
+                        y: size[1] * 40),
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+            };
             ghost.AddChild(node: layout);
             layout.SetMeta(name: "resource_id", value: Text(value: item, key: "id"));
             AddIcon(parent: layout, item: item, rotated: rotated);
@@ -908,8 +950,13 @@ internal sealed class InventoryLayouts
     private void AddLabel(Node parent, string name, string text)
     {
         _gateway.RequireThread();
-        parent.AddChild(node: new Label { Name = name, Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        parent.AddChild(node: new Label
+        {
+            Name = name,
+            Text = text,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        });
     }
 
 
@@ -1142,9 +1189,14 @@ internal sealed class InventoryLayouts
                 + " · " + Text(value: grid, key: "title") + " · " + Text(value: grid, key: "id")
                 + " · Depth " + grid.GetProperty(propertyName: "depth") + " · Slot "
                 + Text(value: grid, key: "slot"));
-        var surface = new Control { Name = "Cells", ClipContents = true, CustomMinimumSize = new Vector2(
-                x: grid.GetProperty(propertyName: "columns").GetInt32() * 40,
-                y: grid.GetProperty(propertyName: "rows").GetInt32() * 40) };
+        var surface = new Control
+        {
+            Name = "Cells",
+            ClipContents = true,
+            CustomMinimumSize = new Vector2(
+                    x: grid.GetProperty(propertyName: "columns").GetInt32() * 40,
+                    y: grid.GetProperty(propertyName: "rows").GetInt32() * 40)
+        };
         section.AddChild(node: surface);
         AddCells(parent: surface, columns: grid.GetProperty(propertyName: "columns").GetInt32(),
                 rows: grid.GetProperty(propertyName: "rows").GetInt32());
@@ -1164,10 +1216,14 @@ internal sealed class InventoryLayouts
         bool rotated = item.GetProperty(propertyName: "rotated").GetBoolean();
         int[] size = current ? ItemSize(item: item) : Footprint(width: saved[0].GetInt32(),
                 height: saved[1].GetInt32(), rotated: rotated);
-        var box = new Control { Name = Text(value: item, key: "id"), ZIndex = 2,
-                Position = new Vector2(x: item.GetProperty(propertyName: "x").GetInt32() * 40,
-                        y: item.GetProperty(propertyName: "y").GetInt32() * 40),
-                Size = new Vector2(x: size[0] * 40, y: size[1] * 40) };
+        var box = new Control
+        {
+            Name = Text(value: item, key: "id"),
+            ZIndex = 2,
+            Position = new Vector2(x: item.GetProperty(propertyName: "x").GetInt32() * 40,
+                    y: item.GetProperty(propertyName: "y").GetInt32() * 40),
+            Size = new Vector2(x: size[0] * 40, y: size[1] * 40)
+        };
         parent.AddChild(node: box);
         box.SetMeta(name: "resource_id", value: Text(value: item, key: "id"));
         if (Same(left: Text(value: item, key: "definition"), right: "IT-99"))
@@ -1211,8 +1267,12 @@ internal sealed class InventoryLayouts
         content.AddChild(node: targets);
         AddLabel(parent: targets, name: "Selector", text: "Overlapping target selector · Selected "
                 + Text(value: state, key: "selected"));
-        var map = new Control { Name = "Regions", CustomMinimumSize = new Vector2(x: 600, y: 160),
-                ClipContents = true };
+        var map = new Control
+        {
+            Name = "Regions",
+            CustomMinimumSize = new Vector2(x: 600, y: 160),
+            ClipContents = true
+        };
         targets.AddChild(node: map);
         foreach (JsonElement target in state.GetProperty(propertyName: "targets").EnumerateArray())
         {
@@ -1236,16 +1296,25 @@ internal sealed class InventoryLayouts
     {
         _gateway.RequireThread();
         JsonElement region = target.GetProperty(propertyName: "region");
-        var box = new Panel { Name = Text(value: target, key: "id"),
-                Position = new Vector2(x: region[0].GetInt32(), y: region[1].GetInt32()),
-                Size = new Vector2(x: region[2].GetInt32(), y: region[3].GetInt32()) };
+        var box = new Panel
+        {
+            Name = Text(value: target, key: "id"),
+            Position = new Vector2(x: region[0].GetInt32(), y: region[1].GetInt32()),
+            Size = new Vector2(x: region[2].GetInt32(), y: region[3].GetInt32())
+        };
         parent.AddChild(node: box);
         box.SetMeta(name: "resource_id", value: Text(value: target, key: "id"));
         if (Same(left: Text(value: target, key: "id"), right: selected))
         {
-            var outline = new StyleBoxFlat { BgColor = new Color(r: 0, g: 0, b: 0, a: 0),
-                    BorderColor = Color.FromHtml(rgba: "#F4F2E8"), BorderWidthLeft = 1, BorderWidthRight = 1,
-                    BorderWidthTop = 1, BorderWidthBottom = 1 };
+            var outline = new StyleBoxFlat
+            {
+                BgColor = new Color(r: 0, g: 0, b: 0, a: 0),
+                BorderColor = Color.FromHtml(rgba: "#F4F2E8"),
+                BorderWidthLeft = 1,
+                BorderWidthRight = 1,
+                BorderWidthTop = 1,
+                BorderWidthBottom = 1
+            };
             _styles.Add(item: outline);
             box.AddThemeStyleboxOverride(name: "panel", stylebox: outline);
             AddLabel(parent: box, name: "Marker", text: "Selected · " + Text(value: target, key: "id"));

@@ -602,783 +602,544 @@ public sealed class ContentNativePermissionTests
     /// <summary>Actual final native hosts require captured first guards and exact ownership.</summary>
     [Theory]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|A"
-                    + "dmit(string,JsonElement)")]
+            "KingdomZombies.Inspection.AudioPreview|Admit(string,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|A"
-                    + "pplyVolume(AudioStreamPlayer,JsonElement)")]
+            "KingdomZombies.Inspection.AudioPreview|ApplyVolume(AudioStreamPlayer,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|B"
-                    + "uild()")]
+            "KingdomZombies.Inspection.AudioPreview|Build()")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|B"
-                    + "utton(string,Action)")]
+            "KingdomZombies.Inspection.AudioPreview|Button(string,Action)")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|C"
-                    + "lose()")]
+            "KingdomZombies.Inspection.AudioPreview|Close()")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|C"
-                    + "urrentMuted()")]
+            "KingdomZombies.Inspection.AudioPreview|CurrentMuted()")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|L"
-                    + "imits()")]
+            "KingdomZombies.Inspection.AudioPreview|Limits()")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|O"
-                    + "pen(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)")]
+            "KingdomZombies.Inspection.AudioPreview|"
+                    + "Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|P"
-                    + "lay()")]
+            "KingdomZombies.Inspection.AudioPreview|Play()")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|R"
-                    + "econcileLimits()")]
+            "KingdomZombies.Inspection.AudioPreview|ReconcileLimits()")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|R"
-                    + "efresh()")]
+            "KingdomZombies.Inspection.AudioPreview|Refresh()")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|R"
-                    + "emove(long)")]
+            "KingdomZombies.Inspection.AudioPreview|Remove(long)")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|S"
-                    + "tart(string,string,JsonElement,bool,bool)")]
+            "KingdomZombies.Inspection.AudioPreview|Start(string,string,JsonElement,bool,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|T"
-                    + "ick(double)")]
+            "KingdomZombies.Inspection.AudioPreview|Tick(double)")]
     [InlineData(
-            "src/godot-game/game/inspection/AudioPreview.cs|KingdomZombies.Inspection.AudioPreview|V"
-                    + "olume(string,double)")]
+            "KingdomZombies.Inspection.AudioPreview|Volume(string,double)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AddAccess(Node2D,int,JsonElement)")]
+            "KingdomZombies.Inspection.BuildingPreview|AddAccess(Node2D,int,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AddDefenseGeometry(Node2D,JsonElement,bool)")]
+            "KingdomZombies.Inspection.BuildingPreview|AddDefenseGeometry(Node2D,JsonElement,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AddDefenseGuards(Node2D,JsonElement)")]
+            "KingdomZombies.Inspection.BuildingPreview|AddDefenseGuards(Node2D,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AddDefenseSprite(Node,string,string,bool)")]
+            "KingdomZombies.Inspection.BuildingPreview|AddDefenseSprite(Node,string,string,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AddGuards(Node2D,JsonElement)")]
+            "KingdomZombies.Inspection.BuildingPreview|AddGuards(Node2D,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AddSeatMark(Node)")]
+            "KingdomZombies.Inspection.BuildingPreview|AddSeatMark(Node)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AddSelector(Node,string,IEnumerable<string>)")]
+            "KingdomZombies.Inspection.BuildingPreview|AddSelector(Node,string,IEnumerable<string>)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AddSprite(Node,string,string,Vector2)")]
+            "KingdomZombies.Inspection.BuildingPreview|AddSprite(Node,string,string,Vector2)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AddSurface()")]
+            "KingdomZombies.Inspection.BuildingPreview|AddSurface()")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AimGuard(int,float,float,bool)")]
+            "KingdomZombies.Inspection.BuildingPreview|AimGuard(int,float,float,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|Animate()")]
+            "KingdomZombies.Inspection.BuildingPreview|Animate()")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AnimateDefense()")]
+            "KingdomZombies.Inspection.BuildingPreview|AnimateDefense()")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|Attach()")]
+            "KingdomZombies.Inspection.BuildingPreview|Attach()")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|AttachDefense()")]
+            "KingdomZombies.Inspection.BuildingPreview|AttachDefense()")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|Detach()")]
+            "KingdomZombies.Inspection.BuildingPreview|Detach()")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|LightSelected(long)")]
+            "KingdomZombies.Inspection.BuildingPreview|LightSelected(long)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|Position(JsonElement)")]
+            "KingdomZombies.Inspection.BuildingPreview|Position(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|Project()")]
+            "KingdomZombies.Inspection.BuildingPreview|Project()")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|ProjectDefense()")]
+            "KingdomZombies.Inspection.BuildingPreview|ProjectDefense()")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|ProjectDefenseMetadata(int,bool,bool,bool)")]
+            "KingdomZombies.Inspection.BuildingPreview|ProjectDefenseMetadata(int,bool,bool,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|ProjectGuardPose(Node2D,int,float,int)")]
+            "KingdomZombies.Inspection.BuildingPreview|ProjectGuardPose(Node2D,int,float,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|ResetDefense()")]
+            "KingdomZombies.Inspection.BuildingPreview|ResetDefense()")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|Restore(int,int,double,bool)")]
+            "KingdomZombies.Inspection.BuildingPreview|Restore(int,int,double,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|RestoreDefense(int,int,double,bool)")]
+            "KingdomZombies.Inspection.BuildingPreview|RestoreDefense(int,int,double,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|SelectDefenseSample(int)")]
+            "KingdomZombies.Inspection.BuildingPreview|SelectDefenseSample(int)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|SelectSample(int)")]
+            "KingdomZombies.Inspection.BuildingPreview|SelectSample(int)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|SetDefenseTexture(Sprite2D,string,bool)")]
+            "KingdomZombies.Inspection.BuildingPreview|SetDefenseTexture(Sprite2D,string,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|SetTexture(Sprite2D,string)")]
+            "KingdomZombies.Inspection.BuildingPreview|SetTexture(Sprite2D,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|ShowDefenseStatus(int,JsonElement,JsonElement)")]
+            "KingdomZombies.Inspection.BuildingPreview|ShowDefenseStatus(int,JsonElement,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|ShowStatus(int,JsonElement,JsonElement)")]
+            "KingdomZombies.Inspection.BuildingPreview|ShowStatus(int,JsonElement,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/BuildingPreview.cs|KingdomZombies.Inspection.BuildingPre"
-                    + "view|ZoomSelected(long)")]
+            "KingdomZombies.Inspection.BuildingPreview|ZoomSelected(long)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Add"
-                    + "Action(Node,string,string,string,bool)")]
+            "KingdomZombies.Inspection.CampLayouts|AddAction(Node,string,string,string,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Add"
-                    + "Icon(Node,string)")]
+            "KingdomZombies.Inspection.CampLayouts|AddIcon(Node,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Add"
-                    + "Label(Node,string,string,string)")]
+            "KingdomZombies.Inspection.CampLayouts|AddLabel(Node,string,string,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Att"
-                    + "ach(JsonElement)")]
+            "KingdomZombies.Inspection.CampLayouts|Attach(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Cle"
-                    + "ar()")]
+            "KingdomZombies.Inspection.CampLayouts|Clear()")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Cyc"
-                    + "le(JsonElement,int,long)")]
+            "KingdomZombies.Inspection.CampLayouts|Cycle(JsonElement,int,long)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                    + "Controls(JsonElement)")]
+            "KingdomZombies.Inspection.CampLayouts|MapControls(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                    + "Markers(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.CampLayouts|MapMarkers(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                    + "Point(Control,JsonElement,string)")]
+            "KingdomZombies.Inspection.CampLayouts|MapPoint(Control,JsonElement,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                    + "Selected(long,long)")]
+            "KingdomZombies.Inspection.CampLayouts|MapSelected(long,long)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                    + "Terrain(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.CampLayouts|MapTerrain(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Map"
-                    + "View(JsonElement)")]
+            "KingdomZombies.Inspection.CampLayouts|MapView(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Mod"
-                    + "al(int,int)")]
+            "KingdomZombies.Inspection.CampLayouts|Modal(int,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Not"
-                    + "ifications(JsonElement)")]
+            "KingdomZombies.Inspection.CampLayouts|Notifications(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Peo"
-                    + "ple(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.CampLayouts|People(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Pro"
-                    + "ject(byte[],long)")]
+            "KingdomZombies.Inspection.CampLayouts|Project(byte[],long)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Ral"
-                    + "ly(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.CampLayouts|Rally(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Sal"
-                    + "e(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.CampLayouts|Sale(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Sit"
-                    + "e(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.CampLayouts|Site(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/CampLayouts.cs|KingdomZombies.Inspection.CampLayouts|Spe"
-                    + "ctator(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.CampLayouts|Spectator(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|AddBody(Node2D,JsonElement,int,JsonElement)")]
+            "KingdomZombies.Inspection.CharacterPreview|AddBody(Node2D,JsonElement,int,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|AddBowArms(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|AddBowArms(Node2D,JsonElement,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|AddFittedSprite(Node2D,JsonElement,JsonElement,string,int,Vector2,Vector2,f"
-                    + "loat,JsonElement,JsonElement,string)")]
+            "KingdomZombies.Inspection.CharacterPreview|"
+                    + "AddFittedSprite(Node2D,JsonElement,JsonElement,string,int,Vector2,Vector2,float,JsonElement,"
+                    + "JsonElement,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|AddGuard(Node2D,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|AddGuard(Node2D,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|AddSelector(Node,string,string,IEnumerable<string>)")]
+            "KingdomZombies.Inspection.CharacterPreview|AddSelector(Node,string,string,IEnumerable<string>)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|AddSpentArrow(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|AddSpentArrow(Node2D,JsonElement,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|AnimationControls(Node)")]
+            "KingdomZombies.Inspection.CharacterPreview|AnimationControls(Node)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|Attach()")]
+            "KingdomZombies.Inspection.CharacterPreview|Attach()")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|BowPose(JsonElement)")]
+            "KingdomZombies.Inspection.CharacterPreview|BowPose(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|CancelWork()")]
+            "KingdomZombies.Inspection.CharacterPreview|CancelWork()")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|CloseComposition()")]
+            "KingdomZombies.Inspection.CharacterPreview|CloseComposition()")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|Contact(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|Contact(Node2D,JsonElement,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|Detach()")]
+            "KingdomZombies.Inspection.CharacterPreview|Detach()")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|FitGeometry(JsonElement,JsonElement,JsonElement,string,string,JsonElement,V"
-                    + "ector2)")]
+            "KingdomZombies.Inspection.CharacterPreview|"
+                    + "FitGeometry(JsonElement,JsonElement,JsonElement,string,string,JsonElement,Vector2)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|Frame()")]
+            "KingdomZombies.Inspection.CharacterPreview|Frame()")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|GuardArms(Node2D,Image,JsonElement,Vector2,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|GuardArms(Node2D,Image,JsonElement,Vector2,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|GuardArrow(Node2D,Vector2,int,float)")]
+            "KingdomZombies.Inspection.CharacterPreview|GuardArrow(Node2D,Vector2,int,float)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|DrawComposition(JsonElement,JsonElement,JsonElement,int,JsonElement)")]
+            "KingdomZombies.Inspection.CharacterPreview|"
+                    + "DrawComposition(JsonElement,JsonElement,JsonElement,int,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|GuardLayer(Node2D,string,Image,Vector2,int,float,Vector2)")]
+            "KingdomZombies.Inspection.CharacterPreview|GuardLayer(Node2D,string,Image,Vector2,int,float,Vector2)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|GuardLower(Node2D,JsonElement,int,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|GuardLower(Node2D,JsonElement,int,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|ObligationChoice(string,string)")]
+            "KingdomZombies.Inspection.CharacterPreview|ObligationChoice(string,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|OpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,strin"
-                    + "g)")]
+            "KingdomZombies.Inspection.CharacterPreview|"
+                    + "OpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|OpenComposition(Node2D,MainThreadGateway,Func<string, byte[]?>,string,bool)")]
+            "KingdomZombies.Inspection.CharacterPreview|"
+                    + "OpenComposition(Node2D,MainThreadGateway,Func<string, byte[]?>,string,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|Play()")]
+            "KingdomZombies.Inspection.CharacterPreview|Play()")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|Point(JsonElement)")]
+            "KingdomZombies.Inspection.CharacterPreview|Point(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|Project()")]
+            "KingdomZombies.Inspection.CharacterPreview|Project()")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|ProjectBurst(Node2D,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|ProjectBurst(Node2D,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|ProjectGear(Node2D,JsonElement,JsonElement,JsonElement,int,string)")]
+            "KingdomZombies.Inspection.CharacterPreview|"
+                    + "ProjectGear(Node2D,JsonElement,JsonElement,JsonElement,int,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|ProjectSpit(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|ProjectSpit(Node2D,JsonElement,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|ProjectWork(Node2D,JsonElement,JsonElement,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|ProjectWork(Node2D,JsonElement,JsonElement,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|ReconcileHands()")]
+            "KingdomZombies.Inspection.CharacterPreview|ReconcileHands()")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|Reset()")]
+            "KingdomZombies.Inspection.CharacterPreview|Reset()")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|RestoreComposition(string,string,int,JsonElement,string?,JsonElement,IReadOnlySet<str"
-                    + "ing>?)")]
+            "KingdomZombies.Inspection.CharacterPreview|"
+                    + "RestoreComposition(string,string,int,JsonElement,string?,JsonElement,IReadOnlySet<string>?)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|RetireArt()")]
+            "KingdomZombies.Inspection.CharacterPreview|RetireArt()")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|SegmentOffset(bool)")]
+            "KingdomZombies.Inspection.CharacterPreview|SegmentOffset(bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|SelectObligation(string)")]
+            "KingdomZombies.Inspection.CharacterPreview|SelectObligation(string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|Selected(string)")]
+            "KingdomZombies.Inspection.CharacterPreview|Selected(string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|Texture(JsonElement,JsonElement,string)")]
+            "KingdomZombies.Inspection.CharacterPreview|Texture(JsonElement,JsonElement,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|TryOpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,st"
-                    + "ring,Node2D)")]
+            "KingdomZombies.Inspection.CharacterPreview|"
+                    + "TryOpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|UpdateAim(bool)")]
+            "KingdomZombies.Inspection.CharacterPreview|UpdateAim(bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|WorkPayload(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|WorkPayload(Node2D,JsonElement,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|WorkPose(JsonElement,JsonElement,JsonElement)")]
+            "KingdomZombies.Inspection.CharacterPreview|WorkPose(JsonElement,JsonElement,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|WorkSprite(Node2D,string,string,Vector2,int,float)")]
+            "KingdomZombies.Inspection.CharacterPreview|WorkSprite(Node2D,string,string,Vector2,int,float)")]
     [InlineData(
-            "src/godot-game/game/inspection/CharacterPreview.cs|KingdomZombies.Inspection.CharacterP"
-                    + "review|WorkTool(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.CharacterPreview|WorkTool(Node2D,JsonElement,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                    + "|Close()")]
+            "KingdomZombies.Inspection.CorpsePreview|Close()")]
     [InlineData(
-            "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                    + "|CommonSprite(Node2D,string,string,Vector2)")]
+            "KingdomZombies.Inspection.CorpsePreview|CommonSprite(Node2D,string,string,Vector2)")]
     [InlineData(
-            "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                    + "|Outline(Node2D)")]
+            "KingdomZombies.Inspection.CorpsePreview|Outline(Node2D)")]
     [InlineData(
-            "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                    + "|Pile(Node2D,JsonElement,bool)")]
+            "KingdomZombies.Inspection.CorpsePreview|Pile(Node2D,JsonElement,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                    + "|Project()")]
+            "KingdomZombies.Inspection.CorpsePreview|Project()")]
     [InlineData(
-            "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                    + "|Retire()")]
+            "KingdomZombies.Inspection.CorpsePreview|Retire()")]
     [InlineData(
-            "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                    + "|Sprite(Node2D,JsonElement,JsonElement,string,Vector2)")]
+            "KingdomZombies.Inspection.CorpsePreview|Sprite(Node2D,JsonElement,JsonElement,string,Vector2)")]
     [InlineData(
-            "src/godot-game/game/inspection/CorpsePreview.cs|KingdomZombies.Inspection.CorpsePreview"
-                    + "|Wildlife(Node2D,string,JsonElement)")]
+            "KingdomZombies.Inspection.CorpsePreview|Wildlife(Node2D,string,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|A"
-                    + "ttach()")]
+            "KingdomZombies.Inspection.CrowdPreview|Attach()")]
     [InlineData(
-            "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|C"
-                    + "lose()")]
+            "KingdomZombies.Inspection.CrowdPreview|Close()")]
     [InlineData(
-            "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|I"
-                    + "dentity(string)")]
+            "KingdomZombies.Inspection.CrowdPreview|Identity(string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|P"
-                    + "ublish()")]
+            "KingdomZombies.Inspection.CrowdPreview|Publish()")]
     [InlineData(
-            "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|R"
-                    + "etireWildlife(Node2D)")]
+            "KingdomZombies.Inspection.CrowdPreview|RetireWildlife(Node2D)")]
     [InlineData(
-            "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|S"
-                    + "etNight(bool)")]
+            "KingdomZombies.Inspection.CrowdPreview|SetNight(bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|T"
-                    + "exture(string)")]
+            "KingdomZombies.Inspection.CrowdPreview|Texture(string)")]
     [InlineData(
-            "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|W"
-                    + "ildlife(string,string,double,int,bool)")]
+            "KingdomZombies.Inspection.CrowdPreview|Wildlife(string,string,double,int,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/CrowdPreview.cs|KingdomZombies.Inspection.CrowdPreview|W"
-                    + "ildlifeOutline(Node2D,Sprite2D)")]
+            "KingdomZombies.Inspection.CrowdPreview|WildlifeOutline(Node2D,Sprite2D)")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|Build()")]
+            "KingdomZombies.Inspection.DataTextPreview|Build()")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|Close()")]
+            "KingdomZombies.Inspection.DataTextPreview|Close()")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|Geometry(JsonElement)")]
+            "KingdomZombies.Inspection.DataTextPreview|Geometry(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|Grid(Node,JsonElement,string)")]
+            "KingdomZombies.Inspection.DataTextPreview|Grid(Node,JsonElement,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)")]
+            "KingdomZombies.Inspection.DataTextPreview|"
+                    + "Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|Project()")]
+            "KingdomZombies.Inspection.DataTextPreview|Project()")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|ProjectLibrary()")]
+            "KingdomZombies.Inspection.DataTextPreview|ProjectLibrary()")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|Restore()")]
+            "KingdomZombies.Inspection.DataTextPreview|Restore()")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|RestoreBuilding(JsonElement)")]
+            "KingdomZombies.Inspection.DataTextPreview|RestoreBuilding(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|RestoreOwners(JsonElement)")]
+            "KingdomZombies.Inspection.DataTextPreview|RestoreOwners(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/DataTextPreview.cs|KingdomZombies.Inspection.DataTextPre"
-                    + "view|Selector(Node,string,string[],int,ItemSelectedEventHandler)")]
+            "KingdomZombies.Inspection.DataTextPreview|Selector(Node,string,string[],int,ItemSelectedEventHandler)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|AddState(string)")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|AddState(string)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|Build()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|Build()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|BuildCorpse()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|BuildCorpse()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|BuildCrowd()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|BuildCrowd()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|BuildIdentityGallery()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|BuildIdentityGallery()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|BuildUi()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|BuildUi()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|Changed(long)")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|Changed(long)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|Close()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|Close()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|FilterCrowd()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|FilterCrowd()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|FilterWorld()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|FilterWorld()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|"
+                    + "Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|ProjectTypography(Node)")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|ProjectTypography(Node)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|ProjectUiSymbol(Node,string)")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|ProjectUiSymbol(Node,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|ProjectZones()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|ProjectZones()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|RequireActive()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|RequireActive()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|SelectCorpse()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|SelectCorpse()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|SelectCrowd()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|SelectCrowd()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|SelectState()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|SelectState()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|SelectUi()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|SelectUi()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|SelectUiGallery()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|SelectUiGallery()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|Step()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|Step()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|Tick(double)")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|Tick(double)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|UiItems()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|UiItems()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|UiTabs()")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|UiTabs()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit.Res"
-                    + "ourceView|UiWidget(string)")]
+            "KingdomZombies.Inspection.IdentityKit.ResourceView|UiWidget(string)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Add"
-                    + "Label(Node,string,string)")]
+            "KingdomZombies.Inspection.IdentityKit|AddLabel(Node,string,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Cle"
-                    + "ar()")]
+            "KingdomZombies.Inspection.IdentityKit|Clear()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Pro"
-                    + "jectBinding(JsonElement,JsonElement)")]
+            "KingdomZombies.Inspection.IdentityKit|ProjectBinding(JsonElement,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Pro"
-                    + "jectCondition(JsonElement)")]
+            "KingdomZombies.Inspection.IdentityKit|ProjectCondition(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Pro"
-                    + "jectPlayer(JsonElement)")]
+            "KingdomZombies.Inspection.IdentityKit|ProjectPlayer(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Req"
-                    + "uireActive()")]
+            "KingdomZombies.Inspection.IdentityKit|RequireActive()")]
     [InlineData(
-            "src/godot-game/game/inspection/IdentityKit.cs|KingdomZombies.Inspection.IdentityKit|Row"
-                    + "(string,string,string)")]
+            "KingdomZombies.Inspection.IdentityKit|Row(string,string,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|AddCells(Control,int,int)")]
+            "KingdomZombies.Inspection.InventoryLayouts|AddCells(Control,int,int)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|AddIcon(Node,JsonElement,bool)")]
+            "KingdomZombies.Inspection.InventoryLayouts|AddIcon(Node,JsonElement,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|AddLabel(Node,string,string)")]
+            "KingdomZombies.Inspection.InventoryLayouts|AddLabel(Node,string,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|AddPlaced(Control,JsonElement)")]
+            "KingdomZombies.Inspection.InventoryLayouts|AddPlaced(Control,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|Attach(JsonElement)")]
+            "KingdomZombies.Inspection.InventoryLayouts|Attach(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|Clear()")]
+            "KingdomZombies.Inspection.InventoryLayouts|Clear()")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|Project(byte[],long)")]
+            "KingdomZombies.Inspection.InventoryLayouts|Project(byte[],long)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|ProjectActions(JsonElement,Node)")]
+            "KingdomZombies.Inspection.InventoryLayouts|ProjectActions(JsonElement,Node)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|ProjectGrids(JsonElement,Node)")]
+            "KingdomZombies.Inspection.InventoryLayouts|ProjectGrids(JsonElement,Node)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|ProjectHistoric(Node,JsonElement,string,bool)")]
+            "KingdomZombies.Inspection.InventoryLayouts|ProjectHistoric(Node,JsonElement,string,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|ProjectHistoricItem(Control,JsonElement,bool)")]
+            "KingdomZombies.Inspection.InventoryLayouts|ProjectHistoricItem(Control,JsonElement,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|ProjectInventory(JsonElement)")]
+            "KingdomZombies.Inspection.InventoryLayouts|ProjectInventory(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|ProjectLegacy(JsonElement)")]
+            "KingdomZombies.Inspection.InventoryLayouts|ProjectLegacy(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|ProjectSlots(JsonElement,Node)")]
+            "KingdomZombies.Inspection.InventoryLayouts|ProjectSlots(JsonElement,Node)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|ProjectStash(JsonElement,Node)")]
+            "KingdomZombies.Inspection.InventoryLayouts|ProjectStash(JsonElement,Node)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|ProjectTargetRegion(Control,JsonElement,string)")]
+            "KingdomZombies.Inspection.InventoryLayouts|ProjectTargetRegion(Control,JsonElement,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/InventoryLayouts.cs|KingdomZombies.Inspection.InventoryL"
-                    + "ayouts|ProjectTargets(JsonElement,Node)")]
+            "KingdomZombies.Inspection.InventoryLayouts|ProjectTargets(JsonElement,Node)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Action(Node,string,string,bool)")]
+            "KingdomZombies.Inspection.SessionLayouts|Action(Node,string,string,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|ApplySelectors(HBoxContainer,long,long)")]
+            "KingdomZombies.Inspection.SessionLayouts|ApplySelectors(HBoxContainer,long,long)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Attach(JsonElement)")]
+            "KingdomZombies.Inspection.SessionLayouts|Attach(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Bindings(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.SessionLayouts|Bindings(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Browser(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.SessionLayouts|Browser(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Clear()")]
+            "KingdomZombies.Inspection.SessionLayouts|Clear()")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Diagnostics(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.SessionLayouts|Diagnostics(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Endpoint(int,int,int,bool)")]
+            "KingdomZombies.Inspection.SessionLayouts|Endpoint(int,int,int,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Exit(JsonElement,VBoxContainer,bool)")]
+            "KingdomZombies.Inspection.SessionLayouts|Exit(JsonElement,VBoxContainer,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|FinishConfirmation(long,bool)")]
+            "KingdomZombies.Inspection.SessionLayouts|FinishConfirmation(long,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Join(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.SessionLayouts|Join(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Label(Node,string,string)")]
+            "KingdomZombies.Inspection.SessionLayouts|Label(Node,string,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Lobby(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.SessionLayouts|Lobby(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Main(VBoxContainer)")]
+            "KingdomZombies.Inspection.SessionLayouts|Main(VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Manual(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.SessionLayouts|Manual(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|ProjectSettings(JsonElement)")]
+            "KingdomZombies.Inspection.SessionLayouts|ProjectSettings(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|RequestConfirmation(long)")]
+            "KingdomZombies.Inspection.SessionLayouts|RequestConfirmation(long)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|RequireActive(long)")]
+            "KingdomZombies.Inspection.SessionLayouts|RequireActive(long)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Saves(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.SessionLayouts|Saves(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Selector(Node,string,string[])")]
+            "KingdomZombies.Inspection.SessionLayouts|Selector(Node,string,string[])")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|SettingsFields(JsonElement,VBoxContainer)")]
+            "KingdomZombies.Inspection.SessionLayouts|SettingsFields(JsonElement,VBoxContainer)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|Setup(JsonElement,VBoxContainer,bool)")]
+            "KingdomZombies.Inspection.SessionLayouts|Setup(JsonElement,VBoxContainer,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/SessionLayouts.cs|KingdomZombies.Inspection.SessionLayou"
-                    + "ts|WireSelectors(HBoxContainer,JsonElement)")]
+            "KingdomZombies.Inspection.SessionLayouts|WireSelectors(HBoxContainer,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|A"
-                    + "ddCollision(string,float,float,float,float,uint)")]
+            "KingdomZombies.Inspection.WorldPreview|AddCollision(string,float,float,float,float,uint)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|A"
-                    + "ddInspectorChoice(Node,string,IEnumerable<string>)")]
+            "KingdomZombies.Inspection.WorldPreview|AddInspectorChoice(Node,string,IEnumerable<string>)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|A"
-                    + "pplyInspectorLight()")]
+            "KingdomZombies.Inspection.WorldPreview|ApplyInspectorLight()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|A"
-                    + "ttach()")]
+            "KingdomZombies.Inspection.WorldPreview|Attach()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|A"
-                    + "ttachInspector()")]
+            "KingdomZombies.Inspection.WorldPreview|AttachInspector()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|C"
-                    + "loseInspector()")]
+            "KingdomZombies.Inspection.WorldPreview|CloseInspector()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|F"
-                    + "ilterLibraryWorld(string)")]
+            "KingdomZombies.Inspection.WorldPreview|FilterLibraryWorld(string)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|I"
-                    + "nspectorArt()")]
+            "KingdomZombies.Inspection.WorldPreview|InspectorArt()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|L"
-                    + "ightInspector(long)")]
+            "KingdomZombies.Inspection.WorldPreview|LightInspector(long)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "opulateInspectorStates()")]
+            "KingdomZombies.Inspection.WorldPreview|PopulateInspectorStates()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "roject()")]
+            "KingdomZombies.Inspection.WorldPreview|Project()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectAnimation(JsonElement,Sprite2D,double,string)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectAnimation(JsonElement,Sprite2D,double,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectClearingMarkers()")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectClearingMarkers()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectEffect(EffectState)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectEffect(EffectState)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectGeometry(string)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectGeometry(string)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectInspector()")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectInspector()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectInspectorBuilding()")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectInspectorBuilding()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectInspectorItem()")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectInspectorItem()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectInterior(string,float,bool)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectInterior(string,float,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectLibrarySites(Node2D)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectLibrarySites(Node2D)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectLoops(JsonElement)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectLoops(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectMap(JsonElement)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectMap(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectMapState(Sprite2D,string,JsonElement,JsonElement,double)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectMapState(Sprite2D,string,JsonElement,JsonElement,double)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectMinimap(JsonElement)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectMinimap(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectParticles(EffectState,JsonElement,double)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectParticles(EffectState,JsonElement,double)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectPortalClip(JsonElement,string,float)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectPortalClip(JsonElement,string,float)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectPortals(string)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectPortals(string)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectRuin(JsonElement,float)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectRuin(JsonElement,float)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|P"
-                    + "rojectWarning(EffectState,JsonElement)")]
+            "KingdomZombies.Inspection.WorldPreview|ProjectWarning(EffectState,JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                    + "eadColor(JsonElement)")]
+            "KingdomZombies.Inspection.WorldPreview|ReadColor(JsonElement)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                    + "equireActive()")]
+            "KingdomZombies.Inspection.WorldPreview|RequireActive()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                    + "esetInspectorItem()")]
+            "KingdomZombies.Inspection.WorldPreview|ResetInspectorItem()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                    + "estoreInspectorChoices()")]
+            "KingdomZombies.Inspection.WorldPreview|RestoreInspectorChoices()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                    + "etire()")]
+            "KingdomZombies.Inspection.WorldPreview|Retire()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|R"
-                    + "etireInspector()")]
+            "KingdomZombies.Inspection.WorldPreview|RetireInspector()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|S"
-                    + "electLibraryBuilding(string)")]
+            "KingdomZombies.Inspection.WorldPreview|SelectLibraryBuilding(string)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|S"
-                    + "howInspector()")]
+            "KingdomZombies.Inspection.WorldPreview|ShowInspector()")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|S"
-                    + "prite(string,bool,string)")]
+            "KingdomZombies.Inspection.WorldPreview|Sprite(string,bool,string)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|S"
-                    + "tateInspector(long)")]
+            "KingdomZombies.Inspection.WorldPreview|StateInspector(long)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|T"
-                    + "exture(string,bool)")]
+            "KingdomZombies.Inspection.WorldPreview|Texture(string,bool)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|T"
-                    + "ransformInspector(float,float)")]
+            "KingdomZombies.Inspection.WorldPreview|TransformInspector(float,float)")]
     [InlineData(
-            "src/godot-game/game/inspection/WorldPreview.cs|KingdomZombies.Inspection.WorldPreview|T"
-                    + "ransformInspectorArt()")]
+            "KingdomZombies.Inspection.WorldPreview|TransformInspectorArt()")]
     public void Check_PresenterNative_RequiresExactGuardedMember(string tuple)
     {
-        string[] fields = tuple.Split(separator: '|');
         var consumer = ConsumerCompilation.Read(root: ProofProtocol.Root, project: ProjectEvaluator.Expected[2]);
-        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: fields[0]));
-        CSharpCompilation basis = consumer.Create(source: source, path: fields[0]);
+        CSharpCompilation basis = consumer.Create();
         ConsumerCompilation.RequireValid(compilation: basis);
-        SyntaxTree original = basis.SyntaxTrees.Single(predicate: tree => StringComparer.Ordinal.Equals(
-                x: tree.FilePath, y: fields[0]));
+        BaseMethodDeclarationSyntax method = basis.SyntaxTrees.Where(predicate: tree => consumer.AuthoredPaths
+                .Contains(value: tree.FilePath, comparer: StringComparer.Ordinal)).SelectMany(selector: tree =>
+                        PresenterDeclarations(tree: tree, model: basis.GetSemanticModel(syntaxTree: tree),
+                                identity: tuple)).Single();
+        SyntaxTree original = method.SyntaxTree;
+        string source = original.GetText(cancellationToken: TestContext.Current.CancellationToken).ToString();
         EngineAccessPolicy.CheckTree(tree: original, compilation: basis).ShouldBeEmpty();
-        SemanticModel model = basis.GetSemanticModel(syntaxTree: original);
-        BaseMethodDeclarationSyntax method = original.GetRoot(cancellationToken:
-                TestContext.Current.CancellationToken).DescendantNodes()
-                .OfType<BaseMethodDeclarationSyntax>().Single(predicate: node => PresenterIdentity(
-                        method: node, model: model) is string identity && StringComparer.Ordinal.Equals(
-                                x: identity, y: fields[1] + "|" + fields[2]));
         PresenterBoundary(consumer: consumer, basis: basis, original: original, source: source, method: method);
+    }
+
+    private static IEnumerable<BaseMethodDeclarationSyntax> PresenterDeclarations(SyntaxTree tree, SemanticModel model,
+            string identity)
+    {
+        return tree.GetRoot(cancellationToken: TestContext.Current.CancellationToken).DescendantNodes()
+                .OfType<BaseMethodDeclarationSyntax>().Where(predicate: node => identity.Contains(value: "|"
+                        + PresenterName(method: node) + "(", comparisonType: StringComparison.Ordinal)
+                        && PresenterIdentity(method: node, model: model) is string candidate
+                        && StringComparer.Ordinal.Equals(x: candidate, y: identity));
     }
 
     private static string? PresenterIdentity(BaseMethodDeclarationSyntax method, SemanticModel model)
@@ -1388,11 +1149,9 @@ public sealed class ContentNativePermissionTests
             return null;
         }
 
-        string name = method is MethodDeclarationSyntax ordinary ? ordinary.Identifier.ValueText
-                : method is ConstructorDeclarationSyntax constructor ? constructor.Identifier.ValueText : "";
-        return host.ContainingType.ToDisplayString() + "|" + name + "(" + string.Join(separator: ",",
-                values: host.Parameters.Select(selector: parameter => parameter.Type.ToDisplayString(
-                        format: SymbolDisplayFormat.MinimallyQualifiedFormat))) + ")";
+        return host.ContainingType.ToDisplayString() + "|" + PresenterName(method: method) + "("
+                + string.Join(separator: ",", values: host.Parameters.Select(selector: parameter =>
+                        parameter.Type.ToDisplayString(format: SymbolDisplayFormat.MinimallyQualifiedFormat))) + ")";
     }
 
     private static void PresenterBoundary(ConsumerCompilation consumer, CSharpCompilation basis,
@@ -1409,14 +1168,63 @@ public sealed class ContentNativePermissionTests
                     source: source, body: body, changed: changed)).ShouldNotBeEmpty(customMessage: changed);
         }
 
-        SyntaxTree wrong = consumer.Parse(source: positive, path: "src/godot-game/game/inspection/Adjacent.cs");
-        CSharpCompilation moved = basis.ReplaceSyntaxTree(oldTree: original, newTree: wrong);
-        ConsumerCompilation.RequireValid(compilation: moved);
-        EngineAccessPolicy.CheckTree(tree: wrong, compilation: moved).ShouldNotBeEmpty();
+        SyntaxTree moved = consumer.Parse(source: positive, path: "src/godot-game/game/inspection/Adjacent.cs");
+        CSharpCompilation relocated = basis.ReplaceSyntaxTree(oldTree: original, newTree: moved);
+        ConsumerCompilation.RequireValid(compilation: relocated);
+        EngineAccessPolicy.CheckTree(tree: moved, compilation: relocated).ShouldBeEmpty();
+        foreach (MemberDeclarationSyntax impostor in PresenterImpostors(method: method, guard: guard))
+        {
+            string member = impostor.NormalizeWhitespace().ToFullString();
+            PresenterSubject(consumer: consumer, basis: basis, original: original, source: positive.Insert(
+                    startIndex: method.FullSpan.Start, value: member + "\n")).ShouldNotBeEmpty(customMessage: member);
+        }
+
         string sibling = source + "\ninternal sealed class PresenterSibling { private readonly "
                 + "KingdomZombies.Proofs.MainThreadGateway _gateway = new(); internal void Invoke() {"
                 + "_gateway.RequireThread(); Godot.GD.Print(what: [1]); } }\n";
         PresenterSubject(consumer: consumer, basis: basis, original: original, source: sibling).ShouldNotBeEmpty();
+    }
+
+    private static string PresenterName(BaseMethodDeclarationSyntax method)
+    {
+        return method is MethodDeclarationSyntax ordinary ? ordinary.Identifier.ValueText
+                : method is ConstructorDeclarationSyntax constructor ? constructor.Identifier.ValueText : "";
+    }
+
+    private static MemberDeclarationSyntax[] PresenterImpostors(BaseMethodDeclarationSyntax method, string guard)
+    {
+        BlockSyntax body = SyntaxFactory.ParseStatement(text: "{" + guard
+                + "Godot.GD.Print(what: [1]); throw new System.InvalidOperationException();}") as BlockSyntax
+                ?? throw new InvalidOperationException();
+        SyntaxToken[] tokens = method.Modifiers.Any(kind: SyntaxKind.StaticKeyword)
+                ? [SyntaxFactory.Token(kind: SyntaxKind.PrivateKeyword),
+                    SyntaxFactory.Token(kind: SyntaxKind.StaticKeyword)]
+                : [SyntaxFactory.Token(kind: SyntaxKind.PrivateKeyword)];
+        SyntaxTokenList modifiers = SyntaxFactory.TokenList(tokens: tokens);
+        SeparatedSyntaxList<ParameterSyntax> parameters = method.ParameterList.Parameters;
+        int position = parameters.FirstOrDefault()?.Modifiers.Any(kind: SyntaxKind.ThisKeyword) ?? false ? 1 : 0;
+        ParameterSyntax extra = SyntaxFactory.Parameter(identifier: SyntaxFactory.Identifier(text: "presenterAdjacent"))
+                .WithType(type: SyntaxFactory.PredefinedType(keyword: SyntaxFactory.Token(
+                        kind: SyntaxKind.IntKeyword)));
+        ParameterListSyntax extended = method.ParameterList.WithParameters(parameters: parameters.Insert(
+                index: position, node: extra));
+        TypeSyntax returns = method is MethodDeclarationSyntax typed ? typed.ReturnType
+                : SyntaxFactory.PredefinedType(keyword: SyntaxFactory.Token(kind: SyntaxKind.VoidKeyword));
+        TypeParameterListSyntax? generics = (method as MethodDeclarationSyntax)?.TypeParameterList;
+        string name = PresenterName(method: method);
+        MemberDeclarationSyntax renamed = SyntaxFactory.MethodDeclaration(returnType: returns,
+                identifier: SyntaxFactory.Identifier(text: name + "Adjacent")).WithTypeParameterList(
+                        typeParameterList: generics).WithModifiers(modifiers: modifiers).WithParameterList(
+                                parameterList: method.ParameterList).WithBody(body: body);
+        MemberDeclarationSyntax overload = method is ConstructorDeclarationSyntax constructor
+                ? SyntaxFactory.ConstructorDeclaration(identifier: SyntaxFactory.Identifier(text: name))
+                        .WithModifiers(modifiers: SyntaxFactory.TokenList(tokens: [SyntaxFactory.Token(
+                                kind: SyntaxKind.PrivateKeyword)])).WithParameterList(parameterList: extended)
+                        .WithInitializer(initializer: constructor.Initializer).WithBody(body: body)
+                : SyntaxFactory.MethodDeclaration(returnType: returns, identifier: SyntaxFactory.Identifier(text: name))
+                        .WithTypeParameterList(typeParameterList: generics).WithModifiers(modifiers: modifiers)
+                        .WithParameterList(parameterList: extended).WithBody(body: body);
+        return [renamed, overload];
     }
 
     private static string[] PresenterDefects(string guard)

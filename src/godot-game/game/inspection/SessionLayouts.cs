@@ -121,9 +121,9 @@ internal sealed class SessionLayouts
         }
         Require(condition: ((width == 1280 && height == 720) || (width == 1920 && height == 1080))
                 && percent is 80 or 100 or 150, code: "SETTINGS_ENDPOINT");
-        var viewport = _root.GetNode<ScrollContainer>(path: "Settings/Frame/Viewport");
-        var extent = viewport.GetNode<Control>(path: "Extent");
-        var canvas = extent.GetNode<Control>(path: "Canvas");
+        ScrollContainer viewport = _root.GetNode<ScrollContainer>(path: "Settings/Frame/Viewport");
+        Control extent = viewport.GetNode<Control>(path: "Extent");
+        Control canvas = extent.GetNode<Control>(path: "Canvas");
         float scale = percent / 100f;
         Vector2 available = viewport.Size.X > 0 && viewport.Size.Y > 0 ? viewport.Size
                 : _root.Size - new Vector2(x: 0, y: 112);
@@ -374,16 +374,24 @@ internal sealed class SessionLayouts
     private VBoxContainer Attach(JsonElement state)
     {
         _gateway.RequireThread();
-        var panel = new PanelContainer { Name = "Session", Size = new Vector2(x: 1168, y: 640),
-                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres")),
-                MouseFilter = Control.MouseFilterEnum.Stop };
+        var panel = new PanelContainer
+        {
+            Name = "Session",
+            Size = new Vector2(x: 1168, y: 640),
+            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                    path: "res://assets/ui/InspectionTheme.tres")),
+            MouseFilter = Control.MouseFilterEnum.Stop
+        };
         _root.AddChild(node: panel);
         _owned.Add(item: panel);
         panel.SetMeta(name: "resource_id", value: Text(value: state, key: "id"));
-        var scroll = new ScrollContainer { Name = "Scroll", FollowFocus = true,
-                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-                SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        var scroll = new ScrollContainer
+        {
+            Name = "Scroll",
+            FollowFocus = true,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
         panel.AddChild(node: scroll);
         var content = new VBoxContainer { Name = "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         scroll.AddChild(node: content);
@@ -413,8 +421,13 @@ internal sealed class SessionLayouts
         var form = new GridContainer { Name = host ? "HostSetup" : "SoloSetup", Columns = 2 };
         content.AddChild(node: form);
         Label(parent: form, name: "NameCaption", text: "Run name");
-        var name = new LineEdit { Name = "RunName", Text = Text(value: state, key: "runName"), Editable = false,
-                CustomMinimumSize = new Vector2(x: 400, y: 48) };
+        var name = new LineEdit
+        {
+            Name = "RunName",
+            Text = Text(value: state, key: "runName"),
+            Editable = false,
+            CustomMinimumSize = new Vector2(x: 400, y: 48)
+        };
         form.AddChild(node: name);
         RunFacts(parent: content, state: state);
         Label(parent: content, name: "Authority",
@@ -467,8 +480,14 @@ internal sealed class SessionLayouts
     private void Manual(JsonElement state, VBoxContainer content)
     {
         _gateway.RequireThread();
-        var address = new LineEdit { Name = "Address", Text = state.GetProperty(propertyName: "address").GetString(),
-                Editable = false, PlaceholderText = "Host address", CustomMinimumSize = new Vector2(x: 400, y: 48) };
+        var address = new LineEdit
+        {
+            Name = "Address",
+            Text = state.GetProperty(propertyName: "address").GetString(),
+            Editable = false,
+            PlaceholderText = "Host address",
+            CustomMinimumSize = new Vector2(x: 400, y: 48)
+        };
         content.AddChild(node: address);
         Label(parent: content, name: "Validation", text: Text(value: state, key: "validation"));
         Action(parent: content, name: "Connect", text: "Join address",
@@ -499,8 +518,12 @@ internal sealed class SessionLayouts
         {
             Label(parent: content, name: key, text: Text(value: state, key: key));
         }
-        var progress = new ProgressBar { Name = "Transfer", MaxValue = 100,
-                Value = state.GetProperty(propertyName: "progress").GetInt32() };
+        var progress = new ProgressBar
+        {
+            Name = "Transfer",
+            MaxValue = 100,
+            Value = state.GetProperty(propertyName: "progress").GetInt32()
+        };
         content.AddChild(node: progress);
         Label(parent: content, name: "World",
                 text: "Existing participants continue playing. Joining actions wait for ready state.");
@@ -575,10 +598,15 @@ internal sealed class SessionLayouts
         {
             return;
         }
-        var panel = new PanelContainer { Name = "SessionConfirmation", ZIndex = 50,
-                Position = new Vector2(x: 100, y: 100), Size = new Vector2(x: 960, y: 340),
-                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres")) };
+        var panel = new PanelContainer
+        {
+            Name = "SessionConfirmation",
+            ZIndex = 50,
+            Position = new Vector2(x: 100, y: 100),
+            Size = new Vector2(x: 960, y: 340),
+            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                    path: "res://assets/ui/InspectionTheme.tres"))
+        };
         _root.AddChild(node: panel);
         _owned.Add(item: panel);
         var content = new VBoxContainer { Name = "Content" };
@@ -656,18 +684,30 @@ internal sealed class SessionLayouts
     private void Label(Node parent, string name, string text)
     {
         _gateway.RequireThread();
-        var label = new Label { Name = name, Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(x: 0, y: 32),
-                FocusMode = Control.FocusModeEnum.All };
+        var label = new Label
+        {
+            Name = name,
+            Text = text,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(x: 0, y: 32),
+            FocusMode = Control.FocusModeEnum.All
+        };
         parent.AddChild(node: label);
     }
 
     private void Action(Node parent, string name, string text, bool available = true)
     {
         _gateway.RequireThread();
-        var action = new Button { Name = name, Text = text, Disabled = !available,
-                FocusMode = available ? Control.FocusModeEnum.All : Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(x: 0, y: 48), TooltipText = "Inspection example only" };
+        var action = new Button
+        {
+            Name = name,
+            Text = text,
+            Disabled = !available,
+            FocusMode = available ? Control.FocusModeEnum.All : Control.FocusModeEnum.None,
+            CustomMinimumSize = new Vector2(x: 0, y: 48),
+            TooltipText = "Inspection example only"
+        };
         parent.AddChild(node: action);
     }
 
@@ -726,10 +766,14 @@ internal sealed class SessionLayouts
     private void ProjectSettings(JsonElement state)
     {
         _gateway.RequireThread();
-        var panel = new PanelContainer { Name = "Settings", Size = _root.Size,
-                Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                        path: "res://assets/ui/InspectionTheme.tres")),
-                MouseFilter = Control.MouseFilterEnum.Stop };
+        var panel = new PanelContainer
+        {
+            Name = "Settings",
+            Size = _root.Size,
+            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
+                    path: "res://assets/ui/InspectionTheme.tres")),
+            MouseFilter = Control.MouseFilterEnum.Stop
+        };
         _root.AddChild(node: panel);
         _owned.Add(item: panel);
         var frame = new VBoxContainer { Name = "Frame" };
@@ -740,16 +784,24 @@ internal sealed class SessionLayouts
         Selector(parent: selectors, name: "Scale", choices: ["80% UI", "100% UI", "150% UI"]);
         Selector(parent: selectors, name: "View", choices: ["Fit to window", "1:1 pan"]);
         Label(parent: frame, name: "Endpoint", text: "Authored layout endpoint");
-        var viewport = new ScrollContainer { Name = "Viewport", FollowFocus = true,
-                SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        var viewport = new ScrollContainer
+        { Name = "Viewport", FollowFocus = true, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         frame.AddChild(node: viewport);
         var extent = new Control { Name = "Extent" };
         viewport.AddChild(node: extent);
-        var canvas = new PanelContainer { Name = "Canvas", MouseFilter = Control.MouseFilterEnum.Stop,
-                Theme = panel.Theme };
+        var canvas = new PanelContainer
+        {
+            Name = "Canvas",
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            Theme = panel.Theme
+        };
         extent.AddChild(node: canvas);
-        var scroll = new ScrollContainer { Name = "LocalScroll", FollowFocus = true,
-                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var scroll = new ScrollContainer
+        {
+            Name = "LocalScroll",
+            FollowFocus = true,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
         canvas.AddChild(node: scroll);
         var content = new VBoxContainer { Name = "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         scroll.AddChild(node: content);
@@ -775,8 +827,12 @@ internal sealed class SessionLayouts
     private void Selector(Node parent, string name, string[] choices)
     {
         _gateway.RequireThread();
-        var selector = new OptionButton { Name = name, TooltipText = "Inspection " + name,
-                CustomMinimumSize = new Vector2(x: 224, y: 48) };
+        var selector = new OptionButton
+        {
+            Name = name,
+            TooltipText = "Inspection " + name,
+            CustomMinimumSize = new Vector2(x: 224, y: 48)
+        };
         foreach (string choice in choices)
         {
             selector.AddItem(label: choice);
@@ -787,9 +843,9 @@ internal sealed class SessionLayouts
     private void WireSelectors(HBoxContainer selectors, JsonElement state)
     {
         _gateway.RequireThread();
-        var canvas = selectors.GetNode<OptionButton>(path: "Canvas");
-        var scale = selectors.GetNode<OptionButton>(path: "Scale");
-        var view = selectors.GetNode<OptionButton>(path: "View");
+        OptionButton canvas = selectors.GetNode<OptionButton>(path: "Canvas");
+        OptionButton scale = selectors.GetNode<OptionButton>(path: "Scale");
+        OptionButton view = selectors.GetNode<OptionButton>(path: "View");
         int requested = state.GetProperty(propertyName: "preferences").GetProperty(propertyName: "scale").GetInt32();
         scale.Select(idx: requested == 80 ? 0 : requested == 100 ? 1 : 2);
         long generation = _generation;
@@ -807,9 +863,9 @@ internal sealed class SessionLayouts
         _ = index;
         if (_accepting && generation == _generation)
         {
-            var canvas = selectors.GetNode<OptionButton>(path: "Canvas");
-            var scale = selectors.GetNode<OptionButton>(path: "Scale");
-            var view = selectors.GetNode<OptionButton>(path: "View");
+            OptionButton canvas = selectors.GetNode<OptionButton>(path: "Canvas");
+            OptionButton scale = selectors.GetNode<OptionButton>(path: "Scale");
+            OptionButton view = selectors.GetNode<OptionButton>(path: "View");
             Endpoint(width: canvas.Selected == 0 ? 1280 : 1920, height: canvas.Selected == 0 ? 720 : 1080,
                     percent: scale.Selected == 0 ? 80 : scale.Selected == 1 ? 100 : 150, fit: view.Selected == 0);
         }
@@ -826,8 +882,11 @@ internal sealed class SessionLayouts
         fields.GetNode<OptionButton>(path: "Resolution").Select(idx:
                 Same(left: Text(value: preferences, key: "resolution"), right: "1280x720") ? 0 : 1);
         Label(parent: fields, name: "FullscreenCaption", text: "Fullscreen");
-        var fullscreen = new CheckButton { Name = "Fullscreen",
-                ButtonPressed = preferences.GetProperty(propertyName: "fullscreen").GetBoolean() };
+        var fullscreen = new CheckButton
+        {
+            Name = "Fullscreen",
+            ButtonPressed = preferences.GetProperty(propertyName: "fullscreen").GetBoolean()
+        };
         fields.AddChild(node: fullscreen);
         Label(parent: fields, name: "UiScaleCaption", text: "UI scale — independent of world zoom");
         Selector(parent: fields, name: "UiScale", choices: ["80%", "100%", "150%"]);
@@ -836,9 +895,15 @@ internal sealed class SessionLayouts
         foreach (string key in new[] { "master", "effects", "ambience" })
         {
             Label(parent: fields, name: key + "Caption", text: key + " volume (0–100)");
-            var slider = new HSlider { Name = key, MinValue = 0, MaxValue = 100, Step = 1,
-                    Value = preferences.GetProperty(propertyName: key).GetInt32(),
-                    CustomMinimumSize = new Vector2(x: 224, y: 48) };
+            var slider = new HSlider
+            {
+                Name = key,
+                MinValue = 0,
+                MaxValue = 100,
+                Step = 1,
+                Value = preferences.GetProperty(propertyName: key).GetInt32(),
+                CustomMinimumSize = new Vector2(x: 224, y: 48)
+            };
             fields.AddChild(node: slider);
         }
         Bindings(state: state, content: content);

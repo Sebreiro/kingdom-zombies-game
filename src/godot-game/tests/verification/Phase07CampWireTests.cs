@@ -7,8 +7,22 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Actions;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Projections;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using ViewScope = (string scope, long generation, long token, System.Text.Json.JsonElement header,
@@ -27,13 +41,13 @@ public sealed class Phase07CampWireTests
         var room = new Phase06PublicationTests.Room();
         FoundationCoordinator guest = room.Join(sender: 2);
         FoundationSession host = Phase06PublicationTests.Session(coordinator: room.Host);
-        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: host);
+        RunPublication before = Phase07CampSeamTests.Root(session: host);
         (long sequence, string status) = guest.SubmitRunAction(kind: "camp-build", request: Empty())
                 .ShouldNotBeNull();
         status.ShouldBe(expected: "Pending");
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldBe(expected: (sequence, "camp-build", "InvalidAction", false));
-        FoundationSession.RunPublication after = Phase07CampSeamTests.Root(session: host);
+        RunPublication after = Phase07CampSeamTests.Root(session: host);
         after.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision + 1);
         after.Camp.ShouldBeSameAs(expected: before.Camp);
         after.Inventory.ShouldBeSameAs(expected: before.Inventory);
@@ -103,8 +117,8 @@ public sealed class Phase07CampWireTests
     [Fact]
     public void CampPeople_FreshSession_ProjectsOrdinalsAndRoles()
     {
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: Phase06MeleeTests.Start());
-        ImmutableArray<JsonElement> people = RunProjections.CampPeople(root: root);
+        RunPublication root = Phase07CampSeamTests.Root(session: Phase06MeleeTests.Start());
+        ImmutableArray<JsonElement> people = CampProjections.CampPeople(root: root);
         people.Select(selector: row => (Text(row: row, name: "Id"), row.GetProperty(propertyName: "Ordinal")
                 .GetInt64())).ShouldBe(expected: [.. Enumerable.Range(start: 1, count: 8).Select(selector: ordinal =>
                         (FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}"), (long)ordinal))]);
@@ -120,7 +134,7 @@ public sealed class Phase07CampWireTests
                     Text(row: row, name: "Id") is Phase06MeleeTests.Owner ? 1 : null);
         }
 
-        RunProjections.CampClock(root: root).GetRawText().ShouldBe(
+        CampProjections.CampClock(root: root).GetRawText().ShouldBe(
                 expected: "{\"Day\":1,\"Night\":false,\"PhaseStartedAt\":0,\"PhaseEndsAt\":null}");
         foreach ((string name, ImmutableArray<JsonElement> rows) in CampCollections(root: root))
         {
@@ -132,14 +146,14 @@ public sealed class Phase07CampWireTests
     [Fact]
     public void SurvivorOrdinal_CanonicalIds_ParseAndOthersReject()
     {
-        RunProjections.SurvivorOrdinal(survivorId: "survivor-01").ShouldBe(expected: 1);
-        RunProjections.SurvivorOrdinal(survivorId: "survivor-08").ShouldBe(expected: 8);
-        RunProjections.SurvivorOrdinal(survivorId: "survivor-99").ShouldBe(expected: 99);
-        RunProjections.SurvivorOrdinal(survivorId: "survivor-100").ShouldBe(expected: 100);
+        CampProjections.SurvivorOrdinal(survivorId: "survivor-01").ShouldBe(expected: 1);
+        CampProjections.SurvivorOrdinal(survivorId: "survivor-08").ShouldBe(expected: 8);
+        CampProjections.SurvivorOrdinal(survivorId: "survivor-99").ShouldBe(expected: 99);
+        CampProjections.SurvivorOrdinal(survivorId: "survivor-100").ShouldBe(expected: 100);
         foreach (string id in new[] { "survivor-1", "survivor-001", "survivor-00", "Survivor-01", "survivor-x1",
             "survivor-٠١", "survivor-" + new string(c: '9', count: 20), "survivor-", "survivor-+1" })
         {
-            Should.Throw<InvalidDataException>(actual: () => RunProjections.SurvivorOrdinal(survivorId: id))
+            Should.Throw<InvalidDataException>(actual: () => CampProjections.SurvivorOrdinal(survivorId: id))
                     .Message.ShouldBe(expected: "RUN_CAMP_ORDINAL", customMessage: id);
         }
     }
@@ -148,8 +162,8 @@ public sealed class Phase07CampWireTests
     [Fact]
     public void CampCollections_SeededCamp_SerializeEveryRow()
     {
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: SeededCamp());
-        ImmutableArray<JsonElement> sites = RunProjections.CampSites(root: root);
+        RunPublication root = Phase07CampSeamTests.Root(session: SeededCamp());
+        ImmutableArray<JsonElement> sites = CampProjections.CampSites(root: root);
         sites.Select(selector: row => (Text(row: row, name: "Id"), Text(row: row, name: "Kind"),
                 Text(row: row, name: "State"))).ShouldBe(expected:
         [
@@ -163,22 +177,22 @@ public sealed class Phase07CampWireTests
                 + "\"Waiting\":null}");
         Text(row: sites[3], name: "Order").ShouldBe(expected: "Clearing");
         Text(row: sites[3], name: "Side").ShouldBe(expected: "Right");
-        string.Join(separator: "|", values: RunProjections.CampPortals(root: root).Select(selector: row =>
+        string.Join(separator: "|", values: CampProjections.CampPortals(root: root).Select(selector: row =>
                 row.GetRawText())).ShouldBe(expected: "{\"Id\":\"left.portal.1\",\"X\":-40000,\"Active\":true}|"
                         + "{\"Id\":\"right.portal.1\",\"X\":40000,\"Active\":false}");
-        ImmutableArray<JsonElement> plants = RunProjections.CampPlants(root: root);
+        ImmutableArray<JsonElement> plants = CampProjections.CampPlants(root: root);
         plants.Length.ShouldBe(expected: 6);
         plants[0].GetRawText().ShouldBe(
                 expected: "{\"Id\":\"left.berry.1\",\"Food\":\"IT-08\",\"X\":-10000,\"Stock\":3}");
-        RunProjections.CampWildlife(root: root).Single().GetRawText().ShouldBe(expected: "{\"Id\":"
+        CampProjections.CampWildlife(root: root).Single().GetRawText().ShouldBe(expected: "{\"Id\":"
                 + "\"left.wildlife.1.d1.deer.1\",\"Species\":\"deer\",\"X\":-45000.5,\"Facing\":-1}");
-        RunProjections.CampGuards(root: root).Single().GetRawText().ShouldBe(expected: "{\"Id\":"
+        CampProjections.CampGuards(root: root).Single().GetRawText().ShouldBe(expected: "{\"Id\":"
                 + "\"left.tower.1.guard-0\",\"StructureId\":\"left.tower.1\",\"TargetId\":null}");
-        string.Join(separator: "|", values: RunProjections.CampEvents(root: root).Select(selector: row =>
+        string.Join(separator: "|", values: CampProjections.CampEvents(root: root).Select(selector: row =>
                 row.GetRawText())).ShouldBe(expected: "{\"Id\":1,\"Kind\":\"Dawn\",\"At\":100,"
                         + "\"Subject\":\"dawn-001\"}|"
                         + "{\"Id\":2,\"Kind\":\"Payment\",\"At\":500,\"Subject\":\"survivor-01\"}");
-        RunProjections.CampPeople(root: root).Length.ShouldBe(expected: 8);
+        CampProjections.CampPeople(root: root).Length.ShouldBe(expected: 8);
     }
 
     /// <summary>Stash money and direct food stock appear only while the actor reaches the stash.</summary>
@@ -210,12 +224,12 @@ public sealed class Phase07CampWireTests
             ("IT-10", Direct(session: near, definitionId: "IT-10")),
         ]);
         Foods(header: header)[0].stock.ShouldBe(expected: 20);
-        RunInventory.Item bag = near.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-23"
-                && item.Location is RunInventory.StashCell);
-        RunDefinitions.Item rule = near.Definitions.Items["IT-08"];
+        InventoryItem bag = near.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-23"
+                && item.Location is StashCell);
+        ItemDefinition rule = near.Definitions.Items["IT-08"];
         long id = near.Inventory.NextItemId;
         near.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(
-                item: new RunInventory.Item(id: id, definitionId: rule.Id, quantity: 3, condition: null,
+                item: new InventoryItem(id: id, definitionId: rule.Id, quantity: 3, condition: null,
                         location: RunItemTransfer.Container(definition: rule, containerId: bag.Id, x: 0, y: 0),
                         storageGrid: null)), nextItemId: id + 1)).ShouldBeTrue();
         near.Inventory.Find(itemId: id).ShouldNotBeNull();
@@ -227,12 +241,12 @@ public sealed class Phase07CampWireTests
     public void CampView_EligibilityRows_MirrorCoreWithoutOutOfReach()
     {
         FoundationSession session = Phase06MeleeTests.Start(world: NearStash());
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
-        ViewScope view = RunProjections.CampView(root: root, actor: owner, generation: 1);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunSurvivor owner = Phase06MeleeTests.Survivor(session: session);
+        ViewScope view = CampProjections.CampView(root: root, actor: owner, generation: 1);
         (view.scope, view.generation, view.token).ShouldBe(expected: ("camp", 1L, 0L));
         view.rows.Select(selector: Eligibility).ShouldBe(expected: [.. RunCampActions.Eligibilities(root: root,
-                actor: owner).Where(predicate: row => row.Status != RunCamp.Status.OutOfReach).Select(
+                actor: owner).Where(predicate: row => row.Status != CampActionStatus.OutOfReach).Select(
                         selector: row => (row.Kind, row.TargetId, row.Price, row.Status.ToString()))]);
         view.rows.Select(selector: Eligibility).Select(selector: row => (row.kind, row.target)).Distinct().Count()
                 .ShouldBe(expected: view.rows.Length);
@@ -242,8 +256,8 @@ public sealed class Phase07CampWireTests
             NoWhitespace(value: row);
         }
 
-        FoundationSession.RunPublication seeded = Phase07CampSeamTests.Root(session: SeededCamp());
-        NoWhitespace(value: RunProjections.CampClock(root: seeded));
+        RunPublication seeded = Phase07CampSeamTests.Root(session: SeededCamp());
+        NoWhitespace(value: CampProjections.CampClock(root: seeded));
         foreach (JsonElement row in CampCollections(root: seeded).SelectMany(selector: pair => pair.rows))
         {
             NoWhitespace(value: row);
@@ -254,15 +268,15 @@ public sealed class Phase07CampWireTests
     [Fact]
     public void CampProtocol_Vocabularies_MatchCoreEnums()
     {
-        Same(actual: FoundationCampProtocol.SiteKinds, expected: Enum.GetNames<RunCampSites.SiteKind>());
-        Same(actual: FoundationCampProtocol.Sides, expected: Enum.GetNames<RunCampSites.Side>());
-        Same(actual: FoundationCampProtocol.SiteStates, expected: Enum.GetNames<RunCampSites.SiteState>());
-        Same(actual: FoundationCampProtocol.OrderKinds, expected: Enum.GetNames<RunCampSites.OrderKind>());
-        Same(actual: FoundationCampProtocol.WaitingReasons, expected: Enum.GetNames<RunCampSites.Waiting>());
-        Same(actual: FoundationCampProtocol.Activities, expected: Enum.GetNames<RunCampPeople.ActivityKind>());
-        Same(actual: FoundationCampProtocol.Interruptions, expected: Enum.GetNames<RunCampPeople.Interruption>());
-        Same(actual: FoundationCampProtocol.EventKinds, expected: Enum.GetNames<RunCamp.EventKind>());
-        Same(actual: FoundationCampProtocol.Statuses, expected: Enum.GetNames<RunCamp.Status>());
+        Same(actual: FoundationCampProtocol.SiteKinds, expected: Enum.GetNames<SiteKind>());
+        Same(actual: FoundationCampProtocol.Sides, expected: Enum.GetNames<SiteSide>());
+        Same(actual: FoundationCampProtocol.SiteStates, expected: Enum.GetNames<SiteState>());
+        Same(actual: FoundationCampProtocol.OrderKinds, expected: Enum.GetNames<SiteOrderKind>());
+        Same(actual: FoundationCampProtocol.WaitingReasons, expected: Enum.GetNames<SiteWaiting>());
+        Same(actual: FoundationCampProtocol.Activities, expected: Enum.GetNames<CampActivityKind>());
+        Same(actual: FoundationCampProtocol.Interruptions, expected: Enum.GetNames<CampInterruption>());
+        Same(actual: FoundationCampProtocol.EventKinds, expected: Enum.GetNames<CampEventKind>());
+        Same(actual: FoundationCampProtocol.Statuses, expected: Enum.GetNames<CampActionStatus>());
         Same(actual: FoundationCampProtocol.ActionKinds, expected: [.. RunCamp.ActionKinds]);
         FoundationCampProtocol.IsCollection(name: "CampEvents").ShouldBeTrue();
         FoundationCampProtocol.IsCollection(name: "Actors").ShouldBeFalse();
@@ -272,8 +286,8 @@ public sealed class Phase07CampWireTests
     [Fact]
     public void CampProtocol_BuilderOutput_ValidatesAndMutationsReject()
     {
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: SeededCamp());
-        JsonElement clock = RunProjections.CampClock(root: root);
+        RunPublication root = Phase07CampSeamTests.Root(session: SeededCamp());
+        JsonElement clock = CampProjections.CampClock(root: root);
         FoundationCampProtocol.ValidateClock(clock: clock);
         foreach ((string name, ImmutableArray<JsonElement> rows) in CampCollections(root: root))
         {
@@ -302,10 +316,10 @@ public sealed class Phase07CampWireTests
     public void CampWorld_SeededCamp_ReassemblesFromParts()
     {
         FoundationSession session = SeededCamp(extraAnimals: 600);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
         (FoundationSnapshot roster, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
         world.GetProperty(propertyName: "Clock").GetRawText().ShouldBe(
-                expected: RunProjections.CampClock(root: root).GetRawText());
+                expected: CampProjections.CampClock(root: root).GetRawText());
         foreach ((string name, ImmutableArray<JsonElement> rows) in CampCollections(root: root))
         {
             Raw(rows: world.GetProperty(propertyName: name).EnumerateArray()).ShouldBe(expected: Raw(rows: rows),
@@ -709,12 +723,12 @@ public sealed class Phase07CampWireTests
         return node[name].ShouldNotBeNull().AsArray()[0].ShouldNotBeNull();
     }
 
-    private static void RejectRows(FoundationSession.RunPublication root)
+    private static void RejectRows(RunPublication root)
     {
-        JsonElement site = RunProjections.CampSites(root: root)[2];
-        JsonElement person = RunProjections.CampPeople(root: root)[0];
-        JsonElement plant = RunProjections.CampPlants(root: root)[0];
-        JsonElement animal = RunProjections.CampWildlife(root: root)[0];
+        JsonElement site = CampProjections.CampSites(root: root)[2];
+        JsonElement person = CampProjections.CampPeople(root: root)[0];
+        JsonElement plant = CampProjections.CampPlants(root: root)[0];
+        JsonElement animal = CampProjections.CampWildlife(root: root)[0];
         Rejects(check: () => Row(name: "Sites", row: Edit(source: site, change: node =>
                 _ = node.Remove(propertyName: "Waiting"))));
         Rejects(check: () => Row(name: "Sites", row: Edit(source: site, change: node => node["Extra"] = 1)));
@@ -781,7 +795,8 @@ public sealed class Phase07CampWireTests
             resources["PlantDay"] = 1;
             var animals = new JsonArray(Phase07CampSeamTests.SeededDeer());
             foreach (int ordinal in Enumerable.Range(start: 1, count: extraAnimals).OrderBy(keySelector: ordinal =>
-                    RunCampResources.AnimalId(zone: "left.wildlife.1", day: 1, species: "rabbit", ordinal: ordinal),
+                    CampWildlifeResources.AnimalId(zone: "left.wildlife.1", day: 1, species: "rabbit",
+                            ordinal: ordinal),
                     comparer: StringComparer.Ordinal))
             {
                 animals.Add(value: JsonNode.Parse(json: FormattableString.Invariant(formattable: $$"""
@@ -796,11 +811,11 @@ public sealed class Phase07CampWireTests
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses:
         [
-            new RunWorld.Defense(id: "left.tower.1", contact: new RunWorld.Point(x: -20000, y: 0), completed: true,
+            new WorldDefense(id: "left.tower.1", contact: new WorldPoint(x: -20000, y: 0), completed: true,
                     living: false, isWall: false),
-            new RunWorld.Defense(id: "left.wall.1", contact: new RunWorld.Point(x: -15000, y: 0), completed: false,
+            new WorldDefense(id: "left.wall.1", contact: new WorldPoint(x: -15000, y: 0), completed: false,
                     living: true, isWall: true, health: 40),
-            new RunWorld.Defense(id: "right.tower.1", contact: new RunWorld.Point(x: 20000, y: 0), completed: true,
+            new WorldDefense(id: "right.tower.1", contact: new WorldPoint(x: 20000, y: 0), completed: true,
                     living: true, isWall: false, health: 75),
         ])).ShouldBeTrue();
         return session;
@@ -810,13 +825,13 @@ public sealed class Phase07CampWireTests
     {
         return new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [],
-                anchors: [new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: -6100, y: 0),
-                        kind: RunWorld.Access.Stash)]);
+                anchors: [new WorldAnchor(id: RunWorld.StashId, contact: new WorldPoint(x: -6100, y: 0),
+                        kind: WorldAccess.Stash)]);
     }
 
-    private static RunCampPeople.Limits Counts(JsonElement header)
+    private static CampPeopleLimits Counts(JsonElement header)
     {
-        return new RunCampPeople.Limits(fireside: header.GetProperty(propertyName: "Fireside").GetInt32(),
+        return new CampPeopleLimits(fireside: header.GetProperty(propertyName: "Fireside").GetInt32(),
                 firesideLimit: header.GetProperty(propertyName: "FiresideLimit").GetInt32(),
                 population: header.GetProperty(propertyName: "Population").GetInt32(),
                 populationCap: header.GetProperty(propertyName: "PopulationCap").GetInt32());
@@ -824,19 +839,19 @@ public sealed class Phase07CampWireTests
 
     private static ViewScope View(FoundationSession session)
     {
-        return RunProjections.CampView(root: Phase07CampSeamTests.Root(session: session),
+        return CampProjections.CampView(root: Phase07CampSeamTests.Root(session: session),
                 actor: Phase06MeleeTests.Survivor(session: session), generation: 1);
     }
 
     private static (string name, ImmutableArray<JsonElement> rows)[] CampCollections(
-            FoundationSession.RunPublication root)
+            RunPublication root)
     {
         return
         [
-            ("Sites", RunProjections.CampSites(root: root)), ("Portals", RunProjections.CampPortals(root: root)),
-            ("Plants", RunProjections.CampPlants(root: root)), ("Wildlife", RunProjections.CampWildlife(root: root)),
-            ("People", RunProjections.CampPeople(root: root)), ("Guards", RunProjections.CampGuards(root: root)),
-            ("CampEvents", RunProjections.CampEvents(root: root)),
+            ("Sites", CampProjections.CampSites(root: root)), ("Portals", CampProjections.CampPortals(root: root)),
+            ("Plants", CampProjections.CampPlants(root: root)), ("Wildlife", CampProjections.CampWildlife(root: root)),
+            ("People", CampProjections.CampPeople(root: root)), ("Guards", CampProjections.CampGuards(root: root)),
+            ("CampEvents", CampProjections.CampEvents(root: root)),
         ];
     }
 
@@ -856,7 +871,7 @@ public sealed class Phase07CampWireTests
 
     private static long Direct(FoundationSession session, string definitionId)
     {
-        return session.Inventory.Items.Where(predicate: item => item.Location is RunInventory.StashCell
+        return session.Inventory.Items.Where(predicate: item => item.Location is StashCell
                 && StringComparer.Ordinal.Equals(x: item.DefinitionId, y: definitionId))
                 .Sum(selector: item => (long)item.Quantity);
     }

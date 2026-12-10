@@ -50,7 +50,7 @@ async function run(mode) {
         fs.writeFileSync(project,source);
       }
     }
-    const art=path.join(current.isolatedInputRoot,'src/godot-game/game/foundation/FoundationInventoryArt.cs');
+    const art=path.join(current.isolatedInputRoot,'src/godot-game/game/foundation/inventory/FoundationInventoryArt.cs');
     const themed=fs.readFileSync(art,'utf8');
     assert.ok(themed.includes('res://assets/ui/InspectionTheme.tres'));
     // The current project admits the theme but still rejects a static res:// literal in a Foundation file that names

@@ -97,17 +97,18 @@ internal static class BoundaryFixture
         bool engine = StringComparer.Ordinal.Equals(x: dependency, y: "engine");
         if (StringComparer.Ordinal.Equals(x: dependency, y: "enum"))
         {
-            fixture.Write(relative: "src/godot-game/core/BoundaryKind.cs", content: File.ReadAllText(path: Path.Combine(
-                    path1: ProofProtocol.Root, path2:
-                            "src/godot-game/tests/verification/Models/BoundaryKind.cs")).Replace(
-                                    oldValue: "internal enum", newValue: "public enum",
-                                    comparisonType: StringComparison.Ordinal)
+            string kind = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2:
+                    "src/godot-game/tests/verification/Models/BoundaryKind.cs")).Replace(
+                            oldValue: "internal enum", newValue: "public enum",
+                            comparisonType: StringComparison.Ordinal)
                     .Replace(oldValue: "    [JsonString", newValue: "    /// <summary>Pinned value.</summary>\n"
-                            + "    [JsonString", comparisonType: StringComparison.Ordinal));
+                            + "    [JsonString", comparisonType: StringComparison.Ordinal);
+            fixture.Write(relative: "src/godot-game/core/BoundaryKind.cs",
+                    content: ArchitectureRuleTests.InCore(source: kind));
         }
 
         string type = engine ? "KingdomZombies.Proofs.Phase1" : dependency is "enum"
-                ? "KingdomZombies.Phase1.Tests.Models.BoundaryKind" : "KingdomZombies.Core.ProofValue";
+                ? "KingdomZombies.Core.BoundaryKind" : "KingdomZombies.Core.ProofValue";
         string reference = engine
                 ? "<Reference Include=\"KingdomZombies\"><HintPath>"
                         + "../game/.godot/mono/temp/bin/Debug/KingdomZombies.dll</HintPath>"
@@ -115,7 +116,8 @@ internal static class BoundaryFixture
                 : "<ProjectReference Include=\"../core/KingdomZombies.Core.csproj\"/>";
         fixture.Append(project: ProjectEvaluator.Expected[1], xml: "<ItemGroup>" + reference + "</ItemGroup>");
         fixture.Write(relative: "src/godot-game/multiplayer-abstractions/Subject.cs", content:
-                "namespace Boundary;\n\ninternal interface Subject\n{\n    " + type + " Read();\n}\n");
+                "namespace KingdomZombies.Multiplayer.Abstractions;\n\ninternal interface Subject\n{\n    " + type
+                        + " Read();\n}\n");
         fixture.Compile(project: ProjectEvaluator.Expected[1], restore: true);
         string assembly = Path.Combine(path1: fixture.Root,
                 path2: "src/godot-game/multiplayer-abstractions/bin/Debug/net10.0/"
@@ -140,7 +142,7 @@ internal static class BoundaryFixture
                 + "    internal static int Read(int value)\n    {\n        return value;\n    }\n}\n";
         File.WriteAllText(path: Path.Combine(path1: fixture.DirectoryPath, path2:
                 "src/godot-game/core/CompositionRoot.cs"),
-                contents: clean);
+                contents: InCoreFolder(source: clean));
         fixture.Restore();
         (int Exit, string Output) control = fixture.Build();
         control.Exit.ShouldBe(expected: 0, customMessage: "INFRASTRUCTURE_CLEAN: " + control.Output);
@@ -151,7 +153,7 @@ internal static class BoundaryFixture
 
         File.WriteAllText(path: Path.Combine(path1: fixture.DirectoryPath, path2: "src/godot-game/core/" + owner +
                 ".cs"),
-                contents: source);
+                contents: InCoreFolder(source: source));
         (int Exit, string Output) built = fixture.Build();
         if (negative)
         {
@@ -182,5 +184,15 @@ internal static class BoundaryFixture
 
         ProofProtocol.Record(id: id, diagnostic: negative ? "R-60" : "COMPOSITION_ALLOWED",
                 location: owner + ".cs\n" + string.Join(separator: "\n", values: errors));
+    }
+
+    /// <summary>
+    /// Moves a locator probe written for the sole composition identity into the Core root namespace, which IDE0130
+    /// requires for a file built at the Core project root; the line layout stays unchanged.
+    /// </summary>
+    private static string InCoreFolder(string source)
+    {
+        return source.Replace(oldValue: "namespace KingdomZombies;", newValue: "namespace KingdomZombies.Core;",
+                comparisonType: StringComparison.Ordinal);
     }
 }

@@ -12,6 +12,6 @@
     <ProjectReference Include="../multiplayer-abstractions/KingdomZombies.Multiplayer.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' != 'Debug' and '$(Configuration)' != 'ExportDebug'">
-    <Compile Remove="foundation/FoundationAutomation.cs;foundation/FoundationNativeRegression.cs" />
+    <Compile Remove="foundation/automation/FoundationAutomation.cs;foundation/automation/FoundationNativeRegression.cs" />
   </ItemGroup>
 </Project>

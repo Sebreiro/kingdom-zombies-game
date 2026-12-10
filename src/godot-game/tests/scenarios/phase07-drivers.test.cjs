@@ -16,6 +16,23 @@ const {loadCatalog, select} = require('../../tools/game-tests/catalog.cjs');
 const inspectionFile = path.join(__dirname, 'phase07-inspection.cjs');
 const repository = path.resolve(__dirname, '../../../..');
 const gameRoot = path.join(repository, 'src/godot-game/game');
+const gameProject = gameRoot;
+
+// Reads the one runtime source with this exact file name anywhere under the game project (Godot and build output
+// skipped), so moving a file into a feature folder changes no assertion; an unknown or repeated name fails the test.
+function sourceFile(name) {
+  const found = [];
+  const walk = directory => {
+    for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
+      if (entry.isDirectory() && !['.godot', 'bin', 'obj'].includes(entry.name)) walk(path.join(directory, entry.name));
+      else if (entry.isFile() && entry.name === name) found.push(path.join(directory, entry.name));
+    }
+  };
+  walk(gameProject);
+  assert.ok(found.length > 0, 'RUNTIME_FILE_UNKNOWN ' + name);
+  assert.equal(found.length, 1, 'RUNTIME_FILE_AMBIGUOUS ' + name + ': ' + found.join(', '));
+  return fs.readFileSync(found[0], 'utf8');
+}
 const formsRelative = 'src/godot-game/game/content/ui/settings-errors.json';
 const handoff = require('../../tools/asset-pipeline/handoff.json')['7'];
 const family = 'UIH.UI-FORMS-CONTROLS.';
@@ -265,8 +282,8 @@ test('FormsRecipes_AmbiguousOrMissingBackstop_Rejected', async t => {
 });
 
 test('FormsRecipes_PresenterSources_NameTheObservedNodes', async t => {
-  const layouts = fs.readFileSync(path.join(gameRoot, 'inspection/SessionLayouts.cs'), 'utf8');
-  const kit = fs.readFileSync(path.join(gameRoot, 'inspection/IdentityKit.cs'), 'utf8');
+  const layouts = sourceFile('SessionLayouts.cs');
+  const kit = sourceFile('IdentityKit.cs');
   await t.test('SessionLayouts builds the observed Settings node path and names', () => {
     for (const name of ['Settings', 'Frame', 'Viewport', 'Extent', 'Canvas', 'LocalScroll', 'Content', 'Preferences',
       'Fullscreen', 'Bindings', 'Diagnostics']) {

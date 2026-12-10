@@ -3,8 +3,14 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
@@ -21,14 +27,14 @@ public sealed class Phase07PaymentTests
         FoundationSession session = Phase07SaleTests.Start();
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 12);
         long revision = session.Snapshot.Revision;
-        Pay(session: session, sequence: 1, price: 12).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Pay(session: session, sequence: 1, price: 12).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Carried(session: session).ShouldBe(expected: 0);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
-        RunCamp.Event payment = Phase07SaleTests.Events(session: session).Single();
-        (payment.Kind, payment.Subject).ShouldBe(expected: (RunCamp.EventKind.Payment, Phase06MeleeTests.Owner));
+        CampEvent payment = Phase07SaleTests.Events(session: session).Single();
+        (payment.Kind, payment.Subject).ShouldBe(expected: (CampEventKind.Payment, Phase06MeleeTests.Owner));
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 11);
-        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: session);
-        Pay(session: session, sequence: 2, price: 12).ShouldBe(expected: (RunCamp.Status.InsufficientMoney, false));
+        RunPublication before = Phase07CampSeamTests.Root(session: session);
+        Pay(session: session, sequence: 2, price: 12).ShouldBe(expected: (CampActionStatus.InsufficientMoney, false));
         Phase07CampSeamTests.Root(session: session).ShouldBeSameAs(expected: before);
         Carried(session: session).ShouldBe(expected: 11);
     }
@@ -42,19 +48,19 @@ public sealed class Phase07PaymentTests
         string guestSurvivor = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         session.Population.Leases.Where(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
                 y: "survivor-03")).ShouldBeEmpty();
-        RunInventory.Item corpseMoney = CorpseMoney(session: session, quantity: 30);
+        InventoryItem corpseMoney = CorpseMoney(session: session, quantity: 30);
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 7);
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 4, slot: "legs");
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 50, owner: "survivor-03");
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 40, owner: guestSurvivor);
-        RunInventory.Item[] holdings = Holdings(session: session, guestSurvivor: guestSurvivor,
+        InventoryItem[] holdings = Holdings(session: session, guestSurvivor: guestSurvivor,
                 corpseMoney: corpseMoney.Id);
         holdings.Sum(selector: item => item.Quantity).ShouldBe(expected: 320);
-        Pay(session: session, sequence: 1, price: 12).ShouldBe(expected: (RunCamp.Status.InsufficientMoney, false));
+        Pay(session: session, sequence: 1, price: 12).ShouldBe(expected: (CampActionStatus.InsufficientMoney, false));
         Holdings(session: session, guestSurvivor: guestSurvivor, corpseMoney: corpseMoney.Id)
                 .ShouldBe(expected: holdings);
         Carried(session: session).ShouldBe(expected: 11);
-        Pay(session: session, sequence: 2, price: 11).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Pay(session: session, sequence: 2, price: 11).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Carried(session: session).ShouldBe(expected: 0);
         Holdings(session: session, guestSurvivor: guestSurvivor, corpseMoney: corpseMoney.Id)
                 .ShouldBe(expected: holdings);
@@ -66,12 +72,12 @@ public sealed class Phase07PaymentTests
     {
         FoundationSession session = Phase07SaleTests.Start();
         RunInventory inventory = session.Inventory;
-        ImmutableArray<RunCamp.Event> events = Phase07SaleTests.Events(session: session);
+        ImmutableArray<CampEvent> events = Phase07SaleTests.Events(session: session);
         long revision = session.Snapshot.Revision;
         Carried(session: session).ShouldBe(expected: 0);
-        Pay(session: session, sequence: 1, price: 1).ShouldBe(expected: (RunCamp.Status.InsufficientMoney, false));
-        Pay(session: session, sequence: 2, price: 0).ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
-        Pay(session: session, sequence: 3, price: -5).ShouldBe(expected: (RunCamp.Status.InvalidAction, false));
+        Pay(session: session, sequence: 1, price: 1).ShouldBe(expected: (CampActionStatus.InsufficientMoney, false));
+        Pay(session: session, sequence: 2, price: 0).ShouldBe(expected: (CampActionStatus.InvalidAction, false));
+        Pay(session: session, sequence: 3, price: -5).ShouldBe(expected: (CampActionStatus.InvalidAction, false));
         session.Inventory.ShouldBeSameAs(expected: inventory);
         Phase07SaleTests.Events(session: session).ShouldBe(expected: events);
         session.Snapshot.Revision.ShouldBe(expected: revision);
@@ -82,10 +88,10 @@ public sealed class Phase07PaymentTests
     public void Phase07_E015_StacksSpendInIdOrderWithChangeInPlace()
     {
         FoundationSession session = Phase07SaleTests.Start();
-        RunInventory.Item[] stacks = ThreeStacks(session: session);
+        InventoryItem[] stacks = ThreeStacks(session: session);
         Phase06InventoryTests.Reverse(session: session);
         long next = session.Inventory.NextItemId;
-        Pay(session: session, sequence: 1, price: 150).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Pay(session: session, sequence: 1, price: 150).ShouldBe(expected: (CampActionStatus.Accepted, false));
         session.Inventory.Find(itemId: stacks[0].Id).ShouldBeNull();
         session.Inventory.Find(itemId: stacks[1].Id).ShouldBe(expected: stacks[1] with { Quantity = 50 });
         session.Inventory.Find(itemId: stacks[2].Id).ShouldBe(expected: stacks[2]);
@@ -98,14 +104,14 @@ public sealed class Phase07PaymentTests
     public void Phase07_E016_ChargesAreExactIntegers()
     {
         FoundationSession session = Phase07SaleTests.Start();
-        RunInventory.Item[] stacks = ThreeStacks(session: session);
+        InventoryItem[] stacks = ThreeStacks(session: session);
         (Carried(session: session), HudMoney(session: session)).ShouldBe(expected: (237L, 237L));
         foreach (int price in new[] { 1, 37, 100, 101, 236, 237 })
         {
             RunInventory spent = RunCampPayment.Spend(inventory: session.Inventory,
                     definitions: session.Definitions, survivorId: Phase06MeleeTests.Owner, price: price)
                     .ShouldNotBeNull();
-            RunInventory.Item[] left = [.. spent.CarriedBy(survivorId: Phase06MeleeTests.Owner)
+            InventoryItem[] left = [.. spent.CarriedBy(survivorId: Phase06MeleeTests.Owner)
                     .Where(predicate: item => item.DefinitionId is "IT-01")];
             left.Where(predicate: item => item.Quantity <= 0).ShouldBeEmpty();
             left.Sum(selector: item => (long)item.Quantity).ShouldBe(expected: 237 - price);
@@ -113,14 +119,14 @@ public sealed class Phase07PaymentTests
 
         RunCampPayment.Spend(inventory: session.Inventory, definitions: session.Definitions,
                 survivorId: Phase06MeleeTests.Owner, price: 238).ShouldBeNull();
-        Pay(session: session, sequence: 1, price: 101).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Pay(session: session, sequence: 1, price: 101).ShouldBe(expected: (CampActionStatus.Accepted, false));
         (Carried(session: session), HudMoney(session: session)).ShouldBe(expected: (136L, 136L));
-        Pay(session: session, sequence: 2, price: 136).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Pay(session: session, sequence: 2, price: 136).ShouldBe(expected: (CampActionStatus.Accepted, false));
         (Carried(session: session), HudMoney(session: session)).ShouldBe(expected: (0L, 0L));
         stacks.Where(predicate: item => session.Inventory.Find(itemId: item.Id) is not null).ShouldBeEmpty();
         FoundationSession whole = Phase07SaleTests.Start();
         stacks = ThreeStacks(session: whole);
-        Pay(session: whole, sequence: 1, price: 237).ShouldBe(expected: (RunCamp.Status.Accepted, false));
+        Pay(session: whole, sequence: 1, price: 237).ShouldBe(expected: (CampActionStatus.Accepted, false));
         stacks.Where(predicate: item => whole.Inventory.Find(itemId: item.Id) is not null).ShouldBeEmpty();
         (Carried(session: whole), HudMoney(session: whole)).ShouldBe(expected: (0L, 0L));
     }
@@ -132,25 +138,25 @@ public sealed class Phase07PaymentTests
         FoundationSession session = Phase07SaleTests.Start();
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 30);
         int calls = 0;
-        Func<FoundationSession.RunPublication, RunPopulation.Survivor, RunCamp.Prepared> prepare = (current, actor) =>
+        Func<RunPublication, RunSurvivor, PreparedCampAction> prepare = (current, actor) =>
         {
             calls++;
             return PaymentOnly(current: current, actor: actor, price: 12);
         };
-        RunItemActions.Controller control = Phase06MeleeTests.Control();
+        ItemActionController control = Phase06MeleeTests.Control();
         session.ApplyCampAction(controller: control, sequence: 1, kind: "camp-build", prepare: prepare)
-                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
         session.ApplyCampAction(controller: control, sequence: 1, kind: "camp-build", prepare: prepare)
-                .ShouldBe(expected: (RunCamp.Status.Accepted, true));
+                .ShouldBe(expected: (CampActionStatus.Accepted, true));
         session.ApplyCampAction(controller: control, sequence: 1, kind: "camp-upgrade", prepare: prepare)
-                .ShouldBe(expected: (RunCamp.Status.StaleRequest, false));
+                .ShouldBe(expected: (CampActionStatus.StaleRequest, false));
         (calls, Carried(session: session)).ShouldBe(expected: (1, 18L));
         byte[] data = session.CaptureRunSnapshot();
         session.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: error);
         session.ApplyCampAction(controller: control, sequence: 1, kind: "camp-build", prepare: prepare)
-                .ShouldBe(expected: (RunCamp.Status.Accepted, true));
+                .ShouldBe(expected: (CampActionStatus.Accepted, true));
         (calls, Carried(session: session)).ShouldBe(expected: (1, 18L));
-        Phase07SaleTests.Events(session: session).Count(predicate: item => item.Kind == RunCamp.EventKind.Payment)
+        Phase07SaleTests.Events(session: session).Count(predicate: item => item.Kind == CampEventKind.Payment)
                 .ShouldBe(expected: 1);
     }
 
@@ -159,20 +165,20 @@ public sealed class Phase07PaymentTests
     public async Task Phase07_E018_ConcurrentPayersSpendOnlyTheirOwnMoney()
     {
         FoundationSession session = Phase07SaleTests.Start();
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         string guestSurvivor = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 30);
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 20, owner: guestSurvivor);
         long revision = session.Snapshot.Revision;
-        Task<(RunCamp.Status, bool)> host = Task.Run(function: () => Pay(session: session, sequence: 1, price: 12));
-        Task<(RunCamp.Status, bool)> other = Task.Run(function: () => Pay(session: session, sequence: 1, price: 12,
+        Task<(CampActionStatus, bool)> host = Task.Run(function: () => Pay(session: session, sequence: 1, price: 12));
+        Task<(CampActionStatus, bool)> other = Task.Run(function: () => Pay(session: session, sequence: 1, price: 12,
                 controller: guest));
-        (RunCamp.Status, bool)[] results = await Task.WhenAll(tasks: [host, other]);
-        results.ShouldBe(expected: [(RunCamp.Status.Accepted, false), (RunCamp.Status.Accepted, false)]);
+        (CampActionStatus, bool)[] results = await Task.WhenAll(tasks: [host, other]);
+        results.ShouldBe(expected: [(CampActionStatus.Accepted, false), (CampActionStatus.Accepted, false)]);
         (Carried(session: session), Carried(session: session, survivorId: guestSurvivor))
                 .ShouldBe(expected: (18L, 8L));
         session.Snapshot.Revision.ShouldBe(expected: revision + 2);
-        Phase07SaleTests.Events(session: session).Where(predicate: item => item.Kind == RunCamp.EventKind.Payment)
+        Phase07SaleTests.Events(session: session).Where(predicate: item => item.Kind == CampEventKind.Payment)
                 .Select(selector: item => item.Subject).ShouldBe(expected: [Phase06MeleeTests.Owner, guestSurvivor],
                         ignoreOrder: true);
         await PaymentRacesDeposit();
@@ -196,15 +202,15 @@ public sealed class Phase07PaymentTests
     {
         FoundationSession session = Phase07SaleTests.Start();
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 20);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        RunPopulation.Survivor owner = Phase06MeleeTests.Survivor(session: session);
-        RunCamp.Prepared[] preparations =
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
+        RunSurvivor owner = Phase06MeleeTests.Survivor(session: session);
+        PreparedCampAction[] preparations =
         [
-            new(status: RunCamp.Status.NotEligible, candidate: null),
-            new(status: RunCamp.Status.NotEligible, candidate: new RunCamp.Candidate(camp: root.Camp)),
-            new(status: RunCamp.Status.Accepted, candidate: null),
+            new(status: CampActionStatus.NotEligible, candidate: null),
+            new(status: CampActionStatus.NotEligible, candidate: new CampCandidate(camp: root.Camp)),
+            new(status: CampActionStatus.Accepted, candidate: null),
         ];
-        foreach (RunCamp.Prepared prepared in preparations)
+        foreach (PreparedCampAction prepared in preparations)
         {
             RunCampPayment.Charge(current: root, payer: owner, price: 5, prepared: prepared)
                     .ShouldBeSameAs(expected: prepared);
@@ -212,14 +218,14 @@ public sealed class Phase07PaymentTests
 
         session.ApplyCampAction(controller: Phase06MeleeTests.Control(), sequence: 1, kind: "camp-build",
                 prepare: (current, actor) => RunCampPayment.Charge(current: current, payer: actor, price: 5,
-                        prepared: preparations[1])).ShouldBe(expected: (RunCamp.Status.NotEligible, false));
+                        prepared: preparations[1])).ShouldBe(expected: (CampActionStatus.NotEligible, false));
         Phase07CampSeamTests.Root(session: session).ShouldBeSameAs(expected: root);
         Carried(session: session).ShouldBe(expected: 20);
     }
 
     /// <summary>Commits a payment-only effect through the real receipt-fenced camp command.</summary>
-    internal static (RunCamp.Status, bool) Pay(FoundationSession session, long sequence, int price,
-            string kind = "camp-build", RunItemActions.Controller? controller = null)
+    internal static (CampActionStatus, bool) Pay(FoundationSession session, long sequence, int price,
+            string kind = "camp-build", ItemActionController? controller = null)
     {
         return session.ApplyCampAction(controller: controller ?? Phase06MeleeTests.Control(), sequence: sequence,
                 kind: kind, prepare: (current, actor) => PaymentOnly(current: current, actor: actor, price: price));
@@ -247,39 +253,39 @@ public sealed class Phase07PaymentTests
                 .ShouldNotBeNull().Money;
     }
 
-    private static RunCamp.Prepared PaymentOnly(FoundationSession.RunPublication current, RunPopulation.Survivor actor,
-            int price)
+    private static PreparedCampAction PaymentOnly(RunPublication current,
+            RunSurvivor actor, int price)
     {
-        return RunCampPayment.Charge(current: current, payer: actor, price: price, prepared: new RunCamp.Prepared(
-                status: RunCamp.Status.Accepted, candidate: new RunCamp.Candidate(camp: current.Camp)));
+        return RunCampPayment.Charge(current: current, payer: actor, price: price, prepared: new PreparedCampAction(
+                status: CampActionStatus.Accepted, candidate: new CampCandidate(camp: current.Camp)));
     }
 
     private static async Task PaymentRacesDeposit()
     {
         FoundationSession session = Phase07SaleTests.Start();
-        RunInventory.Item money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 12);
-        RunItemActions.Controller control = Phase06MeleeTests.Control();
-        var stash = new RunExternalAccess.Target(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
-        session.ItemActions.Submit(controller: control, sequence: 1, request: new RunItemActions.Select(target: stash))
-                .Status.ShouldBe(expected: RunItemActions.Status.Ready);
-        RunInventory.ItemPath source = session.Inventory.PathTo(itemId: money.Id).ShouldNotBeNull();
+        InventoryItem money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 12);
+        ItemActionController control = Phase06MeleeTests.Control();
+        var stash = new ExternalAccessTarget(kind: WorldAccess.Stash, id: RunWorld.StashId);
+        session.ItemActions.Submit(controller: control, sequence: 1, request: new SelectTargetRequest(target: stash))
+                .Status.ShouldBe(expected: ItemActionStatus.Ready);
+        ItemPath source = session.Inventory.PathTo(itemId: money.Id).ShouldNotBeNull();
         long revision = session.Snapshot.Revision;
-        Task<(RunCamp.Status, bool)> payment = Task.Run(function: () => Pay(session: session, sequence: 1,
+        Task<(CampActionStatus, bool)> payment = Task.Run(function: () => Pay(session: session, sequence: 1,
                 price: 12));
-        Task<RunItemActions.Outcome> deposit = Task.Run(function: () => session.ItemActions.Submit(
-                controller: control, sequence: 2, request: new RunItemActions.QuickTransfer(expected: source,
-                        token: 1, direction: RunItemActions.QuickDirection.Deposit)));
-        (RunCamp.Status status, _) = await payment;
-        RunItemActions.Outcome transfer = await deposit;
-        bool paid = status == RunCamp.Status.Accepted;
-        bool deposited = transfer.Status == RunItemActions.Status.Applied;
+        Task<ItemActionOutcome> deposit = Task.Run(function: () => session.ItemActions.Submit(
+                controller: control, sequence: 2, request: new QuickTransferRequest(expected: source,
+                        token: 1, direction: QuickTransferDirection.Deposit)));
+        (CampActionStatus status, _) = await payment;
+        ItemActionOutcome transfer = await deposit;
+        bool paid = status == CampActionStatus.Accepted;
+        bool deposited = transfer.Status == ItemActionStatus.Applied;
         paid.ShouldNotBe(expected: deposited);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         (Carried(session: session) + Phase07SaleTests.StashMoney(session: session))
                 .ShouldBe(expected: paid ? 200 : 212);
     }
 
-    private static RunInventory.Item[] ThreeStacks(FoundationSession session)
+    private static InventoryItem[] ThreeStacks(FoundationSession session)
     {
         return
         [
@@ -289,20 +295,20 @@ public sealed class Phase07PaymentTests
         ];
     }
 
-    private static RunInventory.Item CorpseMoney(FoundationSession session, int quantity)
+    private static InventoryItem CorpseMoney(FoundationSession session, int quantity)
     {
         Phase06MeleeTests.Enemy(session: session, id: "victim", x: -7500, health: 1);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack", owner: "victim");
-        RunInventory.Item money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: quantity,
+        InventoryItem money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: quantity,
                 owner: "victim", slot: "backpack");
-        RunDamage.Hit hit = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1).Hits.Single();
+        DamageHit hit = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1).Hits.Single();
         (hit.TargetId, hit.Lethal).ShouldBe(expected: ("victim", true));
         session.Inventory.PathTo(itemId: money.Id).ShouldNotBeNull().Root
-                .ShouldBeOfType<RunInventory.CorpseEquipment>();
+                .ShouldBeOfType<CorpseEquipment>();
         return money;
     }
 
-    private static RunInventory.Item[] Holdings(FoundationSession session, string guestSurvivor, long corpseMoney)
+    private static InventoryItem[] Holdings(FoundationSession session, string guestSurvivor, long corpseMoney)
     {
         return
         [

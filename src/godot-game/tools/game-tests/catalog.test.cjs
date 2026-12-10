@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const {test} = require('node:test');
 const {changedVerificationGroups, loadCatalog, select, validateCatalog, verificationRows} = require('./catalog.cjs');
@@ -43,7 +44,7 @@ test('Phase 6 headless rows select six active ordered cases with exact roles', (
   assert(selected.every(row => row.owner === 6 && row.tier === 2 && row.status === 'required'));
   assert(selected.slice(0, 5).every(row => row.roles.length === 1 && row.roles[0] === 'solo'));
   assert.deepEqual(selected.at(-1).roles, ['host', 'guest-1', 'guest-2', 'guest-3']);
-  assert(select(catalog, {mode: 'phase-end', value: 6, changes: ['src/godot-game/core/RunCombat.cs']})
+  assert(select(catalog, {mode: 'phase-end', value: 6, changes: ['src/godot-game/core/combat/RunCombat.cs']})
     .selected.some(row => row.id === group + '.combat'));
 });
 
@@ -240,7 +241,7 @@ test('changed native character sources select only their real active appearance 
   const catalog = loadCatalog(root);
   const from = file => select(catalog, {mode: 'phase-end', value: 6, changes: [file]}).selected
     .filter(row => row.reason === 'declared input changed' && row.adapter === 'asset-pipeline');
-  const animation = from('src/godot-game/core/CharacterPresentation.cs');
+  const animation = from('src/godot-game/core/population/CharacterPresentation.cs');
   assert.deepEqual(ids(animation).sort(), ['animation.bow', 'animation.melee', 'animation.replacement',
     'animation.work-special', 'appearance.corpses', 'appearance.crowds'].map(id => 'asset-pipeline.' + id).sort());
   assert(animation.every(row => row.owner === 4 && row.status === 'required' && !row.needsGameWindow));
@@ -311,7 +312,7 @@ test('HandoffActivation_PhaseEnd_SelectsOwner7RowsAndLaterPhasesOnlyWhenAffected
     assert(rows.every(row => row.reason.startsWith('affected by') && (!named || row.reason.includes(named))),
       file + ' ' + reasons(rows).join());
   }
-  assert.deepEqual(forms(8, ['src/godot-game/core/RunCombat.cs']), []);
+  assert.deepEqual(forms(8, ['src/godot-game/core/combat/RunCombat.cs']), []);
   assert.deepEqual(ids(select(catalog, {mode: 'case', value: 'asset-pipeline.UIH.UI-FORMS-CONTROLS.error'}).selected),
     ['asset-pipeline.UIH.UI-FORMS-CONTROLS.error']);
 });
@@ -525,12 +526,12 @@ test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {
   assert(chosen.every(row => row.reason === 'affected by phase07'), chosen.map(row => row.reason).join());
   assert(!procedure.some(row => hub.includes(row.id)));
   assert(procedure.filter(row => row.id.startsWith('phase06.')).every(row => row.reason === 'phase baseline'));
-  const core = pick(['src/godot-game/core/RunCamp.cs']);
+  const core = pick(['src/godot-game/core/camp/RunCamp.cs']);
   assert(stored.every(id => core.some(row => row.id === id)));
   assert(!core.some(row => hub.includes(row.id)));
   // 07-29 1E-IN-03: each Phase 7 path selects every required Phase 7 row except the inspection hub rows, and the
   // text-data case module selects none of them (it is not a Phase 7 input).
-  for (const file of ['core/RunCampDuty.Build.cs', 'game/foundation/FoundationCampWindow.cs',
+  for (const file of ['core/camp/duty/BuildDuty.cs', 'game/foundation/camp/tabs/FoundationCampWindow.cs',
     'tests/verification/Phase07CampSeamTests.cs', 'tests/scenarios/phase07-headless-lan.cjs', 'game/content/text/en.json']) {
     const chosen = ids(pick(['src/godot-game/' + file]).filter(row => row.tags.includes('phase07')));
     assert.deepEqual(chosen, stored, file);
@@ -674,9 +675,31 @@ test('Phase07Catalog_RenderedSelection_OwnerAndImpact', () => {
   const due = pick(7, []);
   assert.deepEqual(ids(due), required);
   assert(due.every(row => row.reason === 'due in this phase'), due.map(row => row.reason).join());
-  const affected = pick(8, ['src/godot-game/game/foundation/FoundationCampWindow.cs']);
+  const affected = pick(8, ['src/godot-game/game/foundation/camp/tabs/FoundationCampWindow.cs']);
   assert.deepEqual(ids(affected), required);
   assert(affected.every(row => row.reason.startsWith('affected by phase07')), affected.map(row => row.reason).join());
   // OQ5: without a phaseEnd baseline, a later phase end that touches no Phase 7 input runs none of them.
   assert.deepEqual(pick(8, []), []);
+});
+
+// Catalog inputs and impact paths name real checkout paths: a file input must exist as a file and a folder prefix
+// (ending in /) as a folder, so a runtime file move that leaves a stale input fails here instead of silently
+// narrowing change-impact selection.
+const missingInputs = catalog => {
+  const named = new Set([...catalog.cases.flatMap(row => row.inputs ?? []), ...Object.values(catalog.impact).flat()]);
+  return [...named].filter(entry => {
+    const stat = fs.statSync(path.join(root, entry), {throwIfNoEntry: false});
+    return entry.endsWith('/') ? !stat?.isDirectory() : !/\.[A-Za-z0-9]+$/.test(entry) || !stat?.isFile();
+  });
+};
+
+test('CatalogInputs_NamedPaths_ExistInTheCheckout', () => {
+  const catalog = loadCatalog(root);
+  assert(catalog.cases.some(row => row.inputs?.includes('src/godot-game/game/inspection/InspectionRoot.cs')));
+  assert.deepEqual(missingInputs(catalog), []);
+  const stale = structuredClone(catalog);
+  stale.cases.find(row => row.inputs?.length).inputs.push('src/godot-game/core/MovedAway.cs');
+  stale.impact.pure.push('src/godot-game/core/moved/', 'src/godot-game/game/inspection/InspectionRoot.cs/');
+  assert.deepEqual(missingInputs(stale), ['src/godot-game/core/MovedAway.cs', 'src/godot-game/core/moved/',
+    'src/godot-game/game/inspection/InspectionRoot.cs/']);
 });

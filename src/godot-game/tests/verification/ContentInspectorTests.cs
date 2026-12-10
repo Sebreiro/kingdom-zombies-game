@@ -87,10 +87,10 @@ public sealed class ContentInspectorTests
             "Cancel()", "Read(string)", "ChangeCategory(long)", "ChangeStatus(long)", "Filter(string)",
             "Select(long)", "Details()", "Copy()", "Project()", "Rows()", "Selection()", "_Input(InputEvent)",
             "AcceptPreview(int,Node)"];
-        EngineAccessPolicy.InspectionTuples.Where(predicate: tuple => tuple.StartsWith(value: InspectionPath + "|",
-                comparisonType: StringComparison.Ordinal)).ShouldBe(expected: signatures.Select(
-                        selector: signature =>
-                                InspectionPath + "|KingdomZombies.Inspection|InspectionRoot|" + signature));
+        EngineAccessPolicy.InspectionTuples.Where(predicate: tuple => tuple.StartsWith(
+                value: "KingdomZombies.Inspection.InspectionRoot|", comparisonType: StringComparison.Ordinal))
+                .ShouldBe(expected: signatures.Select(selector: signature => "KingdomZombies.Inspection.InspectionRoot|"
+                        + signature).Order(comparer: StringComparer.Ordinal));
         SyntaxTree tree = consumer.Parse(source: source, path: InspectionPath);
         TypeDeclarationSyntax owner = InspectionDeclaration(tree: tree, owner: "InspectionRoot");
         BaseMethodDeclarationSyntax[] methods = [.. owner.Members.OfType<BaseMethodDeclarationSyntax>()];
@@ -106,20 +106,22 @@ public sealed class ContentInspectorTests
     public void Authorize_InternalInspection_RequiresExactInvocation(string type, string signatures)
     {
         var consumer = ConsumerCompilation.Read(root: ProofProtocol.Root, project: ProjectEvaluator.Expected[2]);
-        string path = "src/godot-game/game/inspection/" + type + ".cs";
+        string owner = "KingdomZombies.Inspection." + type;
+        string path = DeclaringPath(consumer: consumer, type: owner);
         string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: path));
         EngineAccessPolicy.Check(source: source, path: path, consumer: consumer).ShouldBeEmpty();
-        EngineAccessPolicy.InspectionTuples.Where(predicate: tuple => tuple.StartsWith(value: path + "|",
+        EngineAccessPolicy.InspectionTuples.Where(predicate: tuple => tuple.StartsWith(value: owner + "|",
                 comparisonType: StringComparison.Ordinal)).ShouldBe(expected: signatures.Split(separator: '|')
-                        .Select(selector: signature => path + "|KingdomZombies.Inspection|" + type + "|" + signature));
+                        .Select(selector: signature => owner + "|" + signature)
+                        .Order(comparer: StringComparer.Ordinal));
         SyntaxTree tree = consumer.Parse(source: source, path: path);
         CSharpCompilation compilation = consumer.Create(source: source, path: path);
         SyntaxTree actual = compilation.SyntaxTrees.Single(predicate: candidate => StringComparer.Ordinal.Equals(
                 x: candidate.FilePath, y: path));
-        SyntaxTree wrongPath = actual.WithFilePath(path: "src/godot-game/game/inspection/Adjacent" + type + ".cs");
-        CSharpCompilation wrong = compilation.ReplaceSyntaxTree(oldTree: actual, newTree: wrongPath);
-        ConsumerCompilation.RequireValid(compilation: wrong);
-        EngineAccessPolicy.CheckTree(tree: wrongPath, compilation: wrong).ShouldNotBeEmpty();
+        SyntaxTree movedPath = actual.WithFilePath(path: "src/godot-game/game/inspection/Adjacent" + type + ".cs");
+        CSharpCompilation moved = compilation.ReplaceSyntaxTree(oldTree: actual, newTree: movedPath);
+        ConsumerCompilation.RequireValid(compilation: moved);
+        EngineAccessPolicy.CheckTree(tree: movedPath, compilation: moved).ShouldBeEmpty();
         string sibling = source.Replace(oldValue: "namespace KingdomZombies.Inspection;",
                 newValue: "namespace KingdomZombies.Inspection.Adjacent;", comparisonType: StringComparison.Ordinal);
         SyntaxTree clone = consumer.Parse(source: sibling, path: path);
@@ -129,9 +131,14 @@ public sealed class ContentInspectorTests
         string extra = source.Insert(startIndex: source.LastIndexOf(value: '}'),
                 value: "private void Adjacent() { _gateway.RequireThread(); " + Native + " }");
         EngineAccessPolicy.Check(source: extra, path: path, consumer: consumer).ShouldNotBeEmpty();
+        string listed = signatures[..signatures.IndexOf(value: '(', comparisonType: StringComparison.Ordinal)];
+        string overload = source.Insert(startIndex: source.LastIndexOf(value: '}'), value: "private void " + listed
+                + "(int proofAdjacent, string proofOther) { _gateway.RequireThread(); " + Native + " }");
+        EngineAccessPolicy.Check(source: overload, path: path, consumer: consumer).ShouldNotBeEmpty();
     }
 
-    /// <summary>Only the actual cross-assembly immutable contract and engine scene script are public.</summary>
+    /// <summary>Only the actual cross-assembly immutable contract and engine scene script are public, by full type name
+    /// wherever their file lies; an adjacent type or a same-named clone in another namespace is rejected.</summary>
     [Fact]
     public void Authorize_PublicContracts_RejectsAdjacentTypesAndPaths()
     {
@@ -153,7 +160,7 @@ public sealed class ContentInspectorTests
                     options: consumer.Options).Single().ShouldContain(expected: "R-34: undeclared public type");
             ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source,
                     path: path.Replace(oldValue: type + ".cs", newValue: "AdjacentInspection.cs",
-                            comparisonType: StringComparison.Ordinal), options: consumer.Options).ShouldNotBeEmpty();
+                            comparisonType: StringComparison.Ordinal), options: consumer.Options).ShouldBeEmpty();
             CheckVisibilityRegistry(consumer: consumer, source: source, path: path, type: type);
         }
     }
@@ -800,7 +807,7 @@ public sealed class ContentInspectorTests
     private static void CheckMember(string type, int index)
     {
         var consumer = ConsumerCompilation.Read(root: ProofProtocol.Root, project: ProjectEvaluator.Expected[2]);
-        string path = "src/godot-game/game/inspection/" + type + ".cs";
+        string path = DeclaringPath(consumer: consumer, type: "KingdomZombies.Inspection." + type);
         string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: path));
         SyntaxTree tree = consumer.Parse(source: source, path: path);
         TypeDeclarationSyntax owner = InspectionDeclaration(tree: tree, owner: type);
@@ -892,7 +899,6 @@ public sealed class ContentInspectorTests
                 ? "KingdomZombies.Inspection" : "KingdomZombies.Core";
         registry["permissions"]?.AsArray().Add(item: new JsonObject
         {
-            ["path"] = path,
             ["type"] = space + "." + type + "Adjacent",
             ["reason"] = "A forged extra exact-looking permission must not expand the independent authority.",
         });
@@ -913,10 +919,10 @@ public sealed class ContentInspectorTests
         CSharpCompilation compilation = consumer.Create(source: source, path: InspectionPath);
         SyntaxTree tree = compilation.SyntaxTrees.Single(predicate: candidate => StringComparer.Ordinal.Equals(
                 x: candidate.FilePath, y: InspectionPath));
-        SyntaxTree wrongPath = tree.WithFilePath(path: "src/godot-game/game/inspection/AdjacentInspection.cs");
-        CSharpCompilation wrong = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: wrongPath);
-        ConsumerCompilation.RequireValid(compilation: wrong);
-        EngineAccessPolicy.CheckTree(tree: wrongPath, compilation: wrong).ShouldNotBeEmpty();
+        SyntaxTree movedPath = tree.WithFilePath(path: "src/godot-game/game/inspection/AdjacentInspection.cs");
+        CSharpCompilation moved = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: movedPath);
+        ConsumerCompilation.RequireValid(compilation: moved);
+        EngineAccessPolicy.CheckTree(tree: movedPath, compilation: moved).ShouldBeEmpty();
         SyntaxTree clone = consumer.Parse(source: source.Replace(oldValue: "namespace KingdomZombies.Inspection;",
                 newValue: "namespace KingdomZombies.Inspection.Adjacent;", comparisonType: StringComparison.Ordinal),
                 path: InspectionPath);
@@ -940,6 +946,15 @@ public sealed class ContentInspectorTests
                     .ToFullString();
             EngineAccessPolicy.Check(source: changed, path: InspectionPath, consumer: consumer).ShouldNotBeEmpty();
         }
+    }
+
+    private static string DeclaringPath(ConsumerCompilation consumer, string type)
+    {
+        INamedTypeSymbol symbol = consumer.Create().GetTypeByMetadataName(fullyQualifiedMetadataName: type)
+                ?? throw new InvalidOperationException(message: "INSPECTION_TYPE " + type);
+        return symbol.DeclaringSyntaxReferences.Select(selector: reference => reference.SyntaxTree.FilePath)
+                .Single(predicate: file => consumer.AuthoredPaths.Contains(value: file,
+                        comparer: StringComparer.Ordinal));
     }
 
     private static TypeDeclarationSyntax InspectionDeclaration(SyntaxTree tree, string owner)

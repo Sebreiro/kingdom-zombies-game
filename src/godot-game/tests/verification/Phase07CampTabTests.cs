@@ -4,14 +4,17 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
-using Quote = KingdomZombies.Foundation.FoundationCampQuote;
-using Roster = KingdomZombies.Foundation.FoundationCampRoster;
+using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
+using Quote = KingdomZombies.Foundation.Camp.FoundationCampQuote;
+using Roster = KingdomZombies.Foundation.Camp.FoundationCampRoster;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -919,7 +922,7 @@ public sealed class Phase07CampTabTests
     private static int Sales(FoundationSession session)
     {
         return Phase07SaleTests.Events(session: session).Count(predicate: item =>
-                item.Kind == RunCamp.EventKind.SaleProceeds);
+                item.Kind == CampEventKind.SaleProceeds);
     }
 
     private static Model.Terms Terms(string food)

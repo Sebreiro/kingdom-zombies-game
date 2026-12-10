@@ -6,10 +6,10 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
 using Shouldly;
 using Xunit;
-using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
+using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
 
 namespace KingdomZombies.Phase1.Tests;
 

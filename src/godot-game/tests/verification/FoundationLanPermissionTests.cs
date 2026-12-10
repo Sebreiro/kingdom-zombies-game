@@ -48,7 +48,7 @@ public sealed class FoundationLanPermissionTests
             string capture)
     {
         var consumer = ConsumerCompilation.Read(root: ProofProtocol.Root, project: ProjectEvaluator.Expected[2]);
-        string path = "src/godot-game/game/foundation/" + file + ".cs";
+        string path = RuntimeSources.File(project: "game", fileName: file + ".cs");
         string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: path));
         SyntaxTree tree = consumer.Parse(source: source, path: path);
         MethodDeclarationSyntax method = tree.GetRoot(cancellationToken: TestContext.Current.CancellationToken)
@@ -80,16 +80,16 @@ public sealed class FoundationLanPermissionTests
             "RowLabel", "HideDetail"]),
         ("FoundationHud", ["Project"]),
     ];
-    private static readonly (string Path, string Type, int Project)[] _public =
+    private static readonly (string Type, int Project, string Space)[] _public =
     [
-        ("src/godot-game/core/FoundationSnapshot.cs", "FoundationSnapshot", 0),
-        ("src/godot-game/core/FoundationParticipantState.cs", "FoundationParticipantState", 0),
-        ("src/godot-game/multiplayer-abstractions/IConnectionService.cs", "IConnectionService", 1),
-        ("src/godot-game/multiplayer-abstractions/ConnectionPacket.cs", "ConnectionPacket", 1),
-        ("src/godot-game/multiplayer-abstractions/IDiscoveryService.cs", "IDiscoveryService", 1),
-        ("src/godot-game/multiplayer-abstractions/IIdentityService.cs", "IIdentityService", 1),
-        ("src/godot-game/multiplayer-abstractions/SessionAdvertisement.cs", "SessionAdvertisement", 1),
-        ("src/godot-game/multiplayer-abstractions/PlayerProfile.cs", "PlayerProfile", 1),
+        ("FoundationSnapshot", 0, "KingdomZombies.Core.Snapshot"),
+        ("FoundationParticipantState", 0, "KingdomZombies.Core.Session"),
+        ("IConnectionService", 1, "KingdomZombies.Multiplayer.Abstractions"),
+        ("ConnectionPacket", 1, "KingdomZombies.Multiplayer.Abstractions"),
+        ("IDiscoveryService", 1, "KingdomZombies.Multiplayer.Abstractions"),
+        ("IIdentityService", 1, "KingdomZombies.Multiplayer.Abstractions"),
+        ("SessionAdvertisement", 1, "KingdomZombies.Multiplayer.Abstractions"),
+        ("PlayerProfile", 1, "KingdomZombies.Multiplayer.Abstractions"),
     ];
 
     private static void CheckNativeTuples(ConsumerCompilation consumer)
@@ -98,7 +98,7 @@ public sealed class FoundationLanPermissionTests
         int checkedMethods = 0;
         foreach ((string type, string[] methods) in _native)
         {
-            string path = "src/godot-game/game/foundation/" + type + ".cs";
+            string path = RuntimeSources.File(project: "game", fileName: type + ".cs");
             string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: path));
             SyntaxTree tree = consumer.Parse(source: source, path: path);
             foreach (string name in methods)
@@ -127,7 +127,16 @@ public sealed class FoundationLanPermissionTests
             "FoundationView.Project"];
         string[] expected = [..inherited.Concat(second: _native.SelectMany(selector: tuple => tuple.Methods.Select(
                 selector: method => tuple.Type + "." + method))).Order(comparer: StringComparer.Ordinal)];
-        EngineAccessPolicy.ProductionTuples.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: expected);
+        EngineAccessPolicy.ProductionTuples.Select(selector: TypeAndName).Order(comparer: StringComparer.Ordinal)
+                .ShouldBe(expected: expected);
+        EngineAccessPolicy.ProductionTuples.Count.ShouldBe(expected: expected.Length);
+    }
+
+    private static string TypeAndName(string key)
+    {
+        int bar = key.IndexOf(value: '|', comparisonType: StringComparison.Ordinal);
+        int type = key.LastIndexOf(value: '.', startIndex: bar) + 1;
+        return key[type..bar] + "." + key[(bar + 1)..key.IndexOf(value: '(', comparisonType: StringComparison.Ordinal)];
     }
 
     private static void CheckTuple(ConsumerCompilation consumer, string source, string path,
@@ -157,7 +166,8 @@ public sealed class FoundationLanPermissionTests
                     consumer: consumer).ShouldNotBeEmpty(customMessage: path + ":" + method.Identifier.ValueText);
         }
 
-        CheckMethodAndPath(consumer: consumer, source: positive, path: path, methodName: method.Identifier.ValueText);
+        CheckMethodAndIdentity(consumer: consumer, source: positive, path: path,
+                methodName: method.Identifier.ValueText);
         CheckNamespaceAndAsync(consumer: consumer, source: positive, path: path, method: method, guard: guard);
     }
 
@@ -169,16 +179,17 @@ public sealed class FoundationLanPermissionTests
                 comparisonType: StringComparison.Ordinal);
     }
 
-    private static void CheckMethodAndPath(ConsumerCompilation consumer, string source, string path, string methodName)
+    private static void CheckMethodAndIdentity(ConsumerCompilation consumer, string source, string path,
+            string methodName)
     {
         CSharpCompilation compilation = consumer.Create(source: source, path: path);
         ConsumerCompilation.RequireValid(compilation: compilation);
         SyntaxTree tree = compilation.SyntaxTrees.Single(predicate: candidate => StringComparer.Ordinal.Equals(
                 x: candidate.FilePath, y: path));
-        SyntaxTree wrongPath = tree.WithFilePath(path: "src/godot-game/game/foundation/AdjacentLan.cs");
-        CSharpCompilation wrong = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: wrongPath);
-        ConsumerCompilation.RequireValid(compilation: wrong);
-        EngineAccessPolicy.CheckTree(tree: wrongPath, compilation: wrong).ShouldNotBeEmpty();
+        SyntaxTree movedPath = tree.WithFilePath(path: "src/godot-game/game/foundation/AdjacentLan.cs");
+        CSharpCompilation moved = compilation.ReplaceSyntaxTree(oldTree: tree, newTree: movedPath);
+        ConsumerCompilation.RequireValid(compilation: moved);
+        EngineAccessPolicy.CheckTree(tree: movedPath, compilation: moved).ShouldBeEmpty();
         MethodDeclarationSyntax method = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()
                 .Single(predicate: candidate => StringComparer.Ordinal.Equals(x: candidate.Identifier.ValueText,
                         y: methodName));
@@ -191,8 +202,10 @@ public sealed class FoundationLanPermissionTests
 
     private static void CheckPublicTypes()
     {
-        foreach ((string path, string type, int project) in _public)
+        foreach ((string type, int project, string space) in _public)
         {
+            string path = RuntimeSources.File(project: project == 0 ? "core" : "multiplayer-abstractions",
+                    fileName: type + ".cs");
             var consumer = ConsumerCompilation.Read(root: ProofProtocol.Root,
                     project: ProjectEvaluator.Expected[project]);
             string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: path));
@@ -205,9 +218,15 @@ public sealed class FoundationLanPermissionTests
             ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: adjacent, path: path,
                     options: consumer.Options)
                     .Single().ShouldContain(expected: "R-34: undeclared public type");
-            string wrongPath = "src/" + (project == 0 ? "core" : "multiplayer-abstractions") + "/AdjacentLan.cs";
-            ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source, path: wrongPath,
-                    options: consumer.Options).ShouldNotBeEmpty();
+            string movedPath = path[..(path.LastIndexOf(value: '/') + 1)] + "lan/AdjacentLan.cs";
+            ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source, path: movedPath,
+                    options: consumer.Options).ShouldBeEmpty();
+            string clone = source.Replace(oldValue: "namespace " + space + ";",
+                    newValue: "namespace " + space + ".AdjacentLan;", comparisonType: StringComparison.Ordinal);
+            StringComparer.Ordinal.Equals(x: clone, y: source).ShouldBeFalse();
+            ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: clone, path: movedPath,
+                    options: consumer.Options).ShouldContain(expected: "R-34: undeclared public type " + space
+                            + ".AdjacentLan." + type + " in " + movedPath, comparer: StringComparer.Ordinal);
         }
     }
 
@@ -237,14 +256,18 @@ public sealed class FoundationLanPermissionTests
     /// <summary>Moves one authored partial to an adjacent namespace; callers move every partial of the type.</summary>
     private static SyntaxTree Adjacent(ConsumerCompilation consumer, string source, string path)
     {
-        const string Actual = "namespace KingdomZombies.Foundation;";
-        if (!source.Contains(value: Actual, comparisonType: StringComparison.Ordinal))
+        string space = consumer.Parse(source: source, path: path).GetRoot().DescendantNodes()
+                .OfType<FileScopedNamespaceDeclarationSyntax>().SingleOrDefault()?.Name.ToString() ?? "";
+        string actual = "namespace " + space + ";";
+        if (!(StringComparer.Ordinal.Equals(x: space, y: "KingdomZombies.Foundation")
+                || space.StartsWith(value: "KingdomZombies.Foundation.", comparisonType: StringComparison.Ordinal))
+                || !source.Contains(value: actual, comparisonType: StringComparison.Ordinal))
         {
             throw new InvalidDataException(message: "ADJACENT_NAMESPACE " + path);
         }
 
-        return consumer.Parse(source: "using KingdomZombies.Foundation;\n" + source.Replace(oldValue: Actual,
-                newValue: "namespace KingdomZombies.Foundation.Adjacent;", comparisonType: StringComparison.Ordinal),
+        return consumer.Parse(source: "using " + space + ";\n" + source.Replace(oldValue: actual,
+                newValue: "namespace " + space + ".Adjacent;", comparisonType: StringComparison.Ordinal),
                 path: path);
     }
 }

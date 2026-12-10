@@ -12,6 +12,21 @@ The root contains the repository map, agent instructions and repository-wide Git
 
 The [layout regression checks](../../src/godot-game/tools/repository-layout.test.cjs) check solution membership/placement and automated .NET invocation. The [evaluated project policy](../../src/godot-game/tools/verification/projects.json) and [compiled boundary checks](../../src/godot-game/tests/verification/ProjectEvaluator.cs) enforce the same five project identities and allowed references. Changes to physical layout must update these consumers together, without weakening their rules.
 
+## Runtime folders and namespaces
+
+Runtime C# in the core, game and multiplayer-abstractions projects lives in feature folders. Each folder name is one lowercase word, such as `session`, `camp` or `tabs`. A folder name must not repeat a GodotSharp type name or a type name of the project.
+
+A file's namespace is the project root namespace followed by the PascalCase form of each folder segment. The root namespaces are `KingdomZombies.Core`, `KingdomZombies` for the game and `KingdomZombies.Multiplayer.Abstractions`. For example, `game/foundation/camp/tabs/` declares `KingdomZombies.Foundation.Camp.Tabs`.
+
+The runtime section of the root [.editorconfig](../../.editorconfig) makes both rules errors for these three projects only:
+
+- IDE0130 with `dotnet_style_namespace_match_folder` rejects a namespace that does not follow its folder. It compares without regard to case.
+- An IDE1006 naming rule for namespaces rejects any segment that is not PascalCase, for example `KingdomZombies.Core.session`.
+
+The analyzers read each project's root namespace and folder through the `CompilerVisibleProperty` items in the [shared targets](../../src/godot-game/Directory.Build.targets). [NamespaceRuleTests](../../src/godot-game/tests/verification/NamespaceRuleTests.cs) proves both rules in real builds. Test projects stay outside the section.
+
+The game project's own `.editorconfig` holds only the charset line. It must not say `root = true`, because that would stop the root rules from reaching game code. Godot writes that file only when it creates a project. Historical replay fixtures restore the 13a969f0 game `.editorconfig`, which does say `root = true`, on purpose, so that the frozen sources they rebuild stay outside rules added later.
+
 ## Commands and generated state
 
 Open [game/project.godot](../../src/godot-game/game/project.godot) in Godot and [KingdomZombies.slnx](../../src/godot-game/KingdomZombies.slnx) in the C# IDE. Node runners start from the repository root. Direct .NET commands start from `src/godot-game`; SDK selection begins at the process working directory. All five C# projects inherit the workspace's shared build and package settings.

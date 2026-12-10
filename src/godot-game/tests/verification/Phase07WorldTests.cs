@@ -5,8 +5,15 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Hud;
 using Shouldly;
 using Xunit;
 
@@ -20,7 +27,7 @@ public sealed class Phase07WorldTests
     [Fact]
     public void TravelLimit_DesignEdges_MatchEveryLayer()
     {
-        RunCampDefinitions.SiteMap sites = RunDefinitions.Default.Camp.Sites;
+        SiteMap sites = RunDefinitions.Default.Camp.Sites;
         Limit.ShouldBe(expected: 320_000);
         (-sites.LeftEdgeSubunits).ShouldBe(expected: Limit);
         sites.RightEdgeSubunits.ShouldBe(expected: Limit);
@@ -55,7 +62,7 @@ public sealed class Phase07WorldTests
         FoundationSession session = Session(world: World());
         foreach ((string id, long position) in new[] { ("left-edge", -Limit), ("right-edge", Limit) })
         {
-            FoundationSession.RunPublication before = Root(session: session);
+            RunPublication before = Root(session: session);
             session.TryAddHostile(id: id + "-beyond", position: position + Math.Sign(value: position), facing: -1,
                     health: 100).ShouldBeFalse();
             Root(session: session).ShouldBeSameAs(expected: before);
@@ -101,7 +108,7 @@ public sealed class Phase07WorldTests
     [Fact]
     public void Phase07_E005_BorderAndDangerAreInclusive()
     {
-        RunWorld.Defense[] walls = [Wall(id: "left.wall.1"), Wall(id: "right.wall.1")];
+        WorldDefense[] walls = [Wall(id: "left.wall.1"), Wall(id: "right.wall.1")];
         FoundationSession session = Session(world: World());
         session.TryReplaceRunWorld(candidate: World(defenses: walls)).ShouldBeTrue();
         Borders(session: session).ShouldBe(expected: (-25_000L, 25_000L));
@@ -116,7 +123,7 @@ public sealed class Phase07WorldTests
         foreach ((long hostile, bool safe) in new[] { (-13_000L, false), (-12_999L, true) })
         {
             session.TryReplaceRunWorld(candidate: World(defenses: walls,
-                    hostiles: [new RunWorld.Hostile(id: "hostile", contact: Point(x: hostile))])).ShouldBeTrue();
+                    hostiles: [new WorldHostile(id: "hostile", contact: Point(x: hostile))])).ShouldBeTrue();
             Probe(session: session, read: world => (world.Safety(actor: Point(x: -25_000)).safeDistance,
                     world.SafeGroundRest(x: -25_000m))).ShouldBe(expected: (safe, safe));
             Borders(session: session).ShouldBe(expected: (-25_000L, 25_000L));
@@ -127,12 +134,12 @@ public sealed class Phase07WorldTests
     [Fact]
     public void Phase07_E006_TowersFramesAndCoLocatedWallsStayDistinct()
     {
-        RunWorld.Defense[] beside = [Tower(id: "left.tower.1"), Tower(id: "left.tower.2"),
+        WorldDefense[] beside = [Tower(id: "left.tower.1"), Tower(id: "left.tower.2"),
             Tower(id: "right.tower.1"), Tower(id: "right.tower.2"),
             Wall(id: "left.wall.2", completed: false),
             Wall(id: "left.wall.2.ruin", living: false, site: "left.wall.2")];
-        RunWorld.Defense first = Wall(id: "left.wall.1");
-        RunWorld.Defense twin = Wall(id: "left.wall.1.twin", site: "left.wall.1");
+        WorldDefense first = Wall(id: "left.wall.1");
+        WorldDefense twin = Wall(id: "left.wall.1.twin", site: "left.wall.1");
         FoundationSession session = Session(world: World(defenses: [.. beside, first, twin]));
         Borders(session: session).ShouldBe(expected: (-25_000L, 12_000L));
         session.TryReplaceRunWorld(candidate: World(defenses: [.. beside, Destroyed(wall: first), twin]))
@@ -163,24 +170,24 @@ public sealed class Phase07WorldTests
     [Fact]
     public void Phase07_E008_FallbackRunsOuterToInnerToRefuge()
     {
-        RunWorld.Defense outer = Wall(id: "left.wall.2");
-        RunWorld.Defense inner = Wall(id: "left.wall.1");
-        RunWorld.Defense right = Wall(id: "right.wall.1");
+        WorldDefense outer = Wall(id: "left.wall.2");
+        WorldDefense inner = Wall(id: "left.wall.1");
+        WorldDefense right = Wall(id: "right.wall.1");
         FoundationSession session = Session(world: World());
-        foreach (RunWorld.Defense[] order in new[] { new[] { outer, inner, right }, [inner, right, outer],
+        foreach (WorldDefense[] order in new[] { new[] { outer, inner, right }, [inner, right, outer],
             [right, outer, inner] })
         {
             session.TryReplaceRunWorld(candidate: World(defenses: order)).ShouldBeTrue();
             Borders(session: session).ShouldBe(expected: (-75_000L, 25_000L));
         }
 
-        (RunWorld.Defense[] defenses, long left)[] steps =
+        (WorldDefense[] defenses, long left)[] steps =
         [
             ([Destroyed(wall: outer), inner, right], -25_000L),
             ([Destroyed(wall: outer), Destroyed(wall: inner), right], -12_000L),
             ([outer, Destroyed(wall: inner), right], -75_000L),
         ];
-        foreach ((RunWorld.Defense[] defenses, long left) in steps)
+        foreach ((WorldDefense[] defenses, long left) in steps)
         {
             session.TryReplaceRunWorld(candidate: World(defenses: defenses)).ShouldBeTrue();
             Borders(session: session).ShouldBe(expected: (left, 25_000L));
@@ -200,8 +207,8 @@ public sealed class Phase07WorldTests
         Borders(session: session).ShouldBe(expected: (-12_000L, 12_000L));
 
         FoundationSnapshot snapshot = session.Snapshot;
-        FoundationSession.RunPublication before = Root(session: session);
-        var zero = new RunWorld.Defense(id: "left.wall.2", contact: Point(x: SiteX(id: "left.wall.2")),
+        RunPublication before = Root(session: session);
+        var zero = new WorldDefense(id: "left.wall.2", contact: Point(x: SiteX(id: "left.wall.2")),
                 completed: true, living: true, isWall: true, health: 0);
         session.TryReplaceRunWorld(candidate: World(defenses: [zero])).ShouldBeFalse();
         session.Snapshot.ShouldBeSameAs(expected: snapshot);
@@ -213,7 +220,7 @@ public sealed class Phase07WorldTests
     [Fact]
     public void Phase07_E010_RepeatedPublicationKeepsTheSameBorder()
     {
-        RunWorld.Defense[] defenses = [Wall(id: "left.wall.1"), Wall(id: "left.wall.2"), Wall(id: "right.wall.1"),
+        WorldDefense[] defenses = [Wall(id: "left.wall.1"), Wall(id: "left.wall.2"), Wall(id: "right.wall.1"),
             Destroyed(wall: Wall(id: "right.wall.2"))];
         FoundationSession session = Session(world: World(defenses: defenses));
         (long, long) expected = (-75_000L, 25_000L);
@@ -242,7 +249,7 @@ public sealed class Phase07WorldTests
     [Fact]
     public void Phase07_E011_ConcurrentWallLossesConvergeInOneOrder()
     {
-        RunWorld.Defense[] walls = [Wall(id: "left.wall.1"), Wall(id: "left.wall.2"), Wall(id: "right.wall.1"),
+        WorldDefense[] walls = [Wall(id: "left.wall.1"), Wall(id: "left.wall.2"), Wall(id: "right.wall.1"),
             Wall(id: "right.wall.2")];
         foreach (string[] order in new[] { new[] { "left.wall.2", "right.wall.2" }, ["right.wall.2", "left.wall.2"] })
         {
@@ -250,7 +257,7 @@ public sealed class Phase07WorldTests
             foreach (string id in order)
             {
                 RunWorld current = Live(session: session);
-                RunWorld.Defense wall = current.Defenses.Single(predicate: item =>
+                WorldDefense wall = current.Defenses.Single(predicate: item =>
                         StringComparer.Ordinal.Equals(x: item.Id, y: id));
                 session.TryReplaceRunWorld(candidate: current.WithDefenses(defenses: current.Defenses.Replace(
                         oldValue: wall, newValue: Destroyed(wall: wall)))).ShouldBeTrue();
@@ -267,7 +274,7 @@ public sealed class Phase07WorldTests
     [Fact]
     public void AuthoredCamp_ProductionStart_SeedsSitesPortalsAndClearings()
     {
-        FoundationSession.RunPublication root = Root(session: Authored());
+        RunPublication root = Root(session: Authored());
         root.Camp.Territory.Portals.Select(selector: portal => (portal.Id, portal.Side, portal.X, portal.Active))
                 .ShouldBe(expected: Placed(kind: "portal", ordinals: [100, 190, 280])
                         .Select(selector: row => (row.id, row.side, row.x, true)));
@@ -275,15 +282,15 @@ public sealed class Phase07WorldTests
                 .ShouldBe(expected: Placed(kind: "clearing", ordinals: [50, 125, 215]));
         root.Camp.Territory.Clearings.All(predicate: clearing => !clearing.Cleared && clearing.Order is null)
                 .ShouldBeTrue();
-        (string id, RunCampSites.SiteKind kind, RunCampSites.Side side, long x)[] sites =
+        (string id, SiteKind kind, SiteSide side, long x)[] sites =
         [
             .. Placed(kind: "wall", ordinals: [25, 75, 155, 245]).Select(selector: row =>
-                    (row.id, RunCampSites.SiteKind.Wall, row.side, row.x)),
+                    (row.id, SiteKind.Wall, row.side, row.x)),
             .. Placed(kind: "tower", ordinals: [21, 71, 151, 241]).Select(selector: row =>
-                    (row.id, RunCampSites.SiteKind.Tower, row.side, row.x)),
+                    (row.id, SiteKind.Tower, row.side, row.x)),
         ];
-        RunCampSites.Structure[] authored = [.. root.Camp.Sites.Structures.Where(predicate: item =>
-                item.Kind != RunCampSites.SiteKind.Main)];
+        CampStructure[] authored = [.. root.Camp.Sites.Structures.Where(predicate: item =>
+                item.Kind != SiteKind.Main)];
         authored.Select(selector: item => (item.Id, item.Kind, item.Side, item.X)).ShouldBe(
                 expected: sites.OrderBy(keySelector: row => row.id, comparer: StringComparer.Ordinal));
         authored.All(predicate: item => item.CompletedTier == 0 && item.LastCompletedTier == 0
@@ -294,9 +301,9 @@ public sealed class Phase07WorldTests
         root.World.SurvivorBarriers.Length.ShouldBe(expected: 6);
         Barrier(world: root.World, id: "right.portal.1").ShouldBe(expected: (99_000L, -6_000L, 101_000L, 64_000L));
         Barrier(world: root.World, id: "left.portal.1").ShouldBe(expected: (-101_000L, -6_000L, -99_000L, 64_000L));
-        RunCampSites.Rows(root: root).Where(predicate: row => row.Kind != RunCampSites.SiteKind.Main)
-                .Select(selector: row => row.State).Distinct().ShouldBe(expected: [RunCampSites.SiteState.Unbuilt]);
-        RunCampTerritory.PortalRows(root: root).Count(predicate: row => row.Active).ShouldBe(expected: 6);
+        CampSiteRecords.Rows(root: root).Where(predicate: row => row.Kind != SiteKind.Main)
+                .Select(selector: row => row.State).Distinct().ShouldBe(expected: [SiteState.Unbuilt]);
+        CampTerritoryRecords.PortalRows(root: root).Count(predicate: row => row.Active).ShouldBe(expected: 6);
         root.World.CampBorders.ShouldBe(expected: (-12_000L, 12_000L));
     }
 
@@ -304,7 +311,7 @@ public sealed class Phase07WorldTests
     [Fact]
     public void AuthoredCamp_DestroyedPortal_LeavesNoBarrier()
     {
-        FoundationSession.RunPublication root = Root(session: Start(authoredCamp: true,
+        RunPublication root = Root(session: Start(authoredCamp: true,
                 destroyedPortals: ["left.portal.1"]));
         root.Camp.Territory.Portals.Where(predicate: portal => !portal.Active).Select(selector: portal => portal.Id)
                 .ShouldBe(expected: ["left.portal.1"]);
@@ -353,7 +360,7 @@ public sealed class Phase07WorldTests
         var plain = new FoundationSession(sessionId: "s", playerId: "p", actorId: "a");
         foreach (FoundationSession session in new[] { plain, Phase06MeleeTests.Start() })
         {
-            FoundationSession.RunPublication root = Root(session: session);
+            RunPublication root = Root(session: session);
             root.Camp.Territory.Portals.ShouldBeEmpty();
             root.Camp.Territory.Clearings.ShouldBeEmpty();
             root.Camp.Sites.Structures.ShouldBeEmpty();
@@ -366,7 +373,7 @@ public sealed class Phase07WorldTests
     public void SurvivorBarriers_WorldReplacement_StayDerived()
     {
         FoundationSession session = Authored();
-        RunWorld.SurvivorBarrier[] derived = [.. Live(session: session).SurvivorBarriers];
+        WorldSurvivorBarrier[] derived = [.. Live(session: session).SurvivorBarriers];
         derived.Length.ShouldBe(expected: 6);
         session.TryReplaceRunWorld(candidate: World()).ShouldBeTrue();
         RunWorld replaced = Live(session: session);
@@ -381,28 +388,28 @@ public sealed class Phase07WorldTests
     [Fact]
     public void SurvivorBarriers_InvalidGeometry_Rejects()
     {
-        RunWorld.Point low = Point(x: 0);
-        var high = new RunWorld.Point(x: 1000, y: 1000);
-        RunWorld.SurvivorBarrier[][] invalid =
+        WorldPoint low = Point(x: 0);
+        var high = new WorldPoint(x: 1000, y: 1000);
+        WorldSurvivorBarrier[][] invalid =
         [
-            [new RunWorld.SurvivorBarrier(id: "inverted", minimum: high, maximum: low)],
-            [new RunWorld.SurvivorBarrier(id: "far", minimum: low, maximum: new RunWorld.Point(x: 1_000_000_001,
+            [new WorldSurvivorBarrier(id: "inverted", minimum: high, maximum: low)],
+            [new WorldSurvivorBarrier(id: "far", minimum: low, maximum: new WorldPoint(x: 1_000_000_001,
                     y: 1000))],
-            [new RunWorld.SurvivorBarrier(id: "wall", minimum: low, maximum: high)],
-            [new RunWorld.SurvivorBarrier(id: "rock", minimum: low, maximum: high)],
+            [new WorldSurvivorBarrier(id: "wall", minimum: low, maximum: high)],
+            [new WorldSurvivorBarrier(id: "rock", minimum: low, maximum: high)],
         ];
-        foreach (RunWorld.SurvivorBarrier[] barriers in invalid)
+        foreach (WorldSurvivorBarrier[] barriers in invalid)
         {
             var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                     ranges: RunWorld.DefaultRanges, defenses: [Defense(id: "wall")],
-                    blockers: [new RunWorld.Blocker(id: "rock", minimum: low, maximum: high)], hostiles: [],
+                    blockers: [new WorldBlocker(id: "rock", minimum: low, maximum: high)], hostiles: [],
                     anchors: [], survivorBarriers: barriers);
             Should.Throw<InvalidDataException>(actual: world.Validate);
         }
 
         new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default, ranges: RunWorld.DefaultRanges,
                 defenses: [], blockers: [], hostiles: [], anchors: [],
-                survivorBarriers: [new RunWorld.SurvivorBarrier(id: "ok", minimum: low, maximum: high)]).Validate();
+                survivorBarriers: [new WorldSurvivorBarrier(id: "ok", minimum: low, maximum: high)]).Validate();
     }
 
     private const long Limit = RunWorld.TravelLimitSubunits;
@@ -424,14 +431,14 @@ public sealed class Phase07WorldTests
 
         foreach (string archer in new[] { "archer-a", "archer-b" })
         {
-            session.AttackUncontrolled(survivorId: archer, sequence: 1, aim: new RunCombat.Aim(x: 0, y: 0)).Status
-                    .ShouldBe(expected: RunCombat.Status.Accepted);
+            session.AttackUncontrolled(survivorId: archer, sequence: 1, aim: new CombatAim(x: 0, y: 0)).Status
+                    .ShouldBe(expected: CombatStatus.Accepted);
         }
 
         session.Step(elapsedMilliseconds: 1000);
-        RunProjectiles.Impact impact = session.UnderInventoryAuthority(action: root => root?.Combat.Impacts)
+        ProjectileImpact impact = session.UnderInventoryAuthority(action: root => root?.Combat.Impacts)
                 .ShouldNotBeNull().ShouldHaveSingleItem();
-        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (RunProjectiles.Kind.Defense,
+        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (ProjectileKind.Defense,
                 "right.wall.2", 22m));
         Live(session: session).Defenses.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
                 y: "right.wall.2")).Living.ShouldBeFalse();
@@ -455,9 +462,9 @@ public sealed class Phase07WorldTests
                 authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
     }
 
-    private static (string id, RunCampSites.Side side, long x)[] Placed(string kind, int[] ordinals)
+    private static (string id, SiteSide side, long x)[] Placed(string kind, int[] ordinals)
     {
-        return [.. new[] { ("left", RunCampSites.Side.Left, -1L), ("right", RunCampSites.Side.Right, 1L) }
+        return [.. new[] { ("left", SiteSide.Left, -1L), ("right", SiteSide.Right, 1L) }
                 .SelectMany(selector: side => ordinals.Select(selector: (units, index) =>
                         (side.Item1 + "." + kind + "." + (index + 1).ToString(provider: CultureInfo.InvariantCulture),
                                 side.Item2, side.Item3 * units * RunWorld.SubunitsPerUnit)))];
@@ -465,14 +472,14 @@ public sealed class Phase07WorldTests
 
     private static (long minimumX, long minimumY, long maximumX, long maximumY) Barrier(RunWorld world, string id)
     {
-        RunWorld.SurvivorBarrier barrier = world.SurvivorBarriers.Single(predicate: item =>
+        WorldSurvivorBarrier barrier = world.SurvivorBarriers.Single(predicate: item =>
                 StringComparer.Ordinal.Equals(x: item.Id, y: id));
         return (barrier.Minimum.X, barrier.Minimum.Y, barrier.Maximum.X, barrier.Maximum.Y);
     }
 
-    private static RunWorld.Defense Defense(string id)
+    private static WorldDefense Defense(string id)
     {
-        return new RunWorld.Defense(id: id, contact: Point(x: 0), completed: true, living: true, isWall: true);
+        return new WorldDefense(id: id, contact: Point(x: 0), completed: true, living: true, isWall: true);
     }
 
     private static JsonNode Portal(JsonObject root, string id)
@@ -482,7 +489,7 @@ public sealed class Phase07WorldTests
                 .ShouldNotBeNull();
     }
 
-    private static RunWorld World(RunWorld.Defense[]? defenses = null, RunWorld.Hostile[]? hostiles = null)
+    private static RunWorld World(WorldDefense[]? defenses = null, WorldHostile[]? hostiles = null)
     {
         return new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: defenses ?? [], blockers: [], hostiles: hostiles ?? [],
@@ -491,35 +498,35 @@ public sealed class Phase07WorldTests
 
     private static long SiteX(string id)
     {
-        RunCampDefinitions.SiteMap sites = RunDefinitions.Default.Camp.Sites;
+        SiteMap sites = RunDefinitions.Default.Camp.Sites;
         return sites.Walls.Concat(second: sites.Towers).Single(predicate: site =>
                 StringComparer.Ordinal.Equals(x: site.Id, y: id)).XSubunits;
     }
 
-    private static RunWorld.Defense Wall(string id, decimal health = 100, bool living = true, bool completed = true,
+    private static WorldDefense Wall(string id, decimal health = 100, bool living = true, bool completed = true,
             string? site = null)
     {
-        return new RunWorld.Defense(id: id, contact: Point(x: SiteX(id: site ?? id)), completed: completed,
+        return new WorldDefense(id: id, contact: Point(x: SiteX(id: site ?? id)), completed: completed,
                 living: living, isWall: true, health: health);
     }
 
-    private static RunWorld.Defense Tower(string id)
+    private static WorldDefense Tower(string id)
     {
-        return new RunWorld.Defense(id: id, contact: Point(x: SiteX(id: id)), completed: true, living: true,
+        return new WorldDefense(id: id, contact: Point(x: SiteX(id: id)), completed: true, living: true,
                 isWall: false);
     }
 
-    private static RunWorld.Defense Destroyed(RunWorld.Defense wall)
+    private static WorldDefense Destroyed(WorldDefense wall)
     {
         return wall with { Living = false, Health = 0 };
     }
 
-    private static RunWorld.Point Point(long x)
+    private static WorldPoint Point(long x)
     {
-        return new RunWorld.Point(x: x, y: 0);
+        return new WorldPoint(x: x, y: 0);
     }
 
-    private static FoundationSession.RunPublication Root(FoundationSession session)
+    private static RunPublication Root(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: root => root).ShouldNotBeNull();
     }
@@ -550,7 +557,7 @@ public sealed class Phase07WorldTests
 
     private static bool Edit(FoundationSession session, Action<JsonObject> mutate)
     {
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         JsonObject document = JsonNode.Parse(utf8Json: session.CaptureRunSnapshot()).ShouldNotBeNull().AsObject();
         mutate(obj: document);
         bool restored = session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: document.ToJsonString()),

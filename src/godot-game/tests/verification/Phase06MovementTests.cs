@@ -1,7 +1,10 @@
 using System;
 using System.Text;
 using System.Threading.Tasks;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -16,16 +19,16 @@ public sealed class Phase06MovementTests
     public void Phase06_E014_OpposingHoldsSprintAndJumpUseExactBaselines()
     {
         FoundationSession session = Start();
-        Motion(session: session, sequence: 1, input: new RunLocomotion.Input(left: true, right: true, sprint: true));
+        Motion(session: session, sequence: 1, input: new LocomotionInput(left: true, right: true, sprint: true));
         session.Step(elapsedMilliseconds: 1000);
         session.Actor.PositionSubunits.ShouldBe(expected: -8000);
         Survivor(session: session).Stamina.ShouldBe(expected: 100);
-        Motion(session: session, sequence: 2, input: new RunLocomotion.Input(right: true, sprint: true));
+        Motion(session: session, sequence: 2, input: new LocomotionInput(right: true, sprint: true));
         session.Step(elapsedMilliseconds: 1000);
         session.Actor.PositionSubunits.ShouldBe(expected: -3000);
         Survivor(session: session).Stamina.ShouldBe(expected: 90);
-        Motion(session: session, sequence: 3, input: new RunLocomotion.Input(right: true, jump: true))
-                .ShouldBe(expected: (true, RunLocomotion.Block.None));
+        Motion(session: session, sequence: 3, input: new LocomotionInput(right: true, jump: true))
+                .ShouldBe(expected: (true, LocomotionBlock.None));
         Survivor(session: session).Stamina.ShouldBe(expected: 78);
         session.Step(elapsedMilliseconds: 400);
         Survivor(session: session).HeightSubunits.ShouldBe(expected: 1500);
@@ -45,21 +48,21 @@ public sealed class Phase06MovementTests
         session.AddParticipant(bindingId: "guest", playerId: "guest-player", actorId: "other", label: "Guest")
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "guest").ShouldBeTrue();
-        var jump = new RunLocomotion.Input(right: true, jump: true);
-        var clear = new RunLocomotion.Input();
-        Task<(bool accepted, RunLocomotion.Block reason)> first = Task.Run(function: () =>
+        var jump = new LocomotionInput(right: true, jump: true);
+        var clear = new LocomotionInput();
+        Task<(bool accepted, LocomotionBlock reason)> first = Task.Run(function: () =>
                 Motion(session: session, sequence: 1, input: jump, binding: "guest"));
-        Task<(bool accepted, RunLocomotion.Block reason)> duplicate = Task.Run(function: () =>
+        Task<(bool accepted, LocomotionBlock reason)> duplicate = Task.Run(function: () =>
                 Motion(session: session, sequence: 1, input: jump, binding: "guest"));
-        (bool accepted, RunLocomotion.Block reason)[] results = await Task.WhenAll(tasks: [first, duplicate]);
+        (bool accepted, LocomotionBlock reason)[] results = await Task.WhenAll(tasks: [first, duplicate]);
         (results[0].accepted ^ results[1].accepted).ShouldBeTrue();
         Motion(session: session, sequence: 2, input: clear, binding: "guest").accepted.ShouldBeTrue();
         Motion(session: session, sequence: 1, input: jump, binding: "guest").accepted.ShouldBeFalse();
         session.Step(elapsedMilliseconds: 1);
-        RunPopulation.Survivor guest = Survivor(session: session, index: 1);
+        RunSurvivor guest = Survivor(session: session, index: 1);
         guest.PositionSubunits.ShouldBe(expected: -8000);
         guest.Stamina.ShouldBe(expected: 88);
-        RunItemActions.Controller former = Controller(session: session, binding: "guest");
+        ItemActionController former = Controller(session: session, binding: "guest");
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         session.TryAcceptMotion(controller: former, sequence: 3, input: jump).accepted.ShouldBeFalse();
         session.Step(elapsedMilliseconds: 799);
@@ -72,25 +75,25 @@ public sealed class Phase06MovementTests
     public void Phase06_E016_ExactStaminaAndRecoveryDelayNeverQueueAPress()
     {
         FoundationSession session = Start();
-        Motion(session: session, sequence: 1, input: new RunLocomotion.Input(right: true, sprint: true));
+        Motion(session: session, sequence: 1, input: new LocomotionInput(right: true, sprint: true));
         session.Step(elapsedMilliseconds: 8800);
         Survivor(session: session).Stamina.ShouldBe(expected: 12);
-        var jump = new RunLocomotion.Input(jump: true);
-        Motion(session: session, sequence: 2, input: jump).ShouldBe(expected: (true, RunLocomotion.Block.None));
+        var jump = new LocomotionInput(jump: true);
+        Motion(session: session, sequence: 2, input: jump).ShouldBe(expected: (true, LocomotionBlock.None));
         Motion(session: session, sequence: 2, input: jump).accepted.ShouldBeFalse();
-        Motion(session: session, sequence: 3, input: jump).reason.ShouldBe(expected: RunLocomotion.Block.Airborne);
+        Motion(session: session, sequence: 3, input: jump).reason.ShouldBe(expected: LocomotionBlock.Airborne);
         session.Step(elapsedMilliseconds: 500);
         Survivor(session: session).Stamina.ShouldBe(expected: 0);
         session.Step(elapsedMilliseconds: 1);
         Survivor(session: session).Stamina.ShouldBe(expected: 0.014m);
         session.Step(elapsedMilliseconds: 299);
         Motion(session: session, sequence: 4, input: jump).reason
-                .ShouldBe(expected: RunLocomotion.Block.InsufficientStamina);
+                .ShouldBe(expected: LocomotionBlock.InsufficientStamina);
         session.Step(elapsedMilliseconds: 1000);
         Survivor(session: session).JumpStartedAt.ShouldBeNull();
         Survivor(session: session).Stamina.ShouldBe(expected: 18.2m);
         Motion(session: session, sequence: 4, input: jump).accepted.ShouldBeFalse();
-        Motion(session: session, sequence: 5, input: jump).reason.ShouldBe(expected: RunLocomotion.Block.None);
+        Motion(session: session, sequence: 5, input: jump).reason.ShouldBe(expected: LocomotionBlock.None);
         CheckSprintExhaustion();
     }
 
@@ -121,12 +124,12 @@ public sealed class Phase06MovementTests
     private static void CheckSprintExhaustion()
     {
         FoundationSession session = Start();
-        var sprint = new RunLocomotion.Input(right: true, sprint: true);
+        var sprint = new LocomotionInput(right: true, sprint: true);
         Motion(session: session, sequence: 1, input: sprint).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 11000);
         Survivor(session: session).Stamina.ShouldBe(expected: 7);
         session.Actor.PositionSubunits.ShouldBe(expected: 45000);
-        Survivor(session: session).SprintBlock.ShouldBe(expected: RunLocomotion.Block.InsufficientStamina);
+        Survivor(session: session).SprintBlock.ShouldBe(expected: LocomotionBlock.InsufficientStamina);
         session.Step(elapsedMilliseconds: 1000);
         Survivor(session: session).Stamina.ShouldBe(expected: 21);
         session.Actor.PositionSubunits.ShouldBe(expected: 48000);
@@ -136,22 +139,22 @@ public sealed class Phase06MovementTests
         session.Actor.PositionSubunits.ShouldBe(expected: 48500);
     }
 
-    private static RunPopulation.Survivor Survivor(FoundationSession session, int index = 0)
+    private static RunSurvivor Survivor(FoundationSession session, int index = 0)
     {
         return session.Population.Survivors[index];
     }
 
-    private static (bool accepted, RunLocomotion.Block reason) Motion(FoundationSession session, long sequence,
-            RunLocomotion.Input input, string binding = "local")
+    private static (bool accepted, LocomotionBlock reason) Motion(FoundationSession session, long sequence,
+            LocomotionInput input, string binding = "local")
     {
         return session.TryAcceptMotion(controller: Controller(session: session, binding: binding),
                 sequence: sequence, input: input);
     }
 
-    private static RunItemActions.Controller Controller(FoundationSession session, string binding)
+    private static ItemActionController Controller(FoundationSession session, string binding)
     {
-        RunPopulation.Lease lease = session.Population.FindLease(bindingId: binding).ShouldNotBeNull();
-        return new RunItemActions.Controller(sessionId: lease.SessionId, bindingId: binding,
+        ControlLease lease = session.Population.FindLease(bindingId: binding).ShouldNotBeNull();
+        return new ItemActionController(sessionId: lease.SessionId, bindingId: binding,
                 generation: lease.Generation);
     }
 

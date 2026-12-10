@@ -3,11 +3,14 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
-using Model = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -79,7 +82,7 @@ public sealed class Phase06ExternalInteractionTests
     public void ExternalRevocation_AccessLost_KeepsIndependentOwnWindows()
     {
         FoundationSession session = Start();
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
         Model.Item personal = Model.ReadItem(row: Scope(session: session, scope: "own").rows.Single(predicate: row =>
                 row.GetProperty(propertyName: "Id").GetInt64() == bag.Id));
         Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: _stash))
@@ -109,7 +112,7 @@ public sealed class Phase06ExternalInteractionTests
     public void WindowSelectors_ProtocolLimit_KeepExistingBags()
     {
         FoundationSession session = Start();
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
         Model.Item personal = Scope(session: session, scope: "own").rows.Select(selector: Model.ReadItem)
                 .Single(predicate: item => item.Id == bag.Id);
         var workspace = new Model();
@@ -139,7 +142,7 @@ public sealed class Phase06ExternalInteractionTests
     public void DepositEffect_SelectedStashPage_UsesExactAction()
     {
         FoundationSession session = Start();
-        RunInventory.Item item = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
+        InventoryItem item = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         Model.Item personal = Model.ReadItem(row: Scope(session: session, scope: "own").rows.Single(predicate: row =>
                 row.GetProperty(propertyName: "Id").GetInt64() == item.Id));
         Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: _stash))
@@ -151,8 +154,8 @@ public sealed class Phase06ExternalInteractionTests
         Model.DepositHighlight(header: header, target: ("Stash", "other"), sequence: 2).ShouldBeNull();
         (ImmutableArray<(int x, int y)> cells, int more) effect = Model.DepositHighlight(
                 header: header, target: _stash, sequence: 2).ShouldNotBeNull();
-        RunInventory.StashCell location = session.Inventory.Find(itemId: item.Id).ShouldNotBeNull().Location
-                .ShouldBeOfType<RunInventory.StashCell>();
+        StashCell location = session.Inventory.Find(itemId: item.Id).ShouldNotBeNull().Location
+                .ShouldBeOfType<StashCell>();
         effect.cells.ShouldContain(expected: (location.X, location.Y));
         effect.more.ShouldBe(expected: 0);
     }
@@ -166,9 +169,9 @@ public sealed class Phase06ExternalInteractionTests
     public void QuickWithdraw_ActualCarry_MergesWithoutEquipping(string kind, string targetId)
     {
         FoundationSession session = Start();
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        RunDefinitions.Item definition = session.Definitions.Items["IT-08"];
-        var carried = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definition.Id,
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        ItemDefinition definition = session.Definitions.Items["IT-08"];
+        var carried = new InventoryItem(id: session.Inventory.NextItemId, definitionId: definition.Id,
                 quantity: 1, condition: null, location: RunItemTransfer.Container(definition: definition,
                         containerId: bag.Id, x: 0, y: 0), storageGrid: null);
         session.TryEditInventory(edit: (inventory, _, _) =>
@@ -196,12 +199,12 @@ public sealed class Phase06ExternalInteractionTests
 
     private static FoundationSession Start()
     {
-        var stash = new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: -5500, y: 0),
-                kind: RunWorld.Access.Stash);
-        var corpse = new RunWorld.Anchor(id: "nearby-corpse", contact: new RunWorld.Point(x: -7900, y: 0),
-                kind: RunWorld.Access.Corpse);
-        var pile = new RunWorld.Anchor(id: "nearby-pile", contact: new RunWorld.Point(x: -7800, y: 0),
-                kind: RunWorld.Access.Pile);
+        var stash = new WorldAnchor(id: RunWorld.StashId, contact: new WorldPoint(x: -5500, y: 0),
+                kind: WorldAccess.Stash);
+        var corpse = new WorldAnchor(id: "nearby-corpse", contact: new WorldPoint(x: -7900, y: 0),
+                kind: WorldAccess.Corpse);
+        var pile = new WorldAnchor(id: "nearby-pile", contact: new WorldPoint(x: -7800, y: 0),
+                kind: WorldAccess.Pile);
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [],
                 anchors: [stash, corpse, pile]);
@@ -215,14 +218,14 @@ public sealed class Phase06ExternalInteractionTests
             return null;
         }
 
-        RunInventory.Item from = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-08"
-                && item.Location is RunInventory.StashCell);
-        RunInventory.ItemPath source = session.Inventory.PathTo(itemId: from.Id).ShouldNotBeNull();
+        InventoryItem from = session.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-08"
+                && item.Location is StashCell);
+        ItemPath source = session.Inventory.PathTo(itemId: from.Id).ShouldNotBeNull();
         if (kind is "Npc")
         {
-            RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack",
+            InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack",
                     owner: targetId);
-            RunInventory.ContainerCell cell = RunItemTransfer.Container(definition: session.Definitions.Items["IT-08"],
+            ContainerCell cell = RunItemTransfer.Container(definition: session.Definitions.Items["IT-08"],
                     containerId: bag.Id, x: 0, y: 0);
             session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Move(inventory: inventory,
                     expected: source, destination: cell)).ShouldBeTrue();
