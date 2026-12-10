@@ -277,7 +277,7 @@ public sealed class Phase07WildlifeTests
     public void Phase07_E043_ZonesAndSpeciesAdmitInStableOrder()
     {
         FoundationSession session = Authored();
-        RunSuccession.State succession = Phase07CampSeamTests.Root(session: session).Succession;
+        SuccessionState succession = Phase07CampSeamTests.Root(session: session).Succession;
         session.Step(elapsedMilliseconds: 0);
         RunPublication root = Phase07CampSeamTests.Root(session: session);
         WildlifeZone[] zones = [.. root.Definitions.Camp.Sites.WildlifeZones.OrderBy(keySelector: zone =>
@@ -697,7 +697,7 @@ public sealed class Phase07WildlifeTests
         session.AddParticipant(bindingId: "binding-2", playerId: "player-2", actorId: "wire-2", label: "Guest 2")
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "binding-2").ShouldBeTrue();
-        RunPopulation.Lease lease = session.Population.FindLease(bindingId: "binding-2").ShouldNotBeNull();
+        ControlLease lease = session.Population.FindLease(bindingId: "binding-2").ShouldNotBeNull();
         ArmBow(session: session, owner: lease.SurvivorId, count: 1);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
         InventoryItem meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();

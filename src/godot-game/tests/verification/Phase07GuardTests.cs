@@ -695,11 +695,11 @@ public sealed class Phase07GuardTests
         heir.Population.Candidates().Select(selector: survivor => survivor.Id).Intersect(
                 second: Slots(session: heir).Select(selector: slot => slot.Id), comparer: StringComparer.Ordinal)
                 .ShouldBeEmpty();
-        var request = new RunSuccession.Request(sessionId: "combat", bindingId: "local", deathGeneration:
+        var request = new SuccessionRequest(sessionId: "combat", bindingId: "local", deathGeneration:
                 heir.ReadSuccession(bindingId: "local").ShouldNotBeNull().DeathGeneration.GetValueOrDefault(),
                 sequence: 1);
-        RunSuccession.Outcome outcome = heir.RequestRespawns(requests: [request]).Single();
-        outcome.Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        SuccessionOutcome outcome = heir.RequestRespawns(requests: [request]).Single();
+        outcome.Status.ShouldBe(expected: SuccessionStatus.Assigned);
         string chosen = outcome.View.ShouldNotBeNull().SurvivorId.ShouldNotBeNull();
         chosen.ShouldStartWith(expected: "survivor-");
         Root(session: heir).Population.Survivors.Any(predicate: survivor => !survivor.Hostile

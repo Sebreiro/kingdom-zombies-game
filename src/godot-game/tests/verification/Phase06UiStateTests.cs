@@ -178,8 +178,8 @@ public sealed class Phase06UiStateTests
         state.Observe(readback: old, binding: "local", now: 1002, center: -128, span: 1280);
         state.CanDrive.ShouldBeFalse();
         state.Pending.ShouldBeTrue();
-        RunSuccession.Outcome assigned = Respawn(session: session, sequence: 2);
-        assigned.Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        SuccessionOutcome assigned = Respawn(session: session, sequence: 2);
+        assigned.Status.ShouldBe(expected: SuccessionStatus.Assigned);
         state.Observe(readback: Readback(session: session, receipt: (2, "Assigned", false)), binding: "local",
                 now: 1003, center: -128, span: 1280);
         state.CanDrive.ShouldBeTrue();
@@ -203,7 +203,7 @@ public sealed class Phase06UiStateTests
         session.Step(elapsedMilliseconds: 1000);
         state.Observe(readback: Readback(session: session), binding: "local", now: 1000, center: -128, span: 1280);
         state.BeginRequest(epoch: 1, sequence: 1).ShouldBeTrue();
-        Respawn(session: session, sequence: 1).Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        Respawn(session: session, sequence: 1).Status.ShouldBe(expected: SuccessionStatus.Waiting);
         state.Observe(readback: Readback(session: session, receipt: (1, "Waiting", false)), binding: "local",
                 now: 1001, center: -128, span: 1280);
         state.Status.ShouldBe(expected: "Waiting for a survivor");
@@ -244,7 +244,7 @@ public sealed class Phase06UiStateTests
         session.Step(elapsedMilliseconds: 1000);
         state.Observe(readback: Readback(session: session), binding: "local", now: 2, center: from, span: 1280);
         state.BeginRequest(epoch: 1, sequence: 1).ShouldBeTrue();
-        Respawn(session: session, sequence: 1).Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        Respawn(session: session, sequence: 1).Status.ShouldBe(expected: SuccessionStatus.Assigned);
         state.Observe(readback: Readback(session: session), binding: "local", now: 3, center: from, span: 1280);
         state.Smoothing.ShouldBe(expected: smooth);
         state.Camera.ShouldBe(expected: smooth ? from : -128);
@@ -267,9 +267,9 @@ public sealed class Phase06UiStateTests
                         value: Scope(session: session, scope: "status")), feedback: receipt);
     }
 
-    private static RunSuccession.Outcome Respawn(FoundationSession session, long sequence)
+    private static SuccessionOutcome Respawn(FoundationSession session, long sequence)
     {
-        return session.RequestRespawns(requests: [new RunSuccession.Request(sessionId: session.Snapshot.SessionId,
+        return session.RequestRespawns(requests: [new SuccessionRequest(sessionId: session.Snapshot.SessionId,
                 bindingId: "local", deathGeneration: 1, sequence: sequence)]).Single();
     }
 

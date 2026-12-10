@@ -119,7 +119,7 @@ internal static class RunCampPeople
                 {
                     CampActivity? activity = root.Camp.People.Activities.FirstOrDefault(predicate: row =>
                             StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivor.Id));
-                    RunPopulation.Lease? lease = root.Population.Leases.FirstOrDefault(predicate: row =>
+                    ControlLease? lease = root.Population.Leases.FirstOrDefault(predicate: row =>
                             StringComparer.Ordinal.Equals(x: row.SurvivorId, y: survivor.Id));
                     bool atMain = CampEconomyActions.AtMainBuilding(root: root, survivor: survivor);
                     return new CampPeopleRow(survivorId: survivor.Id, role: survivor.Role,

@@ -70,7 +70,7 @@ internal sealed class RunDefinitions
     internal decimal MaximumHealth { get; }
     internal decimal MaximumStamina { get; }
     internal RunLocomotion.Settings Locomotion { get; }
-    internal RunVitals.Settings Vitals { get; }
+    internal VitalsSettings Vitals { get; }
     internal ImmutableDictionary<string, ItemDefinition> Items { get; }
     internal ImmutableDictionary<string, FoodNutrition> Food { get; }
     internal RunCombatDefinitions Combat { get; }
@@ -232,7 +232,7 @@ internal sealed class RunDefinitions
                 maximumCost: Number(parent: load, field: "maximumActionCostMultiplier", minimum: 1, maximum: 100));
     }
 
-    private static RunVitals.Settings ReadVitals(JsonElement root)
+    private static VitalsSettings ReadVitals(JsonElement root)
     {
         JsonElement rest = Field(parent: root, field: "safeRest");
         Require(condition: Flag(parent: rest, field: "insideCamp") && !Flag(parent: rest, field: "sprinting")
@@ -242,7 +242,7 @@ internal sealed class RunDefinitions
                 && Flag(parent: root, field: "spendingRestartsRegenerationDelay")
                 && Flag(parent: root, field: "requireSufficientStamina"), field: "staminaRecovery");
         _ = Number(parent: root, field: "unsafeHealthRegenerationPerSecond", minimum: 0, maximum: 0);
-        return new RunVitals.Settings(
+        return new VitalsSettings(
                 staminaPerSecond: Number(parent: root, field: "staminaRegenerationPerSecond", minimum: 0,
                         maximum: 10000),
                 staminaDelay: Milliseconds(root: root, name: "staminaRegenerationDelaySeconds"),

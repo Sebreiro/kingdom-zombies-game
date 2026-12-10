@@ -102,7 +102,7 @@ internal static class RunDeathAndLoot
         DropSite corpse = Allocate(world: frame.World, loot: frame.Loot, kind: RunWorld.Access.Corpse,
                 point: point);
         frame.Inventory = frame.Inventory.MoveToCorpse(survivorId: victim.Id, corpseId: corpse.Id);
-        RunPopulation.Lease? lease = frame.Population.Leases.FirstOrDefault(predicate: item =>
+        ControlLease? lease = frame.Population.Leases.FirstOrDefault(predicate: item =>
                 StringComparer.Ordinal.Equals(x: item.SurvivorId, y: victim.Id));
         if (lease is not null)
         {
@@ -202,7 +202,7 @@ internal static class RunDeathAndLoot
     internal sealed record Death
     {
         internal Death(string survivorId, string corpseId, RunWorld.Point contact, decimal at,
-                RunPopulation.Lease? lease)
+                ControlLease? lease)
         {
             SurvivorId = survivorId;
             CorpseId = corpseId;
@@ -215,7 +215,7 @@ internal static class RunDeathAndLoot
         internal string CorpseId { get; }
         internal RunWorld.Point Contact { get; }
         internal decimal At { get; }
-        internal RunPopulation.Lease? Lease { get; }
+        internal ControlLease? Lease { get; }
     }
 
     internal sealed record DropSite

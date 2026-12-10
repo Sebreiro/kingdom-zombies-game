@@ -13,7 +13,7 @@ internal sealed class RunPublication
 {
     internal RunPublication(FoundationSnapshot snapshot, RunWorld world, long elapsedMilliseconds,
             RunDefinitions definitions, RunPopulation population, RunInventory inventory, RunCombat.State combat,
-            RunDeathAndLoot.State loot, RunSuccession.State succession, RunCamp camp)
+            RunDeathAndLoot.State loot, SuccessionState succession, RunCamp camp)
     {
         Snapshot = snapshot;
         World = RunCampTerritory.WithBarriers(world: world, state: camp.Territory, map: definitions.Camp.Sites);
@@ -35,6 +35,6 @@ internal sealed class RunPublication
     internal RunInventory Inventory { get; }
     internal RunCombat.State Combat { get; }
     internal RunDeathAndLoot.State Loot { get; }
-    internal RunSuccession.State Succession { get; }
+    internal SuccessionState Succession { get; }
     internal RunCamp Camp { get; }
 }

@@ -14,7 +14,7 @@ internal sealed class RunPopulation
 {
     internal const long StartingPosition = -8000;
 
-    internal RunPopulation(ImmutableArray<Survivor> survivors, ImmutableArray<Lease> leases,
+    internal RunPopulation(ImmutableArray<Survivor> survivors, ImmutableArray<ControlLease> leases,
             ImmutableHashSet<string> issuedBindings, long lastControlGeneration)
     {
         Survivors = survivors;
@@ -24,7 +24,7 @@ internal sealed class RunPopulation
     }
 
     internal ImmutableArray<Survivor> Survivors { get; }
-    internal ImmutableArray<Lease> Leases { get; }
+    internal ImmutableArray<ControlLease> Leases { get; }
     internal ImmutableHashSet<string> IssuedBindings { get; }
     internal long LastControlGeneration { get; }
 
@@ -34,7 +34,7 @@ internal sealed class RunPopulation
                 .Select(selector: ordinal => new Survivor(id: SurvivorId(ordinal: ordinal),
                         positionSubunits: StartingPosition, facing: 1, health: definitions.MaximumHealth,
                         stamina: definitions.MaximumStamina, role: definitions.InitialRole))];
-        return new RunPopulation(survivors: survivors, leases: [new Lease(sessionId: sessionId,
+        return new RunPopulation(survivors: survivors, leases: [new ControlLease(sessionId: sessionId,
                 playerId: playerId, bindingId: "local", slot: 1, survivorId: survivors[0].Id, generation: 1)],
                 issuedBindings: ImmutableHashSet.Create(equalityComparer: StringComparer.Ordinal, item: "local"),
                 lastControlGeneration: 1);
@@ -109,7 +109,7 @@ internal sealed class RunPopulation
         }
 
         long generation = LastControlGeneration + 1;
-        var reserved = new Lease(sessionId: sessionId, playerId: playerId, bindingId: bindingId, slot: slot,
+        var reserved = new ControlLease(sessionId: sessionId, playerId: playerId, bindingId: bindingId, slot: slot,
                 survivorId: available.Id, generation: generation);
         return new RunPopulation(survivors: Survivors, leases: Leases.Add(item: reserved),
                 issuedBindings: IssuedBindings.Add(item: bindingId), lastControlGeneration: generation);
@@ -122,21 +122,21 @@ internal sealed class RunPopulation
                 issuedBindings: IssuedBindings, lastControlGeneration: LastControlGeneration);
     }
 
-    internal Lease? FindLease(string bindingId)
+    internal ControlLease? FindLease(string bindingId)
     {
         return Leases.FirstOrDefault(predicate: lease => StringComparer.Ordinal.Equals(x: lease.BindingId,
                 y: bindingId));
     }
 
-    internal Survivor ForLease(Lease lease)
+    internal Survivor ForLease(ControlLease lease)
     {
         return Survivors.First(predicate: survivor => StringComparer.Ordinal.Equals(x: survivor.Id,
                 y: lease.SurvivorId));
     }
 
-    internal Lease? FindLivingControl(string bindingId)
+    internal ControlLease? FindLivingControl(string bindingId)
     {
-        Lease? lease = FindLease(bindingId: bindingId);
+        ControlLease? lease = FindLease(bindingId: bindingId);
         return lease is not null && ForLease(lease: lease).Health > 0 ? lease : null;
     }
 
@@ -189,10 +189,10 @@ internal sealed class RunPopulation
                 .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)];
     }
 
-    internal RunPopulation AssignSuccessor(Lease retired, Survivor successor)
+    internal RunPopulation AssignSuccessor(ControlLease retired, Survivor successor)
     {
         long generation = checked(LastControlGeneration + 1);
-        var lease = new Lease(sessionId: retired.SessionId, playerId: retired.PlayerId,
+        var lease = new ControlLease(sessionId: retired.SessionId, playerId: retired.PlayerId,
                 bindingId: retired.BindingId, slot: retired.Slot, survivorId: successor.Id, generation: generation,
                 reassigned: true);
         return new RunPopulation(survivors: Survivors, leases: Leases.Add(item: lease),
@@ -234,28 +234,5 @@ internal sealed class RunPopulation
         internal decimal? FlinchAt { get; init; }
         internal bool Hostile { get; init; }
         internal bool EligibleForControl => !Hostile && Health > 0;
-    }
-
-    internal sealed record Lease
-    {
-        internal Lease(string sessionId, string playerId, string bindingId, int slot, string survivorId,
-                long generation, bool reassigned = false)
-        {
-            SessionId = sessionId;
-            PlayerId = playerId;
-            BindingId = bindingId;
-            Slot = slot;
-            SurvivorId = survivorId;
-            Generation = generation;
-            Reassigned = reassigned;
-        }
-
-        internal string SessionId { get; }
-        internal string PlayerId { get; }
-        internal string BindingId { get; }
-        internal int Slot { get; }
-        internal string SurvivorId { get; }
-        internal long Generation { get; }
-        internal bool Reassigned { get; }
     }
 }

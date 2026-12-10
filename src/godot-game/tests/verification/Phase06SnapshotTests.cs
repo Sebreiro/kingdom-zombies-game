@@ -330,10 +330,10 @@ public sealed class Phase06SnapshotTests
         _ = Phase06MeleeTests.Equip(session: source, id: "IT-04", slot: "right-hand", owner: "killer");
         source.TryUpdateVitals(survivorId: "survivor-02", health: 1, stamina: 100).ShouldBeTrue();
         Kill(session: source, survivor: "survivor-01", sequence: 1);
-        RunSuccession.Request guest = Respawn(binding: "guest", epoch: 2);
-        RunSuccession.Request host = Respawn(binding: "local", epoch: 1);
+        SuccessionRequest guest = Respawn(binding: "guest", epoch: 2);
+        SuccessionRequest host = Respawn(binding: "local", epoch: 1);
         source.RequestRespawns(requests: [guest, host]).Select(selector: result => result.Status)
-                .ShouldBe(expected: [RunSuccession.Status.Waiting, RunSuccession.Status.Waiting]);
+                .ShouldBe(expected: [SuccessionStatus.Waiting, SuccessionStatus.Waiting]);
         byte[] saved = source.CaptureRunSnapshot();
         byte[] shuffled = Shuffle(data: saved);
         FoundationSession restored = Load(data: shuffled);
@@ -341,7 +341,7 @@ public sealed class Phase06SnapshotTests
         restored.RequestRespawns(requests: [guest, host]).All(predicate: result => result.Replayed).ShouldBeTrue();
         restored.RemoveParticipant(bindingId: "leave").ShouldBeTrue();
         restored.ReadSuccession(bindingId: "local")?.SurvivorId.ShouldBe(expected: "survivor-03");
-        restored.ReadSuccession(bindingId: "guest")?.Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        restored.ReadSuccession(bindingId: "guest")?.Status.ShouldBe(expected: SuccessionStatus.Waiting);
         restored.RemoveParticipant(bindingId: "final").ShouldBeTrue();
         restored.ReadSuccession(bindingId: "guest")?.SurvivorId.ShouldBe(expected: "survivor-04");
     }
@@ -352,8 +352,8 @@ public sealed class Phase06SnapshotTests
         AddKiller(session: source);
         Kill(session: source, survivor: "survivor-01", sequence: 1);
         source.RequestRespawns(requests: [Respawn(binding: "local", epoch: 1)]).Single().Status
-                .ShouldBe(expected: RunSuccession.Status.Assigned);
-        RunSuccession.View first = source.ReadSuccession(bindingId: "local").ShouldNotBeNull();
+                .ShouldBe(expected: SuccessionStatus.Assigned);
+        SuccessionView first = source.ReadSuccession(bindingId: "local").ShouldNotBeNull();
         long draw = source.UnderInventoryAuthority(action: root => root?.Succession.DrawPosition)
                 .ShouldNotBeNull();
         draw.ShouldBeGreaterThan(expected: 0);
@@ -365,11 +365,11 @@ public sealed class Phase06SnapshotTests
         long generation = first.Generation.ShouldNotBeNull();
         PutSuccessorInFront(session: source, generation: generation);
         PutSuccessorInFront(session: restored, generation: generation);
-        RunSuccession.Request request = Respawn(binding: "local", epoch: generation);
+        SuccessionRequest request = Respawn(binding: "local", epoch: generation);
         Kill(session: source, survivor: next, sequence: 2);
         Kill(session: restored, survivor: next, sequence: 2);
-        source.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: RunSuccession.Status.Assigned);
-        restored.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        source.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: SuccessionStatus.Assigned);
+        restored.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: SuccessionStatus.Assigned);
         restored.CaptureRunSnapshot().ShouldBe(expected: source.CaptureRunSnapshot());
     }
 
@@ -430,9 +430,9 @@ public sealed class Phase06SnapshotTests
         session.Step(elapsedMilliseconds: 1000);
     }
 
-    private static RunSuccession.Request Respawn(string binding, long epoch)
+    private static SuccessionRequest Respawn(string binding, long epoch)
     {
-        return new RunSuccession.Request(sessionId: "combat", bindingId: binding, deathGeneration: epoch, sequence: 1);
+        return new SuccessionRequest(sessionId: "combat", bindingId: binding, deathGeneration: epoch, sequence: 1);
     }
 
     private static byte[] Shuffle(byte[] data)

@@ -3,14 +3,13 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Session;
-using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Population;
 
 /// <summary>Orders explicit post-death requests and leases untouched existing survivors.</summary>
 internal static class RunSuccession
 {
-    internal static State Start(string sessionId)
+    internal static SuccessionState Start(string sessionId)
     {
         uint hash = 2166136261;
         foreach (char unit in sessionId)
@@ -18,19 +17,19 @@ internal static class RunSuccession
             hash = unchecked((hash ^ unit) * 16777619);
         }
 
-        return new State(waiting: [], seed: unchecked((int)hash), drawPosition: 0);
+        return new SuccessionState(waiting: [], seed: unchecked((int)hash), drawPosition: 0);
     }
 
-    internal static Batch Prepare(RunPublication current, ImmutableArray<Request> requests,
-            ImmutableDictionary<(string binding, long epoch), Ack> acknowledgments)
+    internal static SuccessionBatch Prepare(RunPublication current, ImmutableArray<SuccessionRequest> requests,
+            ImmutableDictionary<(string binding, long epoch), SuccessionAck> acknowledgments)
     {
-        State state = current.Succession;
-        ImmutableArray<Attempt>.Builder attempts = ImmutableArray.CreateBuilder<Attempt>(initialCapacity:
-                requests.Length);
-        foreach (Request request in requests)
+        SuccessionState state = current.Succession;
+        ImmutableArray<SuccessionAttempt>.Builder attempts =
+                ImmutableArray.CreateBuilder<SuccessionAttempt>(initialCapacity: requests.Length);
+        foreach (SuccessionRequest request in requests)
         {
-            (Attempt attempt, Wait? ticket) = Check(current: current, state: state, request: request,
-                    acks: acknowledgments);
+            (SuccessionAttempt attempt, SuccessionWait? ticket) = Check(current: current, state: state,
+                    request: request, acks: acknowledgments);
             attempts.Add(item: attempt);
             if (ticket is not null)
             {
@@ -40,24 +39,25 @@ internal static class RunSuccession
             if (attempt.Stamp)
             {
                 acknowledgments = acknowledgments.SetItem(key: (request.BindingId, request.DeathGeneration),
-                        value: new Ack(sequence: request.Sequence, status: attempt.Status));
+                        value: new SuccessionAck(sequence: request.Sequence, status: attempt.Status));
             }
         }
 
-        return new Batch(state: state, attempts: attempts.MoveToImmutable(), acknowledgments: acknowledgments);
+        return new SuccessionBatch(state: state, attempts: attempts.MoveToImmutable(),
+                acknowledgments: acknowledgments);
     }
 
-    internal static Frame Settle(RunPopulation population, ImmutableArray<FoundationParticipantState> participants,
-            RunDeathAndLoot.State loot, State state)
+    internal static SuccessionFrame Settle(RunPopulation population,
+            ImmutableArray<FoundationParticipantState> participants, RunDeathAndLoot.State loot, SuccessionState state)
     {
         if (state.Waiting.IsEmpty)
         {
-            return new Frame(population: population, participants: participants, state: state);
+            return new SuccessionFrame(population: population, participants: participants, state: state);
         }
 
-        ImmutableArray<Wait>.Builder waiting = ImmutableArray.CreateBuilder<Wait>();
+        ImmutableArray<SuccessionWait>.Builder waiting = ImmutableArray.CreateBuilder<SuccessionWait>();
         IRandomInput? random = null;
-        foreach (Wait ticket in state.Waiting.OrderBy(keySelector: ticket => (ticket.At, ticket.Slot)))
+        foreach (SuccessionWait ticket in state.Waiting.OrderBy(keySelector: ticket => (ticket.At, ticket.Slot)))
         {
             FoundationParticipantState? participant = Find(participants: participants, binding: ticket.BindingId);
             RunDeathAndLoot.Death? death = LatestDeath(loot: loot, binding: ticket.BindingId);
@@ -81,12 +81,12 @@ internal static class RunSuccession
                     survivor: chosen));
         }
 
-        return new Frame(population: population, participants: participants, state: new State(
+        return new SuccessionFrame(population: population, participants: participants, state: new SuccessionState(
                 waiting: waiting.ToImmutable(), seed: state.Seed, drawPosition: random?.DrawPosition
                         ?? state.DrawPosition));
     }
 
-    internal static View? Read(RunPublication current, string binding)
+    internal static SuccessionView? Read(RunPublication current, string binding)
     {
         ImmutableArray<FoundationParticipantState> participants = current.Snapshot.Participants;
         if (Find(participants: participants, binding: binding) is null)
@@ -94,121 +94,125 @@ internal static class RunSuccession
             return null;
         }
 
-        RunPopulation.Lease? lease = current.Population.FindLivingControl(bindingId: binding);
+        ControlLease? lease = current.Population.FindLivingControl(bindingId: binding);
         RunDeathAndLoot.Death? death = LatestDeath(loot: current.Loot, binding: binding);
         decimal? opensAt = death?.At + current.Definitions.RespawnDelay;
-        Status status = ViewStatus(current: current, binding: binding, lease: lease, opensAt: opensAt);
-        return new View(status: status, survivorId: lease?.SurvivorId, generation: lease?.Generation,
+        SuccessionStatus status = ViewStatus(current: current, binding: binding, lease: lease, opensAt: opensAt);
+        return new SuccessionView(status: status, survivorId: lease?.SurvivorId, generation: lease?.Generation,
                 deathGeneration: death?.Lease?.Generation, opensAt: opensAt, deathContact: death?.Contact,
                 teammates: Teammates(current: current, binding: binding));
     }
 
-    internal static ImmutableArray<Outcome> Complete(RunPublication current,
-            ImmutableArray<Request> requests, Batch batch, bool published,
-            ref ImmutableDictionary<(string binding, long epoch), Ack> receipts)
+    internal static ImmutableArray<SuccessionOutcome> Complete(RunPublication current,
+            ImmutableArray<SuccessionRequest> requests, SuccessionBatch batch, bool published,
+            ref ImmutableDictionary<(string binding, long epoch), SuccessionAck> receipts)
     {
         if (published)
         {
             receipts = batch.Acknowledgments;
         }
 
-        ImmutableArray<Outcome>.Builder results = ImmutableArray.CreateBuilder<Outcome>(initialCapacity:
-                requests.Length);
+        ImmutableArray<SuccessionOutcome>.Builder results =
+                ImmutableArray.CreateBuilder<SuccessionOutcome>(initialCapacity: requests.Length);
         for (int index = 0; index < requests.Length; index++)
         {
-            Request request = requests[index];
-            Attempt attempt = batch.Attempts[index];
-            View? view = attempt.Status == Status.AccessLost ? null : Read(current: current,
+            SuccessionRequest request = requests[index];
+            SuccessionAttempt attempt = batch.Attempts[index];
+            SuccessionView? view = attempt.Status == SuccessionStatus.AccessLost ? null : Read(current: current,
                     binding: request.BindingId);
-            Status status = attempt.Status;
-            if (status == Status.Waiting && !published)
+            SuccessionStatus status = attempt.Status;
+            if (status == SuccessionStatus.Waiting && !published)
             {
-                status = Status.Rejected;
+                status = SuccessionStatus.Rejected;
             }
-            else if (status == Status.Waiting && view?.Status == Status.Active)
+            else if (status == SuccessionStatus.Waiting && view?.Status == SuccessionStatus.Active)
             {
-                status = Status.Assigned;
+                status = SuccessionStatus.Assigned;
                 (string binding, long epoch) key = (request.BindingId, request.DeathGeneration);
-                if (receipts.TryGetValue(key: key, value: out Ack? ack) && ack.Sequence == request.Sequence)
+                if (receipts.TryGetValue(key: key, value: out SuccessionAck? ack) && ack.Sequence == request.Sequence)
                 {
-                    receipts = receipts.SetItem(key: key, value: new Ack(sequence: ack.Sequence, status: status));
+                    receipts = receipts.SetItem(key: key,
+                            value: new SuccessionAck(sequence: ack.Sequence, status: status));
                 }
             }
 
-            results.Add(item: new Outcome(status: status, view: view, replayed: attempt.Replayed));
+            results.Add(item: new SuccessionOutcome(status: status, view: view, replayed: attempt.Replayed));
         }
 
         return results.MoveToImmutable();
     }
 
-    private static (Attempt attempt, Wait? ticket) Check(RunPublication current, State state,
-            Request request, ImmutableDictionary<(string binding, long epoch), Ack> acks)
+    private static (SuccessionAttempt attempt, SuccessionWait? ticket) Check(RunPublication current,
+            SuccessionState state, SuccessionRequest request,
+            ImmutableDictionary<(string binding, long epoch), SuccessionAck> acks)
     {
         FoundationParticipantState? participant = Find(participants: current.Snapshot.Participants,
                 binding: request.BindingId);
         if (participant is null || !StringComparer.Ordinal.Equals(x: current.Snapshot.SessionId, y: request.SessionId))
         {
-            return (new Attempt(status: Status.AccessLost), null);
+            return (new SuccessionAttempt(status: SuccessionStatus.AccessLost), null);
         }
 
         RunDeathAndLoot.Death? death = LatestDeath(loot: current.Loot, binding: request.BindingId);
         if (death is not { Lease: { } retired } || retired.Generation != request.DeathGeneration)
         {
-            return (new Attempt(status: Status.StaleDeath), null);
+            return (new SuccessionAttempt(status: SuccessionStatus.StaleDeath), null);
         }
 
         if (request.Sequence <= 0)
         {
-            return (new Attempt(status: Status.StaleRequest), null);
+            return (new SuccessionAttempt(status: SuccessionStatus.StaleRequest), null);
         }
 
-        if (acks.TryGetValue(key: (request.BindingId, request.DeathGeneration), value: out Ack? old)
+        if (acks.TryGetValue(key: (request.BindingId, request.DeathGeneration), value: out SuccessionAck? old)
                 && request.Sequence <= old.Sequence)
         {
             bool replay = request.Sequence == old.Sequence;
-            return (new Attempt(status: replay ? old.Status : Status.StaleRequest, replayed: replay), null);
+            return (new SuccessionAttempt(status: replay ? old.Status : SuccessionStatus.StaleRequest,
+                    replayed: replay), null);
         }
 
         decimal opensAt = death.At + current.Definitions.RespawnDelay;
-        RunPopulation.Lease? lease = current.Population.FindLivingControl(bindingId: request.BindingId);
-        Status status = ViewStatus(current: current, binding: request.BindingId, lease: lease, opensAt: opensAt);
-        if (status != Status.Ready)
+        ControlLease? lease = current.Population.FindLivingControl(bindingId: request.BindingId);
+        SuccessionStatus status = ViewStatus(current: current, binding: request.BindingId, lease: lease,
+                opensAt: opensAt);
+        if (status != SuccessionStatus.Ready)
         {
-            return (new Attempt(status: status, stamp: true), null);
+            return (new SuccessionAttempt(status: status, stamp: true), null);
         }
 
         bool pending = state.Waiting.Any(predicate: ticket => StringComparer.Ordinal.Equals(
                 x: ticket.BindingId, y: request.BindingId));
-        var queued = new Wait(bindingId: request.BindingId, epoch: request.DeathGeneration,
+        var queued = new SuccessionWait(bindingId: request.BindingId, epoch: request.DeathGeneration,
                 slot: participant.Slot, at: current.ElapsedMilliseconds);
-        return (new Attempt(status: Status.Waiting, stamp: true), pending ? null : queued);
+        return (new SuccessionAttempt(status: SuccessionStatus.Waiting, stamp: true), pending ? null : queued);
     }
 
-    private static Status ViewStatus(RunPublication current, string binding,
-            RunPopulation.Lease? lease, decimal? opensAt)
+    private static SuccessionStatus ViewStatus(RunPublication current, string binding,
+            ControlLease? lease, decimal? opensAt)
     {
         if (lease is not null)
         {
-            return Status.Active;
+            return SuccessionStatus.Active;
         }
 
         if (Defeated(population: current.Population))
         {
-            return Status.Defeated;
+            return SuccessionStatus.Defeated;
         }
 
         if (current.Succession.Waiting.Any(predicate: wait => StringComparer.Ordinal.Equals(
                 x: wait.BindingId, y: binding)))
         {
-            return Status.Waiting;
+            return SuccessionStatus.Waiting;
         }
 
-        return opensAt is null ? Status.StaleDeath : current.ElapsedMilliseconds < opensAt
-                ? Status.Early : Status.Ready;
+        return opensAt is null ? SuccessionStatus.StaleDeath : current.ElapsedMilliseconds < opensAt
+                ? SuccessionStatus.Early : SuccessionStatus.Ready;
     }
 
     private static RunPopulation.Survivor Choose(ImmutableArray<RunPopulation.Survivor> candidates,
-            State state, ref IRandomInput? random)
+            SuccessionState state, ref IRandomInput? random)
     {
         if (candidates.Length == 1)
         {
@@ -227,16 +231,16 @@ internal static class RunSuccession
         return candidates[(int)(draw % candidates.Length)];
     }
 
-    private static ImmutableArray<Teammate> Teammates(RunPublication current, string binding)
+    private static ImmutableArray<SuccessionTeammate> Teammates(RunPublication current, string binding)
     {
-        ImmutableArray<Teammate>.Builder teammates = ImmutableArray.CreateBuilder<Teammate>();
+        ImmutableArray<SuccessionTeammate>.Builder teammates = ImmutableArray.CreateBuilder<SuccessionTeammate>();
         foreach (FoundationParticipantState participant in current.Snapshot.Participants.OrderBy(
                 keySelector: participant => participant.Slot))
         {
             if (participant.Ready && !StringComparer.Ordinal.Equals(x: participant.BindingId, y: binding)
                     && current.Population.FindLivingControl(bindingId: participant.BindingId) is { } lease)
             {
-                teammates.Add(item: new Teammate(bindingId: participant.BindingId, slot: participant.Slot,
+                teammates.Add(item: new SuccessionTeammate(bindingId: participant.BindingId, slot: participant.Slot,
                         survivorId: lease.SurvivorId));
             }
         }
@@ -261,176 +265,5 @@ internal static class RunSuccession
     private static bool Defeated(RunPopulation population)
     {
         return !population.Survivors.Any(predicate: survivor => survivor.EligibleForControl);
-    }
-
-    internal enum Status
-    {
-        AccessLost,
-        StaleDeath,
-        StaleRequest,
-        Active,
-        Early,
-        Ready,
-        Waiting,
-        Assigned,
-        Defeated,
-        Rejected,
-    }
-
-    internal sealed record Request
-    {
-        internal Request(string sessionId, string bindingId, long deathGeneration, long sequence)
-        {
-            SessionId = sessionId;
-            BindingId = bindingId;
-            DeathGeneration = deathGeneration;
-            Sequence = sequence;
-        }
-
-        internal string SessionId { get; }
-        internal string BindingId { get; }
-        internal long DeathGeneration { get; }
-        internal long Sequence { get; }
-    }
-
-    internal sealed record Ack
-    {
-        internal Ack(long sequence, Status status)
-        {
-            Sequence = sequence;
-            Status = status;
-        }
-
-        internal long Sequence { get; }
-        internal Status Status { get; }
-    }
-
-    internal sealed record Attempt
-    {
-        internal Attempt(Status status, bool stamp = false, bool replayed = false)
-        {
-            Status = status;
-            Stamp = stamp;
-            Replayed = replayed;
-        }
-
-        internal Status Status { get; }
-        internal bool Stamp { get; }
-        internal bool Replayed { get; }
-    }
-
-    internal sealed record Batch
-    {
-        internal Batch(State state, ImmutableArray<Attempt> attempts,
-                ImmutableDictionary<(string binding, long epoch), Ack> acknowledgments)
-        {
-            State = state;
-            Attempts = attempts;
-            Acknowledgments = acknowledgments;
-        }
-
-        internal State State { get; }
-        internal ImmutableArray<Attempt> Attempts { get; }
-        internal ImmutableDictionary<(string binding, long epoch), Ack> Acknowledgments { get; }
-    }
-
-    internal sealed record Outcome
-    {
-        internal Outcome(Status status, View? view, bool replayed = false)
-        {
-            Status = status;
-            View = view;
-            Replayed = replayed;
-        }
-
-        internal Status Status { get; }
-        internal View? View { get; }
-        internal bool Replayed { get; }
-    }
-
-    internal sealed record View
-    {
-        internal View(Status status, string? survivorId, long? generation, long? deathGeneration, decimal? opensAt,
-                RunWorld.Point? deathContact, ImmutableArray<Teammate> teammates)
-        {
-            Status = status;
-            SurvivorId = survivorId;
-            Generation = generation;
-            DeathGeneration = deathGeneration;
-            OpensAt = opensAt;
-            DeathContact = deathContact;
-            Teammates = teammates;
-        }
-
-        internal Status Status { get; }
-        internal string? SurvivorId { get; }
-        internal long? Generation { get; }
-        internal long? DeathGeneration { get; }
-        internal decimal? OpensAt { get; }
-        internal RunWorld.Point? DeathContact { get; }
-        internal ImmutableArray<Teammate> Teammates { get; }
-    }
-
-    internal sealed record Teammate
-    {
-        internal Teammate(string bindingId, int slot, string survivorId)
-        {
-            BindingId = bindingId;
-            Slot = slot;
-            SurvivorId = survivorId;
-        }
-
-        internal string BindingId { get; }
-        internal int Slot { get; }
-        internal string SurvivorId { get; }
-    }
-
-    internal sealed record Wait
-    {
-        internal Wait(string bindingId, long epoch, int slot, long at)
-        {
-            BindingId = bindingId;
-            Epoch = epoch;
-            Slot = slot;
-            At = at;
-        }
-
-        internal string BindingId { get; }
-        internal long Epoch { get; }
-        internal int Slot { get; }
-        internal long At { get; }
-    }
-
-    internal sealed record State
-    {
-        internal State(ImmutableArray<Wait> waiting, int seed, long drawPosition)
-        {
-            Waiting = waiting;
-            Seed = seed;
-            DrawPosition = drawPosition;
-        }
-
-        internal ImmutableArray<Wait> Waiting { get; }
-        internal int Seed { get; }
-        internal long DrawPosition { get; }
-
-        internal State WithWaiting(ImmutableArray<Wait> waiting)
-        {
-            return new State(waiting: waiting, seed: Seed, drawPosition: DrawPosition);
-        }
-    }
-
-    internal sealed record Frame
-    {
-        internal Frame(RunPopulation population, ImmutableArray<FoundationParticipantState> participants, State state)
-        {
-            Population = population;
-            Participants = participants;
-            State = state;
-        }
-
-        internal RunPopulation Population { get; }
-        internal ImmutableArray<FoundationParticipantState> Participants { get; }
-        internal State State { get; }
     }
 }

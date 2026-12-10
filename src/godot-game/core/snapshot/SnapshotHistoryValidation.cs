@@ -107,12 +107,12 @@ internal static class SnapshotHistoryValidation
 
     internal static void ValidateSuccession(RunPublication root, RunSnapshotDocument document)
     {
-        RunSuccession.State state = root.Succession;
+        SuccessionState state = root.Succession;
         var waiting = new HashSet<string>(comparer: StringComparer.Ordinal);
         Require(valid: state.DrawPosition is >= 0 and <= ReplayRandom.MaxDrawPosition
                 && StringComparer.Ordinal.Equals(x: document.Succession.RuntimeContract,
                         y: ReplayRandom.PinnedRuntimeContract), problem: "RANDOM_CONTINUATION");
-        foreach (RunSuccession.Wait ticket in state.Waiting)
+        foreach (SuccessionWait ticket in state.Waiting)
         {
             RunDeathAndLoot.Death? death = root.Loot.Deaths.Values.Where(predicate: previous =>
                     previous.Lease is { } lease && StringComparer.Ordinal.Equals(x: lease.BindingId,
@@ -124,7 +124,7 @@ internal static class SnapshotHistoryValidation
                     && root.Snapshot.Participants.Any(predicate: participant => participant.Ready
                             && MatchesParticipant(participant: participant, lease: retired))
                     && document.RespawnReceipts.Any(predicate: receipt => receipt.Epoch == ticket.Epoch
-                            && receipt.Status == RunSuccession.Status.Waiting
+                            && receipt.Status == SuccessionStatus.Waiting
                             && StringComparer.Ordinal.Equals(x: receipt.BindingId, y: ticket.BindingId)),
                     problem: "WAITING_SUCCESSOR");
         }

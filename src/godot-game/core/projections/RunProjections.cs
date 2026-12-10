@@ -32,7 +32,7 @@ internal static class RunProjections
             return null;
         }
 
-        RunSuccession.View? view = RunSuccession.Read(current: root, binding: identity.binding);
+        SuccessionView? view = RunSuccession.Read(current: root, binding: identity.binding);
         return (view?.SurvivorId ?? "", view?.Generation ?? 0, view?.DeathGeneration ?? 0);
     }
 

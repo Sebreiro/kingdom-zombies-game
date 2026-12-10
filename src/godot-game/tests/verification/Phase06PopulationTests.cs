@@ -82,7 +82,7 @@ public sealed class Phase06PopulationTests
         RunInventory inventory = session.Inventory;
         long[] outfit = [.. Outfit(session: session, survivorId: "survivor-02").Select(selector: item => item.Id)];
         Add(session: session, player: 2).ShouldBeTrue();
-        RunPopulation.Lease before = Lease(session: session, bindingId: "binding-2");
+        ControlLease before = Lease(session: session, bindingId: "binding-2");
         (before.SessionId, before.PlayerId, before.Slot, before.SurvivorId, before.Generation)
                 .ShouldBe(expected: ("run", "player-2", 2, "survivor-02", 2L));
         var command = new FoundationMovementCommand(sessionId: "run", playerId: "player-2", actorId: "wire-2",
@@ -102,7 +102,7 @@ public sealed class Phase06PopulationTests
         session.MarkReady(bindingId: "binding-2").ShouldBeFalse();
         Add(session: session, player: 2).ShouldBeFalse();
         Add(session: session, player: 3).ShouldBeTrue();
-        RunPopulation.Lease replacement = Lease(session: session, bindingId: "binding-3");
+        ControlLease replacement = Lease(session: session, bindingId: "binding-3");
         (replacement.SurvivorId, replacement.Slot, replacement.Generation)
                 .ShouldBe(expected: (before.SurvivorId, before.Slot, before.Generation + 1));
         session.Population.ForLease(lease: replacement).ShouldBeSameAs(expected: moved);
@@ -303,7 +303,7 @@ public sealed class Phase06PopulationTests
         return FormattableString.Invariant(formattable: $"{prefix}-{number}");
     }
 
-    private static RunPopulation.Lease Lease(FoundationSession session, string bindingId)
+    private static ControlLease Lease(FoundationSession session, string bindingId)
     {
         return session.Population.FindLease(bindingId: bindingId)
                 ?? throw new InvalidOperationException(message: "MISSING_TEST_LEASE");

@@ -1479,7 +1479,7 @@ public sealed class Phase07WorkerTests
         Phase07RecruitTests.Place(session: session, id: Phase07SafetyTests.Owner, position: -60_000);
         Phase07RecruitTests.Kill(session: session);
         session.Step(elapsedMilliseconds: 1000);
-        RunSuccession.View view = session.ReadSuccession(bindingId: "local").ShouldNotBeNull();
+        SuccessionView view = session.ReadSuccession(bindingId: "local").ShouldNotBeNull();
         string leased = Drawn(session: session);
         ImmutableArray<string> builders = [leased, .. session.Population.Candidates().Select(selector: row => row.Id)
                 .Where(predicate: id => !Same(left: id, right: leased)).Take(count: 2)];
@@ -1497,9 +1497,9 @@ public sealed class Phase07WorkerTests
         SiteOrder order = Order(session: session, id: RunCampSites.MainId);
         order.Contributors.Length.ShouldBe(expected: 3);
         RunPublication before = Phase07SafetyTests.Root(session: session);
-        var request = new RunSuccession.Request(sessionId: session.Snapshot.SessionId, bindingId: "local",
+        var request = new SuccessionRequest(sessionId: session.Snapshot.SessionId, bindingId: "local",
                 deathGeneration: view.DeathGeneration.GetValueOrDefault(), sequence: 1);
-        Task<ImmutableArray<RunSuccession.Outcome>> respawn;
+        Task<ImmutableArray<SuccessionOutcome>> respawn;
         Task step;
         if (stepFirst)
         {
@@ -1543,7 +1543,7 @@ public sealed class Phase07WorkerTests
     private static string Drawn(FoundationSession session)
     {
         ImmutableArray<RunPopulation.Survivor> candidates = session.Population.Candidates();
-        RunSuccession.State state = session.UnderInventoryAuthority(action: current => current?.Succession)
+        SuccessionState state = session.UnderInventoryAuthority(action: current => current?.Succession)
                 .ShouldNotBeNull();
         var random = new ReplayRandom(seed: state.Seed, runtimeContract: ReplayRandom.PinnedRuntimeContract,
                 drawPosition: state.DrawPosition);

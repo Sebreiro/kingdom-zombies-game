@@ -281,7 +281,7 @@ public sealed class Phase06StashTests
     private static ItemActionOutcome Submit(FoundationSession session, long sequence,
             ItemActionRequest request, string binding = "local")
     {
-        RunPopulation.Lease lease = session.Population.FindLease(bindingId: binding).ShouldNotBeNull();
+        ControlLease lease = session.Population.FindLease(bindingId: binding).ShouldNotBeNull();
         var controller = new ItemActionController(sessionId: lease.SessionId, bindingId: binding,
                 generation: lease.Generation);
         return session.ItemActions.Submit(controller: controller, sequence: sequence, request: request);

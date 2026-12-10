@@ -146,11 +146,11 @@ public sealed class FoundationSession
         lock (_gate)
         {
             RunPublication? root = _active ? _publication : null;
-            ImmutableArray<RunSuccession.Request> batch = [.. requests.Select(selector: row =>
+            ImmutableArray<SuccessionRequest> batch = [.. requests.Select(selector: row =>
             {
                 (string, string, string) identity = (session, row.binding, row.player);
                 bool ready = RunProjections.Control(root: root, identity: identity).HasValue;
-                return new RunSuccession.Request(sessionId: session, bindingId: ready ? row.binding : "",
+                return new SuccessionRequest(sessionId: session, bindingId: ready ? row.binding : "",
                         deathGeneration: row.epoch, sequence: row.sequence);
             })];
             return [.. RequestRespawns(requests: batch).Select(selector: outcome =>
@@ -255,7 +255,7 @@ public sealed class FoundationSession
         lock (_gate)
         {
             FoundationParticipantState? participant = Find(snapshot: Snapshot, bindingId: trustedBinding);
-            RunPopulation.Lease? lease = Population.FindLivingControl(bindingId: trustedBinding);
+            ControlLease? lease = Population.FindLivingControl(bindingId: trustedBinding);
             if (!_active || participant is null || !participant.Ready || lease is null || lease.Reassigned
                     || command.Direction is < -1 or > 1
                     || !Matches(command: command, participant: participant, trustedPlayer: trustedPlayer,
@@ -469,13 +469,13 @@ public sealed class FoundationSession
         }
     }
 
-    internal RunSuccession.View? ReadSuccession(string bindingId)
+    internal SuccessionView? ReadSuccession(string bindingId)
     {
         return UnderInventoryAuthority(action: current => current is null ? null : RunSuccession.Read(
                 current: current, binding: bindingId));
     }
 
-    internal ImmutableArray<RunSuccession.Outcome> RequestRespawns(ImmutableArray<RunSuccession.Request> requests)
+    internal ImmutableArray<SuccessionOutcome> RequestRespawns(ImmutableArray<SuccessionRequest> requests)
     {
         lock (_gate)
         {
@@ -486,12 +486,12 @@ public sealed class FoundationSession
 
             if (!_active)
             {
-                return [.. requests.Select(selector: _ => new RunSuccession.Outcome(
-                        status: RunSuccession.Status.AccessLost, view: null))];
+                return [.. requests.Select(selector: _ => new SuccessionOutcome(
+                        status: SuccessionStatus.AccessLost, view: null))];
             }
 
             RunPublication current = _publication;
-            RunSuccession.Batch batch = RunSuccession.Prepare(current: current, requests: requests,
+            SuccessionBatch batch = RunSuccession.Prepare(current: current, requests: requests,
                     acknowledgments: _respawnReceipts);
             bool published = ReferenceEquals(objA: current.Succession, objB: batch.State)
                     || TryPublish(participants: current.Snapshot.Participants, succession: batch.State);
@@ -505,7 +505,7 @@ public sealed class FoundationSession
         lock (_gate)
         {
             RunPublication current = _publication;
-            RunPopulation.Lease? lease = CurrentControl(current: current, controller: controller);
+            ControlLease? lease = CurrentControl(current: current, controller: controller);
             return lease is null ? new RunCombat.Outcome(status: RunCombat.Status.AccessLost)
                     : AcceptAttack(current: current, attacker: current.Population.ForLease(lease: lease),
                             generation: lease.Generation, sequence: sequence, aim: aim);
@@ -534,7 +534,7 @@ public sealed class FoundationSession
         lock (_gate)
         {
             RunPublication current = _publication;
-            RunPopulation.Lease? lease = CurrentControl(current: current, controller: controller);
+            ControlLease? lease = CurrentControl(current: current, controller: controller);
             return lease is null ? null : RunCombat.ViewBow(inventory: current.Inventory,
                     survivor: current.Population.ForLease(lease: lease), aim: aim);
         }
@@ -573,7 +573,7 @@ public sealed class FoundationSession
         lock (_gate)
         {
             RunPublication current = _publication;
-            RunPopulation.Lease? lease = CurrentControl(current: current, controller: controller);
+            ControlLease? lease = CurrentControl(current: current, controller: controller);
             if (lease is null || !FreshIntent(lease: lease, sequence: sequence))
             {
                 return (false, RunLocomotion.Block.None);
@@ -613,7 +613,7 @@ public sealed class FoundationSession
         lock (_gate)
         {
             RunPublication current = _publication;
-            RunPopulation.Lease? lease = CurrentControl(current: current, controller: controller);
+            ControlLease? lease = CurrentControl(current: current, controller: controller);
             if (lease is null)
             {
                 return new FoodResult(status: FoodStatus.AccessLost, survivor: null);
@@ -661,7 +661,7 @@ public sealed class FoundationSession
         lock (_gate)
         {
             RunPublication current = _publication;
-            RunPopulation.Lease? lease = CurrentControl(current: current, controller: controller);
+            ControlLease? lease = CurrentControl(current: current, controller: controller);
             if (lease is null)
             {
                 return (CampActionStatus.AccessLost, false);
@@ -774,7 +774,7 @@ public sealed class FoundationSession
             _attackRequests = [];
     private Dictionary<string, (long generation, long sequence, string kind, CampActionStatus status)> _campRequests =
             new(comparer: StringComparer.Ordinal);
-    private ImmutableDictionary<(string binding, long epoch), RunSuccession.Ack> _respawnReceipts = [];
+    private ImmutableDictionary<(string binding, long epoch), SuccessionAck> _respawnReceipts = [];
     private volatile RunPublication _publication;
     private volatile bool _active = true;
     private RunInventory? _announcedInventory;
@@ -832,9 +832,9 @@ public sealed class FoundationSession
         Dictionary<(string id, long generation), (long sequence, RunCombat.Status status)> attacks =
                 document.AttackReceipts.ToDictionary(keySelector: row => (row.Id, row.Generation),
                         elementSelector: row => (row.Sequence, row.Status));
-        ImmutableDictionary<(string binding, long epoch), RunSuccession.Ack> respawns =
+        ImmutableDictionary<(string binding, long epoch), SuccessionAck> respawns =
                 document.RespawnReceipts.ToImmutableDictionary(keySelector: row => (row.BindingId, row.Epoch),
-                        elementSelector: row => new RunSuccession.Ack(sequence: row.Sequence, status: row.Status));
+                        elementSelector: row => new SuccessionAck(sequence: row.Sequence, status: row.Status));
         Dictionary<string, (long generation, long sequence, string kind, CampActionStatus status)> camp =
                 document.CampReceipts.ToDictionary(keySelector: row => row.BindingId,
                         elementSelector: row => (row.Generation, row.Sequence, row.Kind, row.Status),
@@ -862,7 +862,7 @@ public sealed class FoundationSession
                 : current.World.ActorContact(actor: participant.Actor);
     }
 
-    private RunPopulation.Lease? CurrentControl(RunPublication current, ItemActionController controller)
+    private ControlLease? CurrentControl(RunPublication current, ItemActionController controller)
     {
         return _active && StringComparer.Ordinal.Equals(x: current.Snapshot.SessionId, y: controller.SessionId)
                 && current.Population.FindLivingControl(bindingId: controller.BindingId) is { } lease
@@ -870,7 +870,7 @@ public sealed class FoundationSession
                 && RunExternalAccess.Controller(current: current, lease: lease) is not null ? lease : null;
     }
 
-    private bool FreshIntent(RunPopulation.Lease lease, long sequence)
+    private bool FreshIntent(ControlLease lease, long sequence)
     {
         return sequence > 0 && (!_intents.TryGetValue(key: lease.BindingId,
                 value: out (long generation, FoundationHeldIntent intent) previous)
@@ -971,7 +971,7 @@ public sealed class FoundationSession
                 inventory: tick.Inventory, loot: acted, now: elapsed, delay: current.Definitions.LootEmptyDelay);
         RunPopulation population = ReferenceEquals(objA: world, objB: current.World) ? tick.Population
                 : RefreshRest(population: tick.Population, world: world);
-        RunSuccession.Frame assigned = RunSuccession.Settle(population: population, participants: snapshot.Participants,
+        SuccessionFrame assigned = RunSuccession.Settle(population: population, participants: snapshot.Participants,
                 loot: loot, state: current.Succession);
         if (assigned.Participants != snapshot.Participants)
         {
@@ -1089,7 +1089,7 @@ public sealed class FoundationSession
     private (FoundationHeldIntent? intent, long generation) MovementControl(RunPublication current,
             RunPopulation.Survivor survivor)
     {
-        RunPopulation.Lease? lease = current.Population.Leases.FirstOrDefault(predicate: live =>
+        ControlLease? lease = current.Population.Leases.FirstOrDefault(predicate: live =>
                 StringComparer.Ordinal.Equals(x: live.SurvivorId, y: survivor.Id));
         if (lease is null)
         {
@@ -1122,7 +1122,7 @@ public sealed class FoundationSession
 
     private bool TryPublish(IEnumerable<FoundationParticipantState> participants, RunWorld? world = null,
             RunPopulation? population = null, RunInventory? inventory = null, RunCombat.State? combat = null,
-            RunDeathAndLoot.State? loot = null, RunSuccession.State? succession = null, RunCamp? camp = null)
+            RunDeathAndLoot.State? loot = null, SuccessionState? succession = null, RunCamp? camp = null)
     {
         try
         {
@@ -1140,7 +1140,7 @@ public sealed class FoundationSession
             RunPopulation updated = population ?? current.Population;
             updated = ReferenceEquals(objA: settledWorld, objB: current.World) ? updated
                     : RefreshRest(population: updated, world: settledWorld);
-            RunSuccession.Frame assigned = RunSuccession.Settle(population: updated, participants: [.. participants],
+            SuccessionFrame assigned = RunSuccession.Settle(population: updated, participants: [.. participants],
                     loot: settledLoot, state: succession ?? current.Succession);
             var settledCamp = RunCamp.Reconcile(camp: camp ?? current.Camp, population: assigned.Population,
                     inventory: items, world: settledWorld);

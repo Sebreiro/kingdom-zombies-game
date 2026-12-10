@@ -252,7 +252,7 @@ public sealed class Phase06AccessTests
 
     private static ItemActionController Controller(FoundationSession session, string binding = "local")
     {
-        RunPopulation.Lease lease = session.Population.FindLease(bindingId: binding).ShouldNotBeNull();
+        ControlLease lease = session.Population.FindLease(bindingId: binding).ShouldNotBeNull();
         return new ItemActionController(sessionId: lease.SessionId, bindingId: binding,
                 generation: lease.Generation);
     }

@@ -58,7 +58,7 @@ internal static class SnapshotPopulationRecords
                 lastControlGeneration: row.LastControlGeneration);
     }
 
-    internal static SnapshotLeaseData Capture(RunPopulation.Lease row)
+    internal static SnapshotLeaseData Capture(ControlLease row)
     {
         return new SnapshotLeaseData
         {
@@ -72,14 +72,14 @@ internal static class SnapshotPopulationRecords
         };
     }
 
-    internal static RunPopulation.Lease Restore(SnapshotLeaseData row)
+    internal static ControlLease Restore(SnapshotLeaseData row)
     {
-        return new RunPopulation.Lease(sessionId: row.SessionId, playerId: row.PlayerId,
+        return new ControlLease(sessionId: row.SessionId, playerId: row.PlayerId,
                 bindingId: row.BindingId, slot: row.Slot, survivorId: row.SurvivorId, generation: row.Generation,
                 reassigned: row.Reassigned);
     }
 
-    internal static SnapshotSuccessionData Capture(RunSuccession.State row)
+    internal static SnapshotSuccessionData Capture(SuccessionState row)
     {
         return new SnapshotSuccessionData
         {
@@ -91,9 +91,9 @@ internal static class SnapshotPopulationRecords
         };
     }
 
-    internal static RunSuccession.State Restore(SnapshotSuccessionData row)
+    internal static SuccessionState Restore(SnapshotSuccessionData row)
     {
-        return new RunSuccession.State(waiting: [.. row.Waiting.OrderBy(keySelector: ticket => (ticket.At, ticket.Slot))
+        return new SuccessionState(waiting: [.. row.Waiting.OrderBy(keySelector: ticket => (ticket.At, ticket.Slot))
                 .Select(selector: Restore)], seed: row.Seed,
                 drawPosition: row.DrawPosition);
     }
@@ -149,7 +149,7 @@ internal static class SnapshotPopulationRecords
         };
     }
 
-    private static SnapshotWaitData Capture(RunSuccession.Wait row)
+    private static SnapshotWaitData Capture(SuccessionWait row)
     {
         return new SnapshotWaitData
         {
@@ -160,8 +160,8 @@ internal static class SnapshotPopulationRecords
         };
     }
 
-    private static RunSuccession.Wait Restore(SnapshotWaitData row)
+    private static SuccessionWait Restore(SnapshotWaitData row)
     {
-        return new RunSuccession.Wait(bindingId: row.BindingId, epoch: row.Epoch, slot: row.Slot, at: row.At);
+        return new SuccessionWait(bindingId: row.BindingId, epoch: row.Epoch, slot: row.Slot, at: row.At);
     }
 }

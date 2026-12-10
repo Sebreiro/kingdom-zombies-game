@@ -32,7 +32,7 @@ internal static class SnapshotPopulationValidation
         var generations = new HashSet<long>();
         var occupied = new HashSet<string>(comparer: StringComparer.Ordinal);
         var bindings = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (RunPopulation.Lease lease in population.Leases)
+        foreach (ControlLease lease in population.Leases)
         {
             Require(valid: ValidLease(root: root, lease: lease) && generations.Add(item: lease.Generation)
                     && occupied.Add(item: lease.SurvivorId) && bindings.Add(item: lease.BindingId)
@@ -61,7 +61,7 @@ internal static class SnapshotPopulationValidation
         }
     }
 
-    internal static bool MatchesParticipant(FoundationParticipantState participant, RunPopulation.Lease lease)
+    internal static bool MatchesParticipant(FoundationParticipantState participant, ControlLease lease)
     {
         return StringComparer.Ordinal.Equals(x: participant.BindingId, y: lease.BindingId)
                 && StringComparer.Ordinal.Equals(x: participant.Actor.PlayerId, y: lease.PlayerId)
@@ -154,7 +154,7 @@ internal static class SnapshotPopulationValidation
                 && (survivor.StrikeAim is null || survivor.StrikeAt.HasValue && survivor.StrikeAim.Valid);
     }
 
-    private static bool ValidLease(RunPublication root, RunPopulation.Lease lease)
+    private static bool ValidLease(RunPublication root, ControlLease lease)
     {
         return StringComparer.Ordinal.Equals(x: lease.SessionId, y: root.Snapshot.SessionId)
                 && root.Population.IssuedBindings.Contains(item: lease.BindingId) && ValidId(id: lease.PlayerId)
@@ -162,7 +162,7 @@ internal static class SnapshotPopulationValidation
                 && lease.Generation <= root.Population.LastControlGeneration;
     }
 
-    private static bool HasParticipant(RunPublication root, RunPopulation.Lease lease)
+    private static bool HasParticipant(RunPublication root, ControlLease lease)
     {
         return root.Snapshot.Participants.Any(predicate: participant => MatchesParticipant(participant: participant,
                 lease: lease));

@@ -166,11 +166,11 @@ public sealed class Phase06FixtureTests
         Trigger(session: session, id: RunCombatFixture.First, sequence: 1).status.ShouldBe(expected: "Accepted");
         session.Step(elapsedMilliseconds: 1000);
         RunInventory before = session.Inventory;
-        var request = new RunSuccession.Request(sessionId: session.Snapshot.SessionId, bindingId: "local",
+        var request = new SuccessionRequest(sessionId: session.Snapshot.SessionId, bindingId: "local",
                 deathGeneration: 1, sequence: 2);
-        RunSuccession.Outcome result = session.RequestRespawns(requests: [request]).Single();
-        result.Status.ShouldBe(expected: RunSuccession.Status.Assigned);
-        RunPopulation.Lease lease = session.Population.FindLease(bindingId: "local").ShouldNotBeNull();
+        SuccessionOutcome result = session.RequestRespawns(requests: [request]).Single();
+        result.Status.ShouldBe(expected: SuccessionStatus.Assigned);
+        ControlLease lease = session.Population.FindLease(bindingId: "local").ShouldNotBeNull();
         session.Population.ForLease(lease: lease).PositionSubunits.ShouldBe(expected: position);
         session.Inventory.ShouldBeSameAs(expected: before);
     }

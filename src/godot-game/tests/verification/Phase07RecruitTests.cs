@@ -493,15 +493,15 @@ public sealed class Phase07RecruitTests
         _ = Fund(session: session, amount: 24, owner: "survivor-03");
         Kill(session: session, victims: [Phase06MeleeTests.Owner, "survivor-02"]);
         session.Step(elapsedMilliseconds: 1000);
-        Respawn(session: session, binding: "guest").Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        Respawn(session: session, binding: "guest").Status.ShouldBe(expected: SuccessionStatus.Waiting);
         session.Step(elapsedMilliseconds: 1);
-        Respawn(session: session, binding: "local").Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        Respawn(session: session, binding: "local").Status.ShouldBe(expected: SuccessionStatus.Waiting);
         long generation = session.Population.LastControlGeneration;
         Recruit(session: session, sequence: 1, controller: third)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Control(session: session, binding: "guest").ShouldBe(expected: ("survivor-04", (long?)(generation + 1)));
         session.ReadSuccession(bindingId: "local").ShouldNotBeNull().Status
-                .ShouldBe(expected: RunSuccession.Status.Waiting);
+                .ShouldBe(expected: SuccessionStatus.Waiting);
         Recruit(session: session, sequence: 2, controller: third)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Control(session: session, binding: "local").ShouldBe(expected: ("survivor-05", (long?)(generation + 2)));
@@ -512,15 +512,15 @@ public sealed class Phase07RecruitTests
 
     private static (string? survivor, long? generation) Control(FoundationSession session, string binding)
     {
-        RunSuccession.View view = session.ReadSuccession(bindingId: binding).ShouldNotBeNull();
+        SuccessionView view = session.ReadSuccession(bindingId: binding).ShouldNotBeNull();
         return (view.SurvivorId, view.Generation);
     }
 
-    private static RunSuccession.Outcome Respawn(FoundationSession session, string binding)
+    private static SuccessionOutcome Respawn(FoundationSession session, string binding)
     {
         long death = session.ReadSuccession(bindingId: binding).ShouldNotBeNull().DeathGeneration
                 .GetValueOrDefault();
-        return session.RequestRespawns(requests: [new RunSuccession.Request(sessionId: "combat", bindingId: binding,
+        return session.RequestRespawns(requests: [new SuccessionRequest(sessionId: "combat", bindingId: binding,
                 deathGeneration: death, sequence: 1)]).Single();
     }
 

@@ -13,7 +13,7 @@ namespace KingdomZombies.Core.Inventory;
 internal static class RunExternalAccess
 {
     internal static FoundationParticipantState? Controller(RunPublication current,
-            RunPopulation.Lease lease)
+            ControlLease lease)
     {
         return current.Snapshot.Participants.FirstOrDefault(predicate: participant => participant.Ready
                 && StringComparer.Ordinal.Equals(x: participant.BindingId, y: lease.BindingId)

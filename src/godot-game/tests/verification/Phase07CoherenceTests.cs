@@ -811,7 +811,7 @@ public sealed class Phase07CoherenceTests
     /// <summary>The local controller of a session, with its session ID and the local lease generation.</summary>
     internal static ItemActionController Local(FoundationSession session)
     {
-        RunPopulation.Lease lease = session.Population.Leases.Single(predicate: row => Same(left: row.BindingId,
+        ControlLease lease = session.Population.Leases.Single(predicate: row => Same(left: row.BindingId,
                 right: "local"));
         return new ItemActionController(sessionId: session.Snapshot.SessionId, bindingId: "local",
                 generation: lease.Generation);

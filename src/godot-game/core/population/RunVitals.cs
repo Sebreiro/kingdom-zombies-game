@@ -20,7 +20,7 @@ internal static class RunVitals
     internal static RunPopulation.Survivor RegenerateStamina(RunPopulation.Survivor survivor,
             RunDefinitions definitions, decimal previous, decimal current)
     {
-        Settings settings = definitions.Vitals;
+        VitalsSettings settings = definitions.Vitals;
         decimal start = survivor.LastStaminaSpend is { } spent ? Math.Max(val1: previous,
                 val2: spent + settings.StaminaDelay) : previous;
         decimal elapsed = Math.Max(val1: 0, val2: current - start);
@@ -48,16 +48,16 @@ internal static class RunVitals
                 ? survivor : ResetRest(survivor: survivor);
     }
 
-    internal static RestMode RestState(RunPopulation.Survivor survivor, RunDefinitions definitions, long now)
+    internal static VitalsRestMode RestState(RunPopulation.Survivor survivor, RunDefinitions definitions, long now)
     {
         if (survivor.RestStartedAt is not { } started)
         {
-            return RestMode.Unsafe;
+            return VitalsRestMode.Unsafe;
         }
 
         bool recovering = survivor.Health < definitions.MaximumHealth && definitions.Vitals.HealthPerSecond > 0
                 && now >= started + definitions.Vitals.RestDelay;
-        return recovering ? RestMode.Recovering : RestMode.Resting;
+        return recovering ? VitalsRestMode.Recovering : VitalsRestMode.Resting;
     }
 
     internal static RunPopulation.Survivor RestAfterWalk(RunPopulation.Survivor survivor, RunDefinitions definitions,
@@ -145,7 +145,7 @@ internal static class RunVitals
             return ResetRest(survivor: survivor);
         }
 
-        Settings settings = definitions.Vitals;
+        VitalsSettings settings = definitions.Vitals;
         decimal started = survivor.RestStartedAt ?? previous;
         decimal recovery = Math.Max(val1: 0, val2: current - Math.Max(val1: previous,
                 val2: started + settings.RestDelay));
@@ -155,28 +155,5 @@ internal static class RunVitals
             Health = Math.Min(val1: definitions.MaximumHealth,
                     val2: survivor.Health + recovery * settings.HealthPerSecond / 1000),
         };
-    }
-
-    internal enum RestMode { Unsafe, Resting, Recovering }
-
-    internal sealed record Settings
-    {
-        internal Settings(decimal staminaPerSecond, decimal staminaDelay, decimal healthPerSecond,
-                decimal restDelay, decimal foodCooldown)
-        {
-            StaminaPerSecond = staminaPerSecond;
-            StaminaDelay = staminaDelay;
-            HealthPerSecond = healthPerSecond;
-            RestDelay = restDelay;
-            FoodCooldown = foodCooldown;
-        }
-
-        internal static Settings Default { get; } = new(staminaPerSecond: 14, staminaDelay: 500,
-                healthPerSecond: 2, restDelay: 5000, foodCooldown: 2000);
-        internal decimal StaminaPerSecond { get; }
-        internal decimal StaminaDelay { get; }
-        internal decimal HealthPerSecond { get; }
-        internal decimal RestDelay { get; }
-        internal decimal FoodCooldown { get; }
     }
 }

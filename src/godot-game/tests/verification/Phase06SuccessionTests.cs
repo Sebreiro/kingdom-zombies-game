@@ -28,16 +28,16 @@ public sealed class Phase06SuccessionTests
         ImmutableArray<RunPopulation.Survivor> candidates = session.Population.Candidates();
         candidates.Select(selector: survivor => survivor.Id).ShouldBe(expected:
                 ["survivor-03", "survivor-04", "survivor-05"]);
-        RunSuccession.State old = State(session: session);
+        SuccessionState old = State(session: session);
         var random = new ReplayRandom(seed: old.Seed, runtimeContract: ReplayRandom.PinnedRuntimeContract,
                 drawPosition: old.DrawPosition);
         long draw = random.Draw();
         RunPopulation.Survivor expected = candidates[(int)(draw % candidates.Length)];
         RunInventory belongings = session.Inventory;
-        RunSuccession.Outcome result = Send(session: session);
-        result.Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        SuccessionOutcome result = Send(session: session);
+        result.Status.ShouldBe(expected: SuccessionStatus.Assigned);
         result.View.ShouldNotBeNull().SurvivorId.ShouldBe(expected: expected.Id);
-        RunPopulation.Lease assigned = session.Population.FindLease(bindingId: "local").ShouldNotBeNull();
+        ControlLease assigned = session.Population.FindLease(bindingId: "local").ShouldNotBeNull();
         session.Population.ForLease(lease: assigned).ShouldBeSameAs(expected: expected);
         State(session: session).DrawPosition.ShouldBe(expected: 1);
         session.Inventory.ShouldBeSameAs(expected: belongings);
@@ -53,17 +53,17 @@ public sealed class Phase06SuccessionTests
         FoundationSession session = Start(count: 2);
         KillHost(session: session);
         session.Step(elapsedMilliseconds: 999);
-        View(session: session).Status.ShouldBe(expected: RunSuccession.Status.Early);
+        View(session: session).Status.ShouldBe(expected: SuccessionStatus.Early);
         View(session: session).OpensAt.ShouldBe(expected: 1000);
         FoundationSnapshot early = session.Snapshot;
-        Send(session: session).Status.ShouldBe(expected: RunSuccession.Status.Early);
+        Send(session: session).Status.ShouldBe(expected: SuccessionStatus.Early);
         session.Snapshot.ShouldBeSameAs(expected: early);
         State(session: session).Waiting.ShouldBeEmpty();
         session.Step(elapsedMilliseconds: 1);
-        View(session: session).Status.ShouldBe(expected: RunSuccession.Status.Ready);
+        View(session: session).Status.ShouldBe(expected: SuccessionStatus.Ready);
         session.Population.FindLease(bindingId: "local").ShouldBeNull();
-        Send(session: session).Status.ShouldBe(expected: RunSuccession.Status.Early);
-        Send(session: session, sequence: 2).Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        Send(session: session).Status.ShouldBe(expected: SuccessionStatus.Early);
+        Send(session: session, sequence: 2).Status.ShouldBe(expected: SuccessionStatus.Assigned);
         View(session: session).SurvivorId.ShouldBe(expected: "survivor-02");
         session.LocalWorld.elapsedMilliseconds.ShouldBe(expected: 1000);
         CheckRetiredControls(session: session);
@@ -78,14 +78,14 @@ public sealed class Phase06SuccessionTests
         KillTwo(session: session);
         session.Step(elapsedMilliseconds: 1000);
         long revision = session.Snapshot.Revision;
-        RunSuccession.Request guest = Request(session: session, binding: "guest");
-        RunSuccession.Request host = Request(session: session);
-        ImmutableArray<RunSuccession.Outcome> results = session.RequestRespawns(requests: [guest, host]);
+        SuccessionRequest guest = Request(session: session, binding: "guest");
+        SuccessionRequest host = Request(session: session);
+        ImmutableArray<SuccessionOutcome> results = session.RequestRespawns(requests: [guest, host]);
         results.Select(selector: result => result.Status).ShouldBe(expected:
-                [RunSuccession.Status.Waiting, RunSuccession.Status.Assigned]);
+                [SuccessionStatus.Waiting, SuccessionStatus.Assigned]);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         View(session: session).SurvivorId.ShouldBe(expected: "survivor-03");
-        View(session: session, binding: "guest").Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        View(session: session, binding: "guest").Status.ShouldBe(expected: SuccessionStatus.Waiting);
         State(session: session).Waiting.Single().At.ShouldBe(expected: 1000);
         State(session: session).Waiting.Single().Slot.ShouldBe(expected: 2);
         View(session: session, binding: "guest").Teammates.Single().SurvivorId.ShouldBe(expected: "survivor-03");
@@ -99,7 +99,7 @@ public sealed class Phase06SuccessionTests
         _ = Phase06DeathTests.Join(session: waiting);
         KillHost(session: waiting);
         waiting.Step(elapsedMilliseconds: 1000);
-        Send(session: waiting).Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        Send(session: waiting).Status.ShouldBe(expected: SuccessionStatus.Waiting);
         waiting.Population.Candidates().ShouldBeEmpty();
         View(session: waiting).Teammates.Single().BindingId.ShouldBe(expected: "guest");
         waiting.ItemActions.Read(controller: Phase06MeleeTests.Control()).ShouldBeNull();
@@ -113,9 +113,9 @@ public sealed class Phase06SuccessionTests
         FoundationSession defeated = Start(count: 1);
         KillHost(session: defeated);
         defeated.Step(elapsedMilliseconds: 1000);
-        View(session: defeated).Status.ShouldBe(expected: RunSuccession.Status.Defeated);
+        View(session: defeated).Status.ShouldBe(expected: SuccessionStatus.Defeated);
         View(session: defeated).Teammates.ShouldBeEmpty();
-        Send(session: defeated).Status.ShouldBe(expected: RunSuccession.Status.Defeated);
+        Send(session: defeated).Status.ShouldBe(expected: SuccessionStatus.Defeated);
         State(session: defeated).Waiting.ShouldBeEmpty();
         defeated.Population.Survivors.Single(predicate: survivor => survivor.Hostile).Health.ShouldBe(expected: 100);
     }
@@ -128,21 +128,21 @@ public sealed class Phase06SuccessionTests
         _ = Phase06DeathTests.Join(session: session);
         KillHost(session: session);
         session.Step(elapsedMilliseconds: 1000);
-        var stale = new RunSuccession.Request(sessionId: "combat", bindingId: "local", deathGeneration: 99,
+        var stale = new SuccessionRequest(sessionId: "combat", bindingId: "local", deathGeneration: 99,
                 sequence: 1);
-        session.RequestRespawns(requests: [stale]).Single().Status.ShouldBe(expected: RunSuccession.Status.StaleDeath);
-        Send(session: session).Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        session.RequestRespawns(requests: [stale]).Single().Status.ShouldBe(expected: SuccessionStatus.StaleDeath);
+        Send(session: session).Status.ShouldBe(expected: SuccessionStatus.Waiting);
         FoundationSnapshot queued = session.Snapshot;
         Send(session: session).Replayed.ShouldBeTrue();
-        Send(session: session, sequence: 2).Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        Send(session: session, sequence: 2).Status.ShouldBe(expected: SuccessionStatus.Waiting);
         session.Snapshot.ShouldBeSameAs(expected: queued);
         State(session: session).Waiting.Length.ShouldBe(expected: 1);
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         FoundationSnapshot assigned = session.Snapshot;
-        RunSuccession.Outcome duplicate = Send(session: session, sequence: 2);
+        SuccessionOutcome duplicate = Send(session: session, sequence: 2);
         duplicate.Replayed.ShouldBeTrue();
-        duplicate.View.ShouldNotBeNull().Status.ShouldBe(expected: RunSuccession.Status.Active);
-        Send(session: session, sequence: 3).Status.ShouldBe(expected: RunSuccession.Status.Active);
+        duplicate.View.ShouldNotBeNull().Status.ShouldBe(expected: SuccessionStatus.Active);
+        Send(session: session, sequence: 3).Status.ShouldBe(expected: SuccessionStatus.Active);
         session.Snapshot.ShouldBeSameAs(expected: assigned);
         session.Population.Leases.Single().SurvivorId.ShouldBe(expected: "survivor-02");
     }
@@ -157,9 +157,9 @@ public sealed class Phase06SuccessionTests
         _ = Phase06DeathTests.Join(session: session, binding: "final");
         KillTwo(session: session);
         session.Step(elapsedMilliseconds: 1000);
-        Send(session: session, binding: "guest").Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        Send(session: session, binding: "guest").Status.ShouldBe(expected: SuccessionStatus.Waiting);
         session.Step(elapsedMilliseconds: 1);
-        Send(session: session).Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        Send(session: session).Status.ShouldBe(expected: SuccessionStatus.Waiting);
         var move = new RunLocomotion.Input(right: true);
         session.TryAcceptMotion(controller: leaving, sequence: 1, input: move).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 300);
@@ -169,7 +169,7 @@ public sealed class Phase06SuccessionTests
         RunInventory items = session.Inventory;
         session.RemoveParticipant(bindingId: "leave").ShouldBeTrue();
         View(session: session, binding: "guest").SurvivorId.ShouldBe(expected: original.Id);
-        View(session: session).Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        View(session: session).Status.ShouldBe(expected: SuccessionStatus.Waiting);
         Phase06MeleeTests.Survivor(session: session, id: original.Id).ShouldBeSameAs(expected: original);
         session.Inventory.ShouldBeSameAs(expected: items);
         session.Snapshot.Participants.Single(predicate: participant => participant.BindingId is "guest")
@@ -194,9 +194,9 @@ public sealed class Phase06SuccessionTests
         View(session: session).OpensAt.ShouldBe(expected: 1090.02m);
         View(session: session).DeathGeneration.ShouldBe(expected: 1);
         session.Step(elapsedMilliseconds: 999);
-        Send(session: session).Status.ShouldBe(expected: RunSuccession.Status.Early);
+        Send(session: session).Status.ShouldBe(expected: SuccessionStatus.Early);
         session.Step(elapsedMilliseconds: 1);
-        Send(session: session, sequence: 2).Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        Send(session: session, sequence: 2).Status.ShouldBe(expected: SuccessionStatus.Assigned);
         View(session: session).Generation.ShouldBe(expected: 2);
     }
 
@@ -242,31 +242,31 @@ public sealed class Phase06SuccessionTests
                 direction: 1, sequence: 100);
         session.TryAccept(command: legacy, trustedBinding: "local", trustedPlayer: "host", trustedActor: "actor")
                 .ShouldBeFalse();
-        RunPopulation.Lease lease = session.Population.FindLease(bindingId: "local").ShouldNotBeNull();
+        ControlLease lease = session.Population.FindLease(bindingId: "local").ShouldNotBeNull();
         var current = new ItemActionController(sessionId: "combat", bindingId: "local",
                 generation: lease.Generation);
         session.TryAcceptMotion(controller: current, sequence: 1, input: move).accepted.ShouldBeTrue();
     }
 
-    private static RunSuccession.View View(FoundationSession session, string binding = "local")
+    private static SuccessionView View(FoundationSession session, string binding = "local")
     {
         return session.ReadSuccession(bindingId: binding).ShouldNotBeNull();
     }
 
-    private static RunSuccession.Request Request(FoundationSession session, string binding = "local",
+    private static SuccessionRequest Request(FoundationSession session, string binding = "local",
             long sequence = 1)
     {
-        return new RunSuccession.Request(sessionId: "combat", bindingId: binding, deathGeneration:
+        return new SuccessionRequest(sessionId: "combat", bindingId: binding, deathGeneration:
                 View(session: session, binding: binding).DeathGeneration.GetValueOrDefault(), sequence: sequence);
     }
 
-    private static RunSuccession.Outcome Send(FoundationSession session, string binding = "local", long sequence = 1)
+    private static SuccessionOutcome Send(FoundationSession session, string binding = "local", long sequence = 1)
     {
         return session.RequestRespawns(requests: [Request(session: session, binding: binding, sequence: sequence)])
                 .Single();
     }
 
-    private static RunSuccession.State State(FoundationSession session)
+    private static SuccessionState State(FoundationSession session)
     {
         return session.UnderInventoryAuthority(action: current => current?.Succession).ShouldNotBeNull();
     }

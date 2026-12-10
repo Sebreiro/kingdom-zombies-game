@@ -1143,10 +1143,10 @@ public sealed class Phase07SafetyTests
         session.TryUpdateVitals(survivorId: Owner, health: 1, stamina: 100).ShouldBeTrue();
         session.AttackUncontrolled(survivorId: "killer", sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
-        RunSuccession.View view = session.ReadSuccession(bindingId: "local").ShouldNotBeNull();
-        var request = new RunSuccession.Request(sessionId: "safety", bindingId: "local",
+        SuccessionView view = session.ReadSuccession(bindingId: "local").ShouldNotBeNull();
+        var request = new SuccessionRequest(sessionId: "safety", bindingId: "local",
                 deathGeneration: view.DeathGeneration.GetValueOrDefault(), sequence: 1);
-        session.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        session.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: SuccessionStatus.Assigned);
     }
 
     private static void RunPublicationCheck(FoundationSession session)

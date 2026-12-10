@@ -26,7 +26,7 @@ internal static class ViewProjections
     internal static JsonElement StatusView(RunPublication root, string binding,
             (string survivorId, long generation, long deathGeneration) control, RunPopulation.Survivor? owner)
     {
-        RunSuccession.View? succession = RunSuccession.Read(current: root, binding: binding);
+        SuccessionView? succession = RunSuccession.Read(current: root, binding: binding);
         return JsonSerializer.SerializeToElement(value: new
         {
             SurvivorId = control.survivorId,

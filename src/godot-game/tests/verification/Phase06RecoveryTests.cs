@@ -25,16 +25,16 @@ public sealed class Phase06RecoveryTests
         Injure(session: session);
         session.Step(elapsedMilliseconds: 4999);
         Current(session: session).Health.ShouldBe(expected: 50);
-        Mode(session: session).ShouldBe(expected: RunVitals.RestMode.Resting);
+        Mode(session: session).ShouldBe(expected: VitalsRestMode.Resting);
         session.Step(elapsedMilliseconds: 1);
         Current(session: session).Health.ShouldBe(expected: 50);
         session.Step(elapsedMilliseconds: 1);
         Current(session: session).Health.ShouldBe(expected: 50.002m);
-        Mode(session: session).ShouldBe(expected: RunVitals.RestMode.Recovering);
+        Mode(session: session).ShouldBe(expected: VitalsRestMode.Recovering);
 
         var hostile = new RunWorld.Hostile(id: "hostile", contact: new RunWorld.Point(x: -20000, y: 0));
         session.TryReplaceRunWorld(candidate: World(hostiles: [hostile])).ShouldBeTrue();
-        Mode(session: session).ShouldBe(expected: RunVitals.RestMode.Unsafe);
+        Mode(session: session).ShouldBe(expected: VitalsRestMode.Unsafe);
         session.Step(elapsedMilliseconds: 1);
         Current(session: session).Health.ShouldBe(expected: 50.002m);
         session.TryReplaceRunWorld(candidate: World()).ShouldBeTrue();
@@ -44,9 +44,9 @@ public sealed class Phase06RecoveryTests
         var jump = new RunLocomotion.Input(jump: true);
         session.TryAcceptMotion(controller: Controller(), sequence: 1, input: jump).reason
                 .ShouldBe(expected: RunLocomotion.Block.None);
-        Mode(session: session).ShouldBe(expected: RunVitals.RestMode.Unsafe);
+        Mode(session: session).ShouldBe(expected: VitalsRestMode.Unsafe);
         session.Step(elapsedMilliseconds: 800);
-        Mode(session: session).ShouldBe(expected: RunVitals.RestMode.Resting);
+        Mode(session: session).ShouldBe(expected: VitalsRestMode.Resting);
         session.Step(elapsedMilliseconds: 5001);
         Current(session: session).Health.ShouldBe(expected: 50.004m);
 
@@ -54,7 +54,7 @@ public sealed class Phase06RecoveryTests
         session.TryAcceptMotion(controller: Controller(), sequence: 2, input: sprint).accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 100);
         Current(session: session).Health.ShouldBe(expected: 50.004m);
-        Mode(session: session).ShouldBe(expected: RunVitals.RestMode.Unsafe);
+        Mode(session: session).ShouldBe(expected: VitalsRestMode.Unsafe);
     }
 
     /// <summary>Two quick slots contest one item and one survivor cooldown under the same commit.</summary>
@@ -131,9 +131,9 @@ public sealed class Phase06RecoveryTests
         split.TryAcceptMotion(controller: Controller(), sequence: 1, input: walk).accepted.ShouldBeTrue();
         whole.Step(elapsedMilliseconds: 6000);
         split.Step(elapsedMilliseconds: 499);
-        Mode(session: split).ShouldBe(expected: RunVitals.RestMode.Unsafe);
+        Mode(session: split).ShouldBe(expected: VitalsRestMode.Unsafe);
         split.Step(elapsedMilliseconds: 1);
-        Mode(session: split).ShouldBe(expected: RunVitals.RestMode.Resting);
+        Mode(session: split).ShouldBe(expected: VitalsRestMode.Resting);
         split.Step(elapsedMilliseconds: 5000);
         Current(session: split).Health.ShouldBe(expected: 50);
         split.Step(elapsedMilliseconds: 500);
@@ -216,7 +216,7 @@ public sealed class Phase06RecoveryTests
         return session.Population.Survivors[0];
     }
 
-    private static RunVitals.RestMode Mode(FoundationSession session)
+    private static VitalsRestMode Mode(FoundationSession session)
     {
         return RunVitals.RestState(survivor: Current(session: session), definitions: session.Definitions,
                 now: session.LocalWorld.elapsedMilliseconds);
