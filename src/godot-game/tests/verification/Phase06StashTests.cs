@@ -263,15 +263,15 @@ public sealed class Phase06StashTests
                 items: baseline.Items);
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [],
-                anchors: [new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: -4000, y: 0),
-                        kind: RunWorld.Access.Stash)]);
+                anchors: [new RunWorld.Anchor(id: RunWorld.StashId, contact: new WorldPoint(x: -4000, y: 0),
+                        kind: WorldAccess.Stash)]);
         return new FoundationSession(sessionId: "stash-session", playerId: "host", actorId: "actor",
                 world: world, definitions: definitions);
     }
 
     private static ItemActionView Open(FoundationSession session, string binding = "local")
     {
-        var target = new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        var target = new ExternalAccessTarget(kind: WorldAccess.Stash, id: RunWorld.StashId);
         ItemActionOutcome result = Submit(session: session, sequence: 1,
                 request: new SelectTargetRequest(target: target), binding: binding);
         result.Status.ShouldBe(expected: ItemActionStatus.Ready);

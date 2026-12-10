@@ -37,7 +37,7 @@ public sealed class Phase07SafetyTests
         FoundationSession session = Seated();
         (long cargo, long reserved) = SeedWorker(session: session, x: 30_000);
         Threat(session: session, id: "hostile-1", x: 40_000);
-        RunWorld.Point hostile = Root(session: session).World.Hostiles.Single().Contact;
+        WorldPoint hostile = Root(session: session).World.Hostiles.Single().Contact;
         session.Step(elapsedMilliseconds: 1000);
         JsonElement person = Person(session: session, id: Worker);
         person.GetProperty(propertyName: "Activity").GetString().ShouldBe(expected: "Fleeing");
@@ -445,7 +445,7 @@ public sealed class Phase07SafetyTests
         Position(session: far, id: Worker).ShouldBe(expected: 30_000);
         RunPublication root = Root(session: far);
         RunWorld spot = root.World.WithHostiles(hostiles: [new RunWorld.Hostile(id: "spot",
-                contact: new RunWorld.Point(x: 42_000, y: 0))]);
+                contact: new WorldPoint(x: 42_000, y: 0))]);
         RunCampSafety.Permit(camp: root.Camp, world: spot, fromX: 0, toX: 30_000)
                 .ShouldBe(expected: SiteWaiting.Danger);
         RunCampSafety.Permit(camp: root.Camp, world: spot, fromX: 0, toX: 29_999).ShouldBeNull();
@@ -1041,7 +1041,7 @@ public sealed class Phase07SafetyTests
     internal static RunWorld.Hostile Stand(long x)
     {
         return new RunWorld.Hostile(id: "stand-" + x.ToString(provider: CultureInfo.InvariantCulture),
-                contact: new RunWorld.Point(x: x, y: 0));
+                contact: new WorldPoint(x: x, y: 0));
     }
 
     internal static RunCamp Night(RunCamp camp)

@@ -941,7 +941,7 @@ public sealed class Phase07RolesTests
     internal static RunWorld.Defense Wall(string id, long x, bool completed = true, bool living = true,
             bool isWall = true)
     {
-        return new RunWorld.Defense(id: id, contact: new RunWorld.Point(x: x, y: 0), completed: completed,
+        return new RunWorld.Defense(id: id, contact: new WorldPoint(x: x, y: 0), completed: completed,
                 living: living, isWall: isWall, health: living ? 100 : 0);
     }
 

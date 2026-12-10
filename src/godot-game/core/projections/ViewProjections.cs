@@ -257,12 +257,12 @@ internal static class ViewProjections
 
         InventoryItem? container = Container(items: view.External, requested: requested);
         GridSize? bounds = container?.StorageGrid
-                ?? (selection.Target.Kind == RunWorld.Access.Stash ? root.Inventory.StashGrid : null);
+                ?? (selection.Target.Kind == WorldAccess.Stash ? root.Inventory.StashGrid : null);
         InventoryItem[] direct = [.. view.External.Where(predicate: item => container is null
                 ? RunExternalAccess.Contains(selection: selection, location: item.Location)
                 : item.Location is ContainerCell cell && cell.ContainerId == container.Id)];
         (int current, int count, int gear)? itemsPage = null;
-        if (container is null && selection.Target.Kind is RunWorld.Access.Pile or RunWorld.Access.Corpse)
+        if (container is null && selection.Target.Kind is WorldAccess.Pile or WorldAccess.Corpse)
         {
             (direct, itemsPage) = LooseItems(rows: direct, requested: page.token == selection.Token ? page.page : 1);
         }
@@ -271,7 +271,7 @@ internal static class ViewProjections
         {
             Kind = selection.Target.Kind.ToString(),
             TargetId = selection.Target.Id,
-            Page = selection.Target.Kind == RunWorld.Access.Stash ? selection.PageIndex + 1 : (int?)null,
+            Page = selection.Target.Kind == WorldAccess.Stash ? selection.PageIndex + 1 : (int?)null,
             PageCount = view.StashPageCount,
             ItemPage = itemsPage?.current,
             ItemCount = itemsPage?.count,

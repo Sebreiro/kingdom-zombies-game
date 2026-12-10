@@ -41,9 +41,9 @@ public sealed class Phase07WildlifeTests
     {
         FoundationSession session = Phase06InventoryTests.Start();
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
-        RunWorld.Point ground = Ground(session: session);
+        WorldPoint ground = Ground(session: session);
         session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: [.. world.Anchors.Select(selector: anchor =>
-                anchor.Kind == RunWorld.Access.Stash ? new RunWorld.Anchor(id: anchor.Id, contact: ground,
+                anchor.Kind == WorldAccess.Stash ? new RunWorld.Anchor(id: anchor.Id, contact: ground,
                         kind: anchor.Kind) : anchor)])).ShouldBeTrue();
         SeedRabbit(session: session);
         string before = PublicWorld(session: session);
@@ -71,7 +71,7 @@ public sealed class Phase07WildlifeTests
         restored.Inventory.Find(itemId: meat).ShouldNotBeNull().Location.ShouldBe(expected: item.Location);
         world = Phase07CampSeamTests.Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: world.Anchors.Add(item: new RunWorld.Anchor(
-                id: Remains, contact: ground, kind: RunWorld.Access.Pile)))).ShouldBeTrue();
+                id: Remains, contact: ground, kind: WorldAccess.Pile)))).ShouldBeTrue();
         session.TryEditInventory(edit: (inventory, _, _) => inventory.MoveAnimalRemains(animalId: Rabbit,
                 pileId: Remains)).ShouldBeTrue();
         InventoryItem moved = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
@@ -454,7 +454,7 @@ public sealed class Phase07WildlifeTests
         RunWorld world = root.World;
         RunWorld.Anchor anchor = world.Anchors.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
                 y: carcass));
-        (anchor.Kind, anchor.Contact).ShouldBe(expected: (RunWorld.Access.Pile, new RunWorld.Point(
+        (anchor.Kind, anchor.Contact).ShouldBe(expected: (WorldAccess.Pile, new WorldPoint(
                 x: world.Origin.X - 11_000, y: world.Origin.Y + world.GroundContactSubunits)));
         (_, JsonElement published) = session.ReadRunPublic().ShouldNotBeNull();
         published.GetProperty(propertyName: "Loot").EnumerateArray().Count(predicate: row => StringComparer.Ordinal
@@ -611,11 +611,11 @@ public sealed class Phase07WildlifeTests
         counts[^1].ShouldBe(expected: 24);
     }
 
-    internal static RunWorld.Point Ground(FoundationSession session)
+    internal static WorldPoint Ground(FoundationSession session)
     {
         RunPublication root = Phase07CampSeamTests.Root(session: session);
         RunWorld world = root.World;
-        return new RunWorld.Point(x: world.ActorContact(survivor: Phase06MeleeTests.Survivor(session: session)).X,
+        return new WorldPoint(x: world.ActorContact(survivor: Phase06MeleeTests.Survivor(session: session)).X,
                 y: world.Origin.Y + world.GroundContactSubunits);
     }
 

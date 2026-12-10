@@ -410,8 +410,8 @@ public sealed class Phase07HuntTests
     internal static void AddPile(FoundationSession session, string pileId, long x)
     {
         RunWorld world = Root(session: session).World;
-        var anchor = new RunWorld.Anchor(id: pileId, contact: new RunWorld.Point(x: x,
-                y: world.Origin.Y + world.GroundContactSubunits), kind: RunWorld.Access.Pile);
+        var anchor = new RunWorld.Anchor(id: pileId, contact: new WorldPoint(x: x,
+                y: world.Origin.Y + world.GroundContactSubunits), kind: WorldAccess.Pile);
         session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: world.Anchors.Add(item: anchor)))
                 .ShouldBeTrue();
     }
@@ -1063,7 +1063,7 @@ public sealed class Phase07HuntTests
                 id: Phase07SafetyTests.Owner, x: 39_000));
         ItemActionController host = Phase07SafetyTests.Control();
         session.ItemActions.Submit(controller: host, sequence: 1, request: new SelectTargetRequest(
-                target: new ExternalAccessTarget(kind: RunWorld.Access.Pile, id: Carcass))).Status
+                target: new ExternalAccessTarget(kind: WorldAccess.Pile, id: Carcass))).Status
                 .ShouldBe(expected: ItemActionStatus.Ready);
         ContainerCell cell = RunCombatRefill.FreeCarriedCell(inventory: session.Inventory,
                 definitions: session.Definitions, survivorId: Phase07SafetyTests.Owner, itemId: meat).ShouldNotBeNull();

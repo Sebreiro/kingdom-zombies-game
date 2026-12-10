@@ -46,7 +46,7 @@ internal sealed class RunDefinitions
         MaximumContainerLevels = inventory.MaximumContainerLevels;
         QuickSlotCount = inventory.QuickSlotCount;
         LootEmptyDelay = inventory.LootEmptyDelay;
-        Ranges = new RunWorld.Ranges(refugeUnits: survivors.RefugeUnits, dangerUnits: survivors.DangerUnits,
+        Ranges = new WorldRanges(refugeUnits: survivors.RefugeUnits, dangerUnits: survivors.DangerUnits,
                 localUnits: inventory.LocalUnits, stashUnits: inventory.StashUnits);
     }
 
@@ -79,7 +79,7 @@ internal sealed class RunDefinitions
     internal int MaximumContainerLevels { get; }
     internal int QuickSlotCount { get; }
     internal decimal LootEmptyDelay { get; }
-    internal RunWorld.Ranges Ranges { get; }
+    internal WorldRanges Ranges { get; }
 
     internal static RunDefinitions Load(Func<string, int, byte[]?> read)
     {

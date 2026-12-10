@@ -105,8 +105,8 @@ internal static class RunCampTerritory
 
         SubunitRect shape = BarrierShape(map: map);
         return [.. active.Select(selector: portal => new RunWorld.SurvivorBarrier(id: portal.Id,
-                minimum: new RunWorld.Point(x: checked(portal.X + shape.X), y: checked(-(shape.Y + shape.Height))),
-                maximum: new RunWorld.Point(x: checked(portal.X + shape.X + shape.Width), y: checked(-shape.Y))))];
+                minimum: new WorldPoint(x: checked(portal.X + shape.X), y: checked(-(shape.Y + shape.Height))),
+                maximum: new WorldPoint(x: checked(portal.X + shape.X + shape.Width), y: checked(-shape.Y))))];
     }
 
     /// <summary>Returns the world itself when its barriers match the territory, else a validated copy.</summary>
@@ -178,7 +178,7 @@ internal static class RunCampTerritory
         ArgumentNullException.ThrowIfNull(argument: world);
         ArgumentNullException.ThrowIfNull(argument: clearing);
         ArgumentNullException.ThrowIfNull(argument: survivor);
-        RunWorld.Point contact = world.ActorContact(survivor: survivor);
+        WorldPoint contact = world.ActorContact(survivor: survivor);
         long dx = checked(contact.X - clearing.X);
         long dy = checked(contact.Y - (world.Origin.Y + world.GroundContactSubunits));
         return checked((dx * dx) + (dy * dy)) <= checked(reachSubunits * reachSubunits);

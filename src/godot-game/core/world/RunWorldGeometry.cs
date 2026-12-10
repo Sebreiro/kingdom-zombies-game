@@ -1,13 +1,11 @@
 using System;
-using Blocker = KingdomZombies.Core.World.RunWorld.Blocker;
-using Point = KingdomZombies.Core.World.RunWorld.Point;
 
 namespace KingdomZombies.Core.World;
 
 /// <summary>Checks exact range and closed terrain intersections for validated world subunits.</summary>
 internal static class RunWorldGeometry
 {
-    internal static bool Within(Point first, Point second, int rangeUnits)
+    internal static bool Within(WorldPoint first, WorldPoint second, int rangeUnits)
     {
         long x = first.X - second.X;
         long y = first.Y - second.Y;
@@ -15,15 +13,15 @@ internal static class RunWorldGeometry
         return x * x + y * y <= range * range;
     }
 
-    internal static bool Blocks(Blocker blocker, Point start, Point end)
+    internal static bool Blocks(RunWorld.Blocker blocker, WorldPoint start, WorldPoint end)
     {
         if (Contains(blocker: blocker, point: start) || Contains(blocker: blocker, point: end))
         {
             return true;
         }
 
-        var topLeft = new Point(x: blocker.Minimum.X, y: blocker.Maximum.Y);
-        var bottomRight = new Point(x: blocker.Maximum.X, y: blocker.Minimum.Y);
+        var topLeft = new WorldPoint(x: blocker.Minimum.X, y: blocker.Maximum.Y);
+        var bottomRight = new WorldPoint(x: blocker.Maximum.X, y: blocker.Minimum.Y);
         return Crosses(first: start, second: end, edgeStart: blocker.Minimum, edgeEnd: topLeft)
                 || Crosses(first: start, second: end, edgeStart: topLeft, edgeEnd: blocker.Maximum)
                 || Crosses(first: start, second: end, edgeStart: blocker.Maximum, edgeEnd: bottomRight)
@@ -64,13 +62,13 @@ internal static class RunWorldGeometry
         return first <= last;
     }
 
-    private static bool Contains(Blocker blocker, Point point)
+    private static bool Contains(RunWorld.Blocker blocker, WorldPoint point)
     {
         return point.X >= blocker.Minimum.X && point.X <= blocker.Maximum.X
                 && point.Y >= blocker.Minimum.Y && point.Y <= blocker.Maximum.Y;
     }
 
-    private static bool Crosses(Point first, Point second, Point edgeStart, Point edgeEnd)
+    private static bool Crosses(WorldPoint first, WorldPoint second, WorldPoint edgeStart, WorldPoint edgeEnd)
     {
         return Overlaps(first: first.X, second: second.X, edgeStart: edgeStart.X, edgeEnd: edgeEnd.X)
                 && Overlaps(first: first.Y, second: second.Y, edgeStart: edgeStart.Y, edgeEnd: edgeEnd.Y)
@@ -91,7 +89,7 @@ internal static class RunWorldGeometry
         return first == 0 || second == 0 || Math.Sign(value: first) != Math.Sign(value: second);
     }
 
-    private static long Side(Point start, Point end, Point point)
+    private static long Side(WorldPoint start, WorldPoint end, WorldPoint point)
     {
         return (end.X - start.X) * (point.Y - start.Y) - (end.Y - start.Y) * (point.X - start.X);
     }

@@ -273,7 +273,7 @@ internal static class RunCampSites
     }
 
     /// <summary>Applies the inclusive Euclidean reach rule of <c>RunWorld.Reachable</c> in checked math.</summary>
-    private static bool Within(RunWorld world, RunWorld.Point contact, long x, long reach)
+    private static bool Within(RunWorld world, WorldPoint contact, long x, long reach)
     {
         long dx = checked(contact.X - x);
         long dy = checked(contact.Y - (world.Origin.Y + world.GroundContactSubunits));

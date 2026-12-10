@@ -112,7 +112,7 @@ internal static class ItemTransferPreparation
 
         RunPublication root = access.Root;
         string survivor = access.Lease.SurvivorId;
-        if (quick.Direction == QuickTransferDirection.Deposit && selected.Target.Kind == RunWorld.Access.Stash
+        if (quick.Direction == QuickTransferDirection.Deposit && selected.Target.Kind == WorldAccess.Stash
                 && quick.Expected.IsCarriedBy(survivorId: survivor))
         {
             candidate = RunStash.Deposit(inventory: root.Inventory, definitions: root.Definitions,
@@ -190,7 +190,7 @@ internal static class ItemTransferPreparation
             id = site.Id;
         }
         else if (!RunExternalAccess.Allows(current: access.Root, participant: access.Participant,
-                target: new ExternalAccessTarget(kind: RunWorld.Access.Pile, id: id)))
+                target: new ExternalAccessTarget(kind: WorldAccess.Pile, id: id)))
         {
             return ItemActionStatus.AccessLost;
         }

@@ -33,11 +33,11 @@ internal static class SnapshotHistoryValidation
                     && ValidPoint(point: death.Contact)
                     && survivors.TryGetValue(key: death.SurvivorId, value: out RunSurvivor? survivor)
                     && survivor.Health == 0 && (death.Lease is null || !survivor.Hostile), problem: "DEATH");
-            CheckTargetSerial(id: death.CorpseId, kind: RunWorld.Access.Corpse, last: loot.LastTargetId,
+            CheckTargetSerial(id: death.CorpseId, kind: WorldAccess.Corpse, last: loot.LastTargetId,
                     serials: serials);
             if (loot.Targets.TryGetValue(key: death.CorpseId, value: out LootTarget? corpse))
             {
-                Require(valid: corpse.Generated && corpse.Anchor.Kind == RunWorld.Access.Corpse
+                Require(valid: corpse.Generated && corpse.Anchor.Kind == WorldAccess.Corpse
                         && corpse.Anchor.Contact == death.Contact
                         && (corpse.EmptySince is null || corpse.EmptySince >= death.At),
                         problem: "CORPSE_LINK");
@@ -53,9 +53,9 @@ internal static class SnapshotHistoryValidation
         {
             Require(valid: item.Location switch
             {
-                Ground pile => HasTarget(loot: loot, id: pile.PileId, kind: RunWorld.Access.Pile),
+                Ground pile => HasTarget(loot: loot, id: pile.PileId, kind: WorldAccess.Pile),
                 CorpseEquipment corpse => HasTarget(loot: loot, id: corpse.CorpseId,
-                        kind: RunWorld.Access.Corpse),
+                        kind: WorldAccess.Corpse),
                 _ => true,
             }, problem: "LOOT_OWNERSHIP");
             Require(valid: item.Location is not AnimalBody body
@@ -64,7 +64,7 @@ internal static class SnapshotHistoryValidation
         }
 
         Require(valid: root.World.Anchors.All(predicate: anchor => anchor.Kind is not
-                (RunWorld.Access.Corpse or RunWorld.Access.Pile) || HasTarget(loot: loot, id: anchor.Id,
+                (WorldAccess.Corpse or WorldAccess.Pile) || HasTarget(loot: loot, id: anchor.Id,
                         kind: anchor.Kind)), problem: "LOOT_ANCHOR");
     }
 
@@ -165,7 +165,7 @@ internal static class SnapshotHistoryValidation
     {
         RunWorld.Anchor anchor = target.Anchor;
         Require(valid: ValidId(id: anchor.Id) && ValidPoint(point: anchor.Contact)
-                && anchor.Kind is RunWorld.Access.Corpse or RunWorld.Access.Pile
+                && anchor.Kind is WorldAccess.Corpse or WorldAccess.Pile
                 && ValidPast(time: target.EmptySince, now: root.ElapsedMilliseconds)
                 && root.Inventory.HasLoot(id: anchor.Id) == (target.EmptySince is null)
                 && (target.EmptySince is not { } empty || root.ElapsedMilliseconds - empty
@@ -173,16 +173,16 @@ internal static class SnapshotHistoryValidation
         if (target.Generated)
         {
             Require(valid: root.World.Anchors.Contains(item: anchor)
-                    && (anchor.Kind != RunWorld.Access.Corpse || corpses.Contains(item: anchor.Id)),
+                    && (anchor.Kind != WorldAccess.Corpse || corpses.Contains(item: anchor.Id)),
                     problem: "GENERATED_LOOT");
             CheckTargetSerial(id: anchor.Id, kind: anchor.Kind, last: root.Loot.LastTargetId, serials: serials);
         }
     }
 
-    private static void CheckTargetSerial(string id, RunWorld.Access kind, long last,
+    private static void CheckTargetSerial(string id, WorldAccess kind, long last,
             Dictionary<long, string> serials)
     {
-        string prefix = kind == RunWorld.Access.Corpse ? "run.corpse." : "run.pile.";
+        string prefix = kind == WorldAccess.Corpse ? "run.corpse." : "run.pile.";
         Require(valid: id.StartsWith(value: prefix, comparisonType: StringComparison.Ordinal)
                 && long.TryParse(s: id.AsSpan(start: prefix.Length), style: NumberStyles.None,
                         provider: CultureInfo.InvariantCulture, result: out long serial)
@@ -192,7 +192,7 @@ internal static class SnapshotHistoryValidation
                 problem: "LOOT_ID");
     }
 
-    private static bool HasTarget(LootState loot, string id, RunWorld.Access kind)
+    private static bool HasTarget(LootState loot, string id, WorldAccess kind)
     {
         return loot.Targets.TryGetValue(key: id, value: out LootTarget? target)
                 && target.Anchor.Kind == kind;
@@ -281,7 +281,7 @@ internal static class SnapshotHistoryValidation
                         && Enum.IsDefined(value: selection.Kind) && selection.Token > 0
                         && selection.Token <= row.Sequence
                         && selection.PageIndex >= 0 && selection.PageIndex < root.Inventory.StashPageCount
-                        && (selection.Kind == RunWorld.Access.Stash || selection.PageIndex == 0))
+                        && (selection.Kind == WorldAccess.Stash || selection.PageIndex == 0))
                 && (row.StashEffect is not { } effect || effect.PageNumber >= 1
                         && effect.PageNumber <= root.Inventory.StashPageCount && effect.MorePages >= 0
                         && effect.ChangedCells.Select(selector: cell => (cell.X, cell.Y)).Distinct().Count()

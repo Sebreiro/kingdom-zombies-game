@@ -100,7 +100,7 @@ public sealed class Phase06FixtureTests
         FoundationSession session = Start(mode: "bow");
         InventoryItem ammo = session.Inventory.Equipped(survivorId: RunCombatFixture.Bowman,
                 slot: "right-hand").ShouldNotBeNull();
-        session.CanReach(bindingId: "local", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
+        session.CanReach(bindingId: "local", kind: WorldAccess.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
         Trigger(session: session, id: RunCombatFixture.Bowman, sequence: 1).status.ShouldBe(expected: "Accepted");
         session.Inventory.Find(itemId: ammo.Id)?.Quantity.ShouldBe(expected: 2);
         JsonElement world = session.ReadRunPublic().ShouldNotBeNull().world;

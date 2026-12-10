@@ -265,7 +265,7 @@ public sealed class Phase07PaymentTests
         FoundationSession session = Phase07SaleTests.Start();
         InventoryItem money = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 12);
         ItemActionController control = Phase06MeleeTests.Control();
-        var stash = new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        var stash = new ExternalAccessTarget(kind: WorldAccess.Stash, id: RunWorld.StashId);
         session.ItemActions.Submit(controller: control, sequence: 1, request: new SelectTargetRequest(target: stash))
                 .Status.ShouldBe(expected: ItemActionStatus.Ready);
         ItemPath source = session.Inventory.PathTo(itemId: money.Id).ShouldNotBeNull();

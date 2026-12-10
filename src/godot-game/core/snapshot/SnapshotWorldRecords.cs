@@ -10,7 +10,7 @@ namespace KingdomZombies.Core.Snapshot;
 /// </summary>
 internal static class SnapshotWorldRecords
 {
-    internal static SnapshotPointData Capture(RunWorld.Point row)
+    internal static SnapshotPointData Capture(WorldPoint row)
     {
         return new SnapshotPointData
         {
@@ -19,9 +19,9 @@ internal static class SnapshotWorldRecords
         };
     }
 
-    internal static RunWorld.Point Restore(SnapshotPointData row)
+    internal static WorldPoint Restore(SnapshotPointData row)
     {
-        return new RunWorld.Point(x: row.X, y: row.Y);
+        return new WorldPoint(x: row.X, y: row.Y);
     }
 
     internal static SnapshotWorldData Capture(RunWorld row)
@@ -72,7 +72,7 @@ internal static class SnapshotWorldRecords
         return new RunWorld.Anchor(id: row.Id, contact: Restore(row: row.Contact), kind: row.Kind);
     }
 
-    private static SnapshotRangesData Capture(RunWorld.Ranges row)
+    private static SnapshotRangesData Capture(WorldRanges row)
     {
         return new SnapshotRangesData
         {
@@ -83,9 +83,9 @@ internal static class SnapshotWorldRecords
         };
     }
 
-    private static RunWorld.Ranges Restore(SnapshotRangesData row)
+    private static WorldRanges Restore(SnapshotRangesData row)
     {
-        return new RunWorld.Ranges(refugeUnits: row.RefugeUnits, dangerUnits: row.DangerUnits,
+        return new WorldRanges(refugeUnits: row.RefugeUnits, dangerUnits: row.DangerUnits,
                 localUnits: row.LocalUnits, stashUnits: row.StashUnits);
     }
 

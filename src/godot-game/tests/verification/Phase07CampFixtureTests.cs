@@ -127,7 +127,7 @@ public sealed class Phase07CampFixtureTests
         long danger = definitions.Ranges.DangerUnits * RunWorld.SubunitsPerUnit;
         if (mode is "camp-breach")
         {
-            RunWorld.Point contact = Point(root: root, id: RunCombatFixture.CampRanged);
+            WorldPoint contact = Point(root: root, id: RunCombatFixture.CampRanged);
             root.World.Safety(actor: contact).insideCamp.ShouldBeTrue();
             long stash = root.World.Anchors.Single(predicate: anchor =>
                     StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId)).Contact.X;
@@ -194,7 +194,7 @@ public sealed class Phase07CampFixtureTests
     public void CampFixture_LongSteps_StandInsStayStationary(string mode)
     {
         FoundationSession session = Camp(mode: mode);
-        (string id, decimal x, int facing, RunWorld.Point contact)[] before = Stations(root: Root(session: session));
+        (string id, decimal x, int facing, WorldPoint contact)[] before = Stations(root: Root(session: session));
         foreach (long step in new long[] { 1000, 1000, 1000, 1000, 1000, 180_000, 180_000, 180_000, 180_000, 180_000 })
         {
             session.Step(elapsedMilliseconds: step);
@@ -514,7 +514,7 @@ public sealed class Phase07CampFixtureTests
         return rows;
     }
 
-    private static (string id, decimal x, int facing, RunWorld.Point contact)[] Stations(
+    private static (string id, decimal x, int facing, WorldPoint contact)[] Stations(
             RunPublication root)
     {
         return [.. StandIns(root: root).Select(selector: row =>
@@ -572,7 +572,7 @@ public sealed class Phase07CampFixtureTests
     {
         RunWorld world = Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: world.Defenses.Add(
-                item: new RunWorld.Defense(id: id, contact: new RunWorld.Point(x: x, y: 0), completed: true,
+                item: new RunWorld.Defense(id: id, contact: new WorldPoint(x: x, y: 0), completed: true,
                         living: living, isWall: isWall, health: health)))).ShouldBeTrue();
     }
 
@@ -602,7 +602,7 @@ public sealed class Phase07CampFixtureTests
                 row.Kind is SiteKind.Wall or SiteKind.Tower)];
     }
 
-    private static RunWorld.Point Point(RunPublication root, string id)
+    private static WorldPoint Point(RunPublication root, string id)
     {
         return root.World.Hostiles.Single(predicate: row => StringComparer.Ordinal.Equals(x: row.Id, y: id)).Contact;
     }

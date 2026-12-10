@@ -199,12 +199,12 @@ public sealed class Phase06ExternalInteractionTests
 
     private static FoundationSession Start()
     {
-        var stash = new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: -5500, y: 0),
-                kind: RunWorld.Access.Stash);
-        var corpse = new RunWorld.Anchor(id: "nearby-corpse", contact: new RunWorld.Point(x: -7900, y: 0),
-                kind: RunWorld.Access.Corpse);
-        var pile = new RunWorld.Anchor(id: "nearby-pile", contact: new RunWorld.Point(x: -7800, y: 0),
-                kind: RunWorld.Access.Pile);
+        var stash = new RunWorld.Anchor(id: RunWorld.StashId, contact: new WorldPoint(x: -5500, y: 0),
+                kind: WorldAccess.Stash);
+        var corpse = new RunWorld.Anchor(id: "nearby-corpse", contact: new WorldPoint(x: -7900, y: 0),
+                kind: WorldAccess.Corpse);
+        var pile = new RunWorld.Anchor(id: "nearby-pile", contact: new WorldPoint(x: -7800, y: 0),
+                kind: WorldAccess.Pile);
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [],
                 anchors: [stash, corpse, pile]);

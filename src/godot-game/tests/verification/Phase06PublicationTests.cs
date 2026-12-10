@@ -96,16 +96,16 @@ public sealed class Phase06PublicationTests
         const int Piles = 17000;
         RunWorld.Anchor[] anchors =
         [
-            new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: -8000, y: 0),
-                    kind: RunWorld.Access.Stash),
+            new RunWorld.Anchor(id: RunWorld.StashId, contact: new WorldPoint(x: -8000, y: 0),
+                    kind: WorldAccess.Stash),
             .. Enumerable.Range(start: 0, count: Piles).Select(selector: index => new RunWorld.Anchor(
                     id: FormattableString.Invariant(formattable: $"local-pile-{index:D5}"),
-                    contact: new RunWorld.Point(x: -16500 + index, y: 0), kind: RunWorld.Access.Pile)),
-            new RunWorld.Anchor(id: "out-of-range", contact: new RunWorld.Point(x: 40000, y: 0),
-                    kind: RunWorld.Access.Pile),
+                    contact: new WorldPoint(x: -16500 + index, y: 0), kind: WorldAccess.Pile)),
+            new RunWorld.Anchor(id: "out-of-range", contact: new WorldPoint(x: 40000, y: 0),
+                    kind: WorldAccess.Pile),
         ];
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
-                ranges: new RunWorld.Ranges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),
+                ranges: new WorldRanges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),
                 defenses: [], blockers: [], hostiles: [], anchors: anchors);
         var session = new FoundationSession(sessionId: "pages", playerId: "host", actorId: "actor", world: world);
         session.Step(elapsedMilliseconds: 0);
@@ -128,9 +128,9 @@ public sealed class Phase06PublicationTests
         string prefix = "\u6800".PadLeft(totalWidth: 126, paddingChar: '\u6800');
         RunWorld.Anchor[] anchors = [.. Enumerable.Range(start: 0, count: 80).Select(selector: index =>
                 new RunWorld.Anchor(id: prefix + (char)(0x6800 + index) + '\u682F',
-                        contact: new RunWorld.Point(x: -8000 + index, y: 0), kind: RunWorld.Access.Pile))];
+                        contact: new WorldPoint(x: -8000 + index, y: 0), kind: WorldAccess.Pile))];
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
-                ranges: new RunWorld.Ranges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),
+                ranges: new WorldRanges(refugeUnits: 12, dangerUnits: 12, localUnits: 9, stashUnits: 4),
                 defenses: [], blockers: [], hostiles: [], anchors: anchors);
         var session = new FoundationSession(sessionId: "pages", playerId: "host", actorId: "actor", world: world);
         FoundationRunFrame page = NearbyPage(session: session, page: 2);

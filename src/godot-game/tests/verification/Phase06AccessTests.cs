@@ -21,10 +21,10 @@ public sealed class Phase06AccessTests
     {
         RunWorld.Anchor[] anchors =
         [
-            Anchor(id: RunWorld.StashId, kind: RunWorld.Access.Stash, x: -4000),
-            Anchor(id: "pile", kind: RunWorld.Access.Pile, x: -5000),
-            Anchor(id: "corpse", kind: RunWorld.Access.Corpse, x: -5000),
-            Anchor(id: "outside", kind: RunWorld.Access.Pile, x: -4999),
+            Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash, x: -4000),
+            Anchor(id: "pile", kind: WorldAccess.Pile, x: -5000),
+            Anchor(id: "corpse", kind: WorldAccess.Corpse, x: -5000),
+            Anchor(id: "outside", kind: WorldAccess.Pile, x: -4999),
         ];
         FoundationSession session = Start(anchors: anchors);
         ItemActionController controller = Controller(session: session);
@@ -34,9 +34,9 @@ public sealed class Phase06AccessTests
         view.Nearby.Any(predicate: target => target.Id is "pile").ShouldBeTrue();
         view.Nearby.Any(predicate: target => target.Id is "corpse").ShouldBeTrue();
         view.Nearby.Any(predicate: target => target.Id is "outside").ShouldBeFalse();
-        view.Nearby.Count(predicate: target => target.Kind == RunWorld.Access.Npc).ShouldBe(expected: 7);
+        view.Nearby.Count(predicate: target => target.Kind == WorldAccess.Npc).ShouldBe(expected: 7);
         ItemActionView selected = Select(session: session, controller: controller, sequence: 1,
-                kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+                kind: WorldAccess.Stash, id: RunWorld.StashId);
         selected.External.ShouldNotBeEmpty();
         selected.External.All(predicate: item => ((StashCell)item.Location).Page == 0).ShouldBeTrue();
     }
@@ -48,7 +48,7 @@ public sealed class Phase06AccessTests
         FoundationSession session = Start();
         ItemActionController local = Controller(session: session);
         ItemActionView before = Select(session: session, controller: local, sequence: 1,
-                kind: RunWorld.Access.Npc, id: "survivor-02");
+                kind: WorldAccess.Npc, id: "survivor-02");
         InventoryItem boots = before.External.Single(predicate: item => item.DefinitionId is "IT-17");
         ItemPath source = Path(session: session, item: boots);
         ReserveGuest(session: session);
@@ -80,9 +80,9 @@ public sealed class Phase06AccessTests
     [Fact]
     public void Phase06_E066_NoReachableTargetsPreservesThePublication()
     {
-        var barrier = new RunWorld.Blocker(id: "barrier", minimum: new RunWorld.Point(x: -8000, y: -1),
-                maximum: new RunWorld.Point(x: -8000, y: 1));
-        FoundationSession session = Start(anchors: [Anchor(id: RunWorld.StashId, kind: RunWorld.Access.Stash,
+        var barrier = new RunWorld.Blocker(id: "barrier", minimum: new WorldPoint(x: -8000, y: -1),
+                maximum: new WorldPoint(x: -8000, y: 1));
+        FoundationSession session = Start(anchors: [Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash,
                 x: -4000)], blockers: [barrier]);
         ItemActionController controller = Controller(session: session);
         ItemActionView view = session.ItemActions.Read(controller: controller).ShouldNotBeNull();
@@ -90,7 +90,7 @@ public sealed class Phase06AccessTests
         view.Availability.ShouldBe(expected: ItemActionStatus.NoTargets);
         FoundationSnapshot snapshot = session.Snapshot;
         session.ItemActions.Submit(controller: controller, sequence: 1, request: new SelectTargetRequest(target:
-                new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId))).Status
+                new ExternalAccessTarget(kind: WorldAccess.Stash, id: RunWorld.StashId))).Status
                 .ShouldBe(expected: ItemActionStatus.AccessLost);
         session.Snapshot.ShouldBeSameAs(expected: snapshot);
     }
@@ -99,9 +99,9 @@ public sealed class Phase06AccessTests
     [Fact]
     public void Phase06_E067_CancellingAndImplicitGroundPlacementNeverDropAnItem()
     {
-        FoundationSession session = Start(anchors: [Anchor(id: "pile", kind: RunWorld.Access.Pile, x: -7500)]);
+        FoundationSession session = Start(anchors: [Anchor(id: "pile", kind: WorldAccess.Pile, x: -7500)]);
         ItemActionController controller = Controller(session: session);
-        Select(session: session, controller: controller, sequence: 1, kind: RunWorld.Access.Pile, id: "pile");
+        Select(session: session, controller: controller, sequence: 1, kind: WorldAccess.Pile, id: "pile");
         var close = new CloseTargetRequest(token: 1);
         FoundationSnapshot before = session.Snapshot;
         session.ItemActions.Submit(controller: controller, sequence: 2, request: close).Status
@@ -129,24 +129,24 @@ public sealed class Phase06AccessTests
     public void Phase06_E068_OnlyTheLatestSelectedOverlappingTargetIsVisible()
     {
         FoundationSession session = Start(anchors:
-                [Anchor(id: "b", kind: RunWorld.Access.Pile, x: -7500),
-                    Anchor(id: "a", kind: RunWorld.Access.Pile, x: -7500)]);
+                [Anchor(id: "b", kind: WorldAccess.Pile, x: -7500),
+                    Anchor(id: "a", kind: WorldAccess.Pile, x: -7500)]);
         ItemPath first = GroundMoney(session: session, pile: "a");
         ItemPath second = GroundMoney(session: session, pile: "b");
         ItemActionController controller = Controller(session: session);
         ItemActionView a = Select(session: session, controller: controller, sequence: 1,
-                kind: RunWorld.Access.Pile, id: "a");
-        a.Nearby.Where(predicate: target => target.Kind == RunWorld.Access.Pile)
+                kind: WorldAccess.Pile, id: "a");
+        a.Nearby.Where(predicate: target => target.Kind == WorldAccess.Pile)
                 .Select(selector: target => target.Id).ShouldBe(expected: ["a", "b"]);
         a.External.Single().Id.ShouldBe(expected: first.Item.Id);
         ItemActionView b = Select(session: session, controller: controller, sequence: 2,
-                kind: RunWorld.Access.Pile, id: "b");
+                kind: WorldAccess.Pile, id: "b");
         b.External.Single().Id.ShouldBe(expected: second.Item.Id);
         ItemActionOutcome stale = session.ItemActions.Submit(controller: controller, sequence: 3,
                 request: PickUp(session: session, source: first, owner: "survivor-01", token: 1));
         stale.Status.ShouldBe(expected: ItemActionStatus.AccessLost);
         stale.View.ShouldNotBeNull().External.Single().Id.ShouldBe(expected: second.Item.Id);
-        RunWorld removed = World(anchors: [Anchor(id: "a", kind: RunWorld.Access.Pile, x: -7500)]);
+        RunWorld removed = World(anchors: [Anchor(id: "a", kind: WorldAccess.Pile, x: -7500)]);
         session.TryReplaceRunWorld(candidate: removed).ShouldBeTrue();
         session.ItemActions.Submit(controller: controller, sequence: 4,
                 request: PickUp(session: session, source: second, owner: "survivor-01", token: 2))
@@ -158,10 +158,10 @@ public sealed class Phase06AccessTests
     [Fact]
     public void Phase06_E069_ReachAndSequenceDoNotRoundOrWrap()
     {
-        FoundationSession session = Start(anchors: [Anchor(id: "edge", kind: RunWorld.Access.Pile, x: -6200,
-                y: 2400), Anchor(id: "outside", kind: RunWorld.Access.Pile, x: -6200, y: 2401)]);
+        FoundationSession session = Start(anchors: [Anchor(id: "edge", kind: WorldAccess.Pile, x: -6200,
+                y: 2400), Anchor(id: "outside", kind: WorldAccess.Pile, x: -6200, y: 2401)]);
         ItemActionController controller = Controller(session: session);
-        var select = new SelectTargetRequest(target: new ExternalAccessTarget(kind: RunWorld.Access.Pile,
+        var select = new SelectTargetRequest(target: new ExternalAccessTarget(kind: WorldAccess.Pile,
                 id: "edge"));
         var forged = new ItemActionController(sessionId: controller.SessionId,
                 bindingId: controller.BindingId, generation: controller.Generation + 1);
@@ -180,14 +180,14 @@ public sealed class Phase06AccessTests
     [Fact]
     public async Task Phase06_E078_CompetingControllersCommitTheItemExactlyOnce()
     {
-        FoundationSession session = Start(anchors: [Anchor(id: "pile", kind: RunWorld.Access.Pile, x: -8000)]);
+        FoundationSession session = Start(anchors: [Anchor(id: "pile", kind: WorldAccess.Pile, x: -8000)]);
         ItemPath source = GroundMoney(session: session, pile: "pile");
         ReserveGuest(session: session);
         session.MarkReady(bindingId: "guest").ShouldBeTrue();
         ItemActionController local = Controller(session: session);
         ItemActionController guest = Controller(session: session, binding: "guest");
-        Select(session: session, controller: local, sequence: 1, kind: RunWorld.Access.Pile, id: "pile");
-        Select(session: session, controller: guest, sequence: 1, kind: RunWorld.Access.Pile, id: "pile");
+        Select(session: session, controller: local, sequence: 1, kind: WorldAccess.Pile, id: "pile");
+        Select(session: session, controller: guest, sequence: 1, kind: WorldAccess.Pile, id: "pile");
         PlaceItemRequest localRequest = PickUp(session: session, source: source, owner: "survivor-01", token: 1);
         PlaceItemRequest guestRequest = PickUp(session: session, source: source, owner: "survivor-02", token: 1);
         long revision = session.Snapshot.Revision;
@@ -211,7 +211,7 @@ public sealed class Phase06AccessTests
     [Fact]
     public void Phase06_E079_ReplayedAndRejectedSequencesCannotCommitAnotherItem()
     {
-        FoundationSession session = Start(anchors: [Anchor(id: "pile", kind: RunWorld.Access.Pile, x: -8000)]);
+        FoundationSession session = Start(anchors: [Anchor(id: "pile", kind: WorldAccess.Pile, x: -8000)]);
         ItemActionController controller = Controller(session: session);
         ItemPath first = Path(session: session, item: session.Inventory.Items[0]);
         ItemPath second = Path(session: session, item: session.Inventory.Items[1]);
@@ -245,9 +245,9 @@ public sealed class Phase06AccessTests
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: blockers ?? [], hostiles: [], anchors: anchors);
     }
 
-    private static RunWorld.Anchor Anchor(string id, RunWorld.Access kind, long x, long y = 0)
+    private static RunWorld.Anchor Anchor(string id, WorldAccess kind, long x, long y = 0)
     {
-        return new RunWorld.Anchor(id: id, contact: new RunWorld.Point(x: x, y: y), kind: kind);
+        return new RunWorld.Anchor(id: id, contact: new WorldPoint(x: x, y: y), kind: kind);
     }
 
     private static ItemActionController Controller(FoundationSession session, string binding = "local")
@@ -258,7 +258,7 @@ public sealed class Phase06AccessTests
     }
 
     private static ItemActionView Select(FoundationSession session, ItemActionController controller,
-            long sequence, RunWorld.Access kind, string id)
+            long sequence, WorldAccess kind, string id)
     {
         var request = new SelectTargetRequest(target: new ExternalAccessTarget(kind: kind, id: id));
         ItemActionOutcome result = session.ItemActions.Submit(controller: controller, sequence: sequence,

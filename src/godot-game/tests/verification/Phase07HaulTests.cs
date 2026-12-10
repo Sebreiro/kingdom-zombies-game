@@ -574,7 +574,7 @@ public sealed class Phase07HaulTests
     private static void Open(FoundationSession session, string pileId, long sequence)
     {
         session.ItemActions.Submit(controller: Phase07SafetyTests.Control(), sequence: sequence,
-                request: new SelectTargetRequest(target: new ExternalAccessTarget(kind: RunWorld.Access.Pile,
+                request: new SelectTargetRequest(target: new ExternalAccessTarget(kind: WorldAccess.Pile,
                         id: pileId))).Status.ShouldBe(expected: ItemActionStatus.Ready);
     }
 
@@ -702,8 +702,8 @@ public sealed class Phase07HaulTests
         _ = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "backpack", definitionId: "IT-23");
         RunWorld world = Phase07HuntTests.Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: world.Anchors.Add(item: new RunWorld.Anchor(
-                id: TestCorpse, contact: new RunWorld.Point(x: 30_000, y: world.Origin.Y + world.GroundContactSubunits),
-                kind: RunWorld.Access.Corpse)))).ShouldBeTrue();
+                id: TestCorpse, contact: new WorldPoint(x: 30_000, y: world.Origin.Y + world.GroundContactSubunits),
+                kind: WorldAccess.Corpse)))).ShouldBeTrue();
         long trousers = session.Inventory.NextItemId;
         session.TryEditInventory(edit: (inventory, definitions, _) => inventory.MintStacks(
                 definition: definitions.Items["IT-12"], quantity: 1,

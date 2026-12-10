@@ -84,7 +84,7 @@ internal static class SnapshotPopulationValidation
         return time is null || time >= 0 && time <= now;
     }
 
-    internal static bool ValidPoint(RunWorld.Point point)
+    internal static bool ValidPoint(WorldPoint point)
     {
         return point.X is >= -1000000000 and <= 1000000000 && point.Y is >= -1000000000 and <= 1000000000;
     }

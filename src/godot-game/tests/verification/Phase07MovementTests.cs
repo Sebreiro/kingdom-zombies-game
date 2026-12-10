@@ -173,7 +173,7 @@ public sealed class Phase07MovementTests
             foreach (long x in new[] { distance, -distance })
             {
                 RunCampSafety.Clear(world: origin, x: x).ShouldBe(expected: origin.Safety(
-                        actor: new RunWorld.Point(x: x, y: 0)).safeDistance);
+                        actor: new WorldPoint(x: x, y: 0)).safeDistance);
             }
         }
     }
@@ -292,7 +292,7 @@ public sealed class Phase07MovementTests
 
     private static RunWorld.Hostile Hostile(long x)
     {
-        return new RunWorld.Hostile(id: "hostile-" + x, contact: new RunWorld.Point(x: x, y: 0));
+        return new RunWorld.Hostile(id: "hostile-" + x, contact: new WorldPoint(x: x, y: 0));
     }
 
     private static RunWorld Hostiles(IEnumerable<long> xs)

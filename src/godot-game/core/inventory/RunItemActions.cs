@@ -154,7 +154,7 @@ internal sealed class RunItemActions
         {
             return new ItemActionOutcome(status: progress.Status, replayed: true,
                     view: Project(access: access, inventory: inventory, revision: revision),
-                    stashEffect: progress.Selection is { Target.Kind: RunWorld.Access.Stash }
+                    stashEffect: progress.Selection is { Target.Kind: WorldAccess.Stash }
                             ? progress.StashEffect : null);
         }
 
@@ -214,7 +214,7 @@ internal sealed class RunItemActions
 
     private static ItemActionStatus BrowsePage(ItemActionAccess access, BrowsePageRequest browse, long sequence)
     {
-        if (access.Progress.Selection is not { Target.Kind: RunWorld.Access.Stash } selected
+        if (access.Progress.Selection is not { Target.Kind: WorldAccess.Stash } selected
                 || selected.Token != browse.Token)
         {
             return ItemActionStatus.AccessLost;
@@ -279,9 +279,9 @@ internal sealed class RunItemActions
                         StringComparer.Ordinal.Equals(x: reference.Key.survivor, y: owner))
                         .OrderBy(keySelector: reference => reference.Key.slot)
                         .Select(selector: reference => (reference.Key.slot, reference.Value))],
-                availability: availability, stashPageCount: selected?.Target.Kind == RunWorld.Access.Stash
+                availability: availability, stashPageCount: selected?.Target.Kind == WorldAccess.Stash
                         ? inventory.StashPageCount : null, sequence: access.Progress.Sequence,
-                stashEffect: selected?.Target.Kind == RunWorld.Access.Stash ? access.Progress.StashEffect : null);
+                stashEffect: selected?.Target.Kind == WorldAccess.Stash ? access.Progress.StashEffect : null);
     }
 
     private static (ImmutableArray<ExternalAccessTarget> targets, ItemActionStatus availability)

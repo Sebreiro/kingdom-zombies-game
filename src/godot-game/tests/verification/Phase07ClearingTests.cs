@@ -957,7 +957,7 @@ public sealed class Phase07ClearingTests
         if (wall)
         {
             Phase07OrderTests.AddDefense(session: session, defense: new RunWorld.Defense(id: "left.wall.2",
-                    contact: new RunWorld.Point(x: -75_000, y: 0), completed: true, living: true, isWall: true));
+                    contact: new WorldPoint(x: -75_000, y: 0), completed: true, living: true, isWall: true));
         }
 
         Phase07SafetyTests.StepTo(session: session, elapsed: 599_500);

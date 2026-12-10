@@ -45,7 +45,7 @@ public sealed class Phase07OrderTests
         (status, replayed, revision).ShouldBe(expected: ("Accepted", false, before.Snapshot.Revision + 1));
         RunWorld.Defense frame = Defense(session: session, id: Wall).ShouldNotBeNull();
         (frame.Contact, frame.Living, frame.Completed, frame.IsWall, frame.Health).ShouldBe(
-                expected: (new RunWorld.Point(x: -25_000, y: 0), true, false, true, 62.5m));
+                expected: (new WorldPoint(x: -25_000, y: 0), true, false, true, 62.5m));
         CampStructure structure = Structure(session: session, id: Wall);
         structure.CompletedTier.ShouldBe(expected: 0);
         SiteOrder order = structure.Order.ShouldNotBeNull();
@@ -83,7 +83,7 @@ public sealed class Phase07OrderTests
         Phase07RecruitTests.MainTier(session: main, tier: 1);
         Blocked(session: main, site: RunCampSites.MainId, price: 20, expected: CampActionStatus.NotEligible);
         FoundationSession living = Authored(contactX: -25_000);
-        AddDefense(session: living, defense: new RunWorld.Defense(id: Wall, contact: new RunWorld.Point(x: -25_000,
+        AddDefense(session: living, defense: new RunWorld.Defense(id: Wall, contact: new WorldPoint(x: -25_000,
                 y: 0), completed: true, living: true, isWall: true));
         Blocked(session: living, site: Wall, price: 20, expected: CampActionStatus.NotEligible);
         FoundationSession ordered = Authored(contactX: -25_000);
@@ -93,7 +93,7 @@ public sealed class Phase07OrderTests
         Blocked(session: ordered, site: Wall, price: 20, expected: CampActionStatus.OrderInProgress, sequence: 2);
         FoundationSession destroyed = Authored(contactX: -25_000);
         EditStructure(session: destroyed, id: Wall, edit: row => row["LastCompletedTier"] = 1);
-        AddDefense(session: destroyed, defense: new RunWorld.Defense(id: Wall, contact: new RunWorld.Point(
+        AddDefense(session: destroyed, defense: new RunWorld.Defense(id: Wall, contact: new WorldPoint(
                 x: -25_000, y: 0), completed: true, living: false, isWall: true, health: 0));
         Blocked(session: destroyed, site: Wall, price: 20, expected: CampActionStatus.Destroyed);
         FoundationSession tier = Authored(contactX: -25_000);
@@ -580,7 +580,7 @@ public sealed class Phase07OrderTests
     internal static RunWorld Shifted(long contactX)
     {
         RunWorld world = RunWorld.Foundation;
-        var origin = new RunWorld.Point(x: contactX - RunPopulation.StartingPosition, y: world.Origin.Y);
+        var origin = new WorldPoint(x: contactX - RunPopulation.StartingPosition, y: world.Origin.Y);
         return new RunWorld(origin: origin, groundContactSubunits: world.GroundContactSubunits,
                 mainBuilding: world.MainBuilding, ranges: world.Settings, defenses: world.Defenses,
                 blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors,

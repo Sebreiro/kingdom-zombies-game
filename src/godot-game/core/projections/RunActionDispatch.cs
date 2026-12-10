@@ -139,7 +139,7 @@ internal static class RunActionDispatch
     private static SelectTargetRequest Select(SelectData input)
     {
         if (input.TargetId.Length is < 1 or > 128 || !Enum.TryParse(value: input.TargetKind, ignoreCase: false,
-                result: out RunWorld.Access kind) || !Enum.IsDefined(value: kind)
+                result: out WorldAccess kind) || !Enum.IsDefined(value: kind)
                 || !StringComparer.Ordinal.Equals(x: kind.ToString(), y: input.TargetKind))
         {
             throw new InvalidDataException(message: "RUN_ACTION_TARGET");

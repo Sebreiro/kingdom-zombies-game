@@ -44,8 +44,8 @@ internal static class RunCampLoot
     /// <summary>Gets every loot source (corpse and pile anchors, carcasses too) in ordinal ID order.</summary>
     internal static ImmutableArray<RunWorld.Anchor> Sources(RunWorld world)
     {
-        return [.. world.Anchors.Where(predicate: anchor => anchor.Kind is RunWorld.Access.Corpse
-                or RunWorld.Access.Pile).OrderBy(keySelector: anchor => anchor.Id, comparer: StringComparer.Ordinal)];
+        return [.. world.Anchors.Where(predicate: anchor => anchor.Kind is WorldAccess.Corpse
+                or WorldAccess.Pile).OrderBy(keySelector: anchor => anchor.Id, comparer: StringComparer.Ordinal)];
     }
 
     /// <summary>

@@ -55,7 +55,7 @@ public sealed class Phase07StructureTests
     {
         FoundationSession session = TowerFrame();
         Phase07OrderTests.AddDefense(session: session, defense: new RunWorld.Defense(id: "test.barricade",
-                contact: new RunWorld.Point(x: 40_000, y: 0), completed: true, living: true, isWall: false));
+                contact: new WorldPoint(x: 40_000, y: 0), completed: true, living: true, isWall: false));
         Phase07OrderTests.RoundTrip(session: session);
         JsonArray defenses = Defenses(root: Parse(data: session.CaptureRunSnapshot()));
         JsonNode frame = Find(defenses: defenses, id: "left.tower.1");
@@ -85,7 +85,7 @@ public sealed class Phase07StructureTests
                 Find(defenses: Defenses(root: root), id: "left.tower.1")["IsWall"] = true);
         RunPublication before = Phase07OrderTests.Root(session: session);
         RunWorld world = before.World;
-        var over = new RunWorld.Defense(id: "test.over", contact: new RunWorld.Point(x: 40_000, y: 0),
+        var over = new RunWorld.Defense(id: "test.over", contact: new WorldPoint(x: 40_000, y: 0),
                 completed: true, living: true, isWall: false, health: 301, maximum: 300);
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: world.Defenses.Add(item: over)))
                 .ShouldBeFalse();
@@ -105,7 +105,7 @@ public sealed class Phase07StructureTests
         Phase07OrderTests.RoundTrip(session: field);
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: [new RunWorld.Defense(id: "wall",
-                        contact: new RunWorld.Point(x: -5600, y: 0), completed: true, living: true, isWall: true,
+                        contact: new WorldPoint(x: -5600, y: 0), completed: true, living: true, isWall: true,
                         health: 30)], blockers: [], hostiles: [], anchors: []);
         FoundationSession session = Phase06MeleeTests.Start(world: world);
         Archer(session: session, position: -2000, arrows: 1);

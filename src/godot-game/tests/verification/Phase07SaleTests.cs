@@ -239,7 +239,7 @@ public sealed class Phase07SaleTests
     {
         FoundationSession session = LastStack();
         ItemActionController guest = Phase06DeathTests.Join(session: session);
-        session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
+        session.CanReach(bindingId: "guest", kind: WorldAccess.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
         Task<(CampActionStatus, bool)> host = Task.Run(function: () => Sell(session: session, sequence: 2,
                 food: "IT-08", quantity: 10, unitPrice: 1));
         Task<(CampActionStatus, bool)> other = Task.Run(function: () => Sell(session: session, sequence: 1,
@@ -295,9 +295,9 @@ public sealed class Phase07SaleTests
     /// <summary>Moves the stash anchor five units beyond the local survivor.</summary>
     internal static void Away(FoundationSession session)
     {
-        RunWorld.Point contact = Phase07CampSeamTests.Root(session: session).World.ActorContact(
+        WorldPoint contact = Phase07CampSeamTests.Root(session: session).World.ActorContact(
                 survivor: Phase06MeleeTests.Survivor(session: session));
-        MoveStash(session: session, contact: new RunWorld.Point(x: contact.X + 5000, y: contact.Y));
+        MoveStash(session: session, contact: new WorldPoint(x: contact.X + 5000, y: contact.Y));
     }
 
     /// <summary>Stores a new item in a cell of the owner's equipped container.</summary>
@@ -400,8 +400,8 @@ public sealed class Phase07SaleTests
     {
         FoundationSession session = LastStack();
         ItemActionController guest = Phase06DeathTests.Join(session: session);
-        session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
-        var stash = new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        session.CanReach(bindingId: "guest", kind: WorldAccess.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
+        var stash = new ExternalAccessTarget(kind: WorldAccess.Stash, id: RunWorld.StashId);
         session.ItemActions.Submit(controller: guest, sequence: 1, request: new SelectTargetRequest(target: stash))
                 .Status.ShouldBe(expected: ItemActionStatus.Ready);
         ItemPath source = session.Inventory.PathTo(itemId: DirectStash(session: session,
@@ -431,7 +431,7 @@ public sealed class Phase07SaleTests
         StashMoney(session: session).ShouldBe(expected: sold ? 220 : 210);
     }
 
-    private static void MoveStash(FoundationSession session, RunWorld.Point contact)
+    private static void MoveStash(FoundationSession session, WorldPoint contact)
     {
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithAnchors(anchors: [.. world.Anchors.Select(selector: anchor =>

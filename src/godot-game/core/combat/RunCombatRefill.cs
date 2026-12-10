@@ -163,9 +163,9 @@ internal static class RunCombatRefill
     internal static CombatRefillResult? DropToPile(RunInventory inventory, RunWorld world, LootState loot,
             RunSurvivor owner, long itemId)
     {
-        var point = new RunWorld.Point(x: world.ActorContact(survivor: owner).X,
+        var point = new WorldPoint(x: world.ActorContact(survivor: owner).X,
                 y: world.Origin.Y + world.GroundContactSubunits);
-        RunWorld.Anchor? existing = world.Anchors.Where(predicate: anchor => anchor.Kind == RunWorld.Access.Pile
+        RunWorld.Anchor? existing = world.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
                 && anchor.Contact == point).OrderBy(keySelector: anchor => anchor.Id, comparer: StringComparer.Ordinal)
                 .Cast<RunWorld.Anchor?>().FirstOrDefault();
         RunWorld next = world;
@@ -179,7 +179,7 @@ internal static class RunCombatRefill
             }
 
             next = world.WithAnchors(anchors: world.Anchors.Add(item: new RunWorld.Anchor(id: id, contact: point,
-                    kind: RunWorld.Access.Pile)));
+                    kind: WorldAccess.Pile)));
         }
 
         RunInventory? dropped = RunItemTransfer.Drop(inventory: inventory, expected: inventory.PathTo(itemId: itemId),

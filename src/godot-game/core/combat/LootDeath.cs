@@ -5,7 +5,7 @@ namespace KingdomZombies.Core.Combat;
 
 internal sealed record LootDeath
 {
-    internal LootDeath(string survivorId, string corpseId, RunWorld.Point contact, decimal at,
+    internal LootDeath(string survivorId, string corpseId, WorldPoint contact, decimal at,
             ControlLease? lease)
     {
         SurvivorId = survivorId;
@@ -17,7 +17,7 @@ internal sealed record LootDeath
 
     internal string SurvivorId { get; }
     internal string CorpseId { get; }
-    internal RunWorld.Point Contact { get; }
+    internal WorldPoint Contact { get; }
     internal decimal At { get; }
     internal ControlLease? Lease { get; }
 }

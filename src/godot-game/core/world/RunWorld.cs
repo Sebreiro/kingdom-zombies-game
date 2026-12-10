@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 
@@ -22,7 +21,7 @@ internal sealed class RunWorld
     internal const long TravelLimitSubunits = 320_000;
     internal const string StashId = "foundation.stash";
 
-    internal RunWorld(Point origin, long groundContactSubunits, Point mainBuilding, Ranges ranges,
+    internal RunWorld(WorldPoint origin, long groundContactSubunits, WorldPoint mainBuilding, WorldRanges ranges,
             IEnumerable<Defense> defenses, IEnumerable<Blocker> blockers, IEnumerable<Hostile> hostiles,
             IEnumerable<Anchor> anchors, IEnumerable<SurvivorBarrier>? survivorBarriers = null)
     {
@@ -37,10 +36,10 @@ internal sealed class RunWorld
         SurvivorBarriers = survivorBarriers is null ? [] : [.. survivorBarriers];
     }
 
-    internal Point Origin { get; }
+    internal WorldPoint Origin { get; }
     internal long GroundContactSubunits { get; }
-    internal Point MainBuilding { get; }
-    internal Ranges Settings { get; }
+    internal WorldPoint MainBuilding { get; }
+    internal WorldRanges Settings { get; }
     internal ImmutableArray<Defense> Defenses { get; }
     internal ImmutableArray<Blocker> Blockers { get; }
     internal ImmutableArray<Hostile> Hostiles { get; }
@@ -48,22 +47,22 @@ internal sealed class RunWorld
     internal ImmutableArray<SurvivorBarrier> SurvivorBarriers { get; }
     internal (long left, long right) CampBorders => Borders();
 
-    internal static Ranges DefaultRanges { get; } = new(refugeUnits: 12, dangerUnits: 12, localUnits: 3,
+    internal static WorldRanges DefaultRanges { get; } = new(refugeUnits: 12, dangerUnits: 12, localUnits: 3,
             stashUnits: 4);
 
     internal static RunWorld Foundation { get; } = new(origin: default, groundContactSubunits: 0,
             mainBuilding: default, ranges: DefaultRanges, defenses: [], blockers: [], hostiles: [],
-            anchors: [new Anchor(id: StashId, contact: default, kind: Access.Stash)]);
+            anchors: [new Anchor(id: StashId, contact: default, kind: WorldAccess.Stash)]);
 
 #if DEBUG
     internal static RunWorld Observed { get; } = new(origin: default, groundContactSubunits: 0,
             mainBuilding: default, ranges: DefaultRanges,
-            defenses: [new Defense(id: "observation.wall", contact: new Point(x: -6500, y: 0),
+            defenses: [new Defense(id: "observation.wall", contact: new WorldPoint(x: -6500, y: 0),
                     completed: true, living: true, isWall: true)],
-            blockers: [new Blocker(id: "observation.barrier", minimum: new Point(x: -6750, y: 1),
-                    maximum: new Point(x: -6500, y: 3500))],
-            hostiles: [new Hostile(id: "observation.hostile", contact: new Point(x: -18501, y: 0))],
-            anchors: [new Anchor(id: StashId, contact: new Point(x: -6000, y: 3000), kind: Access.Stash)]);
+            blockers: [new Blocker(id: "observation.barrier", minimum: new WorldPoint(x: -6750, y: 1),
+                    maximum: new WorldPoint(x: -6500, y: 3500))],
+            hostiles: [new Hostile(id: "observation.hostile", contact: new WorldPoint(x: -18501, y: 0))],
+            anchors: [new Anchor(id: StashId, contact: new WorldPoint(x: -6000, y: 3000), kind: WorldAccess.Stash)]);
 #endif
 
     internal void Validate()
@@ -86,7 +85,7 @@ internal sealed class RunWorld
         }
     }
 
-    internal (bool insideCamp, bool safeDistance) Safety(Point actor)
+    internal (bool insideCamp, bool safeDistance) Safety(WorldPoint actor)
     {
         (long left, long right) = Borders();
         return (actor.X >= left && actor.X <= right, !Hostiles.Any(predicate: hostile =>
@@ -111,7 +110,7 @@ internal sealed class RunWorld
         });
     }
 
-    internal bool Reachable(Point actor, Access kind, string id)
+    internal bool Reachable(WorldPoint actor, WorldAccess kind, string id)
     {
         foreach (Anchor anchor in Anchors)
         {
@@ -124,23 +123,23 @@ internal sealed class RunWorld
         return false;
     }
 
-    internal bool Reachable(Point actor, Access kind, Point contact)
+    internal bool Reachable(WorldPoint actor, WorldAccess kind, WorldPoint contact)
     {
-        int range = kind == Access.Stash ? Settings.StashUnits : Settings.LocalUnits;
+        int range = kind == WorldAccess.Stash ? Settings.StashUnits : Settings.LocalUnits;
         return RunWorldGeometry.Within(first: actor, second: contact, rangeUnits: range)
                 && !Blockers.Any(predicate: blocker => RunWorldGeometry.Blocks(blocker: blocker,
                         start: actor, end: contact));
     }
 
-    internal Point ActorContact(FoundationActorState actor)
+    internal WorldPoint ActorContact(FoundationActorState actor)
     {
-        return new Point(x: Origin.X + actor.PositionSubunits,
+        return new WorldPoint(x: Origin.X + actor.PositionSubunits,
                 y: Origin.Y + GroundContactSubunits + actor.GroundSubunits);
     }
 
-    internal Point ActorContact(RunSurvivor survivor)
+    internal WorldPoint ActorContact(RunSurvivor survivor)
     {
-        return new Point(x: Origin.X + survivor.PositionSubunits,
+        return new WorldPoint(x: Origin.X + survivor.PositionSubunits,
                 y: Origin.Y + GroundContactSubunits + decimal.ToInt64(d: decimal.Round(d: survivor.HeightSubunits)));
     }
 
@@ -209,7 +208,7 @@ internal sealed class RunWorld
                         maximum: barrier.Maximum));
     }
 
-    private static bool ValidBox(Point minimum, Point maximum)
+    private static bool ValidBox(WorldPoint minimum, WorldPoint maximum)
     {
         return ValidPoint(point: minimum) && ValidPoint(point: maximum) && minimum.X <= maximum.X
                 && minimum.Y <= maximum.Y;
@@ -252,23 +251,10 @@ internal sealed class RunWorld
         return units > 0 && units * SubunitsPerUnit <= CoordinateLimit;
     }
 
-    private static bool ValidPoint(Point point)
+    private static bool ValidPoint(WorldPoint point)
     {
         return point.X is >= -CoordinateLimit and <= CoordinateLimit
                 && point.Y is >= -CoordinateLimit and <= CoordinateLimit;
-    }
-
-    [StructLayout(layoutKind: LayoutKind.Auto)]
-    internal readonly record struct Point
-    {
-        internal Point(long x, long y)
-        {
-            X = x;
-            Y = y;
-        }
-
-        internal long X { get; }
-        internal long Y { get; }
     }
 
     /// <summary>
@@ -278,7 +264,7 @@ internal sealed class RunWorld
     /// </summary>
     internal readonly record struct Defense
     {
-        internal Defense(string id, Point contact, bool completed, bool living, bool isWall, decimal health = 100,
+        internal Defense(string id, WorldPoint contact, bool completed, bool living, bool isWall, decimal health = 100,
                 decimal? maximum = null)
         {
             Id = id;
@@ -291,7 +277,7 @@ internal sealed class RunWorld
         }
 
         internal string Id { get; }
-        internal Point Contact { get; }
+        internal WorldPoint Contact { get; }
         internal bool Completed { get; }
         internal bool Living { get; init; }
         internal bool IsWall { get; }
@@ -301,7 +287,7 @@ internal sealed class RunWorld
 
     internal readonly record struct Blocker
     {
-        internal Blocker(string id, Point minimum, Point maximum)
+        internal Blocker(string id, WorldPoint minimum, WorldPoint maximum)
         {
             Id = id;
             Minimum = minimum;
@@ -309,8 +295,8 @@ internal sealed class RunWorld
         }
 
         internal string Id { get; }
-        internal Point Minimum { get; }
-        internal Point Maximum { get; }
+        internal WorldPoint Minimum { get; }
+        internal WorldPoint Maximum { get; }
     }
 
     /// <summary>
@@ -319,7 +305,7 @@ internal sealed class RunWorld
     /// </summary>
     internal readonly record struct SurvivorBarrier
     {
-        internal SurvivorBarrier(string id, Point minimum, Point maximum)
+        internal SurvivorBarrier(string id, WorldPoint minimum, WorldPoint maximum)
         {
             Id = id;
             Minimum = minimum;
@@ -327,25 +313,25 @@ internal sealed class RunWorld
         }
 
         internal string Id { get; }
-        internal Point Minimum { get; }
-        internal Point Maximum { get; }
+        internal WorldPoint Minimum { get; }
+        internal WorldPoint Maximum { get; }
     }
 
     internal readonly record struct Hostile
     {
-        internal Hostile(string id, Point contact)
+        internal Hostile(string id, WorldPoint contact)
         {
             Id = id;
             Contact = contact;
         }
 
         internal string Id { get; }
-        internal Point Contact { get; }
+        internal WorldPoint Contact { get; }
     }
 
     internal readonly record struct Anchor
     {
-        internal Anchor(string id, Point contact, Access kind)
+        internal Anchor(string id, WorldPoint contact, WorldAccess kind)
         {
             Id = id;
             Contact = contact;
@@ -353,26 +339,7 @@ internal sealed class RunWorld
         }
 
         internal string Id { get; }
-        internal Point Contact { get; }
-        internal Access Kind { get; }
+        internal WorldPoint Contact { get; }
+        internal WorldAccess Kind { get; }
     }
-
-    [StructLayout(layoutKind: LayoutKind.Auto)]
-    internal readonly record struct Ranges
-    {
-        internal Ranges(int refugeUnits, int dangerUnits, int localUnits, int stashUnits)
-        {
-            RefugeUnits = refugeUnits;
-            DangerUnits = dangerUnits;
-            LocalUnits = localUnits;
-            StashUnits = stashUnits;
-        }
-
-        internal int RefugeUnits { get; }
-        internal int DangerUnits { get; }
-        internal int LocalUnits { get; }
-        internal int StashUnits { get; }
-    }
-
-    internal enum Access { Stash, Npc, Corpse, Pile }
 }

@@ -69,19 +69,19 @@ internal static class RunDeathAndLoot
 
     internal static LootDropSite? PreparePile(RunPublication current, RunSurvivor owner)
     {
-        RunWorld.Point contact = current.World.ActorContact(survivor: owner);
-        var ground = new RunWorld.Point(x: contact.X, y: current.World.Origin.Y + current.World.GroundContactSubunits);
-        RunWorld.Anchor existing = current.World.Anchors.Where(predicate: anchor => anchor.Kind == RunWorld.Access.Pile
+        WorldPoint contact = current.World.ActorContact(survivor: owner);
+        var ground = new WorldPoint(x: contact.X, y: current.World.Origin.Y + current.World.GroundContactSubunits);
+        RunWorld.Anchor existing = current.World.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
                 && anchor.Contact == ground).OrderBy(keySelector: anchor => anchor.Id, comparer: StringComparer.Ordinal)
                 .FirstOrDefault();
-        if (existing.Kind == RunWorld.Access.Pile)
+        if (existing.Kind == WorldAccess.Pile)
         {
             return new LootDropSite(id: existing.Id, world: current.World, loot: current.Loot);
         }
 
         try
         {
-            return Allocate(world: current.World, loot: current.Loot, kind: RunWorld.Access.Pile, point: ground);
+            return Allocate(world: current.World, loot: current.Loot, kind: WorldAccess.Pile, point: ground);
         }
         catch (OverflowException)
         {
@@ -98,8 +98,8 @@ internal static class RunDeathAndLoot
             throw new InvalidDataException(message: "RUN_DEATH_VICTIM");
         }
 
-        RunWorld.Point point = frame.World.ActorContact(survivor: victim);
-        LootDropSite corpse = Allocate(world: frame.World, loot: frame.Loot, kind: RunWorld.Access.Corpse,
+        WorldPoint point = frame.World.ActorContact(survivor: victim);
+        LootDropSite corpse = Allocate(world: frame.World, loot: frame.Loot, kind: WorldAccess.Corpse,
                 point: point);
         frame.Inventory = frame.Inventory.MoveToCorpse(survivorId: victim.Id, corpseId: corpse.Id);
         ControlLease? lease = frame.Population.Leases.FirstOrDefault(predicate: item =>
@@ -122,10 +122,10 @@ internal static class RunDeathAndLoot
                 deaths: corpse.Loot.Deaths.Add(key: victim.Id, value: death), lastTargetId: corpse.Loot.LastTargetId);
     }
 
-    private static LootDropSite Allocate(RunWorld world, LootState loot, RunWorld.Access kind, RunWorld.Point point)
+    private static LootDropSite Allocate(RunWorld world, LootState loot, WorldAccess kind, WorldPoint point)
     {
         long next = loot.LastTargetId;
-        string prefix = kind == RunWorld.Access.Pile ? "pile" : "corpse";
+        string prefix = kind == WorldAccess.Pile ? "pile" : "corpse";
         string id;
         do
         {
@@ -142,9 +142,9 @@ internal static class RunDeathAndLoot
                 loot: state);
     }
 
-    private static bool IsLoot(RunWorld.Access kind)
+    private static bool IsLoot(WorldAccess kind)
     {
-        return kind is RunWorld.Access.Corpse or RunWorld.Access.Pile;
+        return kind is WorldAccess.Corpse or WorldAccess.Pile;
     }
 
     private static bool Same(RunWorld.Anchor first, RunWorld.Anchor second)

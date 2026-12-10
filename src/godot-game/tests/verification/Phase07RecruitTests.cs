@@ -448,8 +448,8 @@ public sealed class Phase07RecruitTests
     internal static void Stash(FoundationSession session, long offset)
     {
         RunWorld world = Root(session: session).World;
-        RunWorld.Point contact = world.ActorContact(survivor: Phase06MeleeTests.Survivor(session: session));
-        var target = new RunWorld.Point(x: contact.X + offset, y: contact.Y);
+        WorldPoint contact = world.ActorContact(survivor: Phase06MeleeTests.Survivor(session: session));
+        var target = new WorldPoint(x: contact.X + offset, y: contact.Y);
         if (world.Anchors.Any(predicate: anchor => StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId)
                 && anchor.Contact == target))
         {
@@ -529,7 +529,7 @@ public sealed class Phase07RecruitTests
         ItemActionController guest = Phase06DeathTests.Join(session: session);
         _ = Fund(session: session, amount: 12);
         _ = Fund(session: session, amount: 12, owner: "survivor-02");
-        session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
+        session.CanReach(bindingId: "guest", kind: WorldAccess.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
         RunPublication before = Root(session: session);
         Task<(CampActionStatus, bool)> host = Task.Run(function: () => Recruit(session: session, sequence: 1));
         Task<(CampActionStatus, bool)> other = Task.Run(function: () => Recruit(session: session, sequence: 1,

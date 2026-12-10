@@ -161,7 +161,7 @@ internal static class CampEconomyActions
     private static RunSurvivor? NewRecruit(RunPublication current, string id)
     {
         RunWorld.Anchor? stash = current.World.Anchors.Where(predicate: anchor =>
-                anchor.Kind == RunWorld.Access.Stash && StringComparer.Ordinal.Equals(x: anchor.Id,
+                anchor.Kind == WorldAccess.Stash && StringComparer.Ordinal.Equals(x: anchor.Id,
                         y: RunWorld.StashId)).Select(selector: anchor => (RunWorld.Anchor?)anchor).FirstOrDefault();
         RunDefinitions definitions = current.Definitions;
         return stash is not { } fire ? null : new RunSurvivor(id: id,

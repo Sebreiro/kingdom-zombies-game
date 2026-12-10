@@ -388,12 +388,12 @@ public sealed class Phase07WorldTests
     [Fact]
     public void SurvivorBarriers_InvalidGeometry_Rejects()
     {
-        RunWorld.Point low = Point(x: 0);
-        var high = new RunWorld.Point(x: 1000, y: 1000);
+        WorldPoint low = Point(x: 0);
+        var high = new WorldPoint(x: 1000, y: 1000);
         RunWorld.SurvivorBarrier[][] invalid =
         [
             [new RunWorld.SurvivorBarrier(id: "inverted", minimum: high, maximum: low)],
-            [new RunWorld.SurvivorBarrier(id: "far", minimum: low, maximum: new RunWorld.Point(x: 1_000_000_001,
+            [new RunWorld.SurvivorBarrier(id: "far", minimum: low, maximum: new WorldPoint(x: 1_000_000_001,
                     y: 1000))],
             [new RunWorld.SurvivorBarrier(id: "wall", minimum: low, maximum: high)],
             [new RunWorld.SurvivorBarrier(id: "rock", minimum: low, maximum: high)],
@@ -521,9 +521,9 @@ public sealed class Phase07WorldTests
         return wall with { Living = false, Health = 0 };
     }
 
-    private static RunWorld.Point Point(long x)
+    private static WorldPoint Point(long x)
     {
-        return new RunWorld.Point(x: x, y: 0);
+        return new WorldPoint(x: x, y: 0);
     }
 
     private static RunPublication Root(FoundationSession session)

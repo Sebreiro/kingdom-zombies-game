@@ -312,11 +312,11 @@ public sealed class Phase07CampSeamTests
         RunWorld world = Root(session: session).World;
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses:
         [
-            new RunWorld.Defense(id: "left.tower.1", contact: new RunWorld.Point(x: -20000, y: 0), completed: true,
+            new RunWorld.Defense(id: "left.tower.1", contact: new WorldPoint(x: -20000, y: 0), completed: true,
                     living: false, isWall: false),
-            new RunWorld.Defense(id: "left.wall.1", contact: new RunWorld.Point(x: -15000, y: 0), completed: false,
+            new RunWorld.Defense(id: "left.wall.1", contact: new WorldPoint(x: -15000, y: 0), completed: false,
                     living: true, isWall: true, health: 40),
-            new RunWorld.Defense(id: "right.tower.1", contact: new RunWorld.Point(x: 20000, y: 0), completed: true,
+            new RunWorld.Defense(id: "right.tower.1", contact: new WorldPoint(x: 20000, y: 0), completed: true,
                     living: true, isWall: false, health: 75),
         ])).ShouldBeTrue();
         ImmutableArray<CampSiteRow> rows = CampSiteRecords.Rows(root: Root(session: session));

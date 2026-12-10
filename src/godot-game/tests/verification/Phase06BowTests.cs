@@ -317,8 +317,8 @@ public sealed class Phase06BowTests
 
     private static void CheckTerrainTie()
     {
-        var terrain = new RunWorld.Blocker(id: "terrain", minimum: new RunWorld.Point(x: -5350, y: 0),
-                maximum: new RunWorld.Point(x: -5350, y: 2000));
+        var terrain = new RunWorld.Blocker(id: "terrain", minimum: new WorldPoint(x: -5350, y: 0),
+                maximum: new WorldPoint(x: -5350, y: 2000));
         FoundationSession session = Phase06MeleeTests.Start(world: World(defenses: [Wall(x: -5600)],
                 blockers: [terrain]));
         StartEnemyBow(session: session, arrows: 1);
@@ -407,7 +407,7 @@ public sealed class Phase06BowTests
 
     private static RunWorld.Defense Wall(long x, decimal health = 100)
     {
-        return new RunWorld.Defense(id: "wall", contact: new RunWorld.Point(x: x, y: 0),
+        return new RunWorld.Defense(id: "wall", contact: new WorldPoint(x: x, y: 0),
                 completed: true, living: true, isWall: true, health: health);
     }
 }

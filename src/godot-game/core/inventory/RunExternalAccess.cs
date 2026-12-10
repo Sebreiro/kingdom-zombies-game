@@ -23,13 +23,13 @@ internal static class RunExternalAccess
     internal static ImmutableArray<ExternalAccessTarget> Nearby(RunPublication current,
             FoundationParticipantState participant)
     {
-        RunWorld.Point actor = Contact(current: current, participant: participant);
+        WorldPoint actor = Contact(current: current, participant: participant);
         IEnumerable<ExternalAccessTarget> anchored = current.World.Anchors.Where(predicate: anchor =>
                 ReachAnchor(current: current, actor: actor, anchor: anchor)).Select(selector: anchor =>
                         new ExternalAccessTarget(kind: anchor.Kind, id: anchor.Id));
         IEnumerable<ExternalAccessTarget> recruits = current.Population.Survivors.Where(predicate: survivor =>
                 ReachRecruit(current: current, actor: actor, id: survivor.Id)).Select(selector: survivor =>
-                        new ExternalAccessTarget(kind: RunWorld.Access.Npc, id: survivor.Id));
+                        new ExternalAccessTarget(kind: WorldAccess.Npc, id: survivor.Id));
         return [.. anchored.Concat(second: recruits)
                 .OrderBy(keySelector: target => target.Kind)
                 .ThenBy(keySelector: target => target.Id, comparer: StringComparer.Ordinal)];
@@ -39,8 +39,8 @@ internal static class RunExternalAccess
             ExternalAccessTarget target)
     {
         RunWorld world = current.World;
-        RunWorld.Point actor = Contact(current: current, participant: participant);
-        if (target.Kind == RunWorld.Access.Npc)
+        WorldPoint actor = Contact(current: current, participant: participant);
+        if (target.Kind == WorldAccess.Npc)
         {
             return ReachRecruit(current: current, actor: actor, id: target.Id);
         }
@@ -54,13 +54,13 @@ internal static class RunExternalAccess
     {
         return location switch
         {
-            Equipment equipment => selection.Target.Kind is RunWorld.Access.Npc or RunWorld.Access.Corpse
+            Equipment equipment => selection.Target.Kind is WorldAccess.Npc or WorldAccess.Corpse
                     && StringComparer.Ordinal.Equals(x: equipment.SurvivorId, y: selection.Target.Id),
-            CorpseEquipment corpse => selection.Target.Kind == RunWorld.Access.Corpse
+            CorpseEquipment corpse => selection.Target.Kind == WorldAccess.Corpse
                     && StringComparer.Ordinal.Equals(x: corpse.CorpseId, y: selection.Target.Id),
-            StashCell cell => selection.Target.Kind == RunWorld.Access.Stash
+            StashCell cell => selection.Target.Kind == WorldAccess.Stash
                     && cell.Page == selection.PageIndex,
-            Ground ground => selection.Target.Kind is RunWorld.Access.Pile or RunWorld.Access.Corpse
+            Ground ground => selection.Target.Kind is WorldAccess.Pile or WorldAccess.Corpse
                     && StringComparer.Ordinal.Equals(x: ground.PileId, y: selection.Target.Id),
             _ => false,
         };
@@ -82,7 +82,7 @@ internal static class RunExternalAccess
         return [.. visible.OrderBy(keySelector: item => item.Id)];
     }
 
-    private static RunWorld.Point Contact(RunPublication current,
+    private static WorldPoint Contact(RunPublication current,
             FoundationParticipantState participant)
     {
         return current.Population.FindLivingControl(bindingId: participant.BindingId) is { } lease
@@ -90,22 +90,22 @@ internal static class RunExternalAccess
                 : current.World.ActorContact(actor: participant.Actor);
     }
 
-    private static bool ReachAnchor(RunPublication current, RunWorld.Point actor,
+    private static bool ReachAnchor(RunPublication current, WorldPoint actor,
             RunWorld.Anchor anchor)
     {
         return anchor.Kind switch
         {
-            RunWorld.Access.Stash => StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId)
+            WorldAccess.Stash => StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId)
                     && current.World.Reachable(actor: actor, kind: anchor.Kind, contact: anchor.Contact),
-            RunWorld.Access.Corpse => !current.Population.Survivors.Any(predicate: survivor => survivor.Health > 0
+            WorldAccess.Corpse => !current.Population.Survivors.Any(predicate: survivor => survivor.Health > 0
                     && StringComparer.Ordinal.Equals(x: survivor.Id, y: anchor.Id))
                     && ReachKnownLoot(current: current, actor: actor, anchor: anchor),
-            RunWorld.Access.Pile => ReachKnownLoot(current: current, actor: actor, anchor: anchor),
+            WorldAccess.Pile => ReachKnownLoot(current: current, actor: actor, anchor: anchor),
             _ => false,
         };
     }
 
-    private static bool ReachRecruit(RunPublication current, RunWorld.Point actor, string id)
+    private static bool ReachRecruit(RunPublication current, WorldPoint actor, string id)
     {
         RunPopulation population = current.Population;
         RunSurvivor? survivor = population.Survivors.FirstOrDefault(predicate: item =>
@@ -117,11 +117,11 @@ internal static class RunExternalAccess
         }
 
         RunWorld world = current.World;
-        RunWorld.Point contact = world.ActorContact(survivor: survivor);
-        return world.Reachable(actor: actor, kind: RunWorld.Access.Npc, contact: contact);
+        WorldPoint contact = world.ActorContact(survivor: survivor);
+        return world.Reachable(actor: actor, kind: WorldAccess.Npc, contact: contact);
     }
 
-    private static bool ReachKnownLoot(RunPublication current, RunWorld.Point actor,
+    private static bool ReachKnownLoot(RunPublication current, WorldPoint actor,
             RunWorld.Anchor anchor)
     {
         return current.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)

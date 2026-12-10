@@ -163,7 +163,7 @@ internal static class HuntDuty
 
     private static RunWorld.Anchor? Pile(RunWorld world, string id)
     {
-        return world.Anchors.Where(predicate: anchor => anchor.Kind == RunWorld.Access.Pile
+        return world.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
                 && StringComparer.Ordinal.Equals(x: anchor.Id, y: id)).Cast<RunWorld.Anchor?>()
                 .FirstOrDefault();
     }
@@ -246,7 +246,7 @@ internal static class HuntDuty
             }
 
             RunWorld world = _bundle.World;
-            if (!world.Reachable(actor: world.ActorContact(survivor: _survivor), kind: RunWorld.Access.Pile,
+            if (!world.Reachable(actor: world.ActorContact(survivor: _survivor), kind: WorldAccess.Pile,
                     id: pile))
             {
                 return Hunting(activity: activity, targetId: pile, stage: 2, targetX: anchor.Contact.X,
@@ -301,7 +301,7 @@ internal static class HuntDuty
         {
             string prefix = CampWildlifeResources.CarcassId(animalId: string.Empty);
             foreach (RunWorld.Anchor anchor in _bundle.World.Anchors
-                    .Where(predicate: anchor => anchor.Kind == RunWorld.Access.Pile
+                    .Where(predicate: anchor => anchor.Kind == WorldAccess.Pile
                             && anchor.Id.StartsWith(value: prefix, comparisonType: StringComparison.Ordinal))
                     .OrderBy(keySelector: anchor => Math.Abs(value: anchor.Contact.X - _x))
                     .ThenBy(keySelector: anchor => anchor.Id, comparer: StringComparer.Ordinal))

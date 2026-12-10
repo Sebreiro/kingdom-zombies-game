@@ -70,7 +70,7 @@ internal sealed class SessionAuthority
                     controller: new ItemActionController(sessionId: identity.session, bindingId: identity.binding,
                             generation: control.generation));
             long token = selection is not null && (!looseItemsOnly
-                    || selection.Target.Kind is RunWorld.Access.Pile or RunWorld.Access.Corpse) ? selection.Token : 0;
+                    || selection.Target.Kind is WorldAccess.Pile or WorldAccess.Corpse) ? selection.Token : 0;
             return (root.Snapshot.Revision, control.generation, token, _announcedInventoryVersion);
         }
     }
@@ -229,7 +229,7 @@ internal sealed class SessionAuthority
         }
     }
 
-    internal bool CanReach(string bindingId, RunWorld.Access kind, string targetId)
+    internal bool CanReach(string bindingId, WorldAccess kind, string targetId)
     {
         RunPublication current = Publication;
         FoundationParticipantState? participant = ReadyActor(current: current, bindingId: bindingId);

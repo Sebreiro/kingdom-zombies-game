@@ -613,7 +613,7 @@ public sealed class Phase07GuardTests
         blocked.TryReplaceRunWorld(candidate: new RunWorld(origin: world.Origin,
                 groundContactSubunits: world.GroundContactSubunits, mainBuilding: world.MainBuilding,
                 ranges: world.Settings, defenses: world.Defenses, blockers: [new RunWorld.Blocker(id: "rock",
-                        minimum: new RunWorld.Point(x: -30_000, y: 0), maximum: new RunWorld.Point(x: -29_500,
+                        minimum: new WorldPoint(x: -30_000, y: 0), maximum: new WorldPoint(x: -29_500,
                                 y: 10_000))], hostiles: world.Hostiles, anchors: world.Anchors,
                 survivorBarriers: world.SurvivorBarriers)).ShouldBeTrue();
         blocked.Step(elapsedMilliseconds: 1000);

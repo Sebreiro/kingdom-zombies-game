@@ -127,7 +127,7 @@ public sealed class Phase06DeathTests
         Drop(session: session, source: Path(session: session, itemId: pants.Id), sequence: 2);
         Loot(session: session).Targets.Single().Key.ShouldBe(expected: pile);
         ItemActionView contents = Open(session: session, controller: controller, id: pile, sequence: 3,
-                kind: RunWorld.Access.Pile);
+                kind: WorldAccess.Pile);
         contents.External.Select(selector: item => item.Id).ShouldBe(expected: [shirt.Id, pants.Id]);
         session.Step(elapsedMilliseconds: 180000);
         Loot(session: session).Targets.Single().Key.ShouldBe(expected: pile);
@@ -154,8 +154,8 @@ public sealed class Phase06DeathTests
     [Fact]
     public void Phase06_E109_RefillingAndReEmptyingRespectTheHostOrder()
     {
-        var anchor = new RunWorld.Anchor(id: "old-pile", contact: new RunWorld.Point(x: -8000, y: 0),
-                kind: RunWorld.Access.Pile);
+        var anchor = new RunWorld.Anchor(id: "old-pile", contact: new WorldPoint(x: -8000, y: 0),
+                kind: WorldAccess.Pile);
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                 ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [], anchors: [anchor]);
         FoundationSession session = Phase06MeleeTests.Start(world: world);
@@ -165,7 +165,7 @@ public sealed class Phase06DeathTests
         Drop(session: session, source: Path(session: session, itemId: shirt.Id), sequence: 1, pile: "old-pile");
         session.Step(elapsedMilliseconds: 1);
         Loot(session: session).Targets["old-pile"].EmptySince.ShouldBeNull();
-        _ = Open(session: session, controller: host, id: "old-pile", sequence: 2, kind: RunWorld.Access.Pile);
+        _ = Open(session: session, controller: host, id: "old-pile", sequence: 2, kind: WorldAccess.Pile);
         ItemPath dropped = Path(session: session, itemId: shirt.Id);
         var take = new PlaceItemRequest(expected: dropped, token: 2,
                 destination: new Equipment(survivorId: Phase06MeleeTests.Owner, slot: "torso-clothing"));
@@ -226,7 +226,7 @@ public sealed class Phase06DeathTests
     }
 
     private static ItemActionView Open(FoundationSession session, ItemActionController controller, string id,
-            long sequence = 1, RunWorld.Access kind = RunWorld.Access.Corpse)
+            long sequence = 1, WorldAccess kind = WorldAccess.Corpse)
     {
         var target = new ExternalAccessTarget(kind: kind, id: id);
         ItemActionOutcome result = session.ItemActions.Submit(controller: controller, sequence: sequence,

@@ -119,7 +119,7 @@ internal static class RunCampSupplies
     {
         foreach (RunWorld.Anchor anchor in world.Anchors)
         {
-            if (anchor.Kind == RunWorld.Access.Stash && StringComparer.Ordinal.Equals(x: anchor.Id,
+            if (anchor.Kind == WorldAccess.Stash && StringComparer.Ordinal.Equals(x: anchor.Id,
                     y: RunWorld.StashId))
             {
                 return anchor.Contact.X;
@@ -135,7 +135,7 @@ internal static class RunCampSupplies
     /// </summary>
     internal static bool AtStash(RunWorld world, RunSurvivor survivor)
     {
-        return world.Reachable(actor: world.ActorContact(survivor: survivor), kind: RunWorld.Access.Stash,
+        return world.Reachable(actor: world.ActorContact(survivor: survivor), kind: WorldAccess.Stash,
                 id: RunWorld.StashId);
     }
 

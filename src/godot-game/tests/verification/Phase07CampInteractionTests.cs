@@ -32,7 +32,7 @@ public sealed class Phase07CampInteractionTests
     [Fact]
     public void CampTracer_MainBuildingInteract_OpensStashWithStashSelected()
     {
-        Model.StashTarget.ShouldBe(expected: (RunWorld.Access.Stash.ToString(), RunWorld.StashId));
+        Model.StashTarget.ShouldBe(expected: (WorldAccess.Stash.ToString(), RunWorld.StashId));
         FoundationCoordinator solo = Solo();
         solo.RequestRunCamp(open: true).ShouldBeTrue();
         Reach(coordinator: solo, offset: 0);
@@ -536,7 +536,7 @@ public sealed class Phase07CampInteractionTests
         return coordinator.LocalRunControl.ShouldNotBeNull().generation;
     }
 
-    private static RunWorld.Point Contact(FoundationSession session, FoundationCoordinator coordinator)
+    private static WorldPoint Contact(FoundationSession session, FoundationCoordinator coordinator)
     {
         string survivor = coordinator.LocalRunControl.ShouldNotBeNull().survivorId;
         return Phase07CampSeamTests.Root(session: session).World.ActorContact(
@@ -548,9 +548,9 @@ public sealed class Phase07CampInteractionTests
     {
         FoundationSession session = Phase06PublicationTests.Session(coordinator: coordinator);
         RunWorld world = Phase07CampSeamTests.Root(session: session).World;
-        RunWorld.Point contact = Contact(session: session, coordinator: coordinator);
-        var stash = new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: contact.X + offset,
-                y: contact.Y), kind: RunWorld.Access.Stash);
+        WorldPoint contact = Contact(session: session, coordinator: coordinator);
+        var stash = new RunWorld.Anchor(id: RunWorld.StashId, contact: new WorldPoint(x: contact.X + offset,
+                y: contact.Y), kind: WorldAccess.Stash);
         var moved = new RunWorld(origin: world.Origin, groundContactSubunits: world.GroundContactSubunits,
                 mainBuilding: world.MainBuilding, ranges: world.Settings, defenses: world.Defenses,
                 blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors.Where(predicate: anchor =>

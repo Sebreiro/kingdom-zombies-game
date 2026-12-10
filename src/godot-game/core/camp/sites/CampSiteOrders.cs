@@ -40,7 +40,7 @@ internal static class CampSiteOrders
         }
 
         var frame = new RunWorld.Defense(id: structure.Id,
-                contact: new RunWorld.Point(x: structure.X, y: world.Origin.Y + world.GroundContactSubunits),
+                contact: new WorldPoint(x: structure.X, y: world.Origin.Y + world.GroundContactSubunits),
                 completed: false, living: true, isWall: structure.Kind == SiteKind.Wall,
                 health: FrameHealth(definitions: definitions, kind: structure.Kind, tier: tier),
                 maximum: TierOf(definitions: definitions, kind: structure.Kind, tier: tier).MaximumHealth);

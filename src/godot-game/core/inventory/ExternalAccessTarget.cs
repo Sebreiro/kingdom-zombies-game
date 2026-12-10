@@ -6,12 +6,12 @@ namespace KingdomZombies.Core.Inventory;
 [StructLayout(layoutKind: LayoutKind.Auto)]
 internal readonly record struct ExternalAccessTarget
 {
-    internal ExternalAccessTarget(RunWorld.Access kind, string id)
+    internal ExternalAccessTarget(WorldAccess kind, string id)
     {
         Kind = kind;
         Id = id;
     }
 
-    internal RunWorld.Access Kind { get; }
+    internal WorldAccess Kind { get; }
     internal string Id { get; }
 }

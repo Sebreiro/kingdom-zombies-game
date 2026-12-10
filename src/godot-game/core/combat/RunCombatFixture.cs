@@ -105,28 +105,28 @@ internal static partial class RunCombatFixture
 
     private const int WireExtraLooseItems = 4096;
 
-    private static RunWorld World(RunWorld.Ranges ranges, bool wire)
+    private static RunWorld World(WorldRanges ranges, bool wire)
     {
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default, ranges: ranges,
                 defenses:
                 [
-                    new RunWorld.Defense(id: "fixture.living-wall", contact: new RunWorld.Point(x: 2500, y: 0),
+                    new RunWorld.Defense(id: "fixture.living-wall", contact: new WorldPoint(x: 2500, y: 0),
                             completed: true, living: true, isWall: true, health: 12),
-                    new RunWorld.Defense(id: "fixture.broken-wall", contact: new RunWorld.Point(x: 1000, y: 0),
+                    new RunWorld.Defense(id: "fixture.broken-wall", contact: new WorldPoint(x: 1000, y: 0),
                             completed: true, living: false, isWall: true),
                 ],
                 blockers:
                 [
-                    new RunWorld.Blocker(id: "fixture.raised-terrain", minimum: new RunWorld.Point(x: -5550, y: 1200),
-                            maximum: new RunWorld.Point(x: -5300, y: 3500)),
+                    new RunWorld.Blocker(id: "fixture.raised-terrain", minimum: new WorldPoint(x: -5550, y: 1200),
+                            maximum: new WorldPoint(x: -5300, y: 3500)),
                 ], hostiles: [], anchors:
                 [
-                    new RunWorld.Anchor(id: RunWorld.StashId, contact: new RunWorld.Point(x: -6100, y: 0),
-                            kind: RunWorld.Access.Stash),
-                    new RunWorld.Anchor(id: Remains, contact: new RunWorld.Point(x: -7450, y: 0),
-                            kind: RunWorld.Access.Pile),
-                    new RunWorld.Anchor(id: Empty, contact: new RunWorld.Point(x: -7750, y: 0),
-                            kind: RunWorld.Access.Pile),
+                    new RunWorld.Anchor(id: RunWorld.StashId, contact: new WorldPoint(x: -6100, y: 0),
+                            kind: WorldAccess.Stash),
+                    new RunWorld.Anchor(id: Remains, contact: new WorldPoint(x: -7450, y: 0),
+                            kind: WorldAccess.Pile),
+                    new RunWorld.Anchor(id: Empty, contact: new WorldPoint(x: -7750, y: 0),
+                            kind: WorldAccess.Pile),
                 ]);
         return wire ? world.WithAnchors(anchors: world.Anchors.AddRange(items: WireTargets())) : world;
     }
@@ -135,8 +135,8 @@ internal static partial class RunCombatFixture
     {
         return [.. Enumerable.Range(start: 0, count: WirePiles).Select(selector: index => new RunWorld.Anchor(
                 id: "fixture.wire-persistent-loot-" + index.ToString(provider: CultureInfo.InvariantCulture),
-                contact: new RunWorld.Point(x: (index < 80 ? -8000 : 30000) + index, y: 0),
-                kind: RunWorld.Access.Pile))];
+                contact: new WorldPoint(x: (index < 80 ? -8000 : 30000) + index, y: 0),
+                kind: WorldAccess.Pile))];
     }
 
     private static RunInventory Kit(RunInventory inventory, RunDefinitions definitions, string mode)

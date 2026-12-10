@@ -67,7 +67,7 @@ internal static class RunProjections
                 defense.Completed,
                 defense.IsWall,
             }),
-            Loot = world.Anchors.Where(predicate: anchor => anchor.Kind == RunWorld.Access.Stash
+            Loot = world.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Stash
                     || root.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)
                             && target.Anchor == anchor)
                     .Select(selector: anchor => new

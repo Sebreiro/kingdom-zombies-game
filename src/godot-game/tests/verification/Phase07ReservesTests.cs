@@ -1058,7 +1058,7 @@ public sealed class Phase07ReservesTests
         FoundationSession session = Start(stash: [new StartingStack(itemId: Berries, quantity: 3,
                 count: 1)]);
         Place(session: session, survivorId: Owner, x: 0);
-        var stash = new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        var stash = new ExternalAccessTarget(kind: WorldAccess.Stash, id: RunWorld.StashId);
         session.ItemActions.Submit(controller: Control(), sequence: 1, request: new SelectTargetRequest(
                 target: stash)).Status.ShouldBe(expected: ItemActionStatus.Ready);
         return session;

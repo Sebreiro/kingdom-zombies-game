@@ -99,7 +99,7 @@ internal static class SessionCalls
         return session.Authority.TryUpdateVitals(survivorId: survivorId, health: health, stamina: stamina);
     }
 
-    internal static bool CanReach(this FoundationSession session, string bindingId, RunWorld.Access kind,
+    internal static bool CanReach(this FoundationSession session, string bindingId, WorldAccess kind,
             string targetId)
     {
         return session.Authority.CanReach(bindingId: bindingId, kind: kind, targetId: targetId);

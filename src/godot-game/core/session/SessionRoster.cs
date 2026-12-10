@@ -146,7 +146,7 @@ internal sealed class SessionRoster
         }
     }
 
-    internal static RunWorld.Point ActorContact(RunPublication current, FoundationParticipantState participant)
+    internal static WorldPoint ActorContact(RunPublication current, FoundationParticipantState participant)
     {
         return current.Population.FindLease(bindingId: participant.BindingId) is { } lease
                 ? current.World.ActorContact(survivor: current.Population.ForLease(lease: lease))

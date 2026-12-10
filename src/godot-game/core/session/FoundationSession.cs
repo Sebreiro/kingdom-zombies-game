@@ -43,10 +43,10 @@ public sealed class FoundationSession
         get
         {
             RunPublication current = _publication;
-            RunWorld.Point contact = SessionRoster.ActorContact(current: current,
+            WorldPoint contact = SessionRoster.ActorContact(current: current,
                     participant: current.Snapshot.Participants[0]);
             (bool insideCamp, bool safeDistance) = current.World.Safety(actor: contact);
-            bool stashReachable = current.World.Reachable(actor: contact, kind: RunWorld.Access.Stash,
+            bool stashReachable = current.World.Reachable(actor: contact, kind: WorldAccess.Stash,
                     id: RunWorld.StashId);
             return (current.ElapsedMilliseconds, insideCamp, safeDistance, stashReachable);
         }

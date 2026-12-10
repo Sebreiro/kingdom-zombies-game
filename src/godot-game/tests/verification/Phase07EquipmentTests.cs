@@ -656,7 +656,7 @@ public sealed class Phase07EquipmentTests
         _ = Phase07ReservesTests.Wear(session: session, survivorId: Phase07ReservesTests.Owner, slot: "backpack",
                 definitionId: Small);
         Phase07ReservesTests.Place(session: session, survivorId: Worker, x: 0, role: Melee);
-        var stash = new ExternalAccessTarget(kind: RunWorld.Access.Stash, id: RunWorld.StashId);
+        var stash = new ExternalAccessTarget(kind: WorldAccess.Stash, id: RunWorld.StashId);
         session.ItemActions.Submit(controller: Phase07ReservesTests.Control(), sequence: 1,
                 request: new SelectTargetRequest(target: stash)).Status
                 .ShouldBe(expected: ItemActionStatus.Ready);

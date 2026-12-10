@@ -372,7 +372,7 @@ public sealed class Phase07PopulationTests
         _ = Phase07RecruitTests.Fund(session: session, amount: 5, owner: "survivor-02");
         Phase07RecruitTests.Grow(session: session, count: 3, role: "unassigned");
         (Counts(session: session).Fireside, Counts(session: session).FiresideLimit).ShouldBe(expected: (7, 8));
-        session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
+        session.CanReach(bindingId: "guest", kind: WorldAccess.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
         Task<(CampActionStatus, bool)> host = Task.Run(function: () => Phase07RoleChangeTests.Role(session: session,
                 sequence: 1, survivor: "survivor-07", role: "unassigned", price: 5));
         Task<(CampActionStatus, bool)> other = Task.Run(function: () => Phase07RoleChangeTests.Role(session: session,
