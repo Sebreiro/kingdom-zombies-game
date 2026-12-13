@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Godot;
+using KingdomZombies.Foundation.Session;
+using KingdomZombies.Proofs;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
+
+namespace KingdomZombies.Foundation.Camp.Tabs;
+
+/// <summary>
+/// Presents the camp site panel flow (UA-3, UA-4): it opens the panel on the nearest site in reach, applies the access
+/// rules (AC-41) and the live updates of its view, switches the site, steps Escape (E168) and sends the visible priced
+/// block through the window's single submit. The engine-free <see cref="FoundationCampSites"/> decides every text and
+/// enabled flag; <see cref="FoundationSitePanel"/> draws the panel.
+/// </summary>
+internal sealed class CampSiteFlow : IDisposable
+{
+    public void Dispose()
+    {
+        _site.Dispose();
+    }
+
+    internal CampSiteFlow(FoundationCampWindow owner, Control root, MainThreadGateway gateway,
+            Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy, Model model,
+            CampNotice notice)
+    {
+        _owner = owner;
+        _coordinator = coordinator;
+        _copy = copy;
+        _model = model;
+        _hudNotice = notice;
+        _site = new FoundationSitePanel(root: root, gateway: gateway, layout: layout, copy: copy,
+                order: PlaceSiteOrder, choose: ChooseSite, toggle: ToggleSiteList, close: CloseFromSite);
+    }
+
+    /// <summary>Gets the site view of the last update, whose feedback ID the window observation records.</summary>
+    internal FoundationCampSites.View? SiteView => _siteView;
+
+    /// <summary>
+    /// Applies the site panel's access rules (AC-41) from the in-reach list of the local control's camp scope: an
+    /// epoch change, a disconnect, spectating or a cleared clearing closes it silently, and the open site leaving the
+    /// list (an open Wall or Tower stays while within 3 u) closes it with camp.access.site and its remembered label.
+    /// While it stays open, a guest request resolves and the panel updates. A malformed scope closes it with the
+    /// recoverable-failure line (UIC-09).
+    /// </summary>
+    internal void ObserveSite(long epoch, bool connected)
+    {
+        try
+        {
+            ImmutableArray<string>? sites = connected ? FoundationCampSites.InReach(readback: Readback,
+                    epoch: epoch, survivor: _coordinator()?.LocalRunControl?.survivorId, open: _model.Site) : null;
+            bool cleared = _model.Site is { } open && FoundationCampSites.Cleared(world: Readback?.World, site: open);
+            string label = _siteLabel ?? _model.Site ?? "";
+            Model.Closing closing = _model.ObserveSites(sites: sites, cleared: cleared, epoch: epoch,
+                    connected: connected);
+            if (closing is Model.Closing.Silent)
+            {
+                CloseSite(notice: null);
+            }
+            else if (closing is Model.Closing.AccessLost)
+            {
+                CloseSite(notice: _copy.Format(id: Model.SiteAccessCopy, arguments: [FoundationCampCopy.Argument
+                        .Label(name: "site", value: label)]));
+            }
+            else if (_model.Site is not null)
+            {
+                _owner.Reject(outcome: _model.Resolve(feedback: _owner.CampFeedback(), now: Now));
+                UpdateSite();
+            }
+        }
+        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
+                or InvalidOperationException)
+        {
+            if (_model.Site is not null)
+            {
+                CloseSite(notice: _copy.Text(id: Model.UnavailableCopy));
+            }
+
+            _ = _model.ObserveSites(sites: null, cleared: false, epoch: epoch, connected: false);
+        }
+    }
+
+    /// <summary>Opens the site panel on the nearest site in reach (UA-3) with a fresh event watermark.</summary>
+    internal bool OpenSite()
+    {
+        if (!_model.ShowSite(epoch: Epoch))
+        {
+            return false;
+        }
+
+        _sites.Reset();
+        _siteView = null;
+        _siteLabel = null;
+        _site.Open(theme: _owner.LoadedArt.Theme);
+        UpdateSite();
+        return true;
+    }
+
+    /// <summary>Closes the site panel and its model state, then shows any notice in the HUD notice slot.</summary>
+    internal void CloseSite(string? notice)
+    {
+        _site.Close();
+        _model.CloseSite();
+        _sites.Reset();
+        _siteView = null;
+        _siteLabel = null;
+        if (notice is not null)
+        {
+            _hudNotice.ShowNotice(text: notice);
+        }
+    }
+
+    /// <summary>Steps Escape on the site panel: leave the site list first, then close the panel (E168).</summary>
+    internal void StepSite()
+    {
+        if (_model.SiteStep() is Model.EscapeStep.LeaveList)
+        {
+            ToggleSiteList();
+            return;
+        }
+
+        _owner.Sounds.Add(key: "ui-cancel");
+        CloseSite(notice: null);
+    }
+
+    /// <summary>
+    /// Builds the open site's view from the latest readback and applies it to the panel, with the in-reach sites as
+    /// selector choices. Without the scope, the survivor or the world, the panel shows its opening line (UIC-04).
+    /// </summary>
+    internal void UpdateSite()
+    {
+        if (_model.Site is not { } site)
+        {
+            return;
+        }
+
+        try
+        {
+            _sites.Open(watermark: FoundationCampRoster.LastEvent(world: Readback?.World));
+            FoundationCampSites.View? view = !_model.SitePending && Readback is { World: { } world } readback
+                    && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,
+                            readback: readback, epoch: Epoch, survivor: survivor, generation: Epoch, site: site,
+                            result: _model.Result(tab: Model.Tab.Main, now: Now), inFlight: _model.InFlight,
+                            now: Now) : null;
+            _siteView = view;
+            _siteLabel = view?.Title ?? _siteLabel;
+            ImmutableArray<(string Id, string Label)> choices = Readback?.World is { } labels
+                    ? [.. _model.Sites.Select(selector: id => (id, FoundationCampRoster.SiteLabel(copy: _copy,
+                            world: labels, siteId: id)))] : [];
+            _site.Apply(view: view, choices: choices, list: _model.SiteList, pending: view is null);
+        }
+        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
+                or InvalidOperationException)
+        {
+            CloseSite(notice: _copy.Text(id: Model.UnavailableCopy));
+        }
+    }
+
+    /// <summary>Formats the site reach hint with the nearest in-reach site's label (UA-6).</summary>
+    internal string? SiteHint()
+    {
+        try
+        {
+            return Readback?.World is { } world && !_model.Sites.IsEmpty ? _copy.Format(id: Model.SiteHintCopy,
+                    arguments: [FoundationCampCopy.Argument.Label(name: "site", value: FoundationCampRoster
+                            .SiteLabel(copy: _copy, world: world, siteId: _model.Sites[0]))]) : null;
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    private readonly FoundationCampWindow _owner;
+    private readonly Func<FoundationCoordinator?> _coordinator;
+    private readonly FoundationCampCopy _copy;
+    private readonly Model _model;
+    private readonly CampNotice _hudNotice;
+    private readonly FoundationSitePanel _site;
+    private readonly FoundationCampSites _sites = new();
+    private FoundationCampSites.View? _siteView;
+    private string? _siteLabel;
+
+    private FoundationRunReadback? Readback => _owner.Readback;
+    private long Epoch => _owner.Epoch;
+    private long Now => _owner.Now;
+
+    private void CloseFromSite()
+    {
+        _owner.Sounds.Add(key: "ui-cancel");
+        CloseSite(notice: null);
+    }
+
+    /// <summary>Switches the panel to another site in reach (UIC-19); a new site gets a fresh watermark.</summary>
+    private void ChooseSite(string id)
+    {
+        _model.Dismiss(tab: Model.Tab.Main);
+        _sites.Dismiss();
+        if (!_model.Sites.Contains(item: id, equalityComparer: StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        bool change = !StringComparer.Ordinal.Equals(x: _model.Site, y: id);
+        _model.ChooseSite(id: id);
+        if (change)
+        {
+            _sites.Reset();
+            _siteView = null;
+            _siteLabel = null;
+        }
+
+        UpdateSite();
+    }
+
+    private void ToggleSiteList()
+    {
+        _model.Dismiss(tab: Model.Tab.Main);
+        _sites.Dismiss();
+        _model.ToggleSiteList();
+        UpdateSite();
+    }
+
+    /// <summary>Submits exactly the visible priced block of the open site (D-12: no confirmation).</summary>
+    private void PlaceSiteOrder(string kind)
+    {
+        _model.Dismiss(tab: Model.Tab.Main);
+        _sites.Dismiss();
+        if (_siteView is { } view)
+        {
+            _owner.Submit(tab: Model.Tab.Main, terms: FoundationCampSites.Order(view: view, kind: kind));
+        }
+    }
+}

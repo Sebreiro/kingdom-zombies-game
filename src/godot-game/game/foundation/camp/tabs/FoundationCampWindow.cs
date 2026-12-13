@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
-using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp.Audio;
@@ -34,15 +33,15 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         switch (_model.DecideSite(command: command, workspaceOpen: !_model.Open && _inventory.CapturesWorld))
         {
             case Model.SiteRoute.Open:
-                return OpenSite();
+                return _siteFlow.OpenSite();
             case Model.SiteRoute.Consume:
                 return true;
             case Model.SiteRoute.Close:
                 Sounds.Add(key: "ui-cancel");
-                CloseSite(notice: null);
+                _siteFlow.CloseSite(notice: null);
                 return true;
             case Model.SiteRoute.Escape:
-                StepSite();
+                _siteFlow.StepSite();
                 return true;
         }
 
@@ -74,7 +73,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     {
         _gateway.RequireThread();
         Release();
-        _site.Dispose();
+        _siteFlow.Dispose();
         _art?.Dispose();
         _art = null;
     }
@@ -88,8 +87,9 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         _inventory = inventory;
         _copy = copy;
         _layout = new FoundationCampLayout(gateway: gateway, sounds: Sounds);
-        _site = new FoundationSitePanel(root: root, gateway: gateway, layout: _layout, copy: copy,
-                order: PlaceSiteOrder, choose: ChooseSite, toggle: ToggleSiteList, close: CloseFromSite);
+        _hudNotice = new CampNotice(owner: this, gateway: gateway, layout: _layout, root: root);
+        _siteFlow = new CampSiteFlow(owner: this, root: root, gateway: gateway, coordinator: coordinator,
+                layout: _layout, copy: copy, model: _model, notice: _hudNotice);
         _mainTab = new CampMainTab(owner: this, gateway: gateway, coordinator: coordinator, layout: _layout,
                 copy: copy, model: _model);
         _peopleTab = new CampPeopleTab(owner: this, gateway: gateway, coordinator: coordinator, layout: _layout,
@@ -114,7 +114,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     internal string? ReachHint => _model.ReachId switch
     {
         null => null,
-        Model.SiteHintCopy => SiteHint(),
+        Model.SiteHintCopy => _siteFlow.SiteHint(),
         { } id => _copy.Text(id: id),
     };
 
@@ -123,7 +123,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     /// quantity and feedback ID. The site, its list flag and the sites in reach are always recorded when set.
     /// </summary>
     internal Model.Observation Observation => _model.Site is not null
-            ? _model.Snapshot(feedback: _siteView?.FeedbackId) : _model.Active switch
+            ? _model.Snapshot(feedback: _siteFlow.SiteView?.FeedbackId) : _model.Active switch
             {
                 Model.Tab.Food => _model.Snapshot(food: _foodTab.FoodQuote.Food,
                         quantity: _foodTab.FoodQuote.Quantity, feedback: _foodTab.FoodView?.FeedbackId),
@@ -146,6 +146,12 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     internal FoundationInventoryArt? Art => _art;
 
     /// <summary>
+    /// Gets the inventory art, loading it first when neither the tab layer nor the site panel has done so (the
+    /// window disposes it).
+    /// </summary>
+    internal FoundationInventoryArt LoadedArt => _art ??= new FoundationInventoryArt(gateway: _gateway);
+
+    /// <summary>
     /// Takes every raw event before world input. On Stash the delivered workspace steps it, and the window closes when
     /// the workspace has closed itself; on the other tabs a fresh Escape steps the panel (E168).
     /// </summary>
@@ -157,7 +163,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
             bool escape = input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape };
             if (escape)
             {
-                StepSite();
+                _siteFlow.StepSite();
             }
 
             return escape;
@@ -221,8 +227,8 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
             }
         }
 
-        ObserveSite(epoch: epoch, connected: connected);
-        UpdateNotice(now: now);
+        _siteFlow.ObserveSite(epoch: epoch, connected: connected);
+        _hudNotice.UpdateNotice(now: now);
     }
 
     internal void Release()
@@ -230,7 +236,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         _gateway.RequireThread();
         if (_model.Site is not null)
         {
-            CloseSite(notice: null);
+            _siteFlow.CloseSite(notice: null);
         }
 
         _model.Reset();
@@ -238,7 +244,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         _peopleTab.Reset();
         _mainTab.Reset();
         RemoveLayer();
-        RemoveNotice();
+        _hudNotice.RemoveNotice();
     }
 
     /// <summary>
@@ -260,12 +266,32 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
                 watermark: FoundationCampRoster.LastEvent(world: _readback?.World), now: _now));
         if (_model.Site is not null)
         {
-            UpdateSite();
+            _siteFlow.UpdateSite();
         }
         else
         {
             UpdateTab();
         }
+    }
+
+    /// <summary>Queues the AU-25 rejected sound once per Submission sequence; accepted outcomes add nothing.</summary>
+    internal void Reject(Model.Outcome? outcome)
+    {
+        if (outcome is { Accepted: false } rejected && rejected.Submission.Sequence != _sounded)
+        {
+            _sounded = rejected.Submission.Sequence;
+            Sounds.Add(key: "rejected");
+        }
+    }
+
+    /// <summary>
+    /// Gets the newest priced camp command result of the coordinator (07-29 1C2-IN-01): a newer non-camp result in
+    /// the same frame, such as the Stash tab's select, never supersedes the camp request in flight.
+    /// </summary>
+    internal (long sequence, string status, bool replayed)? CampFeedback()
+    {
+        return _coordinator()?.CampActionFeedback is { } result ? (result.sequence, result.status, result.replayed)
+                : null;
     }
 
     private readonly Control _root;
@@ -277,19 +303,15 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     private readonly Model _model = new();
     private readonly CampFoodTab _foodTab;
     private readonly CampPeopleTab _peopleTab;
-    private readonly FoundationSitePanel _site;
-    private readonly FoundationCampSites _sites = new();
+    private readonly CampSiteFlow _siteFlow;
+    private readonly CampNotice _hudNotice;
     private readonly CampMainTab _mainTab;
-    private FoundationCampSites.View? _siteView;
-    private string? _siteLabel;
     private FoundationRunReadback? _readback;
     private long _epoch;
     private FoundationInventoryArt? _art;
     private Control? _layer;
     private Control? _panels;
     private Button? _activeTab;
-    private Label? _notice;
-    private long _noticeUntil;
     private long _now;
     private long? _sounded;
 
@@ -310,7 +332,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     {
         if (_model.Site is not null)
         {
-            CloseSite(notice: null);
+            _siteFlow.CloseSite(notice: null);
         }
 
         _inventory.CloseCamp();
@@ -321,7 +343,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         _mainTab.Reset();
         if (notice is not null)
         {
-            ShowNotice(text: notice);
+            _hudNotice.ShowNotice(text: notice);
         }
     }
 
@@ -592,213 +614,10 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         }
     }
 
-    /// <summary>Queues the AU-25 rejected sound once per Submission sequence; accepted outcomes add nothing.</summary>
-    private void Reject(Model.Outcome? outcome)
-    {
-        if (outcome is { Accepted: false } rejected && rejected.Submission.Sequence != _sounded)
-        {
-            _sounded = rejected.Submission.Sequence;
-            Sounds.Add(key: "rejected");
-        }
-    }
-
     private void CloseFromHeader()
     {
         Sounds.Add(key: "ui-cancel");
         Close(notice: null);
-    }
-
-    /// <summary>
-    /// Applies the site panel's access rules (AC-41) from the in-reach list of the local control's camp scope: an
-    /// epoch change, a disconnect, spectating or a cleared clearing closes it silently, and the open site leaving the
-    /// list (an open Wall or Tower stays while within 3 u) closes it with camp.access.site and its remembered label.
-    /// While it stays open, a guest request resolves and the panel updates. A malformed scope closes it with the
-    /// recoverable-failure line (UIC-09).
-    /// </summary>
-    private void ObserveSite(long epoch, bool connected)
-    {
-        try
-        {
-            ImmutableArray<string>? sites = connected ? FoundationCampSites.InReach(readback: _readback,
-                    epoch: epoch, survivor: _coordinator()?.LocalRunControl?.survivorId, open: _model.Site) : null;
-            bool cleared = _model.Site is { } open && FoundationCampSites.Cleared(world: _readback?.World, site: open);
-            string label = _siteLabel ?? _model.Site ?? "";
-            Model.Closing closing = _model.ObserveSites(sites: sites, cleared: cleared, epoch: epoch,
-                    connected: connected);
-            if (closing is Model.Closing.Silent)
-            {
-                CloseSite(notice: null);
-            }
-            else if (closing is Model.Closing.AccessLost)
-            {
-                CloseSite(notice: _copy.Format(id: Model.SiteAccessCopy, arguments: [FoundationCampCopy.Argument
-                        .Label(name: "site", value: label)]));
-            }
-            else if (_model.Site is not null)
-            {
-                Reject(outcome: _model.Resolve(feedback: CampFeedback(), now: _now));
-                UpdateSite();
-            }
-        }
-        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
-                or InvalidOperationException)
-        {
-            if (_model.Site is not null)
-            {
-                CloseSite(notice: _copy.Text(id: Model.UnavailableCopy));
-            }
-
-            _ = _model.ObserveSites(sites: null, cleared: false, epoch: epoch, connected: false);
-        }
-    }
-
-    /// <summary>Opens the site panel on the nearest site in reach (UA-3) with a fresh event watermark.</summary>
-    private bool OpenSite()
-    {
-        if (!_model.ShowSite(epoch: _epoch))
-        {
-            return false;
-        }
-
-        _sites.Reset();
-        _siteView = null;
-        _siteLabel = null;
-        _art ??= new FoundationInventoryArt(gateway: _gateway);
-        _site.Open(theme: _art.Theme);
-        UpdateSite();
-        return true;
-    }
-
-    /// <summary>Closes the site panel and its model state, then shows any notice in the HUD notice slot.</summary>
-    private void CloseSite(string? notice)
-    {
-        _site.Close();
-        _model.CloseSite();
-        _sites.Reset();
-        _siteView = null;
-        _siteLabel = null;
-        if (notice is not null)
-        {
-            ShowNotice(text: notice);
-        }
-    }
-
-    private void CloseFromSite()
-    {
-        Sounds.Add(key: "ui-cancel");
-        CloseSite(notice: null);
-    }
-
-    /// <summary>Steps Escape on the site panel: leave the site list first, then close the panel (E168).</summary>
-    private void StepSite()
-    {
-        if (_model.SiteStep() is Model.EscapeStep.LeaveList)
-        {
-            ToggleSiteList();
-            return;
-        }
-
-        Sounds.Add(key: "ui-cancel");
-        CloseSite(notice: null);
-    }
-
-    /// <summary>Switches the panel to another site in reach (UIC-19); a new site gets a fresh watermark.</summary>
-    private void ChooseSite(string id)
-    {
-        _model.Dismiss(tab: Model.Tab.Main);
-        _sites.Dismiss();
-        if (!_model.Sites.Contains(item: id, equalityComparer: StringComparer.Ordinal))
-        {
-            return;
-        }
-
-        bool change = !StringComparer.Ordinal.Equals(x: _model.Site, y: id);
-        _model.ChooseSite(id: id);
-        if (change)
-        {
-            _sites.Reset();
-            _siteView = null;
-            _siteLabel = null;
-        }
-
-        UpdateSite();
-    }
-
-    private void ToggleSiteList()
-    {
-        _model.Dismiss(tab: Model.Tab.Main);
-        _sites.Dismiss();
-        _model.ToggleSiteList();
-        UpdateSite();
-    }
-
-    /// <summary>
-    /// Gets the newest priced camp command result of the coordinator (07-29 1C2-IN-01): a newer non-camp result in
-    /// the same frame, such as the Stash tab's select, never supersedes the camp request in flight.
-    /// </summary>
-    private (long sequence, string status, bool replayed)? CampFeedback()
-    {
-        return _coordinator()?.CampActionFeedback is { } result ? (result.sequence, result.status, result.replayed)
-                : null;
-    }
-
-    /// <summary>Submits exactly the visible priced block of the open site (D-12: no confirmation).</summary>
-    private void PlaceSiteOrder(string kind)
-    {
-        _model.Dismiss(tab: Model.Tab.Main);
-        _sites.Dismiss();
-        if (_siteView is { } view)
-        {
-            Submit(tab: Model.Tab.Main, terms: FoundationCampSites.Order(view: view, kind: kind));
-        }
-    }
-
-    /// <summary>
-    /// Builds the open site's view from the latest readback and applies it to the panel, with the in-reach sites as
-    /// selector choices. Without the scope, the survivor or the world, the panel shows its opening line (UIC-04).
-    /// </summary>
-    private void UpdateSite()
-    {
-        if (_model.Site is not { } site)
-        {
-            return;
-        }
-
-        try
-        {
-            _sites.Open(watermark: FoundationCampRoster.LastEvent(world: _readback?.World));
-            FoundationCampSites.View? view = !_model.SitePending && _readback is { World: { } world } readback
-                    && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,
-                            readback: readback, epoch: _epoch, survivor: survivor, generation: _epoch, site: site,
-                            result: _model.Result(tab: Model.Tab.Main, now: _now), inFlight: _model.InFlight,
-                            now: _now) : null;
-            _siteView = view;
-            _siteLabel = view?.Title ?? _siteLabel;
-            ImmutableArray<(string Id, string Label)> choices = _readback?.World is { } labels
-                    ? [.. _model.Sites.Select(selector: id => (id, FoundationCampRoster.SiteLabel(copy: _copy,
-                            world: labels, siteId: id)))] : [];
-            _site.Apply(view: view, choices: choices, list: _model.SiteList, pending: view is null);
-        }
-        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
-                or InvalidOperationException)
-        {
-            CloseSite(notice: _copy.Text(id: Model.UnavailableCopy));
-        }
-    }
-
-    /// <summary>Formats the site reach hint with the nearest in-reach site's label (UA-6).</summary>
-    private string? SiteHint()
-    {
-        try
-        {
-            return _readback?.World is { } world && !_model.Sites.IsEmpty ? _copy.Format(id: Model.SiteHintCopy,
-                    arguments: [FoundationCampCopy.Argument.Label(name: "site", value: FoundationCampRoster
-                            .SiteLabel(copy: _copy, world: world, siteId: _model.Sites[0]))]) : null;
-        }
-        catch (InvalidDataException)
-        {
-            return null;
-        }
     }
 
     private void RemoveLayer()
@@ -810,30 +629,5 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         _foodTab.ForgetControls();
         _peopleTab.ForgetControls();
         _mainTab.ForgetControls();
-    }
-
-    /// <summary>Shows a camp notice in the HUD notice slot (24, 76, 580, 36, z 52) for two seconds.</summary>
-    private void ShowNotice(string text)
-    {
-        _gateway.RequireThread();
-        RemoveNotice();
-        _notice = _layout.LabelAt(parent: _root, text: text, at: new Rect(x: 24, y: 76, width: 580, height: 36));
-        _notice.Name = "CampNotice";
-        _notice.ZIndex = 52;
-        _noticeUntil = _now + Model.NoticeMilliseconds;
-    }
-
-    private void UpdateNotice(long now)
-    {
-        if (_notice is not null && now >= _noticeUntil)
-        {
-            RemoveNotice();
-        }
-    }
-
-    private void RemoveNotice()
-    {
-        _layout.Retire(node: _notice);
-        _notice = null;
     }
 }

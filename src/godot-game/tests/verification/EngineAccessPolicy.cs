@@ -447,7 +447,7 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Camp.Tabs.FoundationCampWindow|Draw()",
         "KingdomZombies.Foundation.Camp.Tabs.FoundationCampWindow|DrawHeader(Control)",
         "KingdomZombies.Foundation.Camp.Tabs.FoundationCampWindow|DrawContent(Control)",
-        "KingdomZombies.Foundation.Camp.Tabs.FoundationCampWindow|ShowNotice(string)",
+        "KingdomZombies.Foundation.Camp.Tabs.CampNotice|ShowNotice(string)",
         "KingdomZombies.Foundation.Camp.Tabs.CampFoodTab|LeaveQuantity(Control?)",
         "KingdomZombies.Foundation.Camp.Tabs.CampFoodTab|DrawFoodRows(Control)",
         "KingdomZombies.Foundation.Camp.Tabs.CampFoodTab|QuantityCaption(Control)",
