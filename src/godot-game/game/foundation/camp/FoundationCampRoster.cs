@@ -119,12 +119,12 @@ internal sealed class FoundationCampRoster
     /// </summary>
     internal static string? RecruitOf(JsonElement? world, string payer, long watermark)
     {
-        ImmutableArray<Event> events = Events(world: world);
-        foreach (Event payment in events.Where(predicate: item => item.Id > watermark
+        ImmutableArray<CampRosterEvent> events = Events(world: world);
+        foreach (CampRosterEvent payment in events.Where(predicate: item => item.Id > watermark
                 && Same(left: item.Kind, right: "Payment") && Same(left: item.Subject, right: payer))
                 .OrderBy(keySelector: item => item.Id))
         {
-            Event? recruited = events.FirstOrDefault(predicate: item => item.Id == payment.Id - 1
+            CampRosterEvent? recruited = events.FirstOrDefault(predicate: item => item.Id == payment.Id - 1
                     && Same(left: item.Kind, right: "Recruited"));
             if (recruited is not null)
             {
@@ -197,8 +197,8 @@ internal sealed class FoundationCampRoster
     /// </summary>
     internal static string SiteLabel(FoundationCampCopy copy, JsonElement world, string siteId)
     {
-        ImmutableArray<Site> sites = Sites(world: world);
-        Site site = sites.FirstOrDefault(predicate: item => Same(left: item.Id, right: siteId))
+        ImmutableArray<CampRosterSite> sites = Sites(world: world);
+        CampRosterSite site = sites.FirstOrDefault(predicate: item => Same(left: item.Id, right: siteId))
                 ?? throw Fail(code: "CAMP_ROSTER_TARGET", detail: siteId);
         if (Same(left: site.Kind, right: "Main"))
         {
@@ -250,7 +250,7 @@ internal sealed class FoundationCampRoster
             CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
     {
         JsonElement world = readback.World ?? throw Fail(code: "CAMP_ROSTER_SCOPE", detail: "World");
-        Scope scope = ReadScope(readback: readback, epoch: epoch, survivor: survivor);
+        CampRosterScope scope = ReadScope(readback: readback, epoch: epoch, survivor: survivor);
         ImmutableArray<CampRosterPerson> people = People(world: world);
         ImmutableArray<string> labels = Labels(copy: copy, people: [.. people.Select(selector: person =>
                 (person.Id, copy.SurvivorName(ordinal: person.Ordinal)))]);
@@ -264,7 +264,7 @@ internal sealed class FoundationCampRoster
         _labels = people.Select(selector: (person, index) => (person.Id, labels[index])).ToImmutableDictionary(
                 keySelector: pair => pair.Id, elementSelector: pair => pair.Item2, keyComparer: StringComparer.Ordinal);
         Highlight(world: world, now: now);
-        var context = new Context(copy: copy, scope: scope, world: world, result: result, inFlight: inFlight);
+        var context = new CampRosterContext(copy: copy, scope: scope, world: world, result: result, inFlight: inFlight);
         CampRosterHeader header = Head(context: context, survivor: survivor, now: now);
         CampRosterDetail? detail = selected is null ? null : Describe(context: context, person: selected);
         return new CampRosterView
@@ -420,16 +420,16 @@ internal sealed class FoundationCampRoster
                 : throw Fail(code: "CAMP_ROSTER_ROW", detail: name);
     }
 
-    private static ImmutableArray<Event> Events(JsonElement? world)
+    private static ImmutableArray<CampRosterEvent> Events(JsonElement? world)
     {
-        return [.. Collection(world: world, name: "CampEvents").Select(selector: row => new Event(
+        return [.. Collection(world: world, name: "CampEvents").Select(selector: row => new CampRosterEvent(
                 id: Whole(value: Field(row: row, name: "Id")), kind: Text(row: row, name: "Kind"),
                 subject: Text(row: row, name: "Subject")))];
     }
 
-    private static ImmutableArray<Site> Sites(JsonElement world)
+    private static ImmutableArray<CampRosterSite> Sites(JsonElement world)
     {
-        return [.. Collection(world: world, name: "Sites").Select(selector: row => new Site(
+        return [.. Collection(world: world, name: "Sites").Select(selector: row => new CampRosterSite(
                 id: Text(row: row, name: "Id"), kind: Text(row: row, name: "Kind"), side: Text(row: row, name: "Side"),
                 x: Whole(value: Field(row: row, name: "X"))))];
     }
@@ -465,7 +465,7 @@ internal sealed class FoundationCampRoster
     }
 
     /// <summary>Reads the camp scope of the epoch (counts and rows) and the status scope's carried money.</summary>
-    private static Scope ReadScope(FoundationRunReadback readback, long epoch, string survivor)
+    private static CampRosterScope ReadScope(FoundationRunReadback readback, long epoch, string survivor)
     {
         if (!readback.Views.TryGetValue(key: Interaction.CampScope, value: out FoundationRunView? view)
                 || view.Epoch != epoch || view.Header.ValueKind is not JsonValueKind.Object)
@@ -496,7 +496,7 @@ internal sealed class FoundationCampRoster
             }
         }
 
-        return new Scope(fireside: Count(header: view.Header, name: "Fireside"),
+        return new CampRosterScope(fireside: Count(header: view.Header, name: "Fireside"),
                 firesideLimit: Count(header: view.Header, name: "FiresideLimit"),
                 population: Count(header: view.Header, name: "Population"),
                 populationCap: Count(header: view.Header, name: "PopulationCap"), money: money,
@@ -524,10 +524,10 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Gives the recruit reason for a host status: a blocking rule, the eligible note or unavailable.
     /// </summary>
-    private static (string text, string id) RecruitStatus(Context context, string status)
+    private static (string text, string id) RecruitStatus(CampRosterContext context, string status)
     {
         FoundationCampCopy copy = context.Copy;
-        Scope scope = context.Scope;
+        CampRosterScope scope = context.Scope;
         return status switch
         {
             "Accepted" => (copy.Text(id: "camp.people.recruit-note"), "camp.people.recruit-note"),
@@ -549,7 +549,8 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Gives a job reason for a host status about one survivor, or null for Accepted and the current job.
     /// </summary>
-    private static string? JobStatus(Context context, CampRosterPerson person, string label, string status, int price)
+    private static string? JobStatus(CampRosterContext context, CampRosterPerson person, string label,
+            string status, int price)
     {
         FoundationCampCopy copy = context.Copy;
         return status switch
@@ -598,11 +599,11 @@ internal sealed class FoundationCampRoster
     /// </summary>
     private void Highlight(JsonElement world, long now)
     {
-        ImmutableArray<Event> events = Events(world: world);
+        ImmutableArray<CampRosterEvent> events = Events(world: world);
         long last = events.Select(selector: item => item.Id).DefaultIfEmpty(defaultValue: 0).Max();
         if (_watermark is { } mark)
         {
-            foreach (Event recruited in events.Where(predicate: item => item.Id > mark
+            foreach (CampRosterEvent recruited in events.Where(predicate: item => item.Id > mark
                     && Same(left: item.Kind, right: "Recruited")))
             {
                 _ = _seen.TryAdd(key: recruited.Subject, value: now);
@@ -616,10 +617,10 @@ internal sealed class FoundationCampRoster
     /// Builds the fixed D-09 header: the recruit button with its row price (or the pending label), the counts,
     /// carried money and the reason line: the recruit result first, then the blocking rule or the eligible note.
     /// </summary>
-    private CampRosterHeader Head(Context context, string survivor, long now)
+    private CampRosterHeader Head(CampRosterContext context, string survivor, long now)
     {
         FoundationCampCopy copy = context.Copy;
-        Scope scope = context.Scope;
+        CampRosterScope scope = context.Scope;
         (string? result, string? resultId) = RecruitResult(context: context, survivor: survivor, now: now);
         (string status, string statusId) = RecruitStatus(context: context, status: scope.Recruit.status);
         bool pending = context.InFlight is { Terms.Kind: RecruitKind };
@@ -646,7 +647,7 @@ internal sealed class FoundationCampRoster
     /// Gives the recruit result line: the rejection with its current reason, the success naming the recruit once the
     /// public world shows the Recruited and Payment pair, or the recruiting line while it is still unnamed.
     /// </summary>
-    private (string? text, string? id) RecruitResult(Context context, string survivor, long now)
+    private (string? text, string? id) RecruitResult(CampRosterContext context, string survivor, long now)
     {
         if (context.Result is not { Submission.Terms.Kind: RecruitKind } outcome)
         {
@@ -674,7 +675,8 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Builds the six groups in fixed order: the five jobs, always shown, then Controlled by players.
     /// </summary>
-    private ImmutableArray<CampRosterGroup> Groups(Context context, ImmutableArray<CampRosterPerson> people, long now)
+    private ImmutableArray<CampRosterGroup> Groups(CampRosterContext context, ImmutableArray<CampRosterPerson> people,
+            long now)
     {
         FoundationCampCopy copy = context.Copy;
         ImmutableArray<CampRosterGroup>.Builder groups = ImmutableArray.CreateBuilder<CampRosterGroup>(
@@ -703,7 +705,7 @@ internal sealed class FoundationCampRoster
     /// Builds the selected survivor's detail: name, status, activity, the reason line (job result, then a
     /// survivor-level block, the waiting detail or the opening line) and the five job rows in authored order.
     /// </summary>
-    private CampRosterDetail Describe(Context context, CampRosterPerson person)
+    private CampRosterDetail Describe(CampRosterContext context, CampRosterPerson person)
     {
         FoundationCampCopy copy = context.Copy;
         string label = _labels[person.Id];
@@ -739,7 +741,8 @@ internal sealed class FoundationCampRoster
         };
     }
 
-    private static (string? text, string? id) JobResult(Context context, CampRosterPerson person, string label)
+    private static (string? text, string? id) JobResult(CampRosterContext context, CampRosterPerson person,
+            string label)
     {
         if (context.Result is not { Submission.Terms: { Kind: RoleKind } terms } outcome
                 || !terms.Subject.StartsWith(value: person.Id + "/", comparisonType: StringComparison.Ordinal))
@@ -761,8 +764,8 @@ internal sealed class FoundationCampRoster
     /// Builds one job row: the current job reads camp.people.job-current, disabled; other rows show their price,
     /// enable only for an Accepted host row with nothing in flight, and write their own block next to them.
     /// </summary>
-    private static CampRosterJobLine JobRow(Context context, CampRosterPerson person, string label, CampRosterRole role,
-            (int price, string status)? row, bool shared)
+    private static CampRosterJobLine JobRow(CampRosterContext context, CampRosterPerson person, string label,
+            CampRosterRole role, (int price, string status)? row, bool shared)
     {
         FoundationCampCopy copy = context.Copy;
         string name = RoleName(copy: copy, role: role.Id);
@@ -778,80 +781,5 @@ internal sealed class FoundationCampRoster
         return new CampRosterJobLine(role: role.Id, text: text, enabled: !current && row is { status: "Accepted" }
                 && context.InFlight is null, requirement: copy.Text(id: role.Requirement), note: note,
                 price: row?.price ?? 0);
-    }
-
-    private sealed record Event
-    {
-        internal Event(long id, string kind, string subject)
-        {
-            Id = id;
-            Kind = kind;
-            Subject = subject;
-        }
-
-        internal long Id { get; init; }
-        internal string Kind { get; init; }
-        internal string Subject { get; init; }
-    }
-
-    private sealed record Site
-    {
-        internal Site(string id, string kind, string side, long x)
-        {
-            Id = id;
-            Kind = kind;
-            Side = side;
-            X = x;
-        }
-
-        internal string Id { get; init; }
-        internal string Kind { get; init; }
-        internal string Side { get; init; }
-        internal long X { get; init; }
-    }
-
-    /// <summary>Holds the camp scope's counts, carried money, recruit row and job rows of one view.</summary>
-    private sealed class Scope
-    {
-        internal Scope(long fireside, long firesideLimit, long population, long populationCap, long money,
-                (int price, string status) recruit,
-                Dictionary<(string survivor, string role), (int price, string status)> roles)
-        {
-            Fireside = fireside;
-            FiresideLimit = firesideLimit;
-            Population = population;
-            PopulationCap = populationCap;
-            Money = money;
-            Recruit = recruit;
-            Roles = roles;
-        }
-
-        internal long Fireside { get; }
-        internal long FiresideLimit { get; }
-        internal long Population { get; }
-        internal long PopulationCap { get; }
-        internal long Money { get; }
-        internal (int price, string status) Recruit { get; }
-        internal Dictionary<(string survivor, string role), (int price, string status)> Roles { get; }
-    }
-
-    /// <summary>Holds the inputs shared by one view build.</summary>
-    private sealed class Context
-    {
-        internal Context(FoundationCampCopy copy, Scope scope, JsonElement world, CampWindowOutcome? result,
-                CampWindowSubmission? inFlight)
-        {
-            Copy = copy;
-            Scope = scope;
-            World = world;
-            Result = result;
-            InFlight = inFlight;
-        }
-
-        internal FoundationCampCopy Copy { get; }
-        internal Scope Scope { get; }
-        internal JsonElement World { get; }
-        internal CampWindowOutcome? Result { get; }
-        internal CampWindowSubmission? InFlight { get; }
     }
 }

@@ -50,6 +50,10 @@
     <Compile Include="../../game/foundation/camp/CampQuoteStepper.cs" Link="CampQuoteStepper.cs" />
     <Compile Include="../../game/foundation/camp/CampQuoteView.cs" Link="CampQuoteView.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampRoster.cs" Link="FoundationCampRoster.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterEvent.cs" Link="CampRosterEvent.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterSite.cs" Link="CampRosterSite.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterScope.cs" Link="CampRosterScope.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterContext.cs" Link="CampRosterContext.cs" />
     <Compile Include="../../game/foundation/camp/CampRosterRole.cs" Link="CampRosterRole.cs" />
     <Compile Include="../../game/foundation/camp/CampRosterPerson.cs" Link="CampRosterPerson.cs" />
     <Compile Include="../../game/foundation/camp/CampRosterHeader.cs" Link="CampRosterHeader.cs" />
