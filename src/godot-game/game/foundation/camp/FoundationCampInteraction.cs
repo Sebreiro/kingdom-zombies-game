@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using KingdomZombies.Foundation.Session;
 using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
 
@@ -38,19 +37,20 @@ internal sealed class FoundationCampInteraction
     internal const string OrderPendingCopy = "camp.pending.order";
 
     /// <summary>Gets the four tabs in their fixed order (D-01).</summary>
-    internal static ImmutableArray<Tab> Tabs { get; } = [Tab.Stash, Tab.People, Tab.Food, Tab.Main];
+    internal static ImmutableArray<CampWindowTab> Tabs { get; } = [CampWindowTab.Stash, CampWindowTab.People,
+        CampWindowTab.Food, CampWindowTab.Main];
 
     /// <summary>Gets the shared stash target the Stash tab preselects, with the literals the drivers use.</summary>
     internal static (string kind, string id) StashTarget { get; } = ("Stash", "foundation.stash");
 
     internal bool Open { get; private set; }
-    internal Tab Active { get; private set; }
+    internal CampWindowTab Active { get; private set; }
 
     /// <summary>Gets whether the open window waits for the current epoch's camp scope.</summary>
     internal bool Pending { get; private set; }
 
     /// <summary>Gets the last main-building signal of the current control epoch, or null without one.</summary>
-    internal Signal? Current { get; private set; }
+    internal CampWindowSignal? Current { get; private set; }
 
     /// <summary>Gets whether the last observation had a live session, which D-30's opening path needs.</summary>
     internal bool Connected { get; private set; }
@@ -78,16 +78,16 @@ internal sealed class FoundationCampInteraction
     internal bool SitePending { get; private set; }
 
     /// <summary>Gets the one guest request still waiting for its action result (UIC-05; one per window).</summary>
-    internal Submission? InFlight { get; private set; }
+    internal CampWindowSubmission? InFlight { get; private set; }
 
-    internal static string TabCopy(Tab tab)
+    internal static string TabCopy(CampWindowTab tab)
     {
         return tab switch
         {
-            Tab.Stash => "camp.tab.stash",
-            Tab.People => "camp.tab.people",
-            Tab.Food => "camp.tab.food",
-            Tab.Main => "camp.tab.main",
+            CampWindowTab.Stash => "camp.tab.stash",
+            CampWindowTab.People => "camp.tab.people",
+            CampWindowTab.Food => "camp.tab.food",
+            CampWindowTab.Main => "camp.tab.main",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(tab)),
         };
     }
@@ -96,7 +96,7 @@ internal sealed class FoundationCampInteraction
     /// Reads the main-building signal from the camp scope of the given living control epoch. A missing scope, a scope
     /// of another epoch or an AtMainBuilding value that is not a JSON boolean gives no signal (fail closed: T-07-65).
     /// </summary>
-    internal static Signal? Read(FoundationRunReadback? readback, long epoch)
+    internal static CampWindowSignal? Read(FoundationRunReadback? readback, long epoch)
     {
         if (epoch <= 0 || readback is null || !readback.Views.TryGetValue(key: CampScope,
                 value: out FoundationRunView? view) || view.Epoch != epoch
@@ -107,7 +107,7 @@ internal sealed class FoundationCampInteraction
             return null;
         }
 
-        return new Signal(epoch: epoch, atMainBuilding: at.ValueKind is JsonValueKind.True);
+        return new CampWindowSignal(epoch: epoch, atMainBuilding: at.ValueKind is JsonValueKind.True);
     }
 
     /// <summary>
@@ -155,7 +155,7 @@ internal sealed class FoundationCampInteraction
     /// Places Close camp right-aligned with an 8 px margin and the four measured tabs right-aligned 8 px before it,
     /// with 8 px gaps (UA-2). The widths are the measured real sizes; nothing is hard-coded.
     /// </summary>
-    internal static Header Layout(float frameWidth, float closeWidth, ImmutableArray<float> tabWidths)
+    internal static CampWindowHeader Layout(float frameWidth, float closeWidth, ImmutableArray<float> tabWidths)
     {
         if (!Valid(value: frameWidth) || !Valid(value: closeWidth) || tabWidths.IsDefault
                 || tabWidths.Length != Tabs.Length || !tabWidths.All(predicate: Valid))
@@ -174,7 +174,7 @@ internal sealed class FoundationCampInteraction
             left += width + Gap;
         }
 
-        return new Header(closeLeft: closeLeft, stripLeft: stripLeft, tabLefts: lefts.MoveToImmutable());
+        return new CampWindowHeader(closeLeft: closeLeft, stripLeft: stripLeft, tabLefts: lefts.MoveToImmutable());
     }
 
     /// <summary>Gets the right limit of the Carried storage heading: 16 px before the tab strip.</summary>
@@ -196,33 +196,34 @@ internal sealed class FoundationCampInteraction
     }
 
     /// <summary>Gets the first applicable Escape step in the E168 order (D-03).</summary>
-    internal static EscapeStep Step(bool drag, bool menu, bool list, int bags, bool editing)
+    internal static CampWindowEscapeStep Step(bool drag, bool menu, bool list, int bags, bool editing)
     {
-        return drag ? EscapeStep.CancelDrag : menu ? EscapeStep.DismissMenu : list ? EscapeStep.LeaveList
-                : bags > 0 ? EscapeStep.CloseBag : editing ? EscapeStep.LeaveField : EscapeStep.CloseWindow;
+        return drag ? CampWindowEscapeStep.CancelDrag : menu ? CampWindowEscapeStep.DismissMenu
+                : list ? CampWindowEscapeStep.LeaveList : bags > 0 ? CampWindowEscapeStep.CloseBag
+                        : editing ? CampWindowEscapeStep.LeaveField : CampWindowEscapeStep.CloseWindow;
     }
 
     /// <summary>
     /// Stores the current epoch's signal and returns how an open window must close (D-05). Only the camp signal, the
     /// epoch and the connection are inputs, so a status or health change alone never closes the window.
     /// </summary>
-    internal Closing Observe(Signal? signal, long epoch, bool connected)
+    internal CampWindowClosing Observe(CampWindowSignal? signal, long epoch, bool connected)
     {
         Connected = connected;
         Current = connected && signal is not null && signal.Epoch == epoch ? signal : null;
         if (!Open)
         {
             Pending = false;
-            return Closing.None;
+            return CampWindowClosing.None;
         }
 
         if (!connected || epoch <= 0 || epoch != _epoch)
         {
-            return Closing.Silent;
+            return CampWindowClosing.Silent;
         }
 
         Pending = Current is null;
-        return Current is { AtMainBuilding: false } ? Closing.AccessLost : Closing.None;
+        return Current is { AtMainBuilding: false } ? CampWindowClosing.AccessLost : CampWindowClosing.None;
     }
 
     /// <summary>
@@ -233,22 +234,23 @@ internal sealed class FoundationCampInteraction
     /// row never opens the window. Every other command keeps its delivered Phase 6 route. Open, E is consumed and I
     /// closes (D-03).
     /// </summary>
-    internal Route Decide(FoundationInput.WorkspaceCommand command, bool workspaceOpen,
+    internal CampWindowRoute Decide(FoundationInput.WorkspaceCommand command, bool workspaceOpen,
             bool worldAtMainBuilding = false)
     {
         if (!Open)
         {
             bool atMain = Current is { AtMainBuilding: true } || Current is null && Connected && worldAtMainBuilding;
-            return command is FoundationInput.WorkspaceCommand.Interact && !workspaceOpen && atMain ? Route.Open
-                    : Route.Delegate;
+            return command is FoundationInput.WorkspaceCommand.Interact && !workspaceOpen && atMain
+                    ? CampWindowRoute.Open : CampWindowRoute.Delegate;
         }
 
         return command switch
         {
-            FoundationInput.WorkspaceCommand.Interact => Route.Consume,
-            FoundationInput.WorkspaceCommand.Inventory => Route.Close,
-            FoundationInput.WorkspaceCommand.Escape => Active is Tab.Stash ? Route.EscapeStash : Route.EscapeTab,
-            _ => Route.Delegate,
+            FoundationInput.WorkspaceCommand.Interact => CampWindowRoute.Consume,
+            FoundationInput.WorkspaceCommand.Inventory => CampWindowRoute.Close,
+            FoundationInput.WorkspaceCommand.Escape => Active is CampWindowTab.Stash ? CampWindowRoute.EscapeStash
+                    : CampWindowRoute.EscapeTab,
+            _ => CampWindowRoute.Delegate,
         };
     }
 
@@ -258,20 +260,21 @@ internal sealed class FoundationCampInteraction
     /// the camp window and the own workspace closed and at least one site in reach; every other case gives None, so
     /// the window's route (main building, then the Phase 6 nearby workspace) keeps the rest.
     /// </summary>
-    internal SiteRoute DecideSite(FoundationInput.WorkspaceCommand command, bool workspaceOpen)
+    internal CampWindowSiteRoute DecideSite(FoundationInput.WorkspaceCommand command, bool workspaceOpen)
     {
         if (Site is not null)
         {
             return command switch
             {
-                FoundationInput.WorkspaceCommand.Inventory => SiteRoute.Close,
-                FoundationInput.WorkspaceCommand.Escape => SiteRoute.Escape,
-                _ => SiteRoute.Consume,
+                FoundationInput.WorkspaceCommand.Inventory => CampWindowSiteRoute.Close,
+                FoundationInput.WorkspaceCommand.Escape => CampWindowSiteRoute.Escape,
+                _ => CampWindowSiteRoute.Consume,
             };
         }
 
         return command is FoundationInput.WorkspaceCommand.Interact && !Open && !workspaceOpen
-                && Current is { AtMainBuilding: false } && !Sites.IsEmpty ? SiteRoute.Open : SiteRoute.None;
+                && Current is { AtMainBuilding: false } && !Sites.IsEmpty ? CampWindowSiteRoute.Open
+                : CampWindowSiteRoute.None;
     }
 
     /// <summary>
@@ -280,28 +283,28 @@ internal sealed class FoundationCampInteraction
     /// site leaving the list closes with access lost. Only the list, the epoch and the connection are inputs, so
     /// nonlethal damage never closes the panel.
     /// </summary>
-    internal Closing ObserveSites(ImmutableArray<string>? sites, bool cleared, long epoch, bool connected)
+    internal CampWindowClosing ObserveSites(ImmutableArray<string>? sites, bool cleared, long epoch, bool connected)
     {
         Sites = connected && sites is { } list ? list : [];
         if (Site is null)
         {
             SitePending = false;
-            return Closing.None;
+            return CampWindowClosing.None;
         }
 
         if (!connected || epoch <= 0 || epoch != _siteEpoch)
         {
-            return Closing.Silent;
+            return CampWindowClosing.Silent;
         }
 
         SitePending = sites is null;
         if (SitePending)
         {
-            return Closing.None;
+            return CampWindowClosing.None;
         }
 
-        return cleared ? Closing.Silent : Sites.Contains(item: Site, equalityComparer: StringComparer.Ordinal)
-                ? Closing.None : Closing.AccessLost;
+        return cleared ? CampWindowClosing.Silent : Sites.Contains(item: Site, equalityComparer: StringComparer.Ordinal)
+                ? CampWindowClosing.None : CampWindowClosing.AccessLost;
     }
 
     /// <summary>Opens the site panel on the nearest site in reach; false without one or with the window open.</summary>
@@ -348,7 +351,7 @@ internal sealed class FoundationCampInteraction
     }
 
     /// <summary>Gets the site panel's Escape step: leave the site list first, then close the panel (E168).</summary>
-    internal EscapeStep SiteStep()
+    internal CampWindowEscapeStep SiteStep()
     {
         return Step(drag: false, menu: false, list: SiteList, bags: 0, editing: false);
     }
@@ -357,28 +360,28 @@ internal sealed class FoundationCampInteraction
     internal void Show(long epoch)
     {
         Open = true;
-        Active = Tab.Stash;
+        Active = CampWindowTab.Stash;
         _epoch = epoch;
         Pending = Current is null || Current.Epoch != epoch;
     }
 
     /// <summary>Selects a tab and reports leaving or entering Stash; the active tab changes nothing (D-04).</summary>
-    internal (bool LeaveStash, bool EnterStash) Select(Tab tab)
+    internal (bool LeaveStash, bool EnterStash) Select(CampWindowTab tab)
     {
         if (!Open || tab == Active)
         {
             return (false, false);
         }
 
-        bool leave = Active is Tab.Stash;
+        bool leave = Active is CampWindowTab.Stash;
         Active = tab;
-        return (leave, tab is Tab.Stash);
+        return (leave, tab is CampWindowTab.Stash);
     }
 
     internal void Close()
     {
         Open = false;
-        Active = Tab.Stash;
+        Active = CampWindowTab.Stash;
         Pending = false;
         _epoch = 0;
         InFlight = null;
@@ -415,13 +418,13 @@ internal sealed class FoundationCampInteraction
     /// Gets whether a control of the tab may submit: open, not pending, active tab only, and no request in flight
     /// (E168; UIC-05: one press submits one request). The Main building tab and the site panel are the two
     /// structure-order surfaces and never coexist, so while the panel is open it submits under
-    /// <see cref="Tab.Main"/> and every other tab is refused.
+    /// <see cref="CampWindowTab.Main"/> and every other tab is refused.
     /// </summary>
-    internal bool Accepts(Tab tab)
+    internal bool Accepts(CampWindowTab tab)
     {
         if (Site is not null)
         {
-            return tab is Tab.Main && !SitePending && InFlight is null;
+            return tab is CampWindowTab.Main && !SitePending && InFlight is null;
         }
 
         return Open && !Pending && tab == Active && InFlight is null;
@@ -431,28 +434,30 @@ internal sealed class FoundationCampInteraction
     /// Tracks one submitted request. Without a receipt nothing was sent. A guest receipt (Pending) waits in flight
     /// for its action result; any other status is the host's own result, stored and returned at once.
     /// </summary>
-    internal Outcome? Track(Tab tab, Terms terms, (long sequence, string status)? receipt, long watermark, long now)
+    internal CampWindowOutcome? Track(CampWindowTab tab, CampWindowTerms terms, (long sequence, string status)? receipt,
+            long watermark, long now)
     {
         if (receipt is not { } sent)
         {
             return null;
         }
 
-        var submission = new Submission(sequence: sent.sequence, tab: tab, terms: terms, watermark: watermark);
+        var submission = new CampWindowSubmission(sequence: sent.sequence, tab: tab, terms: terms,
+                watermark: watermark);
         if (StringComparer.Ordinal.Equals(x: sent.status, y: PendingStatus))
         {
             InFlight = submission;
             return null;
         }
 
-        return Store(outcome: new Outcome(submission: submission, status: sent.status, at: now));
+        return Store(outcome: new CampWindowOutcome(submission: submission, status: sent.status, at: now));
     }
 
     /// <summary>
     /// Resolves the request in flight from the readback feedback: its own sequence gives its outcome; a newer sequence
     /// means the result was superseded, so the request clears without a feedback line; anything else changes nothing.
     /// </summary>
-    internal Outcome? Resolve((long sequence, string status, bool replayed)? feedback, long now)
+    internal CampWindowOutcome? Resolve((long sequence, string status, bool replayed)? feedback, long now)
     {
         if (InFlight is not { } submission || feedback is not { } result || result.sequence < submission.Sequence)
         {
@@ -461,29 +466,29 @@ internal sealed class FoundationCampInteraction
 
         InFlight = null;
         return result.sequence == submission.Sequence
-                ? Store(outcome: new Outcome(submission: submission, status: result.status, at: now)) : null;
+                ? Store(outcome: new CampWindowOutcome(submission: submission, status: result.status, at: now)) : null;
     }
 
     /// <summary>
     /// Gets the tab's last result: a success until its time plus <see cref="NoticeMilliseconds"/>, a rejection until
     /// <see cref="Dismiss"/> or the window closes.
     /// </summary>
-    internal Outcome? Result(Tab tab, long now)
+    internal CampWindowOutcome? Result(CampWindowTab tab, long now)
     {
-        return _results.TryGetValue(key: tab, value: out Outcome? outcome)
+        return _results.TryGetValue(key: tab, value: out CampWindowOutcome? outcome)
                 && (!outcome.Accepted || now < outcome.At + NoticeMilliseconds) ? outcome : null;
     }
 
     /// <summary>Clears the tab's result: every interaction in that tab calls it first.</summary>
-    internal void Dismiss(Tab tab)
+    internal void Dismiss(CampWindowTab tab)
     {
         _ = _results.Remove(key: tab);
     }
 
-    internal Observation Snapshot(string? selected = null, string? food = null, int? quantity = null,
+    internal CampWindowObservation Snapshot(string? selected = null, string? food = null, int? quantity = null,
             string? feedback = null)
     {
-        return new Observation(open: Open, tab: Active.ToString(), pending: Pending,
+        return new CampWindowObservation(open: Open, tab: Active.ToString(), pending: Pending,
                 atMainBuilding: Current?.AtMainBuilding, requestedEpoch: _requestedEpoch,
                 inFlight: InFlight?.Terms.Kind, selected: selected, food: food, quantity: quantity,
                 feedback: feedback, site: Site, siteList: Site is null ? null : SiteList,
@@ -491,7 +496,7 @@ internal sealed class FoundationCampInteraction
     }
 
     private const string PendingStatus = "Pending";
-    private readonly Dictionary<Tab, Outcome> _results = [];
+    private readonly Dictionary<CampWindowTab, CampWindowOutcome> _results = [];
     private long _epoch;
     private long _requestedEpoch;
     private long _requestedAt;
@@ -502,192 +507,9 @@ internal sealed class FoundationCampInteraction
         return float.IsFinite(f: value) && value >= 0;
     }
 
-    private Outcome Store(Outcome outcome)
+    private CampWindowOutcome Store(CampWindowOutcome outcome)
     {
         _results[outcome.Submission.Tab] = outcome;
         return outcome;
-    }
-
-    internal enum Tab
-    {
-        Stash,
-        People,
-        Food,
-        Main,
-    }
-
-    internal enum Route
-    {
-        Delegate,
-        Open,
-        Consume,
-        Close,
-        EscapeStash,
-        EscapeTab,
-    }
-
-    internal enum EscapeStep
-    {
-        CancelDrag,
-        DismissMenu,
-        LeaveList,
-        CloseBag,
-        LeaveField,
-        CloseWindow,
-    }
-
-    internal enum SiteRoute
-    {
-        None,
-        Open,
-        Consume,
-        Close,
-        Escape,
-    }
-
-    internal enum Closing
-    {
-        None,
-        Silent,
-        AccessLost,
-    }
-
-    /// <summary>Holds the main-building signal of one control epoch.</summary>
-    internal sealed record Signal
-    {
-        internal Signal(long epoch, bool atMainBuilding)
-        {
-            Epoch = epoch;
-            AtMainBuilding = atMainBuilding;
-        }
-
-        internal long Epoch { get; init; }
-        internal bool AtMainBuilding { get; init; }
-    }
-
-    /// <summary>Holds the measured header positions in window-local pixels.</summary>
-    internal sealed record Header
-    {
-        internal Header(float closeLeft, float stripLeft, ImmutableArray<float> tabLefts)
-        {
-            CloseLeft = closeLeft;
-            StripLeft = stripLeft;
-            TabLefts = tabLefts;
-        }
-
-        internal float CloseLeft { get; init; }
-        internal float StripLeft { get; init; }
-        internal ImmutableArray<float> TabLefts { get; init; }
-    }
-
-    /// <summary>
-    /// Holds the AI-readable camp window state that frames.ndjson records whole as campWindow: the in-flight request
-    /// kind, the selected survivor and food IDs, the quantity, a feedback copy ID, and the open site, its list flag
-    /// and the public site IDs in reach (written only when set). It never holds stash money, stock or carried money
-    /// (T-07-88, T-07-120).
-    /// </summary>
-    internal sealed record Observation
-    {
-        internal Observation(bool open, string tab, bool pending, bool? atMainBuilding, long requestedEpoch,
-                string? inFlight = null, string? selected = null, string? food = null, int? quantity = null,
-                string? feedback = null, string? site = null, bool? siteList = null,
-                ImmutableArray<string>? reach = null)
-        {
-            Open = open;
-            Tab = tab;
-            Pending = pending;
-            AtMainBuilding = atMainBuilding;
-            RequestedEpoch = requestedEpoch;
-            InFlight = inFlight;
-            Selected = selected;
-            Food = food;
-            Quantity = quantity;
-            Feedback = feedback;
-            Site = site;
-            SiteList = siteList;
-            Reach = reach;
-        }
-
-        [JsonInclude]
-        internal bool Open { get; init; }
-        [JsonInclude]
-        internal string Tab { get; init; }
-        [JsonInclude]
-        internal bool Pending { get; init; }
-        [JsonInclude]
-        internal bool? AtMainBuilding { get; init; }
-        [JsonInclude]
-        internal long RequestedEpoch { get; init; }
-        [JsonInclude]
-        internal string? InFlight { get; init; }
-        [JsonInclude]
-        internal string? Selected { get; init; }
-        [JsonInclude]
-        internal string? Food { get; init; }
-        [JsonInclude]
-        internal int? Quantity { get; init; }
-        [JsonInclude]
-        internal string? Feedback { get; init; }
-        [JsonInclude]
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        internal string? Site { get; init; }
-        [JsonInclude]
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        internal bool? SiteList { get; init; }
-        [JsonInclude]
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        internal ImmutableArray<string>? Reach { get; init; }
-    }
-
-    /// <summary>Holds the exact visible terms of one camp purchase or sale (D-11, D-14: never revised).</summary>
-    internal sealed record Terms
-    {
-        internal Terms(string kind, JsonElement request, string subject, long quantity, long price)
-        {
-            Kind = kind;
-            Request = request;
-            Subject = subject;
-            Quantity = quantity;
-            Price = price;
-        }
-
-        internal string Kind { get; init; }
-        internal JsonElement Request { get; init; }
-        internal string Subject { get; init; }
-        internal long Quantity { get; init; }
-        internal long Price { get; init; }
-    }
-
-    /// <summary>Holds one sent request: its sequence, tab, terms and the camp event watermark at submit time.</summary>
-    internal sealed record Submission
-    {
-        internal Submission(long sequence, Tab tab, Terms terms, long watermark)
-        {
-            Sequence = sequence;
-            Tab = tab;
-            Terms = terms;
-            Watermark = watermark;
-        }
-
-        internal long Sequence { get; init; }
-        internal Tab Tab { get; init; }
-        internal Terms Terms { get; init; }
-        internal long Watermark { get; init; }
-    }
-
-    /// <summary>Holds the host status of one submission and the time it was resolved.</summary>
-    internal sealed record Outcome
-    {
-        internal Outcome(Submission submission, string status, long at)
-        {
-            Submission = submission;
-            Status = status;
-            At = at;
-        }
-
-        internal Submission Submission { get; init; }
-        internal string Status { get; init; }
-        internal long At { get; init; }
-        internal bool Accepted => StringComparer.Ordinal.Equals(x: Status, y: "Accepted");
     }
 }

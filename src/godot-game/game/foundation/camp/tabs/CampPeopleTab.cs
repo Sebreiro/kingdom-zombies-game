@@ -83,7 +83,7 @@ internal sealed class CampPeopleTab
         }
 
         Roster.View view = _roster.Build(copy: _copy, readback: readback, epoch: Epoch, survivor: survivor,
-                result: _model.Result(tab: Model.Tab.People, now: Now), inFlight: _model.InFlight, now: Now);
+                result: _model.Result(tab: CampWindowTab.People, now: Now), inFlight: _model.InFlight, now: Now);
         _peopleView = view;
         ApplyHeader(people: people, header: view.Header);
         ApplyRoster(people: people, view: view);
@@ -424,7 +424,7 @@ internal sealed class CampPeopleTab
     private void SelectSurvivor(string id)
     {
         _owner.Sounds.Add(key: "ui-confirm");
-        _model.Dismiss(tab: Model.Tab.People);
+        _model.Dismiss(tab: CampWindowTab.People);
         _roster.Select(id: id);
         UpdatePeople();
     }
@@ -432,20 +432,20 @@ internal sealed class CampPeopleTab
     /// <summary>Submits the visible recruit price directly from its priced button (D-12: no confirmation).</summary>
     private void BuyRecruit()
     {
-        _model.Dismiss(tab: Model.Tab.People);
+        _model.Dismiss(tab: CampWindowTab.People);
         if (_peopleView is { } view)
         {
-            _owner.Submit(tab: Model.Tab.People, terms: Roster.Recruit(view: view));
+            _owner.Submit(tab: CampWindowTab.People, terms: Roster.Recruit(view: view));
         }
     }
 
     /// <summary>Submits the visible job price for the selected survivor directly from its button (D-12).</summary>
     private void ChangeJob(string role)
     {
-        _model.Dismiss(tab: Model.Tab.People);
+        _model.Dismiss(tab: CampWindowTab.People);
         if (_peopleView is { } view)
         {
-            _owner.Submit(tab: Model.Tab.People, terms: Roster.Job(view: view, role: role));
+            _owner.Submit(tab: CampWindowTab.People, terms: Roster.Job(view: view, role: role));
         }
     }
 

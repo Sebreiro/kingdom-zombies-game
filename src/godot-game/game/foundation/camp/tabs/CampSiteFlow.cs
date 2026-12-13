@@ -55,13 +55,13 @@ internal sealed class CampSiteFlow : IDisposable
                     epoch: epoch, survivor: _coordinator()?.LocalRunControl?.survivorId, open: _model.Site) : null;
             bool cleared = _model.Site is { } open && FoundationCampSites.Cleared(world: Readback?.World, site: open);
             string label = _siteLabel ?? _model.Site ?? "";
-            Model.Closing closing = _model.ObserveSites(sites: sites, cleared: cleared, epoch: epoch,
+            CampWindowClosing closing = _model.ObserveSites(sites: sites, cleared: cleared, epoch: epoch,
                     connected: connected);
-            if (closing is Model.Closing.Silent)
+            if (closing is CampWindowClosing.Silent)
             {
                 CloseSite(notice: null);
             }
-            else if (closing is Model.Closing.AccessLost)
+            else if (closing is CampWindowClosing.AccessLost)
             {
                 CloseSite(notice: _copy.Format(id: Model.SiteAccessCopy, arguments: [FoundationCampCopy.Argument
                         .Label(name: "site", value: label)]));
@@ -117,7 +117,7 @@ internal sealed class CampSiteFlow : IDisposable
     /// <summary>Steps Escape on the site panel: leave the site list first, then close the panel (E168).</summary>
     internal void StepSite()
     {
-        if (_model.SiteStep() is Model.EscapeStep.LeaveList)
+        if (_model.SiteStep() is CampWindowEscapeStep.LeaveList)
         {
             ToggleSiteList();
             return;
@@ -144,7 +144,7 @@ internal sealed class CampSiteFlow : IDisposable
             FoundationCampSites.View? view = !_model.SitePending && Readback is { World: { } world } readback
                     && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,
                             readback: readback, epoch: Epoch, survivor: survivor, generation: Epoch, site: site,
-                            result: _model.Result(tab: Model.Tab.Main, now: Now), inFlight: _model.InFlight,
+                            result: _model.Result(tab: CampWindowTab.Main, now: Now), inFlight: _model.InFlight,
                             now: Now) : null;
             _siteView = view;
             _siteLabel = view?.Title ?? _siteLabel;
@@ -198,7 +198,7 @@ internal sealed class CampSiteFlow : IDisposable
     /// <summary>Switches the panel to another site in reach (UIC-19); a new site gets a fresh watermark.</summary>
     private void ChooseSite(string id)
     {
-        _model.Dismiss(tab: Model.Tab.Main);
+        _model.Dismiss(tab: CampWindowTab.Main);
         _sites.Dismiss();
         if (!_model.Sites.Contains(item: id, equalityComparer: StringComparer.Ordinal))
         {
@@ -219,7 +219,7 @@ internal sealed class CampSiteFlow : IDisposable
 
     private void ToggleSiteList()
     {
-        _model.Dismiss(tab: Model.Tab.Main);
+        _model.Dismiss(tab: CampWindowTab.Main);
         _sites.Dismiss();
         _model.ToggleSiteList();
         UpdateSite();
@@ -228,11 +228,11 @@ internal sealed class CampSiteFlow : IDisposable
     /// <summary>Submits exactly the visible priced block of the open site (D-12: no confirmation).</summary>
     private void PlaceSiteOrder(string kind)
     {
-        _model.Dismiss(tab: Model.Tab.Main);
+        _model.Dismiss(tab: CampWindowTab.Main);
         _sites.Dismiss();
         if (_siteView is { } view)
         {
-            _owner.Submit(tab: Model.Tab.Main, terms: FoundationCampSites.Order(view: view, kind: kind));
+            _owner.Submit(tab: CampWindowTab.Main, terms: FoundationCampSites.Order(view: view, kind: kind));
         }
     }
 }

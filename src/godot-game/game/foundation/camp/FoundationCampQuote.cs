@@ -234,7 +234,7 @@ internal sealed class FoundationCampQuote
     /// Builds the camp-sell terms from exactly the visible food, quantity and unit price, or null while Sell is
     /// disabled. The terms are never revised after the quote was shown (D-11, D-14).
     /// </summary>
-    internal Interaction.Terms? Terms(Stock stock)
+    internal CampWindowTerms? Terms(Stock stock)
     {
         if (Food is not { } food || !Sellable(line: Selected(stock: stock)))
         {
@@ -248,12 +248,12 @@ internal sealed class FoundationCampQuote
             Quantity,
             UnitPrice = price,
         });
-        return new Interaction.Terms(kind: SellKind, request: request, subject: food, quantity: Quantity, price: price);
+        return new CampWindowTerms(kind: SellKind, request: request, subject: food, quantity: Quantity, price: price);
     }
 
     /// <summary>Builds every text, tooltip and enabled flag the Food sales presenter places (D-10 to D-14).</summary>
-    internal View Build(FoundationCampCopy copy, Stock stock, Interaction.Outcome? result,
-            Interaction.Submission? inFlight, long now)
+    internal View Build(FoundationCampCopy copy, Stock stock, CampWindowOutcome? result,
+            CampWindowSubmission? inFlight, long now)
     {
         Line line = Selected(stock: stock);
         string name = Name(copy: copy, food: line.Food);
@@ -447,7 +447,7 @@ internal sealed class FoundationCampQuote
     /// the stock), the invalid quantity, the selected food at zero, or an unavailable row.
     /// </summary>
     private (string? text, string? id) Feedback(FoundationCampCopy copy, Stock stock, Line line,
-            Interaction.Outcome? result)
+            CampWindowOutcome? result)
     {
         var lines = new List<(string text, string id)>();
         bool stale = false;

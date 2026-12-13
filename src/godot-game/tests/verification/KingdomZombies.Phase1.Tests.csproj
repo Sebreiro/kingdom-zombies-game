@@ -27,6 +27,17 @@
     <Compile Include="../../game/foundation/FoundationInput.cs" Link="FoundationInput.cs" />
     <Compile Include="../../game/foundation/inventory/FoundationInventoryInteraction.cs" Link="FoundationInventoryInteraction.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampInteraction.cs" Link="FoundationCampInteraction.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowTab.cs" Link="CampWindowTab.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowRoute.cs" Link="CampWindowRoute.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowEscapeStep.cs" Link="CampWindowEscapeStep.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowSiteRoute.cs" Link="CampWindowSiteRoute.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowClosing.cs" Link="CampWindowClosing.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowSignal.cs" Link="CampWindowSignal.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowHeader.cs" Link="CampWindowHeader.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowObservation.cs" Link="CampWindowObservation.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowTerms.cs" Link="CampWindowTerms.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowSubmission.cs" Link="CampWindowSubmission.cs" />
+    <Compile Include="../../game/foundation/camp/CampWindowOutcome.cs" Link="CampWindowOutcome.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampQuote.cs" Link="FoundationCampQuote.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampRoster.cs" Link="FoundationCampRoster.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampSites.cs" Link="FoundationCampSites.cs" />

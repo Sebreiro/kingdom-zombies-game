@@ -13,6 +13,7 @@ using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
@@ -53,16 +54,17 @@ public sealed class Phase07ReviewTests
         Sites.InReach(readback: consistent, epoch: epoch, survivor: owner, open: Clearing).ShouldNotBeNull()
                 .ShouldBeEmpty();
         Model panel = Opened(epoch: epoch);
-        Observe(model: panel, readback: gap, epoch: epoch, owner: owner).ShouldBe(expected: Model.Closing.None);
+        Observe(model: panel, readback: gap, epoch: epoch, owner: owner).ShouldBe(expected: CampWindowClosing.None);
         panel.Site.ShouldBe(expected: Clearing);
         FoundationRunReadback cleared = Seeded(baseline: baseline, epoch: epoch, owner: owner, state: "Completed",
                 scopeRevision: world + 1);
         Sites.InReach(readback: cleared, epoch: epoch, survivor: owner, open: Clearing).ShouldNotBeNull()
                 .ShouldBeEmpty();
-        Observe(model: panel, readback: cleared, epoch: epoch, owner: owner).ShouldBe(expected: Model.Closing.Silent);
+        Observe(model: panel, readback: cleared, epoch: epoch, owner: owner).ShouldBe(
+                expected: CampWindowClosing.Silent);
         Model walked = Opened(epoch: epoch);
         Observe(model: walked, readback: consistent, epoch: epoch, owner: owner).ShouldBe(
-                expected: Model.Closing.AccessLost);
+                expected: CampWindowClosing.AccessLost);
     }
 
     /// <summary>
@@ -335,7 +337,7 @@ public sealed class Phase07ReviewTests
         (camp.sequence, camp.kind, camp.replayed).ShouldBe(expected: (sale, "camp-sell", false));
         StringComparer.Ordinal.Equals(x: camp.status, y: "Pending").ShouldBeFalse(customMessage: "answered");
         var model = new Model();
-        _ = model.Track(tab: Model.Tab.Food, terms: new Model.Terms(kind: "camp-sell", request: default,
+        _ = model.Track(tab: CampWindowTab.Food, terms: new CampWindowTerms(kind: "camp-sell", request: default,
                 subject: "IT-08", quantity: 1, price: 999), receipt: (sale, pending), watermark: 0, now: 0);
         model.Resolve(feedback: (camp.sequence, camp.status, camp.replayed), now: 0).ShouldNotBeNull().Status
                 .ShouldBe(expected: camp.status);
@@ -362,18 +364,18 @@ public sealed class Phase07ReviewTests
         Model.WorldAtMainBuilding(readback: early, survivor: owner).ShouldBeTrue();
         var model = new Model();
         model.Observe(signal: Model.Read(readback: early, epoch: epoch), epoch: epoch, connected: true)
-                .ShouldBe(expected: Model.Closing.None);
+                .ShouldBe(expected: CampWindowClosing.None);
         model.Current.ShouldBeNull();
         model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
                 worldAtMainBuilding: Model.WorldAtMainBuilding(readback: early, survivor: owner)).ShouldBe(
-                        expected: Model.Route.Open);
+                        expected: CampWindowRoute.Open);
         model.Show(epoch: epoch);
         (model.Open, model.Pending).ShouldBe(expected: (true, true));
         model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch, connected: true)
-                .ShouldBe(expected: Model.Closing.None);
+                .ShouldBe(expected: CampWindowClosing.None);
         (model.Open, model.Pending).ShouldBe(expected: (true, false));
         new Model().Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
-                worldAtMainBuilding: false).ShouldBe(expected: Model.Route.Delegate);
+                worldAtMainBuilding: false).ShouldBe(expected: CampWindowRoute.Delegate);
     }
 
     /// <summary>
@@ -385,13 +387,13 @@ public sealed class Phase07ReviewTests
     public void CampWindow_PeerDisconnected_KeepsTheWindowClosed()
     {
         var model = new Model();
-        model.Observe(signal: null, epoch: 1, connected: false).ShouldBe(expected: Model.Closing.None);
+        model.Observe(signal: null, epoch: 1, connected: false).ShouldBe(expected: CampWindowClosing.None);
         model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
-                worldAtMainBuilding: true).ShouldBe(expected: Model.Route.Delegate);
+                worldAtMainBuilding: true).ShouldBe(expected: CampWindowRoute.Delegate);
         model.Open.ShouldBeFalse();
-        model.Observe(signal: null, epoch: 1, connected: true).ShouldBe(expected: Model.Closing.None);
+        model.Observe(signal: null, epoch: 1, connected: true).ShouldBe(expected: CampWindowClosing.None);
         model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
-                worldAtMainBuilding: true).ShouldBe(expected: Model.Route.Open);
+                worldAtMainBuilding: true).ShouldBe(expected: CampWindowRoute.Open);
     }
 
     private const string Clearing = "left.clearing.1";
@@ -492,17 +494,17 @@ public sealed class Phase07ReviewTests
     private static Model Opened(long epoch)
     {
         var model = new Model();
-        _ = model.Observe(signal: new Model.Signal(epoch: epoch, atMainBuilding: false), epoch: epoch,
+        _ = model.Observe(signal: new CampWindowSignal(epoch: epoch, atMainBuilding: false), epoch: epoch,
                 connected: true);
         model.ObserveSites(sites: [Clearing], cleared: false, epoch: epoch, connected: true).ShouldBe(
-                expected: Model.Closing.None);
+                expected: CampWindowClosing.None);
         model.ShowSite(epoch: epoch).ShouldBeTrue();
         model.Site.ShouldBe(expected: Clearing);
         return model;
     }
 
     /// <summary>Feeds the model the readback's in-reach list with its open site and the cleared flag.</summary>
-    private static Model.Closing Observe(Model model, FoundationRunReadback readback, long epoch, string owner)
+    private static CampWindowClosing Observe(Model model, FoundationRunReadback readback, long epoch, string owner)
     {
         bool cleared = model.Site is { } open && Sites.Cleared(world: readback.World, site: open);
         return model.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: owner,

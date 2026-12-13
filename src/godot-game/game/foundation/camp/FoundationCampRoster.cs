@@ -247,7 +247,7 @@ internal sealed class FoundationCampRoster
     /// count, money or camp-recruit row throws CAMP_ROSTER_SCOPE (UIC-09).
     /// </summary>
     internal View Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
-            Interaction.Outcome? result, Interaction.Submission? inFlight, long now)
+            CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
     {
         JsonElement world = readback.World ?? throw Fail(code: "CAMP_ROSTER_SCOPE", detail: "World");
         Scope scope = ReadScope(readback: readback, epoch: epoch, survivor: survivor);
@@ -283,14 +283,14 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Builds the camp-recruit terms from exactly the visible price, or null while the recruit button is disabled.
     /// </summary>
-    internal static Interaction.Terms? Recruit(View view)
+    internal static CampWindowTerms? Recruit(View view)
     {
         if (!view.Header.RecruitEnabled)
         {
             return null;
         }
 
-        return new Interaction.Terms(kind: RecruitKind, request: JsonSerializer.SerializeToElement(value: new
+        return new CampWindowTerms(kind: RecruitKind, request: JsonSerializer.SerializeToElement(value: new
         {
             Price = view.Header.Price,
         }), subject: view.Survivor, quantity: 1, price: view.Header.Price);
@@ -300,7 +300,7 @@ internal sealed class FoundationCampRoster
     /// Builds the camp-role terms for the selected survivor's job button from exactly its visible price, or null while
     /// that button is disabled. The survivor and job are IDs, never labels (E154).
     /// </summary>
-    internal static Interaction.Terms? Job(View view, string role)
+    internal static CampWindowTerms? Job(View view, string role)
     {
         if (view.Detail is not { } detail || detail.Jobs.FirstOrDefault(predicate: job => Same(left: job.Role,
                 right: role)) is not { Enabled: true } job)
@@ -308,7 +308,7 @@ internal sealed class FoundationCampRoster
             return null;
         }
 
-        return new Interaction.Terms(kind: RoleKind, request: JsonSerializer.SerializeToElement(value: new
+        return new CampWindowTerms(kind: RoleKind, request: JsonSerializer.SerializeToElement(value: new
         {
             Survivor = detail.Id,
             Role = role,
@@ -988,8 +988,8 @@ internal sealed class FoundationCampRoster
     /// <summary>Holds the inputs shared by one view build.</summary>
     private sealed class Context
     {
-        internal Context(FoundationCampCopy copy, Scope scope, JsonElement world, Interaction.Outcome? result,
-                Interaction.Submission? inFlight)
+        internal Context(FoundationCampCopy copy, Scope scope, JsonElement world, CampWindowOutcome? result,
+                CampWindowSubmission? inFlight)
         {
             Copy = copy;
             Scope = scope;
@@ -1001,7 +1001,7 @@ internal sealed class FoundationCampRoster
         internal FoundationCampCopy Copy { get; }
         internal Scope Scope { get; }
         internal JsonElement World { get; }
-        internal Interaction.Outcome? Result { get; }
-        internal Interaction.Submission? InFlight { get; }
+        internal CampWindowOutcome? Result { get; }
+        internal CampWindowSubmission? InFlight { get; }
     }
 }

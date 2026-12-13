@@ -38,14 +38,14 @@ public sealed class Phase07CampInteractionTests
         Reach(coordinator: solo, offset: 0);
         solo.Update(elapsedMilliseconds: 0);
         long epoch = Epoch(coordinator: solo);
-        Model.Signal signal = Model.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
-        signal.ShouldBe(expected: new Model.Signal(epoch: epoch, atMainBuilding: true));
+        CampWindowSignal signal = Model.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        signal.ShouldBe(expected: new CampWindowSignal(epoch: epoch, atMainBuilding: true));
         var model = new Model();
-        model.Observe(signal: signal, epoch: epoch, connected: true).ShouldBe(expected: Model.Closing.None);
+        model.Observe(signal: signal, epoch: epoch, connected: true).ShouldBe(expected: CampWindowClosing.None);
         model.Current.ShouldBe(expected: signal);
-        model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.Route.Open);
+        model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Open);
         model.Show(epoch: epoch);
-        (model.Open, model.Active, model.Pending).ShouldBe(expected: (true, Model.Tab.Stash, false));
+        (model.Open, model.Active, model.Pending).ShouldBe(expected: (true, CampWindowTab.Stash, false));
         InventoryModel.Command select = InventoryModel.SelectTarget(target: Model.StashTarget);
         _ = solo.SubmitRunAction(kind: select.Kind, request: select.Request).ShouldNotBeNull();
         solo.Update(elapsedMilliseconds: 0);
@@ -81,7 +81,7 @@ public sealed class Phase07CampInteractionTests
 
         var model = new Model();
         _ = model.Observe(signal: Model.Read(readback: near, epoch: epoch), epoch: epoch, connected: true);
-        model.Decide(command: Command.Interact, workspaceOpen: true).ShouldBe(expected: Model.Route.Delegate);
+        model.Decide(command: Command.Interact, workspaceOpen: true).ShouldBe(expected: CampWindowRoute.Delegate);
         Reach(coordinator: solo, offset: 100_000);
         solo.Update(elapsedMilliseconds: 0);
         Model.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull().AtMainBuilding.ShouldBeFalse();
@@ -112,21 +112,21 @@ public sealed class Phase07CampInteractionTests
         var model = new Model();
         foreach (Command command in Enum.GetValues<Command>())
         {
-            model.Decide(command: command, workspaceOpen: false).ShouldBe(expected: Model.Route.Delegate);
+            model.Decide(command: command, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Delegate);
         }
 
-        _ = model.Observe(signal: new Model.Signal(epoch: 3, atMainBuilding: true), epoch: 3, connected: true);
-        model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.Route.Open);
-        model.Decide(command: Command.Inventory, workspaceOpen: false).ShouldBe(expected: Model.Route.Delegate);
-        model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: Model.Route.Delegate);
+        _ = model.Observe(signal: new CampWindowSignal(epoch: 3, atMainBuilding: true), epoch: 3, connected: true);
+        model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Open);
+        model.Decide(command: Command.Inventory, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Delegate);
+        model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Delegate);
         model.Show(epoch: 3);
-        model.Decide(command: Command.Interact, workspaceOpen: true).ShouldBe(expected: Model.Route.Consume);
-        model.Decide(command: Command.Inventory, workspaceOpen: true).ShouldBe(expected: Model.Route.Close);
-        model.Decide(command: Command.Escape, workspaceOpen: true).ShouldBe(expected: Model.Route.EscapeStash);
-        _ = model.Select(tab: Model.Tab.People);
-        model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: Model.Route.EscapeTab);
+        model.Decide(command: Command.Interact, workspaceOpen: true).ShouldBe(expected: CampWindowRoute.Consume);
+        model.Decide(command: Command.Inventory, workspaceOpen: true).ShouldBe(expected: CampWindowRoute.Close);
+        model.Decide(command: Command.Escape, workspaceOpen: true).ShouldBe(expected: CampWindowRoute.EscapeStash);
+        _ = model.Select(tab: CampWindowTab.People);
+        model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.EscapeTab);
         model.Close();
-        model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: Model.Route.Delegate);
+        model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Delegate);
     }
 
     /// <summary>The scope is requested once per living epoch and retried at most every 1000 ms while absent.</summary>
@@ -141,13 +141,13 @@ public sealed class Phase07CampInteractionTests
         model.NeedsRequest(epoch: 1, now: 1099).ShouldBeFalse();
         model.NeedsRequest(epoch: 1, now: 1100).ShouldBeTrue();
         model.Requested(epoch: 1, now: 1100);
-        _ = model.Observe(signal: new Model.Signal(epoch: 1, atMainBuilding: false), epoch: 1, connected: true);
+        _ = model.Observe(signal: new CampWindowSignal(epoch: 1, atMainBuilding: false), epoch: 1, connected: true);
         model.NeedsRequest(epoch: 1, now: 9000).ShouldBeFalse();
         model.NeedsRequest(epoch: 2, now: 9000).ShouldBeTrue();
         model.NeedsRequest(epoch: 0, now: 9000).ShouldBeFalse();
         model.Snapshot().RequestedEpoch.ShouldBe(expected: 1);
         model.Reset();
-        model.Snapshot().ShouldBe(expected: new Model.Observation(open: false, tab: "Stash", pending: false,
+        model.Snapshot().ShouldBe(expected: new CampWindowObservation(open: false, tab: "Stash", pending: false,
                 atMainBuilding: null, requestedEpoch: 0));
     }
 
@@ -159,14 +159,14 @@ public sealed class Phase07CampInteractionTests
     public void CampTabs_LeaveAndReturnStash_ClosesBagsKeepsPositionsAndClamps()
     {
         var model = new Model();
-        model.Select(tab: Model.Tab.People).ShouldBe(expected: (false, false));
+        model.Select(tab: CampWindowTab.People).ShouldBe(expected: (false, false));
         model.Show(epoch: 1);
-        model.Select(tab: Model.Tab.Stash).ShouldBe(expected: (false, false));
-        model.Select(tab: Model.Tab.People).ShouldBe(expected: (true, false));
-        model.Select(tab: Model.Tab.Food).ShouldBe(expected: (false, false));
-        model.Select(tab: Model.Tab.Main).ShouldBe(expected: (false, false));
-        model.Select(tab: Model.Tab.Stash).ShouldBe(expected: (false, true));
-        model.Active.ShouldBe(expected: Model.Tab.Stash);
+        model.Select(tab: CampWindowTab.Stash).ShouldBe(expected: (false, false));
+        model.Select(tab: CampWindowTab.People).ShouldBe(expected: (true, false));
+        model.Select(tab: CampWindowTab.Food).ShouldBe(expected: (false, false));
+        model.Select(tab: CampWindowTab.Main).ShouldBe(expected: (false, false));
+        model.Select(tab: CampWindowTab.Stash).ShouldBe(expected: (false, true));
+        model.Active.ShouldBe(expected: CampWindowTab.Stash);
         var bounds = new InventoryModel.Rect(x: 24, y: 112, width: 1232, height: 528);
         Model.StashLimit(bounds: bounds).ShouldBe(expected: new InventoryModel.Rect(x: 24, y: 160, width: 1232,
                 height: 480));
@@ -203,45 +203,45 @@ public sealed class Phase07CampInteractionTests
     public void CampAccess_ClosingRules_FollowD05()
     {
         var model = new Model();
-        model.Accepts(tab: Model.Tab.Stash).ShouldBeFalse();
-        var near = new Model.Signal(epoch: 5, atMainBuilding: true);
+        model.Accepts(tab: CampWindowTab.Stash).ShouldBeFalse();
+        var near = new CampWindowSignal(epoch: 5, atMainBuilding: true);
         _ = model.Observe(signal: near, epoch: 5, connected: true);
         model.Show(epoch: 5);
-        model.Observe(signal: near, epoch: 5, connected: true).ShouldBe(expected: Model.Closing.None);
+        model.Observe(signal: near, epoch: 5, connected: true).ShouldBe(expected: CampWindowClosing.None);
         model.Open.ShouldBeTrue();
-        model.Accepts(tab: Model.Tab.Stash).ShouldBeTrue();
-        model.Accepts(tab: Model.Tab.People).ShouldBeFalse();
+        model.Accepts(tab: CampWindowTab.Stash).ShouldBeTrue();
+        model.Accepts(tab: CampWindowTab.People).ShouldBeFalse();
         model.Observe(signal: near with { AtMainBuilding = false }, epoch: 5, connected: true)
-                .ShouldBe(expected: Model.Closing.AccessLost);
+                .ShouldBe(expected: CampWindowClosing.AccessLost);
         Model.AccessCopy.ShouldBe(expected: "camp.access.main");
-        model.Observe(signal: null, epoch: 0, connected: true).ShouldBe(expected: Model.Closing.Silent);
+        model.Observe(signal: null, epoch: 0, connected: true).ShouldBe(expected: CampWindowClosing.Silent);
         model.Observe(signal: near with { Epoch = 6 }, epoch: 6, connected: true)
-                .ShouldBe(expected: Model.Closing.Silent);
-        model.Observe(signal: near, epoch: 5, connected: false).ShouldBe(expected: Model.Closing.Silent);
-        model.Observe(signal: null, epoch: 5, connected: true).ShouldBe(expected: Model.Closing.None);
+                .ShouldBe(expected: CampWindowClosing.Silent);
+        model.Observe(signal: near, epoch: 5, connected: false).ShouldBe(expected: CampWindowClosing.Silent);
+        model.Observe(signal: null, epoch: 5, connected: true).ShouldBe(expected: CampWindowClosing.None);
         (model.Open, model.Pending).ShouldBe(expected: (true, true));
-        model.Accepts(tab: Model.Tab.Stash).ShouldBeFalse();
-        model.Observe(signal: near, epoch: 5, connected: true).ShouldBe(expected: Model.Closing.None);
+        model.Accepts(tab: CampWindowTab.Stash).ShouldBeFalse();
+        model.Observe(signal: near, epoch: 5, connected: true).ShouldBe(expected: CampWindowClosing.None);
         model.Pending.ShouldBeFalse();
         model.Close();
-        model.Accepts(tab: Model.Tab.Stash).ShouldBeFalse();
+        model.Accepts(tab: CampWindowTab.Stash).ShouldBeFalse();
     }
 
     /// <summary>The measured header right-aligns Close camp and the tabs; Carried storage ellipsizes.</summary>
     [Fact]
     public void CampHeader_MeasuredWidths_RightAlignAndEllipsize()
     {
-        Model.Header header = Model.Layout(frameWidth: 1232, closeWidth: 138, tabWidths: [79, 98, 128, 152]);
+        CampWindowHeader header = Model.Layout(frameWidth: 1232, closeWidth: 138, tabWidths: [79, 98, 128, 152]);
         (header.CloseLeft, header.StripLeft).ShouldBe(expected: (1086f, 597f));
         header.TabLefts.ShouldBe(expected: [597f, 684f, 790f, 926f]);
         (header.TabLefts[3] + 152).ShouldBe(expected: header.CloseLeft - 8);
         Model.Fit(measured: 180, available: Model.CarriedLimit(stripLeft: header.StripLeft) - 336)
                 .ShouldBe(expected: (180f, false));
-        Model.Header wide = Model.Layout(frameWidth: 1232, closeWidth: 160, tabWidths: [100, 120, 150, 170]);
+        CampWindowHeader wide = Model.Layout(frameWidth: 1232, closeWidth: 160, tabWidths: [100, 120, 150, 170]);
         wide.StripLeft.ShouldBeLessThan(expected: 520);
         float available = Model.CarriedLimit(stripLeft: wide.StripLeft) - Model.CarriedLeft;
         Model.Fit(measured: 180, available: available).ShouldBe(expected: (available, true));
-        Model.Header widest = Model.Layout(frameWidth: 1232, closeWidth: 300, tabWidths: [200, 250, 300, 350]);
+        CampWindowHeader widest = Model.Layout(frameWidth: 1232, closeWidth: 300, tabWidths: [200, 250, 300, 350]);
         Model.Fit(measured: 180, available: Model.CarriedLimit(stripLeft: widest.StripLeft) - 336)
                 .ShouldBe(expected: (0f, true));
         foreach (ImmutableArray<float> widths in new ImmutableArray<float>[]
@@ -266,15 +266,15 @@ public sealed class Phase07CampInteractionTests
     {
         var model = new Model();
         (model.CaptureId, model.ReachId).ShouldBe(expected: ((string?)null, (string?)null));
-        _ = model.Observe(signal: new Model.Signal(epoch: 2, atMainBuilding: false), epoch: 2, connected: true);
+        _ = model.Observe(signal: new CampWindowSignal(epoch: 2, atMainBuilding: false), epoch: 2, connected: true);
         model.ReachId.ShouldBeNull();
-        _ = model.Observe(signal: new Model.Signal(epoch: 2, atMainBuilding: true), epoch: 2, connected: true);
+        _ = model.Observe(signal: new CampWindowSignal(epoch: 2, atMainBuilding: true), epoch: 2, connected: true);
         (model.CaptureId, model.ReachId).ShouldBe(expected: ((string?)null, "camp.hint.main"));
         model.Show(epoch: 2);
         (model.CaptureId, model.ReachId).ShouldBe(expected: ("camp.hud.close-camp-first", (string?)null));
         model.Close();
         model.CaptureId.ShouldBeNull();
-        _ = model.Observe(signal: new Model.Signal(epoch: 2, atMainBuilding: true), epoch: 2, connected: false);
+        _ = model.Observe(signal: new CampWindowSignal(epoch: 2, atMainBuilding: true), epoch: 2, connected: false);
         model.ReachId.ShouldBeNull();
     }
 
@@ -384,11 +384,11 @@ public sealed class Phase07CampInteractionTests
         var model = new Model();
         _ = model.Observe(signal: Model.Read(readback: host.ReadRunRender(), epoch: hostEpoch), epoch: hostEpoch,
                 connected: true);
-        model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.Route.Open);
+        model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Open);
         model.Show(epoch: hostEpoch);
         long elapsed = Elapsed(host: host);
         decimal walked = Walker(session: session, survivor: walker);
-        foreach (Model.Tab tab in Model.Tabs)
+        foreach (CampWindowTab tab in Model.Tabs)
         {
             _ = model.Select(tab: tab);
             room.Exchange(sender: 2, guest: guest, elapsed: 500);
@@ -397,15 +397,16 @@ public sealed class Phase07CampInteractionTests
             decimal now = Walker(session: session, survivor: walker);
             now.ShouldBeGreaterThan(expected: walked, customMessage: tab.ToString());
             walked = now;
-            Model.Signal signal = Model.Read(readback: host.ReadRunRender(), epoch: hostEpoch).ShouldNotBeNull();
+            CampWindowSignal signal = Model.Read(readback: host.ReadRunRender(), epoch: hostEpoch).ShouldNotBeNull();
             signal.AtMainBuilding.ShouldBeTrue();
-            model.Observe(signal: signal, epoch: hostEpoch, connected: true).ShouldBe(expected: Model.Closing.None);
+            model.Observe(signal: signal, epoch: hostEpoch, connected: true).ShouldBe(expected: CampWindowClosing.None);
             (model.Open, model.Active).ShouldBe(expected: (true, tab));
             var visitor = new Model();
             _ = visitor.Observe(signal: Model.Read(readback: guest.ReadRunRender(), epoch: guestEpoch)
                     .ShouldNotBeNull(), epoch: guestEpoch, connected: true);
             visitor.Current.ShouldNotBeNull().AtMainBuilding.ShouldBeFalse();
-            visitor.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.Route.Delegate);
+            visitor.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(
+                    expected: CampWindowRoute.Delegate);
         }
 
         var input = new FoundationInput();
@@ -427,8 +428,8 @@ public sealed class Phase07CampInteractionTests
     public void Phase07_E168_EscapeClosesPanelBeforeMenu()
     {
         (bool drag, bool menu, bool list, int bags, bool editing) state = (true, true, true, 2, true);
-        List<Model.EscapeStep> steps = [];
-        Model.EscapeStep step;
+        List<CampWindowEscapeStep> steps = [];
+        CampWindowEscapeStep step;
         do
         {
             step = Model.Step(drag: state.drag, menu: state.menu, list: state.list, bags: state.bags,
@@ -436,30 +437,30 @@ public sealed class Phase07CampInteractionTests
             steps.Add(item: step);
             state = Apply(state: state, step: step);
         }
-        while (step != Model.EscapeStep.CloseWindow);
+        while (step != CampWindowEscapeStep.CloseWindow);
 
         steps.ShouldBe(expected:
         [
-            Model.EscapeStep.CancelDrag, Model.EscapeStep.DismissMenu, Model.EscapeStep.LeaveList,
-            Model.EscapeStep.CloseBag, Model.EscapeStep.CloseBag, Model.EscapeStep.LeaveField,
-            Model.EscapeStep.CloseWindow,
+            CampWindowEscapeStep.CancelDrag, CampWindowEscapeStep.DismissMenu, CampWindowEscapeStep.LeaveList,
+            CampWindowEscapeStep.CloseBag, CampWindowEscapeStep.CloseBag, CampWindowEscapeStep.LeaveField,
+            CampWindowEscapeStep.CloseWindow,
         ]);
         var model = new Model();
-        _ = model.Observe(signal: new Model.Signal(epoch: 4, atMainBuilding: true), epoch: 4, connected: true);
+        _ = model.Observe(signal: new CampWindowSignal(epoch: 4, atMainBuilding: true), epoch: 4, connected: true);
         model.Show(epoch: 4);
-        _ = model.Select(tab: Model.Tab.Food);
-        model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: Model.Route.EscapeTab);
+        _ = model.Select(tab: CampWindowTab.Food);
+        model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.EscapeTab);
         var input = new FoundationInput();
         input.SetContext(gameplay: FoundationInput.WorldAllowed(alive: true, focused: true, popup: false,
                 panel: model.Open, guiFocused: false));
         input.Mouse(pressed: true);
         input.TakeClick(world: false).ShouldBeFalse();
-        model.Accepts(tab: Model.Tab.Food).ShouldBeTrue();
-        model.Accepts(tab: Model.Tab.People).ShouldBeFalse();
+        model.Accepts(tab: CampWindowTab.Food).ShouldBeTrue();
+        model.Accepts(tab: CampWindowTab.People).ShouldBeFalse();
         _ = model.Observe(signal: null, epoch: 4, connected: true);
-        model.Accepts(tab: Model.Tab.Food).ShouldBeFalse();
+        model.Accepts(tab: CampWindowTab.Food).ShouldBeFalse();
         model.Close();
-        model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: Model.Route.Delegate);
+        model.Decide(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Delegate);
     }
 
     internal const string OpenInventory = "RunHud/Actions/OpenInventory";
@@ -498,7 +499,7 @@ public sealed class Phase07CampInteractionTests
     private static Model Shown()
     {
         var model = new Model();
-        _ = model.Observe(signal: new Model.Signal(epoch: 2, atMainBuilding: true), epoch: 2, connected: true);
+        _ = model.Observe(signal: new CampWindowSignal(epoch: 2, atMainBuilding: true), epoch: 2, connected: true);
         model.Show(epoch: 2);
         model.CaptureId.ShouldBe(expected: Model.CaptureCopy);
         return model;
@@ -563,7 +564,7 @@ public sealed class Phase07CampInteractionTests
     {
         var model = new Model();
         _ = model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch, connected: true);
-        model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.Route.Delegate);
+        model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Delegate);
     }
 
     private static FoundationRunReadback WithCamp(FoundationRunReadback readback, string header)
@@ -597,15 +598,15 @@ public sealed class Phase07CampInteractionTests
     }
 
     private static (bool drag, bool menu, bool list, int bags, bool editing) Apply(
-            (bool drag, bool menu, bool list, int bags, bool editing) state, Model.EscapeStep step)
+            (bool drag, bool menu, bool list, int bags, bool editing) state, CampWindowEscapeStep step)
     {
         return step switch
         {
-            Model.EscapeStep.CancelDrag => state with { drag = false },
-            Model.EscapeStep.DismissMenu => state with { menu = false },
-            Model.EscapeStep.LeaveList => state with { list = false },
-            Model.EscapeStep.CloseBag => state with { bags = state.bags - 1 },
-            Model.EscapeStep.LeaveField => state with { editing = false },
+            CampWindowEscapeStep.CancelDrag => state with { drag = false },
+            CampWindowEscapeStep.DismissMenu => state with { menu = false },
+            CampWindowEscapeStep.LeaveList => state with { list = false },
+            CampWindowEscapeStep.CloseBag => state with { bags = state.bags - 1 },
+            CampWindowEscapeStep.LeaveField => state with { editing = false },
             _ => state,
         };
     }

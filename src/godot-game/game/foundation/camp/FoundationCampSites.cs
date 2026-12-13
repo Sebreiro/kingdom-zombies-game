@@ -224,7 +224,7 @@ internal sealed class FoundationCampSites
     /// (07-17, 07-20, 07-21: the same shape for all five kinds), the site as subject and the block price. A disabled
     /// or absent block gives null (D-12: the visible price is the purchase step).
     /// </summary>
-    internal static Interaction.Terms? Order(View view, string kind)
+    internal static CampWindowTerms? Order(View view, string kind)
     {
         if (view.Orders.FirstOrDefault(predicate: block => Same(left: block.Kind, right: kind))
                 is not { Enabled: true, Price: { } price })
@@ -232,7 +232,7 @@ internal sealed class FoundationCampSites
             return null;
         }
 
-        return new Interaction.Terms(kind: kind, request: JsonSerializer.SerializeToElement(value: new
+        return new CampWindowTerms(kind: kind, request: JsonSerializer.SerializeToElement(value: new
         {
             Site = view.Site,
             Price = price,
@@ -266,7 +266,7 @@ internal sealed class FoundationCampSites
     /// shown carried money throws CAMP_SITE_SCOPE or CAMP_SITE_ROW (UIC-09).
     /// </summary>
     internal View Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
-            long generation, string site, Interaction.Outcome? result, Interaction.Submission? inFlight, long now)
+            long generation, string site, CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
     {
         JsonElement world = readback.World ?? throw Fail(code: ScopeCode, detail: "World");
         Site row = Sites(world: world).FirstOrDefault(predicate: item => Same(left: item.Id, right: site))
@@ -765,7 +765,7 @@ internal sealed class FoundationCampSites
     /// Gets the feedback line in priority order: the pending label while this site's request is in flight, then the
     /// request result (success for 2 s, a rejection until the next interaction), then the camp event feedback.
     /// </summary>
-    private (string? Text, string? Id) Feedback(Context context, Interaction.Outcome? result, long now)
+    private (string? Text, string? Id) Feedback(Context context, CampWindowOutcome? result, long now)
     {
         FoundationCampCopy copy = context.Copy;
         string site = context.Site.Id;
@@ -785,7 +785,7 @@ internal sealed class FoundationCampSites
             return (copy.Text(id: "camp.success.order"), "camp.success.order");
         }
 
-        Interaction.Terms terms = outcome.Submission.Terms;
+        CampWindowTerms terms = outcome.Submission.Terms;
         string reason = Same(left: outcome.Status, right: "OutOfReach") ? copy.Format(id: "camp.access.site",
                 arguments: [Argument.Label(name: "site", value: FoundationCampRoster.SiteLabel(copy: copy,
                         world: context.World, siteId: site))])
@@ -979,7 +979,7 @@ internal sealed class FoundationCampSites
     private sealed class Context
     {
         internal Context(FoundationCampCopy copy, FoundationRunReadback readback, JsonElement world, Site site,
-                string survivor, long generation, Interaction.Submission? inFlight)
+                string survivor, long generation, CampWindowSubmission? inFlight)
         {
             Copy = copy;
             Readback = readback;
@@ -996,6 +996,6 @@ internal sealed class FoundationCampSites
         internal Site Site { get; }
         internal string Survivor { get; }
         internal long Generation { get; }
-        internal Interaction.Submission? InFlight { get; }
+        internal CampWindowSubmission? InFlight { get; }
     }
 }

@@ -64,7 +64,7 @@ internal sealed class FoundationDiagnostics
             (string kind, int page)? nearby = null, bool inventoryDetails = false, FoundationHudState? hud = null,
             FoundationSpectator? spectator = null, FoundationInventoryInteraction.ItemPress? itemPress = null,
             FoundationHudState.ClockView? clock = null, IReadOnlyList<string>? cues = null,
-            FoundationCampInteraction.Observation? camp = null, IReadOnlyList<string>? worldCues = null,
+            CampWindowObservation? camp = null, IReadOnlyList<string>? worldCues = null,
             IReadOnlyList<string>? cueShown = null, IReadOnlyList<string>? campArt = null)
     {
         string? output = FoundationObservationScope.Directory();

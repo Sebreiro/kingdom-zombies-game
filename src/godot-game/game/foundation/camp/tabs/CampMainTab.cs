@@ -89,7 +89,7 @@ internal sealed class CampMainTab
         Sites.View? view = Readback is { World: { } world } readback && Sites.MainId(world: world) is { } main
                 && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _main.Build(copy: _copy,
                         readback: readback, epoch: Epoch, survivor: survivor, generation: Epoch, site: main,
-                        result: _model.Result(tab: Model.Tab.Main, now: Now), inFlight: _model.InFlight,
+                        result: _model.Result(tab: CampWindowTab.Main, now: Now), inFlight: _model.InFlight,
                         now: Now) : null;
         _mainView = view;
         ApplyMainStatus(controls: controls, view: view);
@@ -257,11 +257,11 @@ internal sealed class CampMainTab
     /// <summary>Submits exactly the visible priced block of the main building (D-12: no confirmation).</summary>
     private void PlaceMainOrder(string kind)
     {
-        _model.Dismiss(tab: Model.Tab.Main);
+        _model.Dismiss(tab: CampWindowTab.Main);
         _main.Dismiss();
         if (_mainView is { } view)
         {
-            _owner.Submit(tab: Model.Tab.Main, terms: Sites.Order(view: view, kind: kind));
+            _owner.Submit(tab: CampWindowTab.Main, terms: Sites.Order(view: view, kind: kind));
         }
     }
 

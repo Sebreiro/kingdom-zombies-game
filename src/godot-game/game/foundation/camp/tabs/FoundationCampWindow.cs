@@ -30,15 +30,15 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         _gateway.RequireThread();
         switch (_model.DecideSite(command: command, workspaceOpen: !_model.Open && _inventory.CapturesWorld))
         {
-            case Model.SiteRoute.Open:
+            case CampWindowSiteRoute.Open:
                 return _siteFlow.OpenSite();
-            case Model.SiteRoute.Consume:
+            case CampWindowSiteRoute.Consume:
                 return true;
-            case Model.SiteRoute.Close:
+            case CampWindowSiteRoute.Close:
                 Sounds.Add(key: "ui-cancel");
                 _siteFlow.CloseSite(notice: null);
                 return true;
-            case Model.SiteRoute.Escape:
+            case CampWindowSiteRoute.Escape:
                 _siteFlow.StepSite();
                 return true;
         }
@@ -47,19 +47,19 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
                 worldAtMainBuilding: Model.WorldAtMainBuilding(readback: _readback,
                         survivor: _coordinator()?.LocalRunControl?.survivorId)))
         {
-            case Model.Route.Open:
+            case CampWindowRoute.Open:
                 return Open();
-            case Model.Route.Consume:
+            case CampWindowRoute.Consume:
                 return true;
-            case Model.Route.Close:
+            case CampWindowRoute.Close:
                 Sounds.Add(key: "ui-cancel");
                 Close(notice: null);
                 return true;
-            case Model.Route.EscapeStash:
+            case CampWindowRoute.EscapeStash:
                 _ = _inventory.Handle(command: command);
                 CloseWhenStashClosed(user: true);
                 return true;
-            case Model.Route.EscapeTab:
+            case CampWindowRoute.EscapeTab:
                 StepEscape();
                 return true;
             default:
@@ -118,15 +118,15 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     /// Gets the campWindow observation: the open site panel's feedback ID, otherwise the active tab's selection,
     /// quantity and feedback ID. The site, its list flag and the sites in reach are always recorded when set.
     /// </summary>
-    internal Model.Observation Observation => _model.Site is not null
+    internal CampWindowObservation Observation => _model.Site is not null
             ? _model.Snapshot(feedback: _siteFlow.SiteView?.FeedbackId) : _model.Active switch
             {
-                Model.Tab.Food => _model.Snapshot(food: _tabLayer.FoodTab.FoodQuote.Food,
+                CampWindowTab.Food => _model.Snapshot(food: _tabLayer.FoodTab.FoodQuote.Food,
                         quantity: _tabLayer.FoodTab.FoodQuote.Quantity,
                         feedback: _tabLayer.FoodTab.FoodView?.FeedbackId),
-                Model.Tab.People => _model.Snapshot(selected: _tabLayer.PeopleTab.Selected,
+                CampWindowTab.People => _model.Snapshot(selected: _tabLayer.PeopleTab.Selected,
                         feedback: _tabLayer.PeopleTab.PeopleView?.FeedbackId),
-                Model.Tab.Main => _model.Snapshot(feedback: _tabLayer.MainTab.MainView?.FeedbackId),
+                CampWindowTab.Main => _model.Snapshot(feedback: _tabLayer.MainTab.MainView?.FeedbackId),
                 _ => _model.Snapshot(),
             };
 
@@ -166,7 +166,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
             return escape;
         }
 
-        if (!_model.Open || _model.Active is Model.Tab.Stash)
+        if (!_model.Open || _model.Active is CampWindowTab.Stash)
         {
             bool handled = _inventory.Input(input: input);
             CloseWhenStashClosed(user: true);
@@ -194,7 +194,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         _readback = readback;
         _epoch = epoch;
         bool pending = _model.Pending;
-        Model.Closing closing = _model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch,
+        CampWindowClosing closing = _model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch,
                 connected: connected);
         if (connected && _model.NeedsRequest(epoch: epoch, now: now)
                 && _coordinator()?.RequestRunCamp(open: true) == true)
@@ -202,18 +202,18 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
             _model.Requested(epoch: epoch, now: now);
         }
 
-        if (closing is Model.Closing.Silent)
+        if (closing is CampWindowClosing.Silent)
         {
             Close(notice: null);
         }
-        else if (closing is Model.Closing.AccessLost)
+        else if (closing is CampWindowClosing.AccessLost)
         {
             Close(notice: _copy.Text(id: Model.AccessCopy));
         }
         else
         {
             CloseWhenStashClosed();
-            if (_model.Open && _model.Active is not Model.Tab.Stash
+            if (_model.Open && _model.Active is not CampWindowTab.Stash
                     && (pending != _model.Pending || !_tabLayer.HasLayer))
             {
                 _tabLayer.Project();
@@ -250,7 +250,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     /// submits only the visible terms of an accepting tab, tracks the receipt and refreshes the surface of the tab:
     /// the site panel while it is open, otherwise the active tab.
     /// </summary>
-    internal void Submit(Model.Tab tab, Model.Terms? terms)
+    internal void Submit(CampWindowTab tab, CampWindowTerms? terms)
     {
         if (terms is null || !_model.Accepts(tab: tab))
         {
@@ -273,7 +273,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     }
 
     /// <summary>Queues the AU-25 rejected sound once per Submission sequence; accepted outcomes add nothing.</summary>
-    internal void Reject(Model.Outcome? outcome)
+    internal void Reject(CampWindowOutcome? outcome)
     {
         if (outcome is { Accepted: false } rejected && rejected.Submission.Sequence != _sounded)
         {
@@ -323,7 +323,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         var group = new ButtonGroup();
         var tabs = new List<Button>();
         Button? active = null;
-        foreach (Model.Tab tab in Model.Tabs)
+        foreach (CampWindowTab tab in Model.Tabs)
         {
             string text = _copy.Text(id: Model.TabCopy(tab: tab));
             var button = new Button
@@ -352,7 +352,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
             widths.Add(item: _layout.Width(control: tab));
         }
 
-        Model.Header header = Model.Layout(frameWidth: parent.Size.X, closeWidth: _layout.Width(control: closeCamp),
+        CampWindowHeader header = Model.Layout(frameWidth: parent.Size.X, closeWidth: _layout.Width(control: closeCamp),
                 tabWidths: widths.MoveToImmutable());
         for (int index = 0; index < tabs.Count; index++)
         {
@@ -366,7 +366,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     }
 
     /// <summary>An accepted sale resets the quantity, so the stock drop it causes is not shown as a clamp.</summary>
-    internal void Settle(Model.Outcome? outcome)
+    internal void Settle(CampWindowOutcome? outcome)
     {
         Reject(outcome: outcome);
         if (outcome is { Accepted: true, Submission.Terms.Kind: FoundationCampQuote.SellKind })
@@ -405,7 +405,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
 
     private void CloseWhenStashClosed(bool user = false)
     {
-        if (_model.Open && _model.Active is Model.Tab.Stash && !_inventory.CapturesWorld)
+        if (_model.Open && _model.Active is CampWindowTab.Stash && !_inventory.CapturesWorld)
         {
             if (user)
             {
@@ -420,12 +420,12 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     /// Selects a tab (D-04). Leaving Stash closes the workspace with its stash selection, drags and bag windows while
     /// keeping bag positions; entering Stash reopens it with the stash preselected and bags closed.
     /// </summary>
-    private void SelectTab(Model.Tab tab)
+    private void SelectTab(CampWindowTab tab)
     {
         Sounds.Add(key: "ui-confirm");
-        Model.Tab before = _model.Active;
+        CampWindowTab before = _model.Active;
         (bool leave, bool enter) = _model.Select(tab: tab);
-        if (before is Model.Tab.Main && _model.Active != before)
+        if (before is CampWindowTab.Main && _model.Active != before)
         {
             _tabLayer.MainTab.Reset();
         }
@@ -453,8 +453,8 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     private void StepEscape()
     {
         _gateway.RequireThread();
-        Model.EscapeStep step = Model.Step(drag: false, menu: false, list: false, bags: 0, editing: Editing());
-        if (step is Model.EscapeStep.LeaveField)
+        CampWindowEscapeStep step = Model.Step(drag: false, menu: false, list: false, bags: 0, editing: Editing());
+        if (step is CampWindowEscapeStep.LeaveField)
         {
             Control? focused = _root.GetViewport().GuiGetFocusOwner();
             _tabLayer.FoodTab.LeaveQuantity(focused: focused);

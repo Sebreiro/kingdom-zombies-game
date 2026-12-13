@@ -73,15 +73,15 @@ internal sealed class CampTabLayer : IDisposable
 
     internal void UpdateTab()
     {
-        if (_model.Active is Model.Tab.Food)
+        if (_model.Active is CampWindowTab.Food)
         {
             _foodTab.UpdateFood();
         }
-        else if (_model.Active is Model.Tab.People)
+        else if (_model.Active is CampWindowTab.People)
         {
             _peopleTab.UpdatePeople();
         }
-        else if (_model.Active is Model.Tab.Main)
+        else if (_model.Active is CampWindowTab.Main)
         {
             _mainTab.UpdateMain();
         }
@@ -200,15 +200,15 @@ internal sealed class CampTabLayer : IDisposable
                     at: new Rect(x: 16, y: 0, width: 1200, height: 48));
             opening.Name = "CampPending";
         }
-        else if (_model.Active is Model.Tab.Food)
+        else if (_model.Active is CampWindowTab.Food)
         {
             _foodTab.DrawFood(content: content);
         }
-        else if (_model.Active is Model.Tab.People)
+        else if (_model.Active is CampWindowTab.People)
         {
             _peopleTab.DrawPeople(content: content);
         }
-        else if (_model.Active is Model.Tab.Main)
+        else if (_model.Active is CampWindowTab.Main)
         {
             _mainTab.DrawMain(content: content);
         }
