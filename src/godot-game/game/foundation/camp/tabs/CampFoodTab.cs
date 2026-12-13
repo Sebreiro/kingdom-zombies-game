@@ -82,14 +82,14 @@ internal sealed class CampFoodTab
     /// </summary>
     internal void UpdateFood()
     {
-        if (_food is not { } food || Quote.Read(readback: Readback, epoch: Epoch) is not { } stock)
+        if (_food is not { } food || CampQuoteReader.Read(readback: Readback, epoch: Epoch) is not { } stock)
         {
             return;
         }
 
         _stock = stock;
         _quote.Observe(stock: stock);
-        CampQuoteView view = _quote.Build(copy: _copy, stock: stock,
+        CampQuoteView view = _quote.Views.Build(copy: _copy, stock: stock,
                 result: _model.Requests.Result(tab: CampWindowTab.Food, now: Now), inFlight: _model.InFlight, now: Now);
         _foodView = view;
         ApplyFoodList(food: food, view: view);

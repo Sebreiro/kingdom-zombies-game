@@ -1,27 +1,29 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using KingdomZombies.Foundation.Session;
-using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
-using Interaction = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 
 namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
-/// Owns the Food sales view state and rules (B-12): the camp-scope reader, the fixed food table, the default
-/// selection, the quantity steps, typed digits, the live clamp, the visible quote and the camp-sell terms. None of it
-/// enters the host root, the protocol or the snapshot; the Godot presenter only places what <see cref="Build"/> says.
+/// Owns the Food sales view state and rules (B-12): the fixed food table, the default selection, the quantity steps,
+/// typed digits, the live clamp and the camp-sell terms. The camp-scope reader is <see cref="CampQuoteReader"/> and
+/// the visible quote is built by <see cref="CampQuoteViews"/>, which this class reaches through <see cref="Views"/>.
+/// None of it enters the host root, the protocol or the snapshot; the Godot presenter only places what
+/// <see cref="CampQuoteViews.Build"/> says.
 /// </summary>
 internal sealed class FoundationCampQuote
 {
     internal const int MaximumDigits = 9;
     internal const string SellKind = "camp-sell";
     internal const string SellCopy = "camp.food.sell";
+
+    internal FoundationCampQuote()
+    {
+        Views = new CampQuoteViews(owner: this);
+    }
 
     /// <summary>Gets the sale foods in their fixed order (Berries, Fruit, Meat) with their canonical icons.</summary>
     internal static ImmutableArray<(string Food, string Icon)> Foods { get; } =
@@ -49,51 +51,8 @@ internal sealed class FoundationCampQuote
     internal bool Invalid { get; private set; }
     internal bool Clamped { get; private set; }
 
-    /// <summary>
-    /// Reads the stash money, the three sale foods and their camp-sell rows from the camp view of the living epoch.
-    /// A missing view, another epoch or a requester away from the main building gives null; a malformed scope throws
-    /// (CAMP_QUOTE_SCOPE, CAMP_QUOTE_ROW), which the window turns into camp.error.unavailable (UIC-09).
-    /// </summary>
-    internal static CampQuoteStock? Read(FoundationRunReadback? readback, long epoch)
-    {
-        if (epoch <= 0 || readback is null || !readback.Views.TryGetValue(key: Interaction.CampScope,
-                value: out FoundationRunView? view) || view.Epoch != epoch)
-        {
-            return null;
-        }
-
-        JsonElement header = view.Header;
-        if (header.ValueKind is not JsonValueKind.Object
-                || !header.TryGetProperty(propertyName: "AtMainBuilding", value: out JsonElement at)
-                || at.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-        {
-            throw Fail(code: "CAMP_QUOTE_SCOPE", detail: "AtMainBuilding");
-        }
-
-        if (at.ValueKind is JsonValueKind.False)
-        {
-            return null;
-        }
-
-        long money = Whole(value: Member(value: header, name: "StashMoney", code: "CAMP_QUOTE_SCOPE"),
-                code: "CAMP_QUOTE_SCOPE");
-        Dictionary<string, int> stock = Stocks(foods: Member(value: header, name: "Foods", code: "CAMP_QUOTE_SCOPE"));
-        Dictionary<string, (int price, string status)> rows = SellRows(rows: view.Rows);
-        ImmutableArray<CampQuoteLine>.Builder lines = ImmutableArray.CreateBuilder<CampQuoteLine>(
-                initialCapacity: Foods.Length);
-        foreach ((string food, string _) in Foods)
-        {
-            if (!stock.TryGetValue(key: food, value: out int count)
-                    || !rows.TryGetValue(key: food, value: out (int price, string status) row))
-            {
-                throw Fail(code: "CAMP_QUOTE_ROW", detail: food);
-            }
-
-            lines.Add(item: new CampQuoteLine(food: food, stock: count, price: row.price, status: row.status));
-        }
-
-        return new CampQuoteStock(stashMoney: money, lines: lines.MoveToImmutable());
-    }
+    /// <summary>Gets the builder of the visible quote: the selected line, the view and its feedback slot.</summary>
+    internal CampQuoteViews Views { get; }
 
     /// <summary>
     /// Applies a new committed stock. With no selection it selects the first food with stock, else Berries (UA-9).
@@ -110,7 +69,7 @@ internal sealed class FoundationCampQuote
             return;
         }
 
-        int count = Selected(stock: stock).Stock;
+        int count = Views.Selected(stock: stock).Stock;
         if (count == 0)
         {
             Clamped = false;
@@ -138,7 +97,7 @@ internal sealed class FoundationCampQuote
     {
         if (!Foods.Any(predicate: entry => StringComparer.Ordinal.Equals(x: entry.Food, y: food)))
         {
-            throw Fail(code: "CAMP_QUOTE_ROW", detail: food);
+            throw CampQuoteReader.Fail(code: "CAMP_QUOTE_ROW", detail: food);
         }
 
         Food = food;
@@ -237,12 +196,12 @@ internal sealed class FoundationCampQuote
     /// </summary>
     internal CampWindowTerms? Terms(CampQuoteStock stock)
     {
-        if (Food is not { } food || !Sellable(line: Selected(stock: stock)))
+        if (Food is not { } food || !Views.Sellable(line: Views.Selected(stock: stock)))
         {
             return null;
         }
 
-        int price = Selected(stock: stock).Price;
+        int price = Views.Selected(stock: stock).Price;
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
             Food = food,
@@ -252,170 +211,11 @@ internal sealed class FoundationCampQuote
         return new CampWindowTerms(kind: SellKind, request: request, subject: food, quantity: Quantity, price: price);
     }
 
-    /// <summary>Builds every text, tooltip and enabled flag the Food sales presenter places (D-10 to D-14).</summary>
-    internal CampQuoteView Build(FoundationCampCopy copy, CampQuoteStock stock, CampWindowOutcome? result,
-            CampWindowSubmission? inFlight, long now)
-    {
-        CampQuoteLine line = Selected(stock: stock);
-        string name = Name(copy: copy, food: line.Food);
-        bool any = line.Stock > 0;
-        long proceeds = Range(compute: () => checked((long)Quantity * line.Price));
-        long after = Range(compute: () => checked(stock.StashMoney + proceeds));
-        bool selling = inFlight is { Terms.Kind: SellKind };
-        (string? feedback, string? id) = Feedback(copy: copy, stock: stock, line: line, result: result);
-        bool empty = stock.Lines.All(predicate: row => row.Stock == 0);
-        return new CampQuoteView
-        {
-            Heading = copy.Text(id: "camp.food.heading"),
-            StashMoney = copy.Format(id: "camp.food.stash-money",
-                    arguments: [Argument.Integer(name: "money", value: stock.StashMoney)]),
-            Rows = [.. stock.Lines.Select(selector: row => Row(copy: copy, line: row))],
-            SellHeading = copy.Format(id: "camp.food.sell-heading", arguments: [Argument.Label(name: "food",
-                    value: name)]),
-            InStash = copy.Format(id: "camp.food.in-stash", arguments: [Argument.Integer(name: "count",
-                    value: line.Stock)]),
-            QuantityCaption = copy.Text(id: "camp.food.quantity"),
-            QuantityText = Text,
-            FieldEnabled = any,
-            Decrease = new CampQuoteStepper(text: copy.Text(id: "camp.food.decrease-symbol"),
-                    tooltip: copy.Text(id: "camp.food.decrease"), enabled: any && Quantity > 1),
-            Increase = new CampQuoteStepper(text: copy.Text(id: "camp.food.increase-symbol"),
-                    tooltip: copy.Text(id: "camp.food.increase"), enabled: any && Quantity < line.Stock),
-            Max = new CampQuoteStepper(text: copy.Text(id: "camp.food.max"),
-                    tooltip: copy.Format(id: "camp.food.max-tooltip",
-                            arguments: [Argument.Integer(name: "count", value: line.Stock)]),
-                    enabled: any && Quantity < line.Stock),
-            UnitPrice = copy.Format(id: "camp.food.unit-price", arguments: [Argument.Integer(name: "price",
-                    value: line.Price)]),
-            Proceeds = copy.Format(id: "camp.food.proceeds", arguments: [Argument.Integer(name: "proceeds",
-                    value: proceeds)]),
-            After = copy.Format(id: "camp.food.after", arguments: [Argument.Integer(name: "result", value: after)]),
-            Sell = selling ? copy.Text(id: "camp.pending.selling") : copy.Format(id: SellCopy,
-                    arguments: [Argument.Integer(name: "count", value: Quantity), Argument.Label(name: "food",
-                            value: name), Argument.Integer(name: "proceeds", value: proceeds)]),
-            SellEnabled = Sellable(line: line) && inFlight is null,
-            Note = copy.Text(id: "camp.food.note"),
-            EmptyHeading = empty ? copy.Text(id: "camp.food.empty.heading") : null,
-            EmptyBody = empty ? copy.Text(id: "camp.food.empty.body") : null,
-            Feedback = feedback,
-            FeedbackId = id,
-        };
-    }
-
     private CampQuoteStock? _last;
-
-    private static InvalidDataException Fail(string code, string detail)
-    {
-        return new InvalidDataException(message: code + " " + detail);
-    }
-
-    private static JsonElement Member(JsonElement value, string name, string code)
-    {
-        return value.ValueKind is JsonValueKind.Object && value.TryGetProperty(propertyName: name,
-                value: out JsonElement member) ? member : throw Fail(code: code, detail: name);
-    }
-
-    private static long Whole(JsonElement value, string code)
-    {
-        return value.ValueKind is JsonValueKind.Number && value.TryGetInt64(value: out long number) && number >= 0
-                ? number : throw Fail(code: code, detail: value.GetRawText());
-    }
-
-    private static Dictionary<string, int> Stocks(JsonElement foods)
-    {
-        if (foods.ValueKind is not JsonValueKind.Array)
-        {
-            throw Fail(code: "CAMP_QUOTE_SCOPE", detail: "Foods");
-        }
-
-        var stock = new Dictionary<string, int>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement food in foods.EnumerateArray())
-        {
-            string id = Id(value: Member(value: food, name: "DefinitionId", code: "CAMP_QUOTE_SCOPE"),
-                    code: "CAMP_QUOTE_SCOPE");
-            JsonElement count = Member(value: food, name: "Stock", code: "CAMP_QUOTE_SCOPE");
-            if (count.ValueKind is not JsonValueKind.Number || !count.TryGetInt32(value: out int value) || value < 0)
-            {
-                throw Fail(code: "CAMP_QUOTE_SCOPE", detail: id);
-            }
-
-            if (!Foods.Any(predicate: entry => StringComparer.Ordinal.Equals(x: entry.Food, y: id))
-                    || !stock.TryAdd(key: id, value: value))
-            {
-                throw Fail(code: "CAMP_QUOTE_ROW", detail: id);
-            }
-        }
-
-        return stock;
-    }
-
-    private static Dictionary<string, (int price, string status)> SellRows(ImmutableArray<JsonElement> rows)
-    {
-        var sell = new Dictionary<string, (int price, string status)>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement row in rows)
-        {
-            if (!StringComparer.Ordinal.Equals(x: Id(value: Member(value: row, name: "Kind", code: "CAMP_QUOTE_ROW"),
-                    code: "CAMP_QUOTE_ROW"), y: SellKind))
-            {
-                continue;
-            }
-
-            string food = Id(value: Member(value: row, name: "TargetId", code: "CAMP_QUOTE_ROW"),
-                    code: "CAMP_QUOTE_ROW");
-            JsonElement price = Member(value: row, name: "Price", code: "CAMP_QUOTE_ROW");
-            string status = Id(value: Member(value: row, name: "Status", code: "CAMP_QUOTE_ROW"),
-                    code: "CAMP_QUOTE_ROW");
-            if (price.ValueKind is not JsonValueKind.Number || !price.TryGetInt32(value: out int unit) || unit < 0
-                    || !sell.TryAdd(key: food, value: (unit, status)))
-            {
-                throw Fail(code: "CAMP_QUOTE_ROW", detail: food);
-            }
-        }
-
-        return sell;
-    }
-
-    private static string Id(JsonElement value, string code)
-    {
-        return value.ValueKind is JsonValueKind.String && value.GetString() is { Length: > 0 } text ? text
-                : throw Fail(code: code, detail: value.GetRawText());
-    }
-
-    private static long Range(Func<long> compute)
-    {
-        try
-        {
-            return compute();
-        }
-        catch (OverflowException error)
-        {
-            throw new InvalidDataException(message: "CAMP_QUOTE_RANGE", innerException: error);
-        }
-    }
-
-    private static string Name(FoundationCampCopy copy, string food)
-    {
-        return copy.Text(id: "item." + food + ".name");
-    }
-
-    private static CampQuoteFoodRow Row(FoundationCampCopy copy, CampQuoteLine line)
-    {
-        return new CampQuoteFoodRow(food: line.Food,
-                icon: Foods.First(predicate: entry => StringComparer.Ordinal.Equals(
-                        x: entry.Food, y: line.Food)).Icon,
-                name: Name(copy: copy, food: line.Food), detail: copy.Format(
-                        id: "camp.food.row", arguments: [Argument.Integer(name: "count", value: line.Stock),
-                            Argument.Integer(name: "price", value: line.Price)]));
-    }
-
-    private CampQuoteLine Selected(CampQuoteStock stock)
-    {
-        return Find(stock: stock, food: Food ?? Foods[0].Food);
-    }
 
     private int Count()
     {
-        return _last is null || Food is null ? 0 : Selected(stock: _last).Stock;
+        return _last is null || Food is null ? 0 : Views.Selected(stock: _last).Stock;
     }
 
     private int Initial()
@@ -436,76 +236,5 @@ internal sealed class FoundationCampQuote
         Clamped = false;
         Invalid = false;
         Set(quantity: count == 0 ? 0 : Math.Clamp(value: quantity, min: 1, max: count));
-    }
-
-    /// <summary>Sell is enabled exactly for a quantity from 1 to the stock, a valid field and Accepted.</summary>
-    private bool Sellable(CampQuoteLine line)
-    {
-        return Quantity >= 1 && Quantity <= line.Stock && !Invalid
-                && StringComparer.Ordinal.Equals(x: line.Status, y: "Accepted");
-    }
-
-    /// <summary>
-    /// Gives the feedback slot: a sale result first (camp.food.sold, or camp.food.stale with the current stock for
-    /// every rejection, UA-12), then one state line: the clamp (not repeated under a stale line, which already names
-    /// the stock), the invalid quantity, the selected food at zero, or an unavailable row.
-    /// </summary>
-    private (string? text, string? id) Feedback(FoundationCampCopy copy, CampQuoteStock stock, CampQuoteLine line,
-            CampWindowOutcome? result)
-    {
-        var lines = new List<(string text, string id)>();
-        bool stale = false;
-        if (result is { Submission.Terms: { Kind: SellKind } terms } outcome)
-        {
-            CampQuoteLine sold = Find(stock: stock, food: terms.Subject);
-            string food = Name(copy: copy, food: sold.Food);
-            stale = !outcome.Accepted;
-            long proceeds = Range(compute: () => checked(terms.Quantity * terms.Price));
-            lines.Add(item: outcome.Accepted
-                    ? (copy.Format(id: "camp.food.sold", arguments: [Argument.Integer(name: "count",
-                            value: terms.Quantity), Argument.Label(name: "food", value: food), Argument.Integer(
-                                    name: "proceeds", value: proceeds)]), "camp.food.sold")
-                    : (copy.Format(id: "camp.food.stale", arguments: [Argument.Integer(name: "count",
-                            value: sold.Stock), Argument.Label(name: "food", value: food)]), "camp.food.stale"));
-        }
-
-        if (State(copy: copy, line: line, stale: stale) is { } state)
-        {
-            lines.Add(item: state);
-        }
-
-        return lines.Count == 0 ? (null, null)
-                : (string.Join(separator: "\n", values: lines.Select(selector: entry => entry.text)), lines[0].id);
-    }
-
-    private (string text, string id)? State(FoundationCampCopy copy, CampQuoteLine line, bool stale)
-    {
-        string food = Name(copy: copy, food: line.Food);
-        if (line.Stock == 0)
-        {
-            return (copy.Format(id: "camp.food.empty.selected", arguments: [Argument.Label(name: "food",
-                    value: food)]), "camp.food.empty.selected");
-        }
-
-        if (Invalid)
-        {
-            return (copy.Format(id: "camp.food.invalid", arguments: [Argument.Integer(name: "count",
-                    value: line.Stock)]), "camp.food.invalid");
-        }
-
-        if (Clamped && !stale)
-        {
-            return (copy.Format(id: "camp.food.clamped", arguments: [Argument.Integer(name: "count",
-                    value: line.Stock)]), "camp.food.clamped");
-        }
-
-        return StringComparer.Ordinal.Equals(x: line.Status, y: "Accepted") ? null
-                : (copy.Text(id: "camp.error.unavailable"), "camp.error.unavailable");
-    }
-
-    private static CampQuoteLine Find(CampQuoteStock stock, string food)
-    {
-        return stock.Lines.FirstOrDefault(predicate: line => StringComparer.Ordinal.Equals(x: line.Food, y: food))
-                ?? throw Fail(code: "CAMP_QUOTE_ROW", detail: food);
     }
 }

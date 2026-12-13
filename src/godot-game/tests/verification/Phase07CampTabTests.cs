@@ -35,7 +35,7 @@ public sealed class Phase07CampTabTests
     {
         FoundationCampCopy copy = English();
         (FoundationCoordinator solo, FoundationSession session, long epoch) = OpenSolo();
-        CampQuoteStock stock = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock stock = CampQuoteReader.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         stock.StashMoney.ShouldBe(expected: 200);
         stock.Lines.Select(selector: line => (line.Food, line.Stock, line.Price, line.Status)).ShouldBe(expected:
         [
@@ -46,7 +46,7 @@ public sealed class Phase07CampTabTests
         (quote.Food, quote.Quantity).ShouldBe(expected: ("IT-08", 1));
         quote.Max();
         quote.Quantity.ShouldBe(expected: 20);
-        CampQuoteView view = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
+        CampQuoteView view = quote.Views.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
         (view.Sell, view.Proceeds, view.After, view.SellEnabled).ShouldBe(expected: ("Sell 20 × Berries · 20 money",
                 "Proceeds 20 money", "Stash money after sale 220", true));
         CampWindowTerms terms = quote.Terms(stock: stock).ShouldNotBeNull();
@@ -60,10 +60,10 @@ public sealed class Phase07CampTabTests
         (outcome.Accepted, model.InFlight).ShouldBe(expected: (true, null));
         quote.Sold();
         solo.Update(elapsedMilliseconds: 0);
-        CampQuoteStock after = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock after = CampQuoteReader.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         (after.Lines[0].Stock, after.StashMoney).ShouldBe(expected: (0, 220L));
         quote.Observe(stock: after);
-        CampQuoteView sold = quote.Build(copy: copy, stock: after,
+        CampQuoteView sold = quote.Views.Build(copy: copy, stock: after,
                 result: model.Requests.Result(tab: CampWindowTab.Food, now: 2999), inFlight: model.InFlight, now: 2999);
         (quote.Food, quote.Quantity, sold.SellEnabled, sold.FeedbackId).ShouldBe(
                 expected: ("IT-08", 0, false, "camp.food.sold"));
@@ -87,7 +87,7 @@ public sealed class Phase07CampTabTests
         CampQuoteStock none = Seeded(money: 50, berries: 0, fruit: 0, meat: 0);
         empty.Observe(stock: none);
         (empty.Food, empty.Quantity, empty.Text).ShouldBe(expected: ("IT-08", 0, "0"));
-        CampQuoteView view = empty.Build(copy: copy, stock: none, result: null, inFlight: null, now: 0);
+        CampQuoteView view = empty.Views.Build(copy: copy, stock: none, result: null, inFlight: null, now: 0);
         (view.Decrease.Enabled, view.Increase.Enabled, view.Max.Enabled, view.FieldEnabled, view.SellEnabled)
                 .ShouldBe(expected: (false, false, false, false, false));
         (view.EmptyHeading, view.EmptyBody, view.Feedback, view.FeedbackId).ShouldBe(expected: (
@@ -97,7 +97,7 @@ public sealed class Phase07CampTabTests
         empty.Terms(stock: none).ShouldBeNull();
         empty.Select(food: "IT-10");
         (empty.Food, empty.Quantity).ShouldBe(expected: ("IT-10", 0));
-        empty.Build(copy: copy, stock: none, result: null, inFlight: null, now: 0).SellHeading
+        empty.Views.Build(copy: copy, stock: none, result: null, inFlight: null, now: 0).SellHeading
                 .ShouldBe(expected: "Sell Meat");
     }
 
@@ -109,13 +109,13 @@ public sealed class Phase07CampTabTests
         CampQuoteStock stock = Seeded(money: 0, berries: 10, fruit: 5, meat: 0, fruitStatus: "Unavailable");
         var quote = new Quote();
         quote.Observe(stock: stock);
-        CampQuoteView one = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
+        CampQuoteView one = quote.Views.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
         (one.Decrease.Enabled, one.Increase.Enabled, one.Max.Enabled, one.SellEnabled)
                 .ShouldBe(expected: (false, true, true, true));
         (one.Decrease.Text, one.Decrease.Tooltip, one.Increase.Text, one.Increase.Tooltip).ShouldBe(
                 expected: ("−", "Decrease quantity", "+", "Increase quantity"));
         quote.Max();
-        CampQuoteView full = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
+        CampQuoteView full = quote.Views.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
         (full.Decrease.Enabled, full.Increase.Enabled, full.Max.Enabled, full.SellEnabled)
                 .ShouldBe(expected: (true, false, false, true));
         (full.Max.Text, full.Max.Tooltip, full.InStash).ShouldBe(expected: ("Max", "Select all 10 in stash",
@@ -123,14 +123,14 @@ public sealed class Phase07CampTabTests
         quote.Increase();
         quote.Quantity.ShouldBe(expected: 10);
         quote.Select(food: "IT-09");
-        CampQuoteView unavailable = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
+        CampQuoteView unavailable = quote.Views.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
         (quote.Quantity, unavailable.SellEnabled, unavailable.Feedback, unavailable.FeedbackId).ShouldBe(expected:
                 (1, false, "Camp unavailable. Reopen it to try again.", "camp.error.unavailable"));
         quote.Terms(stock: stock).ShouldBeNull();
         var selling = new CampWindowSubmission(sequence: 3, tab: CampWindowTab.Food, terms: Terms(food: "IT-08"),
                 watermark: 0);
         quote.Select(food: "IT-08");
-        CampQuoteView pending = quote.Build(copy: copy, stock: stock, result: null, inFlight: selling, now: 0);
+        CampQuoteView pending = quote.Views.Build(copy: copy, stock: stock, result: null, inFlight: selling, now: 0);
         (pending.Sell, pending.SellEnabled).ShouldBe(expected: ("Selling…", false));
     }
 
@@ -145,12 +145,12 @@ public sealed class Phase07CampTabTests
         var quote = new Quote();
         quote.Observe(stock: stock);
         quote.Type(text: "7").ShouldBe(expected: "7");
-        quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0).Proceeds
+        quote.Views.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0).Proceeds
                 .ShouldBe(expected: "Proceeds 7 money");
         foreach (string text in new[] { "0", "", "11" })
         {
             quote.Type(text: text).ShouldBe(expected: text);
-            CampQuoteView view = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
+            CampQuoteView view = quote.Views.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
             (view.Feedback, view.FeedbackId, view.SellEnabled, view.Sell, view.QuantityText).ShouldBe(expected: (
                     "Enter a whole number from 1 to 10.", "camp.food.invalid", false, "Sell 7 × Berries · 7 money",
                     text), customMessage: text);
@@ -178,14 +178,14 @@ public sealed class Phase07CampTabTests
         _ = quote.Type(text: "7");
         CampQuoteStock fewer = Seeded(money: 0, berries: 4, fruit: 0, meat: 0);
         quote.Observe(stock: fewer);
-        CampQuoteView view = quote.Build(copy: copy, stock: fewer, result: null, inFlight: null, now: 0);
+        CampQuoteView view = quote.Views.Build(copy: copy, stock: fewer, result: null, inFlight: null, now: 0);
         (quote.Quantity, quote.Text, quote.Clamped).ShouldBe(expected: (4, "4", true));
         (view.Feedback, view.FeedbackId, view.Sell, view.SellEnabled).ShouldBe(expected: (
                 "Stash stock changed to 4. Quantity reduced to 4.", "camp.food.clamped", "Sell 4 × Berries · 4 money",
                 true));
         quote.Decrease();
         (quote.Quantity, quote.Clamped).ShouldBe(expected: (3, false));
-        quote.Build(copy: copy, stock: fewer, result: null, inFlight: null, now: 0).Feedback.ShouldBeNull();
+        quote.Views.Build(copy: copy, stock: fewer, result: null, inFlight: null, now: 0).Feedback.ShouldBeNull();
     }
 
     /// <summary>
@@ -197,7 +197,7 @@ public sealed class Phase07CampTabTests
     {
         FoundationCampCopy copy = English();
         (FoundationCoordinator solo, FoundationSession session, long epoch) = OpenSolo();
-        CampQuoteStock seen = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock seen = CampQuoteReader.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         var quote = new Quote();
         quote.Observe(stock: seen);
         _ = quote.Type(text: "7");
@@ -219,9 +219,9 @@ public sealed class Phase07CampTabTests
                 Phase07SaleTests.Events(session: session).Length).ShouldBe(expected: (money, 4, events));
         stock.ShouldBe(expected: 4);
         solo.Update(elapsedMilliseconds: 0);
-        CampQuoteStock current = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock current = CampQuoteReader.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         quote.Observe(stock: current);
-        CampQuoteView view = quote.Build(copy: copy, stock: current,
+        CampQuoteView view = quote.Views.Build(copy: copy, stock: current,
                 result: model.Requests.Result(tab: CampWindowTab.Food, now: 60_000), inFlight: model.InFlight,
                 now: 60_000);
         (view.Feedback, view.FeedbackId, quote.Quantity).ShouldBe(expected: ("Sale not completed: the stash now has "
@@ -229,7 +229,7 @@ public sealed class Phase07CampTabTests
                 4));
         long revision = session.Snapshot.Revision;
         quote.Observe(stock: current);
-        _ = quote.Build(copy: copy, stock: current, result: null, inFlight: null, now: 60_000);
+        _ = quote.Views.Build(copy: copy, stock: current, result: null, inFlight: null, now: 60_000);
         session.Snapshot.Revision.ShouldBe(expected: revision);
         CampWindowTerms fresh = quote.Terms(stock: current).ShouldNotBeNull();
         fresh.Quantity.ShouldBe(expected: 4);
@@ -299,7 +299,7 @@ public sealed class Phase07CampTabTests
         guest.RequestRunCamp(open: true).ShouldBeTrue();
         room.Exchange(sender: 2, guest: guest);
         long epoch = guest.LocalRunControl.ShouldNotBeNull().generation;
-        CampQuoteStock stock = Quote.Read(readback: guest.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock stock = CampQuoteReader.Read(readback: guest.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         var quote = new Quote();
         quote.Observe(stock: stock);
         quote.Max();
@@ -314,7 +314,7 @@ public sealed class Phase07CampTabTests
                 .Accepted.ShouldBeTrue();
         model.Accepts(tab: CampWindowTab.Food).ShouldBeTrue();
         room.Exchange(sender: 2, guest: guest);
-        CampQuoteStock after = Quote.Read(readback: guest.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock after = CampQuoteReader.Read(readback: guest.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         after.Lines[0].Stock.ShouldBe(expected: stock.Lines[0].Stock - (int)terms.Quantity);
         after.StashMoney.ShouldBe(expected: stock.StashMoney + terms.Quantity * terms.Price);
     }
@@ -740,7 +740,7 @@ public sealed class Phase07CampTabTests
         var quote = new Quote();
         foreach (string sold in new[] { "IT-10", "IT-09", "IT-08" })
         {
-            CampQuoteStock stock = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+            CampQuoteStock stock = CampQuoteReader.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
             quote.Observe(stock: stock);
             quote.Select(food: sold);
             quote.Max();
@@ -751,9 +751,9 @@ public sealed class Phase07CampTabTests
             solo.Update(elapsedMilliseconds: 0);
         }
 
-        CampQuoteStock empty = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock empty = CampQuoteReader.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         quote.Observe(stock: empty);
-        CampQuoteView food = quote.Build(copy: copy, stock: empty, result: null, inFlight: null, now: 0);
+        CampQuoteView food = quote.Views.Build(copy: copy, stock: empty, result: null, inFlight: null, now: 0);
         empty.Lines.Select(selector: line => line.Stock).ShouldBe(expected: [0, 0, 0]);
         string[] details = ["0 in stash · 1 money each", "0 in stash · 2 money each", "0 in stash · 4 money each"];
         food.Rows.Select(selector: row => row.Detail).ShouldBe(expected: details);
@@ -776,7 +776,7 @@ public sealed class Phase07CampTabTests
         session.Snapshot.Revision.ShouldBe(expected: revision);
         long elapsed = Elapsed(coordinator: solo);
         solo.Update(elapsedMilliseconds: 500);
-        _ = quote.Build(copy: copy, stock: Quote.Read(readback: solo.ReadRunRender(), epoch: epoch)
+        _ = quote.Views.Build(copy: copy, stock: CampQuoteReader.Read(readback: solo.ReadRunRender(), epoch: epoch)
                 .ShouldNotBeNull(), result: null, inFlight: null, now: 500);
         _ = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(), epoch: epoch, survivor: Owner,
                 result: null, inFlight: null, now: 500);
@@ -838,7 +838,7 @@ public sealed class Phase07CampTabTests
             Argument.Label(name: "food", value: expanded.Text(id: "item.IT-08.name")),
             Argument.Integer(name: "proceeds", value: 3),
         ];
-        quote.Build(copy: expanded, stock: stock, result: null, inFlight: null, now: 0).Sell.ShouldBe(
+        quote.Views.Build(copy: expanded, stock: stock, result: null, inFlight: null, now: 0).Sell.ShouldBe(
                 expected: expanded.Format(id: "camp.food.sell", arguments: sale));
     }
 
@@ -969,7 +969,7 @@ public sealed class Phase07CampTabTests
                 value: new { Kind = "camp-sell", TargetId = food.food, Price = food.price, Status = food.status }))];
         var view = new FoundationRunView(revision: 1, epoch: 1, token: 0, header: header, rows: rows);
         FoundationRunReadback readback = Base();
-        return Quote.Read(readback: new FoundationRunReadback(roster: readback.Roster, world: readback.World,
+        return CampQuoteReader.Read(readback: new FoundationRunReadback(roster: readback.Roster, world: readback.World,
                 views: readback.Views.SetItem(key: Model.CampScope, value: view), feedback: null), epoch: 1)
                 .ShouldNotBeNull();
     }

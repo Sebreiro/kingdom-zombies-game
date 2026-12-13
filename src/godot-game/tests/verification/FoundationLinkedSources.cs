@@ -43,6 +43,8 @@ internal static class FoundationLinkedSources
         "src/godot-game/game/foundation/camp/CampWindowSubmission.cs",
         "src/godot-game/game/foundation/camp/CampWindowOutcome.cs",
         "src/godot-game/game/foundation/camp/FoundationCampQuote.cs",
+        "src/godot-game/game/foundation/camp/CampQuoteReader.cs",
+        "src/godot-game/game/foundation/camp/CampQuoteViews.cs",
         "src/godot-game/game/foundation/camp/CampQuoteLine.cs",
         "src/godot-game/game/foundation/camp/CampQuoteStock.cs",
         "src/godot-game/game/foundation/camp/CampQuoteFoodRow.cs",
