@@ -106,7 +106,7 @@ internal sealed class CampTabLayer : IDisposable
     {
         try
         {
-            _owner.Settle(outcome: _model.Resolve(feedback: _owner.CampFeedback(), now: _owner.Now));
+            _owner.Settle(outcome: _model.Requests.Resolve(feedback: _owner.CampFeedback(), now: _owner.Now));
             if (!_model.Pending)
             {
                 UpdateTab();
@@ -174,7 +174,7 @@ internal sealed class CampTabLayer : IDisposable
         _panels = _layout.Surface(parent: _layer, name: "CampPanels", frame: bounds, opacity: 0.88f,
                 theme: _owner.Art?.Theme);
         (float _, Button active) = _owner.DrawHeader(parent: _panels);
-        Rect frame = Model.ContentFrame(bounds: bounds);
+        Rect frame = CampWindowChrome.ContentFrame(bounds: bounds);
         var content = new Control { Name = "CampContent", MouseFilter = Control.MouseFilterEnum.Pass };
         _panels.AddChild(node: content);
         _layout.Put(control: content, frame: frame);

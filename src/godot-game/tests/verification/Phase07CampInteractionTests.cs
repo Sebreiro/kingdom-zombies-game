@@ -168,15 +168,15 @@ public sealed class Phase07CampInteractionTests
         model.Select(tab: CampWindowTab.Stash).ShouldBe(expected: (false, true));
         model.Active.ShouldBe(expected: CampWindowTab.Stash);
         var bounds = new InventoryModel.Rect(x: 24, y: 112, width: 1232, height: 528);
-        Model.StashLimit(bounds: bounds).ShouldBe(expected: new InventoryModel.Rect(x: 24, y: 160, width: 1232,
-                height: 480));
-        Model.ContentFrame(bounds: bounds).ShouldBe(expected: new InventoryModel.Rect(x: 0, y: 48, width: 1232,
-                height: 480));
+        CampWindowChrome.StashLimit(bounds: bounds).ShouldBe(expected: new InventoryModel.Rect(x: 24, y: 160,
+                width: 1232, height: 480));
+        CampWindowChrome.ContentFrame(bounds: bounds).ShouldBe(expected: new InventoryModel.Rect(x: 0, y: 48,
+                width: 1232, height: 480));
         var workspace = new InventoryModel();
         InventoryModel.Item bag = Bag();
         var source = new InventoryModel.Rect(x: 100, y: 120, width: 52, height: 46);
         workspace.Show(external: true);
-        workspace.Limit = Model.StashLimit(bounds: bounds);
+        workspace.Limit = CampWindowChrome.StashLimit(bounds: bounds);
         workspace.OpenBag(item: bag, parent: null, external: false, source: source, bounds: bounds)
                 .ShouldNotBeNull().Frame.Y.ShouldBe(expected: 160);
         InventoryModel.Rect moved = workspace.MoveBag(id: bag.Id, x: 300, y: 600, bounds: bounds)
@@ -185,7 +185,7 @@ public sealed class Phase07CampInteractionTests
         workspace.Close();
         (workspace.Windows.Count, workspace.Limit).ShouldBe(expected: (0, (InventoryModel.Rect?)null));
         workspace.Show(external: true);
-        workspace.Limit = Model.StashLimit(bounds: bounds);
+        workspace.Limit = CampWindowChrome.StashLimit(bounds: bounds);
         workspace.OpenBag(item: bag, parent: null, external: false, source: source, bounds: bounds)
                 .ShouldNotBeNull().Frame.ShouldBe(expected: moved);
         workspace.Reset();
@@ -231,18 +231,21 @@ public sealed class Phase07CampInteractionTests
     [Fact]
     public void CampHeader_MeasuredWidths_RightAlignAndEllipsize()
     {
-        CampWindowHeader header = Model.Layout(frameWidth: 1232, closeWidth: 138, tabWidths: [79, 98, 128, 152]);
+        CampWindowHeader header = CampWindowChrome.Layout(frameWidth: 1232, closeWidth: 138,
+                tabWidths: [79, 98, 128, 152]);
         (header.CloseLeft, header.StripLeft).ShouldBe(expected: (1086f, 597f));
         header.TabLefts.ShouldBe(expected: [597f, 684f, 790f, 926f]);
         (header.TabLefts[3] + 152).ShouldBe(expected: header.CloseLeft - 8);
-        Model.Fit(measured: 180, available: Model.CarriedLimit(stripLeft: header.StripLeft) - 336)
+        Model.Fit(measured: 180, available: CampWindowChrome.CarriedLimit(stripLeft: header.StripLeft) - 336)
                 .ShouldBe(expected: (180f, false));
-        CampWindowHeader wide = Model.Layout(frameWidth: 1232, closeWidth: 160, tabWidths: [100, 120, 150, 170]);
+        CampWindowHeader wide = CampWindowChrome.Layout(frameWidth: 1232, closeWidth: 160,
+                tabWidths: [100, 120, 150, 170]);
         wide.StripLeft.ShouldBeLessThan(expected: 520);
-        float available = Model.CarriedLimit(stripLeft: wide.StripLeft) - Model.CarriedLeft;
+        float available = CampWindowChrome.CarriedLimit(stripLeft: wide.StripLeft) - CampWindowChrome.CarriedLeft;
         Model.Fit(measured: 180, available: available).ShouldBe(expected: (available, true));
-        CampWindowHeader widest = Model.Layout(frameWidth: 1232, closeWidth: 300, tabWidths: [200, 250, 300, 350]);
-        Model.Fit(measured: 180, available: Model.CarriedLimit(stripLeft: widest.StripLeft) - 336)
+        CampWindowHeader widest = CampWindowChrome.Layout(frameWidth: 1232, closeWidth: 300,
+                tabWidths: [200, 250, 300, 350]);
+        Model.Fit(measured: 180, available: CampWindowChrome.CarriedLimit(stripLeft: widest.StripLeft) - 336)
                 .ShouldBe(expected: (0f, true));
         foreach (ImmutableArray<float> widths in new ImmutableArray<float>[]
         {
@@ -250,12 +253,12 @@ public sealed class Phase07CampInteractionTests
             default,
         })
         {
-            Should.Throw<ArgumentOutOfRangeException>(actual: () => Model.Layout(frameWidth: 1232, closeWidth: 138,
-                    tabWidths: widths));
+            Should.Throw<ArgumentOutOfRangeException>(actual: () => CampWindowChrome.Layout(frameWidth: 1232,
+                    closeWidth: 138, tabWidths: widths));
         }
 
-        Should.Throw<ArgumentOutOfRangeException>(actual: () => Model.Layout(frameWidth: 1232, closeWidth: -1,
-                tabWidths: [79, 98, 128, 152]));
+        Should.Throw<ArgumentOutOfRangeException>(actual: () => CampWindowChrome.Layout(frameWidth: 1232,
+                closeWidth: -1, tabWidths: [79, 98, 128, 152]));
         Should.Throw<ArgumentOutOfRangeException>(actual: () => Model.Fit(measured: -1, available: 10));
         Should.Throw<ArgumentOutOfRangeException>(actual: () => Model.Fit(measured: float.NaN, available: 10));
     }
@@ -343,8 +346,8 @@ public sealed class Phase07CampInteractionTests
                 catalogId: "TXT-02");
         string[] ids =
         [
-            .. Model.Tabs.Select(selector: Model.TabCopy), Model.CloseCopy, Model.PendingCopy, Model.UnavailableCopy,
-            Model.AccessCopy, Model.CaptureCopy, Model.HintCopy,
+            .. CampWindowChrome.Tabs.Select(selector: CampWindowChrome.TabCopy), Model.CloseCopy, Model.PendingCopy,
+            Model.UnavailableCopy, Model.AccessCopy, Model.CaptureCopy, Model.HintCopy,
         ];
         ids.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 10);
         foreach (string id in ids)
@@ -388,7 +391,7 @@ public sealed class Phase07CampInteractionTests
         model.Show(epoch: hostEpoch);
         long elapsed = Elapsed(host: host);
         decimal walked = Walker(session: session, survivor: walker);
-        foreach (CampWindowTab tab in Model.Tabs)
+        foreach (CampWindowTab tab in CampWindowChrome.Tabs)
         {
             _ = model.Select(tab: tab);
             room.Exchange(sender: 2, guest: guest, elapsed: 500);
@@ -515,7 +518,7 @@ public sealed class Phase07CampInteractionTests
         string[] jobs = ["gatherer", "hunter", "melee-warrior", "warrior-archer"];
         ImmutableArray<(string Path, bool Stop)> camp =
         [
-            .. Model.Tabs.Select(selector: tab => (Camp + "CampTab_" + tab.ToString(), true)),
+            .. CampWindowChrome.Tabs.Select(selector: tab => (Camp + "CampTab_" + tab.ToString(), true)),
             (Camp + "CloseCamp", true), (Camp + "CampContent/RecruitButton", true),
             .. Enumerable.Range(start: 1, count: 7).Select(selector: index => (Camp
                     + "CampContent/Roster/RosterRows/Survivor_survivor-0" + index, true)),

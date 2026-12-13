@@ -89,8 +89,8 @@ internal sealed class CampFoodTab
 
         _stock = stock;
         _quote.Observe(stock: stock);
-        CampQuoteView view = _quote.Build(copy: _copy, stock: stock, result: _model.Result(tab: CampWindowTab.Food,
-                now: Now), inFlight: _model.InFlight, now: Now);
+        CampQuoteView view = _quote.Build(copy: _copy, stock: stock,
+                result: _model.Requests.Result(tab: CampWindowTab.Food, now: Now), inFlight: _model.InFlight, now: Now);
         _foodView = view;
         ApplyFoodList(food: food, view: view);
         ApplyQuote(food: food, view: view);
@@ -293,28 +293,28 @@ internal sealed class CampFoodTab
     private void SelectFood(string food)
     {
         _owner.Sounds.Add(key: "ui-confirm");
-        _model.Dismiss(tab: CampWindowTab.Food);
+        _model.Requests.Dismiss(tab: CampWindowTab.Food);
         _quote.Select(food: food);
         UpdateFood();
     }
 
     private void DecreaseQuantity()
     {
-        _model.Dismiss(tab: CampWindowTab.Food);
+        _model.Requests.Dismiss(tab: CampWindowTab.Food);
         _quote.Decrease();
         UpdateFood();
     }
 
     private void IncreaseQuantity()
     {
-        _model.Dismiss(tab: CampWindowTab.Food);
+        _model.Requests.Dismiss(tab: CampWindowTab.Food);
         _quote.Increase();
         UpdateFood();
     }
 
     private void MaxQuantity()
     {
-        _model.Dismiss(tab: CampWindowTab.Food);
+        _model.Requests.Dismiss(tab: CampWindowTab.Food);
         _quote.Max();
         UpdateFood();
     }
@@ -323,7 +323,7 @@ internal sealed class CampFoodTab
     private void TypeQuantity(string text)
     {
         _gateway.RequireThread();
-        _model.Dismiss(tab: CampWindowTab.Food);
+        _model.Requests.Dismiss(tab: CampWindowTab.Food);
         string cleaned = _quote.Type(text: text);
         if (_food?.Field is { } field && !StringComparer.Ordinal.Equals(x: field.Text, y: cleaned))
         {
@@ -338,7 +338,7 @@ internal sealed class CampFoodTab
     /// <summary>Enter in the quantity field applies a valid value; it never sells.</summary>
     private void ApplyQuantity(string text)
     {
-        _model.Dismiss(tab: CampWindowTab.Food);
+        _model.Requests.Dismiss(tab: CampWindowTab.Food);
         _ = _quote.Type(text: text);
         _quote.Apply();
         UpdateFood();
@@ -347,7 +347,7 @@ internal sealed class CampFoodTab
     /// <summary>Submits exactly the visible quote through the window's single Submit path (D-11, D-12).</summary>
     private void SellQuote()
     {
-        _model.Dismiss(tab: CampWindowTab.Food);
+        _model.Requests.Dismiss(tab: CampWindowTab.Food);
         if (_stock is { } stock)
         {
             _owner.Submit(tab: CampWindowTab.Food, terms: _quote.Terms(stock: stock));

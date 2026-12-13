@@ -55,7 +55,7 @@ internal sealed class CampSiteFlow : IDisposable
                     epoch: epoch, survivor: _coordinator()?.LocalRunControl?.survivorId, open: _model.Site) : null;
             bool cleared = _model.Site is { } open && FoundationCampSites.Cleared(world: Readback?.World, site: open);
             string label = _siteLabel ?? _model.Site ?? "";
-            CampWindowClosing closing = _model.ObserveSites(sites: sites, cleared: cleared, epoch: epoch,
+            CampWindowClosing closing = _model.SiteState.ObserveSites(sites: sites, cleared: cleared, epoch: epoch,
                     connected: connected);
             if (closing is CampWindowClosing.Silent)
             {
@@ -68,7 +68,7 @@ internal sealed class CampSiteFlow : IDisposable
             }
             else if (_model.Site is not null)
             {
-                _owner.Reject(outcome: _model.Resolve(feedback: _owner.CampFeedback(), now: Now));
+                _owner.Reject(outcome: _model.Requests.Resolve(feedback: _owner.CampFeedback(), now: Now));
                 UpdateSite();
             }
         }
@@ -80,14 +80,14 @@ internal sealed class CampSiteFlow : IDisposable
                 CloseSite(notice: _copy.Text(id: Model.UnavailableCopy));
             }
 
-            _ = _model.ObserveSites(sites: null, cleared: false, epoch: epoch, connected: false);
+            _ = _model.SiteState.ObserveSites(sites: null, cleared: false, epoch: epoch, connected: false);
         }
     }
 
     /// <summary>Opens the site panel on the nearest site in reach (UA-3) with a fresh event watermark.</summary>
     internal bool OpenSite()
     {
-        if (!_model.ShowSite(epoch: Epoch))
+        if (!_model.SiteState.ShowSite(epoch: Epoch))
         {
             return false;
         }
@@ -104,7 +104,7 @@ internal sealed class CampSiteFlow : IDisposable
     internal void CloseSite(string? notice)
     {
         _site.Close();
-        _model.CloseSite();
+        _model.SiteState.CloseSite();
         _sites.Reset();
         _siteView = null;
         _siteLabel = null;
@@ -144,8 +144,8 @@ internal sealed class CampSiteFlow : IDisposable
             FoundationCampSites.View? view = !_model.SitePending && Readback is { World: { } world } readback
                     && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,
                             readback: readback, epoch: Epoch, survivor: survivor, generation: Epoch, site: site,
-                            result: _model.Result(tab: CampWindowTab.Main, now: Now), inFlight: _model.InFlight,
-                            now: Now) : null;
+                            result: _model.Requests.Result(tab: CampWindowTab.Main, now: Now),
+                            inFlight: _model.InFlight, now: Now) : null;
             _siteView = view;
             _siteLabel = view?.Title ?? _siteLabel;
             ImmutableArray<(string Id, string Label)> choices = Readback?.World is { } labels
@@ -198,7 +198,7 @@ internal sealed class CampSiteFlow : IDisposable
     /// <summary>Switches the panel to another site in reach (UIC-19); a new site gets a fresh watermark.</summary>
     private void ChooseSite(string id)
     {
-        _model.Dismiss(tab: CampWindowTab.Main);
+        _model.Requests.Dismiss(tab: CampWindowTab.Main);
         _sites.Dismiss();
         if (!_model.Sites.Contains(item: id, equalityComparer: StringComparer.Ordinal))
         {
@@ -206,7 +206,7 @@ internal sealed class CampSiteFlow : IDisposable
         }
 
         bool change = !StringComparer.Ordinal.Equals(x: _model.Site, y: id);
-        _model.ChooseSite(id: id);
+        _model.SiteState.ChooseSite(id: id);
         if (change)
         {
             _sites.Reset();
@@ -219,16 +219,16 @@ internal sealed class CampSiteFlow : IDisposable
 
     private void ToggleSiteList()
     {
-        _model.Dismiss(tab: CampWindowTab.Main);
+        _model.Requests.Dismiss(tab: CampWindowTab.Main);
         _sites.Dismiss();
-        _model.ToggleSiteList();
+        _model.SiteState.ToggleSiteList();
         UpdateSite();
     }
 
     /// <summary>Submits exactly the visible priced block of the open site (D-12: no confirmation).</summary>
     private void PlaceSiteOrder(string kind)
     {
-        _model.Dismiss(tab: CampWindowTab.Main);
+        _model.Requests.Dismiss(tab: CampWindowTab.Main);
         _sites.Dismiss();
         if (_siteView is { } view)
         {

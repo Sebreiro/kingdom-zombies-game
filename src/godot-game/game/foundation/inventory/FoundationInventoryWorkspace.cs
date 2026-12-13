@@ -130,7 +130,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         }
 
         _campHeader = header;
-        _model.Limit = FoundationCampInteraction.StashLimit(bounds: Bounds());
+        _model.Limit = CampWindowChrome.StashLimit(bounds: Bounds());
         _model.Show(external: true);
         SelectStash();
         _dirty = true;
@@ -373,7 +373,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         if (CampMode)
         {
             _ = _layout.BoundedHeading(parent: _content, text: "Carried storage", left: Left, top: 4,
-                    limit: FoundationCampInteraction.CarriedLimit(stripLeft: _campStripLeft));
+                    limit: CampWindowChrome.CarriedLimit(stripLeft: _campStripLeft));
         }
         else
         {

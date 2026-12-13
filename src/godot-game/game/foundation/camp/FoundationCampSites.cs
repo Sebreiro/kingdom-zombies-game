@@ -200,8 +200,8 @@ internal sealed class FoundationCampSites
                     message: "CAMP_HEADER_WIDTH: finite, non-negative widths are required.");
         }
 
-        float closeLeft = frameWidth - Interaction.Gap - closeWidth;
-        return (closeLeft, closeLeft - Interaction.Gap);
+        float closeLeft = frameWidth - CampWindowChrome.Gap - closeWidth;
+        return (closeLeft, closeLeft - CampWindowChrome.Gap);
     }
 
     /// <summary>Gets the site panel's scrolling body, below the selector when several sites are in reach.</summary>

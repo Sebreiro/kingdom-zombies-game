@@ -337,9 +337,10 @@ public sealed class Phase07ReviewTests
         (camp.sequence, camp.kind, camp.replayed).ShouldBe(expected: (sale, "camp-sell", false));
         StringComparer.Ordinal.Equals(x: camp.status, y: "Pending").ShouldBeFalse(customMessage: "answered");
         var model = new Model();
-        _ = model.Track(tab: CampWindowTab.Food, terms: new CampWindowTerms(kind: "camp-sell", request: default,
-                subject: "IT-08", quantity: 1, price: 999), receipt: (sale, pending), watermark: 0, now: 0);
-        model.Resolve(feedback: (camp.sequence, camp.status, camp.replayed), now: 0).ShouldNotBeNull().Status
+        _ = model.Requests.Track(tab: CampWindowTab.Food, terms: new CampWindowTerms(kind: "camp-sell",
+                request: default, subject: "IT-08", quantity: 1, price: 999), receipt: (sale, pending), watermark: 0,
+                now: 0);
+        model.Requests.Resolve(feedback: (camp.sequence, camp.status, camp.replayed), now: 0).ShouldNotBeNull().Status
                 .ShouldBe(expected: camp.status);
     }
 
@@ -496,9 +497,9 @@ public sealed class Phase07ReviewTests
         var model = new Model();
         _ = model.Observe(signal: new CampWindowSignal(epoch: epoch, atMainBuilding: false), epoch: epoch,
                 connected: true);
-        model.ObserveSites(sites: [Clearing], cleared: false, epoch: epoch, connected: true).ShouldBe(
+        model.SiteState.ObserveSites(sites: [Clearing], cleared: false, epoch: epoch, connected: true).ShouldBe(
                 expected: CampWindowClosing.None);
-        model.ShowSite(epoch: epoch).ShouldBeTrue();
+        model.SiteState.ShowSite(epoch: epoch).ShouldBeTrue();
         model.Site.ShouldBe(expected: Clearing);
         return model;
     }
@@ -507,7 +508,7 @@ public sealed class Phase07ReviewTests
     private static CampWindowClosing Observe(Model model, FoundationRunReadback readback, long epoch, string owner)
     {
         bool cleared = model.Site is { } open && Sites.Cleared(world: readback.World, site: open);
-        return model.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: owner,
+        return model.SiteState.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: owner,
                 open: model.Site), cleared: cleared, epoch: epoch, connected: true);
     }
 

@@ -584,8 +584,8 @@ test('CampHeader_RightAligned_UsesFlowWidth', () => {
   }
   assert.match(window, /_layout\.Width\(/, 'the camp header measures with the shared Width');
   assert.match(window, /using Model = KingdomZombies\.Foundation\.Camp\.FoundationCampInteraction;/);
-  assert.match(window, /\b(?:FoundationCampInteraction|Model)\.Layout\(/,
-    'the camp header places through the engine-free FoundationCampInteraction.Layout');
+  assert.match(window, /\bCampWindowChrome\.Layout\(/,
+    'the camp header places through the engine-free CampWindowChrome.Layout');
   assert.match(workspace, /private void Flow\(float left, float top, float height, Control\[\] controls\)\s*\{\s*_gateway\.RequireThread\(\);\s*_layout\.Flow\(/,
     'the workspace Flow delegates to the shared layout');
 });

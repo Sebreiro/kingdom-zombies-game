@@ -260,7 +260,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         Sounds.Add(key: "ui-confirm");
         (long sequence, string status)? receipt = _coordinator()?.SubmitRunAction(kind: terms.Kind,
                 request: terms.Request);
-        Settle(outcome: _model.Track(tab: tab, terms: terms, receipt: receipt,
+        Settle(outcome: _model.Requests.Track(tab: tab, terms: terms, receipt: receipt,
                 watermark: FoundationCampRoster.LastEvent(world: _readback?.World), now: _now));
         if (_model.Site is not null)
         {
@@ -323,9 +323,9 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         var group = new ButtonGroup();
         var tabs = new List<Button>();
         Button? active = null;
-        foreach (CampWindowTab tab in Model.Tabs)
+        foreach (CampWindowTab tab in CampWindowChrome.Tabs)
         {
-            string text = _copy.Text(id: Model.TabCopy(tab: tab));
+            string text = _copy.Text(id: CampWindowChrome.TabCopy(tab: tab));
             var button = new Button
             {
                 Name = "CampTab_" + tab.ToString(),
@@ -345,22 +345,24 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
 
         string close = _copy.Text(id: Model.CloseCopy);
         Button closeCamp = _layout.ButtonAt(parent: parent, name: "CloseCamp", text: close,
-                at: new Rect(x: 0, y: Model.HeaderTop, width: 0, height: Model.HeaderSlot), action: CloseFromHeader);
+                at: new Rect(x: 0, y: CampWindowChrome.HeaderTop, width: 0, height: CampWindowChrome.HeaderSlot),
+                action: CloseFromHeader);
         ImmutableArray<float>.Builder widths = ImmutableArray.CreateBuilder<float>(initialCapacity: tabs.Count);
         foreach (Button tab in tabs)
         {
             widths.Add(item: _layout.Width(control: tab));
         }
 
-        CampWindowHeader header = Model.Layout(frameWidth: parent.Size.X, closeWidth: _layout.Width(control: closeCamp),
-                tabWidths: widths.MoveToImmutable());
+        CampWindowHeader header = CampWindowChrome.Layout(frameWidth: parent.Size.X,
+                closeWidth: _layout.Width(control: closeCamp), tabWidths: widths.MoveToImmutable());
         for (int index = 0; index < tabs.Count; index++)
         {
-            _layout.Flow(left: header.TabLefts[index], top: Model.HeaderTop, height: Model.HeaderSlot,
-                    controls: [tabs[index]]);
+            _layout.Flow(left: header.TabLefts[index], top: CampWindowChrome.HeaderTop,
+                    height: CampWindowChrome.HeaderSlot, controls: [tabs[index]]);
         }
 
-        _layout.Flow(left: header.CloseLeft, top: Model.HeaderTop, height: Model.HeaderSlot, controls: [closeCamp]);
+        _layout.Flow(left: header.CloseLeft, top: CampWindowChrome.HeaderTop, height: CampWindowChrome.HeaderSlot,
+                controls: [closeCamp]);
         _tabLayer.ActiveTabButton = active ?? throw new InvalidOperationException(message: "CAMP_ACTIVE_TAB");
         return (header.StripLeft, _tabLayer.ActiveTabButton);
     }
