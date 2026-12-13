@@ -33,7 +33,7 @@ internal sealed class CampPeopleTab
     }
 
     /// <summary>Gets the People view of the last update, whose feedback ID the window observation records.</summary>
-    internal Roster.View? PeopleView => _peopleView;
+    internal CampRosterView? PeopleView => _peopleView;
 
     /// <summary>Gets the selected survivor ID, which the window observation records.</summary>
     internal string? Selected => _roster.Selected;
@@ -82,7 +82,7 @@ internal sealed class CampPeopleTab
             return;
         }
 
-        Roster.View view = _roster.Build(copy: _copy, readback: readback, epoch: Epoch, survivor: survivor,
+        CampRosterView view = _roster.Build(copy: _copy, readback: readback, epoch: Epoch, survivor: survivor,
                 result: _model.Result(tab: CampWindowTab.People, now: Now), inFlight: _model.InFlight, now: Now);
         _peopleView = view;
         ApplyHeader(people: people, header: view.Header);
@@ -120,7 +120,7 @@ internal sealed class CampPeopleTab
     private readonly Model _model;
     private readonly FoundationCampRoster _roster = new();
     private PeopleControls? _people;
-    private Roster.View? _peopleView;
+    private CampRosterView? _peopleView;
 
     private FoundationRunReadback? Readback => _owner.Readback;
     private long Epoch => _owner.Epoch;
@@ -202,7 +202,7 @@ internal sealed class CampPeopleTab
             EmptyBody = _layout.TextAt(content: body, name: "DetailEmptyBody", at: new Rect(x: 0, y: 40,
                     width: DetailWidth, height: RowHeight), heading: false),
         };
-        foreach (Roster.Role role in Roster.Roles)
+        foreach (CampRosterRole role in Roster.Roles)
         {
             jobs.Add(item: JobRowControls(body: body, role: role.Id));
         }
@@ -226,7 +226,7 @@ internal sealed class CampPeopleTab
     /// A reason longer than two lines grows to its wrapped height and pushes the roster top down, so the roster
     /// shrinks and scrolls instead of overlapping.
     /// </summary>
-    private void ApplyHeader(PeopleControls people, Roster.Header header)
+    private void ApplyHeader(PeopleControls people, CampRosterHeader header)
     {
         _gateway.RequireThread();
         people.Recruit.Text = header.Recruit;
@@ -256,17 +256,17 @@ internal sealed class CampPeopleTab
     /// Writes the six group headings and the survivor rows, kept by survivor ID: missing rows are created, gone rows
     /// retired, every row moved to the view order and its pressed state set without signals (UIC-17).
     /// </summary>
-    private void ApplyRoster(PeopleControls people, Roster.View view)
+    private void ApplyRoster(PeopleControls people, CampRosterView view)
     {
         _gateway.RequireThread();
         var order = new List<Control>();
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (Roster.Group group in view.Groups)
+        foreach (CampRosterGroup group in view.Groups)
         {
             Label heading = people.Headings[group.Key];
             heading.Text = group.Heading;
             order.Add(item: heading);
-            foreach (Roster.Row row in group.Rows)
+            foreach (CampRosterRow row in group.Rows)
             {
                 if (!people.Survivors.TryGetValue(key: row.Id, value: out CampSurvivorRow? control))
                 {
@@ -356,7 +356,7 @@ internal sealed class CampPeopleTab
     /// Writes the selected survivor's detail or the empty state. Each job row takes its wrapped height (at least
     /// 48 px), the next follows 4 px below, and the body takes the total height so the detail scrolls (UIC-18).
     /// </summary>
-    private void ApplyDetail(DetailControls detail, Roster.View view)
+    private void ApplyDetail(DetailControls detail, CampRosterView view)
     {
         _gateway.RequireThread();
         bool shown = view.Detail is not null;
@@ -403,7 +403,7 @@ internal sealed class CampPeopleTab
     }
 
     /// <summary>Places one job row at its wrapped height and returns its bottom edge.</summary>
-    private float PlaceJob(JobControls job, Roster.JobLine line, float top)
+    private float PlaceJob(JobControls job, CampRosterJobLine line, float top)
     {
         _gateway.RequireThread();
         job.Button.Text = line.Text;

@@ -149,7 +149,7 @@ public sealed class Phase07ConvergenceTests
         {
             session.Step(elapsedMilliseconds: step);
             JsonElement world = session.ReadRunPublic().ShouldNotBeNull().world;
-            foreach (FoundationCampRoster.Person person in FoundationCampRoster.People(world: world))
+            foreach (CampRosterPerson person in FoundationCampRoster.People(world: world))
             {
                 FoundationCampRoster.Activity(copy: copy, person: person, world: world).ShouldNotBeNullOrEmpty();
                 _ = seen.Add(item: person.Activity);
@@ -159,7 +159,7 @@ public sealed class Phase07ConvergenceTests
         (seen.Contains(item: "Gathering"), seen.Contains(item: "Building"), seen.Contains(item: "Repairing"),
                 seen.Contains(item: "Guarding")).ShouldBe(expected: (true, true, true, true));
         JsonElement last = session.ReadRunPublic().ShouldNotBeNull().world;
-        FoundationCampRoster.Person idle = FoundationCampRoster.People(world: last).First(predicate: row =>
+        CampRosterPerson idle = FoundationCampRoster.People(world: last).First(predicate: row =>
                 row.ControllerSlot is null);
         foreach (string kind in Enum.GetNames<CampActivityKind>().Where(predicate: name =>
                 name is not ("Gathering" or "Building" or "Repairing" or "Guarding")))
@@ -499,7 +499,7 @@ public sealed class Phase07ConvergenceTests
         var watch = Stopwatch.StartNew();
         FoundationRunReadback readback = room.Host.ReadRunRender().ShouldNotBeNull();
         JsonElement world = readback.World.ShouldNotBeNull();
-        ImmutableArray<FoundationCampRoster.Person> people = FoundationCampRoster.People(world: world);
+        ImmutableArray<CampRosterPerson> people = FoundationCampRoster.People(world: world);
         int length = people.Sum(selector: person => FoundationCampRoster.Activity(copy: copy, person: person,
                 world: world).Length);
         watch.Stop();

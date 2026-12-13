@@ -28,17 +28,17 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Gets the configured jobs in authored order with their copy rows (UA-10: the player word is job).
     /// </summary>
-    internal static ImmutableArray<Role> Roles { get; } =
+    internal static ImmutableArray<CampRosterRole> Roles { get; } =
     [
-        new Role(id: "unassigned", group: "camp.role.unassigned", requirement: "camp.people.requirement.none",
+        new CampRosterRole(id: "unassigned", group: "camp.role.unassigned", requirement: "camp.people.requirement.none",
                 item: null),
-        new Role(id: "gatherer", group: "camp.people.group.gatherer", requirement: "camp.people.requirement.none",
-                item: null),
-        new Role(id: "hunter", group: "camp.people.group.hunter", requirement: "camp.people.requirement.bow",
+        new CampRosterRole(id: "gatherer", group: "camp.people.group.gatherer",
+                requirement: "camp.people.requirement.none", item: null),
+        new CampRosterRole(id: "hunter", group: "camp.people.group.hunter", requirement: "camp.people.requirement.bow",
                 item: "camp.people.requirement-item.bow"),
-        new Role(id: "melee-warrior", group: "camp.people.group.melee-warrior",
+        new CampRosterRole(id: "melee-warrior", group: "camp.people.group.melee-warrior",
                 requirement: "camp.people.requirement.melee", item: "camp.people.requirement-item.melee"),
-        new Role(id: "warrior-archer", group: "camp.people.group.warrior-archer",
+        new CampRosterRole(id: "warrior-archer", group: "camp.people.group.warrior-archer",
                 requirement: "camp.people.requirement.bow", item: "camp.people.requirement-item.bow"),
     ];
 
@@ -78,7 +78,7 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Reads the public People rows, failing closed on a wrong type, duplicate, unknown job or activity.
     /// </summary>
-    internal static ImmutableArray<Person> People(JsonElement? world)
+    internal static ImmutableArray<CampRosterPerson> People(JsonElement? world)
     {
         if (world is not { ValueKind: JsonValueKind.Object } root
                 || !root.TryGetProperty(propertyName: "People", value: out JsonElement rows))
@@ -92,10 +92,10 @@ internal sealed class FoundationCampRoster
         }
 
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
-        ImmutableArray<Person>.Builder people = ImmutableArray.CreateBuilder<Person>();
+        ImmutableArray<CampRosterPerson>.Builder people = ImmutableArray.CreateBuilder<CampRosterPerson>();
         foreach (JsonElement row in rows.EnumerateArray())
         {
-            Person person = Read(row: row);
+            CampRosterPerson person = Read(row: row);
             if (!seen.Add(item: person.Id))
             {
                 throw Fail(code: "CAMP_ROSTER_ROW", detail: person.Id);
@@ -170,7 +170,7 @@ internal sealed class FoundationCampRoster
     /// camp.activity row of its committed kind with its food, site or post. An unresolvable target fails closed
     /// (CAMP_ROSTER_TARGET). Fleeing, Defending and Retreating keep the committed interruption visible (D-17).
     /// </summary>
-    internal static string Activity(FoundationCampCopy copy, Person person, JsonElement world)
+    internal static string Activity(FoundationCampCopy copy, CampRosterPerson person, JsonElement world)
     {
         if (person.ControllerSlot is { } slot)
         {
@@ -246,15 +246,15 @@ internal sealed class FoundationCampRoster
     /// scope's carried money (B-10), the six groups, and the selected survivor's detail or the empty state. A missing
     /// count, money or camp-recruit row throws CAMP_ROSTER_SCOPE (UIC-09).
     /// </summary>
-    internal View Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
+    internal CampRosterView Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
             CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
     {
         JsonElement world = readback.World ?? throw Fail(code: "CAMP_ROSTER_SCOPE", detail: "World");
         Scope scope = ReadScope(readback: readback, epoch: epoch, survivor: survivor);
-        ImmutableArray<Person> people = People(world: world);
+        ImmutableArray<CampRosterPerson> people = People(world: world);
         ImmutableArray<string> labels = Labels(copy: copy, people: [.. people.Select(selector: person =>
                 (person.Id, copy.SurvivorName(ordinal: person.Ordinal)))]);
-        Person? selected = people.FirstOrDefault(predicate: person => Same(left: person.Id, right: Selected));
+        CampRosterPerson? selected = people.FirstOrDefault(predicate: person => Same(left: person.Id, right: Selected));
         if (Selected is { } gone && selected is null)
         {
             GoneLabel = _labels.GetValueOrDefault(key: gone, defaultValue: gone);
@@ -265,15 +265,15 @@ internal sealed class FoundationCampRoster
                 keySelector: pair => pair.Id, elementSelector: pair => pair.Item2, keyComparer: StringComparer.Ordinal);
         Highlight(world: world, now: now);
         var context = new Context(copy: copy, scope: scope, world: world, result: result, inFlight: inFlight);
-        Header header = Head(context: context, survivor: survivor, now: now);
-        Detail? detail = selected is null ? null : Describe(context: context, person: selected);
-        return new View
+        CampRosterHeader header = Head(context: context, survivor: survivor, now: now);
+        CampRosterDetail? detail = selected is null ? null : Describe(context: context, person: selected);
+        return new CampRosterView
         {
             Survivor = survivor,
             Header = header,
             Groups = Groups(context: context, people: people, now: now),
             Detail = detail,
-            Empty = detail is not null ? null : new Empty(heading: GoneLabel is { } label
+            Empty = detail is not null ? null : new CampRosterEmpty(heading: GoneLabel is { } label
                     ? copy.Format(id: "camp.access.survivor", arguments: [Argument.Label(name: "name", value: label)])
                     : copy.Text(id: "camp.people.empty.heading"), body: copy.Text(id: "camp.people.empty.body")),
             FeedbackId = header.ResultId ?? detail?.ResultId,
@@ -283,7 +283,7 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Builds the camp-recruit terms from exactly the visible price, or null while the recruit button is disabled.
     /// </summary>
-    internal static CampWindowTerms? Recruit(View view)
+    internal static CampWindowTerms? Recruit(CampRosterView view)
     {
         if (!view.Header.RecruitEnabled)
         {
@@ -300,7 +300,7 @@ internal sealed class FoundationCampRoster
     /// Builds the camp-role terms for the selected survivor's job button from exactly its visible price, or null while
     /// that button is disabled. The survivor and job are IDs, never labels (E154).
     /// </summary>
-    internal static CampWindowTerms? Job(View view, string role)
+    internal static CampWindowTerms? Job(CampRosterView view, string role)
     {
         if (view.Detail is not { } detail || detail.Jobs.FirstOrDefault(predicate: job => Same(left: job.Role,
                 right: role)) is not { Enabled: true } job)
@@ -355,7 +355,7 @@ internal sealed class FoundationCampRoster
         return StringComparer.Ordinal.Equals(x: left, y: right);
     }
 
-    private static Person Read(JsonElement row)
+    private static CampRosterPerson Read(JsonElement row)
     {
         string id = Text(row: row, name: "Id");
         string role = Text(row: row, name: "Role");
@@ -374,7 +374,7 @@ internal sealed class FoundationCampRoster
             throw Fail(code: "CAMP_ROSTER_ROW", detail: id);
         }
 
-        return new Person(id: id, ordinal: ordinal, role: role, activity: activity,
+        return new CampRosterPerson(id: id, ordinal: ordinal, role: role, activity: activity,
                 targetId: OptionalText(row: row, name: "TargetId"), reason: OptionalText(row: row, name: "Reason"),
                 atMainBuilding: at.ValueKind is JsonValueKind.True,
                 controllerSlot: slot.ValueKind is JsonValueKind.Null ? null : (int)Whole(value: slot));
@@ -549,7 +549,7 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Gives a job reason for a host status about one survivor, or null for Accepted and the current job.
     /// </summary>
-    private static string? JobStatus(Context context, Person person, string label, string status, int price)
+    private static string? JobStatus(Context context, CampRosterPerson person, string label, string status, int price)
     {
         FoundationCampCopy copy = context.Copy;
         return status switch
@@ -616,14 +616,14 @@ internal sealed class FoundationCampRoster
     /// Builds the fixed D-09 header: the recruit button with its row price (or the pending label), the counts,
     /// carried money and the reason line: the recruit result first, then the blocking rule or the eligible note.
     /// </summary>
-    private Header Head(Context context, string survivor, long now)
+    private CampRosterHeader Head(Context context, string survivor, long now)
     {
         FoundationCampCopy copy = context.Copy;
         Scope scope = context.Scope;
         (string? result, string? resultId) = RecruitResult(context: context, survivor: survivor, now: now);
         (string status, string statusId) = RecruitStatus(context: context, status: scope.Recruit.status);
         bool pending = context.InFlight is { Terms.Kind: RecruitKind };
-        return new Header
+        return new CampRosterHeader
         {
             Recruit = pending ? copy.Text(id: "camp.pending.recruiting") : copy.Format(id: "camp.people.recruit",
                     arguments: [Argument.Integer(name: "price", value: scope.Recruit.price)]),
@@ -674,23 +674,24 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Builds the six groups in fixed order: the five jobs, always shown, then Controlled by players.
     /// </summary>
-    private ImmutableArray<Group> Groups(Context context, ImmutableArray<Person> people, long now)
+    private ImmutableArray<CampRosterGroup> Groups(Context context, ImmutableArray<CampRosterPerson> people, long now)
     {
         FoundationCampCopy copy = context.Copy;
-        ImmutableArray<Group>.Builder groups = ImmutableArray.CreateBuilder<Group>(initialCapacity: Roles.Length + 1);
+        ImmutableArray<CampRosterGroup>.Builder groups = ImmutableArray.CreateBuilder<CampRosterGroup>(
+                initialCapacity: Roles.Length + 1);
         foreach ((string key, string heading) in Roles.Select(selector: role => (role.Id, role.Group))
                 .Append(element: (ControlledGroup, "camp.people.group.controlled")))
         {
             bool controlled = Same(left: key, right: ControlledGroup);
-            Row[] rows = [.. people.Where(predicate: person => controlled ? person.ControllerSlot is not null
+            CampRosterRow[] rows = [.. people.Where(predicate: person => controlled ? person.ControllerSlot is not null
                     : person.ControllerSlot is null && Same(left: person.Role, right: key)).Select(selector: person =>
-                            new Row(id: person.Id, label: _labels[person.Id], activity: Activity(copy: copy,
+                            new CampRosterRow(id: person.Id, label: _labels[person.Id], activity: Activity(copy: copy,
                                     person: person, world: context.World), selected: Same(left: person.Id,
                                             right: Selected), highlighted: _seen.TryGetValue(key: person.Id,
                                                     value: out long seen) && now < seen + HighlightMilliseconds))];
             Array.Sort(array: rows, comparison: (left, right) => Order(left: (left.Label, left.Id),
                     right: (right.Label, right.Id)));
-            groups.Add(item: new Group(key: key, heading: copy.Format(id: "camp.people.group-heading",
+            groups.Add(item: new CampRosterGroup(key: key, heading: copy.Format(id: "camp.people.group-heading",
                     arguments: [Argument.Label(name: "group", value: copy.Text(id: heading)),
                         Argument.Integer(name: "count", value: rows.Length)]), rows: [.. rows]));
         }
@@ -702,7 +703,7 @@ internal sealed class FoundationCampRoster
     /// Builds the selected survivor's detail: name, status, activity, the reason line (job result, then a
     /// survivor-level block, the waiting detail or the opening line) and the five job rows in authored order.
     /// </summary>
-    private Detail Describe(Context context, Person person)
+    private CampRosterDetail Describe(Context context, CampRosterPerson person)
     {
         FoundationCampCopy copy = context.Copy;
         string label = _labels[person.Id];
@@ -716,13 +717,13 @@ internal sealed class FoundationCampRoster
                 }).Select(selector: entry => JobStatus(context: context,
                         person: person, label: label, status: entry.row?.status ?? "",
                         price: 0)).FirstOrDefault();
-        Role current = Roles.First(predicate: role => Same(left: role.Id, right: person.Role));
+        CampRosterRole current = Roles.First(predicate: role => Same(left: role.Id, right: person.Role));
         string? waiting = Same(left: person.Activity, right: "WaitingForEquipment") && current.Item is { } item
                 ? copy.Format(id: "camp.people.waiting-detail", arguments: [Argument.Label(name: "requirement",
                         value: copy.Text(id: item))]) : null;
         string? opening = rows.All(predicate: row => row is null) ? copy.Text(id: "camp.pending.opening") : null;
         (string? result, string? resultId) = JobResult(context: context, person: person, label: label);
-        return new Detail
+        return new CampRosterDetail
         {
             Id = person.Id,
             Name = label,
@@ -738,7 +739,7 @@ internal sealed class FoundationCampRoster
         };
     }
 
-    private static (string? text, string? id) JobResult(Context context, Person person, string label)
+    private static (string? text, string? id) JobResult(Context context, CampRosterPerson person, string label)
     {
         if (context.Result is not { Submission.Terms: { Kind: RoleKind } terms } outcome
                 || !terms.Subject.StartsWith(value: person.Id + "/", comparisonType: StringComparison.Ordinal))
@@ -760,7 +761,7 @@ internal sealed class FoundationCampRoster
     /// Builds one job row: the current job reads camp.people.job-current, disabled; other rows show their price,
     /// enable only for an Accepted host row with nothing in flight, and write their own block next to them.
     /// </summary>
-    private static JobLine JobRow(Context context, Person person, string label, Role role,
+    private static CampRosterJobLine JobRow(Context context, CampRosterPerson person, string label, CampRosterRole role,
             (int price, string status)? row, bool shared)
     {
         FoundationCampCopy copy = context.Copy;
@@ -774,160 +775,9 @@ internal sealed class FoundationCampRoster
                             Argument.Integer(name: "price", value: priced.price)]) : name;
         string? note = current || shared || row is not { } own ? null : JobStatus(context: context, person: person,
                 label: label, status: own.status, price: own.price);
-        return new JobLine(role: role.Id, text: text, enabled: !current && row is { status: "Accepted" }
+        return new CampRosterJobLine(role: role.Id, text: text, enabled: !current && row is { status: "Accepted" }
                 && context.InFlight is null, requirement: copy.Text(id: role.Requirement), note: note,
                 price: row?.price ?? 0);
-    }
-
-    /// <summary>Holds one configured job: its ID and its group, requirement and requirement-item copy rows.</summary>
-    internal sealed record Role
-    {
-        internal Role(string id, string group, string requirement, string? item)
-        {
-            Id = id;
-            Group = group;
-            Requirement = requirement;
-            Item = item;
-        }
-
-        internal string Id { get; init; }
-        internal string Group { get; init; }
-        internal string Requirement { get; init; }
-        internal string? Item { get; init; }
-    }
-
-    /// <summary>Holds one public People row (07-05 field names).</summary>
-    internal sealed record Person
-    {
-        internal Person(string id, long ordinal, string role, string activity, string? targetId, string? reason,
-                bool atMainBuilding, int? controllerSlot)
-        {
-            Id = id;
-            Ordinal = ordinal;
-            Role = role;
-            Activity = activity;
-            TargetId = targetId;
-            Reason = reason;
-            AtMainBuilding = atMainBuilding;
-            ControllerSlot = controllerSlot;
-        }
-
-        internal string Id { get; init; }
-        internal long Ordinal { get; init; }
-        internal string Role { get; init; }
-        internal string Activity { get; init; }
-        internal string? TargetId { get; init; }
-        internal string? Reason { get; init; }
-        internal bool AtMainBuilding { get; init; }
-        internal int? ControllerSlot { get; init; }
-    }
-
-    /// <summary>Holds the fixed D-09 header row and its reason line.</summary>
-    internal sealed record Header
-    {
-        internal required string Recruit { get; init; }
-        internal required bool RecruitEnabled { get; init; }
-        internal required int Price { get; init; }
-        internal required string Fireside { get; init; }
-        internal required bool FiresideOver { get; init; }
-        internal required string Population { get; init; }
-        internal required string Money { get; init; }
-        internal required string Reason { get; init; }
-        internal required string ReasonId { get; init; }
-        internal required string? ResultId { get; init; }
-    }
-
-    /// <summary>Holds one roster group: its key (a job ID or controlled), its heading and its ordered rows.</summary>
-    internal sealed record Group
-    {
-        internal Group(string key, string heading, ImmutableArray<Row> rows)
-        {
-            Key = key;
-            Heading = heading;
-            Rows = rows;
-        }
-
-        internal string Key { get; init; }
-        internal string Heading { get; init; }
-        internal ImmutableArray<Row> Rows { get; init; }
-    }
-
-    /// <summary>Holds one roster row: identity, label, activity, selection and the 2 s recruit highlight.</summary>
-    internal sealed record Row
-    {
-        internal Row(string id, string label, string activity, bool selected, bool highlighted)
-        {
-            Id = id;
-            Label = label;
-            Activity = activity;
-            Selected = selected;
-            Highlighted = highlighted;
-        }
-
-        internal string Id { get; init; }
-        internal string Label { get; init; }
-        internal string Activity { get; init; }
-        internal bool Selected { get; init; }
-        internal bool Highlighted { get; init; }
-    }
-
-    /// <summary>Holds the selected survivor's detail and its five job rows.</summary>
-    internal sealed record Detail
-    {
-        internal required string Id { get; init; }
-        internal required string Name { get; init; }
-        internal required string Status { get; init; }
-        internal required string Activity { get; init; }
-        internal required string? Reason { get; init; }
-        internal required string? ResultId { get; init; }
-        internal required ImmutableArray<JobLine> Jobs { get; init; }
-    }
-
-    /// <summary>
-    /// Holds one job button: its text, enabled flag and price, the requirement and its own block note.
-    /// </summary>
-    internal sealed record JobLine
-    {
-        internal JobLine(string role, string text, bool enabled, string requirement, string? note, int price)
-        {
-            Role = role;
-            Text = text;
-            Enabled = enabled;
-            Requirement = requirement;
-            Note = note;
-            Price = price;
-        }
-
-        internal string Role { get; init; }
-        internal string Text { get; init; }
-        internal bool Enabled { get; init; }
-        internal string Requirement { get; init; }
-        internal string? Note { get; init; }
-        internal int Price { get; init; }
-    }
-
-    /// <summary>Holds the detail's empty state: nothing selected, or the selected survivor left the camp.</summary>
-    internal sealed record Empty
-    {
-        internal Empty(string heading, string body)
-        {
-            Heading = heading;
-            Body = body;
-        }
-
-        internal string Heading { get; init; }
-        internal string Body { get; init; }
-    }
-
-    /// <summary>Holds every text and enabled flag of the People tab for one readback.</summary>
-    internal sealed record View
-    {
-        internal required string Survivor { get; init; }
-        internal required Header Header { get; init; }
-        internal required ImmutableArray<Group> Groups { get; init; }
-        internal required Detail? Detail { get; init; }
-        internal required Empty? Empty { get; init; }
-        internal required string? FeedbackId { get; init; }
     }
 
     private sealed record Event

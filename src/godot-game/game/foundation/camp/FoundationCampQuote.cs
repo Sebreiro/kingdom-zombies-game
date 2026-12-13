@@ -54,7 +54,7 @@ internal sealed class FoundationCampQuote
     /// A missing view, another epoch or a requester away from the main building gives null; a malformed scope throws
     /// (CAMP_QUOTE_SCOPE, CAMP_QUOTE_ROW), which the window turns into camp.error.unavailable (UIC-09).
     /// </summary>
-    internal static Stock? Read(FoundationRunReadback? readback, long epoch)
+    internal static CampQuoteStock? Read(FoundationRunReadback? readback, long epoch)
     {
         if (epoch <= 0 || readback is null || !readback.Views.TryGetValue(key: Interaction.CampScope,
                 value: out FoundationRunView? view) || view.Epoch != epoch)
@@ -79,7 +79,8 @@ internal sealed class FoundationCampQuote
                 code: "CAMP_QUOTE_SCOPE");
         Dictionary<string, int> stock = Stocks(foods: Member(value: header, name: "Foods", code: "CAMP_QUOTE_SCOPE"));
         Dictionary<string, (int price, string status)> rows = SellRows(rows: view.Rows);
-        ImmutableArray<Line>.Builder lines = ImmutableArray.CreateBuilder<Line>(initialCapacity: Foods.Length);
+        ImmutableArray<CampQuoteLine>.Builder lines = ImmutableArray.CreateBuilder<CampQuoteLine>(
+                initialCapacity: Foods.Length);
         foreach ((string food, string _) in Foods)
         {
             if (!stock.TryGetValue(key: food, value: out int count)
@@ -88,10 +89,10 @@ internal sealed class FoundationCampQuote
                 throw Fail(code: "CAMP_QUOTE_ROW", detail: food);
             }
 
-            lines.Add(item: new Line(food: food, stock: count, price: row.price, status: row.status));
+            lines.Add(item: new CampQuoteLine(food: food, stock: count, price: row.price, status: row.status));
         }
 
-        return new Stock(stashMoney: money, lines: lines.MoveToImmutable());
+        return new CampQuoteStock(stashMoney: money, lines: lines.MoveToImmutable());
     }
 
     /// <summary>
@@ -99,7 +100,7 @@ internal sealed class FoundationCampQuote
     /// At zero stock the quantity is 0; when the stock falls below the selected quantity, the quantity drops to it and
     /// the clamp line shows (D-13); a quantity of 0 rises to 1 once stock returns.
     /// </summary>
-    internal void Observe(Stock stock)
+    internal void Observe(CampQuoteStock stock)
     {
         _last = stock;
         if (Food is null)
@@ -234,7 +235,7 @@ internal sealed class FoundationCampQuote
     /// Builds the camp-sell terms from exactly the visible food, quantity and unit price, or null while Sell is
     /// disabled. The terms are never revised after the quote was shown (D-11, D-14).
     /// </summary>
-    internal CampWindowTerms? Terms(Stock stock)
+    internal CampWindowTerms? Terms(CampQuoteStock stock)
     {
         if (Food is not { } food || !Sellable(line: Selected(stock: stock)))
         {
@@ -252,10 +253,10 @@ internal sealed class FoundationCampQuote
     }
 
     /// <summary>Builds every text, tooltip and enabled flag the Food sales presenter places (D-10 to D-14).</summary>
-    internal View Build(FoundationCampCopy copy, Stock stock, CampWindowOutcome? result,
+    internal CampQuoteView Build(FoundationCampCopy copy, CampQuoteStock stock, CampWindowOutcome? result,
             CampWindowSubmission? inFlight, long now)
     {
-        Line line = Selected(stock: stock);
+        CampQuoteLine line = Selected(stock: stock);
         string name = Name(copy: copy, food: line.Food);
         bool any = line.Stock > 0;
         long proceeds = Range(compute: () => checked((long)Quantity * line.Price));
@@ -263,7 +264,7 @@ internal sealed class FoundationCampQuote
         bool selling = inFlight is { Terms.Kind: SellKind };
         (string? feedback, string? id) = Feedback(copy: copy, stock: stock, line: line, result: result);
         bool empty = stock.Lines.All(predicate: row => row.Stock == 0);
-        return new View
+        return new CampQuoteView
         {
             Heading = copy.Text(id: "camp.food.heading"),
             StashMoney = copy.Format(id: "camp.food.stash-money",
@@ -276,12 +277,13 @@ internal sealed class FoundationCampQuote
             QuantityCaption = copy.Text(id: "camp.food.quantity"),
             QuantityText = Text,
             FieldEnabled = any,
-            Decrease = new Stepper(text: copy.Text(id: "camp.food.decrease-symbol"),
+            Decrease = new CampQuoteStepper(text: copy.Text(id: "camp.food.decrease-symbol"),
                     tooltip: copy.Text(id: "camp.food.decrease"), enabled: any && Quantity > 1),
-            Increase = new Stepper(text: copy.Text(id: "camp.food.increase-symbol"),
+            Increase = new CampQuoteStepper(text: copy.Text(id: "camp.food.increase-symbol"),
                     tooltip: copy.Text(id: "camp.food.increase"), enabled: any && Quantity < line.Stock),
-            Max = new Stepper(text: copy.Text(id: "camp.food.max"), tooltip: copy.Format(id: "camp.food.max-tooltip",
-                    arguments: [Argument.Integer(name: "count", value: line.Stock)]),
+            Max = new CampQuoteStepper(text: copy.Text(id: "camp.food.max"),
+                    tooltip: copy.Format(id: "camp.food.max-tooltip",
+                            arguments: [Argument.Integer(name: "count", value: line.Stock)]),
                     enabled: any && Quantity < line.Stock),
             UnitPrice = copy.Format(id: "camp.food.unit-price", arguments: [Argument.Integer(name: "price",
                     value: line.Price)]),
@@ -300,7 +302,7 @@ internal sealed class FoundationCampQuote
         };
     }
 
-    private Stock? _last;
+    private CampQuoteStock? _last;
 
     private static InvalidDataException Fail(string code, string detail)
     {
@@ -396,15 +398,17 @@ internal sealed class FoundationCampQuote
         return copy.Text(id: "item." + food + ".name");
     }
 
-    private static FoodRow Row(FoundationCampCopy copy, Line line)
+    private static CampQuoteFoodRow Row(FoundationCampCopy copy, CampQuoteLine line)
     {
-        return new FoodRow(food: line.Food, icon: Foods.First(predicate: entry => StringComparer.Ordinal.Equals(
-                x: entry.Food, y: line.Food)).Icon, name: Name(copy: copy, food: line.Food), detail: copy.Format(
+        return new CampQuoteFoodRow(food: line.Food,
+                icon: Foods.First(predicate: entry => StringComparer.Ordinal.Equals(
+                        x: entry.Food, y: line.Food)).Icon,
+                name: Name(copy: copy, food: line.Food), detail: copy.Format(
                         id: "camp.food.row", arguments: [Argument.Integer(name: "count", value: line.Stock),
                             Argument.Integer(name: "price", value: line.Price)]));
     }
 
-    private Line Selected(Stock stock)
+    private CampQuoteLine Selected(CampQuoteStock stock)
     {
         return Find(stock: stock, food: Food ?? Foods[0].Food);
     }
@@ -435,7 +439,7 @@ internal sealed class FoundationCampQuote
     }
 
     /// <summary>Sell is enabled exactly for a quantity from 1 to the stock, a valid field and Accepted.</summary>
-    private bool Sellable(Line line)
+    private bool Sellable(CampQuoteLine line)
     {
         return Quantity >= 1 && Quantity <= line.Stock && !Invalid
                 && StringComparer.Ordinal.Equals(x: line.Status, y: "Accepted");
@@ -446,14 +450,14 @@ internal sealed class FoundationCampQuote
     /// every rejection, UA-12), then one state line: the clamp (not repeated under a stale line, which already names
     /// the stock), the invalid quantity, the selected food at zero, or an unavailable row.
     /// </summary>
-    private (string? text, string? id) Feedback(FoundationCampCopy copy, Stock stock, Line line,
+    private (string? text, string? id) Feedback(FoundationCampCopy copy, CampQuoteStock stock, CampQuoteLine line,
             CampWindowOutcome? result)
     {
         var lines = new List<(string text, string id)>();
         bool stale = false;
         if (result is { Submission.Terms: { Kind: SellKind } terms } outcome)
         {
-            Line sold = Find(stock: stock, food: terms.Subject);
+            CampQuoteLine sold = Find(stock: stock, food: terms.Subject);
             string food = Name(copy: copy, food: sold.Food);
             stale = !outcome.Accepted;
             long proceeds = Range(compute: () => checked(terms.Quantity * terms.Price));
@@ -474,7 +478,7 @@ internal sealed class FoundationCampQuote
                 : (string.Join(separator: "\n", values: lines.Select(selector: entry => entry.text)), lines[0].id);
     }
 
-    private (string text, string id)? State(FoundationCampCopy copy, Line line, bool stale)
+    private (string text, string id)? State(FoundationCampCopy copy, CampQuoteLine line, bool stale)
     {
         string food = Name(copy: copy, food: line.Food);
         if (line.Stock == 0)
@@ -499,97 +503,9 @@ internal sealed class FoundationCampQuote
                 : (copy.Text(id: "camp.error.unavailable"), "camp.error.unavailable");
     }
 
-    private static Line Find(Stock stock, string food)
+    private static CampQuoteLine Find(CampQuoteStock stock, string food)
     {
         return stock.Lines.FirstOrDefault(predicate: line => StringComparer.Ordinal.Equals(x: line.Food, y: food))
                 ?? throw Fail(code: "CAMP_QUOTE_ROW", detail: food);
-    }
-
-    /// <summary>Holds the committed stash money and the three sale foods of one camp view.</summary>
-    internal sealed record Stock
-    {
-        internal Stock(long stashMoney, ImmutableArray<Line> lines)
-        {
-            StashMoney = stashMoney;
-            Lines = lines;
-        }
-
-        internal long StashMoney { get; init; }
-        internal ImmutableArray<Line> Lines { get; init; }
-    }
-
-    /// <summary>Holds one sale food: its direct stash stock and its camp-sell row (unit price and status).</summary>
-    internal sealed record Line
-    {
-        internal Line(string food, int stock, int price, string status)
-        {
-            Food = food;
-            Stock = stock;
-            Price = price;
-            Status = status;
-        }
-
-        internal string Food { get; init; }
-        internal int Stock { get; init; }
-        internal int Price { get; init; }
-        internal string Status { get; init; }
-    }
-
-    /// <summary>Holds one food row of the list: its ID, icon key, name and stock-and-price line.</summary>
-    internal sealed record FoodRow
-    {
-        internal FoodRow(string food, string icon, string name, string detail)
-        {
-            Food = food;
-            Icon = icon;
-            Name = name;
-            Detail = detail;
-        }
-
-        internal string Food { get; init; }
-        internal string Icon { get; init; }
-        internal string Name { get; init; }
-        internal string Detail { get; init; }
-    }
-
-    /// <summary>Holds one quantity button: its label, its tooltip and accessible name, and its enabled flag.</summary>
-    internal sealed record Stepper
-    {
-        internal Stepper(string text, string tooltip, bool enabled)
-        {
-            Text = text;
-            Tooltip = tooltip;
-            Enabled = enabled;
-        }
-
-        internal string Text { get; init; }
-        internal string Tooltip { get; init; }
-        internal bool Enabled { get; init; }
-    }
-
-    /// <summary>Holds every text and enabled flag of the Food sales tab for one committed camp view.</summary>
-    internal sealed record View
-    {
-        internal required string Heading { get; init; }
-        internal required string StashMoney { get; init; }
-        internal required ImmutableArray<FoodRow> Rows { get; init; }
-        internal required string SellHeading { get; init; }
-        internal required string InStash { get; init; }
-        internal required string QuantityCaption { get; init; }
-        internal required string QuantityText { get; init; }
-        internal required bool FieldEnabled { get; init; }
-        internal required Stepper Decrease { get; init; }
-        internal required Stepper Increase { get; init; }
-        internal required Stepper Max { get; init; }
-        internal required string UnitPrice { get; init; }
-        internal required string Proceeds { get; init; }
-        internal required string After { get; init; }
-        internal required string Sell { get; init; }
-        internal required bool SellEnabled { get; init; }
-        internal required string Note { get; init; }
-        internal required string? EmptyHeading { get; init; }
-        internal required string? EmptyBody { get; init; }
-        internal required string? Feedback { get; init; }
-        internal required string? FeedbackId { get; init; }
     }
 }

@@ -31,7 +31,7 @@ internal sealed class CampFoodTab
     internal FoundationCampQuote FoodQuote => _quote;
 
     /// <summary>Gets the Food view of the last update, whose feedback ID the window observation records.</summary>
-    internal Quote.View? FoodView => _foodView;
+    internal CampQuoteView? FoodView => _foodView;
 
     /// <summary>
     /// Builds the Food sales controls at the UI-SPEC content-local frames (content origin at screen (24, 160)), in
@@ -89,7 +89,7 @@ internal sealed class CampFoodTab
 
         _stock = stock;
         _quote.Observe(stock: stock);
-        Quote.View view = _quote.Build(copy: _copy, stock: stock, result: _model.Result(tab: CampWindowTab.Food,
+        CampQuoteView view = _quote.Build(copy: _copy, stock: stock, result: _model.Result(tab: CampWindowTab.Food,
                 now: Now), inFlight: _model.InFlight, now: Now);
         _foodView = view;
         ApplyFoodList(food: food, view: view);
@@ -133,8 +133,8 @@ internal sealed class CampFoodTab
     private readonly Model _model;
     private readonly FoundationCampQuote _quote = new();
     private FoodControls? _food;
-    private Quote.Stock? _stock;
-    private Quote.View? _foodView;
+    private CampQuoteStock? _stock;
+    private CampQuoteView? _foodView;
 
     private FoundationRunReadback? Readback => _owner.Readback;
     private long Epoch => _owner.Epoch;
@@ -222,12 +222,12 @@ internal sealed class CampFoodTab
                 width: RowHeight, height: RowHeight), action: action);
     }
 
-    private void ApplyFoodList(FoodControls food, Quote.View view)
+    private void ApplyFoodList(FoodControls food, CampQuoteView view)
     {
         _gateway.RequireThread();
         food.Heading.Text = view.Heading;
         food.StashMoney.Text = view.StashMoney;
-        foreach (Quote.FoodRow line in view.Rows)
+        foreach (CampQuoteFoodRow line in view.Rows)
         {
             FoodRow row = food.Rows[line.Food];
             row.Button.SetPressedNoSignal(pressed: StringComparer.Ordinal.Equals(x: line.Food, y: _quote.Food));
@@ -250,7 +250,7 @@ internal sealed class CampFoodTab
     /// Writes the quote column. The field text is written only when it differs from the view, so an edit in progress
     /// is never overwritten; the quantity row and Sell are re-flowed from their real minimum sizes.
     /// </summary>
-    private void ApplyQuote(FoodControls food, Quote.View view)
+    private void ApplyQuote(FoodControls food, CampQuoteView view)
     {
         _gateway.RequireThread();
         food.SellHeading.Text = view.SellHeading;
@@ -280,7 +280,7 @@ internal sealed class CampFoodTab
         food.Feedback.Text = view.Feedback ?? "";
     }
 
-    private void ApplyStepper(Button button, Quote.Stepper stepper, int width)
+    private void ApplyStepper(Button button, CampQuoteStepper stepper, int width)
     {
         _gateway.RequireThread();
         button.Text = stepper.Text;

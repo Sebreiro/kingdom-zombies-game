@@ -39,7 +39,21 @@
     <Compile Include="../../game/foundation/camp/CampWindowSubmission.cs" Link="CampWindowSubmission.cs" />
     <Compile Include="../../game/foundation/camp/CampWindowOutcome.cs" Link="CampWindowOutcome.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampQuote.cs" Link="FoundationCampQuote.cs" />
+    <Compile Include="../../game/foundation/camp/CampQuoteLine.cs" Link="CampQuoteLine.cs" />
+    <Compile Include="../../game/foundation/camp/CampQuoteStock.cs" Link="CampQuoteStock.cs" />
+    <Compile Include="../../game/foundation/camp/CampQuoteFoodRow.cs" Link="CampQuoteFoodRow.cs" />
+    <Compile Include="../../game/foundation/camp/CampQuoteStepper.cs" Link="CampQuoteStepper.cs" />
+    <Compile Include="../../game/foundation/camp/CampQuoteView.cs" Link="CampQuoteView.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampRoster.cs" Link="FoundationCampRoster.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterRole.cs" Link="CampRosterRole.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterPerson.cs" Link="CampRosterPerson.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterHeader.cs" Link="CampRosterHeader.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterRow.cs" Link="CampRosterRow.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterGroup.cs" Link="CampRosterGroup.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterJobLine.cs" Link="CampRosterJobLine.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterDetail.cs" Link="CampRosterDetail.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterEmpty.cs" Link="CampRosterEmpty.cs" />
+    <Compile Include="../../game/foundation/camp/CampRosterView.cs" Link="CampRosterView.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampSites.cs" Link="FoundationCampSites.cs" />
     <Compile Include="../../game/foundation/camp/cues/FoundationCampCueState.cs" Link="FoundationCampCueState.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampCue.cs" Link="CampCue.cs" />

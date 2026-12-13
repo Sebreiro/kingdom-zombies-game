@@ -35,7 +35,7 @@ public sealed class Phase07CampTabTests
     {
         FoundationCampCopy copy = English();
         (FoundationCoordinator solo, FoundationSession session, long epoch) = OpenSolo();
-        Quote.Stock stock = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock stock = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         stock.StashMoney.ShouldBe(expected: 200);
         stock.Lines.Select(selector: line => (line.Food, line.Stock, line.Price, line.Status)).ShouldBe(expected:
         [
@@ -46,7 +46,7 @@ public sealed class Phase07CampTabTests
         (quote.Food, quote.Quantity).ShouldBe(expected: ("IT-08", 1));
         quote.Max();
         quote.Quantity.ShouldBe(expected: 20);
-        Quote.View view = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
+        CampQuoteView view = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
         (view.Sell, view.Proceeds, view.After, view.SellEnabled).ShouldBe(expected: ("Sell 20 × Berries · 20 money",
                 "Proceeds 20 money", "Stash money after sale 220", true));
         CampWindowTerms terms = quote.Terms(stock: stock).ShouldNotBeNull();
@@ -59,10 +59,10 @@ public sealed class Phase07CampTabTests
         (outcome.Accepted, model.InFlight).ShouldBe(expected: (true, null));
         quote.Sold();
         solo.Update(elapsedMilliseconds: 0);
-        Quote.Stock after = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock after = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         (after.Lines[0].Stock, after.StashMoney).ShouldBe(expected: (0, 220L));
         quote.Observe(stock: after);
-        Quote.View sold = quote.Build(copy: copy, stock: after,
+        CampQuoteView sold = quote.Build(copy: copy, stock: after,
                 result: model.Result(tab: CampWindowTab.Food, now: 2999), inFlight: model.InFlight, now: 2999);
         (quote.Food, quote.Quantity, sold.SellEnabled, sold.FeedbackId).ShouldBe(
                 expected: ("IT-08", 0, false, "camp.food.sold"));
@@ -83,10 +83,10 @@ public sealed class Phase07CampTabTests
         quote.Observe(stock: Seeded(money: 50, berries: 0, fruit: 3, meat: 0));
         (quote.Food, quote.Quantity).ShouldBe(expected: ("IT-09", 1));
         var empty = new Quote();
-        Quote.Stock none = Seeded(money: 50, berries: 0, fruit: 0, meat: 0);
+        CampQuoteStock none = Seeded(money: 50, berries: 0, fruit: 0, meat: 0);
         empty.Observe(stock: none);
         (empty.Food, empty.Quantity, empty.Text).ShouldBe(expected: ("IT-08", 0, "0"));
-        Quote.View view = empty.Build(copy: copy, stock: none, result: null, inFlight: null, now: 0);
+        CampQuoteView view = empty.Build(copy: copy, stock: none, result: null, inFlight: null, now: 0);
         (view.Decrease.Enabled, view.Increase.Enabled, view.Max.Enabled, view.FieldEnabled, view.SellEnabled)
                 .ShouldBe(expected: (false, false, false, false, false));
         (view.EmptyHeading, view.EmptyBody, view.Feedback, view.FeedbackId).ShouldBe(expected: (
@@ -105,16 +105,16 @@ public sealed class Phase07CampTabTests
     public void FoodQuote_Controls_EnableAtBoundaries()
     {
         FoundationCampCopy copy = English();
-        Quote.Stock stock = Seeded(money: 0, berries: 10, fruit: 5, meat: 0, fruitStatus: "Unavailable");
+        CampQuoteStock stock = Seeded(money: 0, berries: 10, fruit: 5, meat: 0, fruitStatus: "Unavailable");
         var quote = new Quote();
         quote.Observe(stock: stock);
-        Quote.View one = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
+        CampQuoteView one = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
         (one.Decrease.Enabled, one.Increase.Enabled, one.Max.Enabled, one.SellEnabled)
                 .ShouldBe(expected: (false, true, true, true));
         (one.Decrease.Text, one.Decrease.Tooltip, one.Increase.Text, one.Increase.Tooltip).ShouldBe(
                 expected: ("−", "Decrease quantity", "+", "Increase quantity"));
         quote.Max();
-        Quote.View full = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
+        CampQuoteView full = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
         (full.Decrease.Enabled, full.Increase.Enabled, full.Max.Enabled, full.SellEnabled)
                 .ShouldBe(expected: (true, false, false, true));
         (full.Max.Text, full.Max.Tooltip, full.InStash).ShouldBe(expected: ("Max", "Select all 10 in stash",
@@ -122,14 +122,14 @@ public sealed class Phase07CampTabTests
         quote.Increase();
         quote.Quantity.ShouldBe(expected: 10);
         quote.Select(food: "IT-09");
-        Quote.View unavailable = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
+        CampQuoteView unavailable = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
         (quote.Quantity, unavailable.SellEnabled, unavailable.Feedback, unavailable.FeedbackId).ShouldBe(expected:
                 (1, false, "Camp unavailable. Reopen it to try again.", "camp.error.unavailable"));
         quote.Terms(stock: stock).ShouldBeNull();
         var selling = new CampWindowSubmission(sequence: 3, tab: CampWindowTab.Food, terms: Terms(food: "IT-08"),
                 watermark: 0);
         quote.Select(food: "IT-08");
-        Quote.View pending = quote.Build(copy: copy, stock: stock, result: null, inFlight: selling, now: 0);
+        CampQuoteView pending = quote.Build(copy: copy, stock: stock, result: null, inFlight: selling, now: 0);
         (pending.Sell, pending.SellEnabled).ShouldBe(expected: ("Selling…", false));
     }
 
@@ -140,7 +140,7 @@ public sealed class Phase07CampTabTests
     public void FoodQuote_TypedQuantity_ValidatesBeforeSell()
     {
         FoundationCampCopy copy = English();
-        Quote.Stock stock = Seeded(money: 5, berries: 10, fruit: 0, meat: 0);
+        CampQuoteStock stock = Seeded(money: 5, berries: 10, fruit: 0, meat: 0);
         var quote = new Quote();
         quote.Observe(stock: stock);
         quote.Type(text: "7").ShouldBe(expected: "7");
@@ -149,7 +149,7 @@ public sealed class Phase07CampTabTests
         foreach (string text in new[] { "0", "", "11" })
         {
             quote.Type(text: text).ShouldBe(expected: text);
-            Quote.View view = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
+            CampQuoteView view = quote.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
             (view.Feedback, view.FeedbackId, view.SellEnabled, view.Sell, view.QuantityText).ShouldBe(expected: (
                     "Enter a whole number from 1 to 10.", "camp.food.invalid", false, "Sell 7 × Berries · 7 money",
                     text), customMessage: text);
@@ -175,9 +175,9 @@ public sealed class Phase07CampTabTests
         var quote = new Quote();
         quote.Observe(stock: Seeded(money: 0, berries: 10, fruit: 0, meat: 0));
         _ = quote.Type(text: "7");
-        Quote.Stock fewer = Seeded(money: 0, berries: 4, fruit: 0, meat: 0);
+        CampQuoteStock fewer = Seeded(money: 0, berries: 4, fruit: 0, meat: 0);
         quote.Observe(stock: fewer);
-        Quote.View view = quote.Build(copy: copy, stock: fewer, result: null, inFlight: null, now: 0);
+        CampQuoteView view = quote.Build(copy: copy, stock: fewer, result: null, inFlight: null, now: 0);
         (quote.Quantity, quote.Text, quote.Clamped).ShouldBe(expected: (4, "4", true));
         (view.Feedback, view.FeedbackId, view.Sell, view.SellEnabled).ShouldBe(expected: (
                 "Stash stock changed to 4. Quantity reduced to 4.", "camp.food.clamped", "Sell 4 × Berries · 4 money",
@@ -196,7 +196,7 @@ public sealed class Phase07CampTabTests
     {
         FoundationCampCopy copy = English();
         (FoundationCoordinator solo, FoundationSession session, long epoch) = OpenSolo();
-        Quote.Stock seen = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock seen = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         var quote = new Quote();
         quote.Observe(stock: seen);
         _ = quote.Type(text: "7");
@@ -217,9 +217,9 @@ public sealed class Phase07CampTabTests
                 Phase07SaleTests.Events(session: session).Length).ShouldBe(expected: (money, 4, events));
         stock.ShouldBe(expected: 4);
         solo.Update(elapsedMilliseconds: 0);
-        Quote.Stock current = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock current = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         quote.Observe(stock: current);
-        Quote.View view = quote.Build(copy: copy, stock: current, result: model.Result(tab: CampWindowTab.Food,
+        CampQuoteView view = quote.Build(copy: copy, stock: current, result: model.Result(tab: CampWindowTab.Food,
                 now: 60_000), inFlight: model.InFlight, now: 60_000);
         (view.Feedback, view.FeedbackId, quote.Quantity).ShouldBe(expected: ("Sale not completed: the stash now has "
                 + "4 × Berries. No food or money moved. Check the new quote and press Sell again.", "camp.food.stale",
@@ -294,7 +294,7 @@ public sealed class Phase07CampTabTests
         guest.RequestRunCamp(open: true).ShouldBeTrue();
         room.Exchange(sender: 2, guest: guest);
         long epoch = guest.LocalRunControl.ShouldNotBeNull().generation;
-        Quote.Stock stock = Quote.Read(readback: guest.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock stock = Quote.Read(readback: guest.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         var quote = new Quote();
         quote.Observe(stock: stock);
         quote.Max();
@@ -309,7 +309,7 @@ public sealed class Phase07CampTabTests
                 .Accepted.ShouldBeTrue();
         model.Accepts(tab: CampWindowTab.Food).ShouldBeTrue();
         room.Exchange(sender: 2, guest: guest);
-        Quote.Stock after = Quote.Read(readback: guest.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock after = Quote.Read(readback: guest.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         after.Lines[0].Stock.ShouldBe(expected: stock.Lines[0].Stock - (int)terms.Quantity);
         after.StashMoney.ShouldBe(expected: stock.StashMoney + terms.Quantity * terms.Price);
     }
@@ -348,9 +348,9 @@ public sealed class Phase07CampTabTests
         solo.Update(elapsedMilliseconds: 0);
         var roster = new Roster();
         FoundationRunReadback before = solo.ReadRunRender().ShouldNotBeNull();
-        Roster.View view = roster.Build(copy: copy, readback: before, epoch: epoch, survivor: Owner, result: null,
+        CampRosterView view = roster.Build(copy: copy, readback: before, epoch: epoch, survivor: Owner, result: null,
                 inFlight: null, now: 0);
-        Roster.Header header = view.Header;
+        CampRosterHeader header = view.Header;
         (header.Recruit, header.RecruitEnabled, header.Fireside, header.Population, header.Money, header.Reason)
                 .ShouldBe(expected: ("Buy recruit · 12 money", true, "Fireside 7 / 8", "Population 8 / 100",
                         "Your money 12", "Recruits arrive unassigned with a shirt, trousers and boots."));
@@ -362,7 +362,7 @@ public sealed class Phase07CampTabTests
                 .ShouldNotBeNull().Accepted.ShouldBeTrue();
         solo.Update(elapsedMilliseconds: 0);
         FoundationRunReadback after = solo.ReadRunRender().ShouldNotBeNull();
-        Roster.View recruited = roster.Build(copy: copy, readback: after, epoch: epoch, survivor: Owner,
+        CampRosterView recruited = roster.Build(copy: copy, readback: after, epoch: epoch, survivor: Owner,
                 result: model.Result(tab: CampWindowTab.People, now: 100), inFlight: model.InFlight, now: 100);
         recruited.Header.Reason.ShouldBe(expected: "Survivor 9 joined the camp.\nFireside full (8 / 8). Complete a "
                 + "main building upgrade or give a survivor a job to free a place.");
@@ -376,7 +376,7 @@ public sealed class Phase07CampTabTests
         (FoundationCoordinator poor, FoundationSession poorSession, long poorEpoch) = OpenSolo();
         _ = Phase07RecruitTests.Fund(session: poorSession, amount: 11);
         poor.Update(elapsedMilliseconds: 0);
-        Roster.Header short_ = new Roster().Build(copy: copy, readback: poor.ReadRunRender().ShouldNotBeNull(),
+        CampRosterHeader short_ = new Roster().Build(copy: copy, readback: poor.ReadRunRender().ShouldNotBeNull(),
                 epoch: poorEpoch, survivor: Owner, result: null, inFlight: null, now: 0).Header;
         (short_.RecruitEnabled, short_.Reason, short_.ReasonId).ShouldBe(expected: (false, "Need 12 carried money; "
                 + "you carry 11. Withdraw money from the stash first.", "camp.people.recruit-blocked.money"));
@@ -395,9 +395,9 @@ public sealed class Phase07CampTabTests
         solo.Update(elapsedMilliseconds: 0);
         var roster = new Roster();
         roster.Select(id: "survivor-03");
-        Roster.View view = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(), epoch: epoch,
+        CampRosterView view = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(), epoch: epoch,
                 survivor: Owner, result: null, inFlight: null, now: 0);
-        Roster.Detail detail = view.Detail.ShouldNotBeNull();
+        CampRosterDetail detail = view.Detail.ShouldNotBeNull();
         (detail.Name, detail.Status, detail.Activity).ShouldBe(expected: ("Survivor 3",
                 "Job: Unassigned · At the main building", "Idle at the fireside"));
         detail.Jobs.Take(count: 3).Select(selector: job => (job.Text, job.Enabled, job.Requirement, job.Note))
@@ -415,9 +415,9 @@ public sealed class Phase07CampTabTests
         model.Track(tab: CampWindowTab.People, terms: terms, receipt: solo.SubmitRunAction(kind: terms.Kind,
                 request: terms.Request), watermark: 0, now: 10).ShouldNotBeNull().Accepted.ShouldBeTrue();
         solo.Update(elapsedMilliseconds: 0);
-        Roster.View after = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(), epoch: epoch,
+        CampRosterView after = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(), epoch: epoch,
                 survivor: Owner, result: model.Result(tab: CampWindowTab.People, now: 10), inFlight: null, now: 10);
-        Roster.Group gatherers = after.Groups.Single(predicate: group => StringComparer.Ordinal.Equals(
+        CampRosterGroup gatherers = after.Groups.Single(predicate: group => StringComparer.Ordinal.Equals(
                 x: group.Key, y: "gatherer"));
         (gatherers.Heading, gatherers.Rows.Single().Id).ShouldBe(expected: ("Gatherers · 1", "survivor-03"));
         after.Detail.ShouldNotBeNull().Reason.ShouldNotBeNull().ShouldStartWith(
@@ -436,7 +436,7 @@ public sealed class Phase07CampTabTests
             Person(id: "survivor-01", ordinal: 1, role: "gatherer", slot: 2), Person(id: "survivor-02", ordinal: 2),
             Person(id: "survivor-03", ordinal: 3, role: "hunter", activity: "Hunting"),
         ]);
-        Roster.View view = new Roster().Build(copy: English(), readback: readback, epoch: BaseEpoch(),
+        CampRosterView view = new Roster().Build(copy: English(), readback: readback, epoch: BaseEpoch(),
                 survivor: Owner, result: null, inFlight: null, now: 0);
         view.Groups.Select(selector: group => (group.Key, group.Heading, group.Rows.Length)).ShouldBe(expected:
         [
@@ -444,7 +444,7 @@ public sealed class Phase07CampTabTests
             ("melee-warrior", "Melee warriors · 0", 0), ("warrior-archer", "Warrior archers · 0", 0),
             ("controlled", "Controlled by players · 1", 1),
         ]);
-        Roster.Row controlled = view.Groups[5].Rows.Single();
+        CampRosterRow controlled = view.Groups[5].Rows.Single();
         (controlled.Id, controlled.Activity).ShouldBe(expected: ("survivor-01", "Controlled by P2"));
         (view.Empty.ShouldNotBeNull().Heading, view.Empty.Body).ShouldBe(expected: ("No survivor selected.",
                 "Select a survivor to see their job, activity and job prices."));
@@ -468,14 +468,14 @@ public sealed class Phase07CampTabTests
         roster.Select(id: "survivor-05");
         foreach (object[] input in new[] { people, [.. Enumerable.Reverse(source: people)], Shuffled(rows: people) })
         {
-            Roster.View view = roster.Build(copy: copy, readback: PeopleReadback(people: input), epoch: BaseEpoch(),
+            CampRosterView view = roster.Build(copy: copy, readback: PeopleReadback(people: input), epoch: BaseEpoch(),
                     survivor: Owner, result: null, inFlight: null, now: 0);
             view.Groups[0].Rows.Select(selector: row => row.Id).ShouldBe(expected: expected);
             view.Detail.ShouldNotBeNull().Id.ShouldBe(expected: "survivor-05");
             Row(view: view, id: "survivor-100").Label.ShouldBe(expected: "Survivor 100");
         }
 
-        Roster.View gone = roster.Build(copy: copy, readback: PeopleReadback(people: [.. people.Where(
+        CampRosterView gone = roster.Build(copy: copy, readback: PeopleReadback(people: [.. people.Where(
                 predicate: (_, index) => index != 4)]), epoch: BaseEpoch(), survivor: Owner, result: null,
                 inFlight: null, now: 0);
         (gone.Detail, gone.Empty.ShouldNotBeNull().Heading, roster.Selected).ShouldBe(expected: (null,
@@ -490,7 +490,7 @@ public sealed class Phase07CampTabTests
     public void PeopleHeader_Status_ShowsBlockingReason()
     {
         FoundationCampCopy copy = English();
-        Roster.Header Head(string status, long? fireside, long limit, long population = 8, long cap = 100,
+        CampRosterHeader Head(string status, long? fireside, long limit, long population = 8, long cap = 100,
                 bool recruit = true)
         {
             return new Roster().Build(copy: copy, readback: PeopleReadback(people: [Person(id: "survivor-02",
@@ -499,20 +499,20 @@ public sealed class Phase07CampTabTests
                     inFlight: null, now: 0).Header;
         }
 
-        Roster.Header over = Head(status: "FiresideFull", fireside: 9, limit: 8);
+        CampRosterHeader over = Head(status: "FiresideFull", fireside: 9, limit: 8);
         string full9 = "Fireside full (9 / 8). Complete a main building upgrade or give a survivor a job "
                 + "to free a place.";
         (over.FiresideOver, over.RecruitEnabled, over.Fireside, over.Reason).ShouldBe(expected: (true, false,
                 "Fireside 9 / 8", full9));
         Head(status: "Accepted", fireside: 11, limit: 12).Fireside.ShouldBe(expected: "Fireside 11 / 12");
         Head(status: "FiresideFull", fireside: 16, limit: 16).FiresideOver.ShouldBeFalse();
-        Roster.Header full = Head(status: "PopulationLimit", fireside: 3, limit: 8, population: 100, cap: 100);
+        CampRosterHeader full = Head(status: "PopulationLimit", fireside: 3, limit: 8, population: 100, cap: 100);
         (full.Population, full.Reason).ShouldBe(expected: ("Population 100 / 100",
                 "Camp population limit reached (100 / 100)."));
-        Roster.Header eligible = Head(status: "Accepted", fireside: 7, limit: 8);
+        CampRosterHeader eligible = Head(status: "Accepted", fireside: 7, limit: 8);
         (eligible.RecruitEnabled, eligible.Reason).ShouldBe(expected: (true,
                 "Recruits arrive unassigned with a shirt, trousers and boots."));
-        Roster.Header unknown = Head(status: "Rejected", fireside: 7, limit: 8);
+        CampRosterHeader unknown = Head(status: "Rejected", fireside: 7, limit: 8);
         (unknown.RecruitEnabled, unknown.Reason).ShouldBe(expected: (false,
                 "Camp unavailable. Reopen it to try again."));
         Should.Throw<InvalidDataException>(actual: () => Head(status: "Accepted", fireside: null, limit: 8))
@@ -534,7 +534,7 @@ public sealed class Phase07CampTabTests
         solo.Update(elapsedMilliseconds: 0);
         var roster = new Roster();
         roster.Select(id: Owner);
-        Roster.Detail owner = Detail(roster: roster, solo: solo, copy: copy);
+        CampRosterDetail owner = Detail(roster: roster, solo: solo, copy: copy);
         (owner.Status, owner.Reason).ShouldBe(expected: ("Controlled by P1",
                 "Controlled by P1. Player-controlled survivors cannot change jobs."));
         owner.Jobs.ShouldAllBe(elementPredicate: job => !job.Enabled && job.Note == null);
@@ -542,7 +542,7 @@ public sealed class Phase07CampTabTests
         long home = Phase06MeleeTests.Survivor(session: session, id: "survivor-03").PositionSubunits;
         Phase07RecruitTests.Place(session: session, id: "survivor-03", position: home + 6000);
         solo.Update(elapsedMilliseconds: 0);
-        Roster.Detail away = Detail(roster: roster, solo: solo, copy: copy);
+        CampRosterDetail away = Detail(roster: roster, solo: solo, copy: copy);
         (away.Status, away.Reason).ShouldBe(expected: ("Job: Unassigned · Away",
                 "Survivor 3 must return to the main building to change jobs."));
         away.Jobs.Select(selector: job => (job.Text, job.Enabled, job.Requirement)).Skip(count: 1).ShouldBe(expected:
@@ -554,7 +554,7 @@ public sealed class Phase07CampTabTests
         ]);
         Phase07RecruitTests.Place(session: session, id: "survivor-03", position: home);
         solo.Update(elapsedMilliseconds: 0);
-        Roster.Detail back = Detail(roster: roster, solo: solo, copy: copy);
+        CampRosterDetail back = Detail(roster: roster, solo: solo, copy: copy);
         (back.Reason, back.Jobs[1].Enabled, back.Jobs[2].Enabled).ShouldBe(expected: (null, true, true));
     }
 
@@ -580,18 +580,18 @@ public sealed class Phase07CampTabTests
         ]);
         var roster = new Roster();
         roster.Select(id: "survivor-04");
-        Roster.Detail gatherer = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
+        CampRosterDetail gatherer = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
                 result: null, inFlight: null, now: 0).Detail.ShouldNotBeNull();
         string note = "Fireside full (8 / 8). Unassigning Survivor 4 would exceed the fireside places.";
         (gatherer.Jobs[0].Text, gatherer.Jobs[0].Enabled, gatherer.Jobs[0].Note).ShouldBe(expected: (
                 "Unassigned · 5 money", false, note));
         roster.Select(id: "survivor-05");
-        Roster.Detail waiting = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
+        CampRosterDetail waiting = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
                 result: null, inFlight: null, now: 0).Detail.ShouldNotBeNull();
         (waiting.Activity, waiting.Reason, waiting.Jobs[1].Enabled).ShouldBe(expected: ("Waiting for equipment",
                 "Waiting for equipment: a usable bow and arrows in the stash.", true));
         roster.Select(id: "survivor-06");
-        Roster.Detail opening = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
+        CampRosterDetail opening = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
                 result: null, inFlight: null, now: 0).Detail.ShouldNotBeNull();
         opening.Reason.ShouldBe(expected: "Opening camp…");
         opening.Jobs.Select(selector: job => (job.Text, job.Enabled)).ShouldBe(expected:
@@ -620,7 +620,7 @@ public sealed class Phase07CampTabTests
         JsonElement world = World(people: [], sites: sites, plants: plants);
         string Text(string activity, string? target = null)
         {
-            return Roster.Activity(copy: copy, person: new Roster.Person(id: "survivor-02", ordinal: 2,
+            return Roster.Activity(copy: copy, person: new CampRosterPerson(id: "survivor-02", ordinal: 2,
                     role: "unassigned", activity: activity, targetId: target, reason: null, atMainBuilding: true,
                     controllerSlot: null), world: world);
         }
@@ -690,7 +690,7 @@ public sealed class Phase07CampTabTests
                     Role = "gatherer",
                     Price = 8,
                 }), subject: "survivor-02/gatherer", quantity: 1, price: 8), watermark: 0), status: "Rejected", at: 0);
-        Roster.View view = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
+        CampRosterView view = roster.Build(copy: copy, readback: readback, epoch: BaseEpoch(), survivor: Owner,
                 result: job, inFlight: null, now: 0);
         (view.Detail.ShouldNotBeNull().Reason, view.FeedbackId).ShouldBe(expected: ("Job change not completed: "
                 + "Camp unavailable. Reopen it to try again. No money was spent.\nOpening camp…",
@@ -708,7 +708,7 @@ public sealed class Phase07CampTabTests
         JsonElement[] roles = [.. jobs.RootElement.GetProperty(propertyName: "roles").EnumerateArray()];
         Roster.Roles.Select(selector: role => role.Id).ShouldBe(expected: roles.Select(selector: role =>
                 role.GetProperty(propertyName: "roleId").GetString()));
-        foreach ((Roster.Role role, JsonElement config) in Roster.Roles.Zip(second: roles))
+        foreach ((CampRosterRole role, JsonElement config) in Roster.Roles.Zip(second: roles))
         {
             string[] items = [.. config.GetProperty(propertyName: "requiredItems").EnumerateArray().Select(
                     selector: item => item.GetString() ?? "")];
@@ -734,7 +734,7 @@ public sealed class Phase07CampTabTests
         var quote = new Quote();
         foreach (string sold in new[] { "IT-10", "IT-09", "IT-08" })
         {
-            Quote.Stock stock = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+            CampQuoteStock stock = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
             quote.Observe(stock: stock);
             quote.Select(food: sold);
             quote.Max();
@@ -745,9 +745,9 @@ public sealed class Phase07CampTabTests
             solo.Update(elapsedMilliseconds: 0);
         }
 
-        Quote.Stock empty = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
+        CampQuoteStock empty = Quote.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
         quote.Observe(stock: empty);
-        Quote.View food = quote.Build(copy: copy, stock: empty, result: null, inFlight: null, now: 0);
+        CampQuoteView food = quote.Build(copy: copy, stock: empty, result: null, inFlight: null, now: 0);
         empty.Lines.Select(selector: line => line.Stock).ShouldBe(expected: [0, 0, 0]);
         string[] details = ["0 in stash · 1 money each", "0 in stash · 2 money each", "0 in stash · 4 money each"];
         food.Rows.Select(selector: row => row.Detail).ShouldBe(expected: details);
@@ -757,7 +757,7 @@ public sealed class Phase07CampTabTests
         (food.Decrease.Enabled, food.FieldEnabled, food.Increase.Enabled, food.Max.Enabled, food.SellEnabled)
                 .ShouldBe(expected: (false, false, false, false, false));
         var roster = new Roster();
-        Roster.View people = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(),
+        CampRosterView people = roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(),
                 epoch: epoch, survivor: Owner, result: null, inFlight: null, now: 0);
         string[] keys = ["unassigned", "gatherer", "hunter", "melee-warrior", "warrior-archer", "controlled"];
         people.Groups.Select(selector: group => group.Key).ShouldBe(expected: keys);
@@ -825,7 +825,7 @@ public sealed class Phase07CampTabTests
                 inFlight: null, now: 0).Header.Recruit.ShouldBe(expected: expanded.Format(id: "camp.people.recruit",
                         arguments: [Argument.Integer(name: "price", value: 12)]));
         quote.Restore();
-        Quote.Stock stock = Seeded(money: 0, berries: 10, fruit: 0, meat: 0);
+        CampQuoteStock stock = Seeded(money: 0, berries: 10, fruit: 0, meat: 0);
         Argument[] sale =
         [
             Argument.Integer(name: "count", value: 3),
@@ -941,7 +941,7 @@ public sealed class Phase07CampTabTests
     /// <summary>
     /// Builds a seeded at-main-building camp scope with 07-05's field names and reads it as a quote stock.
     /// </summary>
-    private static Quote.Stock Seeded(long money, int berries, int fruit, int meat, string fruitStatus = "Accepted")
+    private static CampQuoteStock Seeded(long money, int berries, int fruit, int meat, string fruitStatus = "Accepted")
     {
         (string food, int stock, int price, string status)[] foods =
         [
@@ -984,13 +984,13 @@ public sealed class Phase07CampTabTests
                 propertyName: "Elapsed").GetInt64();
     }
 
-    private static Roster.Row Row(Roster.View view, string id)
+    private static CampRosterRow Row(CampRosterView view, string id)
     {
         return view.Groups.SelectMany(selector: group => group.Rows).Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.Id, y: id));
     }
 
-    private static Roster.Detail Detail(Roster roster, FoundationCoordinator solo, FoundationCampCopy copy)
+    private static CampRosterDetail Detail(Roster roster, FoundationCoordinator solo, FoundationCampCopy copy)
     {
         return roster.Build(copy: copy, readback: solo.ReadRunRender().ShouldNotBeNull(),
                 epoch: solo.LocalRunControl.ShouldNotBeNull().generation, survivor: Owner, result: null,
