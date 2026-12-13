@@ -274,7 +274,7 @@ internal sealed class FoundationCampSites
         FoundationRunView scope = Scope(readback: readback, epoch: epoch)
                 ?? throw Fail(code: ScopeCode, detail: Interaction.CampScope);
         ImmutableArray<Offer> offers = Offers(readback: readback, epoch: epoch) ?? [];
-        _watermark ??= FoundationCampRoster.LastEvent(world: world);
+        _watermark ??= CampRosterReader.LastEvent(world: world);
         if (row.Order is { } order)
         {
             _orders[row.Id] = order;
@@ -289,7 +289,7 @@ internal sealed class FoundationCampSites
         {
             Site = row.Id,
             Kind = row.Kind,
-            Title = FoundationCampRoster.SiteLabel(copy: copy, world: world, siteId: row.Id),
+            Title = CampRosterWording.SiteLabel(copy: copy, world: world, siteId: row.Id),
             TierLine = TierLine(context: context),
             StateLine = StateLine(context: context),
             HealthLine = row.Health is { } health && row.Maximum is { } maximum ? copy.Format(id: "camp.site.health",
@@ -787,7 +787,7 @@ internal sealed class FoundationCampSites
 
         CampWindowTerms terms = outcome.Submission.Terms;
         string reason = Same(left: outcome.Status, right: "OutOfReach") ? copy.Format(id: "camp.access.site",
-                arguments: [Argument.Label(name: "site", value: FoundationCampRoster.SiteLabel(copy: copy,
+                arguments: [Argument.Label(name: "site", value: CampRosterWording.SiteLabel(copy: copy,
                         world: context.World, siteId: site))])
                 : Reason(context: context, kind: terms.Kind, status: outcome.Status, price: (int)terms.Price);
         return (copy.Format(id: "camp.error.not-completed", arguments: [Argument.Label(name: "action",

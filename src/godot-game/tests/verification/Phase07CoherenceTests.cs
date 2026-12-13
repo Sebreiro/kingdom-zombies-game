@@ -1434,7 +1434,7 @@ public sealed class Phase07CoherenceTests
                 catalogId: "TXT-01");
         Encoding.UTF8.GetBytes(s: copy.SurvivorName(ordinal: 100)).ShouldBe(
                 expected: Encoding.UTF8.GetBytes(s: "Survivoŕ 100 \U0001F600"));
-        CampRosterPerson person = FoundationCampRoster.People(world: session.ReadRunPublic()
+        CampRosterPerson person = CampRosterReader.People(world: session.ReadRunPublic()
                 .ShouldNotBeNull().world).Single(predicate: row => row.Ordinal == 100);
         Same(left: person.Id, right: "survivor-100").ShouldBeTrue();
     }

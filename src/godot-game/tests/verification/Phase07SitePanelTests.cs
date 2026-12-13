@@ -51,13 +51,13 @@ public sealed class Phase07SitePanelTests
         model.SiteState.ShowSite(epoch: epoch).ShouldBeTrue();
         (model.Site, model.Accepts(tab: CampWindowTab.Main)).ShouldBe(expected: (Tower, true));
         var sites = new Sites();
-        sites.Open(watermark: FoundationCampRoster.LastEvent(world: near.World));
+        sites.Open(watermark: CampRosterReader.LastEvent(world: near.World));
         Sites.View before = Build(sites: sites, copy: copy, readback: near, epoch: epoch, model: model, now: 1000);
         (before.Title, before.Work.Line).ShouldBe(expected: ("Tower 1 (left)", "No paid work order."));
         before.Orders.Select(selector: block => (block.Text, block.Enabled)).ShouldBe(
                 expected: [("Build Tower · 40 money", true)]);
         long money = Money(readback: near, epoch: epoch);
-        long watermark = FoundationCampRoster.LastEvent(world: near.World);
+        long watermark = CampRosterReader.LastEvent(world: near.World);
         CampWindowTerms terms = Sites.Order(view: before, kind: "camp-build").ShouldNotBeNull();
         terms.Kind.ShouldBe(expected: "camp-build");
         terms.Request.GetRawText().ShouldBe(expected: """{"Site":"left.tower.1","Price":40}""");

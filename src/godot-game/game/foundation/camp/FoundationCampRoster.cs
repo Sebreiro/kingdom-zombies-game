@@ -1,21 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
-using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
-using Interaction = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
+using Reader = KingdomZombies.Foundation.Camp.CampRosterReader;
+using Wording = KingdomZombies.Foundation.Camp.CampRosterWording;
 
 namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
-/// Owns the People tab state and rules (B-12) and the D-09 recruit header (B-15): the People and event readers, the
-/// job table, survivor labels with their suffix, grouping and ordering, activity and site labels, the header, the
-/// selected survivor's detail, recruit highlights and naming, and the camp-recruit and camp-role terms. Nothing here
-/// enters the host root, the protocol or the snapshot; the Godot presenter only places what <see cref="Build"/> says.
+/// Owns the People tab state and rules (B-12) and the D-09 recruit header (B-15): the selected survivor and the
+/// highlights, grouping, the header, the selected survivor's detail and the camp-recruit and camp-role terms. The camp
+/// view is read by <see cref="CampRosterReader"/> and worded by <see cref="CampRosterWording"/>. Nothing here enters
+/// the host root, the protocol or the snapshot; the Godot presenter only places what <see cref="Build"/> says.
 /// </summary>
 internal sealed class FoundationCampRoster
 {
@@ -75,157 +74,6 @@ internal sealed class FoundationCampRoster
     /// <summary>Gets the remembered label of a selected survivor who left the camp (UIC-01).</summary>
     internal string? GoneLabel { get; private set; }
 
-    /// <summary>
-    /// Reads the public People rows, failing closed on a wrong type, duplicate, unknown job or activity.
-    /// </summary>
-    internal static ImmutableArray<CampRosterPerson> People(JsonElement? world)
-    {
-        if (world is not { ValueKind: JsonValueKind.Object } root
-                || !root.TryGetProperty(propertyName: "People", value: out JsonElement rows))
-        {
-            return [];
-        }
-
-        if (rows.ValueKind is not JsonValueKind.Array)
-        {
-            throw Fail(code: "CAMP_ROSTER_ROW", detail: "People");
-        }
-
-        var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
-        ImmutableArray<CampRosterPerson>.Builder people = ImmutableArray.CreateBuilder<CampRosterPerson>();
-        foreach (JsonElement row in rows.EnumerateArray())
-        {
-            CampRosterPerson person = Read(row: row);
-            if (!seen.Add(item: person.Id))
-            {
-                throw Fail(code: "CAMP_ROSTER_ROW", detail: person.Id);
-            }
-
-            people.Add(item: person);
-        }
-
-        return people.ToImmutable();
-    }
-
-    /// <summary>Gets the highest committed camp event ID, or 0.</summary>
-    internal static long LastEvent(JsonElement? world)
-    {
-        return Events(world: world).Select(selector: item => item.Id).DefaultIfEmpty(defaultValue: 0).Max();
-    }
-
-    /// <summary>
-    /// Names the recruit a payer bought after the watermark: the Subject of the Recruited event whose ID is exactly
-    /// one below the payer's Payment event (07-07 appends Recruited, then Payment, in one commit).
-    /// </summary>
-    internal static string? RecruitOf(JsonElement? world, string payer, long watermark)
-    {
-        ImmutableArray<CampRosterEvent> events = Events(world: world);
-        foreach (CampRosterEvent payment in events.Where(predicate: item => item.Id > watermark
-                && Same(left: item.Kind, right: "Payment") && Same(left: item.Subject, right: payer))
-                .OrderBy(keySelector: item => item.Id))
-        {
-            CampRosterEvent? recruited = events.FirstOrDefault(predicate: item => item.Id == payment.Id - 1
-                    && Same(left: item.Kind, right: "Recruited"));
-            if (recruited is not null)
-            {
-                return recruited.Subject;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Labels names in input order: only ordinally identical names get the ` · {n}` suffix, numbered 1..n in ordinal
-    /// survivor-ID order. Names are never normalized (AC-46).
-    /// </summary>
-    internal static ImmutableArray<string> Labels(FoundationCampCopy copy,
-            ImmutableArray<(string Id, string Name)> people)
-    {
-        string[] labels = new string[people.Length];
-        foreach (IGrouping<string, int> same in Enumerable.Range(start: 0, count: people.Length).GroupBy(
-                keySelector: index => people[index].Name, comparer: StringComparer.Ordinal))
-        {
-            int[] indexes = [.. same.OrderBy(keySelector: index => people[index].Id, comparer: StringComparer.Ordinal)];
-            for (int rank = 0; rank < indexes.Length; rank++)
-            {
-                labels[indexes[rank]] = indexes.Length == 1 ? same.Key : copy.Format(id: "camp.people.name-suffix",
-                        arguments: [Argument.Label(name: "name", value: same.Key),
-                            Argument.Integer(name: "suffix", value: rank + 1)]);
-            }
-        }
-
-        return [.. labels];
-    }
-
-    /// <summary>Orders rows by displayed name (invariant culture), then by ordinal survivor ID (UA-8).</summary>
-    internal static int Order((string Label, string Id) left, (string Label, string Id) right)
-    {
-        int byName = StringComparer.InvariantCulture.Compare(x: left.Label, y: right.Label);
-        return byName != 0 ? byName : StringComparer.Ordinal.Compare(x: left.Id, y: right.Id);
-    }
-
-    /// <summary>
-    /// Gets a survivor's current activity text: the controller for a player-controlled survivor, otherwise the
-    /// camp.activity row of its committed kind with its food, site or post. An unresolvable target fails closed
-    /// (CAMP_ROSTER_TARGET). Fleeing, Defending and Retreating keep the committed interruption visible (D-17).
-    /// </summary>
-    internal static string Activity(FoundationCampCopy copy, CampRosterPerson person, JsonElement world)
-    {
-        if (person.ControllerSlot is { } slot)
-        {
-            return copy.Format(id: "camp.people.controlled", arguments: [Argument.Integer(name: "slot", value: slot)]);
-        }
-
-        return person.Activity switch
-        {
-            "Gathering" => copy.Format(id: "camp.activity.gathering", arguments: [Argument.Label(name: "food",
-                    value: Gathered(copy: copy, world: world, target: person.TargetId))]),
-            "Building" or "Repairing" => copy.Format(id: _activities[person.Activity],
-                    arguments: [Argument.Label(name: "site", value: SiteLabel(copy: copy, world: world,
-                            siteId: person.TargetId ?? throw Fail(code: "CAMP_ROSTER_TARGET",
-                                    detail: person.Id)))]),
-            "Guarding" => copy.Format(id: "camp.activity.guarding", arguments: [Argument.Label(name: "post",
-                    value: Post(copy: copy, world: world, target: person.TargetId))]),
-            _ => copy.Text(id: _activities[person.Activity]),
-        };
-    }
-
-    /// <summary>
-    /// Gets a site's title: the main building, or `{structure} {number} ({side})` with the number ranked by distance
-    /// (|X| ascending, then ordinal ID) within its kind and side. 07-24 reuses it for site titles.
-    /// </summary>
-    internal static string SiteLabel(FoundationCampCopy copy, JsonElement world, string siteId)
-    {
-        ImmutableArray<CampRosterSite> sites = Sites(world: world);
-        CampRosterSite site = sites.FirstOrDefault(predicate: item => Same(left: item.Id, right: siteId))
-                ?? throw Fail(code: "CAMP_ROSTER_TARGET", detail: siteId);
-        if (Same(left: site.Kind, right: "Main"))
-        {
-            return copy.Text(id: "camp.structure.main");
-        }
-
-        string side = site.Side switch
-        {
-            "Left" => "camp.side.left",
-            "Right" => "camp.side.right",
-            _ => throw Fail(code: "CAMP_ROSTER_TARGET", detail: siteId),
-        };
-        string structure = site.Kind switch
-        {
-            "Wall" => "camp.structure.wall",
-            "Tower" => "camp.structure.tower",
-            "Clearing" => "camp.structure.clearing",
-            _ => throw Fail(code: "CAMP_ROSTER_TARGET", detail: siteId),
-        };
-        int number = 1 + sites.Where(predicate: item => Same(left: item.Kind, right: site.Kind)
-                && Same(left: item.Side, right: site.Side)).OrderBy(keySelector: item => Math.Abs(value: item.X))
-                .ThenBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal).ToList().IndexOf(item: site);
-        return copy.Format(id: "camp.site.name", arguments: [Argument.Label(name: "structure",
-                value: copy.Text(id: structure)), Argument.Integer(name: "number", value: number),
-            Argument.Label(name: "side", value: copy.Text(id: side))]);
-    }
-
     internal void Select(string id)
     {
         Selected = id;
@@ -249,12 +97,13 @@ internal sealed class FoundationCampRoster
     internal CampRosterView Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
             CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
     {
-        JsonElement world = readback.World ?? throw Fail(code: "CAMP_ROSTER_SCOPE", detail: "World");
-        CampRosterScope scope = ReadScope(readback: readback, epoch: epoch, survivor: survivor);
-        ImmutableArray<CampRosterPerson> people = People(world: world);
-        ImmutableArray<string> labels = Labels(copy: copy, people: [.. people.Select(selector: person =>
+        JsonElement world = readback.World ?? throw Reader.Fail(code: "CAMP_ROSTER_SCOPE", detail: "World");
+        CampRosterScope scope = Reader.ReadScope(readback: readback, epoch: epoch, survivor: survivor);
+        ImmutableArray<CampRosterPerson> people = Reader.People(world: world);
+        ImmutableArray<string> labels = Wording.Labels(copy: copy, people: [.. people.Select(selector: person =>
                 (person.Id, copy.SurvivorName(ordinal: person.Ordinal)))]);
-        CampRosterPerson? selected = people.FirstOrDefault(predicate: person => Same(left: person.Id, right: Selected));
+        CampRosterPerson? selected = people.FirstOrDefault(predicate: person =>
+                Reader.Same(left: person.Id, right: Selected));
         if (Selected is { } gone && selected is null)
         {
             GoneLabel = _labels.GetValueOrDefault(key: gone, defaultValue: gone);
@@ -302,7 +151,7 @@ internal sealed class FoundationCampRoster
     /// </summary>
     internal static CampWindowTerms? Job(CampRosterView view, string role)
     {
-        if (view.Detail is not { } detail || detail.Jobs.FirstOrDefault(predicate: job => Same(left: job.Role,
+        if (view.Detail is not { } detail || detail.Jobs.FirstOrDefault(predicate: job => Reader.Same(left: job.Role,
                 right: role)) is not { Enabled: true } job)
         {
             return null;
@@ -316,282 +165,9 @@ internal sealed class FoundationCampRoster
         }), subject: detail.Id + "/" + role, quantity: 1, price: job.Price);
     }
 
-    private static readonly ImmutableDictionary<string, string> _activities = new Dictionary<string, string>(
-            comparer: StringComparer.Ordinal)
-    {
-        ["Idle"] = "camp.activity.idle",
-        ["Returning"] = "camp.activity.returning",
-        ["Depositing"] = "camp.activity.depositing",
-        ["WaitingForEquipment"] = "camp.activity.waiting-equipment",
-        ["CollectingEquipment"] = "camp.activity.collecting-equipment",
-        ["RestockingFood"] = "camp.activity.restocking-food",
-        ["RestockingArrows"] = "camp.activity.restocking-arrows",
-        ["Eating"] = "camp.activity.eating",
-        ["Gathering"] = "camp.activity.gathering",
-        ["Hunting"] = "camp.activity.hunting",
-        ["Delivering"] = "camp.activity.delivering",
-        ["Hauling"] = "camp.activity.hauling",
-        ["Building"] = "camp.activity.building",
-        ["Repairing"] = "camp.activity.repairing",
-        ["Clearing"] = "camp.activity.clearing",
-        ["Guarding"] = "camp.activity.guarding",
-        ["Fleeing"] = "camp.activity.fleeing",
-        ["Defending"] = "camp.activity.defending",
-        ["Retreating"] = "camp.activity.retreating",
-    }.ToImmutableDictionary(keyComparer: StringComparer.Ordinal);
-
-    private static readonly ImmutableArray<string> _foods = ["IT-08", "IT-09", "IT-10"];
     private readonly Dictionary<string, long> _seen = new(comparer: StringComparer.Ordinal);
     private ImmutableDictionary<string, string> _labels = [];
     private long? _watermark;
-
-    private static InvalidDataException Fail(string code, string detail)
-    {
-        return new InvalidDataException(message: code + " " + detail);
-    }
-
-    private static bool Same(string? left, string? right)
-    {
-        return StringComparer.Ordinal.Equals(x: left, y: right);
-    }
-
-    private static CampRosterPerson Read(JsonElement row)
-    {
-        string id = Text(row: row, name: "Id");
-        string role = Text(row: row, name: "Role");
-        string activity = Text(row: row, name: "Activity");
-        if (!Roles.Any(predicate: item => Same(left: item.Id, right: role)) || !_activities.ContainsKey(key: activity))
-        {
-            throw Fail(code: "CAMP_ROSTER_ROW", detail: id);
-        }
-
-        JsonElement at = Field(row: row, name: "AtMainBuilding");
-        JsonElement slot = Field(row: row, name: "ControllerSlot");
-        long ordinal = Whole(value: Field(row: row, name: "Ordinal"));
-        if (at.ValueKind is not (JsonValueKind.True or JsonValueKind.False) || ordinal < 1
-                || slot.ValueKind is not JsonValueKind.Null && Whole(value: slot) is not (>= 1 and <= 4))
-        {
-            throw Fail(code: "CAMP_ROSTER_ROW", detail: id);
-        }
-
-        return new CampRosterPerson(id: id, ordinal: ordinal, role: role, activity: activity,
-                targetId: OptionalText(row: row, name: "TargetId"), reason: OptionalText(row: row, name: "Reason"),
-                atMainBuilding: at.ValueKind is JsonValueKind.True,
-                controllerSlot: slot.ValueKind is JsonValueKind.Null ? null : (int)Whole(value: slot));
-    }
-
-    private static JsonElement Field(JsonElement row, string name)
-    {
-        return row.ValueKind is JsonValueKind.Object && row.TryGetProperty(propertyName: name,
-                value: out JsonElement value) ? value : throw Fail(code: "CAMP_ROSTER_ROW", detail: name);
-    }
-
-    private static string Text(JsonElement row, string name)
-    {
-        return OptionalText(row: row, name: name) ?? throw Fail(code: "CAMP_ROSTER_ROW", detail: name);
-    }
-
-    private static string? OptionalText(JsonElement row, string name)
-    {
-        JsonElement value = Field(row: row, name: name);
-        return value.ValueKind switch
-        {
-            JsonValueKind.Null => null,
-            JsonValueKind.String when value.GetString() is { Length: > 0 } text => text,
-            _ => throw Fail(code: "CAMP_ROSTER_ROW", detail: name),
-        };
-    }
-
-    private static long Whole(JsonElement value)
-    {
-        return value.ValueKind is JsonValueKind.Number && value.TryGetInt64(value: out long number) ? number
-                : throw Fail(code: "CAMP_ROSTER_ROW", detail: value.GetRawText());
-    }
-
-    private static ImmutableArray<JsonElement> Collection(JsonElement? world, string name)
-    {
-        if (world is not { ValueKind: JsonValueKind.Object } root
-                || !root.TryGetProperty(propertyName: name, value: out JsonElement rows))
-        {
-            return [];
-        }
-
-        return rows.ValueKind is JsonValueKind.Array ? [.. rows.EnumerateArray()]
-                : throw Fail(code: "CAMP_ROSTER_ROW", detail: name);
-    }
-
-    private static ImmutableArray<CampRosterEvent> Events(JsonElement? world)
-    {
-        return [.. Collection(world: world, name: "CampEvents").Select(selector: row => new CampRosterEvent(
-                id: Whole(value: Field(row: row, name: "Id")), kind: Text(row: row, name: "Kind"),
-                subject: Text(row: row, name: "Subject")))];
-    }
-
-    private static ImmutableArray<CampRosterSite> Sites(JsonElement world)
-    {
-        return [.. Collection(world: world, name: "Sites").Select(selector: row => new CampRosterSite(
-                id: Text(row: row, name: "Id"), kind: Text(row: row, name: "Kind"), side: Text(row: row, name: "Side"),
-                x: Whole(value: Field(row: row, name: "X"))))];
-    }
-
-    /// <summary>Names the food of a Gathering target: a Plants row's food, or a sale food ID itself.</summary>
-    private static string Gathered(FoundationCampCopy copy, JsonElement world, string? target)
-    {
-        if (target is null)
-        {
-            throw Fail(code: "CAMP_ROSTER_TARGET", detail: "Gathering");
-        }
-
-        string? food = _foods.Contains(value: target, comparer: StringComparer.Ordinal) ? target
-                : Collection(world: world, name: "Plants").Where(predicate: row => Same(left: Text(row: row,
-                        name: "Id"), right: target)).Select(selector: row => Text(row: row, name: "Food"))
-                        .FirstOrDefault();
-        return food is not null && _foods.Contains(value: food, comparer: StringComparer.Ordinal)
-                ? copy.Text(id: "item." + food + ".name") : throw Fail(code: "CAMP_ROSTER_TARGET", detail: target);
-    }
-
-    /// <summary>
-    /// Names a guard post: the main refuge for no target or a Main site, otherwise the wall's site label.
-    /// </summary>
-    private static string Post(FoundationCampCopy copy, JsonElement world, string? target)
-    {
-        if (target is null || Sites(world: world).Any(predicate: site => Same(left: site.Id, right: target)
-                && Same(left: site.Kind, right: "Main")))
-        {
-            return copy.Text(id: "camp.guard.refuge");
-        }
-
-        return SiteLabel(copy: copy, world: world, siteId: target);
-    }
-
-    /// <summary>Reads the camp scope of the epoch (counts and rows) and the status scope's carried money.</summary>
-    private static CampRosterScope ReadScope(FoundationRunReadback readback, long epoch, string survivor)
-    {
-        if (!readback.Views.TryGetValue(key: Interaction.CampScope, value: out FoundationRunView? view)
-                || view.Epoch != epoch || view.Header.ValueKind is not JsonValueKind.Object)
-        {
-            throw Fail(code: "CAMP_ROSTER_SCOPE", detail: Interaction.CampScope);
-        }
-
-        long money = readback.Views.TryGetValue(key: "status", value: out FoundationRunView? status)
-                && FoundationHudState.Read(view: status, survivor: survivor, generation: epoch) is { } hud
-                ? hud.Money : throw Fail(code: "CAMP_ROSTER_SCOPE", detail: "Money");
-        (int price, string status)? recruit = null;
-        var roles = new Dictionary<(string survivor, string role), (int price, string status)>();
-        foreach (JsonElement row in view.Rows)
-        {
-            string kind = Text(row: row, name: "Kind");
-            string? target = OptionalText(row: row, name: "TargetId");
-            JsonElement price = Field(row: row, name: "Price");
-            (int, string) entry = (price.ValueKind is JsonValueKind.Null ? 0 : (int)Math.Clamp(
-                    value: Whole(value: price), min: 0, max: int.MaxValue), Text(row: row, name: "Status"));
-            if (Same(left: kind, right: RecruitKind))
-            {
-                recruit = recruit is null ? entry : throw Fail(code: "CAMP_ROSTER_ROW", detail: kind);
-            }
-            else if (Same(left: kind, right: RoleKind) && target?.Split(separator: '/') is [{ } id, { } role]
-                    && !roles.TryAdd(key: (id, role), value: entry))
-            {
-                throw Fail(code: "CAMP_ROSTER_ROW", detail: target);
-            }
-        }
-
-        return new CampRosterScope(fireside: Count(header: view.Header, name: "Fireside"),
-                firesideLimit: Count(header: view.Header, name: "FiresideLimit"),
-                population: Count(header: view.Header, name: "Population"),
-                populationCap: Count(header: view.Header, name: "PopulationCap"), money: money,
-                recruit: recruit ?? throw Fail(code: "CAMP_ROSTER_SCOPE", detail: RecruitKind), roles: roles);
-    }
-
-    private static long Count(JsonElement header, string name)
-    {
-        return header.TryGetProperty(propertyName: name, value: out JsonElement value)
-                && value.ValueKind is JsonValueKind.Number && value.TryGetInt64(value: out long count) && count >= 0
-                ? count : throw Fail(code: "CAMP_ROSTER_SCOPE", detail: name);
-    }
-
-    /// <summary>Drops one trailing ASCII full stop, so a reason inside a sentence keeps a single one (UA-12).</summary>
-    private static string Clause(string reason)
-    {
-        return reason.EndsWith(value: '.') ? reason[..^1] : reason;
-    }
-
-    private static string RoleName(FoundationCampCopy copy, string role)
-    {
-        return copy.Text(id: "camp.role." + role);
-    }
-
-    /// <summary>
-    /// Gives the recruit reason for a host status: a blocking rule, the eligible note or unavailable.
-    /// </summary>
-    private static (string text, string id) RecruitStatus(CampRosterContext context, string status)
-    {
-        FoundationCampCopy copy = context.Copy;
-        CampRosterScope scope = context.Scope;
-        return status switch
-        {
-            "Accepted" => (copy.Text(id: "camp.people.recruit-note"), "camp.people.recruit-note"),
-            "FiresideFull" => (copy.Format(id: "camp.people.recruit-blocked.fireside", arguments:
-                    [Argument.Integer(name: "count", value: scope.Fireside),
-                        Argument.Integer(name: "limit", value: scope.FiresideLimit)]),
-                    "camp.people.recruit-blocked.fireside"),
-            "PopulationLimit" => (copy.Format(id: "camp.people.recruit-blocked.population", arguments:
-                    [Argument.Integer(name: "population", value: scope.Population),
-                        Argument.Integer(name: "cap", value: scope.PopulationCap)]),
-                    "camp.people.recruit-blocked.population"),
-            "InsufficientMoney" => (copy.Format(id: "camp.people.recruit-blocked.money", arguments:
-                    [Argument.Integer(name: "price", value: scope.Recruit.price),
-                        Argument.Integer(name: "money", value: scope.Money)]), "camp.people.recruit-blocked.money"),
-            _ => (copy.Text(id: "camp.error.unavailable"), "camp.error.unavailable"),
-        };
-    }
-
-    /// <summary>
-    /// Gives a job reason for a host status about one survivor, or null for Accepted and the current job.
-    /// </summary>
-    private static string? JobStatus(CampRosterContext context, CampRosterPerson person, string label,
-            string status, int price)
-    {
-        FoundationCampCopy copy = context.Copy;
-        return status switch
-        {
-            "Accepted" or "NotEligible" => null,
-            "NotAtMainBuilding" => copy.Format(id: "camp.people.job-blocked.away",
-                    arguments: [Argument.Label(name: "name", value: label)]),
-            "Controlled" => copy.Format(id: "camp.people.job-blocked.controlled",
-                    arguments: [Argument.Integer(name: "slot", value: person.ControllerSlot ?? 0)]),
-            "SurvivorGone" => copy.Format(id: "camp.access.survivor",
-                    arguments: [Argument.Label(name: "name", value: label)]),
-            "FiresideFull" => copy.Format(id: "camp.people.job-blocked.fireside", arguments:
-                    [Argument.Integer(name: "count", value: context.Scope.Fireside),
-                        Argument.Integer(name: "limit", value: context.Scope.FiresideLimit),
-                        Argument.Label(name: "name", value: label)]),
-            "InsufficientMoney" => copy.Format(id: "camp.money.need", arguments:
-                    [Argument.Integer(name: "price", value: price),
-                        Argument.Integer(name: "money", value: context.Scope.Money)]),
-            _ => copy.Text(id: "camp.error.unavailable"),
-        };
-    }
-
-    private static string NotCompleted(FoundationCampCopy copy, string action, string reason)
-    {
-        return copy.Format(id: "camp.error.not-completed", arguments: [Argument.Label(name: "action",
-                value: copy.Text(id: action)), Argument.Label(name: "reason", value: Clause(reason: reason))]);
-    }
-
-    private static string? Join(params ReadOnlySpan<string?> lines)
-    {
-        var present = new List<string>();
-        foreach (string? line in lines)
-        {
-            if (line is not null)
-            {
-                present.Add(item: line);
-            }
-        }
-
-        return present.Count == 0 ? null : string.Join(separator: "\n", values: present);
-    }
 
     /// <summary>
     /// Highlights each recruit committed after the first observation for 2 s from when it is first seen (UA-8);
@@ -599,12 +175,12 @@ internal sealed class FoundationCampRoster
     /// </summary>
     private void Highlight(JsonElement world, long now)
     {
-        ImmutableArray<CampRosterEvent> events = Events(world: world);
+        ImmutableArray<CampRosterEvent> events = Reader.Events(world: world);
         long last = events.Select(selector: item => item.Id).DefaultIfEmpty(defaultValue: 0).Max();
         if (_watermark is { } mark)
         {
             foreach (CampRosterEvent recruited in events.Where(predicate: item => item.Id > mark
-                    && Same(left: item.Kind, right: "Recruited")))
+                    && Reader.Same(left: item.Kind, right: "Recruited")))
             {
                 _ = _seen.TryAdd(key: recruited.Subject, value: now);
             }
@@ -622,13 +198,13 @@ internal sealed class FoundationCampRoster
         FoundationCampCopy copy = context.Copy;
         CampRosterScope scope = context.Scope;
         (string? result, string? resultId) = RecruitResult(context: context, survivor: survivor, now: now);
-        (string status, string statusId) = RecruitStatus(context: context, status: scope.Recruit.status);
+        (string status, string statusId) = Wording.RecruitStatus(context: context, status: scope.Recruit.status);
         bool pending = context.InFlight is { Terms.Kind: RecruitKind };
         return new CampRosterHeader
         {
             Recruit = pending ? copy.Text(id: "camp.pending.recruiting") : copy.Format(id: "camp.people.recruit",
                     arguments: [Argument.Integer(name: "price", value: scope.Recruit.price)]),
-            RecruitEnabled = Same(left: scope.Recruit.status, right: "Accepted") && context.InFlight is null,
+            RecruitEnabled = Reader.Same(left: scope.Recruit.status, right: "Accepted") && context.InFlight is null,
             Price = scope.Recruit.price,
             Fireside = copy.Format(id: "camp.people.fireside", arguments: [Argument.Integer(name: "count",
                     value: scope.Fireside), Argument.Integer(name: "limit", value: scope.FiresideLimit)]),
@@ -637,7 +213,7 @@ internal sealed class FoundationCampRoster
                     value: scope.Population), Argument.Integer(name: "cap", value: scope.PopulationCap)]),
             Money = copy.Format(id: "camp.people.money", arguments: [Argument.Integer(name: "money",
                     value: scope.Money)]),
-            Reason = Join(result, status) ?? status,
+            Reason = Wording.Join(result, status) ?? status,
             ReasonId = resultId ?? statusId,
             ResultId = resultId,
         };
@@ -657,11 +233,13 @@ internal sealed class FoundationCampRoster
         FoundationCampCopy copy = context.Copy;
         if (!outcome.Accepted)
         {
-            return (NotCompleted(copy: copy, action: "camp.action.recruit", reason: RecruitStatus(context: context,
-                    status: outcome.Status).text), "camp.error.not-completed");
+            return (Wording.NotCompleted(copy: copy, action: "camp.action.recruit",
+                    reason: Wording.RecruitStatus(context: context, status: outcome.Status).text),
+                    "camp.error.not-completed");
         }
 
-        string? recruit = RecruitOf(world: context.World, payer: survivor, watermark: outcome.Submission.Watermark);
+        string? recruit = Reader.RecruitOf(world: context.World, payer: survivor,
+                watermark: outcome.Submission.Watermark);
         if (recruit is not null && _labels.TryGetValue(key: recruit, value: out string? name))
         {
             return (copy.Format(id: "camp.success.recruit", arguments: [Argument.Label(name: "name", value: name)]),
@@ -684,14 +262,15 @@ internal sealed class FoundationCampRoster
         foreach ((string key, string heading) in Roles.Select(selector: role => (role.Id, role.Group))
                 .Append(element: (ControlledGroup, "camp.people.group.controlled")))
         {
-            bool controlled = Same(left: key, right: ControlledGroup);
+            bool controlled = Reader.Same(left: key, right: ControlledGroup);
             CampRosterRow[] rows = [.. people.Where(predicate: person => controlled ? person.ControllerSlot is not null
-                    : person.ControllerSlot is null && Same(left: person.Role, right: key)).Select(selector: person =>
-                            new CampRosterRow(id: person.Id, label: _labels[person.Id], activity: Activity(copy: copy,
-                                    person: person, world: context.World), selected: Same(left: person.Id,
-                                            right: Selected), highlighted: _seen.TryGetValue(key: person.Id,
-                                                    value: out long seen) && now < seen + HighlightMilliseconds))];
-            Array.Sort(array: rows, comparison: (left, right) => Order(left: (left.Label, left.Id),
+                    : person.ControllerSlot is null && Reader.Same(left: person.Role, right: key))
+                    .Select(selector: person => new CampRosterRow(id: person.Id, label: _labels[person.Id],
+                            activity: Wording.Activity(copy: copy, person: person, world: context.World),
+                            selected: Reader.Same(left: person.Id, right: Selected),
+                            highlighted: _seen.TryGetValue(key: person.Id, value: out long seen)
+                                    && now < seen + HighlightMilliseconds))];
+            Array.Sort(array: rows, comparison: (left, right) => Wording.Order(left: (left.Label, left.Id),
                     right: (right.Label, right.Id)));
             groups.Add(item: new CampRosterGroup(key: key, heading: copy.Format(id: "camp.people.group-heading",
                     arguments: [Argument.Label(name: "group", value: copy.Text(id: heading)),
@@ -712,15 +291,15 @@ internal sealed class FoundationCampRoster
         (int price, string status)?[] rows = [.. Roles.Select(selector: role => context.Scope.Roles.TryGetValue(
                 key: (person.Id, role.Id), value: out (int price, string status) row) ? row : ((int, string)?)null)];
         string? shared = Roles.Select(selector: (role, index) => (role, row: rows[index])).Where(predicate: entry =>
-                !Same(left: entry.role.Id, right: person.Role) && entry.row is
+                !Reader.Same(left: entry.role.Id, right: person.Role) && entry.row is
                 {
                     status: "NotAtMainBuilding"
                             or "Controlled" or "SurvivorGone"
-                }).Select(selector: entry => JobStatus(context: context,
+                }).Select(selector: entry => Wording.JobStatus(context: context,
                         person: person, label: label, status: entry.row?.status ?? "",
                         price: 0)).FirstOrDefault();
-        CampRosterRole current = Roles.First(predicate: role => Same(left: role.Id, right: person.Role));
-        string? waiting = Same(left: person.Activity, right: "WaitingForEquipment") && current.Item is { } item
+        CampRosterRole current = Roles.First(predicate: role => Reader.Same(left: role.Id, right: person.Role));
+        string? waiting = Reader.Same(left: person.Activity, right: "WaitingForEquipment") && current.Item is { } item
                 ? copy.Format(id: "camp.people.waiting-detail", arguments: [Argument.Label(name: "requirement",
                         value: copy.Text(id: item))]) : null;
         string? opening = rows.All(predicate: row => row is null) ? copy.Text(id: "camp.pending.opening") : null;
@@ -732,9 +311,9 @@ internal sealed class FoundationCampRoster
             Status = person.ControllerSlot is { } slot ? copy.Format(id: "camp.people.controlled",
                     arguments: [Argument.Integer(name: "slot", value: slot)]) : copy.Format(id: person.AtMainBuilding
                             ? "camp.people.status.home" : "camp.people.status.away", arguments:
-                            [Argument.Label(name: "role", value: RoleName(copy: copy, role: person.Role))]),
-            Activity = Activity(copy: copy, person: person, world: context.World),
-            Reason = Join(result, shared ?? waiting ?? opening),
+                            [Argument.Label(name: "role", value: Wording.RoleName(copy: copy, role: person.Role))]),
+            Activity = Wording.Activity(copy: copy, person: person, world: context.World),
+            Reason = Wording.Join(result, shared ?? waiting ?? opening),
             ResultId = resultId,
             Jobs = [.. Roles.Select(selector: (role, index) => JobRow(context: context, person: person, label: label,
                     role: role, row: rows[index], shared: shared is not null))],
@@ -754,10 +333,11 @@ internal sealed class FoundationCampRoster
         string role = terms.Subject[(person.Id.Length + 1)..];
         return outcome.Accepted
                 ? (copy.Format(id: "camp.success.job", arguments: [Argument.Label(name: "name", value: label),
-                    Argument.Label(name: "role", value: RoleName(copy: copy, role: role))]), "camp.success.job")
-                : (NotCompleted(copy: copy, action: "camp.action.job", reason: JobStatus(context: context,
-                        person: person, label: label, status: outcome.Status, price: (int)terms.Price)
-                        ?? copy.Text(id: "camp.error.unavailable")), "camp.error.not-completed");
+                    Argument.Label(name: "role", value: Wording.RoleName(copy: copy, role: role))]), "camp.success.job")
+                : (Wording.NotCompleted(copy: copy, action: "camp.action.job",
+                        reason: Wording.JobStatus(context: context, person: person, label: label,
+                                status: outcome.Status, price: (int)terms.Price)
+                                ?? copy.Text(id: "camp.error.unavailable")), "camp.error.not-completed");
     }
 
     /// <summary>
@@ -768,16 +348,16 @@ internal sealed class FoundationCampRoster
             CampRosterRole role, (int price, string status)? row, bool shared)
     {
         FoundationCampCopy copy = context.Copy;
-        string name = RoleName(copy: copy, role: role.Id);
-        bool current = Same(left: role.Id, right: person.Role);
+        string name = Wording.RoleName(copy: copy, role: role.Id);
+        bool current = Reader.Same(left: role.Id, right: person.Role);
         bool pending = context.InFlight is { Terms: { Kind: RoleKind } terms }
-                && Same(left: terms.Subject, right: person.Id + "/" + role.Id);
+                && Reader.Same(left: terms.Subject, right: person.Id + "/" + role.Id);
         string text = pending ? copy.Text(id: "camp.pending.job") : current ? copy.Format(id: "camp.people.job-current",
                 arguments: [Argument.Label(name: "role", value: name)]) : row is { } priced ? copy.Format(
                         id: "camp.people.job", arguments: [Argument.Label(name: "role", value: name),
                             Argument.Integer(name: "price", value: priced.price)]) : name;
-        string? note = current || shared || row is not { } own ? null : JobStatus(context: context, person: person,
-                label: label, status: own.status, price: own.price);
+        string? note = current || shared || row is not { } own ? null : Wording.JobStatus(context: context,
+                person: person, label: label, status: own.status, price: own.price);
         return new CampRosterJobLine(role: role.Id, text: text, enabled: !current && row is { status: "Accepted" }
                 && context.InFlight is null, requirement: copy.Text(id: role.Requirement), note: note,
                 price: row?.price ?? 0);

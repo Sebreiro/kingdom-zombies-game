@@ -363,7 +363,7 @@ public sealed class Phase07CampTabTests
         (terms.Kind, terms.Request.GetRawText()).ShouldBe(expected: ("camp-recruit", """{"Price":12}"""));
         Model model = OpenModel(epoch: epoch, tab: CampWindowTab.People);
         model.Requests.Track(tab: CampWindowTab.People, terms: terms, receipt: solo.SubmitRunAction(kind: terms.Kind,
-                request: terms.Request), watermark: Roster.LastEvent(world: before.World), now: 100)
+                request: terms.Request), watermark: CampRosterReader.LastEvent(world: before.World), now: 100)
                 .ShouldNotBeNull().Accepted.ShouldBeTrue();
         solo.Update(elapsedMilliseconds: 0);
         FoundationRunReadback after = solo.ReadRunRender().ShouldNotBeNull();
@@ -469,7 +469,8 @@ public sealed class Phase07CampTabTests
         string[] expected = [.. Enumerable.Range(start: 1, count: 100).Select(selector: ordinal => (label: copy
                 .SurvivorName(ordinal: ordinal), id: RunPopulation.SurvivorId(ordinal: ordinal))).Order(
                         comparer: Comparer<(string label, string id)>.Create(comparison: (left, right) =>
-                                Roster.Order(left: left, right: right))).Select(selector: entry => entry.id)];
+                                CampRosterWording.Order(left: left,
+                                        right: right))).Select(selector: entry => entry.id)];
         var roster = new Roster();
         roster.Select(id: "survivor-05");
         foreach (object[] input in new[] { people, [.. Enumerable.Reverse(source: people)], Shuffled(rows: people) })
@@ -626,7 +627,7 @@ public sealed class Phase07CampTabTests
         JsonElement world = World(people: [], sites: sites, plants: plants);
         string Text(string activity, string? target = null)
         {
-            return Roster.Activity(copy: copy, person: new CampRosterPerson(id: "survivor-02", ordinal: 2,
+            return CampRosterWording.Activity(copy: copy, person: new CampRosterPerson(id: "survivor-02", ordinal: 2,
                     role: "unassigned", activity: activity, targetId: target, reason: null, atMainBuilding: true,
                     controllerSlot: null), world: world);
         }
@@ -794,7 +795,7 @@ public sealed class Phase07CampTabTests
         FoundationCampCopy copy = English();
         const string Precomposed = "\u00C9lodie";
         const string Decomposed = "E\u0301lodie";
-        ImmutableArray<string> labels = Roster.Labels(copy: copy, people:
+        ImmutableArray<string> labels = CampRosterWording.Labels(copy: copy, people:
         [
             ("survivor-02", Precomposed), ("survivor-01", Decomposed), ("survivor-04", "Jérôme"),
             ("survivor-03", "Jérôme"),
@@ -804,7 +805,7 @@ public sealed class Phase07CampTabTests
         System.Text.Encoding.UTF8.GetBytes(s: labels[1]).ShouldBe(expected: decomposed);
         (string, string)[] rows = [(Decomposed, "survivor-01"), (Precomposed, "survivor-02"), ("Jérôme · 1",
                 "survivor-03"), ("Jérôme · 2", "survivor-04"), ("Ana", "survivor-10"), ("Ana", "survivor-09")];
-        var order = Comparer<(string, string)>.Create(comparison: (left, right) => Roster.Order(left: left,
+        var order = Comparer<(string, string)>.Create(comparison: (left, right) => CampRosterWording.Order(left: left,
                 right: right));
         rows.Order(comparer: order).ShouldBe(expected: Enumerable.Reverse(source: rows).Order(comparer: order));
         rows.Order(comparer: order).First().ShouldBe(expected: ("Ana", "survivor-09"));

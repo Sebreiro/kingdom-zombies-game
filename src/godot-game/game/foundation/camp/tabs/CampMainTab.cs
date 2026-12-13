@@ -42,7 +42,7 @@ internal sealed class CampMainTab
     internal void DrawMain(Control content)
     {
         _gateway.RequireThread();
-        _main.Open(watermark: FoundationCampRoster.LastEvent(world: Readback?.World));
+        _main.Open(watermark: CampRosterReader.LastEvent(world: Readback?.World));
         Rect status = Sites.MainStatus;
         Rect orders = Sites.MainOrders;
         Label heading = _layout.TextAt(content: content, name: "MainHeading", at: In(column: status, y: 0, height: 36),

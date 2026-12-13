@@ -140,7 +140,7 @@ internal sealed class CampSiteFlow : IDisposable
 
         try
         {
-            _sites.Open(watermark: FoundationCampRoster.LastEvent(world: Readback?.World));
+            _sites.Open(watermark: CampRosterReader.LastEvent(world: Readback?.World));
             FoundationCampSites.View? view = !_model.SitePending && Readback is { World: { } world } readback
                     && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,
                             readback: readback, epoch: Epoch, survivor: survivor, generation: Epoch, site: site,
@@ -149,7 +149,7 @@ internal sealed class CampSiteFlow : IDisposable
             _siteView = view;
             _siteLabel = view?.Title ?? _siteLabel;
             ImmutableArray<(string Id, string Label)> choices = Readback?.World is { } labels
-                    ? [.. _model.Sites.Select(selector: id => (id, FoundationCampRoster.SiteLabel(copy: _copy,
+                    ? [.. _model.Sites.Select(selector: id => (id, CampRosterWording.SiteLabel(copy: _copy,
                             world: labels, siteId: id)))] : [];
             _site.Apply(view: view, choices: choices, list: _model.SiteList, pending: view is null);
         }
@@ -166,7 +166,7 @@ internal sealed class CampSiteFlow : IDisposable
         try
         {
             return Readback?.World is { } world && !_model.Sites.IsEmpty ? _copy.Format(id: Model.SiteHintCopy,
-                    arguments: [FoundationCampCopy.Argument.Label(name: "site", value: FoundationCampRoster
+                    arguments: [FoundationCampCopy.Argument.Label(name: "site", value: CampRosterWording
                             .SiteLabel(copy: _copy, world: world, siteId: _model.Sites[0]))]) : null;
         }
         catch (InvalidDataException)

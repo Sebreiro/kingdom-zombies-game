@@ -261,7 +261,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         (long sequence, string status)? receipt = _coordinator()?.SubmitRunAction(kind: terms.Kind,
                 request: terms.Request);
         Settle(outcome: _model.Requests.Track(tab: tab, terms: terms, receipt: receipt,
-                watermark: FoundationCampRoster.LastEvent(world: _readback?.World), now: _now));
+                watermark: CampRosterReader.LastEvent(world: _readback?.World), now: _now));
         if (_model.Site is not null)
         {
             _siteFlow.UpdateSite();

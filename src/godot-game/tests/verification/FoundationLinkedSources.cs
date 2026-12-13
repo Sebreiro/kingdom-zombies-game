@@ -51,6 +51,8 @@ internal static class FoundationLinkedSources
         "src/godot-game/game/foundation/camp/CampQuoteStepper.cs",
         "src/godot-game/game/foundation/camp/CampQuoteView.cs",
         "src/godot-game/game/foundation/camp/FoundationCampRoster.cs",
+        "src/godot-game/game/foundation/camp/CampRosterReader.cs",
+        "src/godot-game/game/foundation/camp/CampRosterWording.cs",
         "src/godot-game/game/foundation/camp/CampRosterEvent.cs",
         "src/godot-game/game/foundation/camp/CampRosterSite.cs",
         "src/godot-game/game/foundation/camp/CampRosterScope.cs",
