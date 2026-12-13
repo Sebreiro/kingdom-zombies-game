@@ -60,7 +60,8 @@ internal static class SymbolNames
     {
         ISymbol definition = symbol.OriginalDefinition;
         string id = definition.GetDocumentationCommentId() ?? definition.ToDisplayString();
-        return (definition.ContainingAssembly?.Name ?? "") + "|" + id;
+        string assembly = definition.DeclaringSyntaxReferences.Length > 0 ? "" : definition.ContainingAssembly?.Name ?? "";
+        return assembly + "|" + id;
     }
 
     private static string Simple(INamedTypeSymbol type)
