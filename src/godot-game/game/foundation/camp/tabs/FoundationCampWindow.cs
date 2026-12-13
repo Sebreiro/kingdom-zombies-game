@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
-using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Inventory;
@@ -74,6 +72,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         _gateway.RequireThread();
         Release();
         _siteFlow.Dispose();
+        _tabLayer.Dispose();
         _art?.Dispose();
         _art = null;
     }
@@ -90,11 +89,8 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         _hudNotice = new CampNotice(owner: this, gateway: gateway, layout: _layout, root: root);
         _siteFlow = new CampSiteFlow(owner: this, root: root, gateway: gateway, coordinator: coordinator,
                 layout: _layout, copy: copy, model: _model, notice: _hudNotice);
-        _mainTab = new CampMainTab(owner: this, gateway: gateway, coordinator: coordinator, layout: _layout,
-                copy: copy, model: _model);
-        _peopleTab = new CampPeopleTab(owner: this, gateway: gateway, coordinator: coordinator, layout: _layout,
-                copy: copy, model: _model);
-        _foodTab = new CampFoodTab(owner: this, gateway: gateway, layout: _layout, copy: copy, model: _model);
+        _tabLayer = new CampTabLayer(owner: this, root: root, gateway: gateway, coordinator: coordinator,
+                layout: _layout, copy: copy, model: _model);
     }
 
     /// <summary>
@@ -125,11 +121,12 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     internal Model.Observation Observation => _model.Site is not null
             ? _model.Snapshot(feedback: _siteFlow.SiteView?.FeedbackId) : _model.Active switch
             {
-                Model.Tab.Food => _model.Snapshot(food: _foodTab.FoodQuote.Food,
-                        quantity: _foodTab.FoodQuote.Quantity, feedback: _foodTab.FoodView?.FeedbackId),
-                Model.Tab.People => _model.Snapshot(selected: _peopleTab.Selected,
-                        feedback: _peopleTab.PeopleView?.FeedbackId),
-                Model.Tab.Main => _model.Snapshot(feedback: _mainTab.MainView?.FeedbackId),
+                Model.Tab.Food => _model.Snapshot(food: _tabLayer.FoodTab.FoodQuote.Food,
+                        quantity: _tabLayer.FoodTab.FoodQuote.Quantity,
+                        feedback: _tabLayer.FoodTab.FoodView?.FeedbackId),
+                Model.Tab.People => _model.Snapshot(selected: _tabLayer.PeopleTab.Selected,
+                        feedback: _tabLayer.PeopleTab.PeopleView?.FeedbackId),
+                Model.Tab.Main => _model.Snapshot(feedback: _tabLayer.MainTab.MainView?.FeedbackId),
                 _ => _model.Snapshot(),
             };
 
@@ -216,14 +213,15 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         else
         {
             CloseWhenStashClosed();
-            if (_model.Open && _model.Active is not Model.Tab.Stash && (pending != _model.Pending || _layer is null))
+            if (_model.Open && _model.Active is not Model.Tab.Stash
+                    && (pending != _model.Pending || !_tabLayer.HasLayer))
             {
-                Project();
+                _tabLayer.Project();
             }
 
             if (_model.Open)
             {
-                Refresh();
+                _tabLayer.Refresh();
             }
         }
 
@@ -240,10 +238,10 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         }
 
         _model.Reset();
-        _foodTab.FoodQuote.Reset();
-        _peopleTab.Reset();
-        _mainTab.Reset();
-        RemoveLayer();
+        _tabLayer.FoodTab.FoodQuote.Reset();
+        _tabLayer.PeopleTab.Reset();
+        _tabLayer.MainTab.Reset();
+        _tabLayer.RemoveLayer();
         _hudNotice.RemoveNotice();
     }
 
@@ -270,7 +268,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         }
         else
         {
-            UpdateTab();
+            _tabLayer.UpdateTab();
         }
     }
 
@@ -294,41 +292,8 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
                 : null;
     }
 
-    private readonly Control _root;
-    private readonly MainThreadGateway _gateway;
-    private readonly Func<FoundationCoordinator?> _coordinator;
-    private readonly FoundationInventoryWorkspace _inventory;
-    private readonly FoundationCampCopy _copy;
-    private readonly FoundationCampLayout _layout;
-    private readonly Model _model = new();
-    private readonly CampFoodTab _foodTab;
-    private readonly CampPeopleTab _peopleTab;
-    private readonly CampSiteFlow _siteFlow;
-    private readonly CampNotice _hudNotice;
-    private readonly CampMainTab _mainTab;
-    private FoundationRunReadback? _readback;
-    private long _epoch;
-    private FoundationInventoryArt? _art;
-    private Control? _layer;
-    private Control? _panels;
-    private Button? _activeTab;
-    private long _now;
-    private long? _sounded;
-
-    private bool Open()
-    {
-        _model.Show(epoch: _epoch);
-        if (_inventory.OpenCamp(header: DrawHeader))
-        {
-            return true;
-        }
-
-        _model.Close();
-        return false;
-    }
-
     /// <summary>Closes the whole window (Stash workspace, tab layer and model), then shows any notice.</summary>
-    private void Close(string? notice)
+    internal void Close(string? notice)
     {
         if (_model.Site is not null)
         {
@@ -336,150 +301,15 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         }
 
         _inventory.CloseCamp();
-        RemoveLayer();
+        _tabLayer.RemoveLayer();
         _model.Close();
-        _foodTab.FoodQuote.Reset();
-        _peopleTab.Reset();
-        _mainTab.Reset();
+        _tabLayer.FoodTab.FoodQuote.Reset();
+        _tabLayer.PeopleTab.Reset();
+        _tabLayer.MainTab.Reset();
         if (notice is not null)
         {
             _hudNotice.ShowNotice(text: notice);
         }
-    }
-
-    private void CloseWhenStashClosed(bool user = false)
-    {
-        if (_model.Open && _model.Active is Model.Tab.Stash && !_inventory.CapturesWorld)
-        {
-            if (user)
-            {
-                Sounds.Add(key: "ui-cancel");
-            }
-
-            Close(notice: null);
-        }
-    }
-
-    /// <summary>
-    /// Selects a tab (D-04). Leaving Stash closes the workspace with its stash selection, drags and bag windows while
-    /// keeping bag positions; entering Stash reopens it with the stash preselected and bags closed.
-    /// </summary>
-    private void SelectTab(Model.Tab tab)
-    {
-        Sounds.Add(key: "ui-confirm");
-        Model.Tab before = _model.Active;
-        (bool leave, bool enter) = _model.Select(tab: tab);
-        if (before is Model.Tab.Main && _model.Active != before)
-        {
-            _mainTab.Reset();
-        }
-
-        if (leave)
-        {
-            _inventory.CloseCamp();
-        }
-
-        if (enter)
-        {
-            RemoveLayer();
-            if (!_inventory.OpenCamp(header: DrawHeader))
-            {
-                Close(notice: null);
-            }
-        }
-        else if (_model.Open && _model.Active != before)
-        {
-            Project();
-        }
-    }
-
-    /// <summary>Steps Escape on a non-Stash tab: leave an editing field first, then close the window (E168).</summary>
-    private void StepEscape()
-    {
-        _gateway.RequireThread();
-        Model.EscapeStep step = Model.Step(drag: false, menu: false, list: false, bags: 0, editing: Editing());
-        if (step is Model.EscapeStep.LeaveField)
-        {
-            Control? focused = _root.GetViewport().GuiGetFocusOwner();
-            _foodTab.LeaveQuantity(focused: focused);
-            focused?.ReleaseFocus();
-            _activeTab?.GrabFocus();
-            return;
-        }
-
-        Sounds.Add(key: "ui-cancel");
-        Close(notice: null);
-    }
-
-    private bool Editing()
-    {
-        _gateway.RequireThread();
-        return _root.GetViewport().GuiGetFocusOwner() is LineEdit edit && edit.IsEditing();
-    }
-
-    private void Project()
-    {
-        try
-        {
-            EnsureLayer();
-            Draw();
-        }
-        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
-                or InvalidOperationException)
-        {
-            Close(notice: _copy.Text(id: Model.UnavailableCopy));
-        }
-    }
-
-    /// <summary>
-    /// Builds the transparent full-viewport capture layer for the People, Food sales and Main building tabs, like the
-    /// delivered InventoryWorkspace layer. It draws nothing over the HUD action row, which stays visible (D-21).
-    /// </summary>
-    private void EnsureLayer()
-    {
-        _gateway.RequireThread();
-        if (_layer is not null)
-        {
-            return;
-        }
-
-        _art ??= new FoundationInventoryArt(gateway: _gateway);
-        _layer = new Control
-        {
-            Name = "CampWindow",
-            ZIndex = 50,
-            MouseFilter = Control.MouseFilterEnum.Stop,
-            Theme = _art.Theme,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-        };
-        _root.AddChild(node: _layer);
-        _layer.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
-        _layer.SetMeta(name: "capturing", value: true);
-    }
-
-    /// <summary>
-    /// Rebuilds a non-Stash tab: the delivered workspace frame at 0.88 (D-02), then the header row, then the content
-    /// frame. Focus returns to the active tab after each rebuild.
-    /// </summary>
-    private void Draw()
-    {
-        _gateway.RequireThread();
-        if (_layer is null)
-        {
-            return;
-        }
-
-        _layout.Retire(node: _panels);
-        Rect bounds = _layout.Bounds(root: _root);
-        _panels = _layout.Surface(parent: _layer, name: "CampPanels", frame: bounds, opacity: 0.88f,
-                theme: _art?.Theme);
-        (float _, Button active) = DrawHeader(parent: _panels);
-        Rect frame = Model.ContentFrame(bounds: bounds);
-        var content = new Control { Name = "CampContent", MouseFilter = Control.MouseFilterEnum.Pass };
-        _panels.AddChild(node: content);
-        _layout.Put(control: content, frame: frame);
-        DrawContent(content: content);
-        active.GrabFocus();
     }
 
     /// <summary>
@@ -487,7 +317,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     /// Close camp, so the default focus order is tabs, Close camp, content. Every position is measured at run time and
     /// right-aligned: Close camp 8 px from the frame edge and the last tab 8 px before it.
     /// </summary>
-    private (float stripLeft, Button active) DrawHeader(Control parent)
+    internal (float stripLeft, Button active) DrawHeader(Control parent)
     {
         _gateway.RequireThread();
         var group = new ButtonGroup();
@@ -531,103 +361,121 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
         }
 
         _layout.Flow(left: header.CloseLeft, top: Model.HeaderTop, height: Model.HeaderSlot, controls: [closeCamp]);
-        _activeTab = active ?? throw new InvalidOperationException(message: "CAMP_ACTIVE_TAB");
-        return (header.StripLeft, _activeTab);
-    }
-
-    /// <summary>
-    /// Draws the active non-Stash tab's content. Before the current epoch's camp scope arrives it shows only the
-    /// opening line and reuses no earlier content (UIC-04). The Food sales arm draws through
-    /// <see cref="CampFoodTab"/>, the People arm through <see cref="CampPeopleTab"/> and the Main building arm
-    /// through <see cref="CampMainTab"/>.
-    /// </summary>
-    private void DrawContent(Control content)
-    {
-        _gateway.RequireThread();
-        _foodTab.ForgetControls();
-        _peopleTab.ForgetControls();
-        _mainTab.ForgetControls();
-        if (_model.Pending)
-        {
-            Label opening = _layout.LabelAt(parent: content, text: _copy.Text(id: Model.PendingCopy),
-                    at: new Rect(x: 16, y: 0, width: 1200, height: 48));
-            opening.Name = "CampPending";
-        }
-        else if (_model.Active is Model.Tab.Food)
-        {
-            _foodTab.DrawFood(content: content);
-        }
-        else if (_model.Active is Model.Tab.People)
-        {
-            _peopleTab.DrawPeople(content: content);
-        }
-        else if (_model.Active is Model.Tab.Main)
-        {
-            _mainTab.DrawMain(content: content);
-        }
+        _tabLayer.ActiveTabButton = active ?? throw new InvalidOperationException(message: "CAMP_ACTIVE_TAB");
+        return (header.StripLeft, _tabLayer.ActiveTabButton);
     }
 
     /// <summary>An accepted sale resets the quantity, so the stock drop it causes is not shown as a clamp.</summary>
-    private void Settle(Model.Outcome? outcome)
+    internal void Settle(Model.Outcome? outcome)
     {
         Reject(outcome: outcome);
         if (outcome is { Accepted: true, Submission.Terms.Kind: FoundationCampQuote.SellKind })
         {
-            _foodTab.FoodQuote.Sold();
+            _tabLayer.FoodTab.FoodQuote.Sold();
+        }
+    }
+
+    private readonly Control _root;
+    private readonly MainThreadGateway _gateway;
+    private readonly Func<FoundationCoordinator?> _coordinator;
+    private readonly FoundationInventoryWorkspace _inventory;
+    private readonly FoundationCampCopy _copy;
+    private readonly FoundationCampLayout _layout;
+    private readonly Model _model = new();
+    private readonly CampSiteFlow _siteFlow;
+    private readonly CampNotice _hudNotice;
+    private readonly CampTabLayer _tabLayer;
+    private FoundationRunReadback? _readback;
+    private long _epoch;
+    private FoundationInventoryArt? _art;
+    private long _now;
+    private long? _sounded;
+
+    private bool Open()
+    {
+        _model.Show(epoch: _epoch);
+        if (_inventory.OpenCamp(header: DrawHeader))
+        {
+            return true;
+        }
+
+        _model.Close();
+        return false;
+    }
+
+    private void CloseWhenStashClosed(bool user = false)
+    {
+        if (_model.Open && _model.Active is Model.Tab.Stash && !_inventory.CapturesWorld)
+        {
+            if (user)
+            {
+                Sounds.Add(key: "ui-cancel");
+            }
+
+            Close(notice: null);
         }
     }
 
     /// <summary>
-    /// Resolves a guest request from the readback feedback, then updates the active tab in place. A malformed scope
-    /// closes the window with the recoverable-failure line (UIC-09).
+    /// Selects a tab (D-04). Leaving Stash closes the workspace with its stash selection, drags and bag windows while
+    /// keeping bag positions; entering Stash reopens it with the stash preselected and bags closed.
     /// </summary>
-    private void Refresh()
+    private void SelectTab(Model.Tab tab)
     {
-        try
+        Sounds.Add(key: "ui-confirm");
+        Model.Tab before = _model.Active;
+        (bool leave, bool enter) = _model.Select(tab: tab);
+        if (before is Model.Tab.Main && _model.Active != before)
         {
-            Settle(outcome: _model.Resolve(feedback: CampFeedback(), now: _now));
-            if (!_model.Pending)
+            _tabLayer.MainTab.Reset();
+        }
+
+        if (leave)
+        {
+            _inventory.CloseCamp();
+        }
+
+        if (enter)
+        {
+            _tabLayer.RemoveLayer();
+            if (!_inventory.OpenCamp(header: DrawHeader))
             {
-                UpdateTab();
+                Close(notice: null);
             }
         }
-        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
-                or InvalidOperationException)
+        else if (_model.Open && _model.Active != before)
         {
-            Close(notice: _copy.Text(id: Model.UnavailableCopy));
+            _tabLayer.Project();
         }
     }
 
-    private void UpdateTab()
+    /// <summary>Steps Escape on a non-Stash tab: leave an editing field first, then close the window (E168).</summary>
+    private void StepEscape()
     {
-        if (_model.Active is Model.Tab.Food)
+        _gateway.RequireThread();
+        Model.EscapeStep step = Model.Step(drag: false, menu: false, list: false, bags: 0, editing: Editing());
+        if (step is Model.EscapeStep.LeaveField)
         {
-            _foodTab.UpdateFood();
+            Control? focused = _root.GetViewport().GuiGetFocusOwner();
+            _tabLayer.FoodTab.LeaveQuantity(focused: focused);
+            focused?.ReleaseFocus();
+            _tabLayer.ActiveTabButton?.GrabFocus();
+            return;
         }
-        else if (_model.Active is Model.Tab.People)
-        {
-            _peopleTab.UpdatePeople();
-        }
-        else if (_model.Active is Model.Tab.Main)
-        {
-            _mainTab.UpdateMain();
-        }
+
+        Sounds.Add(key: "ui-cancel");
+        Close(notice: null);
+    }
+
+    private bool Editing()
+    {
+        _gateway.RequireThread();
+        return _root.GetViewport().GuiGetFocusOwner() is LineEdit edit && edit.IsEditing();
     }
 
     private void CloseFromHeader()
     {
         Sounds.Add(key: "ui-cancel");
         Close(notice: null);
-    }
-
-    private void RemoveLayer()
-    {
-        _layout.Retire(node: _layer);
-        _layer = null;
-        _panels = null;
-        _activeTab = null;
-        _foodTab.ForgetControls();
-        _peopleTab.ForgetControls();
-        _mainTab.ForgetControls();
     }
 }
