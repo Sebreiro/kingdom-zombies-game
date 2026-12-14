@@ -25,7 +25,6 @@ using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -57,7 +56,8 @@ public sealed class Phase07WildlifeTests
                 survivorId: survivor.Id)).Select(selector: carried => carried.Id).ShouldNotContain(expected: meat);
         PublicWorld(session: session).ShouldBe(expected: before);
         Hud(session: session).Money.ShouldBe(expected: money);
-        Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: ("Stash", RunWorld.StashId)))
+        Dispatch(session: session, sequence: 1,
+                command: InventoryRequests.SelectTarget(target: ("Stash", RunWorld.StashId)))
                 .ShouldBe(expected: "Ready");
         Views(session: session).Select(selector: view => view.scope).Intersect(second: ["own", "nearby", "external"],
                 comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 3);
@@ -78,8 +78,9 @@ public sealed class Phase07WildlifeTests
         InventoryItem moved = session.Inventory.Find(itemId: meat).ShouldNotBeNull();
         (moved.Quantity, moved.Location).ShouldBe(expected: (2, (InventoryLocation)new Ground(
                 pileId: Remains)));
-        Model.Nearby(rows: Scope(session: session, scope: "nearby").rows).ShouldContain(expected: ("Pile", Remains));
-        Dispatch(session: session, sequence: 2, command: Model.SelectTarget(target: ("Pile", Remains)))
+        InventoryReadback.Nearby(rows: Scope(session: session, scope: "nearby").rows)
+                .ShouldContain(expected: ("Pile", Remains));
+        Dispatch(session: session, sequence: 2, command: InventoryRequests.SelectTarget(target: ("Pile", Remains)))
                 .ShouldBe(expected: "Ready");
         Scope(session: session, scope: "external").rows.Select(selector: row => row.GetProperty(propertyName: "Id")
                 .GetInt64()).ShouldContain(expected: meat);
@@ -385,7 +386,7 @@ public sealed class Phase07WildlifeTests
         (_, JsonElement published) = session.ReadRunPublic().ShouldNotBeNull();
         string[] actors = [.. published.GetProperty(propertyName: "Actors").EnumerateArray().Select(selector: actor =>
                 actor.GetProperty(propertyName: "Id").GetString() ?? "")];
-        string[] nearby = [.. Model.Nearby(rows: Scope(session: session, scope: "nearby").rows)
+        string[] nearby = [.. InventoryReadback.Nearby(rows: Scope(session: session, scope: "nearby").rows)
                 .Select(selector: target => target.id)];
         foreach (CampAnimal animal in root.Camp.Resources.Animals)
         {
@@ -461,7 +462,7 @@ public sealed class Phase07WildlifeTests
         published.GetProperty(propertyName: "Loot").EnumerateArray().Count(predicate: row => StringComparer.Ordinal
                 .Equals(x: row.GetProperty(propertyName: "Id").GetString(), y: carcass) && StringComparer.Ordinal
                         .Equals(x: row.GetProperty(propertyName: "Kind").GetString(), y: "Pile")).ShouldBe(expected: 1);
-        Model.Nearby(rows: Scope(session: session, scope: "nearby").rows).Count(predicate: target =>
+        InventoryReadback.Nearby(rows: Scope(session: session, scope: "nearby").rows).Count(predicate: target =>
                 target == ("Pile", carcass)).ShouldBe(expected: 1);
     }
 

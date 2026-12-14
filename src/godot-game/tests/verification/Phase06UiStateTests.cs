@@ -63,7 +63,7 @@ public sealed class Phase06UiStateTests
         InventoryItem held = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         Phase06MeleeTests.Enemy(session: session, id: "panel-attacker", x: -7350);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "left-hand", owner: "panel-attacker");
-        InventoryModelItem item = InventoryModel.ReadItem(row: Scope(session: session, scope: "own").Rows.Single(
+        InventoryModelItem item = InventoryReadback.ReadItem(row: Scope(session: session, scope: "own").Rows.Single(
                 predicate: row => row.GetProperty(propertyName: "Id").GetInt64() == held.Id));
         var workspace = new InventoryModel();
         workspace.Show(external: false);

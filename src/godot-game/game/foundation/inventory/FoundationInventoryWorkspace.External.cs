@@ -13,7 +13,8 @@ namespace KingdomZombies.Foundation.Inventory;
 
 internal sealed partial class FoundationInventoryWorkspace
 {
-    internal string ExternalKind => External is { } view ? Model.ExternalTarget(header: view.Header).kind : "";
+    internal string ExternalKind => External is { } view
+            ? InventoryReadback.ExternalTarget(header: view.Header).kind : "";
 
     internal int ExternalPage => External is { } view && ExternalKind is "Stash"
             ? view.Header.GetProperty(propertyName: "Page").GetInt32() : 0;
@@ -22,7 +23,8 @@ internal sealed partial class FoundationInventoryWorkspace
     {
         _gateway.RequireThread();
         if (!_model.Open || External is not { } view || _readback?.World is not { } data
-                || WorldTarget(world: data, target: Model.ExternalTarget(header: view.Header)) is not { } point)
+                || WorldTarget(world: data,
+                        target: InventoryReadback.ExternalTarget(header: view.Header)) is not { } point)
         {
             RemoveTargetMarker();
             return;
@@ -50,7 +52,7 @@ internal sealed partial class FoundationInventoryWorkspace
             _targetMarker.AddChild(node: outline);
         }
 
-        (string kind, string id) target = Model.ExternalTarget(header: view.Header);
+        (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
         _targetMarker.SetMeta(name: "subject", value: target.id);
         Line2D outlineNode = _targetMarker.GetNode<Line2D>(path: "NearbyOutline");
         if (!StringComparer.Ordinal.Equals(x: outlineNode.GetMeta(name: "kind", @default: "").AsString(),
@@ -88,7 +90,8 @@ internal sealed partial class FoundationInventoryWorkspace
     private Button? _nearbyFocus;
     private Polygon2D? _targetMarker;
 
-    private ImmutableArray<(string kind, string id)> Nearby => Model.Nearby(rows: View(scope: "nearby")?.Rows ?? []);
+    private ImmutableArray<(string kind, string id)> Nearby =>
+            InventoryReadback.Nearby(rows: View(scope: "nearby")?.Rows ?? []);
     private int NearbyCount => View(scope: "nearby")?.Header.GetProperty(propertyName: "Count").GetInt32() ?? 0;
     private int NearbyPage => View(scope: "nearby")?.Header.GetProperty(propertyName: "Page").GetInt32() ?? 1;
     private int NearbyPages => NearbyCount == 0 ? 1 : 1 + (NearbyCount - 1) / FoundationSession.NearbyPageSize;
@@ -101,7 +104,7 @@ internal sealed partial class FoundationInventoryWorkspace
             return null;
         }
 
-        (string kind, string id) target = Model.ExternalTarget(header: view.Header);
+        (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
         long selected = View(scope: "nearby")?.Header.GetProperty(propertyName: "SelectedToken").GetInt64() ?? 0;
         return view.Token == selected && (_selecting is null || _selecting == target) ? view : null;
     }
@@ -135,7 +138,7 @@ internal sealed partial class FoundationInventoryWorkspace
 
         DepartExternal(keepOpen: true);
         _selecting = target;
-        Send(command: Model.SelectTarget(target: target));
+        Send(command: InventoryRequests.SelectTarget(target: target));
     }
 
     private void DrawExternal()
@@ -277,7 +280,7 @@ internal sealed partial class FoundationInventoryWorkspace
 
     private void DrawNearbyContents(FoundationRunView view, Control parent)
     {
-        string kind = Model.ExternalTarget(header: view.Header).kind;
+        string kind = InventoryReadback.ExternalTarget(header: view.Header).kind;
         int top = kind is "Stash" ? 132 : 87;
         JsonElement itemCount = view.Header.GetProperty(propertyName: "ItemCount");
         int itemsCount = itemCount.ValueKind == JsonValueKind.Number ? itemCount.GetInt32() : 0;
@@ -385,7 +388,7 @@ internal sealed partial class FoundationInventoryWorkspace
     private void DrawNearbyGear(VBoxContainer parent, FoundationRunView view, ImmutableArray<InventoryModelItem> items)
     {
         _gateway.RequireThread();
-        (string kind, string id) target = Model.ExternalTarget(header: view.Header);
+        (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
         var gear = new Control { Name = "NearbyEquipment", CustomMinimumSize = new Vector2(x: 392, y: 252) };
         parent.AddChild(node: gear);
         string kind = target.kind is "Corpse" ? "corpse" : "equipment";
@@ -432,14 +435,14 @@ internal sealed partial class FoundationInventoryWorkspace
 
         int page = view.Header.GetProperty(propertyName: "Page").GetInt32();
         int total = view.Header.GetProperty(propertyName: "PageCount").GetInt32();
-        if (Model.PageRequest(text: text, current: page, total: total, token: view.Token) is { } command)
+        if (InventoryRequests.PageRequest(text: text, current: page, total: total, token: view.Token) is { } command)
         {
             ClearExternalPreview();
             Send(command: command);
         }
         else
         {
-            NearbyFeedback(text: Model.Number(text: text, maximum: total) == page ? ""
+            NearbyFeedback(text: InventoryInputRules.Number(text: text, maximum: total) == page ? ""
                     : "Enter a whole page number from 1 to " + Count(value: total) + ".");
         }
     }
@@ -458,7 +461,7 @@ internal sealed partial class FoundationInventoryWorkspace
         }
         else
         {
-            (string kind, string id) target = Model.ExternalTarget(header: view.Header);
+            (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
             if (_externalToken != 0 && (_externalToken != view.Token || _selected != target))
             {
                 DepartExternal(keepOpen: true);
@@ -467,7 +470,7 @@ internal sealed partial class FoundationInventoryWorkspace
             _selected = target;
             _selecting = null;
             _externalToken = view.Token;
-            if (_deposit is { } expected && Model.DepositHighlight(header: view.Header,
+            if (_deposit is { } expected && InventoryReadback.DepositHighlight(header: view.Header,
                     target: expected.target, sequence: expected.sequence) is { } effect)
             {
                 _highlight = effect;

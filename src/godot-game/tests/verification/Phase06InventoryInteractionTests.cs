@@ -181,9 +181,9 @@ public sealed class Phase06InventoryInteractionTests
                         ownWindows: [bag.Id, shirt.Id, opaque])
                         ?? throw new InvalidOperationException(message: "WORKSPACE");
         views.Select(selector: view => view.scope).ShouldBe(expected: ["status", "nearby", "own", "own.1", "own.2"]);
-        InventoryModelItem item = Model.ReadItem(row: views.Single(predicate: view => view.scope is "own.1")
+        InventoryModelItem item = InventoryReadback.ReadItem(row: views.Single(predicate: view => view.scope is "own.1")
                 .rows.Single());
-        InventoryModelCommand assign = Model.Assign(item: item, slot: 3);
+        InventoryModelCommand assign = InventoryRequests.Assign(item: item, slot: 3);
         (string status, _, _) = session.DispatchRunAction(identity: identity, key: (survivor, 1, 1),
                 kind: assign.Kind, request: assign.Request);
         status.ShouldBe(expected: "Applied");
@@ -203,23 +203,23 @@ public sealed class Phase06InventoryInteractionTests
         solo.Start(host: false, fixture: "field");
         solo.Update(elapsedMilliseconds: 0);
         ImmutableArray<long> storage = [.. solo.ReadRunRender().ShouldNotBeNull().Views["own"].Rows
-                .Select(selector: Model.ReadItem).Where(predicate: item => item.StorageWidth.HasValue
+                .Select(selector: InventoryReadback.ReadItem).Where(predicate: item => item.StorageWidth.HasValue
                         && item.Location.Kind is "equipment").Select(selector: item => item.Id)];
         storage.ShouldNotBeEmpty();
         var workspace = new Model();
         workspace.Show(external: false);
         solo.RequestRunWorkspace(own: storage, external: []).ShouldBeTrue();
-        string drawn = Model.Version(readback: solo.ReadRunRender());
+        string drawn = InventoryReadback.Version(readback: solo.ReadRunRender());
         workspace.Projected(version: drawn);
         workspace.Stale(version: drawn).ShouldBeFalse();
         workspace.Close();
         solo.RequestRunWorkspace(own: [], external: []).ShouldBeTrue();
-        string closed = Model.Version(readback: solo.ReadRunRender());
+        string closed = InventoryReadback.Version(readback: solo.ReadRunRender());
         StringComparer.Ordinal.Equals(x: closed, y: drawn).ShouldBeFalse();
         workspace.Show(external: false);
         workspace.Projected(version: closed);
         solo.RequestRunWorkspace(own: storage, external: []).ShouldBeTrue();
-        string returned = Model.Version(readback: solo.ReadRunRender());
+        string returned = InventoryReadback.Version(readback: solo.ReadRunRender());
         returned.ShouldBe(expected: drawn);
         workspace.Stale(version: returned).ShouldBeTrue();
         workspace.Projected(version: returned);
@@ -262,11 +262,12 @@ public sealed class Phase06InventoryInteractionTests
                         selector: method => method.Identifier.ValueText).ShouldBe(expected: ["Draw"]);
         methods.Single(predicate: method => method.Identifier.ValueText is "Draw").Body.ShouldNotBeNull().Statements
                 .TakeLast(count: 2).Select(selector: statement => statement.ToString()).ShouldBe(expected:
-                        ["_model.Projected(version: Model.Version(readback: _readback));", "_dirty = false;"]);
+                        ["_model.Projected(version: InventoryReadback.Version(readback: _readback));",
+                            "_dirty = false;"]);
         IfStatementSyntax reproject = methods.Single(predicate: method => method.Identifier.ValueText is "Observe")
                 .Body.ShouldNotBeNull().Statements.OfType<IfStatementSyntax>().Last();
-        reproject.Condition.ToString().ShouldBe(expected: "_dirty || _model.Stale(version: Model.Version("
-                + "readback: _readback))");
+        reproject.Condition.ToString().ShouldBe(expected: "_dirty || _model.Stale(version: "
+                + "InventoryReadback.Version(readback: _readback))");
         reproject.Statement.DescendantNodes().OfType<ExpressionStatementSyntax>().Select(
                 selector: statement => statement.ToString()).ShouldBe(expected: ["Project();"]);
     }
@@ -278,10 +279,10 @@ public sealed class Phase06InventoryInteractionTests
     [Fact]
     public void Modifier_HeldWithoutEventFlag_IsActive()
     {
-        Model.Modifier(flagged: false, held: true).ShouldBeTrue();
-        Model.Modifier(flagged: true, held: false).ShouldBeTrue();
-        Model.Modifier(flagged: true, held: true).ShouldBeTrue();
-        Model.Modifier(flagged: false, held: false).ShouldBeFalse();
+        InventoryInputRules.Modifier(flagged: false, held: true).ShouldBeTrue();
+        InventoryInputRules.Modifier(flagged: true, held: false).ShouldBeTrue();
+        InventoryInputRules.Modifier(flagged: true, held: true).ShouldBeTrue();
+        InventoryInputRules.Modifier(flagged: false, held: false).ShouldBeFalse();
     }
 
     /// <summary>
@@ -367,7 +368,7 @@ public sealed class Phase06InventoryInteractionTests
                         ?? throw new InvalidOperationException(message: "WORKSPACE");
         JsonElement row = views.Single(predicate: view => view.scope is "own").rows.Single(
                 predicate: item => item.GetProperty(propertyName: "Id").GetInt64() == id);
-        return Model.ReadItem(row: row);
+        return InventoryReadback.ReadItem(row: row);
     }
 
     private static (InventoryItem bag, InventoryItem food) WithFood(FoundationSession session)

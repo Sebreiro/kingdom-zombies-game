@@ -40,6 +40,9 @@
     <Compile Include="../../game/foundation/inventory/InventoryModelItemPressBranch.cs" Link="InventoryModelItemPressBranch.cs" />
     <Compile Include="../../game/foundation/inventory/InventoryModelItemPress.cs" Link="InventoryModelItemPress.cs" />
     <Compile Include="../../game/foundation/inventory/InventoryModelRect.cs" Link="InventoryModelRect.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryInputRules.cs" Link="InventoryInputRules.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryReadback.cs" Link="InventoryReadback.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryRequests.cs" Link="InventoryRequests.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampInteraction.cs" Link="FoundationCampInteraction.cs" />
     <Compile Include="../../game/foundation/camp/CampWindowChrome.cs" Link="CampWindowChrome.cs" />
     <Compile Include="../../game/foundation/camp/CampWindowSiteState.cs" Link="CampWindowSiteState.cs" />

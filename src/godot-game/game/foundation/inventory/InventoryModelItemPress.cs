@@ -41,6 +41,6 @@ internal sealed record InventoryModelItemPress
     internal long? Pending { get; init; }
     internal bool ExternalPending { get; init; }
     internal string? ExternalKind { get; init; }
-    internal bool Split => FoundationInventoryInteraction.Modifier(flagged: ShiftFlag, held: ShiftHeld);
-    internal InventoryModelItemPressBranch Branch => FoundationInventoryInteraction.PressBranch(press: this);
+    internal bool Split => InventoryInputRules.Modifier(flagged: ShiftFlag, held: ShiftHeld);
+    internal InventoryModelItemPressBranch Branch => InventoryInputRules.PressBranch(press: this);
 }

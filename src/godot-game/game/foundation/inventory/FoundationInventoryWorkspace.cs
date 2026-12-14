@@ -95,7 +95,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         UpdateFeedback();
         InspectSurfaces();
         RefreshWindows();
-        if (_dirty || _model.Stale(version: Model.Version(readback: _readback)))
+        if (_dirty || _model.Stale(version: InventoryReadback.Version(readback: _readback)))
         {
             Project();
         }
@@ -279,7 +279,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         DrawBags();
         PaintSlots(item: _model.Drag?.Item);
         RestoreFocus(previous: focused?.ToString(), fallback: CampMode ? close : _nearbyFocus ?? headwear ?? close);
-        _model.Projected(version: Model.Version(readback: _readback));
+        _model.Projected(version: InventoryReadback.Version(readback: _readback));
         _dirty = false;
     }
 
@@ -303,7 +303,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
         DepartExternal(keepOpen: true);
         _selecting = FoundationCampInteraction.StashTarget;
-        Send(command: Model.SelectTarget(target: FoundationCampInteraction.StashTarget));
+        Send(command: InventoryRequests.SelectTarget(target: FoundationCampInteraction.StashTarget));
     }
 
     private void RestoreFocus(string? previous, Button fallback)
@@ -626,7 +626,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
     private static ImmutableArray<InventoryModelItem> Items(FoundationRunView? view)
     {
-        return view is null ? [] : [.. view.Rows.Select(selector: Model.ReadItem)];
+        return view is null ? [] : [.. view.Rows.Select(selector: InventoryReadback.ReadItem)];
     }
 
     private static InventoryModelGrid Board(FoundationRunView view, InventoryModelItem? container, long token,

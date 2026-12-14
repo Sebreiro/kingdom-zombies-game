@@ -47,11 +47,11 @@ public sealed class Phase07CampInteractionTests
         model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Open);
         model.Show(epoch: epoch);
         (model.Open, model.Active, model.Pending).ShouldBe(expected: (true, CampWindowTab.Stash, false));
-        InventoryModelCommand select = InventoryModel.SelectTarget(target: Model.StashTarget);
+        InventoryModelCommand select = InventoryRequests.SelectTarget(target: Model.StashTarget);
         _ = solo.SubmitRunAction(kind: select.Kind, request: select.Request).ShouldNotBeNull();
         solo.Update(elapsedMilliseconds: 0);
         FoundationRunView external = solo.ReadRunRender().ShouldNotBeNull().Views["external"];
-        InventoryModel.ExternalTarget(header: external.Header).ShouldBe(expected: Model.StashTarget);
+        InventoryReadback.ExternalTarget(header: external.Header).ShouldBe(expected: Model.StashTarget);
         external.Header.GetProperty(propertyName: "TargetId").GetString().ShouldBe(expected: "foundation.stash");
     }
 
@@ -98,11 +98,11 @@ public sealed class Phase07CampInteractionTests
         solo.RequestRunCamp(open: true).ShouldBeTrue();
         FoundationRunReadback readback = solo.ReadRunRender().ShouldNotBeNull();
         readback.Views.ContainsKey(key: Model.CampScope).ShouldBeTrue();
-        string version = InventoryModel.Version(readback: readback);
+        string version = InventoryReadback.Version(readback: readback);
         var without = new FoundationRunReadback(roster: readback.Roster, world: readback.World,
                 views: readback.Views.Remove(key: Model.CampScope), feedback: readback.Feedback);
-        version.ShouldBe(expected: InventoryModel.Version(readback: without));
-        InventoryModel.Version(readback: WithCamp(readback: readback, header: "{\"AtMainBuilding\":false}"))
+        version.ShouldBe(expected: InventoryReadback.Version(readback: without));
+        InventoryReadback.Version(readback: WithCamp(readback: readback, header: "{\"AtMainBuilding\":false}"))
                 .ShouldBe(expected: version);
     }
 

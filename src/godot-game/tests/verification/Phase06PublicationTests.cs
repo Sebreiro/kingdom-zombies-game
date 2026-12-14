@@ -19,7 +19,6 @@ using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -155,7 +154,7 @@ public sealed class Phase06PublicationTests
         string owner = guest.LocalRunControl.ShouldNotBeNull().survivorId;
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack", owner: owner);
         (long sequence, string status) localSelection = room.Host.SubmitRunAction(kind: "select",
-                request: Model.SelectTarget(target: ("Pile", RunCombatFixture.Remains)).Request)
+                request: InventoryRequests.SelectTarget(target: ("Pile", RunCombatFixture.Remains)).Request)
                 .ShouldNotBeNull();
         localSelection.status.ShouldBe(expected: "Ready");
         FoundationRunView local = ExternalView(coordinator: room.Host);
@@ -237,15 +236,15 @@ public sealed class Phase06PublicationTests
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "AccessLost");
         ExternalView(coordinator: guest).ShouldBeSameAs(expected: external);
         InventoryModelItem item = guest.ReadRunRender().ShouldNotBeNull().Views["own"].Rows.Select(
-                selector: Model.ReadItem).Single(predicate: row => row.Id == sword.Id);
-        InventoryModelCommand deposit = Model.Quick(item: item, token: external.Token, deposit: true);
+                selector: InventoryReadback.ReadItem).Single(predicate: row => row.Id == sword.Id);
+        InventoryModelCommand deposit = InventoryRequests.Quick(item: item, token: external.Token, deposit: true);
         long sequence = guest.SubmitRunAction(kind: deposit.Kind, request: deposit.Request).ShouldNotBeNull().sequence;
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Applied");
 
         FoundationRunView deposited = ExternalView(coordinator: guest);
-        (ImmutableArray<(int x, int y)> cells, int more) effect = Model.DepositHighlight(header: deposited.Header,
-                target: ("Stash", RunWorld.StashId), sequence: sequence).ShouldNotBeNull();
+        (ImmutableArray<(int x, int y)> cells, int more) effect = InventoryReadback.DepositHighlight(
+                header: deposited.Header, target: ("Stash", RunWorld.StashId), sequence: sequence).ShouldNotBeNull();
         effect.cells.ShouldBe(expected: Enumerable.Range(start: 0, count: 4096)
                 .Select(selector: cell => (cell % 64, cell / 64)).ToImmutableArray());
         effect.more.ShouldBe(expected: 0);
@@ -762,7 +761,7 @@ public sealed class Phase06PublicationTests
 
     private static void OpenGuestPile(Room room, FoundationCoordinator guest)
     {
-        InventoryModelCommand select = Model.SelectTarget(target: ("Pile", RunCombatFixture.Remains));
+        InventoryModelCommand select = InventoryRequests.SelectTarget(target: ("Pile", RunCombatFixture.Remains));
         _ = guest.SubmitRunAction(kind: select.Kind, request: select.Request).ShouldNotBeNull();
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Ready");
@@ -808,8 +807,8 @@ public sealed class Phase06PublicationTests
     private static void AssertLoosePageActions(Room room, FoundationCoordinator guest, FoundationSession session,
             FoundationRunView second)
     {
-        InventoryModelItem chosen = Model.ReadItem(row: second.Rows[0]);
-        InventoryModelCommand withdraw = Model.Quick(item: chosen, token: second.Token, deposit: false);
+        InventoryModelItem chosen = InventoryReadback.ReadItem(row: second.Rows[0]);
+        InventoryModelCommand withdraw = InventoryRequests.Quick(item: chosen, token: second.Token, deposit: false);
         _ = guest.SubmitRunAction(kind: withdraw.Kind, request: withdraw.Request).ShouldNotBeNull();
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Applied");

@@ -29,7 +29,7 @@ public sealed class Phase06ExternalInteractionTests
         string pageText = newPage.ToString(provider: CultureInfo.InvariantCulture);
         session.TryEditInventory(edit: (current, _, _) => new RunInventory(items: current.Items,
                 stashGrid: current.StashGrid, stashPageCount: newPage, nextItemId: current.NextItemId)).ShouldBeTrue();
-        Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: _stash))
+        Dispatch(session: session, sequence: 1, command: InventoryRequests.SelectTarget(target: _stash))
                 .ShouldBe(expected: "Ready");
         JsonElement header = Scope(session: session, scope: "external").header;
         int page = header.GetProperty(propertyName: "Page").GetInt32();
@@ -39,18 +39,20 @@ public sealed class Phase06ExternalInteractionTests
         foreach (string invalid in new[] { "", "1", "0", "500", "-1", "2.0", " 2", "２",
                 new string(c: '9', count: 400) })
         {
-            Model.PageRequest(text: invalid, current: page, total: total, token: 1).ShouldBeNull();
+            InventoryRequests.PageRequest(text: invalid, current: page, total: total, token: 1).ShouldBeNull();
         }
 
-        Model.PageRequest(text: pageText, current: page, total: total, token: 0).ShouldBeNull();
-        InventoryModelCommand next = Model.PageRequest(text: pageText, current: page, total: total,
+        InventoryRequests.PageRequest(text: pageText, current: page, total: total, token: 0).ShouldBeNull();
+        InventoryModelCommand next = InventoryRequests.PageRequest(text: pageText, current: page, total: total,
                 token: 1).ShouldNotBeNull();
         Dispatch(session: session, sequence: 2, command: next).ShouldBe(expected: "Ready");
         Scope(session: session, scope: "external").rows.ShouldBeEmpty();
-        Dispatch(session: session, sequence: 3, command: Model.PageRequest(text: "1", current: newPage, total: total,
-                token: 1).ShouldNotBeNull()).ShouldBe(expected: "AccessLost");
-        Dispatch(session: session, sequence: 4, command: Model.PageRequest(text: "1", current: newPage, total: total,
-                token: 2).ShouldNotBeNull()).ShouldBe(expected: "Ready");
+        Dispatch(session: session, sequence: 3,
+                command: InventoryRequests.PageRequest(text: "1", current: newPage, total: total, token: 1)
+                        .ShouldNotBeNull()).ShouldBe(expected: "AccessLost");
+        Dispatch(session: session, sequence: 4,
+                command: InventoryRequests.PageRequest(text: "1", current: newPage, total: total, token: 2)
+                        .ShouldNotBeNull()).ShouldBe(expected: "Ready");
         Scope(session: session, scope: "external").rows.Length.ShouldBeGreaterThan(expected: 0);
         session.Inventory.Items.ShouldBe(expected: before.Items);
     }
@@ -63,20 +65,23 @@ public sealed class Phase06ExternalInteractionTests
         (string kind, string id) first = ("Npc", "survivor-02");
         (string kind, string id) second = ("Npc", "survivor-03");
         ImmutableArray<(string kind, string id)> nearby =
-                Model.Nearby(rows: Scope(session: session, scope: "nearby").rows);
+                InventoryReadback.Nearby(rows: Scope(session: session, scope: "nearby").rows);
         nearby.ShouldContain(expected: first);
         nearby.ShouldContain(expected: second);
         nearby.ShouldNotContain(expected: ("Npc", Owner));
-        Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: first)).ShouldBe(expected: "Ready");
-        Model.ExternalTarget(header: Scope(session: session, scope: "external").header).ShouldBe(expected: first);
+        Dispatch(session: session, sequence: 1,
+                command: InventoryRequests.SelectTarget(target: first)).ShouldBe(expected: "Ready");
+        InventoryReadback.ExternalTarget(header: Scope(session: session, scope: "external").header)
+                .ShouldBe(expected: first);
         session.AddParticipant(bindingId: "guest", playerId: "guest-player", actorId: "guest-actor", label: "Guest")
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "guest").ShouldBeTrue();
-        Model.Nearby(rows: Scope(session: session, scope: "nearby").rows).ShouldNotContain(expected: first);
+        InventoryReadback.Nearby(rows: Scope(session: session, scope: "nearby").rows).ShouldNotContain(expected: first);
         Views(session: session).Any(predicate: view => view.scope is "external").ShouldBeFalse();
-        Dispatch(session: session, sequence: 2, command: Model.SelectTarget(target: second))
+        Dispatch(session: session, sequence: 2, command: InventoryRequests.SelectTarget(target: second))
                 .ShouldBe(expected: "Ready");
-        Model.ExternalTarget(header: Scope(session: session, scope: "external").header).ShouldBe(expected: second);
+        InventoryReadback.ExternalTarget(header: Scope(session: session, scope: "external").header)
+                .ShouldBe(expected: second);
     }
 
     /// <summary>Access loss closes exterior descendants and cancels affected previews without moving items.</summary>
@@ -85,12 +90,12 @@ public sealed class Phase06ExternalInteractionTests
     {
         FoundationSession session = Start();
         InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        InventoryModelItem personal = Model.ReadItem(row: Scope(session: session, scope: "own")
+        InventoryModelItem personal = InventoryReadback.ReadItem(row: Scope(session: session, scope: "own")
                 .rows.Single(predicate: row => row.GetProperty(propertyName: "Id").GetInt64() == bag.Id));
-        Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: _stash))
+        Dispatch(session: session, sequence: 1, command: InventoryRequests.SelectTarget(target: _stash))
                 .ShouldBe(expected: "Ready");
-        InventoryModelItem nearby = Scope(session: session, scope: "external").rows.Select(selector: Model.ReadItem)
-                .First(predicate: item => item.StorageWidth.HasValue);
+        InventoryModelItem nearby = Scope(session: session, scope: "external").rows
+                .Select(selector: InventoryReadback.ReadItem).First(predicate: item => item.StorageWidth.HasValue);
         RunInventory before = session.Inventory;
         var workspace = new Model();
         var bounds = new InventoryModelRect(x: 24, y: 112, width: 1232, height: 528);
@@ -115,8 +120,8 @@ public sealed class Phase06ExternalInteractionTests
     {
         FoundationSession session = Start();
         InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        InventoryModelItem personal = Scope(session: session, scope: "own").rows.Select(selector: Model.ReadItem)
-                .Single(predicate: item => item.Id == bag.Id);
+        InventoryModelItem personal = Scope(session: session, scope: "own").rows
+                .Select(selector: InventoryReadback.ReadItem).Single(predicate: item => item.Id == bag.Id);
         var workspace = new Model();
         var bounds = new InventoryModelRect(x: 24, y: 112, width: 1232, height: 528);
         workspace.Show(external: true);
@@ -145,16 +150,17 @@ public sealed class Phase06ExternalInteractionTests
     {
         FoundationSession session = Start();
         InventoryItem item = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
-        InventoryModelItem personal = Model.ReadItem(row: Scope(session: session, scope: "own")
+        InventoryModelItem personal = InventoryReadback.ReadItem(row: Scope(session: session, scope: "own")
                 .rows.Single(predicate: row => row.GetProperty(propertyName: "Id").GetInt64() == item.Id));
-        Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: _stash))
+        Dispatch(session: session, sequence: 1, command: InventoryRequests.SelectTarget(target: _stash))
                 .ShouldBe(expected: "Ready");
-        Dispatch(session: session, sequence: 2, command: Model.Quick(item: personal, token: 1, deposit: true))
+        Dispatch(session: session, sequence: 2,
+                command: InventoryRequests.Quick(item: personal, token: 1, deposit: true))
                 .ShouldBe(expected: "Applied");
         JsonElement header = Scope(session: session, scope: "external").header;
-        Model.DepositHighlight(header: header, target: _stash, sequence: 1).ShouldBeNull();
-        Model.DepositHighlight(header: header, target: ("Stash", "other"), sequence: 2).ShouldBeNull();
-        (ImmutableArray<(int x, int y)> cells, int more) effect = Model.DepositHighlight(
+        InventoryReadback.DepositHighlight(header: header, target: _stash, sequence: 1).ShouldBeNull();
+        InventoryReadback.DepositHighlight(header: header, target: ("Stash", "other"), sequence: 2).ShouldBeNull();
+        (ImmutableArray<(int x, int y)> cells, int more) effect = InventoryReadback.DepositHighlight(
                 header: header, target: _stash, sequence: 2).ShouldNotBeNull();
         StashCell location = session.Inventory.Find(itemId: item.Id).ShouldNotBeNull().Location
                 .ShouldBeOfType<StashCell>();
@@ -180,16 +186,18 @@ public sealed class Phase06ExternalInteractionTests
                 inventory.WithItems(items: inventory.Items.Add(item: carried), nextItemId: carried.Id + 1))
                 .ShouldBeTrue();
         long? container = SeedExternalBerries(session: session, kind: kind, targetId: targetId);
-        Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: (kind, targetId)))
+        Dispatch(session: session, sequence: 1, command: InventoryRequests.SelectTarget(target: (kind, targetId)))
                 .ShouldBe(expected: "Ready");
         InventoryModelItem selected = Scope(session: session, scope: "external", container: container)
-                .rows.Select(selector: Model.ReadItem)
+                .rows.Select(selector: InventoryReadback.ReadItem)
                 .First(predicate: entry => entry.Definition is "IT-08");
         RunInventory before = session.Inventory;
-        Dispatch(session: session, sequence: 2, command: Model.Quick(item: selected, token: 400, deposit: false))
+        Dispatch(session: session, sequence: 2,
+                command: InventoryRequests.Quick(item: selected, token: 400, deposit: false))
                 .ShouldBe(expected: "AccessLost");
         session.Inventory.ShouldBeSameAs(expected: before);
-        Dispatch(session: session, sequence: 3, command: Model.Quick(item: selected, token: 1, deposit: false))
+        Dispatch(session: session, sequence: 3,
+                command: InventoryRequests.Quick(item: selected, token: 1, deposit: false))
                 .ShouldBe(expected: "Applied");
         session.Inventory.Find(itemId: carried.Id)?.Quantity.ShouldBeGreaterThan(expected: 1);
         session.Inventory.Equipped(survivorId: Owner, slot: "left-hand").ShouldBeNull();

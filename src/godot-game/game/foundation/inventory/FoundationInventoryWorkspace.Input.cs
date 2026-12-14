@@ -5,7 +5,6 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
-using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Foundation.Inventory;
 
@@ -57,7 +56,7 @@ internal sealed partial class FoundationInventoryWorkspace
                     ctrlHeld: Godot.Input.IsKeyPressed(keycode: Key.Ctrl), shiftFlag: mouse.ShiftPressed,
                     shiftHeld: Godot.Input.IsKeyPressed(keycode: Key.Shift), drawnToken: token,
                     externalToken: target?.Token, pending: _pending, externalPending: _externalPending,
-                    externalKind: target is null ? null : Model.ExternalTarget(header: target.Header).kind);
+                    externalKind: target is null ? null : InventoryReadback.ExternalTarget(header: target.Header).kind);
             LastPress = press;
             switch (press.Branch)
             {
@@ -67,7 +66,7 @@ internal sealed partial class FoundationInventoryWorkspace
                     ItemMenu(button: button, item: item, external: external);
                     break;
                 case InventoryModelItemPressBranch.Quick:
-                    Send(command: Model.Quick(item: item, token: target?.Token
+                    Send(command: InventoryRequests.Quick(item: item, token: target?.Token
                             ?? throw new InvalidOperationException(message: "ITEM_PRESS_QUICK_WITHOUT_EXTERNAL"),
                             deposit: !external), nearby: true);
                     break;
@@ -160,7 +159,8 @@ internal sealed partial class FoundationInventoryWorkspace
         if (target.Quick is { } slot)
         {
             return (new InventoryModelPlacement(reason: "Incompatible", action: drag.Item.Food && !drag.External
-                    && drag.Amount is null ? Model.Assign(item: drag.Item, slot: slot) : null), box.Position);
+                    && drag.Amount is null ? InventoryRequests.Assign(item: drag.Item, slot: slot) : null),
+                    box.Position);
         }
         if (target.Slot is { } equipment)
         {
@@ -258,7 +258,7 @@ internal sealed partial class FoundationInventoryWorkspace
                 continue;
             }
 
-            region.Control.Modulate = item is not null && Model.Compatible(item: item, slot: slot)
+            region.Control.Modulate = item is not null && InventoryInputRules.Compatible(item: item, slot: slot)
                     ? region.Occupied is null ? Colors.PaleGreen : Colors.LightCoral : Colors.White;
         }
     }
@@ -282,14 +282,16 @@ internal sealed partial class FoundationInventoryWorkspace
         if (!external && item.Food)
         {
             Option(parent: options, text: "Assign to quick slot", action: () => AssignMenu(item: item, source: source));
-            Option(parent: options, text: "Consume", action: () => MenuAction(command: Model.Consume(item: item)))
+            Option(parent: options, text: "Consume",
+                    action: () => MenuAction(command: InventoryRequests.Consume(item: item)))
                     .TooltipText = "Consume one " + (_art?.Name(item: item) ?? item.Definition);
         }
         if (!external)
         {
             TextLine(parent: options, text: "Quantity " + item.Quantity.ToString(
                     provider: CultureInfo.InvariantCulture));
-            Option(parent: options, text: "Drop", action: () => MenuAction(command: Model.Drop(item: item)));
+            Option(parent: options, text: "Drop",
+                    action: () => MenuAction(command: InventoryRequests.Drop(item: item)));
         }
 
         Option(parent: options, text: "Close", action: RemovePopup);
@@ -306,7 +308,7 @@ internal sealed partial class FoundationInventoryWorkspace
         {
             int slot = index;
             Option(parent: options, text: "Slot " + slot.ToString(provider: CultureInfo.InvariantCulture),
-                    action: () => MenuAction(command: Model.Assign(item: item, slot: slot)));
+                    action: () => MenuAction(command: InventoryRequests.Assign(item: item, slot: slot)));
         }
 
         FocusFirst(options: options);
@@ -366,7 +368,7 @@ internal sealed partial class FoundationInventoryWorkspace
         _gateway.RequireThread();
         if (_amountText is not null)
         {
-            _amountText.Text = Model.Number(text: text, maximum: total - 1) is { } amount
+            _amountText.Text = InventoryInputRules.Number(text: text, maximum: total - 1) is { } amount
                     ? "Moving " + amount.ToString(provider: CultureInfo.InvariantCulture) + " · Remaining "
                             + (total - amount).ToString(provider: CultureInfo.InvariantCulture)
                     : "Enter a whole number from 1 to " + (total - 1).ToString(
