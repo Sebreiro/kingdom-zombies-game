@@ -66,6 +66,8 @@
     <Compile Include="../../game/foundation/camp/CampRosterEmpty.cs" Link="CampRosterEmpty.cs" />
     <Compile Include="../../game/foundation/camp/CampRosterView.cs" Link="CampRosterView.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampSites.cs" Link="FoundationCampSites.cs" />
+    <Compile Include="../../game/foundation/camp/CampOrderReader.cs" Link="CampOrderReader.cs" />
+    <Compile Include="../../game/foundation/camp/CampOrderLines.cs" Link="CampOrderLines.cs" />
     <Compile Include="../../game/foundation/camp/CampOrderSite.cs" Link="CampOrderSite.cs" />
     <Compile Include="../../game/foundation/camp/CampOrderOffer.cs" Link="CampOrderOffer.cs" />
     <Compile Include="../../game/foundation/camp/CampOrderWork.cs" Link="CampOrderWork.cs" />

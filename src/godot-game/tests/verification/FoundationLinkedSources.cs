@@ -67,6 +67,8 @@ internal static class FoundationLinkedSources
         "src/godot-game/game/foundation/camp/CampRosterEmpty.cs",
         "src/godot-game/game/foundation/camp/CampRosterView.cs",
         "src/godot-game/game/foundation/camp/FoundationCampSites.cs",
+        "src/godot-game/game/foundation/camp/CampOrderReader.cs",
+        "src/godot-game/game/foundation/camp/CampOrderLines.cs",
         "src/godot-game/game/foundation/camp/CampOrderSite.cs",
         "src/godot-game/game/foundation/camp/CampOrderOffer.cs",
         "src/godot-game/game/foundation/camp/CampOrderWork.cs",
