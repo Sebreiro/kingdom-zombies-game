@@ -56,7 +56,7 @@ internal sealed partial class FoundationInventoryWorkspace
         {
             PaneMenu.RemovePopup();
         }
-        else if (LeaveTargetList())
+        else if (PaneNearby.LeaveTargetList())
         {
             return true;
         }

@@ -76,6 +76,10 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         PaneExternal = new InventoryPaneExternal(owner: this, gateway: gateway, model: _model,
                 coordinator: coordinator);
         PaneTarget = new InventoryPaneTarget(owner: this, gateway: gateway, model: _model, external: PaneExternal);
+        PaneNearby = new InventoryPaneNearby(owner: this, gateway: gateway, model: _model, coordinator: coordinator,
+                layout: PaneLayout, popup: PanePopup, external: PaneExternal);
+        PaneStash = new InventoryPaneStash(owner: this, gateway: gateway, coordinator: coordinator, layout: PaneLayout,
+                send: PaneSend, pointer: PanePointer, external: PaneExternal);
     }
 
     /// <summary>Gets whether the workspace is the camp window's Stash tab.</summary>
@@ -102,6 +106,13 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     internal InventoryPaneMenu PaneMenu { get; }
     internal InventoryPaneExternal PaneExternal { get; }
     internal InventoryPaneTarget PaneTarget { get; }
+    internal InventoryPaneNearby PaneNearby { get; }
+    internal InventoryPaneStash PaneStash { get; }
+    internal string ExternalKind => External is { } view
+            ? InventoryReadback.ExternalTarget(header: view.Header).kind : "";
+
+    internal int ExternalPage => External is { } view && ExternalKind is "Stash"
+            ? view.Header.GetProperty(propertyName: "Page").GetInt32() : 0;
 
     internal void Observe(FoundationRunReadback? readback, string? owner, long epoch, bool connected)
     {
@@ -231,6 +242,95 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                 && view.Epoch == _epoch ? view : null;
     }
 
+    internal void UpdateTargetMarker(Node2D world)
+    {
+        PaneTarget.UpdateTargetMarker(world: world);
+    }
+
+    /// <summary>
+    /// Draws one equipment slot. Its title is a mouse-ignored child label, so the button itself carries the slot name:
+    /// as its accessible name and ahead of the item details in its tooltip (UI-SPEC accessible names).
+    /// </summary>
+    internal Button DrawSlot(Control parent, string slot, InventoryModelItem? item, string owner, string kind,
+            long token, InventoryModelRect frame, ScrollContainer? clip = null)
+    {
+        _gateway.RequireThread();
+        string label = SlotName(slot: slot);
+        var button = new Button
+        {
+            Name = (token > 0 ? "nearby_" : "") + kind + "_" + slot,
+            TooltipText = item is null ? label + " empty" : "",
+            AccessibilityName = item is null ? label + " empty"
+                    : label + " · " + (_art?.Name(item: item) ?? item.Definition),
+        };
+        PaneLayout.Put(control: button, frame: frame);
+        parent.AddChild(node: button);
+        var title = new Label
+        {
+            Name = "Label",
+            Text = label,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        title.AddThemeFontSizeOverride(name: "font_size", fontSize: InventoryPaneLayout.SlotFontSize);
+        button.AddChild(node: title);
+        title.Position = new Vector2(x: 4, y: 2);
+        title.Size = new Vector2(x: frame.Width - 8, y: frame.Height - InventoryPaneLayout.SlotIconRegion - 4);
+        if (item is null)
+        {
+            var region = new Rect2(x: 4, y: frame.Height - InventoryPaneLayout.SlotIconRegion, width: frame.Width - 8,
+                    height: 24);
+            button.AddChild(node: new TextureRect
+            {
+                Name = "Icon",
+                Position = region.Position,
+                Size = region.Size,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            });
+            var marker = new Label
+            {
+                Name = "Empty",
+                Text = "Empty",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            button.AddChild(node: marker);
+            marker.Position = region.Position;
+            marker.Size = region.Size;
+        }
+        else
+        {
+            _grid?.Decorate(button: button, item: item, equipment: true);
+            button.TooltipText = button.TooltipText.Length > 0 ? label + "\n" + button.TooltipText : label;
+            button.GuiInput += input => PanePointer.ItemInput(button: button, item: item, external: token > 0,
+                    token: token, input: input);
+        }
+
+        PanePointer.Targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: clip, grid: null, slot: slot,
+                owner: owner, kind: kind, occupied: item, token: token, quick: null));
+        return button;
+    }
+
+    internal void AddStorage(VBoxContainer parent, InventoryModelItem item, bool external, long token)
+    {
+        _gateway.RequireThread();
+        FoundationRunView? view = PaneBags.WindowView(id: item.Id, external: external);
+        PaneLayout.TextLine(parent: parent, text: _art?.Name(item: item) ?? item.Definition);
+        if (view is null)
+        {
+            bool requested = PaneBags.DesiredWindows(root: external ? External : Own, external: external)
+                    .Contains(item: item.Id);
+            PaneLayout.TextLine(parent: parent,
+                    text: requested ? "Opening inventory…" : "Close a bag to see this inventory.");
+            return;
+        }
+
+        AddBoard(parent: parent, grid: Board(view: view, container: item, token: token, ancestors: [item.Id]),
+                external: external);
+    }
+
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _coordinator;
@@ -316,11 +416,11 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         }
 
         PaneSend.MessageLabel = PaneLayout.LabelAt(parent: _content, text: PaneSend.FeedbackText,
-                at: new InventoryModelRect(x: 336, y: 464, width: (_model.External ? NearbyLeft : bounds.Width) - 352,
-                        height: 46));
+                at: new InventoryModelRect(x: 336, y: 464,
+                        width: (_model.External ? InventoryPaneNearby.NearbyLeft : bounds.Width) - 352, height: 46));
         Button? headwear = DrawEquipment();
         DrawStorage();
-        DrawExternal();
+        PaneNearby.DrawExternal();
         PaneBags.DrawBags();
         PanePointer.PaintSlots(item: _model.Drag?.Item);
         RestoreFocus(previous: focused?.ToString(),
@@ -443,72 +543,6 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         }
     }
 
-    /// <summary>
-    /// Draws one equipment slot. Its title is a mouse-ignored child label, so the button itself carries the slot name:
-    /// as its accessible name and ahead of the item details in its tooltip (UI-SPEC accessible names).
-    /// </summary>
-    private Button DrawSlot(Control parent, string slot, InventoryModelItem? item, string owner, string kind,
-            long token, InventoryModelRect frame, ScrollContainer? clip = null)
-    {
-        _gateway.RequireThread();
-        string label = SlotName(slot: slot);
-        var button = new Button
-        {
-            Name = (token > 0 ? "nearby_" : "") + kind + "_" + slot,
-            TooltipText = item is null ? label + " empty" : "",
-            AccessibilityName = item is null ? label + " empty"
-                    : label + " · " + (_art?.Name(item: item) ?? item.Definition),
-        };
-        PaneLayout.Put(control: button, frame: frame);
-        parent.AddChild(node: button);
-        var title = new Label
-        {
-            Name = "Label",
-            Text = label,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        title.AddThemeFontSizeOverride(name: "font_size", fontSize: InventoryPaneLayout.SlotFontSize);
-        button.AddChild(node: title);
-        title.Position = new Vector2(x: 4, y: 2);
-        title.Size = new Vector2(x: frame.Width - 8, y: frame.Height - InventoryPaneLayout.SlotIconRegion - 4);
-        if (item is null)
-        {
-            var region = new Rect2(x: 4, y: frame.Height - InventoryPaneLayout.SlotIconRegion, width: frame.Width - 8,
-                    height: 24);
-            button.AddChild(node: new TextureRect
-            {
-                Name = "Icon",
-                Position = region.Position,
-                Size = region.Size,
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            });
-            var marker = new Label
-            {
-                Name = "Empty",
-                Text = "Empty",
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            button.AddChild(node: marker);
-            marker.Position = region.Position;
-            marker.Size = region.Size;
-        }
-        else
-        {
-            _grid?.Decorate(button: button, item: item, equipment: true);
-            button.TooltipText = button.TooltipText.Length > 0 ? label + "\n" + button.TooltipText : label;
-            button.GuiInput += input => PanePointer.ItemInput(button: button, item: item, external: token > 0,
-                    token: token, input: input);
-        }
-
-        PanePointer.Targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: clip, grid: null, slot: slot,
-                owner: owner, kind: kind, occupied: item, token: token, quick: null));
-        return button;
-    }
-
     private void DrawQuick()
     {
         _gateway.RequireThread();
@@ -538,24 +572,6 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             PanePointer.Targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: null, grid: null,
                     slot: null, owner: "", kind: "", occupied: null, token: 0, quick: slot));
         }
-    }
-
-    private void AddStorage(VBoxContainer parent, InventoryModelItem item, bool external, long token)
-    {
-        _gateway.RequireThread();
-        FoundationRunView? view = PaneBags.WindowView(id: item.Id, external: external);
-        PaneLayout.TextLine(parent: parent, text: _art?.Name(item: item) ?? item.Definition);
-        if (view is null)
-        {
-            bool requested = PaneBags.DesiredWindows(root: external ? External : Own, external: external)
-                    .Contains(item: item.Id);
-            PaneLayout.TextLine(parent: parent,
-                    text: requested ? "Opening inventory…" : "Close a bag to see this inventory.");
-            return;
-        }
-
-        AddBoard(parent: parent, grid: Board(view: view, container: item, token: token, ancestors: [item.Id]),
-                external: external);
     }
 
     private static string SlotName(string slot)

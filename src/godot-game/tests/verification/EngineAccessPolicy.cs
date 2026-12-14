@@ -354,17 +354,17 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Compact(Button)",
         "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Caption(Control,string,int)",
         "KingdomZombies.Foundation.Inventory.InventoryPaneTarget|UpdateTargetMarker(Node2D)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawExternal()",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawNearbySelector(Control)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
+        "KingdomZombies.Foundation.Inventory.InventoryPaneNearby|DrawExternal()",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneNearby|DrawNearbySelector(Control)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneNearby|"
                 + "DrawNearbyChoices(Control,ImmutableArray<(string kind, string id)>)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
+        "KingdomZombies.Foundation.Inventory.InventoryPaneNearby|"
                 + "DrawListPages(Control,int,int,bool,Action<int>)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|BrowseEntry(LineEdit,FoundationRunView)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawPager(Control,FoundationRunView)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
+        "KingdomZombies.Foundation.Inventory.InventoryPaneStash|BrowseEntry(LineEdit,FoundationRunView)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneStash|DrawPager(Control,FoundationRunView)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneStash|"
                 + "DrawNearbyGear(VBoxContainer,FoundationRunView,ImmutableArray<InventoryModelItem>)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
+        "KingdomZombies.Foundation.Inventory.InventoryPaneStash|"
                 + "DrawGroundItem(VBoxContainer,InventoryModelItem,long)",
         "KingdomZombies.Foundation.Inventory.InventoryPaneTarget|InspectExternal()",
         "KingdomZombies.Foundation.Inventory.InventoryPaneTarget|RemoveTargetMarker()",
