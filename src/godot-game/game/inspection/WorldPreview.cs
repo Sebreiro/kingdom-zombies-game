@@ -24,14 +24,16 @@ internal sealed class WorldPreview
         _gateway.RequireThread();
         _definition = definition;
         WorldChecks.ValidateBindings(definition: _definition, read: read);
-        _world = WorldJson.Read(read: read, file: "content/packs/world.json", id: "world");
+        JsonElement world = WorldJson.Read(read: read, file: "content/packs/world.json", id: "world");
         _map = WorldJson.Read(read: read, file: "content/world/map.json", id: "world-map");
         _effects = WorldJson.Read(read: read, file: "content/packs/effects-portals.json", id: "effects-portals");
         _common = WorldJson.Read(read: read, file: "content/packs/common.json", id: "common");
         _audioEvents = WorldJson.Read(read: read, file: "content/audio/events.json", id: "sound-events");
-        var checks = new WorldChecks(definition: _definition, world: _world, map: _map, effects: _effects,
+        var checks = new WorldChecks(definition: _definition, world: world, map: _map, effects: _effects,
                 common: _common, audioEvents: _audioEvents);
         checks.Validate(read: read);
+        _canvas = new WorldCanvas(gateway: _gateway, world: world, effects: _effects);
+        _mapScene = new WorldMapScene(gateway: _gateway, canvas: _canvas, definition: _definition, map: _map);
     }
 
     internal long Epoch => _epoch;
@@ -217,10 +219,10 @@ internal sealed class WorldPreview
     {
         _gateway.RequireThread();
         WorldJson.Require(valid: !_closed && !_attached, code: "WORLD_ATTACH_STATE");
-        _worldAtlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+        _canvas.WorldAtlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
                 path: "res://assets/world/environment.png"))
                 ?? throw new InvalidDataException(message: "WORLD_ATLAS_MISSING");
-        _effectAtlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+        _canvas.EffectAtlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
                 path: "res://assets/effects/effects.png"))
                 ?? throw new InvalidDataException(message: "EFFECT_ATLAS_MISSING");
         _attached = true;
@@ -358,16 +360,13 @@ internal sealed class WorldPreview
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
     private readonly JsonElement _definition;
-    private readonly JsonElement _world;
     private readonly JsonElement _map;
     private readonly JsonElement _effects;
     private readonly JsonElement _common;
     private readonly JsonElement _audioEvents;
     private readonly List<EffectState> _transients = [];
-    private readonly List<Resource> _resources = [];
-    private readonly List<Node2D> _owners = [];
-    private Texture2D? _worldAtlas;
-    private Texture2D? _effectAtlas;
+    private readonly WorldCanvas _canvas;
+    private readonly WorldMapScene _mapScene;
     private bool _closed;
     private bool _attached;
     private bool _restoringInspector;
@@ -388,6 +387,8 @@ internal sealed class WorldPreview
         _itemScenes = itemScenes;
         _gateway.RequireThread();
         _inspector = true;
+        _canvas = new WorldCanvas(gateway: _gateway, world: default, effects: default);
+        _mapScene = new WorldMapScene(gateway: _gateway, canvas: _canvas, definition: default, map: default);
     }
 
     private void TransformInspectorArt()
@@ -745,7 +746,7 @@ internal sealed class WorldPreview
         foreach (CanvasItem node in _root.GetNode(path: InspectorBody + "Art/Content").FindChildren(
                 pattern: "*", type: "CanvasItem", recursive: true, owned: false).OfType<CanvasItem>())
         {
-            if (_worldView._owners.Any(predicate: owner => ReferenceEquals(objA: owner, objB: node)))
+            if (_worldView._canvas.Owners.Any(predicate: owner => ReferenceEquals(objA: owner, objB: node)))
             {
                 node.Visible = true;
                 continue;
@@ -767,7 +768,7 @@ internal sealed class WorldPreview
             };
             if (state.StartsWith(value: "material:", comparisonType: StringComparison.Ordinal))
             {
-                node.Modulate = ReadColor(row: WorldJson.Find(rows: _worldView._effects.GetProperty(
+                node.Modulate = _canvas.ReadColor(row: WorldJson.Find(rows: _worldView._effects.GetProperty(
                         propertyName: "materialProfiles"), key: "id", value: state[9..]).GetProperty(
                                 propertyName: "tint"));
             }
@@ -1094,15 +1095,15 @@ internal sealed class WorldPreview
     {
         _gateway.RequireThread();
         WorldJson.Require(valid: !_closed && _attached && GodotObject.IsInstanceValid(instance: _root)
-                && (_owners.Count == 0 || (GodotObject.IsInstanceValid(instance: _owners[0])
-                        && ReferenceEquals(objA: _owners[0].GetParent(), objB: _root))),
+                && (_canvas.Owners.Count == 0 || (GodotObject.IsInstanceValid(instance: _canvas.Owners[0])
+                        && ReferenceEquals(objA: _canvas.Owners[0].GetParent(), objB: _root))),
                 code: "WORLD_OWNER_CLOSED");
     }
 
     private void Retire()
     {
         _gateway.RequireThread();
-        foreach (Node2D owner in _owners)
+        foreach (Node2D owner in _canvas.Owners)
         {
             if (GodotObject.IsInstanceValid(instance: owner))
             {
@@ -1115,14 +1116,14 @@ internal sealed class WorldPreview
             }
         }
 
-        _owners.Clear();
+        _canvas.Owners.Clear();
 
-        foreach (Resource resource in _resources)
+        foreach (Resource resource in _canvas.Resources)
         {
             resource.Dispose();
         }
 
-        _resources.Clear();
+        _canvas.Resources.Clear();
     }
 
     private void Project()
@@ -1133,167 +1134,18 @@ internal sealed class WorldPreview
         var owner = new Node2D { Name = "WorldPreview", TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         owner.SetMeta(name: "resource_id", value: _sample);
         owner.SetMeta(name: "epoch", value: _epoch);
-        _owners.Add(item: owner);
+        _canvas.Owners.Add(item: owner);
         _root.AddChild(node: owner);
         JsonElement sample = WorldJson.Find(rows: _definition.GetProperty(propertyName: "samples"), key: "id",
                 value: _sample);
-        ProjectMap(sample: sample);
+        _mapScene.ProjectMap(sample: sample, time: _time, viewLight: _viewLight);
+        _mapScene.ProjectGeometry(state: PortalState(sample: sample), sampleId: _sample);
         ProjectPortals(state: PortalState(sample: sample));
-        ProjectMinimap(sample: sample);
+        _mapScene.ProjectMinimap(sample: sample);
         ProjectLoops(sample: sample);
         foreach (EffectState effect in _transients)
         {
             ProjectEffect(effect: effect);
-        }
-    }
-
-    private void ProjectMap(JsonElement sample)
-    {
-        _gateway.RequireThread();
-        string stock = WorldJson.Text(row: sample, name: "stock"),
-                clearing = WorldJson.Text(row: sample, name: "clearing");
-        double fraction = WorldJson.Number(row: WorldJson.Find(rows: _map.GetProperty(propertyName: "stockStates"),
-                key: "id", value: stock),
-                name: "fraction");
-        JsonElement state = WorldJson.Find(rows: _map.GetProperty(propertyName: "clearingStates"), key: "id",
-                value: clearing);
-        JsonElement nodes = _map.GetProperty(propertyName: "native").GetProperty(propertyName: "nodes");
-        foreach (JsonElement row in nodes.EnumerateArray())
-        {
-            string id = WorldJson.Text(row: row, name: "id");
-            if (id.Contains(value: ".portal.", comparisonType: StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            Sprite2D sprite = Sprite(key: WorldJson.Text(row: row, name: "part"), world: true, id: id);
-            JsonElement p = row.GetProperty(propertyName: "position");
-            sprite.Position = new Vector2(x: p[0].GetSingle(), y: p[1].GetSingle());
-            sprite.ZIndex = row.GetProperty(propertyName: "z").GetInt32();
-            sprite.Modulate = ReadColor(row: row.GetProperty(propertyName: "color"));
-            if (_viewLight < 0 && WorldJson.Same(left: WorldJson.Text(row: sample, name: "lighting"), right: "night"))
-            {
-                JsonElement tint = _map.GetProperty(propertyName: "lighting")[3].GetProperty(propertyName: "tint");
-                sprite.Modulate *= ReadColor(row: tint);
-            }
-
-            ProjectMapState(sprite: sprite, id: id, sample: sample, state: state, fraction: fraction);
-        }
-
-        ProjectGeometry(state: PortalState(sample: sample));
-    }
-
-    private void ProjectMapState(Sprite2D sprite, string id, JsonElement sample, JsonElement state, double fraction)
-    {
-        _gateway.RequireThread();
-        foreach (JsonElement plant in _map.GetProperty(propertyName: "plants").EnumerateArray())
-        {
-            if (id.StartsWith(value: WorldJson.Text(row: plant, name: "id") + ".stock.",
-                    comparisonType: StringComparison.Ordinal))
-            {
-                int layers = plant.GetProperty(propertyName: "stockLayers").GetArrayLength();
-                sprite.Visible = id[^1] - '0' < Math.Ceiling(a: layers * fraction);
-            }
-        }
-
-        foreach (JsonElement clearing in _map.GetProperty(propertyName: "clearings").EnumerateArray())
-        {
-            if (id.StartsWith(value: WorldJson.Text(row: clearing, name: "id") + ".",
-                    comparisonType: StringComparison.Ordinal))
-            {
-                sprite.Visible = !state.GetProperty(propertyName: "stump").GetBoolean();
-                float angle = state.GetProperty(propertyName: "rotation").GetSingle();
-                double duration = WorldJson.Number(row: state, name: "duration");
-                angle *= duration > 0 ? (float)Math.Min(val1: 1, val2: _time / duration) : 1;
-                int tree = id[^1] - '0';
-                JsonElement offset = clearing.GetProperty(propertyName: "trees")[tree].GetProperty(
-                        propertyName: "offset");
-                float pivot = clearing.GetProperty(propertyName: "x").GetSingle() * 8 + offset[0].GetSingle() * 8;
-                var origin = new Vector2(x: pivot, y: 0);
-                sprite.Position = origin + (sprite.Position - origin).Rotated(angle: angle);
-                sprite.Rotation = angle;
-            }
-        }
-
-        for (int index = 0; index < 2; index++)
-        {
-            JsonElement rally = _map.GetProperty(propertyName: "rallies")[index];
-            if (id.StartsWith(value: WorldJson.Text(row: rally, name: "id") + ".",
-                    comparisonType: StringComparison.Ordinal))
-            {
-                JsonElement current = WorldJson.Find(rows: _map.GetProperty(propertyName: "rallySamples"), key: "id",
-                        value: WorldJson.Text(row: sample, name: "rally"));
-                sprite.Position = new Vector2(x: current.GetProperty(propertyName: "rallies")[index].GetSingle() * 8,
-                        y: sprite.Position.Y);
-            }
-        }
-    }
-
-    private void ProjectGeometry(string state)
-    {
-        _gateway.RequireThread();
-        AddCollision(id: "ground.geometry", x: 0, y: 24, width: 5120, height: 48, layer: 1);
-        AddCollision(id: "left.edge", x: -2564, y: 0, width: 8, height: 1024, layer: 4);
-        AddCollision(id: "right.edge", x: 2564, y: 0, width: 8, height: 1024, layer: 4);
-        if (!WorldJson.Same(left: state, right: "ruins"))
-        {
-            foreach (JsonElement portal in _definition.GetProperty(propertyName: "portals").EnumerateArray())
-            {
-                AddCollision(id: WorldJson.Text(row: portal, name: "id") + ".blocker",
-                        x: portal.GetProperty(propertyName: "x").GetSingle() * 8,
-                        y: -232, width: 16, height: 560, layer: 2);
-            }
-        }
-
-        var navigation = new NavigationPolygon
-        {
-            Vertices = [new Vector2(x: -2560, y: -8), new Vector2(x: 2560, y: -8),
-                new Vector2(x: 2560, y: 0), new Vector2(x: -2560, y: 0)],
-            AgentRadius = 0,
-        };
-        navigation.AddPolygon(polygon: [0, 1, 2, 3]);
-        _resources.Add(item: navigation);
-        _owners[0].AddChild(node: new NavigationRegion2D { Name = "Navigation", NavigationPolygon = navigation });
-        ProjectClearingMarkers();
-    }
-
-    private void AddCollision(string id, float x, float y, float width, float height, uint layer)
-    {
-        _gateway.RequireThread();
-        var body = new StaticBody2D { Position = new Vector2(x: x, y: y), CollisionLayer = layer, CollisionMask = 1 };
-        body.SetMeta(name: "resource_id", value: id);
-        var shape = new RectangleShape2D { Size = new Vector2(x: width, y: height) };
-        _resources.Add(item: shape);
-        body.AddChild(node: new CollisionShape2D { Shape = shape });
-        _owners[0].AddChild(node: body);
-    }
-
-    private void ProjectClearingMarkers()
-    {
-        _gateway.RequireThread();
-        JsonElement sample = WorldJson.Find(rows: _definition.GetProperty(propertyName: "samples"), key: "id",
-                value: _sample);
-        JsonElement state = WorldJson.Find(rows: _map.GetProperty(propertyName: "clearingStates"), key: "id",
-                value: WorldJson.Text(row: sample, name: "clearing"));
-        bool stump = state.GetProperty(propertyName: "stump").GetBoolean();
-        if (!stump && !state.GetProperty(propertyName: "mark").GetBoolean())
-        {
-            return;
-        }
-
-        foreach (JsonElement clearing in _map.GetProperty(propertyName: "clearings").EnumerateArray())
-        {
-            for (int index = 0; index < 2; index++)
-            {
-                Sprite2D sprite = Sprite(key: stump ? "stump" : "tree-mark", world: true,
-                        id: WorldJson.Text(row: clearing, name: "id") + ".state."
-                                + index.ToString(provider: CultureInfo.InvariantCulture));
-                JsonElement offset = clearing.GetProperty(propertyName: "trees")[index].GetProperty(
-                        propertyName: "offset");
-                sprite.Position = new Vector2(x: clearing.GetProperty(propertyName: "x").GetSingle() * 8
-                        + offset[0].GetSingle() * 8,
-                        y: stump ? -20 : -60);
-            }
         }
     }
 
@@ -1310,11 +1162,13 @@ internal sealed class WorldPreview
                 continue;
             }
 
-            Sprite2D back = Sprite(key: WorldJson.Text(row: portal, name: "back"), world: false, id: id + ".back");
+            Sprite2D back = _canvas.Sprite(key: WorldJson.Text(row: portal, name: "back"), world: false,
+                    id: id + ".back");
             back.Position = new Vector2(x: x - 22, y: -70);
             back.ZIndex = 1;
             ProjectInterior(id: id, x: x, active: state is not "closed");
-            Sprite2D front = Sprite(key: WorldJson.Text(row: portal, name: "front"), world: false, id: id + ".front");
+            Sprite2D front = _canvas.Sprite(key: WorldJson.Text(row: portal, name: "front"), world: false,
+                    id: id + ".front");
             front.Position = new Vector2(x: x - 24, y: -70);
             front.ZIndex = 5;
             ProjectPortalClip(portal: portal, state: state, x: x);
@@ -1333,7 +1187,7 @@ internal sealed class WorldPreview
         int index = 0;
         foreach (JsonElement part in portal.GetProperty(propertyName: "debris").EnumerateArray())
         {
-            Sprite2D sprite = Sprite(key: part.GetString() ?? string.Empty, world: false,
+            Sprite2D sprite = _canvas.Sprite(key: part.GetString() ?? string.Empty, world: false,
                     id: WorldJson.Text(row: portal, name: "id") + ".ruin."
                             + index.ToString(provider: CultureInfo.InvariantCulture));
             sprite.Position = new Vector2(x: x - 24 + index * 3, y: -6 - (index % 2) * 3);
@@ -1352,9 +1206,9 @@ internal sealed class WorldPreview
         var material = new ShaderMaterial { Shader = shader };
         material.SetShaderParameter(param: "preview_time", value: (float)_time);
         material.SetShaderParameter(param: "tint",
-                value: ReadColor(row: _effects.GetProperty(propertyName: "portalColor")));
-        _resources.Add(item: material);
-        _resources.Add(item: shader);
+                value: _canvas.ReadColor(row: _effects.GetProperty(propertyName: "portalColor")));
+        _canvas.Resources.Add(item: material);
+        _canvas.Resources.Add(item: shader);
         var interior = new Polygon2D
         {
             Polygon = [new Vector2(x: -18, y: -62), new Vector2(x: 18, y: -62), new Vector2(x: 18, y: 0),
@@ -1366,7 +1220,7 @@ internal sealed class WorldPreview
             ZIndex = 2,
         };
         interior.SetMeta(name: "resource_id", value: id + ".interior");
-        _owners[0].AddChild(node: interior);
+        _canvas.Owners[0].AddChild(node: interior);
     }
 
     private void ProjectPortalClip(JsonElement portal, string state, float x)
@@ -1392,8 +1246,9 @@ internal sealed class WorldPreview
             JsonElement key = keys.Last(predicate: row => WorldJson.Number(row: row, name: "time") <= time + 0.000001);
             string partKey = WorldJson.Text(row: key, name: "sprite");
             JsonElement part = WorldJson.Part(pack: _effects, key: partKey);
-            Sprite2D sprite = Sprite(key: partKey, world: false, id: WorldJson.Text(row: portal, name: "id") + ".clip."
-                    + index.ToString(provider: CultureInfo.InvariantCulture));
+            Sprite2D sprite = _canvas.Sprite(key: partKey, world: false,
+                    id: WorldJson.Text(row: portal, name: "id") + ".clip."
+                            + index.ToString(provider: CultureInfo.InvariantCulture));
             JsonElement registration = part.GetProperty(propertyName: "registration").GetProperty(
                     propertyName: "offsetTopLeftExact");
             sprite.Position = new Vector2(x: x + registration[0].GetSingle(), y: registration[1].GetSingle()
@@ -1421,57 +1276,13 @@ internal sealed class WorldPreview
                     && value.ValueKind == JsonValueKind.String)
             {
                 animation.TrackInsertKey(trackIdx: track, time: WorldJson.Number(row: key, name: "time"),
-                        key: Texture(key: value.GetString() ?? string.Empty, world: false));
+                        key: _canvas.Texture(key: value.GetString() ?? string.Empty, world: false));
             }
         }
 
-        _resources.Add(item: animation);
+        _canvas.Resources.Add(item: animation);
         sprite.SetMeta(name: "native_animation", value: animation);
         sprite.SetMeta(name: "animation_id", value: id);
-    }
-
-    private void ProjectMinimap(JsonElement sample)
-    {
-        _gateway.RequireThread();
-        JsonElement reveal = WorldJson.Find(
-                rows: _map.GetProperty(propertyName: "reveal").GetProperty(propertyName: "samples"),
-                key: "id", value: WorldJson.Text(row: sample, name: "reveal"));
-        foreach (JsonElement portal in _map.GetProperty(propertyName: "portals").EnumerateArray())
-        {
-            double x = WorldJson.Number(row: portal, name: "x");
-            bool known = reveal.GetProperty(propertyName: "explored").EnumerateArray().Any(
-                    predicate: range => range[0].GetDouble() <= x && range[1].GetDouble() >= x);
-            if (known)
-            {
-                bool destroyed = reveal.GetProperty(propertyName: "destroyedPortals").EnumerateArray().Any(
-                        predicate: id => WorldJson.Same(left: id.GetString(),
-                                right: WorldJson.Text(row: portal, name: "id")));
-                Sprite2D sprite = Sprite(key: destroyed ? "portal-map-ruin" : "portal-map", world: true,
-                        id: "minimap." + WorldJson.Text(row: portal, name: "id"));
-                sprite.Position = new Vector2(x: (float)x, y: 160);
-            }
-        }
-
-        foreach (JsonElement player in reveal.GetProperty(propertyName: "players").EnumerateArray())
-        {
-            Sprite2D sprite = Sprite(key: "pointer-map", world: true,
-                    id: "minimap." + WorldJson.Text(row: player, name: "id"));
-            sprite.Position = new Vector2(x: player.GetProperty(propertyName: "x").GetSingle(), y: 160);
-            sprite.Modulate = ReadColor(row: player.GetProperty(propertyName: "color"));
-            sprite.SetMeta(name: "player_number", value: player.GetProperty(propertyName: "number").GetInt32());
-            sprite.SetMeta(name: "player_shape", value: WorldJson.Text(row: player, name: "shape"));
-            sprite.SetMeta(name: "player_name", value: WorldJson.Text(row: player, name: "name"));
-        }
-
-        foreach (JsonElement id in reveal.GetProperty(propertyName: "knownDefenses").EnumerateArray())
-        {
-            JsonElement site = _map.GetProperty(propertyName: "walls").EnumerateArray().Concat(
-                    second: _map.GetProperty(propertyName: "towers").EnumerateArray()).Single(
-                            predicate: row => WorldJson.Same(left: WorldJson.Text(row: row, name: "id"),
-                                    right: id.GetString()));
-            Sprite2D sprite = Sprite(key: "tree-mark", world: true, id: "minimap." + id.GetString());
-            sprite.Position = new Vector2(x: site.GetProperty(propertyName: "x").GetSingle(), y: 160);
-        }
     }
 
     private void ProjectLoops(JsonElement sample)
@@ -1497,8 +1308,8 @@ internal sealed class WorldPreview
                 Height = 64,
                 Fill = GradientTexture2D.FillEnum.Radial
             };
-            _resources.Add(item: texture);
-            _resources.Add(item: gradient);
+            _canvas.Resources.Add(item: texture);
+            _canvas.Resources.Add(item: gradient);
             var light = new PointLight2D
             {
                 Texture = texture,
@@ -1507,7 +1318,7 @@ internal sealed class WorldPreview
                 Position = new Vector2(x: 0, y: -12)
             };
             light.SetMeta(name: "resource_id", value: "current.firelight");
-            _owners[0].AddChild(node: light);
+            _canvas.Owners[0].AddChild(node: light);
         }
     }
 
@@ -1532,9 +1343,9 @@ internal sealed class WorldPreview
         }
         else
         {
-            Sprite2D sprite = Sprite(key: WorldJson.Text(row: row, name: "part"), world: false,
+            Sprite2D sprite = _canvas.Sprite(key: WorldJson.Text(row: row, name: "part"), world: false,
                     id: "effect." + effect.Id + "." + _events.ToString(provider: CultureInfo.InvariantCulture));
-            sprite.Modulate = ReadColor(row: row.GetProperty(propertyName: "color"));
+            sprite.Modulate = _canvas.ReadColor(row: row.GetProperty(propertyName: "color"));
             sprite.Position = new Vector2(x: effect.OriginX, y: effect.OriginY);
             if (WorldJson.Same(left: kind, right: "projectile"))
             {
@@ -1572,14 +1383,14 @@ internal sealed class WorldPreview
             LocalCoords = true,
             UseFixedSeed = true,
             Seed = 13,
-            Texture = Texture(key: WorldJson.Text(row: row, name: "part"), world: false),
+            Texture = _canvas.Texture(key: WorldJson.Text(row: row, name: "part"), world: false),
             Position = new Vector2(x: effect.OriginX, y: effect.OriginY),
             Direction = new Vector2(x: 0, y: -1),
             Spread = 45,
             InitialVelocityMin = 6,
             InitialVelocityMax = row.GetProperty(propertyName: "speedPixelsPerSecond").GetSingle(),
             Gravity = new Vector2(x: 0, y: row.GetProperty(propertyName: "gravityPixelsPerSecondSquared").GetSingle()),
-            Color = ReadColor(row: row.GetProperty(propertyName: "color")),
+            Color = _canvas.ReadColor(row: row.GetProperty(propertyName: "color")),
             ZIndex = 20,
             AnimSpeedMin = 1,
             AnimSpeedMax = 1,
@@ -1592,7 +1403,7 @@ internal sealed class WorldPreview
             ParticlesAnimLoop = loop
         };
         particles.Material = material;
-        _resources.Add(item: material);
+        _canvas.Resources.Add(item: material);
         particles.SetMeta(name: "resource_id", value: "effect." + effect.Id);
         particles.SetMeta(name: "source_id", value: effect.Source);
         particles.SetMeta(name: "preview_time", value: age);
@@ -1603,7 +1414,7 @@ internal sealed class WorldPreview
             sound = WorldJson.Text(row: actor, name: "sound");
         }
         particles.SetMeta(name: "sound_reference", value: sound);
-        _owners[0].AddChild(node: particles);
+        _canvas.Owners[0].AddChild(node: particles);
         particles.RequestParticlesProcess(processTime: (float)(loop ? age % lifetime
                 : Math.Min(val1: age, val2: lifetime)));
     }
@@ -1629,13 +1440,13 @@ internal sealed class WorldPreview
         warning.SetMeta(name: "resource_id", value: "effect." + effect.Id);
         warning.SetMeta(name: "source_id", value: effect.Source);
         canvas.AddChild(node: warning);
-        _owners[0].AddChild(node: canvas);
+        _canvas.Owners[0].AddChild(node: canvas);
         if (WorldJson.Same(left: WorldJson.Text(row: row, name: "kind"), right: "marker"))
         {
-            Sprite2D marker = Sprite(key: WorldJson.Text(row: row, name: "part"), world: false,
+            Sprite2D marker = _canvas.Sprite(key: WorldJson.Text(row: row, name: "part"), world: false,
                     id: "effect." + effect.Id + ".marker");
             marker.Position = new Vector2(x: effect.OriginX, y: effect.OriginY - 12);
-            marker.Modulate = ReadColor(row: row.GetProperty(propertyName: "color"));
+            marker.Modulate = _canvas.ReadColor(row: row.GetProperty(propertyName: "color"));
             var outline = new Line2D
             {
                 Width = 1,
@@ -1646,45 +1457,8 @@ internal sealed class WorldPreview
                 Position = new Vector2(x: effect.OriginX, y: effect.OriginY)
             };
             outline.SetMeta(name: "resource_id", value: "effect." + effect.Id + ".outline");
-            _owners[0].AddChild(node: outline);
+            _canvas.Owners[0].AddChild(node: outline);
         }
-    }
-
-    private Sprite2D Sprite(string key, bool world, string id)
-    {
-        _gateway.RequireThread();
-        var sprite = new Sprite2D
-        {
-            Texture = Texture(key: key, world: world),
-            Centered = false,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest
-        };
-        sprite.SetMeta(name: "resource_id", value: id);
-        sprite.SetMeta(name: "part", value: key);
-        _owners[0].AddChild(node: sprite);
-        return sprite;
-    }
-
-    private AtlasTexture Texture(string key, bool world)
-    {
-        _gateway.RequireThread();
-        JsonElement part = WorldJson.Part(pack: world ? _world : _effects, key: key);
-        JsonElement rect = part.GetProperty(propertyName: "atlasRect");
-        var texture = new AtlasTexture
-        {
-            Atlas = world ? _worldAtlas : _effectAtlas,
-            Region = new Rect2(x: rect[0].GetSingle(), y: rect[1].GetSingle(), width: rect[2].GetSingle(),
-                    height: rect[3].GetSingle()),
-            FilterClip = true
-        };
-        _resources.Add(item: texture);
-        return texture;
-    }
-
-    private Color ReadColor(JsonElement row)
-    {
-        _gateway.RequireThread();
-        return new Color(r: row[0].GetSingle(), g: row[1].GetSingle(), b: row[2].GetSingle(), a: row[3].GetSingle());
     }
 
     private string PortalState(JsonElement sample)
