@@ -1060,7 +1060,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.World.WorldMapScene|ProjectClearingMarkers(string)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectEffect(EffectState)")]
+            "KingdomZombies.Inspection.World.WorldEffectScene|ProjectEffect(WorldEffectState,double)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldMapScene|ProjectGeometry(string,string)")]
     [InlineData(
@@ -1074,7 +1074,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|ProjectLibrarySites(Node2D)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectLoops(JsonElement)")]
+            "KingdomZombies.Inspection.World.WorldPortalScene|ProjectLoops(JsonElement,double)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldMapScene|ProjectMap(JsonElement,double,int)")]
     [InlineData(
@@ -1083,15 +1083,15 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.World.WorldMapScene|ProjectMinimap(JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectParticles(EffectState,JsonElement,double)")]
+            "KingdomZombies.Inspection.World.WorldEffectScene|ProjectParticles(WorldEffectState,JsonElement,double)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldPortalScene|ProjectPortalClip(JsonElement,string,float,double)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectPortals(string)")]
+            "KingdomZombies.Inspection.World.WorldPortalScene|ProjectPortals(string,double)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldPortalScene|ProjectRuin(JsonElement,float)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectWarning(EffectState,JsonElement)")]
+            "KingdomZombies.Inspection.World.WorldEffectScene|ProjectWarning(WorldEffectState,JsonElement)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldCanvas|ReadColor(JsonElement)")]
     [InlineData(

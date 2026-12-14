@@ -34,19 +34,20 @@ internal sealed class WorldPreview
         checks.Validate(read: read);
         _canvas = new WorldCanvas(gateway: _gateway, world: world, effects: _effects);
         _mapScene = new WorldMapScene(gateway: _gateway, canvas: _canvas, definition: _definition, map: _map);
+        _effectScene = new WorldEffectScene(gateway: _gateway, canvas: _canvas, definition: _definition);
         _portalScene = new WorldPortalScene(gateway: _gateway, canvas: _canvas, definition: _definition,
-                effects: _effects);
+                effects: _effects, effectScene: _effectScene);
     }
 
-    internal long Epoch => _epoch;
+    internal long Epoch => _effectScene.Epoch;
 
     internal double Time => _time;
 
     internal string Sample => _sample;
 
-    internal int EventCount => _events;
+    internal int EventCount => _effectScene.Events;
 
-    internal int TransientCount => _transients.Count;
+    internal int TransientCount => _effectScene.Transients.Count;
 
     internal string ActiveId => _activeId;
 
@@ -248,26 +249,26 @@ internal sealed class WorldPreview
     {
         _gateway.RequireThread();
         RequireActive();
-        if (epoch != _epoch)
+        if (epoch != _effectScene.Epoch)
         {
             return false;
         }
 
         _canvas.Effect(id: effect);
-        WorldJson.Require(valid: ValidSource(source: source) && float.IsFinite(f: originX) && float.IsFinite(f: originY)
-                && float.IsFinite(f: targetX) && float.IsFinite(f: targetY)
+        WorldJson.Require(valid: _effectScene.ValidSource(source: source) && float.IsFinite(f: originX)
+                && float.IsFinite(f: originY) && float.IsFinite(f: targetX) && float.IsFinite(f: targetY)
                 && Math.Abs(value: originX) <= 2560 && Math.Abs(value: targetX) <= 2560
                 && Math.Abs(value: originY) <= 1024 && Math.Abs(value: targetY) <= 1024,
                 code: "WORLD_EFFECT_ORIGIN");
-        if (_transients.Count >= 24
-                || _transients.Count(predicate: item => WorldJson.Same(left: item.Id, right: effect)) >= 4)
+        if (_effectScene.Transients.Count >= 24
+                || _effectScene.Transients.Count(predicate: item => WorldJson.Same(left: item.Id, right: effect)) >= 4)
         {
             return false;
         }
 
-        _transients.Add(item: new EffectState(id: effect, source: source, started: _time,
+        _effectScene.Transients.Add(item: new WorldEffectState(id: effect, source: source, started: _time,
                 originX: originX, originY: originY, targetX: targetX, targetY: targetY, contacted: false));
-        _events++;
+        _effectScene.Events++;
         Project();
         return true;
     }
@@ -276,7 +277,7 @@ internal sealed class WorldPreview
     {
         _gateway.RequireThread();
         RequireActive();
-        if (epoch != _epoch)
+        if (epoch != _effectScene.Epoch)
         {
             return false;
         }
@@ -286,7 +287,7 @@ internal sealed class WorldPreview
                         .EnumerateArray().Any(
                                 predicate: item => WorldJson.Same(left: item.GetString(), right: material)),
                 code: "WORLD_CONTACT");
-        int index = _transients.FindLastIndex(match: item => !item.Contacted
+        int index = _effectScene.Transients.FindLastIndex(match: item => !item.Contacted
                 && WorldJson.Same(left: WorldJson.Text(row: _canvas.Effect(id: item.Id), name: "kind"),
                         right: "projectile"));
         if (index < 0)
@@ -294,13 +295,13 @@ internal sealed class WorldPreview
             return false;
         }
 
-        EffectState shot = _transients[index];
-        _transients.RemoveAt(index: index);
+        WorldEffectState shot = _effectScene.Transients[index];
+        _effectScene.Transients.RemoveAt(index: index);
         string effect = WorldJson.Same(left: shot.Id, right: "spit.projectile")
                 ? "spit.splash" : "arrow.contact." + material;
-        _transients.Add(item: new EffectState(id: effect, source: shot.Source, started: _time,
+        _effectScene.Transients.Add(item: new WorldEffectState(id: effect, source: shot.Source, started: _time,
                 originX: x, originY: y, targetX: x, targetY: y, contacted: false));
-        _events++;
+        _effectScene.Events++;
         Project();
         return true;
     }
@@ -312,8 +313,8 @@ internal sealed class WorldPreview
         WorldJson.Require(valid: double.IsFinite(d: elapsedSeconds) && elapsedSeconds is >= 0 and <= 60,
                 code: "WORLD_ELAPSED");
         _time += elapsedSeconds;
-        _transients.RemoveAll(match: item => _time - item.Started >= WorldJson.Number(row: _canvas.Effect(id: item.Id),
-                name: "duration"));
+        _effectScene.Transients.RemoveAll(match: item => _time - item.Started
+                >= WorldJson.Number(row: _canvas.Effect(id: item.Id), name: "duration"));
         Project();
     }
 
@@ -367,16 +368,14 @@ internal sealed class WorldPreview
     private readonly JsonElement _effects;
     private readonly JsonElement _common;
     private readonly JsonElement _audioEvents;
-    private readonly List<EffectState> _transients = [];
     private readonly WorldCanvas _canvas;
     private readonly WorldMapScene _mapScene;
     private readonly WorldPortalScene _portalScene;
+    private readonly WorldEffectScene _effectScene;
     private bool _closed;
     private bool _attached;
     private bool _restoringInspector;
     private double _time;
-    private long _epoch;
-    private int _events;
     private string _sample = "portal.closed";
     private static long _nextEpoch;
     private static long _nextInspectorEpoch;
@@ -393,7 +392,9 @@ internal sealed class WorldPreview
         _inspector = true;
         _canvas = new WorldCanvas(gateway: _gateway, world: default, effects: default);
         _mapScene = new WorldMapScene(gateway: _gateway, canvas: _canvas, definition: default, map: default);
-        _portalScene = new WorldPortalScene(gateway: _gateway, canvas: _canvas, definition: default, effects: default);
+        _effectScene = new WorldEffectScene(gateway: _gateway, canvas: _canvas, definition: default);
+        _portalScene = new WorldPortalScene(gateway: _gateway, canvas: _canvas, definition: default, effects: default,
+                effectScene: _effectScene);
     }
 
     private void TransformInspectorArt()
@@ -1076,19 +1077,12 @@ internal sealed class WorldPreview
         _item = null;
     }
 
-    private bool ValidSource(string source)
-    {
-        return source is "friendly" or "enemy" or "tower" or "survivor" or "bloater" or "spitter"
-                || _definition.GetProperty(propertyName: "portals").EnumerateArray().Any(
-                        predicate: row => WorldJson.Same(left: WorldJson.Text(row: row, name: "id"), right: source));
-    }
-
     private void Cancel()
     {
-        _epoch = Interlocked.Increment(location: ref _nextEpoch);
+        _effectScene.Epoch = Interlocked.Increment(location: ref _nextEpoch);
         _time = 0;
-        _events = 0;
-        _transients.Clear();
+        _effectScene.Events = 0;
+        _effectScene.Transients.Clear();
     }
 
     private void RequireActive()
@@ -1133,253 +1127,19 @@ internal sealed class WorldPreview
         Retire();
         var owner = new Node2D { Name = "WorldPreview", TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         owner.SetMeta(name: "resource_id", value: _sample);
-        owner.SetMeta(name: "epoch", value: _epoch);
+        owner.SetMeta(name: "epoch", value: _effectScene.Epoch);
         _canvas.Owners.Add(item: owner);
         _root.AddChild(node: owner);
         JsonElement sample = WorldJson.Find(rows: _definition.GetProperty(propertyName: "samples"), key: "id",
                 value: _sample);
         _mapScene.ProjectMap(sample: sample, time: _time, viewLight: _viewLight);
         _mapScene.ProjectGeometry(state: _portalScene.PortalState(sample: sample, time: _time), sampleId: _sample);
-        ProjectPortals(state: _portalScene.PortalState(sample: sample, time: _time));
+        _portalScene.ProjectPortals(state: _portalScene.PortalState(sample: sample, time: _time), time: _time);
         _mapScene.ProjectMinimap(sample: sample);
-        ProjectLoops(sample: sample);
-        foreach (EffectState effect in _transients)
+        _portalScene.ProjectLoops(sample: sample, time: _time);
+        foreach (WorldEffectState effect in _effectScene.Transients)
         {
-            ProjectEffect(effect: effect);
+            _effectScene.ProjectEffect(effect: effect, time: _time);
         }
     }
-
-    private void ProjectPortals(string state)
-    {
-        _gateway.RequireThread();
-        foreach (JsonElement portal in _definition.GetProperty(propertyName: "portals").EnumerateArray())
-        {
-            string id = WorldJson.Text(row: portal, name: "id");
-            float x = portal.GetProperty(propertyName: "x").GetSingle() * 8;
-            if (WorldJson.Same(left: state, right: "ruins"))
-            {
-                _portalScene.ProjectRuin(portal: portal, x: x);
-                continue;
-            }
-
-            Sprite2D back = _canvas.Sprite(key: WorldJson.Text(row: portal, name: "back"), world: false,
-                    id: id + ".back");
-            back.Position = new Vector2(x: x - 22, y: -70);
-            back.ZIndex = 1;
-            _portalScene.ProjectInterior(id: id, x: x, active: state is not "closed", time: _time);
-            Sprite2D front = _canvas.Sprite(key: WorldJson.Text(row: portal, name: "front"), world: false,
-                    id: id + ".front");
-            front.Position = new Vector2(x: x - 24, y: -70);
-            front.ZIndex = 5;
-            _portalScene.ProjectPortalClip(portal: portal, state: state, x: x, previewTime: _time);
-            if (WorldJson.Same(left: state, right: "warning"))
-            {
-                ProjectWarning(effect: new EffectState(id: "portal.warning", source: id, started: 0,
-                        originX: x, originY: -70, targetX: x, targetY: -70, contacted: false),
-                        row: _canvas.Effect(id: "portal.warning"));
-            }
-        }
-    }
-
-    private void ProjectLoops(JsonElement sample)
-    {
-        _gateway.RequireThread();
-        foreach (JsonElement loop in sample.GetProperty(propertyName: "loops").EnumerateArray())
-        {
-            string id = loop.GetString() ?? string.Empty;
-            ProjectEffect(effect: new EffectState(id: id, source: "survivor", started: 0, originX: 0,
-                    originY: -8, targetX: 0, targetY: -8, contacted: false));
-        }
-
-        if (sample.GetProperty(propertyName: "loops").EnumerateArray().Any(
-                predicate: row => WorldJson.Same(left: row.GetString(), right: "fire.loop")))
-        {
-            var gradient = new Gradient();
-            gradient.SetColor(point: 0, color: new Color(r: 1, g: 1, b: 1, a: 1));
-            gradient.SetColor(point: 1, color: new Color(r: 0, g: 0, b: 0, a: 0));
-            var texture = new GradientTexture2D
-            {
-                Gradient = gradient,
-                Width = 64,
-                Height = 64,
-                Fill = GradientTexture2D.FillEnum.Radial
-            };
-            _canvas.Resources.Add(item: texture);
-            _canvas.Resources.Add(item: gradient);
-            var light = new PointLight2D
-            {
-                Texture = texture,
-                Energy = 0.7f,
-                Color = new Color(r: 1, g: 0.65f, b: 0.28f),
-                Position = new Vector2(x: 0, y: -12)
-            };
-            light.SetMeta(name: "resource_id", value: "current.firelight");
-            _canvas.Owners[0].AddChild(node: light);
-        }
-    }
-
-    private void ProjectEffect(EffectState effect)
-    {
-        _gateway.RequireThread();
-        JsonElement row = _canvas.Effect(id: effect.Id);
-        double age = _time - effect.Started;
-        string kind = WorldJson.Text(row: row, name: "kind");
-        if (effect.Contacted && WorldJson.Same(left: kind, right: "projectile"))
-        {
-            return;
-        }
-
-        if (WorldJson.Same(left: kind, right: "particles"))
-        {
-            ProjectParticles(effect: effect, row: row, age: age);
-        }
-        else if (WorldJson.Same(left: kind, right: "warning") || WorldJson.Same(left: kind, right: "marker"))
-        {
-            ProjectWarning(effect: effect, row: row);
-        }
-        else
-        {
-            Sprite2D sprite = _canvas.Sprite(key: WorldJson.Text(row: row, name: "part"), world: false,
-                    id: "effect." + effect.Id + "." + _events.ToString(provider: CultureInfo.InvariantCulture));
-            sprite.Modulate = _canvas.ReadColor(row: row.GetProperty(propertyName: "color"));
-            sprite.Position = new Vector2(x: effect.OriginX, y: effect.OriginY);
-            if (WorldJson.Same(left: kind, right: "projectile"))
-            {
-                var delta = new Vector2(x: effect.TargetX - effect.OriginX, y: effect.TargetY - effect.OriginY);
-                sprite.Position += delta.Normalized() * Math.Min(val1: delta.Length(), val2: (float)age
-                        * row.GetProperty(propertyName: "speedPixelsPerSecond").GetSingle());
-                sprite.Rotation = delta.Angle();
-            }
-            else if (WorldJson.Same(left: kind, right: "stain"))
-            {
-                float fade = row.GetProperty(propertyName: "fadeSeconds").GetSingle();
-                float alpha = (float)Math.Min(val1: 1,
-                        val2: (WorldJson.Number(row: row, name: "duration") - age) / fade);
-                sprite.Modulate = new Color(r: sprite.Modulate.R, g: sprite.Modulate.G, b: sprite.Modulate.B,
-                        a: sprite.Modulate.A * alpha);
-                sprite.SetMeta(name: "cosmetic_only", value: true);
-            }
-
-            sprite.ZIndex = 20;
-        }
-    }
-
-    private void ProjectParticles(EffectState effect, JsonElement row, double age)
-    {
-        _gateway.RequireThread();
-        bool loop = row.GetProperty(propertyName: "loop").GetBoolean();
-        float lifetime = row.GetProperty(propertyName: "duration").GetSingle();
-        var particles = new CpuParticles2D
-        {
-            Amount = row.GetProperty(propertyName: "amount").GetInt32(),
-            Lifetime = lifetime,
-            OneShot = !loop,
-            Emitting = true,
-            SpeedScale = 0,
-            LocalCoords = true,
-            UseFixedSeed = true,
-            Seed = 13,
-            Texture = _canvas.Texture(key: WorldJson.Text(row: row, name: "part"), world: false),
-            Position = new Vector2(x: effect.OriginX, y: effect.OriginY),
-            Direction = new Vector2(x: 0, y: -1),
-            Spread = 45,
-            InitialVelocityMin = 6,
-            InitialVelocityMax = row.GetProperty(propertyName: "speedPixelsPerSecond").GetSingle(),
-            Gravity = new Vector2(x: 0, y: row.GetProperty(propertyName: "gravityPixelsPerSecondSquared").GetSingle()),
-            Color = _canvas.ReadColor(row: row.GetProperty(propertyName: "color")),
-            ZIndex = 20,
-            AnimSpeedMin = 1,
-            AnimSpeedMax = 1,
-        };
-        var material = new CanvasItemMaterial
-        {
-            ParticlesAnimation = true,
-            ParticlesAnimHFrames = row.GetProperty(propertyName: "textureFrames")[0].GetInt32(),
-            ParticlesAnimVFrames = row.GetProperty(propertyName: "textureFrames")[1].GetInt32(),
-            ParticlesAnimLoop = loop
-        };
-        particles.Material = material;
-        _canvas.Resources.Add(item: material);
-        particles.SetMeta(name: "resource_id", value: "effect." + effect.Id);
-        particles.SetMeta(name: "source_id", value: effect.Source);
-        particles.SetMeta(name: "preview_time", value: age);
-        string sound = row.GetProperty(propertyName: "sound").GetString() ?? string.Empty;
-        if (row.TryGetProperty(propertyName: "soundByBody", value: out JsonElement bodies)
-                && bodies.TryGetProperty(propertyName: effect.Source, value: out JsonElement actor))
-        {
-            sound = WorldJson.Text(row: actor, name: "sound");
-        }
-        particles.SetMeta(name: "sound_reference", value: sound);
-        _canvas.Owners[0].AddChild(node: particles);
-        particles.RequestParticlesProcess(processTime: (float)(loop ? age % lifetime
-                : Math.Min(val1: age, val2: lifetime)));
-    }
-
-    private void ProjectWarning(EffectState effect, JsonElement row)
-    {
-        _gateway.RequireThread();
-        string label = row.TryGetProperty(propertyName: "label", value: out JsonElement text)
-                ? text.GetString() ?? string.Empty : effect.Id;
-        var canvas = new CanvasLayer
-        {
-            Layer = WorldJson.Same(left: WorldJson.Text(row: row, name: "kind"), right: "warning") ? 100 : 50
-        };
-        int index = _definition.GetProperty(propertyName: "portals").EnumerateArray().TakeWhile(
-                predicate: portal => !WorldJson.Same(left: WorldJson.Text(row: portal, name: "id"),
-                        right: effect.Source)).Count();
-        var warning = new Label
-        {
-            Text = label + " / " + effect.Source,
-            Position = new Vector2(x: 24, y: 64 + Math.Min(val1: index, val2: 5) * 28),
-            Modulate = new Color(r: 0.96f, g: 0.95f, b: 0.87f)
-        };
-        warning.SetMeta(name: "resource_id", value: "effect." + effect.Id);
-        warning.SetMeta(name: "source_id", value: effect.Source);
-        canvas.AddChild(node: warning);
-        _canvas.Owners[0].AddChild(node: canvas);
-        if (WorldJson.Same(left: WorldJson.Text(row: row, name: "kind"), right: "marker"))
-        {
-            Sprite2D marker = _canvas.Sprite(key: WorldJson.Text(row: row, name: "part"), world: false,
-                    id: "effect." + effect.Id + ".marker");
-            marker.Position = new Vector2(x: effect.OriginX, y: effect.OriginY - 12);
-            marker.Modulate = _canvas.ReadColor(row: row.GetProperty(propertyName: "color"));
-            var outline = new Line2D
-            {
-                Width = 1,
-                Closed = true,
-                Points = [new Vector2(x: -6, y: -12), new Vector2(x: 6, y: -12),
-                    new Vector2(x: 6, y: 0), new Vector2(x: -6, y: 0)],
-                DefaultColor = new Color(r: 0.95f, g: 0.94f, b: 0.85f),
-                Position = new Vector2(x: effect.OriginX, y: effect.OriginY)
-            };
-            outline.SetMeta(name: "resource_id", value: "effect." + effect.Id + ".outline");
-            _canvas.Owners[0].AddChild(node: outline);
-        }
-    }
-
-    private sealed record EffectState
-    {
-        internal EffectState(string id, string source, double started, float originX, float originY,
-                float targetX, float targetY, bool contacted)
-        {
-            Id = id;
-            Source = source;
-            Started = started;
-            OriginX = originX;
-            OriginY = originY;
-            TargetX = targetX;
-            TargetY = targetY;
-            Contacted = contacted;
-        }
-
-        internal string Id { get; init; }
-        internal string Source { get; init; }
-        internal double Started { get; init; }
-        internal float OriginX { get; init; }
-        internal float OriginY { get; init; }
-        internal float TargetX { get; init; }
-        internal float TargetY { get; init; }
-        internal bool Contacted { get; init; }
-    }
-
 }
