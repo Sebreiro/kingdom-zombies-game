@@ -104,6 +104,17 @@
     <Compile Include="../../game/foundation/camp/CampCopyArgument.cs" Link="CampCopyArgument.cs" />
     <Compile Include="../../game/foundation/camp/CampCopyRow.cs" Link="CampCopyRow.cs" />
     <Compile Include="../../game/foundation/camp/audio/FoundationCampAudio.cs" Link="FoundationCampAudio.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioLedger.cs" Link="CampAudioLedger.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioProgress.cs" Link="CampAudioProgress.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioRequests.cs" Link="CampAudioRequests.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioCue.cs" Link="CampAudioCue.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioRoute.cs" Link="CampAudioRoute.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioMix.cs" Link="CampAudioMix.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioCatalog.cs" Link="CampAudioCatalog.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioBank.cs" Link="CampAudioBank.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioSample.cs" Link="CampAudioSample.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioPack.cs" Link="CampAudioPack.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioPlay.cs" Link="CampAudioPlay.cs" />
     <Compile Include="../../game/foundation/hud/FoundationSpectator.cs" Link="FoundationSpectator.cs" />
     <Compile Include="../../game/foundation/session/FoundationCoordinator.cs" Link="FoundationCoordinator.cs" />
     <Compile Include="../../game/foundation/session/FoundationPeerLink.cs" Link="FoundationPeerLink.cs" />

@@ -14,6 +14,7 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
@@ -75,7 +76,7 @@ public sealed class Phase07ReviewTests
     [Fact]
     public void CampAudio_EventSeenAtTwoSeconds_PlaysNoSound()
     {
-        ImmutableDictionary<string, CampAudio.Route> routes = CampAudio.ParseCatalog(catalog: File.ReadAllBytes(
+        ImmutableDictionary<string, CampAudioRoute> routes = CampAudio.ParseCatalog(catalog: File.ReadAllBytes(
                 path: Path.Combine(
                         path1: ProofProtocol.Root,
                         path2: "src/godot-game/game",
@@ -84,10 +85,10 @@ public sealed class Phase07ReviewTests
         FoundationSession session = Phase06InventoryTests.Start();
         session.Step(elapsedMilliseconds: 600_000);
         session.Step(elapsedMilliseconds: 1999);
-        new CampAudio.Ledger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
+        new CampAudioLedger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
                 .ShouldHaveSingleItem().At.ShouldBe(expected: 600_000L);
         session.Step(elapsedMilliseconds: 1);
-        new CampAudio.Ledger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
+        new CampAudioLedger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
                 .ShouldBeEmpty();
     }
 

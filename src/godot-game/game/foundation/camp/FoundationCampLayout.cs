@@ -15,7 +15,7 @@ internal sealed class FoundationCampLayout
 {
     internal const int RowGap = 8;
 
-    internal FoundationCampLayout(MainThreadGateway gateway, FoundationCampAudio.Requests? sounds = null)
+    internal FoundationCampLayout(MainThreadGateway gateway, CampAudioRequests? sounds = null)
     {
         _gateway = gateway;
         _sounds = sounds;
@@ -249,7 +249,7 @@ internal sealed class FoundationCampLayout
         "hover_pressed_mirrored"];
 
     private readonly MainThreadGateway _gateway;
-    private readonly FoundationCampAudio.Requests? _sounds;
+    private readonly CampAudioRequests? _sounds;
 
     /// <summary>Queues the AU-26 confirm sound of a pressed ButtonAt button (engine-free).</summary>
     private void Confirm()

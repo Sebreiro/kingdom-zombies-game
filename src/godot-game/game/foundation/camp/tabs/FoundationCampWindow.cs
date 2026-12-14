@@ -98,7 +98,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     /// button (ButtonAt and the hand-built Food, People, tab and site order buttons), tab and row selection, sent
     /// terms, user closes and rejected outcomes.
     /// </summary>
-    internal FoundationCampAudio.Requests Sounds { get; } = new();
+    internal CampAudioRequests Sounds { get; } = new();
 
     /// <summary>Gets the HUD Open inventory reason while the window or site panel captures input (UIC-12).</summary>
     internal string? CaptureReason => _model.CaptureId is { } id ? _copy.Text(id: id) : null;

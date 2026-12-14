@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Camp.Audio;
 using Shouldly;
 using Xunit;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
@@ -25,12 +26,12 @@ public sealed class Phase07CampAudioTests
     [Fact]
     public void CampAudioCues_PackagedCatalog_ResolveEveryRoute()
     {
-        CampAudio.Catalog catalog = Catalog();
+        CampAudioCatalog catalog = Catalog();
         CampAudio.Cues.Length.ShouldBe(expected: 18);
         CampAudio.Cues.Select(selector: cue => cue.Category).Distinct(comparer: StringComparer.Ordinal)
                 .Order(comparer: StringComparer.Ordinal)
                 .ShouldBe(expected: ["AU-12", "AU-13", "AU-14", "AU-16", "AU-17", "AU-20", "AU-25", "AU-26"]);
-        foreach (CampAudio.Cue cue in CampAudio.Cues)
+        foreach (CampAudioCue cue in CampAudio.Cues)
         {
             catalog.Routes[cue.RouteId].Category.ShouldBe(expected: cue.Category, customMessage: cue.Key);
         }
@@ -53,12 +54,12 @@ public sealed class Phase07CampAudioTests
 
         CampAudio.BoundKeys.Order(comparer: StringComparer.Ordinal).ShouldBe(
                 expected: bound.Values.Order(comparer: StringComparer.Ordinal));
-        ImmutableDictionary<string, CampAudio.Sample> samples = CampAudio.BoundSamples(
+        ImmutableDictionary<string, CampAudioSample> samples = CampAudio.BoundSamples(
                 catalog: catalog,
                 packs: Packs());
         foreach (string key in CampAudio.BoundKeys)
         {
-            CampAudio.Route route = catalog.Routes[CampAudio.CueOf(key: key).RouteId];
+            CampAudioRoute route = catalog.Routes[CampAudio.CueOf(key: key).RouteId];
             route.Variants.Length.ShouldBe(expected: 1, customMessage: key);
             samples.ContainsKey(key: route.Variants[0]).ShouldBeTrue(customMessage: key);
         }
@@ -68,21 +69,21 @@ public sealed class Phase07CampAudioTests
     [Fact]
     public void CampAudioSamples_PackagedBanks_VerifyBoundPcm()
     {
-        ImmutableArray<CampAudio.Pack> packs = Packs();
-        ImmutableDictionary<string, CampAudio.Sample> samples = CampAudio.BoundSamples(
+        ImmutableArray<CampAudioPack> packs = Packs();
+        ImmutableDictionary<string, CampAudioSample> samples = CampAudio.BoundSamples(
                 catalog: Catalog(),
                 packs: packs);
         samples.Count.ShouldBe(expected: 5);
-        foreach (CampAudio.Sample sample in samples.Values)
+        foreach (CampAudioSample sample in samples.Values)
         {
-            CampAudio.Bank bank = packs.Single(predicate: pack => StringComparer.Ordinal.Equals(x: pack.Bank.Path,
+            CampAudioBank bank = packs.Single(predicate: pack => StringComparer.Ordinal.Equals(x: pack.Bank.Path,
                     y: sample.BankPath)).Bank;
             (byte[] header, long length, byte[] pcm) = Region(sample: sample);
             CampAudio.ValidHeader(header: header, fileLength: length, bank: bank);
             CampAudio.VerifyPcm(pcm: pcm, sample: sample);
         }
 
-        CampAudio.Sample warning = samples["interface.s268.full"];
+        CampAudioSample warning = samples["interface.s268.full"];
         (warning.Offset, warning.Length).ShouldBe(expected: (44L + (1_977_836L * 4), 203_220 * 4));
     }
 
@@ -104,8 +105,8 @@ public sealed class Phase07CampAudioTests
         byte[] pack = Packaged(path: CampAudio.PackPaths[1]);
         Reject(code: "CAMP_AUDIO_REGION", parse: () => CampAudio.ParsePack(pack: Replace(bytes: pack,
                 oldValue: "\"frames\": 3276941,", newValue: "\"frames\": 2000000,")));
-        CampAudio.Pack parsed = CampAudio.ParsePack(pack: pack);
-        CampAudio.Sample sample = parsed.Samples.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
+        CampAudioPack parsed = CampAudio.ParsePack(pack: pack);
+        CampAudioSample sample = parsed.Samples.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
                 y: "interface.s268.full"));
         (byte[] header, long length, byte[] pcm) = Region(sample: sample);
         byte[] wrongRate = [.. header];
@@ -128,9 +129,9 @@ public sealed class Phase07CampAudioTests
     {
         FoundationSession session = Phase06InventoryTests.Start();
         session.Step(elapsedMilliseconds: 600_000);
-        var ledger = new CampAudio.Ledger(routes: Catalog().Routes);
+        var ledger = new CampAudioLedger(routes: Catalog().Routes);
         JsonElement world = Phase07ClockTests.World(session: session);
-        CampAudio.Play play = ledger.Take(world: world, sessionId: "run").ShouldHaveSingleItem();
+        CampAudioPlay play = ledger.Take(world: world, sessionId: "run").ShouldHaveSingleItem();
         (play.Kind, play.At, play.CueKey, play.RouteId, play.SampleId).ShouldBe(expected: ("Nightfall", 600_000L,
                 "night", "warning.day-night-retaliation-assault.night", "interface.s268.full"));
         play.EventId.ShouldBe(expected: world.GetProperty(propertyName: "CampEvents")[0]
@@ -144,10 +145,10 @@ public sealed class Phase07CampAudioTests
     [Fact]
     public void CampAudioLedger_RestoredOrStaleEvents_NeverReplay()
     {
-        ImmutableDictionary<string, CampAudio.Route> routes = Catalog().Routes;
+        ImmutableDictionary<string, CampAudioRoute> routes = Catalog().Routes;
         FoundationSession session = Phase06InventoryTests.Start();
         session.Step(elapsedMilliseconds: 600_000);
-        var ledger = new CampAudio.Ledger(routes: routes);
+        var ledger = new CampAudioLedger(routes: routes);
         ledger.Take(world: Phase07ClockTests.World(session: session), sessionId: "run").ShouldHaveSingleItem();
         FoundationSession restored = Phase07CampSeamTests.Load(data: session.CaptureRunSnapshot());
         ledger.Take(world: Phase07ClockTests.World(session: restored), sessionId: "run").ShouldBeEmpty();
@@ -155,13 +156,13 @@ public sealed class Phase07CampAudioTests
         ledger.Take(world: Phase07ClockTests.World(session: restored), sessionId: "run").ShouldBeEmpty();
         ledger.Take(world: Phase07ClockTests.World(session: restored), sessionId: "other").ShouldHaveSingleItem();
         session.Step(elapsedMilliseconds: 1999);
-        new CampAudio.Ledger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
+        new CampAudioLedger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
                 .ShouldHaveSingleItem();
         session.Step(elapsedMilliseconds: 1);
-        var late = new CampAudio.Ledger(routes: routes);
+        var late = new CampAudioLedger(routes: routes);
         late.Take(world: Phase07ClockTests.World(session: session), sessionId: "run").ShouldBeEmpty();
         late.Take(world: Phase07ClockTests.World(session: session), sessionId: "run").ShouldBeEmpty();
-        var crafted = new CampAudio.Ledger(routes: routes);
+        var crafted = new CampAudioLedger(routes: routes);
         crafted.Take(world: World(elapsed: 1000, rows: [(1, "InterruptedDanger", 1000)]), sessionId: "run")
                 .ShouldBeEmpty();
         crafted.Take(world: World(elapsed: 1100, rows: [(2, "Dawn", 1000), (3, "Dawn", 1050), (4, "Dawn", 1100)]),
@@ -172,9 +173,9 @@ public sealed class Phase07CampAudioTests
     [Fact]
     public void CampAudioMix_Limits_StealOldestLowestPriority()
     {
-        CampAudio.Catalog catalog = Catalog();
-        CampAudio.Route night = catalog.Routes["warning.day-night-retaliation-assault.night"];
-        CampAudio.Route payment = catalog.Routes["money.payment.accepted-payment"];
+        CampAudioCatalog catalog = Catalog();
+        CampAudioRoute night = catalog.Routes["warning.day-night-retaliation-assault.night"];
+        CampAudioRoute payment = catalog.Routes["money.payment.accepted-payment"];
         night.MaximumOverlap.ShouldBe(expected: 4);
         catalog.Mix.ConcurrentLimit.ShouldBe(expected: 24);
         List<(long Serial, string RouteId, int Priority)> active =
@@ -188,7 +189,7 @@ public sealed class Phase07CampAudioTests
         CampAudio.Victim(active: crowded, incoming: payment, limit: 24).ShouldBe(expected: 105);
         CampAudio.VolumeDb(route: payment, mix: catalog.Mix).ShouldBe(expected: 20 * Math.Log10(d: 0.8 * 0.8 * 0.85),
                 tolerance: 1e-9);
-        CampAudio.VolumeDb(route: payment, mix: new CampAudio.Mix(masterPercent: 0, effectsPercent: 80,
+        CampAudio.VolumeDb(route: payment, mix: new CampAudioMix(masterPercent: 0, effectsPercent: 80,
                 ambiencePercent: 60, concurrentLimit: 24)).ShouldBe(expected: -80);
     }
 
@@ -198,12 +199,12 @@ public sealed class Phase07CampAudioTests
                 "route." + index.ToString(provider: CultureInfo.InvariantCulture), index is 5 or 9 ? 60 : 100))];
     }
 
-    private static CampAudio.Catalog Catalog()
+    private static CampAudioCatalog Catalog()
     {
         return CampAudio.ParseCatalog(catalog: Packaged(path: CampAudio.CatalogPath));
     }
 
-    private static ImmutableArray<CampAudio.Pack> Packs()
+    private static ImmutableArray<CampAudioPack> Packs()
     {
         return [.. CampAudio.PackPaths.Select(selector: path => CampAudio.ParsePack(pack: Packaged(path: path)))];
     }
@@ -215,7 +216,7 @@ public sealed class Phase07CampAudioTests
     }
 
     /// <summary>Reads a bank's header and one sample region with a seek, never the whole bank.</summary>
-    private static (byte[] header, long length, byte[] pcm) Region(CampAudio.Sample sample)
+    private static (byte[] header, long length, byte[] pcm) Region(CampAudioSample sample)
     {
         using FileStream stream = File.OpenRead(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game", path3: sample.BankPath));

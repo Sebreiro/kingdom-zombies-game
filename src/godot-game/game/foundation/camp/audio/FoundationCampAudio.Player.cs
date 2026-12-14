@@ -37,27 +37,27 @@ internal sealed partial class FoundationCampAudio : IDisposable
     internal static FoundationCampAudio Load(MainThreadGateway gateway)
     {
         gateway.RequireThread();
-        Catalog catalog = ParseCatalog(catalog: ReadDocument(gateway: gateway, path: CatalogPath));
-        List<Pack> packs = [];
+        CampAudioCatalog catalog = ParseCatalog(catalog: ReadDocument(gateway: gateway, path: CatalogPath));
+        List<CampAudioPack> packs = [];
         foreach (string path in PackPaths)
         {
             packs.Add(item: ParsePack(pack: ReadDocument(gateway: gateway, path: path)));
         }
 
         var streams = new Dictionary<string, AudioStreamWav>(comparer: StringComparer.Ordinal);
-        var samples = new Dictionary<string, Sample>(dictionary: BoundSamples(catalog: catalog, packs: packs),
+        var samples = new Dictionary<string, CampAudioSample>(dictionary: BoundSamples(catalog: catalog, packs: packs),
                 comparer: StringComparer.Ordinal);
-        foreach (KeyValuePair<string, Sample> trigger in TriggerSamples(catalog: catalog, packs: packs))
+        foreach (KeyValuePair<string, CampAudioSample> trigger in TriggerSamples(catalog: catalog, packs: packs))
         {
             _ = samples.TryAdd(key: trigger.Key, value: trigger.Value);
         }
 
         try
         {
-            foreach (KeyValuePair<string, Sample> bound in samples)
+            foreach (KeyValuePair<string, CampAudioSample> bound in samples)
             {
-                Bank? bank = null;
-                foreach (Pack pack in packs)
+                CampAudioBank? bank = null;
+                foreach (CampAudioPack pack in packs)
                 {
                     bank = StringComparer.Ordinal.Equals(x: pack.Bank.Path, y: bound.Value.BankPath) ? pack.Bank : bank;
                 }
@@ -90,7 +90,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
             return;
         }
 
-        foreach (Play play in _ledger.Take(world: world, sessionId: readback.Roster.SessionId))
+        foreach (CampAudioPlay play in _ledger.Take(world: world, sessionId: readback.Roster.SessionId))
         {
             Start(play: Chosen(play: play), parent: parent);
         }
@@ -105,7 +105,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
             return;
         }
 
-        foreach (Play play in _progress.Take(world: world, sessionId: readback.Roster.SessionId, local: local,
+        foreach (CampAudioPlay play in _progress.Take(world: world, sessionId: readback.Roster.SessionId, local: local,
                 variant: Pick))
         {
             Start(play: play, parent: parent);
@@ -122,7 +122,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
         long now = (long)Time.GetTicksMsec();
         foreach (string key in keys)
         {
-            Route route = _catalog.Routes[CueOf(key: key).RouteId];
+            CampAudioRoute route = _catalog.Routes[CueOf(key: key).RouteId];
             if (_interfaceAt.TryGetValue(key: route.Id, value: out long last)
                     && now - last < route.CooldownMilliseconds)
             {
@@ -130,7 +130,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
             }
 
             _interfaceAt[route.Id] = now;
-            Start(play: new Play(eventId: 0, kind: "Interface", at: now, cueKey: key, routeId: route.Id,
+            Start(play: new CampAudioPlay(eventId: 0, kind: "Interface", at: now, cueKey: key, routeId: route.Id,
                     sampleId: Pick(routeId: route.Id, units: 0), priority: route.Priority), parent: parent);
         }
     }
@@ -152,10 +152,10 @@ internal sealed partial class FoundationCampAudio : IDisposable
     }
 
     private readonly MainThreadGateway _gateway;
-    private readonly Catalog _catalog;
+    private readonly CampAudioCatalog _catalog;
     private readonly Dictionary<string, AudioStreamWav> _streams;
-    private readonly Ledger _ledger;
-    private readonly Progress _progress;
+    private readonly CampAudioLedger _ledger;
+    private readonly CampAudioProgress _progress;
     private readonly int _seed;
     private readonly Dictionary<string, string> _lastVariant = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, long> _interfaceAt = new(comparer: StringComparer.Ordinal);
@@ -165,26 +165,27 @@ internal sealed partial class FoundationCampAudio : IDisposable
     private long _serial;
     private long _draws;
 
-    private FoundationCampAudio(MainThreadGateway gateway, Catalog catalog, Dictionary<string, AudioStreamWav> streams,
-            int seed)
+    private FoundationCampAudio(MainThreadGateway gateway, CampAudioCatalog catalog,
+            Dictionary<string, AudioStreamWav> streams, int seed)
     {
         _gateway = gateway;
         _catalog = catalog;
         _streams = streams;
-        _ledger = new Ledger(routes: catalog.Routes);
-        _progress = new Progress(routes: catalog.Routes);
+        _ledger = new CampAudioLedger(routes: catalog.Routes);
+        _progress = new CampAudioProgress(routes: catalog.Routes);
         _seed = seed;
     }
 
     /// <summary>Finds the one pack sample of every variant of every 07-25 trigger route.</summary>
-    private static Dictionary<string, Sample> TriggerSamples(Catalog catalog, IEnumerable<Pack> packs)
+    private static Dictionary<string, CampAudioSample> TriggerSamples(CampAudioCatalog catalog,
+            IEnumerable<CampAudioPack> packs)
     {
-        Sample[] all = [.. packs.SelectMany(selector: pack => pack.Samples)];
-        var samples = new Dictionary<string, Sample>(comparer: StringComparer.Ordinal);
+        CampAudioSample[] all = [.. packs.SelectMany(selector: pack => pack.Samples)];
+        var samples = new Dictionary<string, CampAudioSample>(comparer: StringComparer.Ordinal);
         foreach (string variant in TriggerKeys.SelectMany(selector: key => catalog.Routes[CueOf(key: key).RouteId]
                 .Variants))
         {
-            Sample[] matches = [.. all.Where(predicate: sample => StringComparer.Ordinal.Equals(x: sample.Id,
+            CampAudioSample[] matches = [.. all.Where(predicate: sample => StringComparer.Ordinal.Equals(x: sample.Id,
                     y: variant))];
             samples[variant] = matches.Length == 1 ? matches[0] : throw Fail(code: "CAMP_AUDIO_VARIANT",
                     detail: variant);
@@ -194,10 +195,10 @@ internal sealed partial class FoundationCampAudio : IDisposable
     }
 
     /// <summary>Re-picks a multi-variant ledger play's sample (uniform-random-avoid-immediate-repeat).</summary>
-    private Play Chosen(Play play)
+    private CampAudioPlay Chosen(CampAudioPlay play)
     {
-        return _catalog.Routes[play.RouteId].Variants.Length > 1 ? new Play(eventId: play.EventId, kind: play.Kind,
-                at: play.At, cueKey: play.CueKey, routeId: play.RouteId,
+        return _catalog.Routes[play.RouteId].Variants.Length > 1 ? new CampAudioPlay(eventId: play.EventId,
+                kind: play.Kind, at: play.At, cueKey: play.CueKey, routeId: play.RouteId,
                 sampleId: Pick(routeId: play.RouteId, units: 0), priority: play.Priority) : play;
     }
 
@@ -231,7 +232,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
         return bytes;
     }
 
-    private static AudioStreamWav ReadSample(MainThreadGateway gateway, Sample sample, Bank bank)
+    private static AudioStreamWav ReadSample(MainThreadGateway gateway, CampAudioSample sample, CampAudioBank bank)
     {
         gateway.RequireThread();
         using var file = Godot.FileAccess.Open(path: "res://" + sample.BankPath,
@@ -267,10 +268,10 @@ internal sealed partial class FoundationCampAudio : IDisposable
         };
     }
 
-    private void Start(Play play, Node parent)
+    private void Start(CampAudioPlay play, Node parent)
     {
         _gateway.RequireThread();
-        Route route = _catalog.Routes[play.RouteId];
+        CampAudioRoute route = _catalog.Routes[play.RouteId];
         List<(long Serial, string RouteId, int Priority)> active = [];
         foreach (Active item in _active)
         {

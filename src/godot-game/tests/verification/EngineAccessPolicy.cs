@@ -403,9 +403,10 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Camp.CampCopyLoader|Load(MainThreadGateway)",
         "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|Load(MainThreadGateway)",
         "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|ReadDocument(MainThreadGateway,string)",
-        "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|ReadSample(MainThreadGateway,Sample,Bank)",
+        "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|"
+                + "ReadSample(MainThreadGateway,CampAudioSample,CampAudioBank)",
         "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|Observe(FoundationRunReadback?,Node)",
-        "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|Start(Play,Node)",
+        "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|Start(CampAudioPlay,Node)",
         "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|Reset()",
         "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|Dispose()",
         "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|Reap()",
