@@ -4,13 +4,46 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Hud;
 
 /// <summary>Projects a nonfocus-stealing ready roster and explicit temporary-session controls.</summary>
-internal sealed partial class FoundationHud : IDisposable
+internal sealed class FoundationHud : IDisposable
 {
+    public void Dispose()
+    {
+        _scene.Dispose();
+    }
+
+    internal FoundationHud(Control root, MainThreadGateway gateway, FoundationCampCopy copy, Action open)
+    {
+        _scene = new HudRunScene(root: root, gateway: gateway, copy: copy, open: open);
+    }
+
+    internal FoundationHudState? Current => _scene.Current;
+
+    /// <summary>The camp clock the HUD shows, or null while it is hidden or no phase is scheduled.</summary>
+    internal HudStateClockView? Clock => _scene.Clock;
+
+    /// <summary>
+    /// Projects the committed HUD state. While a panel captures input, <paramref name="capture"/> names why Open
+    /// inventory is disabled (UIC-12); without one the delivered tooltip stays.
+    /// </summary>
+    internal void Observe(FoundationRunReadback? readback, FoundationCoordinator coordinator, bool browsing,
+            long now, bool visible, string? capture = null)
+    {
+        _scene.Observe(readback: readback, coordinator: coordinator, browsing: browsing, now: now, visible: visible,
+                capture: capture);
+    }
+
+    internal void Hide()
+    {
+        _scene.Hide();
+    }
+
     internal static void Project(Control root, FoundationSnapshot snapshot, string bindingId, bool hosting,
             bool waitingForHost, MainThreadGateway gateway)
     {
@@ -42,4 +75,6 @@ internal sealed partial class FoundationHud : IDisposable
             row.TooltipText = row.Text;
         }
     }
+
+    private readonly HudRunScene _scene;
 }
