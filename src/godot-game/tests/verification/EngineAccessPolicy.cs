@@ -376,7 +376,7 @@ internal static class EngineAccessPolicy
                 + "FoundationActorArt(Node2D,MainThreadGateway,FoundationAppearanceAssets,string,bool)",
         "KingdomZombies.Foundation.World.FoundationActorArt|"
                 + "Apply(EquipmentProjectionSubject,long,Vector2,(double x, double y)?,string?)",
-        "KingdomZombies.Foundation.World.FoundationActorArt|Tool(string?,double,int)",
+        "KingdomZombies.Foundation.World.ActorArtTool|Tool(string?,double,int)",
         "KingdomZombies.Foundation.World.FoundationAppearance|Dispose()",
         "KingdomZombies.Foundation.World.FoundationAppearance|FoundationAppearance(Node2D,MainThreadGateway)",
         "KingdomZombies.Foundation.World.FoundationAppearance|"
