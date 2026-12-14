@@ -107,7 +107,7 @@ internal sealed class InventoryPaneBags
 
     internal ImmutableArray<long> DesiredWindows(FoundationRunView? root, bool external)
     {
-        IEnumerable<long> equipped = FoundationInventoryWorkspace.Items(view: root)
+        IEnumerable<long> equipped = InventoryPaneStorage.Items(view: root)
                 .Where(predicate: item => item.StorageWidth.HasValue && item.Location.Kind is "equipment" or "corpse")
                 .Select(selector: item => item.Id);
         return _model.RequestedWindows(external: external, equipped: equipped);
@@ -186,7 +186,7 @@ internal sealed class InventoryPaneBags
                 at: new InventoryModelRect(x: 12, y: 76, width: frame.Width - 24, height: frame.Height - 88));
         if (WindowView(id: window.Item.Id, external: window.External) is { } view)
         {
-            _owner.AddBoard(parent: content, grid: FoundationInventoryWorkspace.Board(view: view,
+            _owner.PaneStorage.AddBoard(parent: content, grid: InventoryPaneStorage.Board(view: view,
                     container: window.Item, token: view.Token, ancestors: ancestors), external: window.External);
             if (view.Rows.IsEmpty)
             {

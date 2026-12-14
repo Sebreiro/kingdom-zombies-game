@@ -304,11 +304,11 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|EnsureLayer()",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Draw()",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|RestoreFocus(string?,Button)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawEquipment()",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
+        "KingdomZombies.Foundation.Inventory.InventoryPaneStorage|DrawEquipment()",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneStorage|"
                 + "DrawSlot(Control,string,InventoryModelItem?,string,string,long,InventoryModelRect,ScrollContainer?)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawQuick()",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
+        "KingdomZombies.Foundation.Inventory.InventoryPaneStorage|DrawQuick()",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneStorage|"
                 + "AddBoard(VBoxContainer,InventoryModelGrid,bool,ImmutableArray<(int x, int y)>)",
         "KingdomZombies.Foundation.Inventory.InventoryPaneBags|DrawBag(InventoryModelWindow)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Input(InputEvent)",

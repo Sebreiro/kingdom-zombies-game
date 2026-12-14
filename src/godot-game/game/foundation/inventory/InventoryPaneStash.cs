@@ -53,7 +53,7 @@ internal sealed class InventoryPaneStash
                     change: number => RequestExternalItemsPage(token: view.Token, page: number));
         }
 
-        ImmutableArray<InventoryModelItem> items = FoundationInventoryWorkspace.Items(view: view);
+        ImmutableArray<InventoryModelItem> items = InventoryPaneStorage.Items(view: view);
         if (kind is "Npc" or "Corpse")
         {
             DrawNearbyGear(parent: rows, view: view, items: items);
@@ -141,7 +141,7 @@ internal sealed class InventoryPaneStash
 
     private void DrawStash(VBoxContainer rows, FoundationRunView view)
     {
-        _owner.AddBoard(parent: rows, grid: FoundationInventoryWorkspace.Board(view: view, container: null,
+        _owner.PaneStorage.AddBoard(parent: rows, grid: InventoryPaneStorage.Board(view: view, container: null,
                 token: view.Token, ancestors: []), external: true, highlights: _external.Highlight?.cells ?? []);
         if (view.Rows.IsEmpty)
         {
@@ -161,7 +161,8 @@ internal sealed class InventoryPaneStash
             string slot = FoundationInventoryInteraction.Slots[index];
             InventoryModelItem? item = items.FirstOrDefault(predicate: row =>
                     StringComparer.Ordinal.Equals(x: row.Location.Slot, y: slot));
-            _owner.DrawSlot(parent: gear, slot: slot, item: item, owner: target.id, kind: kind, token: view.Token,
+            _owner.PaneStorage.DrawSlot(parent: gear, slot: slot, item: item, owner: target.id, kind: kind,
+                    token: view.Token,
                     frame: new InventoryModelRect(x: index % 3 * 132, y: index / 3 * 64, width: 124, height: 60),
                     clip: parent.GetParent() as ScrollContainer);
         }
@@ -169,7 +170,7 @@ internal sealed class InventoryPaneStash
         foreach (InventoryModelItem item in items.Where(predicate: row => row.StorageWidth.HasValue
                 && row.Location.Kind is "equipment" or "corpse"))
         {
-            _owner.AddStorage(parent: parent, item: item, external: true, token: view.Token);
+            _owner.PaneStorage.AddStorage(parent: parent, item: item, external: true, token: view.Token);
         }
     }
 
