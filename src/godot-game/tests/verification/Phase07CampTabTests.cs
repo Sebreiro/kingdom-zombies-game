@@ -11,7 +11,6 @@ using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Quote = KingdomZombies.Foundation.Camp.FoundationCampQuote;
 using Roster = KingdomZombies.Foundation.Camp.FoundationCampRoster;
@@ -830,14 +829,14 @@ public sealed class Phase07CampTabTests
         FoundationCampCopy expanded = Expanded();
         roster.Build(copy: expanded, readback: readback, epoch: BaseEpoch(), survivor: Owner, result: null,
                 inFlight: null, now: 0).Header.Recruit.ShouldBe(expected: expanded.Format(id: "camp.people.recruit",
-                        arguments: [Argument.Integer(name: "price", value: 12)]));
+                        arguments: [CampCopyArgument.Integer(name: "price", value: 12)]));
         quote.Restore();
         CampQuoteStock stock = Seeded(money: 0, berries: 10, fruit: 0, meat: 0);
-        Argument[] sale =
+        CampCopyArgument[] sale =
         [
-            Argument.Integer(name: "count", value: 3),
-            Argument.Label(name: "food", value: expanded.Text(id: "item.IT-08.name")),
-            Argument.Integer(name: "proceeds", value: 3),
+            CampCopyArgument.Integer(name: "count", value: 3),
+            CampCopyArgument.Label(name: "food", value: expanded.Text(id: "item.IT-08.name")),
+            CampCopyArgument.Integer(name: "proceeds", value: 3),
         ];
         quote.Views.Build(copy: expanded, stock: stock, result: null, inFlight: null, now: 0).Sell.ShouldBe(
                 expected: expanded.Format(id: "camp.food.sell", arguments: sale));
@@ -868,7 +867,7 @@ public sealed class Phase07CampTabTests
             JsonElement row = catalog.RootElement.GetProperty(propertyName: "rows").EnumerateArray().Single(
                     predicate: row => StringComparer.Ordinal.Equals(x: row.GetProperty(propertyName: "id")
                             .GetString(), y: id));
-            Argument[] arguments = [.. Arguments(row: row)];
+            CampCopyArgument[] arguments = [.. Arguments(row: row)];
             string brief = english.Format(id: id, arguments: arguments);
             expanded.Format(id: id, arguments: arguments).Length.ShouldBeGreaterThanOrEqualTo(
                     expected: brief.Length, customMessage: id);
@@ -910,7 +909,7 @@ public sealed class Phase07CampTabTests
                 path2: "src/godot-game/game/content/text", path3: name));
     }
 
-    private static IEnumerable<Argument> Arguments(JsonElement row)
+    private static IEnumerable<CampCopyArgument> Arguments(JsonElement row)
     {
         if (!row.TryGetProperty(propertyName: "placeholders", value: out JsonElement placeholders))
         {
@@ -921,10 +920,10 @@ public sealed class Phase07CampTabTests
         {
             yield return placeholder.Value.GetString() switch
             {
-                "integer" => Argument.Integer(name: placeholder.Name, value: 12),
-                "text" => Argument.Label(name: placeholder.Name, value: "Berries"),
-                "nonnegative-number" => Argument.Number(name: placeholder.Name, value: 1.5),
-                _ => Argument.Countdown(name: placeholder.Name, milliseconds: 61_000),
+                "integer" => CampCopyArgument.Integer(name: placeholder.Name, value: 12),
+                "text" => CampCopyArgument.Label(name: placeholder.Name, value: "Berries"),
+                "nonnegative-number" => CampCopyArgument.Number(name: placeholder.Name, value: 1.5),
+                _ => CampCopyArgument.Countdown(name: placeholder.Name, milliseconds: 61_000),
             };
         }
     }

@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Session;
-using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
 using Interaction = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Lines = KingdomZombies.Foundation.Camp.CampOrderLines;
 using Reader = KingdomZombies.Foundation.Camp.CampOrderReader;
@@ -293,8 +292,8 @@ internal sealed class FoundationCampSites
             TierLine = Lines.TierLine(context: context),
             StateLine = Lines.StateLine(context: context),
             HealthLine = row.Health is { } health && row.Maximum is { } maximum ? copy.Format(id: "camp.site.health",
-                    arguments: [Argument.Number(name: "current", value: health),
-                        Argument.Number(name: "maximum", value: maximum)]) : null,
+                    arguments: [CampCopyArgument.Number(name: "current", value: health),
+                        CampCopyArgument.Number(name: "maximum", value: maximum)]) : null,
             HealthFraction = Lines.Fraction(part: row.Health, whole: row.Maximum),
             Benefits = Lines.Benefits(context: context, scope: scope),
             Work = Lines.Progress(context: context),
@@ -357,11 +356,11 @@ internal sealed class FoundationCampSites
 
         CampWindowTerms terms = outcome.Submission.Terms;
         string reason = Reader.Same(left: outcome.Status, right: "OutOfReach") ? copy.Format(id: "camp.access.site",
-                arguments: [Argument.Label(name: "site", value: CampRosterWording.SiteLabel(copy: copy,
+                arguments: [CampCopyArgument.Label(name: "site", value: CampRosterWording.SiteLabel(copy: copy,
                         world: context.World, siteId: site))])
                 : Lines.Reason(context: context, kind: terms.Kind, status: outcome.Status, price: (int)terms.Price);
-        return (copy.Format(id: "camp.error.not-completed", arguments: [Argument.Label(name: "action",
-                value: copy.Text(id: "camp.action.order")), Argument.Label(name: "reason",
+        return (copy.Format(id: "camp.error.not-completed", arguments: [CampCopyArgument.Label(name: "action",
+                value: copy.Text(id: "camp.action.order")), CampCopyArgument.Label(name: "reason",
                         value: reason.EndsWith(value: '.') ? reason[..^1] : reason)]), "camp.error.not-completed");
     }
 
@@ -404,8 +403,8 @@ internal sealed class FoundationCampSites
             return (copy.Text(id: "camp.success.repair"), "camp.success.repair");
         }
 
-        return (copy.Format(id: "camp.success.tier", arguments: [Argument.Label(name: "structure",
-                value: Lines.Structure(copy: copy, kind: context.Site.Kind)), Argument.Integer(name: "tier",
+        return (copy.Format(id: "camp.success.tier", arguments: [CampCopyArgument.Label(name: "structure",
+                value: Lines.Structure(copy: copy, kind: context.Site.Kind)), CampCopyArgument.Integer(name: "tier",
                         value: context.Site.Tier)]), "camp.success.tier");
     }
 }

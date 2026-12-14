@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
@@ -77,7 +76,7 @@ internal sealed partial class FoundationCampCopy
             JsonElement root = document.RootElement;
             CheckUniqueProperties(value: root);
             CheckIdentity(root: root, catalogId: catalogId);
-            FrozenDictionary<string, Row> rows = ReadRows(rows: root.GetProperty(propertyName: "rows"));
+            FrozenDictionary<string, CampCopyRow> rows = ReadRows(rows: root.GetProperty(propertyName: "rows"));
             foreach (string id in RequiredIds)
             {
                 if (!rows.ContainsKey(key: id))
@@ -100,7 +99,7 @@ internal sealed partial class FoundationCampCopy
 
     internal string Text(string id)
     {
-        Row row = Find(id: id);
+        CampCopyRow row = Find(id: id);
         if (row.Placeholders.Count > 0 || row.Plural is not null)
         {
             throw Fail(code: "CAMP_COPY_ARGUMENT", detail: id);
@@ -109,9 +108,9 @@ internal sealed partial class FoundationCampCopy
         return row.Text;
     }
 
-    internal string Format(string id, params ReadOnlySpan<Argument> arguments)
+    internal string Format(string id, params ReadOnlySpan<CampCopyArgument> arguments)
     {
-        Row row = Find(id: id);
+        CampCopyRow row = Find(id: id);
         Dictionary<string, string> values = Render(id: id, row: row, arguments: arguments);
         string template = row.Plural is { } forms ? forms[PluralIndex(id: id, row: row, arguments: arguments)]
                 : row.Text;
@@ -125,7 +124,7 @@ internal sealed partial class FoundationCampCopy
             throw Fail(code: "CAMP_COPY_ARGUMENT", detail: "camp.survivor.name ordinal");
         }
 
-        return Format(id: "camp.survivor.name", arguments: [Argument.Integer(name: "ordinal", value: ordinal)]);
+        return Format(id: "camp.survivor.name", arguments: [CampCopyArgument.Integer(name: "ordinal", value: ordinal)]);
     }
 
     private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
@@ -142,9 +141,9 @@ internal sealed partial class FoundationCampCopy
     private static readonly FrozenSet<string> _expandedKeys = FrozenSet.Create(
             equalityComparer: StringComparer.Ordinal,
             source: ["schemaVersion", "id", "version", "testReplacementOnly", "shippedLocale", "rows", "fixtures"]);
-    private readonly FrozenDictionary<string, Row> _rows;
+    private readonly FrozenDictionary<string, CampCopyRow> _rows;
 
-    private FoundationCampCopy(FrozenDictionary<string, Row> rows)
+    private FoundationCampCopy(FrozenDictionary<string, CampCopyRow> rows)
     {
         _rows = rows;
     }
@@ -229,13 +228,13 @@ internal sealed partial class FoundationCampCopy
                 && StringComparer.Ordinal.Equals(x: value.GetString(), y: expected);
     }
 
-    private static FrozenDictionary<string, Row> ReadRows(JsonElement rows)
+    private static FrozenDictionary<string, CampCopyRow> ReadRows(JsonElement rows)
     {
-        var read = new Dictionary<string, Row>(comparer: StringComparer.Ordinal);
+        var read = new Dictionary<string, CampCopyRow>(comparer: StringComparer.Ordinal);
         int index = 0;
         foreach (JsonElement element in rows.EnumerateArray())
         {
-            (string id, Row row) = ReadRow(element: element, index: index);
+            (string id, CampCopyRow row) = ReadRow(element: element, index: index);
             if (!read.TryAdd(key: id, value: row))
             {
                 throw Fail(code: "CAMP_COPY_DUPLICATE", detail: id);
@@ -248,7 +247,7 @@ internal sealed partial class FoundationCampCopy
         return read.ToFrozenDictionary(comparer: StringComparer.Ordinal);
     }
 
-    private static (string Id, Row Row) ReadRow(JsonElement element, int index)
+    private static (string Id, CampCopyRow Row) ReadRow(JsonElement element, int index)
     {
         string detail = index.ToString(provider: CultureInfo.InvariantCulture);
         if (element.ValueKind is not JsonValueKind.Object || !HasRowShape(element: element))
@@ -270,7 +269,7 @@ internal sealed partial class FoundationCampCopy
         string id = element.GetProperty(propertyName: "id").GetString() ?? "";
         ImmutableArray<string>? plural = element.TryGetProperty(propertyName: "plural", value: out JsonElement forms)
                 ? ReadPlural(id: id, forms: forms) : null;
-        var row = new Row(text: element.GetProperty(propertyName: "text").GetString() ?? "",
+        var row = new CampCopyRow(text: element.GetProperty(propertyName: "text").GetString() ?? "",
                 placeholders: placeholders.ToFrozenDictionary(comparer: StringComparer.Ordinal), plural: plural);
         return (id, row);
     }
@@ -319,7 +318,7 @@ internal sealed partial class FoundationCampCopy
         return read.MoveToImmutable();
     }
 
-    private static void CheckPlaceholders(string id, Row row)
+    private static void CheckPlaceholders(string id, CampCopyRow row)
     {
         bool matches = SameNames(declared: row.Placeholders, text: row.Text);
         foreach (string form in row.Plural ?? [])
@@ -388,16 +387,17 @@ internal sealed partial class FoundationCampCopy
         return output.Append(value: template, startIndex: index, count: template.Length - index).ToString();
     }
 
-    private Row Find(string id)
+    private CampCopyRow Find(string id)
     {
-        return _rows.TryGetValue(key: id, value: out Row? row) ? row
+        return _rows.TryGetValue(key: id, value: out CampCopyRow? row) ? row
                 : throw Fail(code: "CAMP_COPY_MISSING", detail: id);
     }
 
-    private static Dictionary<string, string> Render(string id, Row row, ReadOnlySpan<Argument> arguments)
+    private static Dictionary<string, string> Render(string id, CampCopyRow row,
+            ReadOnlySpan<CampCopyArgument> arguments)
     {
         var values = new Dictionary<string, string>(comparer: StringComparer.Ordinal);
-        foreach (Argument argument in arguments)
+        foreach (CampCopyArgument argument in arguments)
         {
             if (argument.Name is null || !row.Placeholders.TryGetValue(key: argument.Name, value: out string? type)
                     || values.ContainsKey(key: argument.Name))
@@ -419,7 +419,7 @@ internal sealed partial class FoundationCampCopy
         return values;
     }
 
-    private static string Value(string id, string type, Argument argument)
+    private static string Value(string id, string type, CampCopyArgument argument)
     {
         string detail = id + " " + argument.Name;
         if (!_types.Contains(item: type))
@@ -467,12 +467,12 @@ internal sealed partial class FoundationCampCopy
                 + (seconds % 60).ToString(format: "00", provider: CultureInfo.InvariantCulture);
     }
 
-    private static int PluralIndex(string id, Row row, ReadOnlySpan<Argument> arguments)
+    private static int PluralIndex(string id, CampCopyRow row, ReadOnlySpan<CampCopyArgument> arguments)
     {
         if (row.Placeholders.TryGetValue(key: "count", value: out string? type)
                 && StringComparer.Ordinal.Equals(x: type, y: "integer"))
         {
-            foreach (Argument argument in arguments)
+            foreach (CampCopyArgument argument in arguments)
             {
                 if (StringComparer.Ordinal.Equals(x: argument.Name, y: "count"))
                 {
@@ -487,59 +487,5 @@ internal sealed partial class FoundationCampCopy
         }
 
         throw Fail(code: "CAMP_COPY_ARGUMENT", detail: id + " count");
-    }
-
-    /// <summary>One typed format argument; each factory serves exactly one declared placeholder type.</summary>
-    [StructLayout(layoutKind: LayoutKind.Auto)]
-    internal readonly record struct Argument
-    {
-        internal string Name { get; }
-        internal string Kind { get; }
-        internal long Whole { get; }
-        internal double Real { get; }
-        internal string? Content { get; }
-
-        internal static Argument Integer(string name, long value)
-        {
-            return new Argument(name: name, kind: "integer", whole: value, real: 0, content: null);
-        }
-
-        internal static Argument Number(string name, double value)
-        {
-            return new Argument(name: name, kind: "nonnegative-number", whole: 0, real: value, content: null);
-        }
-
-        internal static Argument Label(string name, string value)
-        {
-            return new Argument(name: name, kind: "text", whole: 0, real: 0, content: value);
-        }
-
-        internal static Argument Countdown(string name, long milliseconds)
-        {
-            return new Argument(name: name, kind: "countdown", whole: milliseconds, real: 0, content: null);
-        }
-
-        private Argument(string name, string kind, long whole, double real, string? content)
-        {
-            Name = name;
-            Kind = kind;
-            Whole = whole;
-            Real = real;
-            Content = content;
-        }
-    }
-
-    private sealed class Row
-    {
-        internal Row(string text, FrozenDictionary<string, string> placeholders, ImmutableArray<string>? plural)
-        {
-            Text = text;
-            Placeholders = placeholders;
-            Plural = plural;
-        }
-
-        internal string Text { get; }
-        internal FrozenDictionary<string, string> Placeholders { get; }
-        internal ImmutableArray<string>? Plural { get; }
     }
 }

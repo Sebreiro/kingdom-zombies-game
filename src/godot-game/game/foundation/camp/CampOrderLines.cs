@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
-using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
 using Reader = KingdomZombies.Foundation.Camp.CampOrderReader;
 using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 
@@ -44,9 +43,10 @@ internal static class CampOrderLines
 
         FoundationCampCopy copy = context.Copy;
         string tierName = copy.Text(id: "structure." + site.Kind.ToLowerInvariant() + "-" + site.Tier + ".name");
-        return copy.Format(id: "camp.site.status", arguments: [Argument.Label(name: "structure",
-                value: Structure(copy: copy, kind: site.Kind)), Argument.Integer(name: "tier", value: site.Tier),
-            Argument.Label(name: "tierName", value: tierName)]);
+        return copy.Format(id: "camp.site.status", arguments: [CampCopyArgument.Label(name: "structure",
+                value: Structure(copy: copy, kind: site.Kind)),
+            CampCopyArgument.Integer(name: "tier", value: site.Tier),
+            CampCopyArgument.Label(name: "tierName", value: tierName)]);
     }
 
     internal static string? StateLine(CampOrderContext context)
@@ -72,7 +72,7 @@ internal static class CampOrderLines
         {
             int archers = Reader.Collection(world: context.World, name: "Guards").Count(predicate: row =>
                     Reader.Same(left: Reader.OptionalText(row: row, name: "StructureId"), right: site.Id));
-            return [copy.Format(id: "camp.site.archers", arguments: [Argument.Integer(name: "archers",
+            return [copy.Format(id: "camp.site.archers", arguments: [CampCopyArgument.Integer(name: "archers",
                     value: archers)])];
         }
 
@@ -81,7 +81,7 @@ internal static class CampOrderLines
             return [];
         }
 
-        string fireside = copy.Format(id: "camp.site.fireside", arguments: [Argument.Integer(name: "places",
+        string fireside = copy.Format(id: "camp.site.fireside", arguments: [CampCopyArgument.Integer(name: "places",
                 value: Count(header: scope.Header, name: "FiresideLimit"))]);
         string pages = copy.Text(id: "camp.site.stash-pages");
         return site.Tier >= Sites.HighestTier ? [fireside, pages, copy.Text(id: "camp.site.attached")]
@@ -102,25 +102,25 @@ internal static class CampOrderLines
                     workers: null, waiting: null);
         }
 
-        string workers = copy.Format(id: "camp.site.workers", arguments: [Argument.Integer(name: "workers",
-                value: site.Workers), Argument.Integer(name: "maxWorkers", value: Sites.MaximumWorkers)]);
+        string workers = copy.Format(id: "camp.site.workers", arguments: [CampCopyArgument.Integer(name: "workers",
+                value: site.Workers), CampCopyArgument.Integer(name: "maxWorkers", value: Sites.MaximumWorkers)]);
         string? waiting = site.Waiting is { } reason ? copy.Text(id: "camp.wait." + reason.ToLowerInvariant())
                 : null;
         if (Reader.Same(left: order, right: "Repair"))
         {
             double current = site.Health ?? throw Reader.Fail(code: Reader.RowCode, detail: site.Id);
             double maximum = site.Maximum ?? throw Reader.Fail(code: Reader.RowCode, detail: site.Id);
-            string health = copy.Format(id: "camp.work.repair", arguments: [Argument.Number(name: "current",
-                    value: current), Argument.Number(name: "maximum", value: maximum)]);
+            string health = copy.Format(id: "camp.work.repair", arguments: [CampCopyArgument.Number(name: "current",
+                    value: current), CampCopyArgument.Number(name: "maximum", value: maximum)]);
             return new CampOrderWork(line: health, fraction: Fraction(part: current, whole: maximum), repair: true,
                     workers: workers, waiting: waiting);
         }
 
         double done = site.WorkDone ?? throw Reader.Fail(code: Reader.RowCode, detail: site.Id);
         double total = site.WorkTotal ?? throw Reader.Fail(code: Reader.RowCode, detail: site.Id);
-        Argument[] progress = [Argument.Number(name: "done", value: done), Argument.Number(name: "total",
-                value: total)];
-        var tier = Argument.Integer(name: "tier", value: site.OrderTier ?? 0);
+        CampCopyArgument[] progress = [CampCopyArgument.Number(name: "done", value: done),
+            CampCopyArgument.Number(name: "total", value: total)];
+        var tier = CampCopyArgument.Integer(name: "tier", value: site.OrderTier ?? 0);
         string line = order switch
         {
             "Construction" => copy.Format(id: "camp.work.construction", arguments: progress),
@@ -180,10 +180,11 @@ internal static class CampOrderLines
         };
         return status switch
         {
-            "InsufficientMoney" => copy.Format(id: "camp.money.need", arguments: [Argument.Integer(name: "price",
-                    value: price), Argument.Integer(name: "money", value: Money(context: context))]),
-            "TierRequired" => copy.Format(id: "camp.blocked.main-tier", arguments: [Argument.Integer(name: "tier",
-                    value: target)]),
+            "InsufficientMoney" => copy.Format(id: "camp.money.need", arguments: [
+                CampCopyArgument.Integer(name: "price", value: price),
+                CampCopyArgument.Integer(name: "money", value: Money(context: context))]),
+            "TierRequired" => copy.Format(id: "camp.blocked.main-tier",
+                    arguments: [CampCopyArgument.Integer(name: "tier", value: target)]),
             "TreesBlock" => copy.Text(id: "camp.blocked.trees"),
             "PortalBlocks" => copy.Text(id: "camp.blocked.portal"),
             "OrderInProgress" => copy.Text(id: "camp.blocked.order"),
@@ -257,16 +258,16 @@ internal static class CampOrderLines
     {
         FoundationCampCopy copy = context.Copy;
         int tier = context.Site.Tier;
-        var cost = Argument.Integer(name: "price", value: price);
+        var cost = CampCopyArgument.Integer(name: "price", value: price);
         return kind switch
         {
-            BuildKind => copy.Format(id: "camp.order.build", arguments: [Argument.Label(name: "structure",
+            BuildKind => copy.Format(id: "camp.order.build", arguments: [CampCopyArgument.Label(name: "structure",
                     value: Structure(copy: copy, kind: context.Site.Kind)), cost]),
-            UpgradeKind => copy.Format(id: "camp.order.upgrade", arguments: [Argument.Integer(name: "tier",
+            UpgradeKind => copy.Format(id: "camp.order.upgrade", arguments: [CampCopyArgument.Integer(name: "tier",
                     value: tier + 1), cost]),
-            RepairKind => copy.Format(id: "camp.order.repair", arguments: [Argument.Integer(name: "fee",
+            RepairKind => copy.Format(id: "camp.order.repair", arguments: [CampCopyArgument.Integer(name: "fee",
                     value: price)]),
-            RebuildKind => copy.Format(id: "camp.order.rebuild", arguments: [Argument.Integer(name: "tier",
+            RebuildKind => copy.Format(id: "camp.order.rebuild", arguments: [CampCopyArgument.Integer(name: "tier",
                     value: tier), cost]),
             _ => copy.Format(id: "camp.order.clear", arguments: [cost]),
         };
@@ -278,10 +279,10 @@ internal static class CampOrderLines
         int tier = context.Site.Tier;
         return kind switch
         {
-            UpgradeKind => copy.Format(id: "camp.explain.upgrade", arguments: [Argument.Integer(name: "old",
+            UpgradeKind => copy.Format(id: "camp.explain.upgrade", arguments: [CampCopyArgument.Integer(name: "old",
                     value: tier)]),
             RepairKind => copy.Text(id: "camp.explain.repair"),
-            RebuildKind => copy.Format(id: "camp.explain.rebuild", arguments: [Argument.Integer(name: "tier",
+            RebuildKind => copy.Format(id: "camp.explain.rebuild", arguments: [CampCopyArgument.Integer(name: "tier",
                     value: tier)]),
             ClearKind => copy.Text(id: "camp.explain.clearing"),
             _ => null,

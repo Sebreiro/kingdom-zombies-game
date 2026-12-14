@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
 using Quote = KingdomZombies.Foundation.Camp.FoundationCampQuote;
 
 namespace KingdomZombies.Foundation.Camp;
@@ -35,11 +34,11 @@ internal sealed class CampQuoteViews
         {
             Heading = copy.Text(id: "camp.food.heading"),
             StashMoney = copy.Format(id: "camp.food.stash-money",
-                    arguments: [Argument.Integer(name: "money", value: stock.StashMoney)]),
+                    arguments: [CampCopyArgument.Integer(name: "money", value: stock.StashMoney)]),
             Rows = [.. stock.Lines.Select(selector: row => Row(copy: copy, line: row))],
-            SellHeading = copy.Format(id: "camp.food.sell-heading", arguments: [Argument.Label(name: "food",
+            SellHeading = copy.Format(id: "camp.food.sell-heading", arguments: [CampCopyArgument.Label(name: "food",
                     value: name)]),
-            InStash = copy.Format(id: "camp.food.in-stash", arguments: [Argument.Integer(name: "count",
+            InStash = copy.Format(id: "camp.food.in-stash", arguments: [CampCopyArgument.Integer(name: "count",
                     value: line.Stock)]),
             QuantityCaption = copy.Text(id: "camp.food.quantity"),
             QuantityText = _owner.Text,
@@ -50,16 +49,18 @@ internal sealed class CampQuoteViews
                     tooltip: copy.Text(id: "camp.food.increase"), enabled: any && _owner.Quantity < line.Stock),
             Max = new CampQuoteStepper(text: copy.Text(id: "camp.food.max"),
                     tooltip: copy.Format(id: "camp.food.max-tooltip",
-                            arguments: [Argument.Integer(name: "count", value: line.Stock)]),
+                            arguments: [CampCopyArgument.Integer(name: "count", value: line.Stock)]),
                     enabled: any && _owner.Quantity < line.Stock),
-            UnitPrice = copy.Format(id: "camp.food.unit-price", arguments: [Argument.Integer(name: "price",
+            UnitPrice = copy.Format(id: "camp.food.unit-price", arguments: [CampCopyArgument.Integer(name: "price",
                     value: line.Price)]),
-            Proceeds = copy.Format(id: "camp.food.proceeds", arguments: [Argument.Integer(name: "proceeds",
+            Proceeds = copy.Format(id: "camp.food.proceeds", arguments: [CampCopyArgument.Integer(name: "proceeds",
                     value: proceeds)]),
-            After = copy.Format(id: "camp.food.after", arguments: [Argument.Integer(name: "result", value: after)]),
+            After = copy.Format(id: "camp.food.after",
+                    arguments: [CampCopyArgument.Integer(name: "result", value: after)]),
             Sell = selling ? copy.Text(id: "camp.pending.selling") : copy.Format(id: Quote.SellCopy,
-                    arguments: [Argument.Integer(name: "count", value: _owner.Quantity), Argument.Label(name: "food",
-                            value: name), Argument.Integer(name: "proceeds", value: proceeds)]),
+                    arguments: [CampCopyArgument.Integer(name: "count", value: _owner.Quantity),
+                        CampCopyArgument.Label(name: "food", value: name),
+                        CampCopyArgument.Integer(name: "proceeds", value: proceeds)]),
             SellEnabled = Sellable(line: line) && inFlight is null,
             Note = copy.Text(id: "camp.food.note"),
             EmptyHeading = empty ? copy.Text(id: "camp.food.empty.heading") : null,
@@ -107,8 +108,8 @@ internal sealed class CampQuoteViews
                 icon: Quote.Foods.First(predicate: entry => StringComparer.Ordinal.Equals(
                         x: entry.Food, y: line.Food)).Icon,
                 name: Name(copy: copy, food: line.Food), detail: copy.Format(
-                        id: "camp.food.row", arguments: [Argument.Integer(name: "count", value: line.Stock),
-                            Argument.Integer(name: "price", value: line.Price)]));
+                        id: "camp.food.row", arguments: [CampCopyArgument.Integer(name: "count", value: line.Stock),
+                            CampCopyArgument.Integer(name: "price", value: line.Price)]));
     }
 
     /// <summary>
@@ -128,11 +129,12 @@ internal sealed class CampQuoteViews
             stale = !outcome.Accepted;
             long proceeds = Range(compute: () => checked(terms.Quantity * terms.Price));
             lines.Add(item: outcome.Accepted
-                    ? (copy.Format(id: "camp.food.sold", arguments: [Argument.Integer(name: "count",
-                            value: terms.Quantity), Argument.Label(name: "food", value: food), Argument.Integer(
-                                    name: "proceeds", value: proceeds)]), "camp.food.sold")
-                    : (copy.Format(id: "camp.food.stale", arguments: [Argument.Integer(name: "count",
-                            value: sold.Stock), Argument.Label(name: "food", value: food)]), "camp.food.stale"));
+                    ? (copy.Format(id: "camp.food.sold", arguments: [CampCopyArgument.Integer(name: "count",
+                            value: terms.Quantity), CampCopyArgument.Label(name: "food", value: food),
+                        CampCopyArgument.Integer(name: "proceeds", value: proceeds)]), "camp.food.sold")
+                    : (copy.Format(id: "camp.food.stale", arguments: [CampCopyArgument.Integer(name: "count",
+                            value: sold.Stock), CampCopyArgument.Label(name: "food", value: food)]),
+                            "camp.food.stale"));
         }
 
         if (State(copy: copy, line: line, stale: stale) is { } state)
@@ -149,19 +151,19 @@ internal sealed class CampQuoteViews
         string food = Name(copy: copy, food: line.Food);
         if (line.Stock == 0)
         {
-            return (copy.Format(id: "camp.food.empty.selected", arguments: [Argument.Label(name: "food",
+            return (copy.Format(id: "camp.food.empty.selected", arguments: [CampCopyArgument.Label(name: "food",
                     value: food)]), "camp.food.empty.selected");
         }
 
         if (_owner.Invalid)
         {
-            return (copy.Format(id: "camp.food.invalid", arguments: [Argument.Integer(name: "count",
+            return (copy.Format(id: "camp.food.invalid", arguments: [CampCopyArgument.Integer(name: "count",
                     value: line.Stock)]), "camp.food.invalid");
         }
 
         if (_owner.Clamped && !stale)
         {
-            return (copy.Format(id: "camp.food.clamped", arguments: [Argument.Integer(name: "count",
+            return (copy.Format(id: "camp.food.clamped", arguments: [CampCopyArgument.Integer(name: "count",
                     value: line.Stock)]), "camp.food.clamped");
         }
 

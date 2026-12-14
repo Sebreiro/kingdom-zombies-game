@@ -913,7 +913,7 @@ public sealed class Phase07SitePanelTests
         solo.WorldHint(instructions: "I", reach: "Tower 1 (left) in reach (E).").ShouldBe(
                 expected: "I\nTower 1 (left) in reach (E). Safe to rest.");
         solo.WorldHint(instructions: "I").ShouldBe(expected: "I\nShared stash out of reach. Safe to rest.");
-        Phase07CampTabTests.English().Format(id: Model.SiteHintCopy, arguments: [FoundationCampCopy.Argument.Label(
+        Phase07CampTabTests.English().Format(id: Model.SiteHintCopy, arguments: [CampCopyArgument.Label(
                 name: "site", value: "Tower 1 (left)")]).ShouldBe(expected: "Tower 1 (left) in reach (E).");
     }
 

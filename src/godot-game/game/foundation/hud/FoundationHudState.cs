@@ -120,8 +120,8 @@ internal sealed class FoundationHudState
         long remaining = Math.Max(val1: 0, val2: ends.GetInt64() - elapsed);
         bool warning = !night && remaining is > 0 and <= NightWarningMilliseconds;
         string text = copy.Format(id: night ? "camp.clock.night" : "camp.clock.day",
-                arguments: [FoundationCampCopy.Argument.Integer(name: "day", value: day),
-                    FoundationCampCopy.Argument.Countdown(name: "remaining", milliseconds: remaining)]);
+                arguments: [CampCopyArgument.Integer(name: "day", value: day),
+                    CampCopyArgument.Countdown(name: "remaining", milliseconds: remaining)]);
         return new ClockView(day: day, night: night, remainingMilliseconds: remaining, warning: warning, text: text);
     }
 

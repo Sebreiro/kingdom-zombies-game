@@ -63,7 +63,7 @@ internal sealed class CampSiteFlow : IDisposable
             }
             else if (closing is CampWindowClosing.AccessLost)
             {
-                CloseSite(notice: _copy.Format(id: Model.SiteAccessCopy, arguments: [FoundationCampCopy.Argument
+                CloseSite(notice: _copy.Format(id: Model.SiteAccessCopy, arguments: [CampCopyArgument
                         .Label(name: "site", value: label)]));
             }
             else if (_model.Site is not null)
@@ -166,7 +166,7 @@ internal sealed class CampSiteFlow : IDisposable
         try
         {
             return Readback?.World is { } world && !_model.Sites.IsEmpty ? _copy.Format(id: Model.SiteHintCopy,
-                    arguments: [FoundationCampCopy.Argument.Label(name: "site", value: CampRosterWording
+                    arguments: [CampCopyArgument.Label(name: "site", value: CampRosterWording
                             .SiteLabel(copy: _copy, world: world, siteId: _model.Sites[0]))]) : null;
         }
         catch (InvalidDataException)

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
-using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
 using Reader = KingdomZombies.Foundation.Camp.CampRosterReader;
 
 namespace KingdomZombies.Foundation.Camp;
@@ -30,8 +29,8 @@ internal static class CampRosterWording
             for (int rank = 0; rank < indexes.Length; rank++)
             {
                 labels[indexes[rank]] = indexes.Length == 1 ? same.Key : copy.Format(id: "camp.people.name-suffix",
-                        arguments: [Argument.Label(name: "name", value: same.Key),
-                            Argument.Integer(name: "suffix", value: rank + 1)]);
+                        arguments: [CampCopyArgument.Label(name: "name", value: same.Key),
+                            CampCopyArgument.Integer(name: "suffix", value: rank + 1)]);
             }
         }
 
@@ -54,18 +53,19 @@ internal static class CampRosterWording
     {
         if (person.ControllerSlot is { } slot)
         {
-            return copy.Format(id: "camp.people.controlled", arguments: [Argument.Integer(name: "slot", value: slot)]);
+            return copy.Format(id: "camp.people.controlled",
+                    arguments: [CampCopyArgument.Integer(name: "slot", value: slot)]);
         }
 
         return person.Activity switch
         {
-            "Gathering" => copy.Format(id: "camp.activity.gathering", arguments: [Argument.Label(name: "food",
+            "Gathering" => copy.Format(id: "camp.activity.gathering", arguments: [CampCopyArgument.Label(name: "food",
                     value: Gathered(copy: copy, world: world, target: person.TargetId))]),
             "Building" or "Repairing" => copy.Format(id: Reader.Activities[person.Activity],
-                    arguments: [Argument.Label(name: "site", value: SiteLabel(copy: copy, world: world,
+                    arguments: [CampCopyArgument.Label(name: "site", value: SiteLabel(copy: copy, world: world,
                             siteId: person.TargetId ?? throw Reader.Fail(code: "CAMP_ROSTER_TARGET",
                                     detail: person.Id)))]),
-            "Guarding" => copy.Format(id: "camp.activity.guarding", arguments: [Argument.Label(name: "post",
+            "Guarding" => copy.Format(id: "camp.activity.guarding", arguments: [CampCopyArgument.Label(name: "post",
                     value: Post(copy: copy, world: world, target: person.TargetId))]),
             _ => copy.Text(id: Reader.Activities[person.Activity]),
         };
@@ -101,9 +101,9 @@ internal static class CampRosterWording
         int number = 1 + sites.Where(predicate: item => Reader.Same(left: item.Kind, right: site.Kind)
                 && Reader.Same(left: item.Side, right: site.Side)).OrderBy(keySelector: item => Math.Abs(value: item.X))
                 .ThenBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal).ToList().IndexOf(item: site);
-        return copy.Format(id: "camp.site.name", arguments: [Argument.Label(name: "structure",
-                value: copy.Text(id: structure)), Argument.Integer(name: "number", value: number),
-            Argument.Label(name: "side", value: copy.Text(id: side))]);
+        return copy.Format(id: "camp.site.name", arguments: [CampCopyArgument.Label(name: "structure",
+                value: copy.Text(id: structure)), CampCopyArgument.Integer(name: "number", value: number),
+            CampCopyArgument.Label(name: "side", value: copy.Text(id: side))]);
     }
 
     internal static string RoleName(FoundationCampCopy copy, string role)
@@ -122,16 +122,17 @@ internal static class CampRosterWording
         {
             "Accepted" => (copy.Text(id: "camp.people.recruit-note"), "camp.people.recruit-note"),
             "FiresideFull" => (copy.Format(id: "camp.people.recruit-blocked.fireside", arguments:
-                    [Argument.Integer(name: "count", value: scope.Fireside),
-                        Argument.Integer(name: "limit", value: scope.FiresideLimit)]),
+                    [CampCopyArgument.Integer(name: "count", value: scope.Fireside),
+                        CampCopyArgument.Integer(name: "limit", value: scope.FiresideLimit)]),
                     "camp.people.recruit-blocked.fireside"),
             "PopulationLimit" => (copy.Format(id: "camp.people.recruit-blocked.population", arguments:
-                    [Argument.Integer(name: "population", value: scope.Population),
-                        Argument.Integer(name: "cap", value: scope.PopulationCap)]),
+                    [CampCopyArgument.Integer(name: "population", value: scope.Population),
+                        CampCopyArgument.Integer(name: "cap", value: scope.PopulationCap)]),
                     "camp.people.recruit-blocked.population"),
             "InsufficientMoney" => (copy.Format(id: "camp.people.recruit-blocked.money", arguments:
-                    [Argument.Integer(name: "price", value: scope.Recruit.price),
-                        Argument.Integer(name: "money", value: scope.Money)]), "camp.people.recruit-blocked.money"),
+                    [CampCopyArgument.Integer(name: "price", value: scope.Recruit.price),
+                        CampCopyArgument.Integer(name: "money", value: scope.Money)]),
+                        "camp.people.recruit-blocked.money"),
             _ => (copy.Text(id: "camp.error.unavailable"), "camp.error.unavailable"),
         };
     }
@@ -147,26 +148,26 @@ internal static class CampRosterWording
         {
             "Accepted" or "NotEligible" => null,
             "NotAtMainBuilding" => copy.Format(id: "camp.people.job-blocked.away",
-                    arguments: [Argument.Label(name: "name", value: label)]),
+                    arguments: [CampCopyArgument.Label(name: "name", value: label)]),
             "Controlled" => copy.Format(id: "camp.people.job-blocked.controlled",
-                    arguments: [Argument.Integer(name: "slot", value: person.ControllerSlot ?? 0)]),
+                    arguments: [CampCopyArgument.Integer(name: "slot", value: person.ControllerSlot ?? 0)]),
             "SurvivorGone" => copy.Format(id: "camp.access.survivor",
-                    arguments: [Argument.Label(name: "name", value: label)]),
+                    arguments: [CampCopyArgument.Label(name: "name", value: label)]),
             "FiresideFull" => copy.Format(id: "camp.people.job-blocked.fireside", arguments:
-                    [Argument.Integer(name: "count", value: context.Scope.Fireside),
-                        Argument.Integer(name: "limit", value: context.Scope.FiresideLimit),
-                        Argument.Label(name: "name", value: label)]),
+                    [CampCopyArgument.Integer(name: "count", value: context.Scope.Fireside),
+                        CampCopyArgument.Integer(name: "limit", value: context.Scope.FiresideLimit),
+                        CampCopyArgument.Label(name: "name", value: label)]),
             "InsufficientMoney" => copy.Format(id: "camp.money.need", arguments:
-                    [Argument.Integer(name: "price", value: price),
-                        Argument.Integer(name: "money", value: context.Scope.Money)]),
+                    [CampCopyArgument.Integer(name: "price", value: price),
+                        CampCopyArgument.Integer(name: "money", value: context.Scope.Money)]),
             _ => copy.Text(id: "camp.error.unavailable"),
         };
     }
 
     internal static string NotCompleted(FoundationCampCopy copy, string action, string reason)
     {
-        return copy.Format(id: "camp.error.not-completed", arguments: [Argument.Label(name: "action",
-                value: copy.Text(id: action)), Argument.Label(name: "reason", value: Clause(reason: reason))]);
+        return copy.Format(id: "camp.error.not-completed", arguments: [CampCopyArgument.Label(name: "action",
+                value: copy.Text(id: action)), CampCopyArgument.Label(name: "reason", value: Clause(reason: reason))]);
     }
 
     internal static string? Join(params ReadOnlySpan<string?> lines)

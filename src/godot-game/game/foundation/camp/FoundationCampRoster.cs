@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Session;
-using Argument = KingdomZombies.Foundation.Camp.FoundationCampCopy.Argument;
 using Reader = KingdomZombies.Foundation.Camp.CampRosterReader;
 using Wording = KingdomZombies.Foundation.Camp.CampRosterWording;
 
@@ -123,7 +122,8 @@ internal sealed class FoundationCampRoster
             Groups = Groups(context: context, people: people, now: now),
             Detail = detail,
             Empty = detail is not null ? null : new CampRosterEmpty(heading: GoneLabel is { } label
-                    ? copy.Format(id: "camp.access.survivor", arguments: [Argument.Label(name: "name", value: label)])
+                    ? copy.Format(id: "camp.access.survivor",
+                            arguments: [CampCopyArgument.Label(name: "name", value: label)])
                     : copy.Text(id: "camp.people.empty.heading"), body: copy.Text(id: "camp.people.empty.body")),
             FeedbackId = header.ResultId ?? detail?.ResultId,
         };
@@ -203,15 +203,16 @@ internal sealed class FoundationCampRoster
         return new CampRosterHeader
         {
             Recruit = pending ? copy.Text(id: "camp.pending.recruiting") : copy.Format(id: "camp.people.recruit",
-                    arguments: [Argument.Integer(name: "price", value: scope.Recruit.price)]),
+                    arguments: [CampCopyArgument.Integer(name: "price", value: scope.Recruit.price)]),
             RecruitEnabled = Reader.Same(left: scope.Recruit.status, right: "Accepted") && context.InFlight is null,
             Price = scope.Recruit.price,
-            Fireside = copy.Format(id: "camp.people.fireside", arguments: [Argument.Integer(name: "count",
-                    value: scope.Fireside), Argument.Integer(name: "limit", value: scope.FiresideLimit)]),
+            Fireside = copy.Format(id: "camp.people.fireside", arguments: [CampCopyArgument.Integer(name: "count",
+                    value: scope.Fireside), CampCopyArgument.Integer(name: "limit", value: scope.FiresideLimit)]),
             FiresideOver = scope.Fireside > scope.FiresideLimit,
-            Population = copy.Format(id: "camp.people.population", arguments: [Argument.Integer(name: "population",
-                    value: scope.Population), Argument.Integer(name: "cap", value: scope.PopulationCap)]),
-            Money = copy.Format(id: "camp.people.money", arguments: [Argument.Integer(name: "money",
+            Population = copy.Format(id: "camp.people.population",
+                    arguments: [CampCopyArgument.Integer(name: "population", value: scope.Population),
+                        CampCopyArgument.Integer(name: "cap", value: scope.PopulationCap)]),
+            Money = copy.Format(id: "camp.people.money", arguments: [CampCopyArgument.Integer(name: "money",
                     value: scope.Money)]),
             Reason = Wording.Join(result, status) ?? status,
             ReasonId = resultId ?? statusId,
@@ -242,8 +243,8 @@ internal sealed class FoundationCampRoster
                 watermark: outcome.Submission.Watermark);
         if (recruit is not null && _labels.TryGetValue(key: recruit, value: out string? name))
         {
-            return (copy.Format(id: "camp.success.recruit", arguments: [Argument.Label(name: "name", value: name)]),
-                    "camp.success.recruit");
+            return (copy.Format(id: "camp.success.recruit",
+                    arguments: [CampCopyArgument.Label(name: "name", value: name)]), "camp.success.recruit");
         }
 
         return now - outcome.At < RecruitWaitMilliseconds
@@ -273,8 +274,8 @@ internal sealed class FoundationCampRoster
             Array.Sort(array: rows, comparison: (left, right) => Wording.Order(left: (left.Label, left.Id),
                     right: (right.Label, right.Id)));
             groups.Add(item: new CampRosterGroup(key: key, heading: copy.Format(id: "camp.people.group-heading",
-                    arguments: [Argument.Label(name: "group", value: copy.Text(id: heading)),
-                        Argument.Integer(name: "count", value: rows.Length)]), rows: [.. rows]));
+                    arguments: [CampCopyArgument.Label(name: "group", value: copy.Text(id: heading)),
+                        CampCopyArgument.Integer(name: "count", value: rows.Length)]), rows: [.. rows]));
         }
 
         return groups.MoveToImmutable();
@@ -300,7 +301,7 @@ internal sealed class FoundationCampRoster
                         price: 0)).FirstOrDefault();
         CampRosterRole current = Roles.First(predicate: role => Reader.Same(left: role.Id, right: person.Role));
         string? waiting = Reader.Same(left: person.Activity, right: "WaitingForEquipment") && current.Item is { } item
-                ? copy.Format(id: "camp.people.waiting-detail", arguments: [Argument.Label(name: "requirement",
+                ? copy.Format(id: "camp.people.waiting-detail", arguments: [CampCopyArgument.Label(name: "requirement",
                         value: copy.Text(id: item))]) : null;
         string? opening = rows.All(predicate: row => row is null) ? copy.Text(id: "camp.pending.opening") : null;
         (string? result, string? resultId) = JobResult(context: context, person: person, label: label);
@@ -309,9 +310,11 @@ internal sealed class FoundationCampRoster
             Id = person.Id,
             Name = label,
             Status = person.ControllerSlot is { } slot ? copy.Format(id: "camp.people.controlled",
-                    arguments: [Argument.Integer(name: "slot", value: slot)]) : copy.Format(id: person.AtMainBuilding
+                    arguments: [CampCopyArgument.Integer(name: "slot", value: slot)])
+                    : copy.Format(id: person.AtMainBuilding
                             ? "camp.people.status.home" : "camp.people.status.away", arguments:
-                            [Argument.Label(name: "role", value: Wording.RoleName(copy: copy, role: person.Role))]),
+                            [CampCopyArgument.Label(name: "role",
+                                    value: Wording.RoleName(copy: copy, role: person.Role))]),
             Activity = Wording.Activity(copy: copy, person: person, world: context.World),
             Reason = Wording.Join(result, shared ?? waiting ?? opening),
             ResultId = resultId,
@@ -332,8 +335,9 @@ internal sealed class FoundationCampRoster
         FoundationCampCopy copy = context.Copy;
         string role = terms.Subject[(person.Id.Length + 1)..];
         return outcome.Accepted
-                ? (copy.Format(id: "camp.success.job", arguments: [Argument.Label(name: "name", value: label),
-                    Argument.Label(name: "role", value: Wording.RoleName(copy: copy, role: role))]), "camp.success.job")
+                ? (copy.Format(id: "camp.success.job", arguments: [CampCopyArgument.Label(name: "name", value: label),
+                    CampCopyArgument.Label(name: "role", value: Wording.RoleName(copy: copy, role: role))]),
+                    "camp.success.job")
                 : (Wording.NotCompleted(copy: copy, action: "camp.action.job",
                         reason: Wording.JobStatus(context: context, person: person, label: label,
                                 status: outcome.Status, price: (int)terms.Price)
@@ -353,9 +357,9 @@ internal sealed class FoundationCampRoster
         bool pending = context.InFlight is { Terms: { Kind: RoleKind } terms }
                 && Reader.Same(left: terms.Subject, right: person.Id + "/" + role.Id);
         string text = pending ? copy.Text(id: "camp.pending.job") : current ? copy.Format(id: "camp.people.job-current",
-                arguments: [Argument.Label(name: "role", value: name)]) : row is { } priced ? copy.Format(
-                        id: "camp.people.job", arguments: [Argument.Label(name: "role", value: name),
-                            Argument.Integer(name: "price", value: priced.price)]) : name;
+                arguments: [CampCopyArgument.Label(name: "role", value: name)]) : row is { } priced ? copy.Format(
+                        id: "camp.people.job", arguments: [CampCopyArgument.Label(name: "role", value: name),
+                            CampCopyArgument.Integer(name: "price", value: priced.price)]) : name;
         string? note = current || shared || row is not { } own ? null : Wording.JobStatus(context: context,
                 person: person, label: label, status: own.status, price: own.price);
         return new CampRosterJobLine(role: role.Id, text: text, enabled: !current && row is { status: "Accepted" }
