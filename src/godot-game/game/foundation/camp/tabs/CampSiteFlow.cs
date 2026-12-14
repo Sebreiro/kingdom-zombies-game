@@ -38,7 +38,7 @@ internal sealed class CampSiteFlow : IDisposable
     }
 
     /// <summary>Gets the site view of the last update, whose feedback ID the window observation records.</summary>
-    internal FoundationCampSites.View? SiteView => _siteView;
+    internal CampOrderView? SiteView => _siteView;
 
     /// <summary>
     /// Applies the site panel's access rules (AC-41) from the in-reach list of the local control's camp scope: an
@@ -141,7 +141,7 @@ internal sealed class CampSiteFlow : IDisposable
         try
         {
             _sites.Open(watermark: CampRosterReader.LastEvent(world: Readback?.World));
-            FoundationCampSites.View? view = !_model.SitePending && Readback is { World: { } world } readback
+            CampOrderView? view = !_model.SitePending && Readback is { World: { } world } readback
                     && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,
                             readback: readback, epoch: Epoch, survivor: survivor, generation: Epoch, site: site,
                             result: _model.Requests.Result(tab: CampWindowTab.Main, now: Now),
@@ -182,7 +182,7 @@ internal sealed class CampSiteFlow : IDisposable
     private readonly CampNotice _hudNotice;
     private readonly FoundationSitePanel _site;
     private readonly FoundationCampSites _sites = new();
-    private FoundationCampSites.View? _siteView;
+    private CampOrderView? _siteView;
     private string? _siteLabel;
 
     private FoundationRunReadback? Readback => _owner.Readback;

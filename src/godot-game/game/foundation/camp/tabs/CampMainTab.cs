@@ -32,7 +32,7 @@ internal sealed class CampMainTab
     }
 
     /// <summary>Gets the Main view of the last update, whose feedback ID the window observation records.</summary>
-    internal Sites.View? MainView => _mainView;
+    internal CampOrderView? MainView => _mainView;
 
     /// <summary>
     /// Builds the Main building controls at the UI-SPEC content-local frames (content origin at screen (24, 160)):
@@ -86,7 +86,7 @@ internal sealed class CampMainTab
             return;
         }
 
-        Sites.View? view = Readback is { World: { } world } readback && Sites.MainId(world: world) is { } main
+        CampOrderView? view = Readback is { World: { } world } readback && Sites.MainId(world: world) is { } main
                 && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _main.Build(copy: _copy,
                         readback: readback, epoch: Epoch, survivor: survivor, generation: Epoch, site: main,
                         result: _model.Requests.Result(tab: CampWindowTab.Main, now: Now), inFlight: _model.InFlight,
@@ -119,7 +119,7 @@ internal sealed class CampMainTab
     private readonly Model _model;
     private readonly FoundationCampSites _main = new();
     private MainControls? _mainControls;
-    private Sites.View? _mainView;
+    private CampOrderView? _mainView;
 
     private FoundationRunReadback? Readback => _owner.Readback;
     private long Epoch => _owner.Epoch;
@@ -130,7 +130,7 @@ internal sealed class CampMainTab
     /// With no order the no-order line takes the order-line position and the bar, workers and waiting reason are
     /// retired (UIC-03); a paid repair bar takes the health colour (UA-13).
     /// </summary>
-    private void ApplyMainStatus(MainControls controls, Sites.View? view)
+    private void ApplyMainStatus(MainControls controls, CampOrderView? view)
     {
         _gateway.RequireThread();
         controls.Tier.Text = view?.TierLine ?? view?.StateLine ?? "";
@@ -143,7 +143,7 @@ internal sealed class CampMainTab
                     ? view.Benefits[index] : "";
         }
 
-        Sites.Work? work = view?.Work;
+        CampOrderWork? work = view?.Work;
         controls.Line.Text = work?.Line ?? _copy.Text(id: "camp.work.none");
         Rect status = Sites.MainStatus;
         if (work?.Fraction is { } fraction)
@@ -169,14 +169,14 @@ internal sealed class CampMainTab
     /// its two-line note 4 px below, the empty-state body at the first block's position, and the feedback line.
     /// Blocks beyond the view's count are retired.
     /// </summary>
-    private void ApplyMainOrders(MainControls controls, Sites.View? view)
+    private void ApplyMainOrders(MainControls controls, CampOrderView? view)
     {
         _gateway.RequireThread();
         Rect orders = Sites.MainOrders;
-        IEnumerable<Sites.Block> blocks = view?.Orders.Take(count: 3) ?? [];
+        IEnumerable<CampOrderBlock> blocks = view?.Orders.Take(count: 3) ?? [];
         var shown = new HashSet<string>(comparer: StringComparer.Ordinal);
         int index = 0;
-        foreach (Sites.Block block in blocks)
+        foreach (CampOrderBlock block in blocks)
         {
             string kind = block.Kind;
             int top = FoundationCampSites.BlockTop(index: index++);

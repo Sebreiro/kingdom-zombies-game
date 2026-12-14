@@ -89,7 +89,7 @@ internal sealed class FoundationSitePanel : IDisposable
     /// its list when several sites are in reach (UIC-19), the body, and the feedback line. While pending, or without
     /// a view, the body shows only the opening line and reuses no earlier content (UIC-04).
     /// </summary>
-    internal void Apply(Sites.View? view, ImmutableArray<(string Id, string Label)> choices, bool list,
+    internal void Apply(CampOrderView? view, ImmutableArray<(string Id, string Label)> choices, bool list,
             bool pending)
     {
         _gateway.RequireThread();
@@ -213,7 +213,7 @@ internal sealed class FoundationSitePanel : IDisposable
     /// order only the no-order line follows its title, UIC-03), then the Orders heading with one priced button and its
     /// note per block, or the empty-state body at the first block's position.
     /// </summary>
-    private List<Control> Body(Controls controls, Sites.View view)
+    private List<Control> Body(Controls controls, CampOrderView view)
     {
         _gateway.RequireThread();
         var order = new List<Control>();
@@ -257,7 +257,7 @@ internal sealed class FoundationSitePanel : IDisposable
 
         order.Add(item: Line(controls: controls, name: "OrdersHeading", text: _copy.Text(id: "camp.orders.heading"),
                 size: 24));
-        foreach (Sites.Block block in view.Orders)
+        foreach (CampOrderBlock block in view.Orders)
         {
             order.Add(item: OrderButton(controls: controls, block: block));
             if (block.Note is { } note)
@@ -334,7 +334,7 @@ internal sealed class FoundationSitePanel : IDisposable
     }
 
     /// <summary>Gets or creates a full-width priced button (48 px at least, growing with wrapped text).</summary>
-    private Button OrderButton(Controls controls, Sites.Block block)
+    private Button OrderButton(Controls controls, CampOrderBlock block)
     {
         _gateway.RequireThread();
         string name = "Order_" + block.Kind;

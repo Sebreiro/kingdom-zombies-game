@@ -72,13 +72,13 @@ internal sealed class FoundationCampSites
     internal static Rect MainFeedback { get; } = new(x: 0, y: 416, width: 600, height: 48);
 
     /// <summary>Reads the public Sites rows, failing closed on a wrong type, unknown name or duplicate ID.</summary>
-    internal static ImmutableArray<Site> Sites(JsonElement? world)
+    internal static ImmutableArray<CampOrderSite> Sites(JsonElement? world)
     {
         var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
-        ImmutableArray<Site>.Builder sites = ImmutableArray.CreateBuilder<Site>();
+        ImmutableArray<CampOrderSite>.Builder sites = ImmutableArray.CreateBuilder<CampOrderSite>();
         foreach (JsonElement row in Collection(world: world, name: "Sites"))
         {
-            Site site = ReadSite(row: row);
+            CampOrderSite site = ReadSite(row: row);
             if (!seen.Add(item: site.Id))
             {
                 throw Fail(code: RowCode, detail: site.Id);
@@ -94,7 +94,7 @@ internal sealed class FoundationCampSites
     /// Gets the order-kind rows of the camp scope of the epoch, or null when that scope is missing or belongs to
     /// another epoch. A null Price is valid only on 07-20's tier-3 camp-upgrade row (HighestTier).
     /// </summary>
-    internal static ImmutableArray<Offer>? Offers(FoundationRunReadback? readback, long epoch)
+    internal static ImmutableArray<CampOrderOffer>? Offers(FoundationRunReadback? readback, long epoch)
     {
         if (Scope(readback: readback, epoch: epoch) is not { } view)
         {
@@ -102,7 +102,7 @@ internal sealed class FoundationCampSites
         }
 
         var seen = new HashSet<(string, string)>();
-        ImmutableArray<Offer>.Builder offers = ImmutableArray.CreateBuilder<Offer>();
+        ImmutableArray<CampOrderOffer>.Builder offers = ImmutableArray.CreateBuilder<CampOrderOffer>();
         foreach (JsonElement row in view.Rows)
         {
             string kind = Text(row: row, name: "Kind");
@@ -121,7 +121,7 @@ internal sealed class FoundationCampSites
                 throw Fail(code: RowCode, detail: kind);
             }
 
-            offers.Add(item: new Offer(kind: kind, targetId: id, status: status,
+            offers.Add(item: new CampOrderOffer(kind: kind, targetId: id, status: status,
                     price: price.ValueKind is JsonValueKind.Null ? null : Price(value: price)));
         }
 
@@ -224,7 +224,7 @@ internal sealed class FoundationCampSites
     /// (07-17, 07-20, 07-21: the same shape for all five kinds), the site as subject and the block price. A disabled
     /// or absent block gives null (D-12: the visible price is the purchase step).
     /// </summary>
-    internal static CampWindowTerms? Order(View view, string kind)
+    internal static CampWindowTerms? Order(CampOrderView view, string kind)
     {
         if (view.Orders.FirstOrDefault(predicate: block => Same(left: block.Kind, right: kind))
                 is not { Enabled: true, Price: { } price })
@@ -265,27 +265,27 @@ internal sealed class FoundationCampSites
     /// block, the priced blocks in the fixed kind order and the feedback line. A missing world, site, camp scope or
     /// shown carried money throws CAMP_SITE_SCOPE or CAMP_SITE_ROW (UIC-09).
     /// </summary>
-    internal View Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
+    internal CampOrderView Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
             long generation, string site, CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
     {
         JsonElement world = readback.World ?? throw Fail(code: ScopeCode, detail: "World");
-        Site row = Sites(world: world).FirstOrDefault(predicate: item => Same(left: item.Id, right: site))
+        CampOrderSite row = Sites(world: world).FirstOrDefault(predicate: item => Same(left: item.Id, right: site))
                 ?? throw Fail(code: RowCode, detail: site);
         FoundationRunView scope = Scope(readback: readback, epoch: epoch)
                 ?? throw Fail(code: ScopeCode, detail: Interaction.CampScope);
-        ImmutableArray<Offer> offers = Offers(readback: readback, epoch: epoch) ?? [];
+        ImmutableArray<CampOrderOffer> offers = Offers(readback: readback, epoch: epoch) ?? [];
         _watermark ??= CampRosterReader.LastEvent(world: world);
         if (row.Order is { } order)
         {
             _orders[row.Id] = order;
         }
 
-        var context = new Context(copy: copy, readback: readback, world: world, site: row, survivor: survivor,
+        var context = new CampOrderContext(copy: copy, readback: readback, world: world, site: row, survivor: survivor,
                 generation: generation, inFlight: inFlight);
-        ImmutableArray<Block> blocks = Blocks(context: context, offers: offers);
+        ImmutableArray<CampOrderBlock> blocks = Blocks(context: context, offers: offers);
         bool empty = Empty(site: row, blocks: blocks);
         (string? feedback, string? feedbackId) = Feedback(context: context, result: result, now: now);
-        return new View
+        return new CampOrderView
         {
             Site = row.Id,
             Kind = row.Kind,
@@ -406,7 +406,7 @@ internal sealed class FoundationCampSites
         return price is >= 0 and <= int.MaxValue ? (int)price : throw Fail(code: RowCode, detail: "Price");
     }
 
-    private static Site ReadSite(JsonElement row)
+    private static CampOrderSite ReadSite(JsonElement row)
     {
         long tier = Whole(value: Field(row: row, name: "Tier"));
         long workers = Whole(value: Field(row: row, name: "Workers"));
@@ -416,7 +416,7 @@ internal sealed class FoundationCampSites
             throw Fail(code: RowCode, detail: "Tier");
         }
 
-        var site = new Site(id: Text(row: row, name: "Id"),
+        var site = new CampOrderSite(id: Text(row: row, name: "Id"),
                 kind: Name(row: row, name: "Kind", vocabulary: FoundationCampProtocol.SiteKinds, optional: false)
                         ?? "",
                 side: Name(row: row, name: "Side", vocabulary: FoundationCampProtocol.Sides, optional: false) ?? "",
@@ -437,7 +437,7 @@ internal sealed class FoundationCampSites
     /// maximum, a work total is positive and never below the work done, an upgrade or rebuild names its target tier,
     /// and a Destroyed row names its last completed tier, which the rebuild button needs (07-20).
     /// </summary>
-    private static Site Check(Site site)
+    private static CampOrderSite Check(CampOrderSite site)
     {
         bool health = (site.Health is null) == (site.Maximum is null) && site.Maximum is null or > 0;
         bool work = site.WorkTotal is null or > 0 && (site.WorkDone is not { } done || site.WorkTotal is not { } total
@@ -474,14 +474,14 @@ internal sealed class FoundationCampSites
                 ? Whole(value: ground) : null;
     }
 
-    private static bool Openable(Site site, HashSet<string> targets)
+    private static bool Openable(CampOrderSite site, HashSet<string> targets)
     {
         bool kind = site.Kind is "Wall" or "Tower" || site.Kind is "Clearing" && site.State is not "Completed";
         return kind && targets.Contains(item: site.Id);
     }
 
     /// <summary>Gets whether a Wall or Tower lies within <see cref="FrameReachSubunits"/> of the actor.</summary>
-    private static bool Near(Site site, (decimal X, decimal Y)? actor, long? ground)
+    private static bool Near(CampOrderSite site, (decimal X, decimal Y)? actor, long? ground)
     {
         if (site.Kind is not ("Wall" or "Tower") || actor is not { } at || ground is not { } floor)
         {
@@ -516,9 +516,9 @@ internal sealed class FoundationCampSites
         };
     }
 
-    private static string? TierLine(Context context)
+    private static string? TierLine(CampOrderContext context)
     {
-        Site site = context.Site;
+        CampOrderSite site = context.Site;
         if (site.Kind is "Clearing" || site.Tier < 1 || site.State is not ("Completed" or "Destroyed"))
         {
             return null;
@@ -531,7 +531,7 @@ internal sealed class FoundationCampSites
             Argument.Label(name: "tierName", value: tierName)]);
     }
 
-    private static string? StateLine(Context context)
+    private static string? StateLine(CampOrderContext context)
     {
         return context.Site.State switch
         {
@@ -541,9 +541,9 @@ internal sealed class FoundationCampSites
         };
     }
 
-    private static ImmutableArray<string> Benefits(Context context, FoundationRunView scope)
+    private static ImmutableArray<string> Benefits(CampOrderContext context, FoundationRunView scope)
     {
-        Site site = context.Site;
+        CampOrderSite site = context.Site;
         FoundationCampCopy copy = context.Copy;
         if (site.State is not "Completed")
         {
@@ -580,14 +580,14 @@ internal sealed class FoundationCampSites
     /// Builds the paid-work block (D-15, D-16, D-18): the order line with its bar fraction, the workers line and the
     /// specific waiting reason; a paid repair reads current and maximum health; no order reads camp.work.none only.
     /// </summary>
-    private static Work Progress(Context context)
+    private static CampOrderWork Progress(CampOrderContext context)
     {
-        Site site = context.Site;
+        CampOrderSite site = context.Site;
         FoundationCampCopy copy = context.Copy;
         if (site.Order is not { } order)
         {
-            return new Work(line: copy.Text(id: "camp.work.none"), fraction: null, repair: false, workers: null,
-                    waiting: null);
+            return new CampOrderWork(line: copy.Text(id: "camp.work.none"), fraction: null, repair: false,
+                    workers: null, waiting: null);
         }
 
         string workers = copy.Format(id: "camp.site.workers", arguments: [Argument.Integer(name: "workers",
@@ -600,7 +600,7 @@ internal sealed class FoundationCampSites
             double maximum = site.Maximum ?? throw Fail(code: RowCode, detail: site.Id);
             string health = copy.Format(id: "camp.work.repair", arguments: [Argument.Number(name: "current",
                     value: current), Argument.Number(name: "maximum", value: maximum)]);
-            return new Work(line: health, fraction: Fraction(part: current, whole: maximum), repair: true,
+            return new CampOrderWork(line: health, fraction: Fraction(part: current, whole: maximum), repair: true,
                     workers: workers, waiting: waiting);
         }
 
@@ -616,8 +616,8 @@ internal sealed class FoundationCampSites
             "Rebuild" => copy.Format(id: "camp.work.rebuild", arguments: [tier, .. progress]),
             _ => copy.Format(id: "camp.work.clearing", arguments: progress),
         };
-        return new Work(line: line, fraction: Fraction(part: done, whole: total), repair: false, workers: workers,
-                waiting: waiting);
+        return new CampOrderWork(line: line, fraction: Fraction(part: done, whole: total), repair: false,
+                workers: workers, waiting: waiting);
     }
 
     /// <summary>
@@ -625,14 +625,15 @@ internal sealed class FoundationCampSites
     /// active order's kind are not shown, so no new fee appears during the order (UIC-15). The main building never
     /// takes a build or clear row.
     /// </summary>
-    private static ImmutableArray<Block> Blocks(Context context, ImmutableArray<Offer> offers)
+    private static ImmutableArray<CampOrderBlock> Blocks(CampOrderContext context,
+            ImmutableArray<CampOrderOffer> offers)
     {
-        Site site = context.Site;
+        CampOrderSite site = context.Site;
         string? active = ActiveKind(order: site.Order);
-        ImmutableArray<Block>.Builder blocks = ImmutableArray.CreateBuilder<Block>();
+        ImmutableArray<CampOrderBlock>.Builder blocks = ImmutableArray.CreateBuilder<CampOrderBlock>();
         foreach (string kind in OrderKinds)
         {
-            Offer? offer = offers.FirstOrDefault(predicate: item => Same(left: item.Kind, right: kind)
+            CampOrderOffer? offer = offers.FirstOrDefault(predicate: item => Same(left: item.Kind, right: kind)
                     && Same(left: item.TargetId, right: site.Id));
             if (offer is null || Same(left: offer.Status, right: "NotEligible") || Same(left: kind, right: active))
             {
@@ -650,23 +651,23 @@ internal sealed class FoundationCampSites
         return blocks.ToImmutable();
     }
 
-    private static Block Priced(Context context, Offer offer)
+    private static CampOrderBlock Priced(CampOrderContext context, CampOrderOffer offer)
     {
         FoundationCampCopy copy = context.Copy;
         if (offer.Price is not { } price)
         {
-            return new Block(kind: offer.Kind, text: copy.Text(id: "camp.blocked.highest-tier"), enabled: false,
-                    note: null, price: null, status: offer.Status);
+            return new CampOrderBlock(kind: offer.Kind, text: copy.Text(id: "camp.blocked.highest-tier"),
+                    enabled: false, note: null, price: null, status: offer.Status);
         }
 
         bool accepted = Same(left: offer.Status, right: "Accepted");
-        return new Block(kind: offer.Kind, text: OrderText(context: context, kind: offer.Kind, price: price),
+        return new CampOrderBlock(kind: offer.Kind, text: OrderText(context: context, kind: offer.Kind, price: price),
                 enabled: accepted, note: accepted ? Explain(context: context, kind: offer.Kind)
                         : Reason(context: context, kind: offer.Kind, status: offer.Status, price: price),
                 price: price, status: offer.Status);
     }
 
-    private static Block Pending(Context context, Block block)
+    private static CampOrderBlock Pending(CampOrderContext context, CampOrderBlock block)
     {
         if (context.InFlight is not { } sent)
         {
@@ -678,7 +679,7 @@ internal sealed class FoundationCampSites
         return block with { Enabled = false, Text = pressed ? context.Copy.Text(id: PendingCopy) : block.Text };
     }
 
-    private static string OrderText(Context context, string kind, int price)
+    private static string OrderText(CampOrderContext context, string kind, int price)
     {
         FoundationCampCopy copy = context.Copy;
         int tier = context.Site.Tier;
@@ -697,7 +698,7 @@ internal sealed class FoundationCampSites
         };
     }
 
-    private static string? Explain(Context context, string kind)
+    private static string? Explain(CampOrderContext context, string kind)
     {
         FoundationCampCopy copy = context.Copy;
         int tier = context.Site.Tier;
@@ -718,7 +719,7 @@ internal sealed class FoundationCampSites
     /// with the order's target tier, trees, portal, order in progress, full health, destroyed or highest tier; any
     /// other status reads camp.error.unavailable.
     /// </summary>
-    private static string Reason(Context context, string kind, string status, int price)
+    private static string Reason(CampOrderContext context, string kind, string status, int price)
     {
         FoundationCampCopy copy = context.Copy;
         int target = kind switch
@@ -743,7 +744,7 @@ internal sealed class FoundationCampSites
         };
     }
 
-    private static long Money(Context context)
+    private static long Money(CampOrderContext context)
     {
         return context.Readback.Views.TryGetValue(key: "status", value: out FoundationRunView? status)
                 && FoundationHudState.Read(view: status, survivor: context.Survivor, generation: context.Generation)
@@ -754,7 +755,7 @@ internal sealed class FoundationCampSites
     /// Gets whether the creator's empty-state sentence is true (UIC-03): no active order, a Completed structure at the
     /// highest tier and full health, and every remaining block is FullHealth or HighestTier.
     /// </summary>
-    private static bool Empty(Site site, ImmutableArray<Block> blocks)
+    private static bool Empty(CampOrderSite site, ImmutableArray<CampOrderBlock> blocks)
     {
         return site.Order is null && site.State is "Completed" && site.Tier == HighestTier
                 && site.Health is { } health && site.Maximum is { } maximum && health >= maximum
@@ -765,7 +766,7 @@ internal sealed class FoundationCampSites
     /// Gets the feedback line in priority order: the pending label while this site's request is in flight, then the
     /// request result (success for 2 s, a rejection until the next interaction), then the camp event feedback.
     /// </summary>
-    private (string? Text, string? Id) Feedback(Context context, CampWindowOutcome? result, long now)
+    private (string? Text, string? Id) Feedback(CampOrderContext context, CampWindowOutcome? result, long now)
     {
         FoundationCampCopy copy = context.Copy;
         string site = context.Site.Id;
@@ -801,11 +802,11 @@ internal sealed class FoundationCampSites
     /// otherwise camp.success.tier, for 2 s from first sight; an ended order reads camp.error.destroyed until
     /// <see cref="Dismiss"/>.
     /// </summary>
-    private (string? Text, string? Id) Notice(Context context, long now)
+    private (string? Text, string? Id) Notice(CampOrderContext context, long now)
     {
         long watermark = _watermark ?? 0;
-        Event? shown = null;
-        foreach (Event item in Events(world: context.World))
+        CampOrderEvent? shown = null;
+        foreach (CampOrderEvent item in Events(world: context.World))
         {
             if (item.Id <= watermark || !Same(left: item.Subject, right: context.Site.Id)
                     || item.Kind is not ("OrderCompleted" or "OrderEnded"))
@@ -839,163 +840,10 @@ internal sealed class FoundationCampSites
                         value: context.Site.Tier)]), "camp.success.tier");
     }
 
-    private static ImmutableArray<Event> Events(JsonElement world)
+    private static ImmutableArray<CampOrderEvent> Events(JsonElement world)
     {
-        return [.. Collection(world: world, name: "CampEvents").Select(selector: row => new Event(
+        return [.. Collection(world: world, name: "CampEvents").Select(selector: row => new CampOrderEvent(
                 id: Whole(value: Field(row: row, name: "Id")), kind: Text(row: row, name: "Kind"),
                 subject: OptionalText(row: row, name: "Subject")))];
-    }
-
-    /// <summary>Holds one public Sites row with the wire enum names as strings.</summary>
-    internal sealed record Site
-    {
-        internal Site(string id, string kind, string side, long x, int tier, string state, double? health,
-                double? maximum, string? order, int? orderTier, double? workDone, double? workTotal, int workers,
-                string? waiting)
-        {
-            Id = id;
-            Kind = kind;
-            Side = side;
-            X = x;
-            Tier = tier;
-            State = state;
-            Health = health;
-            Maximum = maximum;
-            Order = order;
-            OrderTier = orderTier;
-            WorkDone = workDone;
-            WorkTotal = workTotal;
-            Workers = workers;
-            Waiting = waiting;
-        }
-
-        internal string Id { get; init; }
-        internal string Kind { get; init; }
-        internal string Side { get; init; }
-        internal long X { get; init; }
-        internal int Tier { get; init; }
-        internal string State { get; init; }
-        internal double? Health { get; init; }
-        internal double? Maximum { get; init; }
-        internal string? Order { get; init; }
-        internal int? OrderTier { get; init; }
-        internal double? WorkDone { get; init; }
-        internal double? WorkTotal { get; init; }
-        internal int Workers { get; init; }
-        internal string? Waiting { get; init; }
-    }
-
-    /// <summary>Holds one private order row: kind, target, price (null only at the highest tier) and status.</summary>
-    internal sealed record Offer
-    {
-        internal Offer(string kind, string targetId, int? price, string status)
-        {
-            Kind = kind;
-            TargetId = targetId;
-            Price = price;
-            Status = status;
-        }
-
-        internal string Kind { get; init; }
-        internal string TargetId { get; init; }
-        internal int? Price { get; init; }
-        internal string Status { get; init; }
-    }
-
-    /// <summary>Holds the paid-work block: the order line, its bar fraction, workers and the waiting reason.</summary>
-    internal sealed record Work
-    {
-        internal Work(string line, double? fraction, bool repair, string? workers, string? waiting)
-        {
-            Line = line;
-            Fraction = fraction;
-            Repair = repair;
-            Workers = workers;
-            Waiting = waiting;
-        }
-
-        internal string Line { get; init; }
-        internal double? Fraction { get; init; }
-        internal bool Repair { get; init; }
-        internal string? Workers { get; init; }
-        internal string? Waiting { get; init; }
-    }
-
-    /// <summary>Holds one priced block: button text, enabled flag, explanation or reason, price and status.</summary>
-    internal sealed record Block
-    {
-        internal Block(string kind, string text, bool enabled, string? note, int? price, string status)
-        {
-            Kind = kind;
-            Text = text;
-            Enabled = enabled;
-            Note = note;
-            Price = price;
-            Status = status;
-        }
-
-        internal string Kind { get; init; }
-        internal string Text { get; init; }
-        internal bool Enabled { get; init; }
-        internal string? Note { get; init; }
-        internal int? Price { get; init; }
-        internal string Status { get; init; }
-    }
-
-    /// <summary>Holds everything one structure-order surface shows for one site.</summary>
-    internal sealed record View
-    {
-        internal required string Site { get; init; }
-        internal required string Kind { get; init; }
-        internal required string Title { get; init; }
-        internal required string? TierLine { get; init; }
-        internal required string? StateLine { get; init; }
-        internal required string? HealthLine { get; init; }
-        internal required double? HealthFraction { get; init; }
-        internal required ImmutableArray<string> Benefits { get; init; }
-        internal required Work Work { get; init; }
-        internal required ImmutableArray<Block> Orders { get; init; }
-        internal required string? Empty { get; init; }
-        internal required string? Feedback { get; init; }
-        internal required string? FeedbackId { get; init; }
-    }
-
-    /// <summary>Holds one public CampEvents row.</summary>
-    private sealed record Event
-    {
-        internal Event(long id, string kind, string? subject)
-        {
-            Id = id;
-            Kind = kind;
-            Subject = subject;
-        }
-
-        internal long Id { get; init; }
-        internal string Kind { get; init; }
-        internal string? Subject { get; init; }
-    }
-
-    /// <summary>Holds the inputs shared by the line builders of one view.</summary>
-    private sealed class Context
-    {
-        internal Context(FoundationCampCopy copy, FoundationRunReadback readback, JsonElement world, Site site,
-                string survivor, long generation, CampWindowSubmission? inFlight)
-        {
-            Copy = copy;
-            Readback = readback;
-            World = world;
-            Site = site;
-            Survivor = survivor;
-            Generation = generation;
-            InFlight = inFlight;
-        }
-
-        internal FoundationCampCopy Copy { get; }
-        internal FoundationRunReadback Readback { get; }
-        internal JsonElement World { get; }
-        internal Site Site { get; }
-        internal string Survivor { get; }
-        internal long Generation { get; }
-        internal CampWindowSubmission? InFlight { get; }
     }
 }

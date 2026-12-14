@@ -66,6 +66,13 @@
     <Compile Include="../../game/foundation/camp/CampRosterEmpty.cs" Link="CampRosterEmpty.cs" />
     <Compile Include="../../game/foundation/camp/CampRosterView.cs" Link="CampRosterView.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampSites.cs" Link="FoundationCampSites.cs" />
+    <Compile Include="../../game/foundation/camp/CampOrderSite.cs" Link="CampOrderSite.cs" />
+    <Compile Include="../../game/foundation/camp/CampOrderOffer.cs" Link="CampOrderOffer.cs" />
+    <Compile Include="../../game/foundation/camp/CampOrderWork.cs" Link="CampOrderWork.cs" />
+    <Compile Include="../../game/foundation/camp/CampOrderBlock.cs" Link="CampOrderBlock.cs" />
+    <Compile Include="../../game/foundation/camp/CampOrderView.cs" Link="CampOrderView.cs" />
+    <Compile Include="../../game/foundation/camp/CampOrderEvent.cs" Link="CampOrderEvent.cs" />
+    <Compile Include="../../game/foundation/camp/CampOrderContext.cs" Link="CampOrderContext.cs" />
     <Compile Include="../../game/foundation/camp/cues/FoundationCampCueState.cs" Link="FoundationCampCueState.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampCue.cs" Link="CampCue.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampCueKind.cs" Link="CampCueKind.cs" />
