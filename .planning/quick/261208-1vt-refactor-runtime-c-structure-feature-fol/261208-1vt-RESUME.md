@@ -1,6 +1,6 @@
 # Resume point: quick task 261208-1vt (updated 2026-12-14)
 
-Resumed 2026-12-13 after the pause. Rows 48, 49, 18, 50, 51, 52, 19, 53, 54, 55, 20, 56, 57, 58, 59, 60, 61, 21 and 62 are done; nothing is in flight when this was written.
+Resumed 2026-12-13 after the pause. Rows 48, 49, 18, 50, 51, 52, 19, 53, 54, 55, 20, 56, 57, 58, 59, 60, 61, 21 and 62 are done. Paused on 2026-12-14 at the creator's request ( "pause" ): the row 63 planner was stopped before it wrote a plan file, so row 63 must be planned from scratch; nothing else is in flight. The scratch folder D:\scr63 of that planner was left on disk, as were the earlier planner scratch folders D:\scr20*, D:\scr21 and D:\scr57 to D:\scr62 (their deletes were refused by the safety check; the creator has not yet said what to do with them).
 
 ## Where it stands
 
